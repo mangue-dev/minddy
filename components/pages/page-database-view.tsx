@@ -664,7 +664,10 @@ export const PageDatabaseView = memo(function PageDatabaseView({
     .sort((a, b) =>
       a.position < b.position ? -1 : a.position > b.position ? 1 : 0,
     ), [pages, database.id]);
-  const rows = useMemo(() => entries
+  // No rows before the saved views arrive: the default view would show every
+  // entry for a moment, then the view's filters would hide some (MIN-1035).
+  const viewsReady = databaseViews.ready;
+  const rows = useMemo(() => !viewsReady ? [] : entries
     .filter((entry) => {
       const text = [
         entry.title,
@@ -706,7 +709,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
                 schema.find((p) => p.id === effectiveSort),
               );
       return (descending ? -result : result) || a.id.localeCompare(b.id);
-    }), [entries, schema, names, query, filters, sort, descending]);
+    }), [viewsReady, entries, schema, names, query, filters, sort, descending]);
   // Each row mounts its gutter menu, tooltips and cell editors: 150 of them
   // took ~230 ms of script in one blocking task (MIN-875). The first paint
   // renders more rows than a screen holds; the rest follow one step at a time,
@@ -1525,7 +1528,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
               </tr>
           </tfoot>
         </table>
-        {!rows.length && entries.length > 0 && (
+        {viewsReady && !rows.length && entries.length > 0 && (
           <div className="px-6 py-10 text-center">
             <p className="text-sm text-muted-foreground">{t("noResults")}</p>
           </div>

@@ -97,4 +97,34 @@ describe("page database views hook", () => {
     expect(writes().map((call) => (call.body as { name: string }).name)).toEqual(["Table", "Mine"]);
     expect(hook.active?.name).toBe("Mine");
   });
+
+  it("is ready only once the saved views arrive, or fail to (MIN-1035)", async () => {
+    const filtered = { id: "saved", name: "Open", position: 1,
+      view: { sort: "position", descending: false, hidden: [], filter: "", filterValue: "",
+        filters: { match: "and", conditions: [{ id: "c1", propertyId: property, operator: "contains", value: "x" }] } } };
+    for (const outcome of ["views", "failure"] as const) {
+      let answer!: (response: Response) => void;
+      vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; })));
+      const other = createRoot(document.createElement("div"));
+      let seen!: ReturnType<typeof usePageDatabaseViews>;
+      function Late() {
+        seen = usePageDatabaseViews("project", "late", true);
+        return null;
+      }
+      await act(async () => other.render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <NextIntlClientProvider locale="en" messages={en}><Late /></NextIntlClientProvider>
+        </QueryClientProvider>,
+      ));
+      expect(seen.ready).toBe(false);
+      await act(async () => answer(outcome === "views"
+        ? new Response(JSON.stringify({ views: [filtered] }), { status: 200 })
+        : new Response(JSON.stringify({ error: "Down" }), { status: 500 })));
+      // The query cache notifies its observers on a timer.
+      await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+      expect(seen.ready).toBe(true);
+      expect(seen.config.filters.conditions).toHaveLength(outcome === "views" ? 1 : 0);
+      act(() => other.unmount());
+    }
+  });
 });

@@ -94,7 +94,7 @@ export function usePageDatabaseViews(projectId: string, pageId: string, canWrite
   const t = useTranslations("PageDatabase");
   const undo = useUndoHistory();
   const base = `/api/projects/${projectId}/pages/${pageId}/database/views`;
-  const { data, isSuccess } = useQuery({
+  const { data, isSuccess, isError } = useQuery({
     queryKey: pageDatabaseViewsKey(projectId, pageId),
     queryFn: async () => {
       const body = await request<{ views: SavedDatabaseView[] }>(base, {}, t("saveFailed"));
@@ -308,5 +308,9 @@ export function usePageDatabaseViews(projectId: string, pageId: string, canWrite
     });
   }, [isSuccess, projectId, pageId, apply]);
 
-  return { views, active, config, update, select, create, rename, remove, move };
+  // Until the views arrive, `config` is the default view, without the saved
+  // filters and sort (MIN-1035). A failed fetch keeps the default view.
+  const ready = data !== undefined || isError;
+
+  return { views, active, config, ready, update, select, create, rename, remove, move };
 }

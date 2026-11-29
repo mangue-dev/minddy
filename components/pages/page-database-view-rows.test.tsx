@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   cellRenders: new Map<string, number>(),
   onOpen: vi.fn(),
   members: [] as never[],
+  viewsReady: true,
 }));
 
 // Three entries in manual order; each cell editor only counts its renders,
@@ -38,7 +39,7 @@ vi.mock("@/lib/use-page-database", () => ({
 const config = { sort: "position", descending: false, filters: { match: "and", conditions: [] }, hidden: [] };
 vi.mock("@/lib/use-page-database-views", () => ({
   usePageDatabaseViews: () => ({
-    views: [], active: null, config, update: vi.fn(), select: vi.fn(), create: vi.fn(), rename: vi.fn(), remove: vi.fn(), move: vi.fn(),
+    views: [], active: null, config, ready: h.viewsReady, update: vi.fn(), select: vi.fn(), create: vi.fn(), rename: vi.fn(), remove: vi.fn(), move: vi.fn(),
   }),
 }));
 vi.mock("./page-promotion-context", () => ({ usePromotePage: () => vi.fn(), usePromotePages: () => vi.fn() }));
@@ -73,6 +74,7 @@ beforeEach(() => {
   h.pages = [entry("a", "a0"), entry("b", "a1"), entry("c", "a2")];
   h.cellRenders.clear();
   h.onOpen.mockClear();
+  h.viewsReady = true;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -143,4 +145,11 @@ it("offers Open for one entry and drops it when the menu acts on a selection", a
   menu = await openMenu("a");
   expect(menu.textContent).not.toContain(t.openEntry);
   expect(menu.textContent).toContain(t.duplicate);
+});
+
+it("shows no entry before the saved views, with their filters, arrive (MIN-1035)", async () => {
+  h.viewsReady = false;
+  await render();
+  expect(host.querySelectorAll("tr[data-entry-id]")).toHaveLength(0);
+  expect(host.textContent).not.toContain(t.noResults);
 });

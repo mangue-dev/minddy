@@ -38,6 +38,7 @@ vi.mock("@/lib/use-page-database-views", () => ({
     views: [],
     active: null,
     config: { sort: "position", descending: false, filters: { match: "and", conditions: [] }, hidden: [] },
+    ready: true,
     update: h.update,
     select: vi.fn(),
     create: vi.fn(),
