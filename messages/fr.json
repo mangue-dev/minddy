@@ -7352,5 +7352,31 @@
       "taskTest": "Tester les modifications en conflit",
       "prDraft": "Pull request en brouillon"
     }
+  },
+  "Tutorials": {
+    "gotIt": "Compris",
+    "replay": "Rejouer l'animation",
+    "smartFillTitle": "Smart Fill",
+    "smartFillBody": "Décrivez le ticket et créez-le. Smart Fill pose sa priorité, son effort, ses catégories et son objectif.",
+    "smartFillTurnOn": "Activer Smart Fill",
+    "smartAssignTitle": "Smart Assign",
+    "smartAssignBody": "Laissez le ticket sans responsable. Smart Assign l'attribue au membre dont la règle d'affectation correspond ; les règles s'écrivent dans les paramètres du projet.",
+    "gitLinkTitle": "Branches et pull requests",
+    "gitLinkBody": "Une fois un dépôt lié, pousser une branche qui porte le nom d'un ticket le passe à En cours. Le ticket suit ensuite sa pull request.",
+    "gitLinkRepository": "Lier un dépôt",
+    "issuePlanTitle": "Plan",
+    "issuePlanBody": "Donnez le prompt à votre agent de code. Il écrit le plan sur le ticket et coche chaque tâche au fil du travail.",
+    "figureIssueTitle": "Le total des factures ignore les remises",
+    "figureIssueDescription": "Le total d'une facture est faux quand une remise est appliquée.",
+    "figureRuleSearch": "Recherche et filtres",
+    "figureRuleBilling": "Facturation et factures",
+    "figurePlanTask1": "Reproduire le bug",
+    "figurePlanTask2": "Corriger le total",
+    "figurePlanTask3": "Ajouter un test",
+    "settingsTitle": "Tutoriels",
+    "settingsLabel": "Tutoriels des fonctionnalités",
+    "settingsHint": "Chaque tutoriel s'ouvre une fois, la première fois que vous utilisez sa fonctionnalité.",
+    "settingsReset": "Réafficher",
+    "settingsResetDone": "Chaque tutoriel s'ouvrira une fois de plus."
   }
 }

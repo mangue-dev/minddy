@@ -7352,5 +7352,31 @@
       "taskTest": "Test conflicting edits",
       "prDraft": "Draft pull request"
     }
+  },
+  "Tutorials": {
+    "gotIt": "Got it",
+    "replay": "Replay the animation",
+    "smartFillTitle": "Smart Fill",
+    "smartFillBody": "Describe the issue and create it. Smart Fill sets its priority, effort, categories and objective.",
+    "smartFillTurnOn": "Turn on Smart Fill",
+    "smartAssignTitle": "Smart Assign",
+    "smartAssignBody": "Leave the assignee empty. Smart Assign gives the issue to the member whose assignment rule matches; the rules are written in the project settings.",
+    "gitLinkTitle": "Branches and pull requests",
+    "gitLinkBody": "Once a repository is linked, pushing a branch named after an issue moves it to In progress. The issue then follows its pull request.",
+    "gitLinkRepository": "Link a repository",
+    "issuePlanTitle": "Plan",
+    "issuePlanBody": "Give the prompt to your coding agent. It writes the plan on the issue and marks each task as it goes.",
+    "figureIssueTitle": "Invoice totals ignore discounts",
+    "figureIssueDescription": "The total on an invoice is wrong when a discount is applied.",
+    "figureRuleSearch": "Search and filters",
+    "figureRuleBilling": "Billing and invoices",
+    "figurePlanTask1": "Reproduce the bug",
+    "figurePlanTask2": "Fix the total",
+    "figurePlanTask3": "Add a test",
+    "settingsTitle": "Tutorials",
+    "settingsLabel": "Feature tutorials",
+    "settingsHint": "Each tutorial opens once, the first time you use its feature.",
+    "settingsReset": "Show again",
+    "settingsResetDone": "Each tutorial will open once more."
   }
 }

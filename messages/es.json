@@ -7352,5 +7352,31 @@
       "taskTest": "Probar cambios en conflicto",
       "prDraft": "Pull request en borrador"
     }
+  },
+  "Tutorials": {
+    "gotIt": "Entendido",
+    "replay": "Repetir la animación",
+    "smartFillTitle": "Smart Fill",
+    "smartFillBody": "Describe la incidencia y créala. Smart Fill define su prioridad, esfuerzo, categorías y objetivo.",
+    "smartFillTurnOn": "Activar Smart Fill",
+    "smartAssignTitle": "Smart Assign",
+    "smartAssignBody": "Deja la incidencia sin persona asignada. Smart Assign la asigna al miembro cuya regla de asignación coincide; las reglas se escriben en los ajustes del proyecto.",
+    "gitLinkTitle": "Ramas y pull requests",
+    "gitLinkBody": "Con un repositorio vinculado, al subir una rama con el nombre de una incidencia, esta pasa a En curso. Después la incidencia sigue a su pull request.",
+    "gitLinkRepository": "Vincular un repositorio",
+    "issuePlanTitle": "Plan",
+    "issuePlanBody": "Dale el prompt a tu agente de programación. Escribe el plan en la incidencia y marca cada tarea a medida que avanza.",
+    "figureIssueTitle": "El total de las facturas ignora los descuentos",
+    "figureIssueDescription": "El total de una factura es incorrecto cuando se aplica un descuento.",
+    "figureRuleSearch": "Búsqueda y filtros",
+    "figureRuleBilling": "Facturación y facturas",
+    "figurePlanTask1": "Reproducir el error",
+    "figurePlanTask2": "Corregir el total",
+    "figurePlanTask3": "Añadir una prueba",
+    "settingsTitle": "Tutoriales",
+    "settingsLabel": "Tutoriales de las funciones",
+    "settingsHint": "Cada tutorial se abre una vez, la primera vez que usas su función.",
+    "settingsReset": "Mostrar de nuevo",
+    "settingsResetDone": "Cada tutorial se abrirá una vez más."
   }
 }

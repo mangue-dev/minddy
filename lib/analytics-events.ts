@@ -1,3 +1,4 @@
+import type { FeatureTutorialId } from "./feature-tutorials";
 /**
  * Analytics Event Catalog — THE source of truth for PostHog events
  * emitted client-side via `useAnalytics().track()` (see `lib/use-analytics.ts`).
@@ -106,6 +107,12 @@ export interface AnalyticsEventProps {
   onboarding_ai_key_added: NoProps;
   onboarding_dismissed: { last_step: string; completed_count: number };
   onboarding_completed: { steps_acknowledged: number };
+  /** Feature tutorials (MIN-1034). `shown` is the denominator: `action` over
+   * it says whether a tutorial leads to the feature, `dismissed` over it
+   * whether it is only in the way. */
+  feature_tutorial_shown: { tutorial: FeatureTutorialId };
+  feature_tutorial_action: { tutorial: FeatureTutorialId };
+  feature_tutorial_dismissed: { tutorial: FeatureTutorialId };
 
   // ── Projects ──
   /** `draft` = a draft taken from the sidebar; `resume` = the
@@ -574,6 +581,9 @@ const EVENT_NAMES = [
   "onboarding_ai_key_added",
   "onboarding_dismissed",
   "onboarding_completed",
+  "feature_tutorial_shown",
+  "feature_tutorial_action",
+  "feature_tutorial_dismissed",
   // Projects
   "project_wizard_opened",
   "project_wizard_step_viewed",

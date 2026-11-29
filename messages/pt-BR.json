@@ -7352,5 +7352,31 @@
       "taskTest": "Testar edições em conflito",
       "prDraft": "Pull request em rascunho"
     }
+  },
+  "Tutorials": {
+    "gotIt": "Entendi",
+    "replay": "Repetir a animação",
+    "smartFillTitle": "Smart Fill",
+    "smartFillBody": "Descreva o ticket e crie-o. O Smart Fill define prioridade, esforço, categorias e objetivo.",
+    "smartFillTurnOn": "Ativar o Smart Fill",
+    "smartAssignTitle": "Smart Assign",
+    "smartAssignBody": "Deixe o ticket sem responsável. O Smart Assign o atribui ao membro cuja regra de atribuição corresponde; as regras são escritas nas configurações do projeto.",
+    "gitLinkTitle": "Branches e pull requests",
+    "gitLinkBody": "Com um repositório vinculado, enviar uma branch com o nome de um ticket o move para Em andamento. Depois o ticket acompanha o pull request.",
+    "gitLinkRepository": "Vincular um repositório",
+    "issuePlanTitle": "Plano",
+    "issuePlanBody": "Passe o prompt para o seu agente de código. Ele escreve o plano no ticket e marca cada tarefa conforme avança.",
+    "figureIssueTitle": "O total das faturas ignora os descontos",
+    "figureIssueDescription": "O total de uma fatura fica errado quando um desconto é aplicado.",
+    "figureRuleSearch": "Busca e filtros",
+    "figureRuleBilling": "Cobrança e faturas",
+    "figurePlanTask1": "Reproduzir o bug",
+    "figurePlanTask2": "Corrigir o total",
+    "figurePlanTask3": "Adicionar um teste",
+    "settingsTitle": "Tutoriais",
+    "settingsLabel": "Tutoriais dos recursos",
+    "settingsHint": "Cada tutorial abre uma vez, na primeira vez que você usa o recurso.",
+    "settingsReset": "Mostrar de novo",
+    "settingsResetDone": "Cada tutorial vai abrir mais uma vez."
   }
 }

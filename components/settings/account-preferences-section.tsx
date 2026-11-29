@@ -6,6 +6,8 @@ import {useRouter} from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
+import { withTutorialsReset } from "@/lib/feature-tutorials";
 import { toast } from "sonner";
 import type { SegmentedControlOption } from "@/components/ui/segmented-control";
 
@@ -65,11 +67,12 @@ type ThemeValue = "light" | "dark" | "system" | "";
     Appearance row is also a ⌘K destination of its own. */
 export function AccountPreferencesSection() {
   const ta = useTranslations("Account");
+  const tTutorials = useTranslations("Tutorials");
   const tLang = useTranslations("Language");
   const tNav = useTranslations("Nav");
   const currentLocale = useLocale() as Locale;
   const router = useRouter();
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, updateUserMetadata } = useAuth();
   // The theme is an ACCOUNT setting: the hook persists the choice to
   // user_metadata so it follows the account to every device.
   const { theme, setTheme, appearance, setPreset, setTransparency } = useAccountTheme();
@@ -137,6 +140,15 @@ export function AccountPreferencesSection() {
   };
   const changeTransparency = async (enabled: boolean) => {
     if (!(await setTransparency(enabled))) toast.error(ta("themeAppearanceSaveFailed"));
+  };
+
+  const showTutorialsAgain = async () => {
+    try {
+      await updateUserMetadata(withTutorialsReset());
+      toast.success(tTutorials("settingsResetDone"));
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   };
 
   const sendModeOptions: SegmentedControlOption<SendMode>[] = [
@@ -384,6 +396,20 @@ export function AccountPreferencesSection() {
       </SettingsGroup>
 
       <DictationVocabularySection />
+
+      {/* Feature tutorials (MIN-1034): each opens once per account. This puts
+          them all back, for someone who wants to see one again. */}
+      <SettingsGroup title={tTutorials("settingsTitle")}>
+        <SettingsRow
+          label={tTutorials("settingsLabel")}
+          hint={tTutorials("settingsHint")}
+          control={
+            <Button type="button" variant="outline" size="sm" disabled={!ready} onClick={() => void showTutorialsAgain()}>
+              {tTutorials("settingsReset")}
+            </Button>
+          }
+        />
+      </SettingsGroup>
     </>
   );
 }
