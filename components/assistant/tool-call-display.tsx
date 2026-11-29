@@ -18,6 +18,10 @@ import type { NumoToolName } from "@/lib/server/assistant/tool-policy";
 import type { SeedProposal } from "@/lib/seed/types";
 import { ROUTINE_ICON } from "@/components/feature-icons";
 import { issueHref, objectiveHref, pagePath } from "@/lib/app-urls";
+import { McpServiceLogo } from "@/components/mcp-service-logo";
+import { useAuthOptional } from "@/lib/auth-context";
+import { mcpServiceForUrl } from "@/lib/mcp-catalog";
+import { useMcpConnections } from "@/lib/use-mcp-connections";
 
 export interface ToolCallItem {
   id: string;
@@ -1246,6 +1250,38 @@ export function toolCallIcon(name: string): AppIcon {
   return TOOL_META[name]?.icon ?? DEFAULT_ICON;
 }
 
+/** The MCP tools whose arguments name one connection. */
+const MCP_CONNECTION_TOOLS = new Set(["list_mcp_tools", "call_mcp_tool"]);
+
+/** The connection an MCP tool line acts on, when its arguments name one. */
+export function toolCallMcpConnectionId(item: Pick<ToolCallItem, "name" | "arguments">): string | null {
+  if (!MCP_CONNECTION_TOOLS.has(item.name)) return null;
+  return stringField(safeParseArgs(item.arguments), "connection_id");
+}
+
+/** The figure of an MCP line: the connection's own logo (its catalog mark or
+ * its site's favicon, MIN-1036), the plug while connections load or when the
+ * connection is gone. */
+function McpToolCallFigure({ connectionId }: { connectionId: string }) {
+  const userId = useAuthOptional()?.user?.id;
+  const { data } = useMcpConnections(userId);
+  const connection = data?.connections.find((candidate) => candidate.id === connectionId);
+  return (
+    <McpServiceLogo
+      service={connection ? mcpServiceForUrl(connection.url) : undefined}
+      // The plug takes the line's ink, red included, like every tool glyph.
+      className={cn(TOOL_ICON_CLASS, "text-current")}
+    />
+  );
+}
+
+/** The figure of a tool line and of the heading of its group. */
+function ToolCallFigure({ item }: { item: ToolCallItem }) {
+  const connectionId = toolCallMcpConnectionId(item);
+  if (connectionId) return <McpToolCallFigure connectionId={connectionId} />;
+  return <AppIcon icon={toolCallIcon(item.name)} className={TOOL_ICON_CLASS} />;
+}
+
 function getToolView(item: ToolCallItem, t: TranslateFn) {
   return { Icon: toolCallIcon(item.name), label: toolCallLabel(item, t) };
 }
@@ -1438,7 +1474,7 @@ export const TOOL_LINE_CLASS = "flex items-center gap-2 py-0.5 text-sm leading-r
 export const TOOL_ICON_CLASS = "size-4 shrink-0";
 
 function ToolCallRow({ item, t }: { item: ToolCallItem; t: TranslateFn }) {
-  const { Icon, label } = getToolView(item, t);
+  const { label } = getToolView(item, t);
   const isError = item.status === "complete" && item.success === false;
   const href = toolCallTarget(item);
 
@@ -1449,7 +1485,7 @@ function ToolCallRow({ item, t }: { item: ToolCallItem; t: TranslateFn }) {
         isError ? "text-destructive" : "text-muted-foreground",
       )}
     >
-      <AppIcon icon={Icon} className={TOOL_ICON_CLASS} />
+      <ToolCallFigure item={item} />
       {/* Action IN PROGRESS → the label itself shimmers (no spinner: the text
           which breathes already says “it runs”). A completed action that
           touched one object opens it. */}
@@ -1557,7 +1593,7 @@ export function ToolCallList({
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          <AppIcon icon={toolCallIcon(lastItem.name)} className={TOOL_ICON_CLASS} />
+          <ToolCallFigure item={lastItem} />
           <span className={cn("min-w-0 truncate", anyRunning && "text-shimmer")}>
             {label}
           </span>

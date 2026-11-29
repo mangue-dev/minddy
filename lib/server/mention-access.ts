@@ -17,7 +17,7 @@ import { mentionDateFrom } from "@/lib/mention-date";
 import { isPullRequestState, type PullRequestState } from "@/lib/pull-request-contract";
 import { findPullRequestsWithProjects } from "@/lib/server/agent/pull-requests";
 import { getMcpConnection } from "@/lib/server/mcp-client";
-import { mcpPresetForUrl } from "@/lib/mcp-catalog";
+import { mcpServiceForUrl } from "@/lib/mcp-catalog";
 import { decodeRoutineTitle } from "@/lib/server/routine-content";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
@@ -152,8 +152,9 @@ function rows(result: { data: unknown; error: unknown }, what: string): Row[] {
 /** Resolve mention targets for `userId`. Unknown, deleted and inaccessible
  targets all resolve to `null`, indistinguishably. `objectiveStatuses`, when
  given, also receives the status of each objective the reader may open, for
- the glyph of its pill (MIN-785). `mcpServices` receives the known service
- of each MCP connection the reader owns, for the logo of its pill, and
+ the glyph of its pill (MIN-785). `mcpServices` receives the figure of each
+ MCP connection the reader owns (its catalog service, or its site for a
+ custom one, MIN-1036), for the logo of its pill, and
  `pageFigures` each visible page's emoji and whether it is a database, for its
  glyph (MIN-879). `pullRequestStates` receives the state of each pull request
  the reader may open, for the color of its pill (MIN-906). `issueStatuses`
@@ -339,8 +340,8 @@ export async function resolveMentionTargets(
   for (const [id, connection] of connections) {
     if (!connection?.name) continue;
     resolution.set(`mcp:${id}`, connection.name);
-    const known = mcpPresetForUrl(connection.url)?.id;
-    if (known) mcpServices?.set(`mcp:${id}`, known);
+    const figure = mcpServiceForUrl(connection.url);
+    if (figure) mcpServices?.set(`mcp:${id}`, figure);
   }
   if (users) {
     for (const id of visibleMembers) {

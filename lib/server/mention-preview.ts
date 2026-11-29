@@ -14,7 +14,7 @@ import {
   PROJECT_PREVIEW_MEMBERS,
   type DatabasePreviewCell,
 } from "@/lib/mention-preview";
-import { mcpPresetForUrl } from "@/lib/mcp-catalog";
+import { mcpServiceForUrl } from "@/lib/mcp-catalog";
 import { databaseDateOccurrence, databasePropertyValue, databaseValueText, isDatabaseAuthorType, isDatabaseDateType, isDatabaseMetadataType, type DatabaseEntryFields, type DatabaseProperty, type DatabaseValue } from "@/lib/page-databases";
 import { memberRoleFromRow } from "@/lib/project-roles";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
@@ -515,7 +515,7 @@ async function mcpPreview(userId: string, id: string): Promise<MentionPreview | 
     type: "mcp",
     id,
     name: connection.name,
-    service: mcpPresetForUrl(connection.url)?.id ?? null,
+    service: mcpServiceForUrl(connection.url) ?? null,
     enabled: connection.enabled,
     auth,
     connected: auth === "oauth" ? !!connection.oauth_connected : true,
