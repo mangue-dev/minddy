@@ -1,18 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { animate, motion, useMotionValue, useReducedMotion, type Transition } from "framer-motion";
 
 import { transitions } from "@/lib/motion";
 
 /** Left-edge target that recalls hidden navigation. */
 const HOTZONE = 12;
 
+/** Length of the shell's width and margin travel (`transitions.shell` and
+    the 280 ms CSS transitions of the flow width and the pane's margin). */
+const SHELL_TRAVEL_MS = 280;
+
+/** Blur, in pixels, the sidebar contents reach as the pane covers them. */
+const DISSOLVE_BLUR = 6;
+
 /**
  * Keep one navigation tree mounted across docked, rail, and hidden modes.
- * The panel slides with a transform; the reserved width travels ALONG it on
- * the same shared chassis curve, so the content pane resizes live, fluidly,
- * instead of snapping when the surface lands (MIN-548 review). The panel
+ * Docking and undocking leave the panel in place: the reserved width shrinks
+ * or grows on the shared chassis curve, and the content pane slides over the
+ * panel or off it, live, instead of snapping when the surface lands. A
+ * recalled (floating) panel slides in and out with a transform. The panel
  * itself is absolutely positioned — nothing inside the sidebar reflows
  * during travel; only the content pane to the right follows the width.
  * Hidden navigation can be recalled by pointer, keyboard focus, or a
@@ -49,6 +57,106 @@ export function SidebarNavOverlay({
   const flowWidth = hidden ? 0 : dockedWidth;
   const panelWidth = hidden ? width : dockedWidth;
   const shellTransition = reduce ? { duration: 0 } : transitions.shell;
+
+  // Docking and undocking do not slide the panel: it stays in place, under
+  // the content pane, and the pane's left edge travels over it (covering) or
+  // off it (uncovering); its contents leave and return as described below.
+  // `settled` ends a cover: the panel jumps to its hidden rest, invisible,
+  // without a slide. Hover recalls keep the slide.
+  const panelX = useMotionValue(hidden ? -width : 0);
+  const [phase, setPhase] = useState<"idle" | "covering" | "uncovering" | "settled">("idle");
+  const [tracked, setTracked] = useState({ hidden, shown });
+  if (tracked.hidden !== hidden || tracked.shown !== shown) {
+    let next: typeof phase = "idle";
+    if (!reduce && tracked.hidden !== hidden) {
+      if (hidden && !shown) next = "covering";
+      else if (!hidden && !tracked.shown) next = "uncovering";
+    }
+    setTracked({ hidden, shown });
+    setPhase(next);
+  }
+  const underPane = phase === "covering" || phase === "uncovering";
+
+  // While the pane travels over the panel, it must paint above it: the pane
+  // is not positioned, so it gets a stacking position for exactly that time.
+  useEffect(() => {
+    if (!underPane) return;
+    const shell = panel.current?.closest(".app-shell");
+    shell?.setAttribute("data-sidebar-covering", "true");
+    return () => shell?.removeAttribute("data-sidebar-covering");
+  }, [underPane]);
+
+  // The panel's contents dissolve rather than being cut by the pane's edge:
+  // a progressive fade with a growing blur through the cover, so nothing
+  // lingers in the gutter the pane keeps nor in the band under it (the
+  // footer), and the reverse as the pane uncovers them. Layout effect: the
+  // uncover's first frame must already show the hidden state.
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!el || !underPane) return;
+    const nodes = Array.from(el.querySelectorAll<HTMLElement>("[data-sidebar-navigation] > *"));
+    const covering = phase === "covering";
+    const controls = nodes.map((node) =>
+      animate(
+        node,
+        covering
+          ? {
+              opacity: [1, 1, 0, 0],
+              filter: ["blur(0px)", "blur(0px)", `blur(${DISSOLVE_BLUR}px)`, `blur(${DISSOLVE_BLUR}px)`],
+            }
+          : { opacity: [0, 1], filter: [`blur(${DISSOLVE_BLUR}px)`, "blur(0px)"] },
+        covering
+          ? // The timeline must end at 1: opacity and filter run as native
+            // (WAAPI) animations, which fill a missing last offset by
+            // animating back to the underlying style, so the contents would
+            // reappear over the last tenth of the cover.
+            { duration: SHELL_TRAVEL_MS / 1000, times: [0, 0.15, 0.9, 1], ease: "easeInOut" }
+          : { duration: 0.22, ease: "easeOut" },
+      ),
+    );
+    const restore = () => {
+      for (const control of controls) control.stop();
+      // Back at rest for the next reveal, which slides the whole panel.
+      for (const node of nodes) {
+        node.style.opacity = "";
+        node.style.filter = "";
+      }
+    };
+    // The phase lasts as long as the pane's own travel (the CSS width and
+    // margin transitions), not as long as the dissolve. A finished cover
+    // leaves the contents dissolved: the panel's move off screen only lands
+    // on the next frame, and contents restored now would flash for that
+    // frame, the footer first (the pane never covers its band). They come
+    // back when the panel next shows (the `settled` effect below).
+    let finished = false;
+    const timer = window.setTimeout(() => {
+      finished = covering;
+      for (const control of controls) control.stop();
+      if (covering) panelX.set(-width);
+      setPhase(covering ? "settled" : "idle");
+    }, SHELL_TRAVEL_MS);
+    return () => {
+      window.clearTimeout(timer);
+      if (!finished) restore();
+    };
+  }, [underPane, phase, panelX, width]);
+
+  // Leaving `settled` (a hover recall, docking again): the dissolved
+  // contents return to rest before the panel moves. Docking again starts an
+  // uncover, which sets its own first frame right after this cleanup.
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!el || phase !== "settled") return;
+    return () => {
+      for (const node of el.querySelectorAll<HTMLElement>("[data-sidebar-navigation] > *")) {
+        node.style.opacity = "";
+        node.style.filter = "";
+      }
+    };
+  }, [phase]);
+
+  const panelAnimate = underPane ? { x: 0 } : { x: shown ? 0 : -width };
+  const panelTransition: Transition = underPane || phase === "settled" ? { duration: 0 } : shellTransition;
 
   // A new visibility choice ends the previous temporary reveal. The children
   // remain mounted, preserving focus, secondary-sidebar scroll, and width motion.
@@ -256,13 +364,15 @@ export function SidebarNavOverlay({
         // as a slice of content riding above the sidebar. The closed state's
         // hotzone stays at z-[41], above the bar, so the top-left corner still
         // recalls navigation.
-        className="sidebar-nav-panel absolute inset-y-0 left-0 z-[38] flex h-full overflow-hidden rounded-r-[var(--app-pane-radius)] bg-sidebar transition-shadow duration-200 data-[floating=false]:rounded-r-none data-[floating=true]:shadow-[16px_0_40px_-24px_rgba(0,0,0,0.35)]"
+        className="sidebar-nav-panel absolute inset-y-0 left-0 z-[38] data-[under-pane=true]:z-0 flex h-full overflow-hidden rounded-r-[var(--app-pane-radius)] bg-sidebar transition-shadow duration-200 data-[floating=false]:rounded-r-none data-[floating=true]:shadow-[16px_0_40px_-24px_rgba(0,0,0,0.35)]"
         data-open={shown}
         data-floating={hidden && shown}
-        style={{ width: panelWidth }}
-        initial={{ x: shown ? 0 : -width }}
-        animate={{ x: shown ? 0 : -width }}
-        transition={shellTransition}
+        data-under-pane={underPane}
+        // Under the pane, the panel keeps its docked width so its rows do not
+        // reflow while they are being covered.
+        style={{ width: underPane ? dockedWidth : panelWidth, x: panelX }}
+        animate={panelAnimate}
+        transition={panelTransition}
       >
         {children}
       </motion.div>

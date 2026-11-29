@@ -768,6 +768,13 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
   .app-shell[data-sidebar-hidden="true"] > div.flex.min-h-0.min-w-0.flex-1.flex-col {
     margin-left: 12px;
   }
+  /* While the sidebar docks or undocks, the pane travels OVER the panel,
+     which stays in place beneath it (SidebarNavOverlay). Positioned only for
+     that time, so its descendants keep their usual containing block. */
+  .app-shell[data-sidebar-covering="true"] > div.flex.min-h-0.min-w-0.flex-1.flex-col {
+    position: relative;
+    z-index: 1;
+  }
 
   /* Pane-mirroring modals (scratchpad notebook, project-creation wizard,
      what's-new, skill preview, reading full-screen, Numo/agent shells in
