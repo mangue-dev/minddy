@@ -7,6 +7,8 @@ import { MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
 import { createUuid } from "@/lib/create-uuid";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useOptionalProjects } from "@/lib/projects-context";
+import { FeatureTutorial } from "@/components/tutorials/feature-tutorial";
 import { useTranslations } from "next-intl";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
@@ -188,6 +190,8 @@ export function CreateIssueDialog({
   const mobile = useMobileLayout() === true;
   const descriptionArea = useDescriptionArea();
   const tField = useTranslations("Field");
+  const tTutorials = useTranslations("Tutorials");
+  const tSettings = useTranslations("Settings");
   const tDrafts = useTranslations("Drafts");
   const { user } = useAuth();
   const { track } = useAnalytics();
@@ -659,6 +663,10 @@ export function CreateIssueDialog({
     (p) => p.id === projectId || capabilitiesForProject(p, user?.id).canWrite
   );
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
+  // The Smart Assign tutorial (MIN-1034) turns the feature on for its owner.
+  const projectsContext = useOptionalProjects();
+  const smartAssignOn = activeProject?.smart_assign_enabled === true;
+  const ownsActiveProject = !!activeProject && !!user && activeProject.owner_id === user.id && !!projectsContext;
   // The identifier the issue will receive (MIN-741): the project's counter
   // follows every reservation through realtime, so it stays current while
   // issues are created elsewhere.
@@ -848,6 +856,18 @@ export function CreateIssueDialog({
   const smartFillButton = (
     <>
                 {smartFillAvailable && (
+                  <FeatureTutorial
+                    id="smart-fill"
+                    enabled={open}
+                    side="top"
+                    // Smart Fill is on unless the account turned it off for
+                    // this kind of issue: only then is there something to do.
+                    action={
+                      smartFill
+                        ? undefined
+                        : { label: tTutorials("smartFillTurnOn"), run: () => setSmartFill(true) }
+                    }
+                  >
                   <SmartFillCompact
                       fullWidth={false}
                       shortcut
@@ -900,6 +920,7 @@ export function CreateIssueDialog({
                         }),
                       }}
                     />
+                  </FeatureTutorial>
                 )}
     </>
   );
@@ -947,6 +968,29 @@ export function CreateIssueDialog({
                       shortcutHint={KEY_FOR_FIELD.category}
                     />
                 )}
+                  <FeatureTutorial
+                    id="smart-assign"
+                    // Shown where Smart Assign is at work, or to the owner
+                    // who can turn it on.
+                    enabled={open && !!activeProject && (smartAssignOn || ownsActiveProject)}
+                    // Behind Smart Fill's, when this dialog shows that one.
+                    after={smartFillAvailable ? "smart-fill" : undefined}
+                    side="top"
+                    action={
+                      smartAssignOn || !ownsActiveProject || !activeProject
+                        ? undefined
+                        : {
+                            label: tSettings("smartAssignToggleLabel"),
+                            run: () =>
+                              void projectsContext
+                                ?.updateProject(activeProject.id, { smart_assign_enabled: true })
+                                .then(
+                                  () => toast.success(tSettings("smartAssignEnabledToast")),
+                                  (e: Error) => toast.error(e.message),
+                                ),
+                          }
+                    }
+                  >
                   <AssigneeCompact
                     showValue={false}
                     value={fields.assignee_id}
@@ -962,6 +1006,7 @@ export function CreateIssueDialog({
                     onOpenChange={(o) => setOpenPicker(o ? "assignee" : null)}
                     shortcutHint={KEY_FOR_FIELD.assignee}
                   />
+                  </FeatureTutorial>
                 {/* Relations sit between the assignee and the due date: the
                     picker, then the chosen ones as pills. Smart Fill also links
                     related issues after the save (MIN-717), so the picker leaves

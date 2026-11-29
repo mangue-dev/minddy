@@ -7352,5 +7352,31 @@
       "taskTest": "Konflikte bei Änderungen testen",
       "prDraft": "Pull Request als Entwurf"
     }
+  },
+  "Tutorials": {
+    "gotIt": "Verstanden",
+    "replay": "Animation erneut abspielen",
+    "smartFillTitle": "Smart Fill",
+    "smartFillBody": "Beschreibe das Ticket und erstelle es. Smart Fill legt Priorität, Aufwand, Kategorien und Ziel fest.",
+    "smartFillTurnOn": "Smart Fill einschalten",
+    "smartAssignTitle": "Smart Assign",
+    "smartAssignBody": "Lass das Ticket ohne zugewiesene Person. Smart Assign weist es dem Mitglied zu, dessen Zuweisungsregel passt; die Regeln stehen in den Projekteinstellungen.",
+    "gitLinkTitle": "Branches und Pull Requests",
+    "gitLinkBody": "Sobald ein Repository verknüpft ist, setzt ein gepushter Branch mit dem Namen eines Tickets dieses auf In Bearbeitung. Danach folgt das Ticket seinem Pull Request.",
+    "gitLinkRepository": "Repository verknüpfen",
+    "issuePlanTitle": "Plan",
+    "issuePlanBody": "Gib den Prompt deinem Coding-Agent. Er schreibt den Plan ins Ticket und hakt jede Aufgabe während der Arbeit ab.",
+    "figureIssueTitle": "Rechnungssummen ignorieren Rabatte",
+    "figureIssueDescription": "Die Summe einer Rechnung ist falsch, wenn ein Rabatt angewendet wird.",
+    "figureRuleSearch": "Suche und Filter",
+    "figureRuleBilling": "Abrechnung und Rechnungen",
+    "figurePlanTask1": "Fehler reproduzieren",
+    "figurePlanTask2": "Summe korrigieren",
+    "figurePlanTask3": "Test hinzufügen",
+    "settingsTitle": "Tutorials",
+    "settingsLabel": "Funktions-Tutorials",
+    "settingsHint": "Jedes Tutorial öffnet sich einmal, wenn du seine Funktion zum ersten Mal nutzt.",
+    "settingsReset": "Erneut anzeigen",
+    "settingsResetDone": "Jedes Tutorial öffnet sich noch einmal."
   }
 }

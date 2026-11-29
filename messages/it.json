@@ -7352,5 +7352,31 @@
       "taskTest": "Testare le modifiche in conflitto",
       "prDraft": "Pull request in bozza"
     }
+  },
+  "Tutorials": {
+    "gotIt": "Ho capito",
+    "replay": "Riproduci l'animazione",
+    "smartFillTitle": "Smart Fill",
+    "smartFillBody": "Descrivi il ticket e crealo. Smart Fill ne imposta priorità, impegno, categorie e obiettivo.",
+    "smartFillTurnOn": "Attiva Smart Fill",
+    "smartAssignTitle": "Smart Assign",
+    "smartAssignBody": "Lascia il ticket senza assegnatario. Smart Assign lo assegna al membro la cui regola di assegnazione corrisponde; le regole si scrivono nelle impostazioni del progetto.",
+    "gitLinkTitle": "Branch e pull request",
+    "gitLinkBody": "Con un repository collegato, il push di un branch che porta il nome di un ticket lo sposta su In corso. Poi il ticket segue la sua pull request.",
+    "gitLinkRepository": "Collega un repository",
+    "issuePlanTitle": "Piano",
+    "issuePlanBody": "Dai il prompt al tuo agente di codice. Scrive il piano nel ticket e spunta ogni attività man mano che procede.",
+    "figureIssueTitle": "Il totale delle fatture ignora gli sconti",
+    "figureIssueDescription": "Il totale di una fattura è sbagliato quando viene applicato uno sconto.",
+    "figureRuleSearch": "Ricerca e filtri",
+    "figureRuleBilling": "Fatturazione e fatture",
+    "figurePlanTask1": "Riprodurre il bug",
+    "figurePlanTask2": "Correggere il totale",
+    "figurePlanTask3": "Aggiungere un test",
+    "settingsTitle": "Tutorial",
+    "settingsLabel": "Tutorial delle funzionalità",
+    "settingsHint": "Ogni tutorial si apre una volta, la prima volta che usi la sua funzionalità.",
+    "settingsReset": "Mostra di nuovo",
+    "settingsResetDone": "Ogni tutorial si aprirà ancora una volta."
   }
 }

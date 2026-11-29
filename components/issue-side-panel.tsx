@@ -1,5 +1,5 @@
 "use client";
-import { pullRequestHref } from "@/lib/app-urls";
+import { projectPath, pullRequestHref } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useAppTabDeparture } from "@/lib/app-tabs-context";
@@ -82,6 +82,9 @@ import { CommentFollowUpButton } from "@/components/comment-follow-up-button";
 import { commentFollowUp } from "@/lib/comment-follow-up";
 import { IssueResourcesSection } from "@/components/issue-resources-section";
 import { IssueCodeWorkSection } from "@/components/issue-code-work-section";
+import { FeatureTutorial, type FeatureTutorialAction } from "@/components/tutorials/feature-tutorial";
+import { useProjectGitLinkQuery } from "@/lib/use-project-git-link-query";
+import { usePromptActionLabel } from "@/components/prompt-action";
 import { IssuePlan } from "@/components/issue-plan";
 // Deferred editor: keeps tiptap (~1.5 MB) out of the board routes that mount
 // this panel — see components/editor/document-editor-lazy.tsx. Warmed from idle time below.
@@ -155,6 +158,10 @@ export function IssueSidePanel({
   const tField = useTranslations("Field");
   const tCommon = useTranslations("Common");
   const tPlan = useTranslations("Plan");
+  const tPr = useTranslations("PullRequests");
+  const tTutorials = useTranslations("Tutorials");
+  const promptLabel = usePromptActionLabel();
+  const gitLink = useProjectGitLinkQuery(issue?.project_id ?? null);
   const { openIssue: openGlobalIssue } = useIssuePanelActions();
   // Project readers (MIN-693) see the ticket without editing controls; the
   // server rejects their writes regardless.
@@ -892,6 +899,22 @@ export function IssueSidePanel({
     readOnly,
   });
 
+  // The git tutorial does the next step from where the project stands: with a
+  // repository linked, the branch name that ties work to this issue; without
+  // one, the owner goes and links it. A member of a project without a
+  // repository can do neither, so the tutorial waits for the link.
+  const copyBranchAction = gitLink.link
+    ? menuActions.find((action) => action.id === "copy-branch-name")
+    : undefined;
+  const gitTutorialAction: FeatureTutorialAction | undefined = copyBranchAction?.onSelect
+    ? { label: tPr("copyBranch"), run: copyBranchAction.onSelect }
+    : !gitLink.link && gitLink.isOwner
+      ? {
+          label: tTutorials("gitLinkRepository"),
+          run: () => router.push(`${projectPath(issue.project_id)}/settings?tab=git`),
+        }
+      : undefined;
+
   return (
     <>
       {/* The open ticket names the tab — “MIN-42 · Fix Redirect”.
@@ -960,6 +983,15 @@ export function IssueSidePanel({
             </div>
             <div data-mobile-sheet-header-actions className="-mr-1.5 flex items-center gap-0.5">
               {menuActions.length > 0 && (
+              <FeatureTutorial
+                id="git-link"
+                enabled={open && canWrite && gitTutorialAction !== undefined}
+                // The Plan tab's tutorial is on this panel too, under the same
+                // condition: this one opens right behind it.
+                after="issue-plan"
+                align="end"
+                action={gitTutorialAction}
+              >
               <IssueActionsMenu
                 key={issue.id}
                 actions={menuActions}
@@ -981,6 +1013,7 @@ export function IssueSidePanel({
                   </Button>
                 }
               />
+              </FeatureTutorial>
               )}
               <SidePanelClose asChild>
                 <Button
@@ -1036,14 +1069,26 @@ export function IssueSidePanel({
                 <TabsTrigger value="description" className={TAB_TRIGGER_DENSE}>
                   {tPlan("tabDescription")}
                 </TabsTrigger>
-                <TabsTrigger value="plan" className={cn(TAB_TRIGGER_DENSE, "gap-1.5")}>
-                  {tPlan("tabPlan")}
-                  {progress.total > 0 && (
-                    <span className="text-xs text-muted-foreground">
-                      {progress.done}/{progress.total}
-                    </span>
-                  )}
-                </TabsTrigger>
+                <FeatureTutorial
+                  id="issue-plan"
+                  enabled={open && canWrite}
+                  action={{
+                    label: promptLabel(tPlan("copyPlanPrompt")),
+                    run: () => {
+                      setTab("plan");
+                      void copyPlanPrompt();
+                    },
+                  }}
+                >
+                  <TabsTrigger value="plan" className={cn(TAB_TRIGGER_DENSE, "gap-1.5")}>
+                    {tPlan("tabPlan")}
+                    {progress.total > 0 && (
+                      <span className="text-xs text-muted-foreground">
+                        {progress.done}/{progress.total}
+                      </span>
+                    )}
+                  </TabsTrigger>
+                </FeatureTutorial>
               </TabsList>
 
               <TabsContent value="plan" className="mt-4">
