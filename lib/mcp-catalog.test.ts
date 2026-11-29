@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LISTED_MCP_PRESETS, MCP_PRESETS, mcpPresetForUrl } from "./mcp-catalog";
+import { LISTED_MCP_PRESETS, MCP_PRESETS, mcpPresetForUrl, mcpServiceForUrl, mcpSiteIconUrl } from "./mcp-catalog";
 
 describe("the MCP preset catalog", () => {
   it("stays a curated list with unique ids and endpoints", () => {
@@ -79,5 +79,33 @@ describe("the MCP preset catalog", () => {
   it("does not resolve an unrelated endpoint", () => {
     expect(mcpPresetForUrl("https://mcp.elsewhere.dev/mcp")).toBeUndefined();
     expect(mcpPresetForUrl("not a url")).toBeUndefined();
+  });
+});
+
+describe("the figure of an MCP connection", () => {
+  it("names a catalog service by its preset id", () => {
+    expect(mcpServiceForUrl("https://mcp.linear.app/mcp")).toBe("linear");
+    expect(mcpSiteIconUrl("linear")).toBeNull();
+  });
+
+  it("names a custom connection by its site, without the endpoint label", () => {
+    expect(mcpServiceForUrl("https://mcp.acme.io/v1/mcp?team=1")).toBe("site:acme.io");
+    expect(mcpServiceForUrl("https://api.mcp.tools.example.com/sse")).toBe("site:tools.example.com");
+    expect(mcpServiceForUrl("https://mcp.io/mcp")).toBe("site:mcp.io");
+    expect(mcpServiceForUrl("http://Docs.Example.org:8080/mcp")).toBe("site:docs.example.org");
+  });
+
+  it("gives no figure to a URL that is not http(s)", () => {
+    expect(mcpServiceForUrl("not a url")).toBeUndefined();
+    expect(mcpServiceForUrl("ftp://mcp.acme.io/")).toBeUndefined();
+  });
+
+  it("serves a site's favicon through the same-origin proxy, never a path", () => {
+    expect(mcpSiteIconUrl("site:acme.io")).toBe(
+      "/api/markdown-link-icon?url=https%3A%2F%2Facme.io&fallback=none",
+    );
+    expect(mcpSiteIconUrl("site:acme.io/private?token=1")).toBeNull();
+    expect(mcpSiteIconUrl("site:localhost")).toBeNull();
+    expect(mcpSiteIconUrl(null)).toBeNull();
   });
 });

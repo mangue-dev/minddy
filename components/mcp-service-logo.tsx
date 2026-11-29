@@ -2,6 +2,8 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Plug01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import { BrandLogo, type BrandMark } from "@/components/brand-logo";
+import { McpSiteFavicon } from "@/components/mcp-site-favicon";
+import { mcpSiteIconUrl } from "@/lib/mcp-catalog";
 
 // Official provider assets and provenance: public/mcp-providers/sources.json.
 const marks: Record<string, BrandMark> = {
@@ -50,18 +52,30 @@ const marks: Record<string, BrandMark> = {
   ramp: { logo: "/mcp-providers/ramp.ico" },
 };
 
+/** The figure of an MCP connection: its catalog mark, the favicon of its site
+ * for a `site:` service (`mcpServiceForUrl`), otherwise the plug glyph. */
 export function McpServiceLogo({
   service,
   className,
 }: {
-  service?: string;
+  service?: string | null;
   className?: string;
 }) {
   const mark = service ? marks[service] : undefined;
-  if (!mark)
+  const plug = (
+    <HugeiconsIcon icon={Plug01Icon} aria-hidden className={cn("size-5 shrink-0 text-muted-foreground", className)} />
+  );
+  if (!mark) {
+    const favicon = mcpSiteIconUrl(service);
+    if (!favicon) return plug;
     return (
-      <HugeiconsIcon icon={Plug01Icon} aria-hidden className={cn("size-5 shrink-0 text-muted-foreground", className)} />
+      <McpSiteFavicon
+        src={favicon}
+        fallback={plug}
+        className={cn("size-5 shrink-0 rounded-[3px] object-contain", className)}
+      />
     );
+  }
   return (
     <BrandLogo
       brand={mark}

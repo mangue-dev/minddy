@@ -18,26 +18,34 @@ function iconResponse(body: BodyInit, contentType: string, cacheControl: string)
   });
 }
 
-function globeResponse() {
+/** `fallback=none` asks for a 404 instead of the globe, so a figure with its
+ * own fallback (an MCP connection's plug, MIN-1036) can draw it. */
+function fallbackResponse(request: NextRequest) {
+  if (request.nextUrl.searchParams.get("fallback") === "none") {
+    return new NextResponse(null, {
+      status: 404,
+      headers: { "Cache-Control": FALLBACK_CACHE },
+    });
+  }
   return iconResponse(GLOBE, "image/svg+xml; charset=utf-8", FALLBACK_CACHE);
 }
 
 /** Resolve a site favicon without exposing the visitor to a third-party request. */
 export async function GET(request: NextRequest) {
   const url = request.nextUrl.searchParams.get("url");
-  if (!url || url.length > MAX_LINK_URL_LENGTH) return globeResponse();
+  if (!url || url.length > MAX_LINK_URL_LENGTH) return fallbackResponse(request);
 
   const rate = checkSessionRateLimit(
     `ip:${getClientIp(request)}`,
     "markdown-link-icon",
     { limit: 240 },
   );
-  if (!rate.allowed) return globeResponse();
+  if (!rate.allowed) return fallbackResponse(request);
 
   try {
     const icon = await resolveFavicon(url);
     return iconResponse(new Uint8Array(icon.bytes), icon.contentType, ICON_CACHE);
   } catch {
-    return globeResponse();
+    return fallbackResponse(request);
   }
 }

@@ -49,6 +49,49 @@ export function mcpPresetForUrl(raw: string): McpPreset | undefined {
     );
   });
 }
+
+/** Prefix of the service of a connection outside the catalog: its site's
+ * hostname follows, and its favicon stands for the connection (MIN-1036). */
+export const MCP_SITE_SERVICE_PREFIX = "site:";
+
+/** Leading labels that name an endpoint rather than the site: the favicon of
+ * `mcp.example.com` is the one `example.com` serves. */
+const ENDPOINT_LABELS = new Set(["mcp", "api", "server", "sse", "www"]);
+
+/**
+ * The figure of a connection: the catalog preset's id when the URL is a known
+ * service, otherwise `site:<hostname>` so its site's favicon can be shown.
+ * `undefined` for a URL that is not http(s).
+ */
+export function mcpServiceForUrl(raw: string): string | undefined {
+  const preset = mcpPresetForUrl(raw);
+  if (preset) return preset.id;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return undefined;
+  const labels = url.hostname.toLowerCase().split(".");
+  while (labels.length > 2 && ENDPOINT_LABELS.has(labels[0]!)) labels.shift();
+  return `${MCP_SITE_SERVICE_PREFIX}${labels.join(".")}`;
+}
+
+/**
+ * The same-origin favicon of a `site:` service, or `null` for a catalog id.
+ * The proxy answers 404 instead of its globe (`fallback=none`), so the figure
+ * falls back to the plug glyph like any connection without a logo.
+ */
+export function mcpSiteIconUrl(service: string | null | undefined): string | null {
+  if (!service?.startsWith(MCP_SITE_SERVICE_PREFIX)) return null;
+  const hostname = service.slice(MCP_SITE_SERVICE_PREFIX.length);
+  // A hostname only: anything else is not a service this module produced.
+  if (!/^[a-z0-9.-]+$/i.test(hostname) || !hostname.includes(".")) return null;
+  const site = `https://${hostname}`;
+  return `/api/markdown-link-icon?url=${encodeURIComponent(site)}&fallback=none`;
+}
+
 export const MCP_PRESETS: McpPreset[] = [
   {
     id: "notion",

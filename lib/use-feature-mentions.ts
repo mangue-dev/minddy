@@ -14,7 +14,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import { SCRATCHPAD_MENTION_ID, type MentionMeta } from "@/lib/mention-link";
 import { useMcpConnections } from "@/lib/use-mcp-connections";
-import { mcpPresetForUrl } from "@/lib/mcp-catalog";
+import { mcpServiceForUrl } from "@/lib/mcp-catalog";
 import { useMyCycleQuery } from "@/lib/use-my-cycle-query";
 import { useRepositorySkills } from "@/lib/use-repository-skills";
 import { useRoutinesQuery } from "@/lib/use-routines-query";
@@ -159,7 +159,7 @@ export function useFeatureMentions(
         keywords: [skill.id],
       })),
       ...connections.map((connection) => {
-        const service = mcpPresetForUrl(connection.url)?.id;
+        const service = mcpServiceForUrl(connection.url);
         return { type: "mcp" as const, id: connection.id, label: connection.name, ...(service ? { mcpService: service } : {}) };
       }),
       ...pullRequests.map((pr) => ({

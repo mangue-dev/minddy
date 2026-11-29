@@ -24,7 +24,7 @@ import {WizardChoiceCard} from "@/components/wizard/wizard-choice-card";
 import {McpServiceLogo} from "@/components/mcp-service-logo";
 import {SettingsGroup} from "@/components/settings/settings-ui";
 import {SETTINGS_SECTIONS} from "@/lib/settings-sections";
-import {LISTED_MCP_PRESETS, mcpPresetForUrl} from "@/lib/mcp-catalog";
+import {LISTED_MCP_PRESETS, mcpPresetForUrl, mcpServiceForUrl} from "@/lib/mcp-catalog";
 import type {McpPreset} from "@/lib/mcp-catalog";
 import type {McpRegistryServer} from "@/lib/mcp-registry";
 import {
@@ -863,7 +863,7 @@ export function AccountMcpClients() {
           key={connection.id}
           className="flex items-center gap-3 rounded-lg border border-border p-3"
         >
-          <McpServiceLogo service={mcpPresetForUrl(connection.url)?.id} />
+          <McpServiceLogo service={mcpServiceForUrl(connection.url)} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <p className="truncate text-sm font-medium">{connection.name}</p>
@@ -1078,7 +1078,7 @@ export function AccountMcpClients() {
                         className="size-5 shrink-0 object-contain"
                       />
                     ) : (
-                      <McpServiceLogo className="size-5" />
+                      <McpServiceLogo service={mcpServiceForUrl(server.url)} className="size-5" />
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">

@@ -185,7 +185,8 @@ function MentionChipBody({
   /** Opens an inline action while preserving the editor's selection. */
   onClick?: () => void;
   ariaHasPopup?: "dialog";
-  /** An MCP connection's known service: its logo replaces the glyph (MIN-879). */
+  /** An MCP connection's figure (`mcpServiceForUrl`): its catalog logo or its
+      site's favicon replaces the glyph (MIN-879, MIN-1036). */
   mcpService?: string | null;
   /** A page that is a database: without an emoji, it shows the database
       glyph of the page tree, not the page's (MIN-879). */
