@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { GiftIcon, CheckIcon } from "@hugeicons/core-free-icons";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -20,8 +20,9 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
   BILLING_PLANS,
-  annualPriceEur,
+  annualFreeMonths,
   annualMonthlyEquivalentEur,
+  defaultPlanPrices,
   type BillingInterval,
   type BillingPlanId,
 } from "@/lib/billing-plans";
@@ -41,7 +42,7 @@ import {
  * Usage is stated as a multiple of Free
  * (“10× more usage”), never as a monetary amount.
  *
- * Monthly/annual switch (2 months free): only affects CHECKOUT (new
+ * Monthly/annual switch: only affects CHECKOUT (new
  * subscription). An active subscriber changes plan or billing cadence through
  * the Customer Portal.
  *
@@ -83,6 +84,10 @@ export function PlanSection() {
   const cancelPending = status?.subscription?.cancelAtPeriodEnd ?? false;
   const periodEnd = status?.subscription?.currentPeriodEnd ?? null;
   const stripeConfigured = status?.stripeConfigured ?? false;
+  // Prices come from Stripe with the billing status; the defaults only fill
+  // the cards until that first response arrives.
+  const prices = useMemo(() => status?.planPrices ?? defaultPlanPrices(), [status?.planPrices]);
+  const freeMonths = annualFreeMonths(prices);
 
   const formatEur = useCallback(
     (value: number) =>
@@ -224,9 +229,11 @@ export function PlanSection() {
             )}
           >
             {t("billingYearly")}
-            <span className="text-xs font-normal opacity-70">
-              {t("yearlySavings")}
-            </span>
+            {freeMonths !== null && (
+              <span className="text-xs font-normal opacity-70">
+                {t("yearlySavings", { count: freeMonths })}
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -248,8 +255,8 @@ export function PlanSection() {
           const isFreeCard = plan.id === "free";
           const showYearly = interval === "year" && !isFreeCard;
           const displayPriceEur = showYearly
-            ? annualMonthlyEquivalentEur(plan)
-            : plan.priceEurMonthly;
+            ? annualMonthlyEquivalentEur(prices[plan.id])
+            : prices[plan.id].month;
 
           let ctaLabel: string;
           let onAction: (() => void) | undefined;
@@ -307,8 +314,10 @@ export function PlanSection() {
                 </div>
                 <p className="mt-3 min-h-10 text-xs leading-relaxed opacity-75">
                   {showYearly
-                    ? t("billedYearly", { total: formatEur(annualPriceEur(plan)) })
-                    : " "}
+                    ? t("billedYearly", { total: formatEur(prices[plan.id].year) })
+                    : isFreeCard
+                      ? " "
+                      : t("priceBeforeTax")}
                 </p>
               </div>
 

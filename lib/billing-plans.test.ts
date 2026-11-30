@@ -6,6 +6,9 @@ import {
   USAGE_SEGMENTS,
   getBillingPlan,
   nextBillingPlanId,
+  annualFreeMonths,
+  annualMonthlyEquivalentEur,
+  defaultPlanPrices,
 } from "./billing-plans";
 
 /**
@@ -136,5 +139,48 @@ describe("maxStorageBytes", () => {
         BILLING_PLANS[i - 1].maxStorageBytes
       );
     }
+  });
+});
+
+describe("yearly prices", () => {
+  it("counts the months a yearly subscription saves when every paid plan saves the same", () => {
+    expect(annualFreeMonths(defaultPlanPrices())).toBe(2);
+    expect(
+      annualFreeMonths({
+        free: { month: 0, year: 0 },
+        go: { month: 8, year: 88 },
+        pro: { month: 24, year: 264 },
+      }),
+    ).toBe(1);
+  });
+
+  it("gives no month count when it would be false for one plan", () => {
+    // Go saves one month, Pro two: "N months free" fits neither toggle label.
+    expect(
+      annualFreeMonths({
+        free: { month: 0, year: 0 },
+        go: { month: 8, year: 88 },
+        pro: { month: 20, year: 200 },
+      }),
+    ).toBeNull();
+    // A yearly price that is not a whole number of months, or no discount.
+    expect(
+      annualFreeMonths({
+        free: { month: 0, year: 0 },
+        go: { month: 8, year: 85 },
+        pro: { month: 20, year: 212.5 },
+      }),
+    ).toBeNull();
+    expect(
+      annualFreeMonths({
+        free: { month: 0, year: 0 },
+        go: { month: 8, year: 96 },
+        pro: { month: 20, year: 240 },
+      }),
+    ).toBeNull();
+  });
+
+  it("rounds the monthly equivalent of a yearly price to the cent", () => {
+    expect(annualMonthlyEquivalentEur({ month: 8, year: 80 })).toBe(6.67);
   });
 });

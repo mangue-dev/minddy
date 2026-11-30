@@ -9,12 +9,29 @@ import {
 } from "@/lib/billing-plans";
 
 /**
- * Minimal Stripe client in raw fetch (no SDK), cloned from AutoKap.
- * Scope v1: monthly subscription checkout (Go / Pro), portal, reading
- * subscription, webhook signature verification. The price IDs come from
- * the env (`STRIPE_PRICE_ID_GO` / `STRIPE_PRICE_ID_PRO`) — the price charged is
- * that of the Stripe price, the amounts from lib/billing-plans.ts are the display.
+ * Minimal Stripe client in raw fetch (no SDK).
+ *
+ * minddy Cloud sells its Go and Pro plans, monthly and yearly, through Stripe
+ * Managed Payments: Stripe (under its Link brand) is the merchant of record. It
+ * computes, collects and remits the tax, sends the receipts and handles
+ * disputes and purchase support. The subscription stays an ordinary Stripe
+ * Billing object, so minddy still reads it, cancels it and receives its
+ * webhooks.
+ *
+ * The price IDs come from the environment (`STRIPE_PRICE_ID_*`). The amount
+ * charged is the one of the Stripe price, before the tax Stripe adds at
+ * checkout; the amounts in lib/billing-plans.ts are only what the interface
+ * displays.
  */
+
+/**
+ * The API version every request is pinned to. Managed Payments needs
+ * `2026-04-22.dahlia` or later, and pinning keeps the object shapes this file
+ * and the webhook read (item-level billing period, `invoice.parent`)
+ * independent of the account's default version. The webhook endpoint must be
+ * created at the same version.
+ */
+export const STRIPE_API_VERSION = "2026-04-22.dahlia";
 
 export interface StripeCustomer {
   id: string;
@@ -27,6 +44,7 @@ export interface StripeCheckoutSession {
   customer: string | null;
   subscription: string | null;
   metadata?: Record<string, string>;
+  managed_payments?: { enabled: boolean } | null;
 }
 
 export interface StripePortalSession {
@@ -52,6 +70,15 @@ export interface StripeSubscription {
   current_period_end?: number;
   items: { data: StripeSubscriptionItem[] };
   metadata?: Record<string, string>;
+}
+
+export interface StripePrice {
+  id: string;
+  active: boolean;
+  currency: string;
+  /** Amount in the currency's smallest unit; null for tiered or custom prices. */
+  unit_amount: number | null;
+  recurring: { interval: string; interval_count: number } | null;
 }
 
 export interface StripeEvent<T = unknown> {
@@ -164,7 +191,8 @@ type StripeRequestTarget =
   | { resource: "customers" }
   | { resource: "checkoutSessions" }
   | { resource: "portalSessions" }
-  | { resource: "subscription"; subscriptionId: string };
+  | { resource: "subscription"; subscriptionId: string }
+  | { resource: "price"; priceId: string };
 
 function stripeRequestUrl(target: StripeRequestTarget): URL {
   switch (target.resource) {
@@ -174,6 +202,10 @@ function stripeRequestUrl(target: StripeRequestTarget): URL {
       return new URL("https://api.stripe.com/v1/checkout/sessions");
     case "portalSessions":
       return new URL("https://api.stripe.com/v1/billing_portal/sessions");
+    case "price":
+      return new URL(
+        `https://api.stripe.com/v1/prices/${encodeURIComponent(target.priceId)}`,
+      );
     case "subscription":
       return new URL(
         `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(target.subscriptionId)}`,
@@ -201,6 +233,7 @@ async function stripeRequest<T>(
     method: method ?? (body ? "POST" : "GET"),
     headers: {
       Authorization: `Bearer ${getStripeSecretKey()}`,
+      "Stripe-Version": STRIPE_API_VERSION,
       ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
     },
     body: body?.toString(),
@@ -254,10 +287,16 @@ export async function createStripeCheckoutSession(params: {
 
   const body = new URLSearchParams();
   body.set("mode", "subscription");
+  // Stripe sells the subscription as merchant of record. It then owns the tax,
+  // payment method, invoice and shipping settings of the session: none of
+  // `automatic_tax`, `tax_id_collection`, `payment_method_types`,
+  // `invoice_creation` or `subscription_data[invoice_settings]` may be sent.
+  body.set("managed_payments[enabled]", "true");
+  // Stripe updates this customer's name and billing address from what the
+  // buyer enters, since it needs both to compute the tax.
   body.set("customer", params.customerId);
   body.set("success_url", params.successUrl);
   body.set("cancel_url", params.cancelUrl);
-  body.set("allow_promotion_codes", "true");
   body.set("client_reference_id", params.userId);
   body.set("line_items[0][price]", priceId);
   body.set("line_items[0][quantity]", "1");
@@ -279,6 +318,10 @@ export async function createStripePortalSession(params: {
   body.set("customer", params.customerId);
   body.set("return_url", params.returnUrl);
   return stripeRequest<StripePortalSession>({ resource: "portalSessions" }, body);
+}
+
+export async function fetchStripePrice(priceId: string): Promise<StripePrice> {
+  return stripeRequest<StripePrice>({ resource: "price", priceId });
 }
 
 export async function fetchStripeSubscription(

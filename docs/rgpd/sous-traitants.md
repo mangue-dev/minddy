@@ -84,6 +84,11 @@ response, duration, IP address) are kept there according to the retention of the
 *Stripe Payments Europe Ltd (Ireland), with Stripe Inc. as subcontractor
 later.*
 
+- **Seller of the paid plans**: subscriptions are sold through Stripe Managed
+  Payments. Stripe, under its Link brand, is the merchant of record: it
+  collects and remits the tax, sends receipts and handles refund requests and
+  disputes. For the purchase itself it acts as an independent controller, not
+  only as minddy's processor.
 - **No banking data passes through minddy**: the entry is made on
   pages hosted by Stripe (Checkout, customer portal). minddy only keeps
   opaque identifiers (`cus_…`, `sub_…`) and subscription status.

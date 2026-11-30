@@ -1,4 +1,4 @@
-import type { BillingPlanId, UsageSegmentId } from "@/lib/billing-plans";
+import type { BillingPlanId, PlanPrices, UsageSegmentId } from "@/lib/billing-plans";
 import type { UsageHistoryFeature } from "@/lib/usage-features";
 
 /**
@@ -22,6 +22,8 @@ export interface BillingStatusResponse {
   /** AI quota actually operated by this instance. */
   managedAi: boolean;
   stripeConfigured: boolean;
+  /** Before-tax prices of every plan, read from Stripe when it is configured. */
+  planPrices: PlanPrices;
   subscription: {
     status: string | null;
     cancelAtPeriodEnd: boolean;

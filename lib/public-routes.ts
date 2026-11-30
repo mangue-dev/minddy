@@ -88,7 +88,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/precios",
     },
     namespace: "Pricing",
-    lastModified: "2026-11-17",
+    lastModified: "2026-11-30",
     priority: 0.8,
   },
   {
@@ -267,7 +267,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/aviso-legal",
     },
     namespace: "Legal",
-    lastModified: "2026-11-17",
+    lastModified: "2026-11-30",
     priority: 0.3,
   },
   {
@@ -281,7 +281,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/terminos",
     },
     namespace: "Terms",
-    lastModified: "2026-11-17",
+    lastModified: "2026-11-30",
     priority: 0.3,
   },
   {
@@ -295,7 +295,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/privacidad",
     },
     namespace: "Privacy",
-    lastModified: "2026-11-17",
+    lastModified: "2026-11-30",
     priority: 0.3,
   },
   {

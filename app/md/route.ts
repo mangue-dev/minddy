@@ -11,6 +11,7 @@ import { standaloneMobileInstallGuideCopy } from "@/components/marketing/mobile-
 import { locales, defaultLocale, type Locale } from "@/i18n/config";
 import { MARKDOWN_LOCALE_COPY } from "@/lib/markdown-locale-copy";
 import { BILLING_PLANS } from "@/lib/billing-plans";
+import { getPlanPrices } from "@/lib/server/plan-prices";
 import { planFeatureLabels } from "@/lib/plan-features";
 import { getChangelogIndex, getChangelogRelease } from "@/lib/server/changelog";
 import {
@@ -202,9 +203,10 @@ async function renderLanding(locale: Locale, canonical: string): Promise<string>
 }
 
 async function renderPricing(locale: Locale, canonical: string): Promise<string> {
-  const [t, tb] = await Promise.all([
+  const [t, tb, prices] = await Promise.all([
     getTranslations({ locale, namespace: "Pricing" }),
     getTranslations({ locale, namespace: "Billing" }),
+    getPlanPrices(),
   ]);
   const planNameKey = { free: "planFree", go: "planGo", pro: "planPro" } as const;
 
@@ -212,11 +214,11 @@ async function renderPricing(locale: Locale, canonical: string): Promise<string>
     header(t("metaTitle"), t("metaDescription"), canonical, locale),
     `## ${t("heroTitle")}`,
     t("heroSubtitle"),
-    // Prices come from BILLING_PLANS, never from a copy — same rule as
-    // structured data.
+    // Prices come from Stripe through getPlanPrices, never from a copy — same
+    // rule as structured data.
     BILLING_PLANS.map(
       (plan) =>
-        `### ${tb(planNameKey[plan.id])}\n\n${plan.priceEurMonthly} EUR / ${MARKDOWN_LOCALE_COPY[locale].perMonth}\n\n${planFeatureLabels(plan, tb).map(feature => `- ${feature}`).join("\n")}`,
+        `### ${tb(planNameKey[plan.id])}\n\n${prices[plan.id].month} EUR / ${MARKDOWN_LOCALE_COPY[locale].perMonth}${prices[plan.id].month > 0 ? ` (${tb("priceBeforeTax")})` : ""}\n\n${planFeatureLabels(plan, tb).map(feature => `- ${feature}`).join("\n")}`,
     ).join("\n"),
     `## ${t("comparisonTitle")}`,
     t("comparisonSubtitle"),

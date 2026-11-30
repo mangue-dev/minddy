@@ -142,7 +142,7 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
       "STRIPE_PRICE_ID_GO_YEARLY",
       "STRIPE_PRICE_ID_PRO_YEARLY",
     ],
-    ready: "Managed Stripe billing is enabled.",
+    ready: "Managed billing through Stripe Managed Payments is enabled.",
   });
   const sharedAi = cloudOptIn(env, edition, {
     id: "managedAi",
