@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   fetchBillingStatusApi,
   fetchBillingUsageApi,
+  fetchStorageUsageApi,
   fetchUsageAnalyticsApi,
 } from "@/lib/billing-api";
 import type { UsageSummaryResponse } from "@/lib/billing-types";
@@ -11,6 +12,7 @@ import type { UsageSummaryResponse } from "@/lib/billing-types";
 export const billingStatusQueryKey = ["billing", "status"] as const;
 export const billingUsageQueryKey = ["billing", "usage"] as const;
 export const billingAnalyticsQueryKey = ["billing", "analytics"] as const;
+export const billingStorageQueryKey = ["billing", "storage"] as const;
 
 /** Analytics are fetched only on the billing page, with a distinct cache per window. */
 export function useBillingUsageAnalytics(usage: UsageSummaryResponse | null) {
@@ -24,6 +26,19 @@ export function useBillingUsageAnalytics(usage: UsageSummaryResponse | null) {
     enabled: !!usage?.managedAi,
     staleTime: 60_000,
     refetchInterval: 60_000,
+  });
+}
+
+/**
+ * Storage by category, fetched on the billing page only: the read adds up
+ * every stored object of the account.
+ */
+export function useStorageUsage(enabled: boolean) {
+  return useQuery({
+    queryKey: billingStorageQueryKey,
+    queryFn: fetchStorageUsageApi,
+    enabled,
+    staleTime: 60_000,
   });
 }
 

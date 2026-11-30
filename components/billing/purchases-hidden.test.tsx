@@ -43,6 +43,7 @@ vi.mock("@/lib/use-billing-query", () => ({
   billingStatusQueryKey: ["billing", "status"],
   billingUsageQueryKey: ["billing", "usage"],
   billingAnalyticsQueryKey: ["billing", "analytics"],
+  billingStorageQueryKey: ["billing", "storage"],
   useBillingSummary: () => mocks.summary,
   usePlanGates: () => ({ loading: false, agentsAllowed: false, maxMembersPerProject: 2, projectLimitReached: false }),
 }));
@@ -54,6 +55,7 @@ vi.mock("@/components/app-link", () => ({
 vi.mock("@/components/app-content-header", () => ({ AppContentHeader: () => null }));
 vi.mock("@/components/billing/usage-section", () => ({ BillingLimits: () => null, UsageSection: () => null }));
 vi.mock("@/components/billing/usage-history-section", () => ({ UsageHistorySection: () => null }));
+vi.mock("@/components/billing/storage-section", () => ({ StorageSection: () => null }));
 
 import BillingPage from "@/app/(app)/billing/page";
 import { NumoUsageExhaustedCard } from "@/components/assistant/usage-exhausted-card";

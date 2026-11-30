@@ -1,5 +1,6 @@
 import type { BillingPlanId, PlanPrices, UsageSegmentId } from "@/lib/billing-plans";
 import type { UsageHistoryFeature } from "@/lib/usage-features";
+import type { StorageUsage } from "@/lib/storage-usage";
 
 /**
  * Response forms for billing routes (MIN-72), shared server/client.
@@ -90,4 +91,10 @@ export interface UsageSummaryResponse {
     /** Guests per project, owner not included. `null` = unlimited. */
     maxMembersPerProject: number | null;
   };
+}
+
+/** `GET /api/billing/storage` (MIN-1045). */
+export interface StorageUsageResponse {
+  /** `null` without managed billing, or when the database could not be read. */
+  storage: StorageUsage | null;
 }

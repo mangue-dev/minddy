@@ -13,6 +13,7 @@ import {
   UsageSection,
 } from "@/components/billing/usage-section";
 import { PlanSection } from "@/components/billing/plan-section";
+import { StorageSection } from "@/components/billing/storage-section";
 import { UsageHistorySection } from "@/components/billing/usage-history-section";
 import { useBillingSummary } from "@/lib/use-billing-query";
 import { createPortalApi } from "@/lib/billing-api";
@@ -22,6 +23,7 @@ import {
   billingStatusQueryKey,
   billingUsageQueryKey,
   billingAnalyticsQueryKey,
+  billingStorageQueryKey,
 } from "@/lib/use-billing-query";
 
 /**
@@ -107,6 +109,8 @@ export default function BillingPage() {
               <UsageHistorySection />
             </section>
 
+            <StorageSection />
+
             {(loading || status?.managedBilling) && (
               <section className="space-y-4 border-t border-border pt-6">
                 <div>
@@ -147,6 +151,8 @@ function CheckoutReturnToast() {
       void queryClient.invalidateQueries({
         queryKey: billingAnalyticsQueryKey,
       });
+      // A new plan changes the storage included.
+      void queryClient.invalidateQueries({ queryKey: billingStorageQueryKey });
     } else if (billingParam === "cancelled") {
       toast(t("checkoutCancelled"));
     }
