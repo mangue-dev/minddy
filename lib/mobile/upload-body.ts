@@ -8,8 +8,8 @@ import { isNativeMobile } from "@/lib/mobile/bridge";
  * process cannot: sent as is, the request reached the server without its
  * file and was refused (400), while the same file chosen with the file picker
  * went through. Reading the bytes in the page first gives the request a body
- * held in memory. Anywhere else, and for a blob already built in memory (a
- * compressed image), the file is sent unchanged.
+ * held in memory. Anywhere else, and for a blob already built in memory, the
+ * file is sent unchanged.
  */
 export async function sendableUpload(blob: Blob): Promise<Blob> {
   if (!(blob instanceof File) || !isNativeMobile()) return blob;

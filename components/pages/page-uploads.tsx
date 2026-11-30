@@ -40,7 +40,6 @@ import {
 import type { Editor } from "@tiptap/core";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { compressImage } from "@/lib/image-compress";
 import { sendableUpload } from "@/lib/mobile/upload-body";
 import {
   MAX_PAGE_FILE_BYTES,
@@ -101,22 +100,6 @@ export function usePageUploadsContext(): PageUploads | null {
 }
 
 /* ── The engine ─────────────────────────────── ─────────────────────────────── */
-
-/** The largest image accepted before compression, whatever the upload limit. */
-const MAX_COMPRESSIBLE_BYTES = 25 * 1024 * 1024;
-
-/** Re-encoding a gif kills its animation, an svg its vectors: these leave
- as is. Exact mirror of lib/use-attachment-uploads.ts. */
-function isCompressible(type: string): boolean {
-  return isImageMime(type) && type !== "image/gif" && type !== "image/svg+xml";
-}
-
-/** Align the displayed name extension to the re-encoded blob (png → webp). */
-function renameForType(name: string, type: string): string {
-  const ext = type === "image/webp" ? "webp" : type === "image/jpeg" ? "jpg" : null;
-  if (!ext) return name;
-  return `${name.replace(/\.[a-zA-Z0-9]+$/, "")}.${ext}`;
-}
 
 /** The node that carries this `uploadId`, if it is still in the document. */
 function findUploadNode(editor: Editor, uploadId: string): number | null {
@@ -271,27 +254,9 @@ export function useEditorUploads(
       patch(uploadId, { status: "uploading", progress: 0 });
       void (async () => {
         try {
-          // A screenshot comes out at 4 MB from a recent Mac for a rendering that
-          // don't ask for a quarter. Same recompression as the resources of
-          // ticket, therefore same visual result and the same respect for gifs and
-          // svg (lib/image-compress.ts).
-          const blob = isCompressible(file.type)
-            ? await compressImage(file, {
-                maxDim: 2048,
-                maxBytes: 2.5 * 1024 * 1024,
-              })
-            : file;
-          if (blob.size > maxBytes) throw new Error("file too large after compression");
-          const payload =
-            blob === file
-              ? file
-              : new File(
-                  [blob],
-                  renameForType(file.name, blob.type || file.type),
-                  { type: blob.type || file.type }
-                );
-
-          const result = await upload(payload, (ratio) => patch(uploadId, { progress: ratio }));
+          // The original bytes, images included (MIN-1046): no
+          // re-encoding, so a capture keeps its format and resolution.
+          const result = await upload(file, (ratio) => patch(uploadId, { progress: ratio }));
 
           const editor = editorRef.current;
           if (!editor || editor.isDestroyed) {
@@ -363,12 +328,8 @@ export function useEditorUploads(
           toast.error(t("uploadImagesOnly", { name: file.name }));
           continue;
         }
-        // An image is re-encoded before it is sent (`send`): a large capture
-        // is accepted here, and refused only if it is still over the limit
-        // once compressed.
-        const accepted = isCompressible(file.type) ? Math.max(maxBytes, MAX_COMPRESSIBLE_BYTES) : maxBytes;
-        if (file.size > accepted) {
-          toast.error(t("uploadTooLarge", { name: file.name, max: Math.floor(accepted / (1024 * 1024)) }));
+        if (file.size > maxBytes) {
+          toast.error(t("uploadTooLarge", { name: file.name, max: Math.floor(maxBytes / (1024 * 1024)) }));
           continue;
         }
 
@@ -416,8 +377,7 @@ export function useEditorUploads(
     (uploadId: string) => {
       const upload = uploadsRef.current.get(uploadId);
       if (!upload) return;
-      if (upload.file.size > (isCompressible(upload.file.type)
-        ? Math.max(maxBytes, MAX_COMPRESSIBLE_BYTES) : maxBytes)) return;
+      if (upload.file.size > maxBytes) return;
       send(uploadId, upload.file);
     },
     [send, maxBytes]

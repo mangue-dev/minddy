@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { forgeAttachmentMarkdown } from "@/lib/forge-image-assets";
 import { sendableUpload } from "@/lib/mobile/upload-body";
-import { compressImage } from "@/lib/image-compress";
 import { MAX_ATTACHMENT_UPLOAD_BYTES, MAX_ATTACHMENT_UPLOAD_MB } from
   "@/lib/attachment-upload-limits";
 
@@ -64,18 +63,9 @@ export function useForgeUploads(
 
         void (async () => {
           try {
-            // Same compression as ticket attachments: a capture of
-            // retina weighs several megabytes for nothing, and it will be looked at
-            // in a comment column.
-            const blob =
-              file.type.startsWith("image/") &&
-              file.type !== "image/gif" &&
-              file.type !== "image/svg+xml"
-                ? await compressImage(file, { maxDim: 2048, maxBytes: 2.5 * 1024 * 1024 })
-                : file;
-
+            // The original bytes, like ticket attachments (MIN-1046).
             const form = new FormData();
-            form.append("file", await sendableUpload(blob), name.slice(-200));
+            form.append("file", await sendableUpload(file), name.slice(-200));
             const res = await fetch(`${endpoint}/attachments`, {
               method: "POST",
               body: form,
