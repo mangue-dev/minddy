@@ -21,6 +21,7 @@ const META_PAGE_KEYS = [
   "routines",
   "pullRequests",
   "trash",
+  "library",
   "billing",
   "settings",
   "admin",

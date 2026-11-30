@@ -1,6 +1,6 @@
 "use client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { CircleDotDashedIcon, CreditCardIcon, Delete02Icon, File02Icon, Folder01Icon, GitPullRequestIcon, Home01Icon, InboxIcon, MessageMultiple01Icon, Settings01Icon, Shield01Icon, Target01Icon } from "@hugeicons/core-free-icons";
+import { CircleDotDashedIcon, CreditCardIcon, Delete02Icon, File02Icon, Folder01Icon, FolderLibraryIcon, GitPullRequestIcon, Home01Icon, InboxIcon, MessageMultiple01Icon, Settings01Icon, Shield01Icon, Target01Icon } from "@hugeicons/core-free-icons";
 import { ProjectOrb } from "@/components/project-orb";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import { objectiveColor } from "./objective-icon";
@@ -10,7 +10,7 @@ import type { Project } from "@/lib/types";
 import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
 
 const icons = { home: Home01Icon, all: BOARD_ICON, tickets: BOARD_ICON, inbox: InboxIcon, routines: ROUTINE_ICON,
-  "pull-requests": GitPullRequestIcon, trash: Delete02Icon, settings: Settings01Icon, billing: CreditCardIcon,
+  "pull-requests": GitPullRequestIcon, library: FolderLibraryIcon, trash: Delete02Icon, settings: Settings01Icon, billing: CreditCardIcon,
   admin: Shield01Icon, pages: File02Icon, objectives: Target01Icon, feedback: MessageMultiple01Icon, triage: CircleDotDashedIcon };
 
 export function AppTabIcon({ section, project, projectId, objectiveColor: color, objectiveStatus, pageIcon }: {

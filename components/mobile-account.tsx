@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import { ComputerIcon, CreditCardIcon, Delete02Icon, LogOutIcon, MoonIcon, Settings01Icon, Shield01Icon, Sun01Icon, CheckIcon } from "@hugeicons/core-free-icons";
+import { ComputerIcon, CreditCardIcon, Delete02Icon, FolderLibraryIcon, LogOutIcon, MoonIcon, Settings01Icon, Shield01Icon, Sun01Icon, CheckIcon } from "@hugeicons/core-free-icons";
 import { useMemo, type SVGProps } from "react";
 import { useTranslations } from "next-intl";
 import { useAppRouter } from "@/lib/use-app-router";
@@ -55,6 +55,7 @@ export function useAccountActions(): {
         key: "account",
         label: t("account"),
         items: [
+          { key: "m-library", label: t("library"), icon: dataIcon(FolderLibraryIcon), href: "/library" },
           { key: "m-trash", label: t("trash"), icon: dataIcon(Delete02Icon), href: "/trash" },
           ...(purchasesHidden
             ? []
@@ -74,6 +75,14 @@ export function useAccountActions(): {
     ];
 
     const commandItems: PaletteItem[] = [
+      {
+        key: "cmd-library",
+        label: t("library"),
+        icon: dataIcon(FolderLibraryIcon),
+        href: "/library",
+        keywords: ["library", "bibliothèque", "bibliotheque", "files", "fichiers", "attachments", "pièces jointes", "images"],
+        onSelect: () => router.push("/library"),
+      },
       {
         key: "cmd-trash",
         label: t("trash"),

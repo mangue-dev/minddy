@@ -28,6 +28,7 @@ export const PROTECTED_PREFIXES = [
   "/routines",
   "/pull-requests",
   "/statistics",
+  "/library",
   "/trash",
   // Retired pages kept as compat surfaces (components/assistant/
   // numo-compat-redirect.tsx): their links are already in circulation and

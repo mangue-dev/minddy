@@ -1083,7 +1083,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     const projectPanel = currentProject ? panels.get(currentProject.id) : undefined;
     const resourcePanel = projectPanel?.sections?.flatMap((section) => section.items).find((item) => item.panel && item.active)?.panel;
     const globalPanel = root.flatMap((section) => section.items).find((item) => item.panel?.sidebarRoute === pathname)?.panel
-      ?? (pathname === "/settings" ? settingsPanel() : pathname === "/trash" || pathname === "/admin" ? { key: pathname, title: t(pathname === "/trash" ? "trash" : "adminDashboard"), sidebarRoute: pathname, backBadge: homeBackBadge } : undefined);
+      ?? (pathname === "/settings" ? settingsPanel() : pathname === "/trash" || pathname === "/library" || pathname === "/admin" ? { key: pathname, title: t(pathname === "/trash" ? "trash" : pathname === "/library" ? "library" : "adminDashboard"), sidebarRoute: pathname, backBadge: homeBackBadge } : undefined);
     return { sections: root, projects: switcherProjects, homeBadge, homeBadgeLabel, inboxCount, inboxBadgeLabel: t("inboxBadge", { count: inboxCount }), initialPanels: projectPanel ? [projectPanel, ...(resourcePanel ? [resourcePanel] : [])] : globalPanel ? [globalPanel] : [] };
     // `homeBadge` is a fresh element each render; `toSortEverywhere` and the
     // Smart Assign warnings it is built from are the real dependencies.

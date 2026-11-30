@@ -4,6 +4,7 @@ import InboxLoading from "@/app/(app)/inbox/loading";
 import AdminLoading from "@/app/(app)/admin/loading";
 import AllLoading from "@/app/(app)/all/loading";
 import TrashLoading from "@/app/(app)/trash/loading";
+import LibraryLoading from "@/app/(app)/library/loading";
 import RoutinesLoading from "@/app/(app)/routines/loading";
 import PullRequestsLoading from "@/app/(app)/pull-requests/loading";
 import BillingLoading from "@/app/(app)/billing/loading";
@@ -32,6 +33,7 @@ const ROUTE_LOADING: ReadonlyArray<readonly [RegExp, ComponentType]> = [
   [/^\/inbox(?:\/|$)/, InboxLoading],
   [/^\/admin(?:\/|$)/, AdminLoading],
   [/^\/all(?:\/|$)/, AllLoading],
+  [/^\/library(?:\/|$)/, LibraryLoading],
   [/^\/trash(?:\/|$)/, TrashLoading],
   [/^\/routines(?:\/|$)/, RoutinesLoading],
   [/^\/pull-requests(?:\/|$)/, PullRequestsLoading],

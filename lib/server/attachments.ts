@@ -842,6 +842,11 @@ async function forgetRemovedAttachmentObjects(
     const registry = await service.from("attachment_object_encrypted")
       .delete().in("path", chunk);
     if (registry.error) throw new Error("Unable to unregister retired attachment objects");
+    // The library index (MIN-1044). Best effort: its reader already skips an
+    // object that is gone, so a line left behind shows nothing.
+    const references = await service.from("file_references")
+      .delete().in("storage_path", chunk);
+    if (references.error) console.error("[attachments] file_reference_cleanup_failed");
   }
 }
 

@@ -241,7 +241,10 @@ const rules = [
     access: /\.\s*from\s*\(\s*["'`]user_scratchpad["'`]\s*\)/,
     allowed: new Set(["lib/server/scratchpad.ts", "lib/server/encryption/scratchpad-backfill.ts", "captures/world/seed/005-carnet.mjs",
       // The notebook document's parent check (MIN-728): encryption version only.
-      "lib/server/rich-documents.ts"]),
+      "lib/server/rich-documents.ts",
+      // The library index (MIN-1044) reads the owner's notebook through
+      // decodeScratchpadRow and keeps only the object paths it cites.
+      "lib/server/file-references.ts"]),
   },
   {
     // Numo's memory (MIN-915) is the user's sealed free text: only its
