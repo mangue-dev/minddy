@@ -15,6 +15,7 @@ import {
 import { PlanSection } from "@/components/billing/plan-section";
 import { StorageSection } from "@/components/billing/storage-section";
 import { UsageHistorySection } from "@/components/billing/usage-history-section";
+import { CheckoutSuccessDialog } from "@/components/billing/checkout-success-dialog";
 import { useBillingSummary } from "@/lib/use-billing-query";
 import { createPortalApi } from "@/lib/billing-api";
 import { usePurchasesHidden } from "@/lib/native-app";
@@ -78,7 +79,7 @@ export default function BillingPage() {
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <Suspense fallback={null}>
-        <CheckoutReturnToast />
+        <CheckoutReturn />
       </Suspense>
 
       <AppContentHeader contentClassName="justify-end gap-2">
@@ -132,20 +133,24 @@ export default function BillingPage() {
   );
 }
 
-/** Checkout return: toast once, refetch, URL cleaning. */
-function CheckoutReturnToast() {
+/**
+ * Checkout return, once: the welcome dialog on success (MIN-1039) with a
+ * refetch, a toast on cancel, then URL cleaning.
+ */
+function CheckoutReturn() {
   const t = useTranslations("Billing");
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const handled = useRef(false);
+  const [celebrating, setCelebrating] = useState(false);
 
   const billingParam = searchParams.get("billing");
   useEffect(() => {
     if (!billingParam || handled.current) return;
     handled.current = true;
     if (billingParam === "success") {
-      toast.success(t("checkoutSuccess"));
+      setCelebrating(true);
       void queryClient.invalidateQueries({ queryKey: billingStatusQueryKey });
       void queryClient.invalidateQueries({ queryKey: billingUsageQueryKey });
       void queryClient.invalidateQueries({
@@ -159,5 +164,7 @@ function CheckoutReturnToast() {
     router.replace("/billing", { scroll: false });
   }, [billingParam, queryClient, router, t]);
 
-  return null;
+  return (
+    <CheckoutSuccessDialog open={celebrating} onOpenChange={setCelebrating} />
+  );
 }
