@@ -28,6 +28,7 @@ interface Tables {
   issues: Record<string, unknown>[];
   objectives: Record<string, unknown>[];
   pages: Record<string, unknown>[];
+  projects: Record<string, unknown>[];
 }
 
 function queryable(tables: Partial<Tables>): BacklinkQueryable {
@@ -52,11 +53,16 @@ function queryable(tables: Partial<Tables>): BacklinkQueryable {
   };
 }
 
-const read = (tables: Partial<Tables>) =>
-  pageBacklinks(queryable(tables), { pageId: "spec", projectKey: "MIN" });
+const read = (tables: Partial<Tables>, readable?: string[]) =>
+  pageBacklinks(queryable(tables), {
+    pageId: "spec",
+    projectId: "p1",
+    projectKey: "MIN",
+    ...(readable ? { readableProjects: async () => new Set(readable) } : {}),
+  });
 
 describe("pageBacklinks", () => {
-  it("fond les deux origines d'une même source en une ligne, à la date la plus ancienne", async () => {
+  it("merges both origins of one source into one line, at the earlier date", async () => {
     const found = await read({
       page_links: [
         {
@@ -69,15 +75,16 @@ describe("pageBacklinks", () => {
       attachments: [
         { page_id: "spec", issue_id: "i1", created_at: "2026-08-09T00:00:00Z" },
       ],
-      issues: [{ id: "i1", number: 42, title: "Le ticket", deleted_at: null }],
+      issues: [{ id: "i1", project_id: "p1", number: 42, title: "The issue", deleted_at: null }],
     });
 
     expect(found).toEqual([
       {
         kind: "issue",
         id: "i1",
+        projectId: "p1",
         identifier: "MIN-42",
-        title: "Le ticket",
+        title: "The issue",
         icon: null,
         color: null,
         at: "2026-08-01T00:00:00Z",
@@ -85,7 +92,7 @@ describe("pageBacklinks", () => {
     ]);
   });
 
-  it("laisse tomber ce qu'elle ne peut plus nommer : corbeillé ou purgé", async () => {
+  it("drops what it can no longer name: trashed or purged", async () => {
     const found = await read({
       page_links: [
         {
@@ -104,8 +111,9 @@ describe("pageBacklinks", () => {
       issues: [
         {
           id: "trashed",
+          project_id: "p1",
           number: 7,
-          title: "À la poubelle",
+          title: "In the trash",
           deleted_at: "2026-08-03T00:00:00Z",
         },
       ],
@@ -117,7 +125,7 @@ describe("pageBacklinks", () => {
     expect(found).toEqual([]);
   });
 
-  it("ordonne par genre puis par date, la plus récente d'abord", async () => {
+  it("orders by kind, then by date, most recent first", async () => {
     const at = (day: string) => `2026-08-${day}T00:00:00Z`;
     const found = await read({
       page_links: [
@@ -127,11 +135,11 @@ describe("pageBacklinks", () => {
         { page_id: "spec", source_kind: "issue", source_id: "i2", created_at: at("04") },
       ],
       issues: [
-        { id: "i1", number: 1, status: "in_review", title: "Un", deleted_at: null },
-        { id: "i2", number: 2, title: "Deux", deleted_at: null },
+        { id: "i1", project_id: "p1", number: 1, status: "in_review", title: "One", deleted_at: null },
+        { id: "i2", project_id: "p1", number: 2, title: "Two", deleted_at: null },
       ],
-      objectives: [{ id: "o1", name: "L'objectif", description: null, color: "amber", status: "in_progress", deleted_at: null }],
-      pages: [{ id: "pg", title: "L'autre page", icon: "📘", deleted_at: null }],
+      objectives: [{ id: "o1", project_id: "p1", name: "The objective", description: null, color: "amber", status: "in_progress", deleted_at: null }],
+      pages: [{ id: "pg", project_id: "p1", title: "The other page", icon: "📘", deleted_at: null }],
     });
 
     expect(found.map((row) => row.id)).toEqual(["i2", "i1", "o1", "pg"]);
@@ -139,11 +147,40 @@ describe("pageBacklinks", () => {
     // status for a ticket, a color and a status for a goal, an emoji for a page.
     expect(found[1]).toMatchObject({ identifier: "MIN-1", issueStatus: "in_review" });
     expect(found[0].issueStatus).toBeUndefined();
-    expect(found[2]).toMatchObject({ title: "L'objectif", color: "amber", status: "in_progress" });
-    expect(found[3]).toMatchObject({ title: "L'autre page", icon: "📘" });
+    expect(found[2]).toMatchObject({ title: "The objective", color: "amber", status: "in_progress" });
+    expect(found[3]).toMatchObject({ title: "The other page", icon: "📘" });
   });
 
-  it("ne dit rien quand personne ne cite la page", async () => {
+  it("names a source from another project with that project's key (MIN-1041)", async () => {
+    const found = await read({
+      page_links: [
+        { page_id: "spec", source_kind: "issue", source_id: "i9", created_at: "2026-08-01T00:00:00Z" },
+        { page_id: "spec", source_kind: "page", source_id: "pg9", created_at: "2026-08-02T00:00:00Z" },
+      ],
+      issues: [{ id: "i9", project_id: "p2", number: 9, title: "Elsewhere", deleted_at: null }],
+      pages: [{ id: "pg9", project_id: "p2", title: "Runbook", icon: null, deleted_at: null }],
+      projects: [{ id: "p2", key: "OPS" }],
+    });
+    expect(found.map((row) => [row.id, row.projectId, row.identifier])).toEqual([
+      ["i9", "p2", "OPS-9"],
+      ["pg9", "p2", null],
+    ]);
+  });
+
+  it("leaves out the sources of projects the reader cannot open", async () => {
+    const tables = {
+      page_links: [
+        { page_id: "spec", source_kind: "issue", source_id: "i1", created_at: "2026-08-01T00:00:00Z" },
+        { page_id: "spec", source_kind: "objective", source_id: "o9", created_at: "2026-08-02T00:00:00Z" },
+      ],
+      issues: [{ id: "i1", project_id: "p1", number: 1, title: "Here", deleted_at: null }],
+      objectives: [{ id: "o9", project_id: "secret", name: "Hidden goal", description: null, color: null, status: "in_progress", deleted_at: null }],
+    };
+    expect((await read(tables, ["p1"])).map((row) => row.id)).toEqual(["i1"]);
+    expect((await read(tables, ["p1", "secret"])).map((row) => row.id)).toEqual(["i1", "o9"]);
+  });
+
+  it("returns nothing when no one cites the page", async () => {
     expect(await read({})).toEqual([]);
   });
 });

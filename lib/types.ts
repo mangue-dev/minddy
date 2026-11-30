@@ -926,6 +926,8 @@ export interface PageSearchHit {
 export interface PageBacklink {
   kind: "issue" | "objective" | "page";
   id: string;
+  /** The source's project, which may differ from the cited page's (MIN-1041). */
+  projectId: string;
   /** “MIN-42” for a ticket; `null` for a goal or page. */
   identifier: string | null;
   /** The title of a ticket or page, the name of an objective. */
