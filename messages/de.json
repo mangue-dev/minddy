@@ -993,7 +993,9 @@
     "contextObjectivesSelected": "{count, plural, one {# Ziel ausgewählt} other {# Ziele ausgewählt}}",
     "contextPagesSelected": "{count, plural, one {# Seite ausgewählt} other {# Seiten ausgewählt}}",
     "introWithProject": "Hallo {me}, ich bin Numo. Ich kann Tickets in {project} erstellen, eines wiederfinden, deine Arbeit planen oder zusammenfassen, wo alles steht. Wenn du etwas brauchst, frag mich einfach.",
-    "introWithoutProject": "Hallo {me}, ich bin Numo. Sobald du ein Projekt hast, kann ich seine Tickets erstellen, eines wiederfinden, deine Arbeit planen oder zusammenfassen, wo alles steht. Wenn du etwas brauchst, frag mich einfach."
+    "introWithoutProject": "Hallo {me}, ich bin Numo. Sobald du ein Projekt hast, kann ich seine Tickets erstellen, eines wiederfinden, deine Arbeit planen oder zusammenfassen, wo alles steht. Wenn du etwas brauchst, frag mich einfach.",
+    "introUnderGreetingWithProject": "Ich bin Numo. Ich kann Tickets in {project} erstellen, eines wiederfinden, deine Arbeit planen oder zusammenfassen, wo alles steht. Wenn du etwas brauchst, frag mich einfach.",
+    "introUnderGreetingWithoutProject": "Ich bin Numo. Sobald du ein Projekt hast, kann ich seine Tickets erstellen, eines wiederfinden, deine Arbeit planen oder zusammenfassen, wo alles steht. Wenn du etwas brauchst, frag mich einfach."
   },
   "Auth": {
     "callbackFailed": "Dieser Anmeldelink ist nicht mehr gültig. Versuche erneut, dich anzumelden.",

@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { SettingsListRow } from "@/components/settings/settings-ui";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -146,42 +147,47 @@ export function PlanSection() {
     const overridePlanLabel = t(PLAN_LABEL_KEYS[planId]);
     const expiresAt = adminOverride.expiresAt;
 
+    // A plain inventory row (DESIGN.md): a neutral card and icon, the state
+    // below the title, the gesture on the right. The lavender stays for the
+    // actions; a gift is information, not a call to act.
+    const description = expiresAt
+      ? t("adminOverrideTemporaryDescription", {
+          date: new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(
+            new Date(expiresAt)
+          ),
+          plan: basePlanLabel,
+        })
+      : t("adminOverrideUnlimitedDescription", { plan: basePlanLabel });
+
     return (
-      <div className="rounded-xl border border-primary/25 bg-gradient-to-br from-primary/8 to-card p-5">
-        <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">
-            <HugeiconsIcon icon={GiftIcon} className="size-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-semibold text-foreground">
-              {t("adminOverrideTitle", { plan: overridePlanLabel })}
-            </h3>
-            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              {expiresAt
-                ? t("adminOverrideTemporaryDescription", {
+      <div className="rounded-xl border border-border bg-card px-4">
+        <SettingsListRow
+          icon={GiftIcon}
+          title={t("adminOverrideTitle", { plan: overridePlanLabel })}
+          subtitle={
+            cancelPending && periodEnd ? (
+              <>
+                <p>{description}</p>
+                <p className="mt-1">
+                  {t("cancelScheduled", {
                     date: new Intl.DateTimeFormat(locale, {
                       dateStyle: "long",
-                    }).format(new Date(expiresAt)),
-                    plan: basePlanLabel,
-                  })
-                : t("adminOverrideUnlimitedDescription", {
-                    plan: basePlanLabel,
+                    }).format(new Date(periodEnd)),
                   })}
-            </p>
-            {cancelPending && periodEnd && (
-              <p className="mt-2 text-xs text-muted-foreground">
-                {t("cancelScheduled", {
-                  date: new Intl.DateTimeFormat(locale, {
-                    dateStyle: "long",
-                  }).format(new Date(periodEnd)),
-                })}
-              </p>
-            )}
-            {hasSubscription && (
+                </p>
+              </>
+            ) : (
+              description
+            )
+          }
+          truncateSubtitle={false}
+          stackOnPhone
+          className="py-3.5"
+          action={
+            hasSubscription ? (
               <Button
                 size="sm"
                 variant="outline"
-                className="mt-4"
                 disabled={submittingPlanId !== null}
                 onClick={() => void openPortal("admin-override")}
               >
@@ -189,9 +195,9 @@ export function PlanSection() {
                   ? t("loading")
                   : t("manageSubscription")}
               </Button>
-            )}
-          </div>
-        </div>
+            ) : undefined
+          }
+        />
       </div>
     );
   }

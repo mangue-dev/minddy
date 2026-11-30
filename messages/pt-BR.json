@@ -993,7 +993,9 @@
     "contextObjectivesSelected": "{count, plural, =0 {# objetivos selecionados} one {# objetivo selecionado} other {# objetivos selecionados}}",
     "contextPagesSelected": "{count, plural, =0 {# páginas selecionadas} one {# página selecionada} other {# páginas selecionadas}}",
     "introWithProject": "Olá, {me}, eu sou o Numo. Posso criar tickets em {project}, encontrar um, planejar seu trabalho ou resumir como as coisas estão. Se precisar de algo, é só me pedir.",
-    "introWithoutProject": "Olá, {me}, eu sou o Numo. Assim que você tiver um projeto, posso criar os tickets dele, encontrar um, planejar seu trabalho ou resumir como as coisas estão. Se precisar de algo, é só me pedir."
+    "introWithoutProject": "Olá, {me}, eu sou o Numo. Assim que você tiver um projeto, posso criar os tickets dele, encontrar um, planejar seu trabalho ou resumir como as coisas estão. Se precisar de algo, é só me pedir.",
+    "introUnderGreetingWithProject": "Eu sou o Numo. Posso criar tickets em {project}, encontrar um, planejar seu trabalho ou resumir como as coisas estão. Se precisar de algo, é só me pedir.",
+    "introUnderGreetingWithoutProject": "Eu sou o Numo. Assim que você tiver um projeto, posso criar os tickets dele, encontrar um, planejar seu trabalho ou resumir como as coisas estão. Se precisar de algo, é só me pedir."
   },
   "Auth": {
     "callbackFailed": "Este link de login não é mais válido. Tente fazer login novamente.",

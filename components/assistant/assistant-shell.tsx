@@ -546,16 +546,21 @@ export const AssistantShell = forwardRef<
   const isGeneratingServer = state.status === "generating_server";
   const isBusy = isStreaming || isGeneratingServer;
 
-  // Home opens on a new conversation each time it is shown (MIN-930); the
-  // one before stays in the history. Tabs keep Home mounted and only re-run
-  // its effects when it is shown again, hence an effect with no dependency,
-  // reading the latest state. A conversation with a turn still running is
-  // left as it is: starting over would cut it off. The reset is silent: Home
-  // opening is not the user asking for a new conversation.
+  // Home opens on a new conversation when it mounts (MIN-930); the one before
+  // stays in the history. Tabs keep Home mounted behind an <Activity>, which
+  // re-runs its effects each time it is shown again: the conversation must
+  // survive that, so it stays until the page reloads or "New conversation"
+  // is pressed. The ref outlives the hidden phases, so the reset runs once
+  // per mounted shell. A conversation with a turn still running is left as
+  // it is: starting over would cut it off. The reset is silent: Home opening
+  // is not the user asking for a new conversation.
   const freshStartRef = useRef({ startFresh, isBusy, reset, resetContextSelection });
   freshStartRef.current = { startFresh, isBusy, reset, resetContextSelection };
+  const freshStarted = useRef(false);
   useEffect(() => {
     const current = freshStartRef.current;
+    if (freshStarted.current) return;
+    freshStarted.current = true;
     if (!current.startFresh || current.isBusy) return;
     current.reset({ silent: true });
     current.resetContextSelection();

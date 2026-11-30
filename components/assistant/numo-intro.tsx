@@ -15,8 +15,11 @@ import { capabilitiesForProject } from "@/lib/use-project-capabilities";
  * writes it, not the model: it costs nothing, is never stored, and leaves as
  * soon as Numo has a word of its own (`useHomeBriefQuery`). It names the
  * person and their first project as mentions, so it reads like Numo.
+ *
+ * Under Home's greeting (`underGreeting`) it does not say hello a second time
+ * and starts with who Numo is; the panel has no greeting, so it keeps its own.
  */
-export function NumoIntro() {
+export function NumoIntro({ underGreeting = false }: { underGreeting?: boolean }) {
   const t = useTranslations("Assistant");
   const { user } = useAuth();
   const { projects } = useProjects();
@@ -25,9 +28,14 @@ export function NumoIntro() {
   const message = useMemo<AssistantMessage | null>(() => {
     if (!user) return null;
     const me = mentionMarkdown("member", user.id);
-    const content = project
-      ? t("introWithProject", { me, project: mentionMarkdown("project", project.id) })
-      : t("introWithoutProject", { me });
+    const projectMention = project ? mentionMarkdown("project", project.id) : null;
+    const content = underGreeting
+      ? projectMention
+        ? t("introUnderGreetingWithProject", { project: projectMention })
+        : t("introUnderGreetingWithoutProject")
+      : projectMention
+        ? t("introWithProject", { me, project: projectMention })
+        : t("introWithoutProject", { me });
     return {
       id: "numo-intro",
       conversation_id: "",
@@ -40,7 +48,7 @@ export function NumoIntro() {
       context: null,
       created_at: user.created_at,
     };
-  }, [user, project, t]);
+  }, [user, project, t, underGreeting]);
 
   if (!message) return null;
   return (

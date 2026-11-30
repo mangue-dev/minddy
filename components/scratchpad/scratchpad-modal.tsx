@@ -290,7 +290,8 @@ function ScratchpadBody() {
         {...scrollProps}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pt-48 pb-12 app-mobile:pt-36"
       >
-        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col">
+        {/* On a phone the note takes a page's measure (components/pages/page-column.ts). */}
+        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col app-mobile:max-w-(--content-width)">
           {isLoading || noteDocument === undefined ? (
             <TextLinesSkeleton lines={5} />
           ) : (

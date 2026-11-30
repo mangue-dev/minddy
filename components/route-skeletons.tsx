@@ -175,7 +175,7 @@ export function PageDocumentSkeleton({ panel = false }: { panel?: boolean }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {!panel && <AppContentHeader contentClassName="gap-2"><span /></AppContentHeader>}
-      <PageScroll fade={!panel} className="scrollbar-quiet overscroll-none">
+      <PageScroll fade={!panel} className="overscroll-none">
         <div
           className={cn(
             "relative mx-auto w-full px-6 py-10",

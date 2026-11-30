@@ -20,6 +20,7 @@ import {
 } from "react";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { createPortal } from "react-dom";
 import { DismissableLayer, FocusScope } from "radix-ui/internal";
 import { PaletteConfigProvider, buildCategoryOrder, type ResolvedPaletteConfig } from "./config";
 import { createTranslate, type PaletteStrings } from "./i18n";
@@ -377,7 +378,11 @@ export function CommandPalette({
     </Dialog>
   </PaletteConfigProvider>;
 
-  return (
+  // The veil goes to <body>: inside the shell, an ancestor that becomes a
+  // backdrop root (an opacity or transform animation, a filter) confines the
+  // surface's blur to that ancestor, and the palette sometimes opened without
+  // its frosted glass.
+  return createPortal(
     <PaletteConfigProvider value={config}>
       {/* `desktop-palette-overlay` is a GLOBAL class, not a module: it is
  app/globals.css which reads it, to dig the sliding region of the
@@ -424,6 +429,7 @@ export function CommandPalette({
         </DismissableLayer.Root>
         </FocusScope.Root>
       </div>
-    </PaletteConfigProvider>
+    </PaletteConfigProvider>,
+    document.body,
   );
 }

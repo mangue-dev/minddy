@@ -993,7 +993,9 @@
     "contextObjectivesSelected": "{count, plural, one {# objective selected} other {# objectives selected}}",
     "contextPagesSelected": "{count, plural, one {# page selected} other {# pages selected}}",
     "introWithProject": "Hi {me}, I'm Numo. I can create issues in {project}, find one, plan your work or sum up where things stand. If you need anything, ask me: I'll help.",
-    "introWithoutProject": "Hi {me}, I'm Numo. Once you have a project, I can create its issues, find one, plan your work or sum up where things stand. If you need anything, ask me: I'll help."
+    "introWithoutProject": "Hi {me}, I'm Numo. Once you have a project, I can create its issues, find one, plan your work or sum up where things stand. If you need anything, ask me: I'll help.",
+    "introUnderGreetingWithProject": "I'm Numo. I can create issues in {project}, find one, plan your work or sum up where things stand. If you need anything, ask me: I'll help.",
+    "introUnderGreetingWithoutProject": "I'm Numo. Once you have a project, I can create its issues, find one, plan your work or sum up where things stand. If you need anything, ask me: I'll help."
   },
   "Auth": {
     "callbackFailed": "This sign-in link is no longer valid. Try signing in again.",

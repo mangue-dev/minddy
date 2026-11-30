@@ -1160,10 +1160,14 @@ function PageSurface({
       {/* Every page fades at the edge it scrolls past, a database like a
           document, in the main pane as in the side panel and its bottom sheet
           on a phone. A database's floating scrollbar is portaled out of this
-          scroller, so the mask leaves it whole. */}
+          scroller, so the mask leaves it whole. Its vertical bar is the app's
+          own, like that floating one: `scrollbar-quiet` would set the
+          standard `scrollbar-width`, which turns the WebKit scrollbar off in
+          Chromium and with it the track margin that keeps the bar clear of
+          the pane's rounded corners. */}
       <PageScroll
         ref={scrollRef}
-        className="scrollbar-quiet overscroll-none"
+        className="overscroll-none"
       >
         {/* The COLUMN of the document. She carries two things, and she's the only one
             be able to carry them together: the GUTTER reserve on the left (56 px,
