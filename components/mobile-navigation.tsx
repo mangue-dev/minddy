@@ -31,6 +31,7 @@ import { getMobileBridge } from "@/lib/mobile/bridge";
 import { syncNativeNavigationBar } from "@/lib/mobile/native-navigation";
 import { holdLaunchCover } from "@/lib/mobile/launch-cover";
 import { watchSideChrome } from "@/lib/mobile/side-chrome";
+import { bindHorizontalSwipe } from "@/lib/horizontal-swipe";
 
 export type MobileMenuPanel = {
   key: string;
@@ -150,6 +151,14 @@ export const MobileNavigation = memo(function MobileNavigation({ sections, initi
   // A list that registers late (or never) leaves Go to showing meanwhile.
   const shownTab: SheetTab = hasPageTab ? tab : "goTo";
   useLayoutEffect(() => { if (menuOpen) focusTarget.current?.focus({ preventScroll: true }); }, [menuOpen, shownTab]);
+  // A sideways swipe across the panels turns to the other tab, as the
+  // segmented control does: Go to sits on the left, the page's list on the
+  // right.
+  const [panels, setPanels] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!panels || !hasPageTab) return;
+    return bindHorizontalSwipe(panels, (direction) => setTab(direction === "left" ? "page" : "goTo"));
+  }, [panels, hasPageTab]);
   const typing = useTypingInField();
   // In the mobile app the shell draws this bar natively, over this one
   // (lib/mobile/native-navigation.ts).
@@ -197,7 +206,7 @@ export const MobileNavigation = memo(function MobileNavigation({ sections, initi
               options={[{ value: "goTo", label: t("goTo") }, { value: "page", label: pagePanel!.title }]}
               value={shownTab} onChange={setTab} ariaLabel={t("goTo")} className="w-full" />
           </div>}
-          <div className="relative flex min-h-0 flex-1 flex-col">
+          <div ref={setPanels} className="relative flex min-h-0 flex-1 flex-col">
             {/* The page's list stays mounted while the other tab shows: the
                 page owns its selection and filters, and keeps them. */}
             {hasPageTab && <div data-mobile-sidebar-panel="page" hidden={shownTab !== "page"} inert={shownTab !== "page"} className="flex min-h-0 flex-1 flex-col [&[hidden]]:hidden">

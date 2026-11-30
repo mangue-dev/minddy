@@ -993,7 +993,9 @@
     "contextObjectivesSelected": "{count, plural, one {# objetivo seleccionado} other {# objetivos seleccionados}}",
     "contextPagesSelected": "{count, plural, one {# página seleccionada} other {# páginas seleccionadas}}",
     "introWithProject": "Hola {me}, soy Numo. Puedo crear incidencias en {project}, encontrar una, planificar tu trabajo o resumir cómo va todo. Si necesitas algo, pregúntame: te ayudaré.",
-    "introWithoutProject": "Hola {me}, soy Numo. En cuanto tengas un proyecto, podré crear sus incidencias, encontrar una, planificar tu trabajo o resumir cómo va todo. Si necesitas algo, pregúntame: te ayudaré."
+    "introWithoutProject": "Hola {me}, soy Numo. En cuanto tengas un proyecto, podré crear sus incidencias, encontrar una, planificar tu trabajo o resumir cómo va todo. Si necesitas algo, pregúntame: te ayudaré.",
+    "introUnderGreetingWithProject": "Soy Numo. Puedo crear incidencias en {project}, encontrar una, planificar tu trabajo o resumir cómo va todo. Si necesitas algo, pregúntame: te ayudaré.",
+    "introUnderGreetingWithoutProject": "Soy Numo. En cuanto tengas un proyecto, podré crear sus incidencias, encontrar una, planificar tu trabajo o resumir cómo va todo. Si necesitas algo, pregúntame: te ayudaré."
   },
   "Auth": {
     "callbackFailed": "Este enlace de inicio de sesión ya no es válido. Intenta iniciar sesión de nuevo.",

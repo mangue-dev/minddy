@@ -993,7 +993,9 @@
     "contextObjectivesSelected": "{count, plural, one {# objectif sélectionné} other {# objectifs sélectionnés}}",
     "contextPagesSelected": "{count, plural, one {# page sélectionnée} other {# pages sélectionnées}}",
     "introWithProject": "Bonjour {me}, je suis Numo. Je peux créer des tickets dans {project}, en retrouver un, planifier votre travail ou faire le point. Si vous avez besoin de quoi que ce soit, demandez-moi : je saurai vous aider.",
-    "introWithoutProject": "Bonjour {me}, je suis Numo. Dès que vous aurez un projet, je pourrai créer ses tickets, en retrouver un, planifier votre travail ou faire le point. Si vous avez besoin de quoi que ce soit, demandez-moi : je saurai vous aider."
+    "introWithoutProject": "Bonjour {me}, je suis Numo. Dès que vous aurez un projet, je pourrai créer ses tickets, en retrouver un, planifier votre travail ou faire le point. Si vous avez besoin de quoi que ce soit, demandez-moi : je saurai vous aider.",
+    "introUnderGreetingWithProject": "Je suis Numo. Je peux créer des tickets dans {project}, en retrouver un, planifier votre travail ou faire le point. Si vous avez besoin de quoi que ce soit, demandez-moi : je saurai vous aider.",
+    "introUnderGreetingWithoutProject": "Je suis Numo. Dès que vous aurez un projet, je pourrai créer ses tickets, en retrouver un, planifier votre travail ou faire le point. Si vous avez besoin de quoi que ce soit, demandez-moi : je saurai vous aider."
   },
   "Auth": {
     "callbackFailed": "Ce lien de connexion n'est plus valide. Réessayez de vous connecter.",

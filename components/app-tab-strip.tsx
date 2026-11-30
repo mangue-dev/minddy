@@ -1,6 +1,6 @@
 "use client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, Alert01Icon, AlertCircleIcon, Home01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Alert01Icon, AlertCircleIcon, Cancel01Icon, Home01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   DndContext,
@@ -360,18 +360,42 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
               {t("newTab")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            {hidden.map(({ tab, view }) => (
-              <DropdownMenuItem key={tab.id} onPointerEnter={() => session.prefetch(tab.href)} onFocus={() => session.prefetch(tab.href)} onSelect={() => { if (!busy) void session.activate(tab.id); }}>
+            {hidden.map(({ tab, view }) => {
+              // A hidden tab closes from its row, as a linked issue unlinks
+              // from its row: a trailing cross, or Delete with the row
+              // focused. The menu stays open to close several in a row.
+              const closable = !tab.pinned && !busy && tabs.length > 1;
+              const closeHidden = () => { if (closable) void session.close(tab.id); };
+              const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
+              return <DropdownMenuItem key={tab.id} className={closable ? "group/hidden-tab pr-1" : undefined}
+                onPointerEnter={() => session.prefetch(tab.href)} onFocus={() => session.prefetch(tab.href)}
+                onSelect={() => { if (!busy) void session.activate(tab.id); }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Delete" && event.key !== "Backspace") return;
+                  event.preventDefault();
+                  closeHidden();
+                }}>
                 <AppTabIcon section={view.section} project={view.project} projectId={view.projectId}
                   objectiveColor={view.objectiveId ? view.objective?.color ?? null : undefined}
                   objectiveStatus={view.objectiveId ? view.objective?.status : undefined} />
                 <span className="truncate">{view.label}</span>
-                {(() => {
-                  const badge = sectionBadges(view.section, view.projectId ?? null);
-                  return badge ? <span className="ml-auto flex shrink-0 items-center">{badge}</span> : null;
-                })()}
-              </DropdownMenuItem>
-            ))}
+                <span className="ml-auto flex shrink-0 items-center gap-1">
+                  {sectionBadges(view.section, view.projectId ?? null)}
+                  {closable && (
+                    // The row is the menu item; the cross is reached by
+                    // pointer and stays out of the arrow-key order, where
+                    // Delete does the same thing.
+                    <Button variant="ghost" size="icon-sm" tabIndex={-1}
+                      aria-label={t("closeNamed", { name: view.label })}
+                      className="size-6 text-muted-foreground hover:text-foreground"
+                      onPointerDown={stop} onPointerUp={stop}
+                      onClick={(event) => { event.stopPropagation(); closeHidden(); }}>
+                      <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" aria-hidden />
+                    </Button>
+                  )}
+                </span>
+              </DropdownMenuItem>;
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (

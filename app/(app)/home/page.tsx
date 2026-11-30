@@ -113,10 +113,10 @@ const REVEAL_CLASS =
  * without the panel's header, but with a conversation of its own. It never
  * picks up the panel's thread, and the panel never picks up Home's: each
  * one keeps its own state (`AssistantChatProvider standalone`) and its own
- * draft (`AssistantComposerProvider`). Each time
- * Home is shown it opens a new conversation, unless a reply is still
- * running (see `startFresh` in the shell); the one before stays in the
- * history.
+ * draft (`AssistantComposerProvider`). Home opens on a new conversation
+ * when it mounts, unless a reply is still running (see `startFresh` in the
+ * shell); the one before stays in the history. Switching tabs keeps the
+ * conversation on screen: it changes on a reload or "New conversation".
  *
  * The new conversation opens with the greeting and Numo's summary of its
  * journal when Numo has written one. Once the user writes, the summary
@@ -230,7 +230,7 @@ function HomeConversation() {
             >
               {welcome}
               {/* Until Numo has a word of its own, it introduces itself. */}
-              {brief ? <HomeNumoBrief brief={brief} /> : briefLoading ? null : <NumoIntro />}
+              {brief ? <HomeNumoBrief brief={brief} /> : briefLoading ? null : <NumoIntro underGreeting />}
             </div>
           }
           // Once you write, Numo's word stays as the opening message of the
