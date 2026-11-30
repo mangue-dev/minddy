@@ -89,3 +89,38 @@ it("shows a link's og:image when it has one, and its favicon tile otherwise", as
   expect(withoutImage.querySelector("img")).toBeNull();
   expect(withoutImage.querySelector("svg")).not.toBeNull();
 });
+
+it("opens the resource on a double-click, as its open entry would (MIN-1044)", async () => {
+  const opened = vi.fn();
+  vi.stubGlobal("open", opened);
+  await render(<ResourcePills resources={[
+    { id: "l", kind: "link", file_name: "Linear docs", url: "https://www.linear.app/docs" },
+    { id: "p", kind: "page", file_name: "Roadmap", page_id: "pg", page: null },
+  ]} />);
+  const [link, page] = cards();
+  await act(async () => link.querySelector("button")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
+  expect(opened).toHaveBeenCalledWith("https://www.linear.app/docs", "_blank", "noopener,noreferrer");
+  // The browser's second report of the same gesture opens nothing more.
+  await act(async () => link.querySelector("button")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
+  expect(opened).toHaveBeenCalledTimes(1);
+  // A trashed page has no entry: nothing to open, and no button to press.
+  expect(page.querySelector("button")).toBeNull();
+});
+
+it("opens on the second press even though the first one opened the menu", async () => {
+  // In a browser the open menu takes every pointer event, so the second
+  // press never reaches the card: it arrives as a press outside the menu.
+  const opened = vi.fn();
+  vi.stubGlobal("open", opened);
+  await render(<ResourcePills resources={[{ id: "l", kind: "link", file_name: "Linear docs", url: "https://www.linear.app/docs" }]} />);
+  const button = cards()[0].querySelector("button")!;
+  const press = (target: EventTarget) =>
+    target.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, clientX: 0, clientY: 0 }));
+  await act(async () => { press(button); });
+  expect(document.querySelector('[role="menu"]')).not.toBeNull();
+  // The menu starts listening for outside presses on the next tick.
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+  await act(async () => { press(document.body); });
+  expect(opened).toHaveBeenCalledWith("https://www.linear.app/docs", "_blank", "noopener,noreferrer");
+  expect(document.querySelector('[role="menu"]')).toBeNull();
+});

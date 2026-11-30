@@ -246,6 +246,7 @@ export function sidebarPanelForRoute(
 export function routeHasSecondaryNav(pathname: string, objectiveParam: string | null = null): boolean {
   // An objective's board mounts the objectives list as its bar.
   if (objectiveIdFromBoardLocation(pathname, objectiveParam)) return true;
+  if (pathname.startsWith("/library")) return true;
   if (pathname.startsWith("/trash")) return true;
   if (pathname.startsWith("/pull-requests")) return true;
   if (pathname.startsWith("/routines")) return true;

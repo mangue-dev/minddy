@@ -4355,6 +4355,48 @@
       ]
     }
   },
+  "file_references": {
+    "scope": {
+      "kind": "system",
+      "id": "00000000-0000-0000-0000-000000000000"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "object_owner_id",
+        "object_project_id",
+        "source_id",
+        "source_project_id",
+        "storage_path"
+      ],
+      "bounded_metadata": [
+        "mime_type",
+        "origin",
+        "source_kind"
+      ],
+      "timestamp": [
+        "indexed_at"
+      ]
+    }
+  },
+  "file_reference_cursors": {
+    "scope": {
+      "kind": "system",
+      "id": "00000000-0000-0000-0000-000000000000"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "scope_id"
+      ],
+      "bounded_metadata": [
+        "source_kind"
+      ],
+      "timestamp": [
+        "scanned_until"
+      ]
+    }
+  },
   "upload_citation_checks": {
     "scope": {
       "kind": "system",

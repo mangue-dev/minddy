@@ -158,10 +158,15 @@ export interface ResourceCardItem {
   internal?: boolean;
 }
 
+/** A second press this soon after the first is a double-click. */
+const DOUBLE_CLICK_MS = 500;
+
 /**
  * The card. A click or a right-click opens its menu (MIN-742): open,
- * rename, download, remove — whichever apply. A card with no entry (a
- * trashed page) is inert.
+ * rename, download, remove — whichever apply. A double-click opens the
+ * resource directly, as its `open` entry would (MIN-1044): the preview of a
+ * file, a link beside the app, a page. A card with no entry (a trashed page)
+ * is inert.
  */
 export function ResourceCard({
   name,
@@ -194,6 +199,24 @@ export function ResourceCard({
   // Closed by a click elsewhere (often another card's right-click): handing
   // focus back to this card would close the menu that click just opened.
   const closedOutside = useRef(false);
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const pressedAt = useRef(0);
+  const openedAt = useRef(0);
+  const internalLink = useRef<HTMLAnchorElement | null>(null);
+  const internalHref = items.find((item) => item.key === "open" && item.internal && !item.onSelect)?.href;
+  /** What a double-click does: the card's `open` entry, when it has one. */
+  const openResource = () => {
+    const entry = items.find((item) => item.key === "open");
+    // The browser's `dblclick` and the second press caught by the open menu
+    // can both report one gesture.
+    if (!entry || performance.now() - openedAt.current < DOUBLE_CLICK_MS) return;
+    openedAt.current = performance.now();
+    setOpen(false);
+    if (entry.onSelect) entry.onSelect();
+    else if (entry.href && entry.external) window.open(entry.href, "_blank", "noopener,noreferrer");
+    // An in-app address goes through the app's own link, like its menu entry.
+    else if (entry.href) internalLink.current?.click();
+  };
   const body = (
     <>
       <span className={cn("flex w-full items-center justify-center", FIGURE_HEIGHT)}>{figure}</span>
@@ -220,12 +243,17 @@ export function ResourceCard({
   }
 
   const card = (
-    <div className={frame} data-slot="resource-card">
+    <div ref={frameRef} className={frame} data-slot="resource-card">
+      {internalHref && <Link ref={internalLink} href={internalHref} hidden tabIndex={-1} aria-hidden />}
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             aria-label={`${menuLabel}: ${name}`}
+            onPointerDown={(event) => {
+              if (event.button === 0) pressedAt.current = performance.now();
+            }}
+            onDoubleClick={openResource}
             // A right-click opens the same menu, not the browser's.
             onContextMenu={(event) => {
               event.preventDefault();
@@ -242,6 +270,16 @@ export function ResourceCard({
           aria-label={menuLabel}
           onInteractOutside={() => {
             closedOutside.current = true;
+          }}
+          // The first press of a double-click opened this menu, which then
+          // takes every pointer event of the page: the second press arrives
+          // here, as a press outside the menu, and never reaches the card.
+          onPointerDownOutside={(event) => {
+            const { clientX, clientY, button } = event.detail.originalEvent;
+            const box = frameRef.current?.getBoundingClientRect();
+            if (button !== 0 || !box || performance.now() - pressedAt.current > DOUBLE_CLICK_MS ||
+                clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom) return;
+            openResource();
           }}
           onCloseAutoFocus={(event) => {
             if (!closedOutside.current) return;

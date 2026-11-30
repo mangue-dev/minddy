@@ -3012,22 +3012,29 @@
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
-    "resource": "attachments",
-    "line": 876,
-    "storage": true
-  },
-  {
-    "file": "lib/server/attachments.ts",
-    "operation": "rpc",
-    "resource": "orphan_attachment_objects",
-    "line": 950,
+    "resource": "file_references",
+    "line": 847,
     "storage": false
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 980,
+    "line": 881,
+    "storage": true
+  },
+  {
+    "file": "lib/server/attachments.ts",
+    "operation": "rpc",
+    "resource": "orphan_attachment_objects",
+    "line": 955,
+    "storage": false
+  },
+  {
+    "file": "lib/server/attachments.ts",
+    "operation": "from",
+    "resource": "attachments",
+    "line": 985,
     "storage": true
   },
   {
@@ -6132,6 +6139,83 @@
     "storage": false
   },
   {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": "file_references",
+    "line": 116,
+    "storage": false
+  },
+  {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": "file_references",
+    "line": 130,
+    "storage": false
+  },
+  {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": "file_references",
+    "line": 143,
+    "storage": false
+  },
+  {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": "file_references",
+    "line": 147,
+    "storage": false
+  },
+  {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": "file_reference_cursors",
+    "line": 228,
+    "storage": false
+  },
+  {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": "file_reference_cursors",
+    "line": 240,
+    "storage": false
+  },
+  {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 270,
+    "storage": false
+  },
+  {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": "user_scratchpad",
+    "line": 293,
+    "storage": false
+  },
+  {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 346,
+    "storage": false
+  },
+  {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 356,
+    "storage": false
+  },
+  {
+    "file": "lib/server/file-references.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 360,
+    "storage": false
+  },
+  {
     "file": "lib/server/finance.ts",
     "operation": "rpc",
     "resource": "get_ai_cost_breakdown",
@@ -7739,6 +7823,62 @@
     "operation": "from",
     "resource": "issues",
     "line": 151,
+    "storage": false
+  },
+  {
+    "file": "lib/server/library.ts",
+    "operation": "from",
+    "resource": "project_members",
+    "line": 97,
+    "storage": false
+  },
+  {
+    "file": "lib/server/library.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 101,
+    "storage": false
+  },
+  {
+    "file": "lib/server/library.ts",
+    "operation": "from",
+    "resource": "attachments",
+    "line": 121,
+    "storage": false
+  },
+  {
+    "file": "lib/server/library.ts",
+    "operation": "from",
+    "resource": "page_files",
+    "line": 135,
+    "storage": false
+  },
+  {
+    "file": "lib/server/library.ts",
+    "operation": "rpc",
+    "resource": "library_indexed_objects",
+    "line": 152,
+    "storage": false
+  },
+  {
+    "file": "lib/server/library.ts",
+    "operation": "from",
+    "resource": "file_references",
+    "line": 178,
+    "storage": false
+  },
+  {
+    "file": "lib/server/library.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 240,
+    "storage": false
+  },
+  {
+    "file": "lib/server/library.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 252,
     "storage": false
   },
   {
@@ -11378,84 +11518,84 @@
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 301,
+    "line": 299,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 351,
+    "line": 349,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 451,
+    "line": 449,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "routine_armings",
-    "line": 518,
+    "line": 516,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 542,
+    "line": 540,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 576,
+    "line": 574,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 581,
+    "line": 579,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 592,
+    "line": 590,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 644,
+    "line": 642,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 687,
+    "line": 685,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 715,
+    "line": 713,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 731,
+    "line": 729,
     "storage": false
   },
   {

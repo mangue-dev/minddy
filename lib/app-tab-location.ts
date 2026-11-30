@@ -4,7 +4,7 @@ import { expandProjectSegment, expandRef } from "./ref-registry";
 /** Persist only authenticated destinations and repeatable selection state. */
 const ROUTES = new Set([
   "home", "all", "inbox", "routines", "pull-requests",
-  "trash", "settings", "billing", "admin",
+  "library", "trash", "settings", "billing", "admin",
 ]);
 /** Retired screens whose content moved elsewhere: restored tabs follow it. */
 const MOVED_ROUTES: Readonly<Record<string, string>> = {

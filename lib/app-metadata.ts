@@ -29,6 +29,7 @@ export type MetaPageKey =
   | "routines"
   | "pullRequests"
   | "trash"
+  | "library"
   | "billing"
   | "settings"
   | "admin"

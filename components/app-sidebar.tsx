@@ -2,7 +2,7 @@
 
 import { projectPath } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Book02Icon, CreditCardIcon, Delete02Icon, HelpCircleIcon, Home01Icon, KeyboardIcon, LogOutIcon, NewspaperIcon, Comment01Icon, Settings01Icon, Shield01Icon, CheckIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Book02Icon, CreditCardIcon, Delete02Icon, FolderLibraryIcon, HelpCircleIcon, Home01Icon, KeyboardIcon, LogOutIcon, NewspaperIcon, Comment01Icon, Settings01Icon, Shield01Icon, CheckIcon } from "@hugeicons/core-free-icons";
 import { AppIcon } from "@/components/icon";
 import { useMobileAccountIdentity } from "@/components/mobile-account";
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -867,6 +867,7 @@ function AccountButton({
       { href: "/settings?tab=profile", label: tAccount("profileTab"), icon: null },
       ...(showBilling ? [{ href: "/billing", label: t("billing"), icon: CreditCardIcon }] : []),
       { href: "/settings", label: t("accountSettings"), icon: Settings01Icon },
+      { href: "/library", label: t("library"), icon: FolderLibraryIcon },
       { href: "/trash", label: t("trash"), icon: Delete02Icon },
       ...(isAdmin ? [{ href: "/admin", label: t("adminDashboard"), icon: Shield01Icon }] : []),
     ];
@@ -947,6 +948,12 @@ function AccountButton({
                 <Link href="/settings">
                   <HugeiconsIcon icon={Settings01Icon} />
                   {t("accountSettings")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/library">
+                  <HugeiconsIcon icon={FolderLibraryIcon} />
+                  {t("library")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
@@ -1411,6 +1418,7 @@ function secondaryNavBackTarget(
     };
     return { label: t(labels[project[2]]), href: projectPath(project[1]) };
   }
+  if (pathname.startsWith("/library")) return { label: t("library"), href: "/home" };
   if (pathname.startsWith("/trash")) return { label: t("trash"), href: "/home" };
   if (pathname.startsWith("/pull-requests")) return { label: t("pullRequests"), href: "/home" };
   if (pathname.startsWith("/routines")) return { label: t("routines"), href: "/home" };

@@ -30,6 +30,10 @@ describe("application tab destinations", () => {
     expect(normalizeAppTabLocation("/projects/p/pages/a?entry=b#heading")).toBe("/projects/p/pages/a?entry=b#heading");
     expect(normalizeAppTabLocation("/settings?tab=security&section=account-security#hint")).toBe("/settings?tab=security");
   });
+  it("keeps the attachment library as a destination a tab can hold (MIN-1044)", () => {
+    expect(normalizeAppTabLocation("/library")).toBe("/library");
+    expect(normalizeAppTabLocation("/library/")).toBe("/library");
+  });
   it("moves restored statistics tabs to the profile that now holds them", () => {
     expect(normalizeAppTabLocation("/statistics")).toBe("/settings");
     expect(normalizeAppTabLocation("/statistics/")).toBe("/settings");

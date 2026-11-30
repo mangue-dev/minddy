@@ -49,6 +49,9 @@ function fixture(options: {
           for (const [digest, path] of aliases) {
             if (selected.includes(path)) aliases.delete(digest);
           }
+        } else if (table === "file_references") {
+          // The library index (MIN-1044) forgets the object last, by its path.
+          expect(column).toBe("storage_path");
         } else {
           expect(table).toBe("attachment_object_encrypted");
           expect(column).toBe("path");
@@ -95,7 +98,7 @@ describe("attachment object metadata retirement", () => {
     await removeStorageObjects(state.client, [legacy, target, null]);
 
     expect(state.operations.map(({ table }) => table))
-      .toEqual(["storage", "attachment_object_aliases", "attachment_object_encrypted"]);
+      .toEqual(["storage", "attachment_object_aliases", "attachment_object_encrypted", "file_references"]);
     expect(state.operations[0].paths).toEqual([target]);
     expect([...state.registry]).toEqual([other]);
     expect([...state.objects]).toEqual([other]);
@@ -140,7 +143,7 @@ describe("attachment object metadata retirement", () => {
     expect([...state.objects]).toEqual(paths.slice(100));
     expect([...state.aliases.values()]).toEqual(paths.slice(100));
     expect(state.operations.map(({ table }) => table)).toEqual([
-      "storage", "attachment_object_aliases", "attachment_object_encrypted", "storage",
+      "storage", "attachment_object_aliases", "attachment_object_encrypted", "file_references", "storage",
     ]);
   });
 

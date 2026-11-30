@@ -64,7 +64,7 @@ import { AppTooltip } from "@/components/ui/app-tooltip";
 
 const routeLabels: Record<string, MessageKey<"Nav">> = {
   home: "home", all: "allIssues", inbox: "inbox", routines: "routines",
-  "pull-requests": "pullRequests", trash: "trash", settings: "settings", billing: "billing",
+  "pull-requests": "pullRequests", library: "library", trash: "trash", settings: "settings", billing: "billing",
   admin: "adminDashboard", pages: "pages", tickets: "tickets", objectives: "objectives", feedback: "feedback", triage: "triage",
 };
 

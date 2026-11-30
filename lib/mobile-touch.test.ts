@@ -463,7 +463,7 @@ describe("other touch pitfalls", () => {
     // decoration listed here.
     const decorative = new Set([
       "components/project-icon-picker.tsx", // a veil over a preview the row taps
-      "components/pages/page-toc.tsx", // focus opens the panel on touch
+      "components/floating-outline.tsx", // focus opens the panel on touch
     ]);
     const files = execSync(
       "git ls-files 'app/*.tsx' 'components/*.tsx'",
