@@ -96,3 +96,22 @@ it("still registers an upload that was not cancelled", async () => {
     expect(view.uploads().pending[0].status).toBe("done");
   } finally { await view.close(); }
 });
+
+it("sends an image with its original bytes, type and name (MIN-1046)", async () => {
+  const held = heldFetch({ storage_path: "projects/x/shot.png", mime_type: "image/png", size_bytes: 4 });
+  const view = await mount();
+  try {
+    const original = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "Capture.png", { type: "image/png" });
+    await act(async () => view.uploads().addFiles([original]));
+    await settle();
+    const init = (held.fetchMock.mock.calls[0] as unknown[])[1] as RequestInit;
+    const sent = (init.body as FormData).get("file") as File;
+    expect(sent.name).toBe("Capture.png");
+    expect(sent.type).toBe("image/png");
+    expect(sent.size).toBe(original.size);
+    held.release();
+    await settle();
+    expect(view.onUploaded).toHaveBeenCalledWith(
+      expect.objectContaining({ file_name: "Capture.png", mime_type: "image/png" }), expect.any(String));
+  } finally { await view.close(); }
+});

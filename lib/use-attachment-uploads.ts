@@ -7,7 +7,6 @@ import { MAX_ATTACHMENT_UPLOAD_BYTES, MAX_ATTACHMENT_UPLOAD_MB } from
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { compressImage } from "@/lib/image-compress";
 import { sendableUpload } from "@/lib/mobile/upload-body";
 import { normalizeResourceName } from "@/lib/resource-name";
 import type { LinkResourceInput, ResourceInput, ResourceKind } from "@/lib/types";
@@ -39,21 +38,6 @@ export interface PendingResource {
   project_id?: string;
   /** See {@link AttachmentInput.pasted}. */
   pasted?: boolean;
-}
-
-/** Re-encoding a gif kills the animation, an svg its vectors — upload as-is. */
-function isCompressible(type: string): boolean {
-  return (
-    type.startsWith("image/") && type !== "image/gif" && type !== "image/svg+xml"
-  );
-}
-
-/** Align the display name's extension with the re-encoded blob (png → webp). */
-function renameForType(name: string, type: string): string {
-  const ext = type === "image/webp" ? "webp" : type === "image/jpeg" ? "jpg" : null;
-  if (!ext) return name;
-  const base = name.replace(/\.[a-zA-Z0-9]+$/, "");
-  return `${base}.${ext}`;
 }
 
 /** `projects/{uuid}` — the only prefix family a link can hang from (a link is
@@ -159,14 +143,11 @@ export function useAttachmentUploads(
 
         void (async () => {
           try {
-            const prepared = isCompressible(entry.mime_type)
-              ? await compressImage(file, { maxDim: 2048, maxBytes: 2.5 * 1024 * 1024 })
-              : file;
-            const compressed = prepared !== file;
-            const blob = await sendableUpload(prepared);
+            // The original bytes, images included (MIN-1046): a capture
+            // keeps its format, its resolution and its name.
+            const blob = await sendableUpload(file);
             const mime = blob.type || entry.mime_type;
-            const fileName =
-              compressed ? renameForType(entry.file_name, mime) : entry.file_name;
+            const fileName = entry.file_name;
             const form = new FormData();
             form.set("prefix", prefix);
             form.set("file", blob, fileName.slice(0, 200));
@@ -212,7 +193,6 @@ export function useAttachmentUploads(
               kind: "file",
               size_bucket: sizeBucket(blob.size),
               mime_kind: mime.split("/")[0] || "unknown",
-              compressed,
             });
             onUploadedRef.current?.(
               {

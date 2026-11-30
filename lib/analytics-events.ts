@@ -219,7 +219,6 @@ export interface AnalyticsEventProps {
     kind: "file" | "link" | "page";
     size_bucket?: string;
     mime_kind?: string;
-    compressed?: boolean;
   };
   resource_removed: { target: "issue" | "objective" | "comment" };
   resource_renamed: { kind: "file" | "link" };
