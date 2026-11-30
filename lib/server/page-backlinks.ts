@@ -13,8 +13,11 @@ export type { PageBacklink };
  * Find sources that cite a page through either an attachment resource
  * (`attachments.page_id`) or a text mention indexed in `page_links`.
  * Merge duplicate sources so both the page UI and `minddy_get_page` show
- * the same dependency list. The caller's client enforces RLS; service-client
- * callers must authorize page access before invoking this helper.
+ * the same dependency list. A source may belong to another project than the
+ * page (MIN-1041). The caller's client enforces RLS; service-client callers
+ * must authorize page access before invoking this helper, and pass
+ * `readableProjects` so sources from projects the reader cannot open stay
+ * out.
  */
 
 type Rows = { data: unknown; error: { message: string } | null };
@@ -48,7 +51,20 @@ const KIND_ORDER: Record<PageBacklink["kind"], number> = {
 
 export async function pageBacklinks(
   client: BacklinkQueryable,
-  { pageId, projectKey }: { pageId: string; projectKey: string | PromiseLike<string> }
+  {
+    pageId,
+    projectId,
+    projectKey,
+    readableProjects,
+  }: {
+    pageId: string;
+    /** The cited page's project, whose key the caller already holds. */
+    projectId: string;
+    projectKey: string | PromiseLike<string>;
+    /** Which of these source projects the reader may open. Required with a
+        client that bypasses RLS; an RLS client already hides the others. */
+    readableProjects?: (projectIds: string[]) => Promise<ReadonlySet<string>>;
+  }
 ): Promise<PageBacklink[]> {
   const [links, resources] = (await Promise.all([
     client.from("page_links").select("source_kind, source_id, created_at").eq("page_id", pageId),
@@ -102,43 +118,77 @@ export async function pageBacklinks(
     fetchIn(client, "pages", "id, project_id, title, icon, deleted_at, encrypted_content, encryption_version", idsOf("page")),
   ])) as [Rows, Rows, Rows];
 
-  // A caller may start the key read beside the queries above; it is needed
-  // only to format ticket identifiers.
-  const keyPrefix = await projectKey;
-  const named = new Map<string, Omit<PageBacklink, "at">>();
-  for (const stored of (issues.data ?? []) as {
+  const issueRows = (issues.data ?? []) as {
     id: string;
     project_id: string;
     number: number;
     status: IssueStatus | null;
     title: string | null;
     deleted_at: string | null;
-  }[]) {
-    if (stored.deleted_at) continue;
-    const row = await decodeIssue(stored as unknown as Record<string, unknown>);
-    named.set(`issue:${row.id}`, {
-      kind: "issue",
-      id: row.id as string,
-      identifier: issueIdentifier(keyPrefix, row.number as number),
-      title: row.title as string,
-      icon: null,
-      color: null,
-      ...(stored.status ? { issueStatus: stored.status } : {}),
-    });
-  }
-  for (const stored of (objectives.data ?? []) as {
+  }[];
+  const objectiveRows = (objectives.data ?? []) as {
     id: string;
     project_id: string;
     name: string | null;
     color: string | null;
     status: ObjectiveStatus | null;
     deleted_at: string | null;
-  }[]) {
-    if (stored.deleted_at) continue;
+  }[];
+  const pageRows = (pages.data ?? []) as {
+    id: string;
+    project_id: string;
+    title: string | null;
+    icon: string | null;
+    deleted_at: string | null;
+  }[];
+
+  const sourceProjects = [
+    ...new Set([...issueRows, ...objectiveRows, ...pageRows].map((row) => row.project_id)),
+  ];
+  const readable = readableProjects ? await readableProjects(sourceProjects) : null;
+  const visible = (row: { project_id: string; deleted_at: string | null }) =>
+    !row.deleted_at && (!readable || readable.has(row.project_id));
+
+  // An issue from another project reads with that project's key. The cited
+  // page's own key comes from the caller, who may start reading it beside the
+  // queries above.
+  const otherProjects = [
+    ...new Set(issueRows.filter((row) => visible(row) && row.project_id !== projectId).map((row) => row.project_id)),
+  ];
+  const [keyPrefix, otherKeys] = await Promise.all([
+    projectKey,
+    fetchIn(client, "projects", "id, key", otherProjects) as Promise<Rows>,
+  ]);
+  const keys = new Map<string, string>([
+    ...((otherKeys.data ?? []) as { id: string; key: string }[]).map((row) => [row.id, row.key] as [string, string]),
+    [projectId, keyPrefix],
+  ]);
+
+  const named = new Map<string, Omit<PageBacklink, "at">>();
+  for (const stored of issueRows) {
+    if (!visible(stored)) continue;
+    const key = keys.get(stored.project_id);
+    // Without its project's key a ticket has no identifier to show.
+    if (!key) continue;
+    const row = await decodeIssue(stored as unknown as Record<string, unknown>);
+    named.set(`issue:${row.id}`, {
+      kind: "issue",
+      id: row.id as string,
+      projectId: stored.project_id,
+      identifier: issueIdentifier(key, row.number as number),
+      title: row.title as string,
+      icon: null,
+      color: null,
+      ...(stored.status ? { issueStatus: stored.status } : {}),
+    });
+  }
+  for (const stored of objectiveRows) {
+    if (!visible(stored)) continue;
     const row = await decodeObjective(stored as unknown as Record<string, unknown>);
     named.set(`objective:${row.id}`, {
       kind: "objective",
       id: row.id as string,
+      projectId: stored.project_id,
       identifier: null,
       title: row.name as string,
       icon: null,
@@ -146,18 +196,13 @@ export async function pageBacklinks(
       ...(stored.status ? { status: stored.status } : {}),
     });
   }
-  for (const stored of (pages.data ?? []) as {
-    id: string;
-    project_id: string;
-    title: string | null;
-    icon: string | null;
-    deleted_at: string | null;
-  }[]) {
-    if (stored.deleted_at) continue;
+  for (const stored of pageRows) {
+    if (!visible(stored)) continue;
     const row = await decodePageProjection(stored as unknown as Record<string, unknown>);
     named.set(`page:${row.id}`, {
       kind: "page",
       id: row.id as string,
+      projectId: stored.project_id,
       identifier: null,
       title: row.title as string,
       icon: row.icon as string | null,
@@ -165,7 +210,8 @@ export async function pageBacklinks(
     });
   }
 
-  // Omit deleted or purged sources; page_links.source_id has no foreign key.
+  // Omit deleted, purged or unreadable sources; page_links.source_id has no
+  // foreign key.
   return [...merged.values()]
     .flatMap((source) => {
       const entry = named.get(`${source.kind}:${source.id}`);

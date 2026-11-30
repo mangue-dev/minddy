@@ -189,7 +189,7 @@ describe("protected incidental readers", () => {
     expect(tabs.objectives[0].name).toBe("Protected objective");
     expect(tabs.issues[0].title).toBe("Protected issue");
     expect(tabs.pullRequests[0].title).toBe("Protected pull request");
-    const links = await pageBacklinks(client() as never, { pageId: page, projectKey: "MIN" });
+    const links = await pageBacklinks(client() as never, { pageId: page, projectId: project, projectKey: "MIN" });
     expect(links.map((link) => link.title)).toEqual(["Protected issue", "Protected objective"]);
     expect(JSON.stringify({ tabs, links })).not.toContain("encrypted_content");
   });

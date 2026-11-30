@@ -86,6 +86,8 @@ import { citedPageIds, sourceText, syncPageBodyLinks, syncPageLinks } from "./pa
 
 const service = getServiceClient();
 
+const OTHER_PAGE = "22222222-2222-4222-8222-222222222222";
+
 /** A single paragraph ProseMirror document, as the editor writes it. */
 const doc = (text: string) => ({
   type: "doc",
@@ -108,7 +110,8 @@ beforeEach(() => {
     // should not be cited by anything bearing an at sign.
     { id: "draft", project_id: "p1", title: "", icon: null, content: null },
     // ANOTHER project: its titles do not enter p1's scanner.
-    { id: "other", project_id: "p2", title: "Spec API", icon: null, content: null }
+    { id: "other", project_id: "p2", title: "Spec API", icon: null, content: null },
+    { id: OTHER_PAGE, project_id: "p2", title: "Runbook", icon: null, content: null }
   );
 });
 
@@ -119,23 +122,23 @@ const linksOf = (kind: string, id: string) =>
     .sort();
 
 describe("citedPageIds", () => {
-  it("ne retient que les pages que le texte nomme", () => {
+  it("keeps only the pages the text names", () => {
     const pages = [
       { id: "spec", project_id: "p1", title: "Spec API", icon: null },
       { id: "guide", project_id: "p1", title: "Guide", icon: null },
     ];
-    expect(citedPageIds("cf. @Spec API et @Guide", pages).sort()).toEqual([
+    expect(citedPageIds("see @Spec API and @Guide", pages).sort()).toEqual([
       "guide",
       "spec",
     ]);
     // Twice the same page = only one link: it's a state, not a counter.
-    expect(citedPageIds("@Guide puis @Guide", pages)).toEqual(["guide"]);
-    expect(citedPageIds("aucune citation ici", pages)).toEqual([]);
+    expect(citedPageIds("@Guide then @Guide", pages)).toEqual(["guide"]);
+    expect(citedPageIds("no citation here", pages)).toEqual([]);
   });
 });
 
 describe("sourceText", () => {
-  it("aplatit un corps de page, mention posée au sélecteur comprise", () => {
+  it("flattens a page body, including a mention placed from the picker", () => {
     const withNode = {
       type: "doc",
       content: [
@@ -143,7 +146,7 @@ describe("sourceText", () => {
           type: "paragraph",
           attrs: { blockId: "b1" },
           content: [
-            { type: "text", text: "voir " },
+            { type: "text", text: "see " },
             { type: "mention", attrs: { mentionLabel: "Spec API" } },
           ],
         },
@@ -170,26 +173,26 @@ describe("sourceText", () => {
 });
 
 describe("syncPageLinks", () => {
-  it("écrit les pages citées par une description de ticket", async () => {
+  it("writes the pages an issue description cites", async () => {
     await syncPageLinks(
       service,
       { kind: "issue", id: "i1", projectId: "p1" },
-      "on s'appuie sur @Spec API et sur @Guide"
+      "this builds on @Spec API and on @Guide"
     );
     expect(linksOf("issue", "i1")).toEqual(["guide", "spec"]);
   });
 
-  it("réécrit la source EN ENTIER : une citation retirée disparaît", async () => {
+  it("rewrites the WHOLE source: a removed citation disappears", async () => {
     const source = { kind: "issue", id: "i1", projectId: "p1" } as const;
-    await syncPageLinks(service, source, "@Spec API et @Guide");
-    await syncPageLinks(service, source, "plus que @Guide");
+    await syncPageLinks(service, source, "@Spec API and @Guide");
+    await syncPageLinks(service, source, "only @Guide now");
     expect(linksOf("issue", "i1")).toEqual(["guide"]);
 
-    await syncPageLinks(service, source, "et maintenant plus rien");
+    await syncPageLinks(service, source, "and now nothing");
     expect(linksOf("issue", "i1")).toEqual([]);
   });
 
-  it("ne touche pas aux liens des AUTRES sources", async () => {
+  it("leaves the links of OTHER sources alone", async () => {
     await syncPageLinks(service, { kind: "issue", id: "i1", projectId: "p1" }, "@Guide");
     await syncPageLinks(
       service,
@@ -200,45 +203,58 @@ describe("syncPageLinks", () => {
     expect(linksOf("objective", "o1")).toEqual(["spec"]);
   });
 
-  it("ne fait pas d'une page sans titre la cible de chaque arobase", async () => {
+  it("does not make an untitled page the target of every at sign", async () => {
     await syncPageLinks(
       service,
       { kind: "issue", id: "i1", projectId: "p1" },
-      "merci @Clément de regarder, cf. @Guide"
+      "thanks @Clément for looking, see @Guide"
     );
     expect(linksOf("issue", "i1")).toEqual(["guide"]);
   });
 
-  it("ne cite que dans son projet", async () => {
+  it("matches titles only within its own project", async () => {
     await syncPageLinks(
       service,
       { kind: "issue", id: "i2", projectId: "p2" },
-      "cf. @Spec API"
+      "see @Spec API"
     );
     // The title exists on both sides: it is the page of p2 which must come out.
     expect(linksOf("issue", "i2")).toEqual(["other"]);
   });
 
-  it("ne laisse pas une page se citer elle-même", async () => {
+  it("cites a page of another project by typed mention, under the source's project (MIN-1041)", async () => {
+    const missing = "33333333-3333-4333-8333-333333333333";
+    await syncPageLinks(
+      service,
+      { kind: "issue", id: "i3", projectId: "p1" },
+      `see [@](mention:page/${OTHER_PAGE}), [@](mention:page/${missing}) and @Runbook`
+    );
+    // The typed mention crosses projects; the bare title does not, and an id
+    // that names no page is dropped rather than failing the insert.
+    expect(linksOf("issue", "i3")).toEqual([OTHER_PAGE]);
+    expect((h.links as unknown as LinkRow[]).find((row) => row.source_id === "i3")?.project_id).toBe("p1");
+  });
+
+  it("does not let a page cite itself", async () => {
     await syncPageLinks(
       service,
       { kind: "page", id: "spec", projectId: "p1" },
-      "cette page (@Spec API) parle de @Guide"
+      "this page (@Spec API) is about @Guide"
     );
     expect(linksOf("page", "spec")).toEqual(["guide"]);
   });
 });
 
 describe("syncPageBodyLinks", () => {
-  it("relit le corps EN BASE plutôt que de croire l'appelant", async () => {
+  it("rereads the body FROM THE DATABASE rather than trusting the caller", async () => {
     const page = h.pages.find((row) => row.id === "guide")!;
-    page.content = doc("tout part de @Spec API");
+    page.content = doc("everything starts from @Spec API");
 
     await syncPageBodyLinks(service, ["guide"]);
     expect(linksOf("page", "guide")).toEqual(["spec"]);
 
     // Idempotent: replaying the derivation cannot make it diverge — it is
-    // ce qui rend un rattrapage rejouable sans risque.
+    // what makes a catch-up safe to replay.
     await syncPageBodyLinks(service, ["guide"]);
     expect(linksOf("page", "guide")).toEqual(["spec"]);
   });

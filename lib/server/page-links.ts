@@ -1,6 +1,7 @@
 import "server-only";
 
 import { contentMentionScanner, type MentionPage } from "@/lib/mention-scan";
+import { isUuid } from "@/lib/app-urls";
 import { mentionedIds } from "@/lib/mention-link";
 import { pageBlockTexts } from "@/lib/pages-mentions";
 import { afterOrNow } from "@/lib/server/after-safe";
@@ -44,7 +45,8 @@ export interface PageLinkSource {
   kind: PageLinkSourceKind;
   /** The id of the citing ticket, issue, or page. */
   id: string;
-  /** The SOURCE project — and therefore that of the pages it can cite. */
+  /** The SOURCE project: the one its backlink rows belong to. It cites the
+      pages of any project by typed mention (MIN-1041). */
   projectId: string;
 }
 
@@ -94,7 +96,8 @@ export function citedPageIds(text: string, pages: MentionPage[]): string[] {
   for (const segment of scan(text)) {
     if (segment.mention?.type === "page") found.add(segment.mention.page.id);
   }
-  // A typed mention names its page (MIN-734); only this project's pages count.
+  // A typed mention names its page (MIN-734). Here only the given pages
+  // count; `citedTargets` adds the other projects' pages.
   const known = new Set(pages.map((page) => page.id));
   for (const id of mentionedIds(text, "page")) if (known.has(id)) found.add(id);
   return [...found];
@@ -127,6 +130,35 @@ export function sourceText(source: {
 }
 
 /**
+ * Every page a source's text cites (MIN-1041): the pages of its own project,
+ * by title or typed mention, and the pages of ANY project that a typed
+ * mention names by id. A title is unique only within its project, so the
+ * label scan stays there; an id is unique everywhere.
+ *
+ * The row keeps the SOURCE's project (`page_links.project_id`): a reader
+ * sees a backlink only when they can read its source (`page_links_select`),
+ * whichever project the cited page belongs to.
+ */
+async function citedTargets(
+  service: Service,
+  projectId: string,
+  text: string
+): Promise<string[]> {
+  const local = citedPageIds(text, await citablePages(service, projectId));
+  const known = new Set(local);
+  const elsewhere = mentionedIds(text, "page").filter((id) => !known.has(id) && isUuid(id));
+  if (elsewhere.length === 0) return local;
+  // `page_links.page_id` is a foreign key: an id that names no page (purged,
+  // or never one) would fail the whole insert.
+  const { data, error } = await service.from("pages").select("id").in("id", elsewhere);
+  if (error) {
+    console.error("[page-links] cited pages read failed:", error.message);
+    return local;
+  }
+  return [...local, ...((data ?? []) as { id: string }[]).map((row) => row.id)];
+}
+
+/**
  * Rewrite links from ONE source. The only write gate in the table.
  *
  * End-to-end best effort: nothing goes back to the caller. A lost trackback
@@ -141,7 +173,7 @@ export async function syncPageLinks(
   // We CALCULATE before erasing: between the two, the source no longer has any links, and
   // this window should be as short as possible.
   const targets = text.includes("@")
-    ? citedPageIds(text, await citablePages(service, source.projectId))
+    ? (await citedTargets(service, source.projectId, text))
         // A page does not cite itself. The scanner does not know this:
         // he only sees a title in a text.
         .filter((pageId) => !(source.kind === "page" && pageId === source.id))

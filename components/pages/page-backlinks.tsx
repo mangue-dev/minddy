@@ -73,7 +73,9 @@ function BacklinkPill({
   const pagePanel = useOptionalPagePanelActions();
   const openDestination = useAppNavigation();
   const router = useAppRouter();
-  const target = mentionNavigationTarget(item.kind, item.id, projectId);
+  // A source may live in another project than the page (MIN-1041).
+  const sourceProject = item.projectId ?? projectId;
+  const target = mentionNavigationTarget(item.kind, item.id, sourceProject);
   const title = item.title.trim() || t("untitled");
 
   // The pill of a mention, the one the citing text itself shows: a ticket by
@@ -84,7 +86,7 @@ function BacklinkPill({
       type={item.kind}
       id={item.id}
       label={item.kind === "issue" && item.identifier ? item.identifier : title}
-      hoverCard={{ project: projectId }}
+      hoverCard={{ project: sourceProject }}
       color={item.kind === "objective" ? item.color : null}
       icon={item.kind === "page" ? item.icon : null}
       // A ticket and an objective show their status, as their mentions do.

@@ -23,7 +23,7 @@ import {
   type BacklinkQueryable,
   type PageBacklink,
 } from "@/lib/server/page-backlinks";
-import { getProjectAccess } from "@/lib/server/project-access";
+import { accessibleProjectIds, getProjectAccess } from "@/lib/server/project-access";
 import {
   addPageComment,
   resolvePageThread,
@@ -327,7 +327,11 @@ export async function readPageForAgent({
           getServiceClient() as unknown as BacklinkQueryable,
           {
             pageId: page.id,
+            projectId: page.project_id,
             projectKey: (projectAccess?.project.key as string | undefined) ?? "",
+            // The service client ignores RLS: a source from a project the
+            // actor cannot open stays out (MIN-1041).
+            readableProjects: (projectIds) => accessibleProjectIds(actorId, projectIds),
           }
         )),
         readThreads(page.id, actorId),

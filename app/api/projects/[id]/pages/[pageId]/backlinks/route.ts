@@ -18,9 +18,11 @@ type RouteContext = { params: Promise<{ id: string; pageId: string }> };
  * `objectives_select`, `pages_select`. Access control is therefore already written,
  * once, in base, and it is valid for the page as for each source.
  *
- * The KEY to the project comes from here and not from the layer below: it is she who
- * causes a ticket trackback to read "MIN-42" and not a UUID, and a page
- * only cites sources from his own project.
+ * The page's project KEY comes from here and not from the layer below: it
+ * makes a ticket backlink read "MIN-42" and not a UUID. A source from
+ * another project (MIN-1041) reads with its own project's key, which
+ * `pageBacklinks` fetches; the same policies hide the sources of projects the
+ * reader cannot open.
  *
  * A TRASHED page keeps its trackbacks readable — same reason as its
  * activity: “it has disappeared, who was leaning on it? » is the next question
@@ -37,6 +39,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     );
     const backlinks = pageBacklinks(supabase as unknown as BacklinkQueryable, {
       pageId,
+      projectId,
       projectKey: projectRead.then(({ data }) => (data?.key as string | undefined) ?? ""),
     });
     // Keep a failed key read from surfacing as an unhandled rejection.
