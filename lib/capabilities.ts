@@ -137,10 +137,8 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
     keys: [
       "STRIPE_SECRET_KEY",
       "STRIPE_WEBHOOK_SECRET",
-      "STRIPE_PRICE_ID_GO",
-      "STRIPE_PRICE_ID_PRO",
-      "STRIPE_PRICE_ID_GO_YEARLY",
-      "STRIPE_PRICE_ID_PRO_YEARLY",
+      "STRIPE_PRICE_ID_CLOUD",
+      "STRIPE_PRICE_ID_CLOUD_YEARLY",
     ],
     ready: "Managed billing through Stripe Managed Payments is enabled.",
   });

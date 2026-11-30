@@ -5,7 +5,7 @@ import { AppIcon } from "@/components/icon";
 import { GaugeIcon as CircleGauge } from "@hugeicons/core-free-icons";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { getBillingPlan, type BillingPlanId } from "@/lib/billing-plans";
+import { coerceBillingPlanId, getBillingPlan, type BillingPlanId } from "@/lib/billing-plans";
 import { usePurchasesHidden } from "@/lib/native-app";
 
 export interface NumoUsageExhaustedDetails {
@@ -33,12 +33,8 @@ export function parseNumoUsageExhausted(
     cause: value.cause,
     percent,
     resetsAt: typeof value.resetsAt === "string" ? value.resetsAt : null,
-    nextPlanId:
-      value.nextPlanId === "free" ||
-      value.nextPlanId === "go" ||
-      value.nextPlanId === "pro"
-        ? value.nextPlanId
-        : null,
+    // A message stored before MIN-1040 may name Go or Pro: both read as Cloud.
+    nextPlanId: coerceBillingPlanId(value.nextPlanId),
     byok: value.byok === true,
     routineId: typeof value.routineId === "string" ? value.routineId : null,
   };

@@ -90,10 +90,8 @@ describe("resolveCapabilities", () => {
       RESEND_API_KEY: "resend-key",
       STRIPE_SECRET_KEY: "stripe-key",
       STRIPE_WEBHOOK_SECRET: "webhook-key",
-      STRIPE_PRICE_ID_GO: "go",
-      STRIPE_PRICE_ID_PRO: "pro",
-      STRIPE_PRICE_ID_GO_YEARLY: "go-year",
-      STRIPE_PRICE_ID_PRO_YEARLY: "pro-year",
+      STRIPE_PRICE_ID_CLOUD: "cloud",
+      STRIPE_PRICE_ID_CLOUD_YEARLY: "cloud-year",
       MINDDY_PUBLIC_VAPID_PUBLIC_KEY: "public",
       VAPID_PRIVATE_KEY: "private",
       APNS_TEAM_ID: "team",
@@ -123,10 +121,8 @@ describe("resolveCapabilities", () => {
       OPENROUTER_API_KEY: "managed-key",
       STRIPE_SECRET_KEY: "stripe-key",
       STRIPE_WEBHOOK_SECRET: "webhook-key",
-      STRIPE_PRICE_ID_GO: "go",
-      STRIPE_PRICE_ID_PRO: "pro",
-      STRIPE_PRICE_ID_GO_YEARLY: "go-year",
-      STRIPE_PRICE_ID_PRO_YEARLY: "pro-year",
+      STRIPE_PRICE_ID_CLOUD: "cloud",
+      STRIPE_PRICE_ID_CLOUD_YEARLY: "cloud-year",
       OPENROUTER_MANAGEMENT_KEY: "management-key",
     });
     expect(cloud.managedAi.configured).toBe(true);
@@ -153,10 +149,8 @@ describe("resolveCapabilities", () => {
       OPENROUTER_API_KEY: "managed-key",
       STRIPE_SECRET_KEY: "stripe-key",
       STRIPE_WEBHOOK_SECRET: "webhook-key",
-      STRIPE_PRICE_ID_GO: "go",
-      STRIPE_PRICE_ID_PRO: "pro",
-      STRIPE_PRICE_ID_GO_YEARLY: "go-year",
-      STRIPE_PRICE_ID_PRO_YEARLY: "pro-year",
+      STRIPE_PRICE_ID_CLOUD: "cloud",
+      STRIPE_PRICE_ID_CLOUD_YEARLY: "cloud-year",
     });
     expect(capabilities.managedAi).toMatchObject({
       state: "incomplete",

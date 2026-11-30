@@ -87,7 +87,7 @@ describe("executeAdminTool", () => {
 
   it("re-verifies the recorded session on every call", async () => {
     h.isAdminUser.mockResolvedValueOnce(false);
-    const result = await executeAdminTool("admin_set_account_plan", { user_id: USER, plan_id: "pro" }, { userId: USER, adminGrant: grant });
+    const result = await executeAdminTool("admin_set_account_plan", { user_id: USER, plan_id: "cloud" }, { userId: USER, adminGrant: grant });
     expect(result.success).toBe(false);
     expect(h.isAdminUser).toHaveBeenCalledWith(
       { id: USER },
@@ -129,7 +129,7 @@ describe("executeAdminTool", () => {
 
   it("refuses an unknown plan or duration before writing", async () => {
     const plan = await executeAdminTool("admin_set_account_plan", { user_id: USER, plan_id: "enterprise" }, { userId: USER, adminGrant: grant });
-    const duration = await executeAdminTool("admin_set_account_plan", { user_id: USER, plan_id: "pro", duration: "2w" }, { userId: USER, adminGrant: grant });
+    const duration = await executeAdminTool("admin_set_account_plan", { user_id: USER, plan_id: "cloud", duration: "2w" }, { userId: USER, adminGrant: grant });
     expect(plan.success).toBe(false);
     expect(duration.success).toBe(false);
     expect(h.setAdminPlanOverride).not.toHaveBeenCalled();
@@ -186,13 +186,13 @@ describe("executeAdminTool", () => {
   });
 
   it("gifts a plan through the support write", async () => {
-    h.setAdminPlanOverride.mockResolvedValue({ userId: USER, planId: "pro" });
+    h.setAdminPlanOverride.mockResolvedValue({ userId: USER, planId: "cloud" });
     const result = await executeAdminTool(
       "admin_set_account_plan",
-      { user_id: USER, plan_id: "pro", duration: "1m", note: "Support credit" },
+      { user_id: USER, plan_id: "cloud", duration: "1m", note: "Support credit" },
       { userId: USER, adminGrant: grant },
     );
     expect(result.success).toBe(true);
-    expect(h.setAdminPlanOverride).toHaveBeenCalledWith({ userId: USER, planId: "pro", duration: "1m", note: "Support credit" });
+    expect(h.setAdminPlanOverride).toHaveBeenCalledWith({ userId: USER, planId: "cloud", duration: "1m", note: "Support credit" });
   });
 });

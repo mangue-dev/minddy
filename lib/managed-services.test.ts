@@ -4,10 +4,8 @@ import { resolveManagedServices } from "./managed-services";
 const stripe = {
   STRIPE_SECRET_KEY: "sk_test",
   STRIPE_WEBHOOK_SECRET: "whsec_test",
-  STRIPE_PRICE_ID_GO: "price_go",
-  STRIPE_PRICE_ID_PRO: "price_pro",
-  STRIPE_PRICE_ID_GO_YEARLY: "price_go_year",
-  STRIPE_PRICE_ID_PRO_YEARLY: "price_pro_year",
+  STRIPE_PRICE_ID_CLOUD: "price_cloud",
+  STRIPE_PRICE_ID_CLOUD_YEARLY: "price_cloud_year",
 };
 
 describe("resolveManagedServices", () => {

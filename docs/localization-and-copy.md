@@ -32,6 +32,9 @@ glossary below.
   as the product term.
 - Product names stay as written and are never translated: minddy (lowercase),
   Numo, Smart Assign, Smart Fill, minddy Cloud, MCP.
+- The plans are Free and Cloud, untranslated. "minddy Cloud" names the hosted
+  service, as opposed to a self-hosted instance; "Cloud" alone names its paid
+  plan. Never call the plan "minddy Cloud".
 - Say who acts. A line composed by the UI as `{actor} {line}` ("Camille created
   the issue") must read as a full sentence after the actor in every language;
   check the call site before writing the string.

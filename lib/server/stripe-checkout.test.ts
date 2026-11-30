@@ -33,10 +33,8 @@ beforeEach(() => {
   vi.stubEnv("MINDDY_MANAGED_BILLING", "1");
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_fixture");
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_fixture");
-  vi.stubEnv("STRIPE_PRICE_ID_GO", "price_go_month");
-  vi.stubEnv("STRIPE_PRICE_ID_PRO", "price_pro_month");
-  vi.stubEnv("STRIPE_PRICE_ID_GO_YEARLY", "price_go_year");
-  vi.stubEnv("STRIPE_PRICE_ID_PRO_YEARLY", "price_pro_year");
+  vi.stubEnv("STRIPE_PRICE_ID_CLOUD", "price_cloud_month");
+  vi.stubEnv("STRIPE_PRICE_ID_CLOUD_YEARLY", "price_cloud_year");
   fetchMock.mockReset();
   fetchMock.mockResolvedValue(
     new Response(JSON.stringify({ id: "cs_1", url: "https://checkout.stripe.com/c/cs_1" })),
@@ -51,7 +49,7 @@ afterEach(() => {
 
 const params = {
   customerId: "cus_1",
-  planId: "pro",
+  planId: "cloud",
   userId: "user-1",
   successUrl: "https://app.example/billing?billing=success",
   cancelUrl: "https://app.example/billing?billing=cancelled",
@@ -67,7 +65,7 @@ describe("createStripeCheckoutSession", () => {
     expect(body.get("managed_payments[enabled]")).toBe("true");
     expect(body.get("mode")).toBe("subscription");
     expect(body.get("customer")).toBe("cus_1");
-    expect(body.get("line_items[0][price]")).toBe("price_pro_year");
+    expect(body.get("line_items[0][price]")).toBe("price_cloud_year");
   });
 
   it("carries the account on the session and on the subscription for the webhook", async () => {
@@ -76,9 +74,9 @@ describe("createStripeCheckoutSession", () => {
     const { body } = lastRequest();
     expect(body.get("client_reference_id")).toBe("user-1");
     expect(body.get("metadata[user_id]")).toBe("user-1");
-    expect(body.get("metadata[plan_id]")).toBe("pro");
+    expect(body.get("metadata[plan_id]")).toBe("cloud");
     expect(body.get("subscription_data[metadata][user_id]")).toBe("user-1");
-    expect(body.get("subscription_data[metadata][plan_id]")).toBe("pro");
+    expect(body.get("subscription_data[metadata][plan_id]")).toBe("cloud");
   });
 
   it("sends none of the parameters Stripe owns under Managed Payments", async () => {

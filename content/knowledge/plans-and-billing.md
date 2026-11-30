@@ -5,10 +5,10 @@ summary: Understand plans, included AI usage, and bring-your-own-key operation.
 category: billing
 audience: end-user
 tags: [pricing, plans, billing, usage, byok, api key]
-lastReviewed: 2026-10-16
+lastReviewed: 2026-11-30
 ---
 
-minddy Cloud has Free, Go, and Pro plans. Every plan includes the MCP server, Numo conversations, contextual actions, and routines. Plans differ in workspace capacity, included AI usage, available models, and storage; use the current account information or pricing page for exact values instead of inventing a limit.
+minddy Cloud has two plans, Free and Cloud. Both include the MCP server, Numo conversations, contextual actions, and routines. Plans differ in workspace capacity, included AI usage, and storage; no plan limits which model an account can choose; use the current account information or pricing page for exact values instead of inventing a limit.
 
 Included usage covers Numo's work and the other AI features: conversation reasoning and Minddy tool calls, routines, automation steps, voice dictation, and feedback processing. The billing page splits consumption into Routines, Numo, Voice dictation, Feedback, and Automations. Coding agents the user runs outside minddy and connects through MCP use their own subscription or API account, not minddy's included usage. When the monthly budget or a routine's per-run cap is reached, that AI work pauses without an automatic overage charge; completed work remains in the conversation.
 

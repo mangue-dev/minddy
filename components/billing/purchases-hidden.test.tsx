@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   summary: {
     loading: false,
-    planId: "free" as "free" | "go" | "pro",
+    planId: "free" as "free" | "cloud",
     status: {
       managedBilling: true,
       managedAi: true,
@@ -93,7 +93,7 @@ function enterMobileApp(platform: "ios" | "android") {
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => platform };
 }
 
-const exhausted = { cause: "account", percent: 100, resetsAt: null, nextPlanId: "go", byok: false, routineId: null } as const;
+const exhausted = { cause: "account", percent: 100, resetsAt: null, nextPlanId: "cloud", byok: false, routineId: null } as const;
 
 describe("in a browser", () => {
   it("offers the plans where a limit is reached", async () => {

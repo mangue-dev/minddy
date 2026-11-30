@@ -117,7 +117,7 @@ export async function StructuredData({
   const pricingUrl = `${SITE_URL}${publicPathForLocale(routeByKey("pricing"), locale)}`;
 
   const prices = BILLING_PLANS.map((plan) => planPrices[plan.id].month);
-  const planNameKey = { free: "planFree", go: "planGo", pro: "planPro" } as const;
+  const planNameKey = { free: "planFree", cloud: "planCloud" } as const;
 
   const offers = {
     "@type": "AggregateOffer",
@@ -132,7 +132,7 @@ export async function StructuredData({
       priceCurrency: "EUR",
       url: pricingUrl,
       // Sans `billingDuration`, un prix mensuel se lit comme un prix unique :
-      // P1M says that the €8 are recurring.
+      // P1M says that the price is recurring.
       priceSpecification: {
         "@type": "UnitPriceSpecification",
         price: planPrices[plan.id].month,

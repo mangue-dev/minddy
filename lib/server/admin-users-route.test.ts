@@ -35,7 +35,7 @@ vi.mock("@/lib/supabase-service", () => ({
     auth: { admin: { listUsers: mocks.listUsers } },
   }),
 }));
-vi.mock("@/lib/server/billing-accounts", () => ({ activeAdminOverride: () => "pro" }));
+vi.mock("@/lib/server/billing-accounts", () => ({ activeAdminOverride: () => "cloud" }));
 
 const { GET, POST } = await import("@/app/api/admin/users/route");
 const { GET: overview } = await import("@/app/api/admin/overview/route");
@@ -54,8 +54,8 @@ beforeEach(() => {
   mocks.listUsers.mockResolvedValue({ data: { users: [{ id: "first" }], total: 42 }, error: null });
   mocks.usage.mockResolvedValue({
     usedUsd: 4, billing: {
-      planId: "pro", source: "admin_override", plan: { includedUsageUsd: 20 },
-      account: { admin_override_note: "Support credit", admin_override_expires_at: "2027-01-01T00:00:00Z", stripe_plan_id: "go", stripe_subscription_status: "active", email: "private@example.test", stripe_customer_id: "private-stripe-id" },
+      planId: "cloud", source: "admin_override", plan: { includedUsageUsd: 20 },
+      account: { admin_override_note: "Support credit", admin_override_expires_at: "2027-01-01T00:00:00Z", stripe_plan_id: "cloud", stripe_subscription_status: "active", email: "private@example.test", stripe_customer_id: "private-stripe-id" },
     },
   });
 });
@@ -89,7 +89,7 @@ describe("admin support routes", () => {
     expect(mocks.lookup).toHaveBeenCalledWith({ p_email: null, p_user_id: userId });
     expect(mocks.usage).toHaveBeenCalledWith(userId);
     expect(user).toEqual({ ...account, billing: {
-      planId: "pro", source: "admin_override", override: "pro", overrideNote: "Support credit", overrideExpiresAt: "2027-01-01T00:00:00Z", stripePlanId: "go", stripeStatus: "active",
+      planId: "cloud", source: "admin_override", override: "cloud", overrideNote: "Support credit", overrideExpiresAt: "2027-01-01T00:00:00Z", stripePlanId: "cloud", stripeStatus: "active",
     }, usage: { budgetUsd: 20, spentUsd: 4, spentMonthUsd: 12.5, blocked: false } });
     expect(JSON.stringify(user)).not.toMatch(/private|onboarding|projects|issues|lastActivity|lastSignIn|internal/);
   });

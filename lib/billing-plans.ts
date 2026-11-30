@@ -10,7 +10,7 @@
  * costs reported by OpenRouter).
  */
 
-export type BillingPlanId = "free" | "go" | "pro";
+export type BillingPlanId = "free" | "cloud";
 
 /** Billing rate for a subscription (= `recurring.interval` on the Stripe side). */
 export type BillingInterval = "month" | "year";
@@ -26,28 +26,6 @@ export interface BillingPlan {
   /** Monthly AI usage budget included, in gross cost USD. */
   includedUsageUsd: number;
   /**
-   * The most expensive model that this plan can CHOOSE on the minddy quota, expressed in
-   * minddy's default model multiplier (see lib/model-multiplier.ts).
-   *
-   * A USD budget was not enough to protect scale: on a small scale
-   * budget, a ×12 model empties it in three runs, and the user discovers the
-   * ceiling as it falls. The multiplier is read BEFORE
-   * throw, in the picker, next to each model.
-   *
-   * This applies only to the Minddy quota. BYOK users pay for their own
-   * tokens, so the entire catalog is available. The pricing baseline (Numo's
-   * admin model, `PRICING_BASELINE_CONFIG_KEY`) is not an account model selection.
-   *
-   * These values ​​are HOOKED to the current default. Propped on
-   * deepseek-v4-flash (~$0.21/Mtok), they give each plane a boundary
-   * which is called: Go goes up to Claude Haiku 4.5 (×14), Pro up to Sonnet 5
-   * (×29) and GPT-5.2 (×38), Opus 5 (×71) remains BYOK. Changing Numo's
-   * model in the admin dashboard moves the WHOLE scale — a default twice as expensive divides
-   * all multipliers by two and opens the caps by that much. The day
-   * where it happens, these three numbers are replayed against the new baseline.
-   */
-  maxModelMultiplier: number;
-  /**
    * BYTES that projects in this account can hold in storage —
    * ticket attachments and page files combined (MIN-348).
    *
@@ -55,7 +33,7 @@ export interface BillingPlan {
    * leaves the browser DIRECTLY to the bucket, with the JWT of its author, and
    * does not cross any of our roads. So this is the policy `attachments insert`
    * (migration 20261229090000) which applies it, reading the table
-   * `plan_storage_quotas`. These three numbers and this table must say the
+   * `plan_storage_quotas`. These numbers and this table must say the
    * same thing — `lib/billing-plans.test.ts` checks it by reading the SQL.
    *
    * The imputation follows that of AI use: what counts is the OWNER of the
@@ -85,7 +63,6 @@ export const BILLING_PLANS: BillingPlan[] = [
     id: "free",
     priceEurMonthly: 0,
     includedUsageUsd: 0.5,
-    maxModelMultiplier: 1,
     maxStorageBytes: 1 * 1024 * 1024 * 1024, // 1 Go
     maxProjects: 2,
     maxIssuesPerProject: 300,
@@ -93,27 +70,15 @@ export const BILLING_PLANS: BillingPlan[] = [
     maxMembersPerProject: 3,
   },
   {
-    id: "go",
-    priceEurMonthly: 8,
-    includedUsageUsd: 5,
-    maxModelMultiplier: 15,
-    maxStorageBytes: 20 * 1024 * 1024 * 1024, // 20 Go
+    id: "cloud",
+    priceEurMonthly: 12,
+    includedUsageUsd: 15,
+    maxStorageBytes: 100 * 1024 * 1024 * 1024, // 100 GB
     maxProjects: null,
     maxIssuesPerProject: null,
     allowAgents: true,
     maxMembersPerProject: null,
     highlighted: true,
-  },
-  {
-    id: "pro",
-    priceEurMonthly: 20,
-    includedUsageUsd: 15,
-    maxModelMultiplier: 40,
-    maxStorageBytes: 100 * 1024 * 1024 * 1024, // 100 Go
-    maxProjects: null,
-    maxIssuesPerProject: null,
-    allowAgents: true,
-    maxMembersPerProject: null,
   },
 ];
 // An “Ultra” plan (~100-200 €, large usage budget) is considered: add it
@@ -125,9 +90,17 @@ export function getBillingPlan(id: BillingPlanId): BillingPlan {
   return BILLING_PLANS.find((plan) => plan.id === id) ?? BILLING_PLANS[0];
 }
 
+/**
+ * The plan ids of the two paid plans that Cloud replaced (MIN-1040). A stored
+ * value, an admin override or the metadata of a Checkout session opened before
+ * the change may still carry one: each reads as Cloud.
+ */
+const LEGACY_PAID_PLAN_IDS: ReadonlySet<string> = new Set(["go", "pro"]);
+
 export function coerceBillingPlanId(value: unknown): BillingPlanId | null {
-  return typeof value === "string" &&
-    BILLING_PLANS.some((plan) => plan.id === value)
+  if (typeof value !== "string") return null;
+  if (LEGACY_PAID_PLAN_IDS.has(value)) return "cloud";
+  return BILLING_PLANS.some((plan) => plan.id === value)
     ? (value as BillingPlanId)
     : null;
 }

@@ -11,19 +11,17 @@ import { fetchSeeded } from "./server-seed";
  *
  * Same form as `lib/agent-api.ts`: bare fetchers which raise a
  * `RoutineApiError` carrying the `code` business the road. It is this code that
- * the screen translates — `ownerOnly`, `modelAbovePlan`, `unknownTimezone` — rather
+ * the screen translates — `ownerOnly`, `unknownTimezone` — rather
  * than the English message from the server.
  */
 
 /** API error that keeps the `code` from the route, for the UI to translate. */
 export class RoutineApiError extends Error {
   code?: string;
-  details?: Record<string, unknown>;
-  constructor(message: string, code?: string, details?: Record<string, unknown>) {
+  constructor(message: string, code?: string) {
     super(message);
     this.name = "RoutineApiError";
     this.code = code;
-    this.details = details;
   }
 }
 
@@ -37,12 +35,11 @@ async function parseJson<T>(response: Response): Promise<T> {
   }
   if (!response.ok) {
     const payload = data as
-      | { error?: string; code?: string; modelLimit?: Record<string, unknown> }
+      | { error?: string; code?: string }
       | null;
     throw new RoutineApiError(
       payload?.error || text.trim() || "Request failed",
       payload?.code,
-      payload?.modelLimit,
     );
   }
   return data as T;

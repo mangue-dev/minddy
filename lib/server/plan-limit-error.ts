@@ -16,8 +16,7 @@ export type PlanLimitCode =
   | "issue_limit_reached"
   | "member_limit_reached"
   | "agents_not_in_plan"
-  | "usage_budget_exceeded"
-  | "model_above_plan";
+  | "usage_budget_exceeded";
 
 export class PlanLimitError extends Error {
   readonly status = 403;
@@ -44,7 +43,6 @@ const PLAN_LIMIT_I18N_KEYS: Record<PlanLimitCode, MessageKey<"ApiErrors">> = {
   member_limit_reached: "memberLimitReached",
   agents_not_in_plan: "agentsNotInPlan",
   usage_budget_exceeded: "usageBudgetExceeded",
-  model_above_plan: "modelAbovePlan",
 };
 
 /** Localized 403 response from a PlanLimitError (query context only). */

@@ -4,6 +4,7 @@ import {
   BILLABLE_FEATURES,
   BILLING_PLANS,
   USAGE_SEGMENTS,
+  coerceBillingPlanId,
   getBillingPlan,
   nextBillingPlanId,
   annualFreeMonths,
@@ -17,10 +18,23 @@ import {
  * doesn't exist, or that wouldn't result in more budget.
  */
 
+describe("coerceBillingPlanId", () => {
+  it("reads the two plans Cloud replaced as Cloud (MIN-1040)", () => {
+    expect(coerceBillingPlanId("go")).toBe("cloud");
+    expect(coerceBillingPlanId("pro")).toBe("cloud");
+  });
+
+  it("keeps current plans and refuses anything else", () => {
+    expect(coerceBillingPlanId("free")).toBe("free");
+    expect(coerceBillingPlanId("cloud")).toBe("cloud");
+    expect(coerceBillingPlanId("ultra")).toBeNull();
+    expect(coerceBillingPlanId(null)).toBeNull();
+  });
+});
+
 describe("nextBillingPlanId", () => {
   it("propose le plan au-dessus tant qu'il en existe un", () => {
-    expect(nextBillingPlanId("free")).toBe("go");
-    expect(nextBillingPlanId("go")).toBe("pro");
+    expect(nextBillingPlanId("free")).toBe("cloud");
   });
 
   it("ne propose RIEN au sommet de l'échelle", () => {
@@ -73,27 +87,6 @@ describe("USAGE_SEGMENTS", () => {
   });
 });
 
-describe("maxModelMultiplier", () => {
-  it("laisse toujours passer le modèle par défaut de minddy", () => {
-    // The baseline is worth ×1 by construction: a ceiling below would close
-    // the agent on this plan, including on the model that Minddy solves on her own.
-    for (const plan of BILLING_PLANS) {
-      expect(plan.maxModelMultiplier).toBeGreaterThanOrEqual(1);
-    }
-  });
-
-  it("monte avec le budget d'usage", () => {
-    // The order of the two scales must remain the same: a plan which would give more
-    // budget but fewer model choices would be a disguised downgrade.
-    for (let i = 1; i < BILLING_PLANS.length; i++) {
-      const prev = BILLING_PLANS[i - 1];
-      const plan = BILLING_PLANS[i];
-      if (plan.includedUsageUsd <= prev.includedUsageUsd) continue;
-      expect(plan.maxModelMultiplier).toBeGreaterThan(prev.maxModelMultiplier);
-    }
-  });
-});
-
 describe("structural plan limits", () => {
   it("keeps Free small and makes every paid plan unlimited", () => {
     const [free, ...paid] = BILLING_PLANS;
@@ -103,7 +96,6 @@ describe("structural plan limits", () => {
       maxIssuesPerProject: 300,
       maxMembersPerProject: 3,
       allowAgents: true,
-      maxModelMultiplier: 1,
     });
     for (const plan of paid) {
       expect(plan).toMatchObject({
@@ -123,7 +115,9 @@ describe("structural plan limits", () => {
  * the same number, therefore, and only one way to keep them in agreement: compare them.
  */
 describe("maxStorageBytes", () => {
-  const sql = readMigration(INITIAL_DATA_MIGRATION);
+  // The initial data seeded the scale; MIN-1040 added the `cloud` row.
+  const cloudMigration = readMigration("20270109200139_cloud_plan.sql");
+  const sql = `${readMigration(INITIAL_DATA_MIGRATION)}\n${cloudMigration}`;
 
   it("dit la même chose que les données initiales distribuées", () => {
     for (const plan of BILLING_PLANS) {
@@ -131,6 +125,14 @@ describe("maxStorageBytes", () => {
       expect(seeded, `le barème SQL ne connaît pas le plan ${plan.id}`).not.toBeNull();
       expect(Number(seeded![1])).toBe(plan.maxStorageBytes);
     }
+  });
+
+  it("gives a stored go or pro account the Cloud quota in SQL", () => {
+    // The policy reads `effective_plan_id`, which TypeScript never calls: the
+    // legacy mapping of `coerceBillingPlanId` has to exist there too.
+    expect(cloudMigration).toContain(
+      "case when resolved.plan_id in ('go', 'pro') then 'cloud' else resolved.plan_id end",
+    );
   });
 
   it("monte avec le plan — un plan payant ne stocke jamais moins", () => {
@@ -148,34 +150,23 @@ describe("yearly prices", () => {
     expect(
       annualFreeMonths({
         free: { month: 0, year: 0 },
-        go: { month: 8, year: 88 },
-        pro: { month: 24, year: 264 },
+        cloud: { month: 24, year: 264 },
       }),
     ).toBe(1);
   });
 
-  it("gives no month count when it would be false for one plan", () => {
-    // Go saves one month, Pro two: "N months free" fits neither toggle label.
-    expect(
-      annualFreeMonths({
-        free: { month: 0, year: 0 },
-        go: { month: 8, year: 88 },
-        pro: { month: 20, year: 200 },
-      }),
-    ).toBeNull();
+  it("gives no month count when the yearly price is not a whole number of months saved", () => {
     // A yearly price that is not a whole number of months, or no discount.
     expect(
       annualFreeMonths({
         free: { month: 0, year: 0 },
-        go: { month: 8, year: 85 },
-        pro: { month: 20, year: 212.5 },
+        cloud: { month: 20, year: 212.5 },
       }),
     ).toBeNull();
     expect(
       annualFreeMonths({
         free: { month: 0, year: 0 },
-        go: { month: 8, year: 96 },
-        pro: { month: 20, year: 240 },
+        cloud: { month: 20, year: 240 },
       }),
     ).toBeNull();
   });

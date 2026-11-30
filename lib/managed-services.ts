@@ -16,10 +16,8 @@ export interface ManagedServiceEnvironment {
   MINDDY_FORGE_RELAY_URL?: string;
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
-  STRIPE_PRICE_ID_GO?: string;
-  STRIPE_PRICE_ID_PRO?: string;
-  STRIPE_PRICE_ID_GO_YEARLY?: string;
-  STRIPE_PRICE_ID_PRO_YEARLY?: string;
+  STRIPE_PRICE_ID_CLOUD?: string;
+  STRIPE_PRICE_ID_CLOUD_YEARLY?: string;
   OPENROUTER_API_KEY?: string;
   OPENROUTER_MANAGEMENT_KEY?: string;
   /** Former name of the management key, still read so a deployment keeps working. */
@@ -50,10 +48,8 @@ export function hasManagedBillingConfiguration(env: ManagedServiceEnvironment): 
   return Boolean(
     env.STRIPE_SECRET_KEY &&
       env.STRIPE_WEBHOOK_SECRET &&
-      env.STRIPE_PRICE_ID_GO &&
-      env.STRIPE_PRICE_ID_PRO &&
-      env.STRIPE_PRICE_ID_GO_YEARLY &&
-      env.STRIPE_PRICE_ID_PRO_YEARLY,
+      env.STRIPE_PRICE_ID_CLOUD &&
+      env.STRIPE_PRICE_ID_CLOUD_YEARLY,
   );
 }
 
@@ -87,10 +83,8 @@ export function managedServices(): ManagedServices {
     MINDDY_FORGE_RELAY_URL: process.env.MINDDY_FORGE_RELAY_URL,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
-    STRIPE_PRICE_ID_GO: process.env.STRIPE_PRICE_ID_GO,
-    STRIPE_PRICE_ID_PRO: process.env.STRIPE_PRICE_ID_PRO,
-    STRIPE_PRICE_ID_GO_YEARLY: process.env.STRIPE_PRICE_ID_GO_YEARLY,
-    STRIPE_PRICE_ID_PRO_YEARLY: process.env.STRIPE_PRICE_ID_PRO_YEARLY,
+    STRIPE_PRICE_ID_CLOUD: process.env.STRIPE_PRICE_ID_CLOUD,
+    STRIPE_PRICE_ID_CLOUD_YEARLY: process.env.STRIPE_PRICE_ID_CLOUD_YEARLY,
     OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
     OPENROUTER_MANAGEMENT_KEY: process.env.OPENROUTER_MANAGEMENT_KEY,
     OPENROUTER_PROVISIONING_KEY: process.env.OPENROUTER_PROVISIONING_KEY,

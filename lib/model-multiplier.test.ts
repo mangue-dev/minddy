@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   formatMultiplier,
-  isMultiplierWithinPlan,
   modelCostMultiplier,
   roundMultiplier,
   type ModelPricing,
@@ -53,26 +52,6 @@ describe("roundMultiplier", () => {
     expect(roundMultiplier(0.043)).toBe(0.04);
   });
 
-  it("est la SEULE valeur en circulation : l'affichage et le plafond la partagent", () => {
-    // The case which motivates the canonical rounding: ×1.549 is written “×1.5”, therefore in
-    // the Free ceiling — and must ALSO pass server control.
-    const shown = modelCostMultiplier(priced(1.549, 1.549), BASELINE);
-    expect(shown).toBe(1.5);
-    expect(isMultiplierWithinPlan(shown, 1.5)).toBe(true);
-  });
-});
-
-describe("isMultiplierWithinPlan", () => {
-  it("accepte l'égalité stricte au plafond", () => {
-    expect(isMultiplierWithinPlan(4, 4)).toBe(true);
-    expect(isMultiplierWithinPlan(4.1, 4)).toBe(false);
-  });
-
-  it("laisse passer ce qu'on ne sait pas situer", () => {
-    // We never refuse on ignorance: the usage budget remains behind.
-    expect(isMultiplierWithinPlan(null, 1.5)).toBe(true);
-    expect(isMultiplierWithinPlan(undefined, 1.5)).toBe(true);
-  });
 });
 
 describe("formatMultiplier", () => {

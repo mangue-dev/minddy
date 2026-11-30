@@ -41,7 +41,6 @@ export const ROUTINE_ERROR_STATUS: Record<RoutineErrorKey, number> = {
 export function routineErrorResponse(result: {
   status: number;
   errorKey: RoutineErrorKey;
-  modelLimit?: unknown;
   scheduleCode?: string;
 }) {
   return NextResponse.json(
@@ -50,7 +49,6 @@ export function routineErrorResponse(result: {
       // `code` duplicate: this is the key that the UI translates, and the other routes
       // of the depot serve it under this name.
       code: result.errorKey,
-      modelLimit: result.modelLimit,
       scheduleCode: result.scheduleCode,
     },
     { status: result.status },

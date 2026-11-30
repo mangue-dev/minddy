@@ -17,6 +17,8 @@ import { usageMultiplierVsFree, type BillingPlan } from "@/lib/billing-plans";
  * its values, which makes the label mute on the screen instead of breaking the build. */
 export type PlanFeatureTranslator = ReturnType<typeof useTranslations<"Billing">>;
 
+const BYTES_PER_GB = 1024 * 1024 * 1024;
+
 export function planFeatureLabels(plan: BillingPlan, t: PlanFeatureTranslator): string[] {
   return [
     plan.id === "free"
@@ -34,7 +36,8 @@ export function planFeatureLabels(plan: BillingPlan, t: PlanFeatureTranslator): 
     plan.maxMembersPerProject == null
       ? t("featureUnlimitedMembers")
       : t("featureMaxMembers", { n: plan.maxMembersPerProject }),
-    t("featureModelsUpTo", { n: plan.maxModelMultiplier }),
+    // Storage is counted on the project owner's plan (MIN-348).
+    t("featureStorage", { n: plan.maxStorageBytes / BYTES_PER_GB }),
     // Every current plan offers provider keys for compatible AI features.
     ...(plan.allowAgents ? [t("featureByok")] : []),
   ];

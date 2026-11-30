@@ -1,6 +1,6 @@
 /**
- * Cost multiplier of a model — what the picker displays ("×2.4") and what
- * the plan caps (`BillingPlan.maxModelMultiplier`).
+ * Cost multiplier of a model — what the picker displays ("×2.4"). It informs
+ * the choice and limits nothing: no plan caps the model an account may pick.
  *
  * Definition: average of entry and exit prices per million tokens,
  * compared to that of MINDDY'S PRICING BASELINE (Numo's admin model,
@@ -34,8 +34,7 @@ export function averageUsdPerMTok(pricing: ModelPricing): number {
  * Multiplier of a model against the baseline, already ROUNDED (cf.
  * `roundMultiplier`). `null` when it means nothing: unknown prices (model
  * outside the OpenRouter catalog, provider BYOK) or free baseline — the report
- * would be a division by zero. A `null` never blocks: we do not prohibit
- * on ignorance.
+ * would be a division by zero.
  */
 export function modelCostMultiplier(
   pricing: ModelPricing | null | undefined,
@@ -47,11 +46,7 @@ export function modelCostMultiplier(
   return roundMultiplier(averageUsdPerMTok(pricing) / base);
 }
 
-/**
- * CANONICAL rounding: the value displayed IS the value compared to the cap.
- * Without it, a model at ×1.549 would display “×1.5” — in the Free cap —
- * and would be refused at launch (1.549 > 1.5). The screen would lie.
- */
+/** Coarser rounding as the multiplier grows: an order of magnitude, not an invoice. */
 export function roundMultiplier(value: number): number {
   if (value >= 10) return Math.round(value);
   if (value >= 1) return Math.round(value * 10) / 10;
@@ -61,16 +56,4 @@ export function roundMultiplier(value: number): number {
 /** “×2.4” — the decimal separator follows the locale. */
 export function formatMultiplier(value: number, locale: string): string {
   return `×${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)}`;
-}
-
-/**
- * Does the model fit within the plan ceiling? An unknown multiplier passes:
- * refusing on ignorance would block models too recent for the index and
- * all endpoints which do not publish their prices.
- */
-export function isMultiplierWithinPlan(
-  multiplier: number | null | undefined,
-  maxMultiplier: number,
-): boolean {
-  return multiplier == null || multiplier <= maxMultiplier;
 }

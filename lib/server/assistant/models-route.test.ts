@@ -63,12 +63,11 @@ vi.mock("@/lib/server/user-ai-key-content", () => ({
   },
 }));
 vi.mock("@/lib/server/agent/model-plan", () => ({
-  getModelPlanLimit: async () => {
-    h.log.push("plan-limit");
+  getBaselinePricing: async () => {
+    h.log.push("baseline");
     if (h.holdPlan) await new Promise<void>((resolve) => { h.releasePlan = resolve; });
-    return { planId: "go", maxMultiplier: null, baseline: null };
+    return null;
   },
-  getBaselinePricing: async () => null,
 }));
 vi.mock("@/lib/server/agent/openrouter-index", () => ({
   listOpenRouterIndex: async () => [{
@@ -118,7 +117,7 @@ describe("GET /api/assistant/models", () => {
       modelLocked: true,
     });
     expect(body.models.map((model: { id: string }) => model.id)).toEqual(["deepseek/deepseek-v4-flash"]);
-    expect(reads("plan-limit")).toBe(1);
+    expect(reads("baseline")).toBe(1);
     expect(JSON.stringify(body)).not.toContain("platform-key");
   });
 
@@ -127,7 +126,7 @@ describe("GET /api/assistant/models", () => {
     const body = await (await call()).json();
     expect(body).toMatchObject({ provider: "anthropic", providerChoice: "anthropic", defaultModel: "app-model", models: [], modelLocked: false });
     expect(h.decode).toHaveBeenCalledTimes(1);
-    expect(reads("plan-limit")).toBe(0);
+    expect(reads("baseline")).toBe(0);
     expect(JSON.stringify(body)).not.toContain("sk-test");
   });
 

@@ -23,7 +23,7 @@ vi.mock("@/lib/use-agent-models-query", () => ({
       provider: provider === "anthropic" ? "anthropic" : "openrouter",
       defaultModel: catalog.defaultModel,
       models: catalog.models,
-      maxMultiplier: null, planId: null, recommended: [], loading: false,
+      recommended: [], loading: false,
     };
   },
 }));

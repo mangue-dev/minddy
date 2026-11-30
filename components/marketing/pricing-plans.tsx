@@ -18,10 +18,10 @@ import type { Locale } from "@/i18n/config";
 import { CARD_TONES } from "./card-tones";
 import { signupHref } from "@/lib/env";
 
-const PLAN_LABEL_KEYS = { free: "planFree", go: "planGo", pro: "planPro" } as const;
-const PLAN_DESC_KEYS = { free: "planDescFree", go: "planDescGo", pro: "planDescPro" } as const;
+const PLAN_LABEL_KEYS = { free: "planFree", cloud: "planCloud" } as const;
+const PLAN_DESC_KEYS = { free: "planDescFree", cloud: "planDescCloud" } as const;
 const PLAN_TONES: Record<BillingPlanId, string> = {
-  free: CARD_TONES.sky, go: CARD_TONES.butter, pro: CARD_TONES.lavender,
+  free: CARD_TONES.sky, cloud: CARD_TONES.lavender,
 };
 
 /** Prices come from Stripe through the server parent, limits from the billing model; signup remains the only purchase entry. */
@@ -56,7 +56,7 @@ export function PricingPlans({
         {comparisonLink}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {BILLING_PLANS.map(plan => {
           const isFree = plan.id === "free";
           const showYearly = interval === "year" && !isFree;

@@ -125,11 +125,10 @@ function isModelSuffix(value: string): value is ModelSuffix {
 }
 
 /**
- * Origin (×1) of the model cost multiplier that plan caps are expressed in
- * (`lib/model-multiplier.ts`, `BillingPlan.maxModelMultiplier`): Numo's
- * model, as configured in the admin dashboard (its code fallback when unset).
- * Changing that model moves the whole scale, and the caps in
- * `lib/billing-plans.ts` are read against the new price.
+ * Origin (×1) of the model cost multiplier the model picker displays
+ * (`lib/model-multiplier.ts`): Numo's model, as configured in the admin
+ * dashboard (its code fallback when unset). Changing that model moves the
+ * whole scale.
  */
 export const PRICING_BASELINE_CONFIG_KEY = "assistant_model";
 

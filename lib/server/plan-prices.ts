@@ -17,7 +17,7 @@ import {
  * The plan prices the interface displays, read from Stripe.
  *
  * Stripe charges the amount of its own price object, so a figure written in
- * the code could only drift from it. Reading the four prices
+ * the code could only drift from it. Reading the two prices
  * (`STRIPE_PRICE_ID_*`) keeps the pricing cards, the structured data and the
  * Markdown pricing page on what a buyer actually pays, before tax.
  *

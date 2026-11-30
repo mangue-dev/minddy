@@ -56,13 +56,6 @@ interface AgentModelsResult {
   defaultModel: string | null;
   models: AgentModel[];
   /**
- * Plan multiplier cap, or null when none applies (BYOK or the admin catalog)
- * — the picker then displays neither multiplier nor grayed-out models.
- */
-  maxMultiplier: number | null;
-  /** Account plan, to name it in the explanation of the limit. */
-  planId: string | null;
-  /**
    * The recommended ids, in order, restricted by the server to `models`.
    * Empty when no advice applies (BYOK with native ids, admin catalog, list
    * emptied by an admin): the picker then shows the whole catalog.
@@ -89,8 +82,6 @@ export async function fetchAgentModels(
     provider: DEFAULT_AGENT_PROVIDER,
     defaultModel: null,
     models: [],
-    maxMultiplier: null,
-    planId: null,
     recommended: [],
     defaultReasoning: undefined,
   };
@@ -106,8 +97,6 @@ export async function fetchAgentModels(
     provider?: AgentProviderId;
     defaultModel?: string | null;
     models?: AgentModel[];
-    maxMultiplier?: number | null;
-    planId?: string | null;
     recommended?: string[];
     defaultReasoning?: ReasoningLevel;
     providerChoice?: AiProviderChoice | null;
@@ -119,8 +108,6 @@ export async function fetchAgentModels(
     provider: data.provider ?? DEFAULT_AGENT_PROVIDER,
     defaultModel: data.defaultModel ?? null,
     models: data.models ?? [],
-    maxMultiplier: data.maxMultiplier ?? null,
-    planId: data.planId ?? null,
     recommended: data.recommended ?? [],
     defaultReasoning: data.defaultReasoning,
     providerChoice: data.providerChoice ?? null,
@@ -146,8 +133,6 @@ export function useAgentModelsQuery(
     provider: data?.provider ?? DEFAULT_AGENT_PROVIDER,
     defaultModel: data?.defaultModel ?? null,
     models: data?.models ?? [],
-    maxMultiplier: data?.maxMultiplier ?? null,
-    planId: data?.planId ?? null,
     recommended: data?.recommended ?? [],
     defaultReasoning: data?.defaultReasoning,
     providerChoice: data?.providerChoice ?? null,

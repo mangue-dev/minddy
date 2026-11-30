@@ -11,7 +11,7 @@ import {
 /**
  * Minimal Stripe client in raw fetch (no SDK).
  *
- * minddy Cloud sells its Go and Pro plans, monthly and yearly, through Stripe
+ * minddy Cloud sells its Cloud plan, monthly and yearly, through Stripe
  * Managed Payments: Stripe (under its Link brand) is the merchant of record. It
  * computes, collects and remits the tax, sends the receipts and handles
  * disputes and purchase support. The subscription stays an ordinary Stripe
@@ -111,14 +111,9 @@ export function getStripePriceIdForPlan(
 ): string | null {
   const yearly = interval === "year";
   switch (planId) {
-    case "go":
+    case "cloud":
       return (
-        (yearly ? process.env.STRIPE_PRICE_ID_GO_YEARLY : process.env.STRIPE_PRICE_ID_GO) ??
-        null
-      );
-    case "pro":
-      return (
-        (yearly ? process.env.STRIPE_PRICE_ID_PRO_YEARLY : process.env.STRIPE_PRICE_ID_PRO) ??
+        (yearly ? process.env.STRIPE_PRICE_ID_CLOUD_YEARLY : process.env.STRIPE_PRICE_ID_CLOUD) ??
         null
       );
     case "free":
@@ -132,16 +127,10 @@ export function getPlanIdForStripePrice(
 ): BillingPlanId | null {
   if (!priceId) return null;
   if (
-    priceId === process.env.STRIPE_PRICE_ID_GO ||
-    priceId === process.env.STRIPE_PRICE_ID_GO_YEARLY
+    priceId === process.env.STRIPE_PRICE_ID_CLOUD ||
+    priceId === process.env.STRIPE_PRICE_ID_CLOUD_YEARLY
   ) {
-    return "go";
-  }
-  if (
-    priceId === process.env.STRIPE_PRICE_ID_PRO ||
-    priceId === process.env.STRIPE_PRICE_ID_PRO_YEARLY
-  ) {
-    return "pro";
+    return "cloud";
   }
   return null;
 }

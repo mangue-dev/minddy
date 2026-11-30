@@ -1,35 +1,29 @@
 /**
- * 010 — upgrade the demo account to the Pro plan.
+ * 010 — put the demo account on the Cloud plan.
  *
- * Why: the Agents and Pull Requests screens are closed behind
- * `AgentsPlanGate`, which replaces the entire page with a sales insert when
- * the plan does not allow agents. Camille was on `free`:
- *   free → allowAgents: false, allowMembers: false, maxProjects: 2
- *   go   → allowAgents: true,  allowMembers: false
- * pro → allowAgents: true, allowMembers: true, unlimited projects
+ * Why: the demo world shows three people assigned on the boards and already
+ * has two projects, which is the exact ceiling of the Free plan. Cloud lifts
+ * the project, issue and guest limits.
  *
- * Hence `pro` and not `go`: the demo world shows three assigned people
- * on the boards, what `allowMembers` conditions, and already has two
- * projects — or the exact ceiling of the free plan.
+ * How, and this is the important point: the script writes ONLY
+ * `admin_override_plan_id`, the column the schema provides for offering a plan
+ * to a tester, which takes priority over Stripe in
+ * `resolvePlanFromBillingAccount`. No Stripe customer, subscription, payment
+ * or webhook is created. The `stripe_*` columns stay empty.
  *
- * HOW, and this is the important point: we write ONLY
- * `admin_override_plan_id`, the column that the diagram provides for this (“offer
- * Pro to a tester"), priority over Stripe in
- * `resolvePlanFromBillingAccount`. No Stripe clients are created, no
- * subscription, no payment, no webhook. The `stripe_*` columns remain
- * entirely zero.
+ * Idempotent: if the override is already set, the script changes nothing. An
+ * override left on `go` or `pro` (the two plans Cloud replaced, MIN-1040) is
+ * rewritten to `cloud`.
  *
- * Idempotent: if the override is already set, the script does not affect anything.
- *
- *   node captures/world/seed/010-plan-pro.mjs --dry-run
- *   node captures/world/seed/010-plan-pro.mjs
+ *   node captures/world/seed/010-plan-cloud.mjs --dry-run
+ *   node captures/world/seed/010-plan-cloud.mjs
  */
 import { openDemoWorld, createPlan } from "../../lib/guards.mjs";
 import { resolvePeople, PEOPLE } from "./_people.mjs";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 
-const PLAN_ID = "pro";
+const PLAN_ID = "cloud";
 const NOTE = "Compte de démo des captures (captures/) — accès agents et pull requests. Aucun abonnement Stripe.";
 
 async function main() {
