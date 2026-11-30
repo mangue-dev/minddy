@@ -7,6 +7,7 @@ import {
 } from "@/lib/server/billing-accounts";
 import type { BillingStatusResponse } from "@/lib/billing-types";
 import { managedServices } from "@/lib/managed-services";
+import { getPlanPrices } from "@/lib/server/plan-prices";
 
 /** GET /api/billing — effective plan + caller subscription status (MIN-72). */
 export async function GET(request: NextRequest) {
@@ -16,7 +17,10 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
   if ("error" in auth.alongside) throw auth.alongside.error;
 
-  const billing = await getResolvedBilling(auth.user.id, auth.alongside.value);
+  const [billing, planPrices] = await Promise.all([
+    getResolvedBilling(auth.user.id, auth.alongside.value),
+    getPlanPrices(),
+  ]);
   const account = billing.account;
   const services = managedServices();
 
@@ -33,6 +37,7 @@ export async function GET(request: NextRequest) {
     managedBilling: services.billing,
     managedAi: services.ai,
     stripeConfigured: billing.stripeConfigured,
+    planPrices,
     subscription: account?.stripe_subscription_id
       ? {
           status: account.stripe_subscription_status,

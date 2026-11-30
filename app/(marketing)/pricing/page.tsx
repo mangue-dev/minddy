@@ -9,6 +9,7 @@ import { PricingComparison } from "@/components/marketing/pricing-comparison";
 import { FaqAccordion } from "@/components/marketing/faq-accordion";
 import { FaqAskBox } from "@/components/marketing/faq-ask-box";
 import { SectionCta } from "@/components/marketing/section-cta";
+import { getPlanPrices } from "@/lib/server/plan-prices";
 import { StructuredData } from "@/components/marketing/structured-data";
 import { PRICING_FAQ_KEYS } from "@/components/marketing/faq-keys";
 import { SectionHeading } from "@/components/marketing/section-heading";
@@ -20,10 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PricingPage() {
-  const [t, tl, locale] = await Promise.all([
+  const [t, tl, locale, prices] = await Promise.all([
     getTranslations("Pricing"),
     getTranslations("Landing"),
     getLocale(),
+    getPlanPrices(),
   ]);
 
   const faqItems = PRICING_FAQ_KEYS.map((key) => ({
@@ -52,7 +54,7 @@ export default async function PricingPage() {
             </p>
           </header>
 
-          <PricingPlans headingLevel={2} compact />
+          <PricingPlans prices={prices} headingLevel={2} compact />
         </div>
       </section>
 

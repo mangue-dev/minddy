@@ -31,8 +31,25 @@ import type { ServerAnalyticsEventName } from "@/lib/analytics-events";
 
 interface StripeInvoicePayload {
   customer?: string | null;
+  /** Root field of API versions before 2025-03-31; absent at the pinned one. */
   subscription?: string | null;
+  parent?: {
+    subscription_details?: { subscription?: string | null } | null;
+  } | null;
   metadata?: Record<string, string | undefined>;
+}
+
+/**
+ * The subscription an invoice bills. The pinned API version carries it under
+ * `parent.subscription_details`; the root field is kept for an endpoint still
+ * registered at an older version.
+ */
+function invoiceSubscriptionId(invoice: StripeInvoicePayload): string | null {
+  return (
+    invoice.parent?.subscription_details?.subscription ??
+    invoice.subscription ??
+    null
+  );
 }
 
 /**
@@ -238,8 +255,9 @@ export async function POST(request: NextRequest) {
 
       case "invoice.payment_failed": {
         const invoice = event.data.object as StripeInvoicePayload;
-        if (invoice.subscription) {
-          const subscription = await fetchStripeSubscription(invoice.subscription);
+        const invoiceSubscription = invoiceSubscriptionId(invoice);
+        if (invoiceSubscription) {
+          const subscription = await fetchStripeSubscription(invoiceSubscription);
           const failedUserId = await syncSubscriptionToBillingAccount(subscription, event);
           billedUserId = failedUserId;
           trackBilling(event, failedUserId, { status: subscription.status });

@@ -10,6 +10,7 @@ import { FAQ_KEYS, MCP_FAQ_KEYS, PRICING_FAQ_KEYS } from "./faq-keys";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { MINDDY_LICENSE_URL, MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
 import { breadcrumbList, serializeJsonLd } from "@/lib/structured-data";
+import { getPlanPrices } from "@/lib/server/plan-prices";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import type { DocumentationArticle } from "@/lib/documentation";
 import { documentationOgImageUrl } from "@/lib/seo";
@@ -102,11 +103,12 @@ export async function StructuredData({
   variant?: StructuredDataVariant;
 } = {}) {
   const locale = (await getLocale()) as Locale;
-  const [t, tb, tp, tm] = await Promise.all([
+  const [t, tb, tp, tm, planPrices] = await Promise.all([
     getTranslations("Landing"),
     getTranslations("Billing"),
     getTranslations("Pricing"),
     getTranslations("Mcp"),
+    getPlanPrices(),
   ]);
 
   const inLanguage = LANG_TAG[locale] ?? LANG_TAG.en;
@@ -114,7 +116,7 @@ export async function StructuredData({
   const pageUrl = `${SITE_URL}${publicPathForLocale(route, locale)}`;
   const pricingUrl = `${SITE_URL}${publicPathForLocale(routeByKey("pricing"), locale)}`;
 
-  const prices = BILLING_PLANS.map((plan) => plan.priceEurMonthly);
+  const prices = BILLING_PLANS.map((plan) => planPrices[plan.id].month);
   const planNameKey = { free: "planFree", go: "planGo", pro: "planPro" } as const;
 
   const offers = {
@@ -126,15 +128,17 @@ export async function StructuredData({
     offers: BILLING_PLANS.map((plan) => ({
       "@type": "Offer",
       name: tb(planNameKey[plan.id]),
-      price: plan.priceEurMonthly,
+      price: planPrices[plan.id].month,
       priceCurrency: "EUR",
       url: pricingUrl,
       // Sans `billingDuration`, un prix mensuel se lit comme un prix unique :
       // P1M says that the €8 are recurring.
       priceSpecification: {
         "@type": "UnitPriceSpecification",
-        price: plan.priceEurMonthly,
+        price: planPrices[plan.id].month,
         priceCurrency: "EUR",
+        // Stripe, the merchant of record, adds the buyer\'s tax at checkout.
+        valueAddedTaxIncluded: false,
         billingDuration: 1,
         billingIncrement: 1,
         unitCode: "MON",

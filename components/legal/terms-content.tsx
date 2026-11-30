@@ -94,7 +94,6 @@ export async function TermsContent({ locale }: { locale: Locale }) {
       <Section title={t("withdrawalTitle")}>
         <P>{t("withdrawalP1")}</P>
         <P>{t("withdrawalP2")}</P>
-        <P>{t("withdrawalP3")}</P>
       </Section>
 
       <Section title={t("lawTitle")}>

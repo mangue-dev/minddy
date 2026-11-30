@@ -114,7 +114,7 @@ export const SECRET_SPECS: SecretSpec[] = [
     name: "STRIPE_WEBHOOK_SECRET",
     minLength: KEY_MIN,
     requiredWhenDeployed: false,
-    purpose: "signature des webhooks Stripe",
+    purpose: "signature of Stripe webhooks (Managed Payments subscriptions)",
   },
   {
     name: "VAPID_PRIVATE_KEY",

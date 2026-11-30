@@ -7,8 +7,8 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
-  BILLING_PLANS, annualMonthlyEquivalentEur, annualPriceEur,
-  type BillingInterval, type BillingPlanId,
+  BILLING_PLANS, annualFreeMonths, annualMonthlyEquivalentEur,
+  type BillingInterval, type BillingPlanId, type PlanPrices,
 } from "@/lib/billing-plans";
 import { planFeatureLabels } from "@/lib/plan-features";
 import { useAnalytics } from "@/lib/use-analytics";
@@ -24,10 +24,11 @@ const PLAN_TONES: Record<BillingPlanId, string> = {
   free: CARD_TONES.sky, go: CARD_TONES.butter, pro: CARD_TONES.lavender,
 };
 
-/** Public prices and limits come from the billing model; signup remains the only purchase entry. */
+/** Prices come from Stripe through the server parent, limits from the billing model; signup remains the only purchase entry. */
 export function PricingPlans({
-  headingLevel = 3, compact = false, comparisonLink,
-}: { headingLevel?: 2 | 3; compact?: boolean; comparisonLink?: ReactNode } = {}) {
+  prices, headingLevel = 3, compact = false, comparisonLink,
+}: { prices: PlanPrices; headingLevel?: 2 | 3; compact?: boolean; comparisonLink?: ReactNode }) {
+  const freeMonths = annualFreeMonths(prices);
   const PlanHeading = headingLevel === 2 ? "h2" : "h3";
   const { track } = useAnalytics();
   useTrackView(true, "pricing", () => track("pricing_viewed", { surface: "marketing" }));
@@ -48,7 +49,7 @@ export function PricingPlans({
               className={cn("inline-flex min-h-11 items-center gap-2 rounded-lg px-4 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                 interval === value ? "bg-white text-foreground dark:bg-[#414141]" : "text-muted-foreground hover:text-foreground")}>
               {t(value === "month" ? "billingMonthly" : "billingYearly")}
-              {value === "year" && <span className="text-xs font-normal opacity-70">{t("yearlySavings")}</span>}
+              {value === "year" && freeMonths !== null && <span className="text-xs font-normal opacity-70">{t("yearlySavings", { count: freeMonths })}</span>}
             </button>
           ))}
         </div>
@@ -59,7 +60,7 @@ export function PricingPlans({
         {BILLING_PLANS.map(plan => {
           const isFree = plan.id === "free";
           const showYearly = interval === "year" && !isFree;
-          const displayPrice = showYearly ? annualMonthlyEquivalentEur(plan) : plan.priceEurMonthly;
+          const displayPrice = showYearly ? annualMonthlyEquivalentEur(prices[plan.id]) : prices[plan.id].month;
           return (
             <article key={plan.id} className={cn("flex min-w-0 flex-col rounded-2xl p-6 lg:p-8", PLAN_TONES[plan.id])}>
               <div className="mb-5 flex min-h-7 flex-wrap items-center justify-between gap-2">
@@ -73,7 +74,7 @@ export function PricingPlans({
                   <span className="text-sm opacity-75">{isFree ? t("forever") : t("perMonth")}</span>
                 </div>
                 <p className="mt-3 min-h-10 text-xs leading-relaxed opacity-75">
-                  {showYearly ? t("billedYearly", { total: formatEur(annualPriceEur(plan)) }) : " "}
+                  {showYearly ? t("billedYearly", { total: formatEur(prices[plan.id].year) }) : isFree ? " " : t("priceBeforeTax")}
                 </p>
               </div>
               <ul className="mb-9 flex-1 space-y-3.5">

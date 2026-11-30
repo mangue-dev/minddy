@@ -46,6 +46,16 @@ vi.mock("@/lib/managed-services", () => ({
   managedServices: () => ({ billing: true, ai: true }),
 }));
 
+const STRIPE_PRICES = {
+  free: { month: 0, year: 0 },
+  go: { month: 9, year: 99 },
+  pro: { month: 24, year: 264 },
+};
+
+vi.mock("@/lib/server/plan-prices", () => ({
+  getPlanPrices: async () => STRIPE_PRICES,
+}));
+
 const { GET } = await import("@/app/api/billing/route");
 
 describe("GET /api/billing", () => {
@@ -76,5 +86,11 @@ describe("GET /api/billing", () => {
     const response = await GET(new NextRequest("https://minddy.app/api/billing"));
 
     expect((await response.json()).adminOverride).toBeNull();
+  });
+
+  it("returns the plan prices read from Stripe, for the plan cards to display", async () => {
+    const response = await GET(new NextRequest("https://minddy.app/api/billing"));
+
+    expect((await response.json()).planPrices).toEqual(STRIPE_PRICES);
   });
 });

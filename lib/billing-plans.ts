@@ -17,7 +17,11 @@ export type BillingInterval = "month" | "year";
 
 export interface BillingPlan {
   id: BillingPlanId;
-  /** Display price (the price charged comes from the Stripe price configured in approx). */
+  /**
+   * Fallback monthly price, before tax. The displayed and charged prices come
+   * from Stripe (`getPlanPrices` in lib/server/plan-prices.ts); this value is
+   * shown only when Stripe is not configured or cannot be reached.
+   */
   priceEurMonthly: number;
   /** Monthly AI usage budget included, in gross cost USD. */
   includedUsageUsd: number;
@@ -153,18 +157,55 @@ export function nextBillingPlanId(current: BillingPlanId): BillingPlanId | null 
 
 // ── Facturation annuelle ─────────────────────────────────────────────────────
 
-/** Months offered on the annual: we charge 10 months for 12 (2 months offered). */
+/**
+ * Fallback yearly discount: 10 months charged for 12. Like `priceEurMonthly`,
+ * it only applies when the Stripe prices cannot be read.
+ */
 export const ANNUAL_FREE_MONTHS = 2;
 export const ANNUAL_BILLED_MONTHS = 12 - ANNUAL_FREE_MONTHS;
 
-/** Annual display price (the price charged comes from the annual Stripe price). */
-export function annualPriceEur(plan: BillingPlan): number {
-  return plan.priceEurMonthly * ANNUAL_BILLED_MONTHS;
+/** What one plan costs before tax, in EUR, per billing interval. */
+export interface PlanPrice {
+  month: number;
+  year: number;
 }
 
-/** Equivalent monthly cost of an annual subscription, rounded to the nearest cent. */
-export function annualMonthlyEquivalentEur(plan: BillingPlan): number {
-  return Math.round((annualPriceEur(plan) / 12) * 100) / 100;
+/** The prices of every plan, as the interface displays them. */
+export type PlanPrices = Record<BillingPlanId, PlanPrice>;
+
+/** The prices shown when Stripe does not provide them. */
+export function defaultPlanPrices(): PlanPrices {
+  const prices = {} as PlanPrices;
+  for (const plan of BILLING_PLANS) {
+    prices[plan.id] = {
+      month: plan.priceEurMonthly,
+      year: plan.priceEurMonthly * ANNUAL_BILLED_MONTHS,
+    };
+  }
+  return prices;
+}
+
+/** Equivalent monthly cost of a yearly price, rounded to the nearest cent. */
+export function annualMonthlyEquivalentEur(price: PlanPrice): number {
+  return Math.round((price.year / 12) * 100) / 100;
+}
+
+/**
+ * Whole months a yearly subscription saves, when every paid plan saves the
+ * same number. `null` otherwise: the "N months free" label would then be
+ * false for at least one plan, so the interface shows none.
+ */
+export function annualFreeMonths(prices: PlanPrices): number | null {
+  let shared: number | null = null;
+  for (const plan of BILLING_PLANS) {
+    const { month, year } = prices[plan.id];
+    if (month <= 0) continue;
+    const free = 12 - year / month;
+    if (!Number.isInteger(free) || free < 1) return null;
+    if (shared !== null && shared !== free) return null;
+    shared = free;
+  }
+  return shared;
 }
 
 // ── Segments d'affichage de l'usage ─────────────────────────────────────────

@@ -47,6 +47,9 @@ const applyStripeBillingEvent = vi.fn(
   },
 );
 let syncThrows = false;
+const fetchStripeSubscription = vi.fn(async (_subscriptionId: string) => ({
+  status: "active",
+}));
 
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
@@ -99,7 +102,8 @@ vi.mock("@/lib/server/stripe", () => ({
   verifyStripeWebhookSignature: () => event,
   getStripeWebhookSecret: () => "whsec_test",
   coerceStripePlanId: (id: string) => id,
-  fetchStripeSubscription: async () => ({ status: "active" }),
+  fetchStripeSubscription: (subscriptionId: string) =>
+    fetchStripeSubscription(subscriptionId),
   stripeUnixToIso: () => "2026-08-14T00:00:00.000Z",
 }));
 vi.mock("@/lib/server/posthog", () => ({
@@ -122,6 +126,7 @@ beforeEach(() => {
   billingAccount = null;
   syncThrows = false;
   applyStripeBillingEvent.mockClear();
+  fetchStripeSubscription.mockClear();
   event = {
     id: "evt_1",
     type: "checkout.session.completed",
@@ -173,6 +178,7 @@ describe("POST /api/stripe/webhook", () => {
   it("does not process an already completed event twice", async () => {
     await POST(request());
     applyStripeBillingEvent.mockClear();
+  fetchStripeSubscription.mockClear();
     const res = await POST(request());
     expect(await res.json()).toMatchObject({ duplicate: true });
     expect(applyStripeBillingEvent).not.toHaveBeenCalled();
@@ -228,5 +234,46 @@ describe("POST /api/stripe/webhook", () => {
       stripe_last_event_id: "evt_newer",
       stripe_last_event_created: 200,
     });
+  });
+
+  it("reads a failed invoice's subscription from its parent at the pinned API version", async () => {
+    // Since 2025-03-31 an invoice no longer carries `subscription` at its
+    // root. Without this path the event fell back to a customer lookup and
+    // wrote `past_due` without ever reading the subscription's real status.
+    fetchStripeSubscription.mockResolvedValueOnce({ status: "past_due" });
+    event = {
+      id: "evt_invoice",
+      type: "invoice.payment_failed",
+      livemode: false,
+      created: 300,
+      data: {
+        object: {
+          id: "in_1",
+          customer: "cus_1",
+          parent: {
+            type: "subscription_details",
+            subscription_details: { subscription: "sub_managed" },
+          },
+        },
+      },
+    };
+
+    expect((await POST(request())).status).toBe(200);
+
+    expect(fetchStripeSubscription).toHaveBeenCalledWith("sub_managed");
+    expect(billingAccount).toMatchObject({ stripe_subscription_status: "past_due" });
+  });
+
+  it("still reads the root subscription of an invoice sent at an older API version", async () => {
+    event = {
+      id: "evt_invoice_legacy",
+      type: "invoice.payment_failed",
+      livemode: false,
+      created: 300,
+      data: { object: { id: "in_2", customer: "cus_1", subscription: "sub_legacy" } },
+    };
+
+    expect((await POST(request())).status).toBe(200);
+    expect(fetchStripeSubscription).toHaveBeenCalledWith("sub_legacy");
   });
 });
