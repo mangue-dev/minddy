@@ -7,6 +7,7 @@ import type {
   UsageHistoryResponse,
   UsageSummaryResponse,
   UsageAnalyticsResponse,
+  StorageUsageResponse,
 } from "@/lib/billing-types";
 import type {
   BillingInterval,
@@ -42,6 +43,10 @@ export async function fetchBillingStatusApi(): Promise<BillingStatusResponse> {
 
 export async function fetchBillingUsageApi(): Promise<UsageSummaryResponse> {
   return parseJson(await fetchClientRead("/api/billing/usage", { cache: "no-store" }));
+}
+
+export async function fetchStorageUsageApi(): Promise<StorageUsageResponse> {
+  return parseJson(await fetchClientRead("/api/billing/storage", { cache: "no-store" }));
 }
 
 export async function fetchUsageAnalyticsApi(): Promise<UsageAnalyticsResponse> {

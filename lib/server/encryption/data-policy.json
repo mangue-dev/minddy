@@ -4770,5 +4770,23 @@
         "pushed_at"
       ]
     }
+  },
+  "account_data_usage": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "user_id"
+      ],
+      "bounded_metadata": [
+        "data_bytes"
+      ],
+      "timestamp": [
+        "measured_at"
+      ]
+    }
   }
 }
