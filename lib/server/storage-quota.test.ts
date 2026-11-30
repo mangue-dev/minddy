@@ -22,6 +22,14 @@ describe("projectStorageAllowed", () => {
     });
   });
 
+  it("asks for a new measure of the owner's rows once the answer is known", async () => {
+    await projectStorageAllowed(service, "project-1", 1);
+    await vi.waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith("refresh_project_storage_data", {
+        p_project: "project-1",
+      }));
+  });
+
   it("fails closed on invalid byte counts, database errors, and ambiguous results", async () => {
     await expect(
       projectStorageAllowed(service, "project-1", -1),

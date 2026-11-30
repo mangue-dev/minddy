@@ -402,7 +402,7 @@
     "file": "app/api/attachments/upload/route.ts",
     "operation": "rpc",
     "resource": "account_storage_quota_allows",
-    "line": 47,
+    "line": 61,
     "storage": false
   },
   {
@@ -1956,22 +1956,15 @@
     "file": "lib/server/agent/pr-attachments.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 56,
+    "line": 58,
     "storage": false
   },
   {
     "file": "lib/server/agent/pr-attachments.ts",
     "operation": "rpc",
     "resource": "activate_forge_attachment_encryption",
-    "line": 64,
+    "line": 74,
     "storage": false
-  },
-  {
-    "file": "lib/server/agent/pr-attachments.ts",
-    "operation": "from",
-    "resource": null,
-    "line": 68,
-    "storage": true
   },
   {
     "file": "lib/server/agent/pr-attachments.ts",
@@ -1983,36 +1976,43 @@
   {
     "file": "lib/server/agent/pr-attachments.ts",
     "operation": "from",
+    "resource": null,
+    "line": 88,
+    "storage": true
+  },
+  {
+    "file": "lib/server/agent/pr-attachments.ts",
+    "operation": "from",
     "resource": "forge_attachment_objects",
-    "line": 85,
+    "line": 95,
     "storage": false
   },
   {
     "file": "lib/server/agent/pr-attachments.ts",
     "operation": "from",
     "resource": null,
-    "line": 92,
+    "line": 102,
     "storage": true
   },
   {
     "file": "lib/server/agent/pr-attachments.ts",
     "operation": "rpc",
     "resource": "reserve_forge_attachment_publications",
-    "line": 112,
+    "line": 122,
     "storage": false
   },
   {
     "file": "lib/server/agent/pr-attachments.ts",
     "operation": "rpc",
     "resource": "finish_forge_attachment_publications",
-    "line": 121,
+    "line": 131,
     "storage": false
   },
   {
     "file": "lib/server/agent/pr-attachments.ts",
     "operation": "rpc",
     "resource": "finish_forge_attachment_publications",
-    "line": 125,
+    "line": 135,
     "storage": false
   },
   {
@@ -11896,7 +11896,28 @@
     "file": "lib/server/storage-quota.ts",
     "operation": "rpc",
     "resource": "project_storage_quota_allows",
+    "line": 31,
+    "storage": false
+  },
+  {
+    "file": "lib/server/storage-quota.ts",
+    "operation": "rpc",
+    "resource": "refresh_project_storage_data",
+    "line": 40,
+    "storage": false
+  },
+  {
+    "file": "lib/server/storage-usage.ts",
+    "operation": "rpc",
+    "resource": "refresh_account_data_bytes",
     "line": 24,
+    "storage": false
+  },
+  {
+    "file": "lib/server/storage-usage.ts",
+    "operation": "rpc",
+    "resource": "account_storage_usage",
+    "line": 31,
     "storage": false
   },
   {

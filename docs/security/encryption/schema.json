@@ -11828,5 +11828,34 @@
       "scope_id"
     ],
     "foreignKeys": []
+  },
+  "account_data_usage": {
+    "columns": {
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "data_bytes": {
+        "type": "bigint",
+        "nullable": false,
+        "generated": false
+      },
+      "measured_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "user_id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
   }
 }

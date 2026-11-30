@@ -1,12 +1,14 @@
 import "server-only";
 
 import { NextResponse } from "next/server";
+import { getTranslations } from "next-intl/server";
 import { MAX_ATTACHMENT_UPLOAD_BYTES } from "@/lib/attachment-upload-limits";
 import { FORGE_ATTACHMENTS_BUCKET, forgeAttachmentProxyUrl } from "@/lib/forge-image-assets";
 import { resolveUploadedMimeType, servedMimeType } from "@/lib/inline-safe";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
 import { attachmentObjectMetadata, decodeAttachmentObject,
   encodeAttachmentObject } from "@/lib/server/encryption/attachment-object-content";
+import { projectStorageAllowed } from "@/lib/server/storage-quota";
 import { getServiceClient } from "@/lib/supabase-service";
 import { requireActor } from "./pr-access";
 import type { PrScope } from "./pr-scope";
@@ -59,6 +61,14 @@ export async function prAttachmentResponse(
     return NextResponse.json({ error: "Upload unavailable" }, { status: 503 });
   }
   const projectId = link.data.project_id;
+  // Pull request attachments count in the storage of the project's owner
+  // (MIN-1045). The Storage trigger only guards the `attachments` bucket, so
+  // this check is the one that refuses a file the quota cannot hold.
+  if (!(await projectStorageAllowed(service, projectId,
+    Math.ceil(file.size * 1.4) + 4096))) {
+    const t = await getTranslations("ApiErrors");
+    return NextResponse.json({ error: t("storageQuotaFull") }, { status: 507 });
+  }
   const path = `projects/${projectId}/forge/${id}/${crypto.randomUUID()}`;
   const stored = await encodeAttachmentObject(path, bytes);
   const activated = await service.rpc("activate_forge_attachment_encryption");

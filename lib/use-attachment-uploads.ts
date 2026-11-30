@@ -42,6 +42,9 @@ export interface PendingResource {
 
 /** `projects/{uuid}` — the only prefix family a link can hang from (a link is
     resolved by a project-scoped route; the `chat/` family has no project). */
+/** An upload the owner's storage quota refused; the message is the server's. */
+class StorageFullError extends Error {}
+
 const PROJECT_PREFIX_RE = /^projects\/([0-9a-fA-F-]{36})$/;
 
 /**
@@ -152,6 +155,13 @@ export function useAttachmentUploads(
             const response = await fetch("/api/attachments/upload", {
               method: "POST", body: form, signal,
             });
+            if (response.status === 507) {
+              // A full storage quota: the server's sentence says what to do,
+              // where the generic failure would only name the file.
+              const refusal = await response.json().catch(() => null) as
+                { error?: string } | null;
+              throw new StorageFullError(refusal?.error ?? "");
+            }
             if (!response.ok) throw new Error(`Attachment upload failed (${response.status})`);
             const uploaded = await response.json() as {
               storage_path: string; mime_type: string; size_bytes: number;
@@ -199,7 +209,9 @@ export function useAttachmentUploads(
             inFlightRef.current.delete(localId);
             // The toast names the file only; the cause is for whoever debugs it.
             console.error("[attachments] upload failed:", String(error));
-            toast.error(t("uploadFailed", { name: entry.file_name }));
+            toast.error(error instanceof StorageFullError && error.message
+              ? error.message
+              : t("uploadFailed", { name: entry.file_name }));
             setPending((prev) => prev.filter((p) => p.localId !== localId));
           }
         })();
