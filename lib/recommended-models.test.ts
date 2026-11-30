@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_RECOMMENDED_MODELS } from "@/lib/recommended-models";
-import { BILLING_PLANS } from "@/lib/billing-plans";
 import { aiModelFallback } from "@/lib/ai-model-config";
 import { providerFromModel } from "@/lib/model-display";
 import { hasProviderLogo } from "@/components/model-logo";
@@ -60,15 +59,4 @@ describe("the product list", () => {
     expect(DEFAULT_RECOMMENDED_MODELS).toContain(aiModelFallback("assistant_model"));
   });
 
-  it("stays under the cap of the most generous plan", () => {
-    // We don't recommend what no one can launch. Multipliers
-    // real ones come from OpenRouter prices (`model-multiplier`) — here we keep the
-    // bound, which is what the list must respect by construction.
-    const cap = Math.max(...BILLING_PLANS.map((p) => p.maxModelMultiplier));
-    expect(cap).toBeGreaterThan(0);
-    // The fold is STAGED: at least one model must fit under the ceiling of the plan
-    // entry fee, otherwise the selection is only used for Pro accounts.
-    const go = BILLING_PLANS.find((p) => p.id === "go");
-    expect(go?.maxModelMultiplier).toBeGreaterThan(0);
-  });
 });

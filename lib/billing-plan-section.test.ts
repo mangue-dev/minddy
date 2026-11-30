@@ -5,14 +5,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   summary: {
     loading: false,
-    planId: "pro",
+    planId: "cloud",
     status: {
       managedBilling: true,
       stripeConfigured: true,
       adminOverride: {
         expiresAt: "2026-09-29T12:00:00.000Z",
-        basePlanId: "go",
-      } as { expiresAt: string | null; basePlanId: "go" },
+        basePlanId: "cloud",
+      } as { expiresAt: string | null; basePlanId: "cloud" },
       subscription: {
         status: "active",
         cancelAtPeriodEnd: false,
@@ -94,7 +94,7 @@ describe("PlanSection admin override", () => {
   beforeEach(() => {
     mocks.summary.status.adminOverride = {
       expiresAt: "2026-09-29T12:00:00.000Z",
-      basePlanId: "go",
+      basePlanId: "cloud",
     };
     mocks.summary.status.subscription = {
       status: "active",
@@ -108,7 +108,7 @@ describe("PlanSection admin override", () => {
 
     expect(html).toContain("adminOverrideTitle");
     expect(html).toContain("adminOverrideTemporaryDescription");
-    expect(html).toContain("planGo");
+    expect(html).toContain("planCloud");
     expect(html).toContain("manageSubscription");
     expect(html).not.toContain("billingMonthly");
     expect(html).not.toContain("planDescFree");

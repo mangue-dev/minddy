@@ -18,7 +18,7 @@ import { RowsSkeleton } from "@/components/loading-skeletons";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { ModelLogo, ProviderLogo } from "@/components/model-logo";
 import { formatModelName } from "@/lib/model-display";
-import { formatMultiplier, isMultiplierWithinPlan } from "@/lib/model-multiplier";
+import { formatMultiplier } from "@/lib/model-multiplier";
 import {
   useAgentModelsQuery,
   type AgentModel,
@@ -50,26 +50,14 @@ import type { AdminCatalogCapability } from "@/lib/model-catalog-capability";
  * emptied), we fall back on the entire catalog — the behavior before.
  *
  * Each model carries its COST relative to the default minddy model (“×2.4”,
- * cf. lib/model-multiplier.ts), and those that exceed the plan ceiling are
- * GRAYED, not hidden: knowing that a model exists and what it costs is
- * precisely what gives a reason to change plans. The server refuses them
- * for its part (`ensureModelInPlan`) — the gray is a courtesy, not the lock.
- *
- * The two go together but do not depend on each other: the “×N”
- * is displayed as soon as the catalog locates the model, the gray only appears if it
- * ALSO sends a cap. This is what gives the dashboard its cost scale
- * admin, where you choose what minddy pays without any plan applying. In
- * BYOK, on ​​the other hand, the catalog does not locate anything at all and there is therefore nothing to
- * show: the user pays their own tokens, and a scale indexed to the
- * default minddy wouldn't talk about her bill.
+ * cf. lib/model-multiplier.ts), shown as soon as the catalog locates the
+ * model. It informs the choice and blocks nothing: no plan caps the model an
+ * account may pick. On a personal key the catalog locates nothing and there is
+ * nothing to show: the user pays their own tokens, and a scale indexed on
+ * minddy's default would not speak of their bill.
  */
 
 const MAX_RESULTS = 50;
-
-/** Displayable name of a plan: its capitalized id (“go” → “Go”). */
-function planLabel(id: string | null): string {
-  return id ? id.charAt(0).toUpperCase() + id.slice(1) : "";
-}
 
 export function ModelCombobox({
   value,
@@ -154,7 +142,7 @@ export function ModelCombobox({
   const listedProvider = stepped ? browsing ?? providerStep.current : providerChoice;
   const otherProvider = stepped && browsing !== null && browsing !== providerStep.current;
   const catalog = useAgentModelsQuery(scope, capability, listedProvider);
-  const { provider, models, maxMultiplier, planId, recommended, loading } = catalog;
+  const { provider, models, recommended, loading } = catalog;
   // Another provider's models start on its own default, with nothing checked.
   const shownValue = otherProvider ? "\u0000" : value;
   const shownDefaultModelId = otherProvider ? catalog.defaultModel : defaultModelId;
@@ -212,28 +200,10 @@ export function ModelCombobox({
   const showFreeText =
     !!freeTextLabel && trimmed.length > 0 && !models.some((m) => m.id === trimmed);
 
-  // The ceiling is only displayed if the catalog returns one AND at least one
-  // model is located above: on a list without price (illegible index), a
-  // note “beyond ×4…” would not explain anything that is visible.
-  const allowed = (m: AgentModel) =>
-    maxMultiplier == null || isMultiplierWithinPlan(m.multiplier, maxMultiplier);
-  const showCapHint =
-    maxMultiplier != null && results.some((m) => m.multiplier != null && !allowed(m));
-
-  /**
-   * The “×N” of a line — silent until the catalog locates this model.
-   * `alwaysAllowed` for the “default” option, which escapes the ceiling: without it,
-   * an expensive instance default would carry the color of the refused lines while
-   * restant cliquable.
-   */
-  const multiplierBadge = (m: AgentModel, alwaysAllowed = false) =>
+  /** The “×N” of a line — silent until the catalog locates this model. */
+  const multiplierBadge = (m: AgentModel) =>
     m.multiplier != null ? (
-      <span
-        className={cn(
-          "shrink-0 text-xs tabular-nums",
-          alwaysAllowed || allowed(m) ? "text-muted-foreground/70" : "text-muted-foreground"
-        )}
-      >
+      <span className="shrink-0 text-xs tabular-nums text-muted-foreground/70">
         {formatMultiplier(m.multiplier, locale)}
       </span>
     ) : null;
@@ -275,14 +245,11 @@ export function ModelCombobox({
     <CommandItem
       key={m.id}
       value={m.id}
-      // Outside the ceiling: the line remains READABLE (cmdk opacity) but is neither
-      // cliquable ni navigable au clavier. The inherited default was already validated.
-      disabled={!isDefaultLine(m) && !allowed(m)}
       onSelect={() => select(isDefaultLine(m) ? "" : m.id)}
     >
       {logoFor(m.id)}
       <span className="flex-1 truncate">{formatModelName(m.id)}</span>
-      {multiplierBadge(m, isDefaultLine(m))}
+      {multiplierBadge(m)}
       <HugeiconsIcon icon={CheckIcon} className={cn("size-4 shrink-0", shownValue === m.id || (shownValue === "" && isDefaultLine(m)) ? "opacity-100" : "opacity-0")} />
     </CommandItem>
   );
@@ -311,7 +278,7 @@ export function ModelCombobox({
           {formatModelName(shownDefaultModelId)}
         </span>
       ) : null}
-      {listDefaultEntry ? <span className="ml-auto">{multiplierBadge(listDefaultEntry, true)}</span> : null}
+      {listDefaultEntry ? <span className="ml-auto">{multiplierBadge(listDefaultEntry)}</span> : null}
     </span>
   );
   const listedOption = stepped
@@ -506,14 +473,6 @@ export function ModelCombobox({
               )
             ) : null}
           </CommandList>
-          {/* Which explains the graying. At the bottom of the list and outside the scroll: a
- tooltip per line was impossible (a disabled option does not emit
- any pointer event), and the reason must remain readable while browsing the catalog. */}
-          {showCapHint && maxMultiplier != null ? (
-            <p data-sheet-note className="border-t px-3 py-2 text-xs text-muted-foreground">
-              {t("modelPlanCap", { plan: planLabel(planId), limit: maxMultiplier })}
-            </p>
-          ) : null}
           </>}
         </Command>
       </ResponsivePopoverContent>

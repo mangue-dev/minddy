@@ -33,10 +33,9 @@ import {
  * for those looking for it, without charging those who scan the columns.
  */
 
-const PLAN_LABEL_KEYS: Record<BillingPlanId, "planFree" | "planGo" | "planPro"> = {
+const PLAN_LABEL_KEYS: Record<BillingPlanId, "planFree" | "planCloud"> = {
   free: "planFree",
-  go: "planGo",
-  pro: "planPro",
+  cloud: "planCloud",
 };
 
 /** The translator of the `Billing` namespace, typed from the source. A signature
@@ -168,7 +167,7 @@ export async function PricingComparison() {
         key: plan.id,
         label: t(PLAN_LABEL_KEYS[plan.id]),
         highlighted: plan.highlighted,
-        tone: plan.id === "free" ? "sky" : plan.id === "go" ? "butter" : "lavender",
+        tone: plan.id === "free" ? "sky" : "lavender",
       }))}
       groups={GROUPS.map((group) => ({
         key: group.key,

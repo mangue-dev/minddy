@@ -124,14 +124,14 @@ describe("server PostHog", () => {
     const { identifyServerUser } = await import("./posthog");
 
     identifyServerUser("user-1", {
-      plan: "pro",
+      plan: "cloud",
       profile: { email: "secret@example.test" },
       $set: "reserved",
     });
 
     expect(posthogMock.identify).toHaveBeenCalledWith({
       distinctId: "user-1",
-      properties: { plan: "pro" },
+      properties: { plan: "cloud" },
     });
   });
 });

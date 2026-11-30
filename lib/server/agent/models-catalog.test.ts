@@ -122,7 +122,6 @@ async function freshCatalog(
     resolveByokFeatureDefaultModel: vi.fn(async () => "assistant/chat-default"),
   }));
   vi.doMock("./model-plan", () => ({
-    getModelPlanLimit: vi.fn(async () => null),
     // The baseline of the cost scale: the price of Minddy's default.
     getBaselinePricing: vi.fn(async () => ({ inputUsdPerMTok: 1, outputUsdPerMTok: 1 })),
   }));
@@ -164,14 +163,14 @@ describe("getPlatformModelCatalog", () => {
   it("validates a Numo choice using the same public filters without account picker reads", async () => {
     const { getOpenRouterConversationModels } = await freshCatalog();
     const { resolveCatalogEndpoint, getUserByok } = await import("./model");
-    const { getModelPlanLimit } = await import("./model-plan");
+    const { getBaselinePricing } = await import("./model-plan");
     const models = await getOpenRouterConversationModels("test-key");
     expect(models.map(model => model.id)).toEqual([
       "anthropic/claude-opus-5", "deepseek/deepseek-v4-flash",
     ]);
     expect(resolveCatalogEndpoint).not.toHaveBeenCalled();
     expect(getUserByok).not.toHaveBeenCalled();
-    expect(getModelPlanLimit).not.toHaveBeenCalled();
+    expect(getBaselinePricing).not.toHaveBeenCalled();
   });
 
   it("does not offer OpenRouter routing aliases", async () => {
@@ -443,11 +442,5 @@ describe("getAdminModelCatalog", () => {
     // Baseline mocked at (1 + 1) / 2 = 1 USD/Mtok.
     expect(byId.get("anthropic/claude-opus-5")).toBe(15);
     expect(byId.get("deepseek/deepseek-v4-flash")).toBe(0.21);
-  });
-
-  it("does not attach a cap and therefore does not gray out models", async () => {
-    // A billing plan does not apply to an instance setting.
-    const { getAdminModelCatalog } = await freshCatalog();
-    expect((await getAdminModelCatalog()).maxMultiplier).toBeNull();
   });
 });

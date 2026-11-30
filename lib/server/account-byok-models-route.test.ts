@@ -24,7 +24,6 @@ describe("GET /api/account/byok-models", () => {
       defaultModel: null,
       models: [{ id: "gpt-4o-mini-transcribe", name: "gpt-4o-mini-transcribe" }],
       recommended: [],
-      maxMultiplier: null,
     });
 
     const response = await GET(

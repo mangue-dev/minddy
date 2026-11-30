@@ -8,8 +8,6 @@ import {
 } from "./model";
 import {
   getBaselinePricing,
-  getModelPlanLimit,
-  type ModelPlanLimit,
 } from "./model-plan";
 import { listOpenRouterIndex } from "./openrouter-index";
 import {
@@ -82,13 +80,6 @@ export interface AgentModelsCatalog {
   /** Account model when it belongs to the active provider, otherwise null. */
   defaultModel: string | null;
   models: AgentModelEntry[];
-  /**
-   * Plan multiplier cap, or `null` when none applies (BYOK and the admin
-   * catalog). `null` = the picker does not display a multiplier or gray out a model.
-   */
-  maxMultiplier?: number | null;
-  /** Account Plan — to name the limit in the UI (“your Go plan”). */
-  planId?: string;
   /**
    * RECOMMENDED ids, in the order desired by the admin, and restricted to those that
    * this catalog really contains. This is what the picker shows when opening,
@@ -314,9 +305,8 @@ async function loadModels(
 }
 
 /**
- * Locates each model on the baseline scale, attaches the ceiling of the plan,
- * and resolves recommended models. Without a plan limit or a calculable
- * baseline, the picker cannot display multipliers or gray out models.
+ * Locates each model on the baseline scale and resolves recommended models.
+ * Without a calculable baseline, the picker displays no multiplier.
  *
  * Everything that comes out of here is recalculated on each call, never cached with
  * the list: the baseline like the advice are lines `app_config` that a
@@ -324,22 +314,12 @@ async function loadModels(
  */
 async function withMultipliers(
   models: AgentModelEntry[],
-  limit: ModelPlanLimit | null,
+  baseline: ModelPricing | null,
   useOpenRouterPricing = true,
-): Promise<
-  Pick<
-    AgentModelsCatalog,
-    "models" | "maxMultiplier" | "planId" | "recommended"
-  >
-> {
+): Promise<Pick<AgentModelsCatalog, "models" | "recommended">> {
   const recommended = await resolveRecommended(models, useOpenRouterPricing);
-  if (!limit?.baseline) return { models, maxMultiplier: null, recommended };
-  return {
-    models: await attachMultipliers(models, limit.baseline),
-    maxMultiplier: limit.maxMultiplier,
-    planId: limit.planId,
-    recommended,
-  };
+  if (!baseline) return { models, recommended };
+  return { models: await attachMultipliers(models, baseline), recommended };
 }
 
 /**
@@ -458,11 +438,14 @@ export async function getAssistantModelsForUser(
     (await resolveByokFeatureDefaultModel(provider, modelKey)) ||
     null;
 
-  const limit = mode === "platform" ? await getModelPlanLimit(userId) : null;
+  // The cost scale only speaks of minddy's quota: on a personal key the user
+  // pays their own tokens, and a scale indexed on minddy's default says nothing
+  // about that bill.
+  const baseline = mode === "platform" ? await getBaselinePricing() : null;
   const header = { provider, defaultModel };
 
   if (!endpointConfigured) {
-    return { ...header, models: [], recommended: [], maxMultiplier: null };
+    return { ...header, models: [], recommended: [] };
   }
 
   const cacheKey =
@@ -481,7 +464,7 @@ export async function getAssistantModelsForUser(
   if (hit && Date.now() - hit.at < TTL_MS) {
     return {
       ...header,
-      ...(await withMultipliers(hit.models, limit, provider === "openrouter")),
+      ...(await withMultipliers(hit.models, baseline, provider === "openrouter")),
     };
   }
   try {
@@ -489,14 +472,14 @@ export async function getAssistantModelsForUser(
     if (cacheKey) cache.set(cacheKey, { at: Date.now(), models });
     return {
       ...header,
-      ...(await withMultipliers(models, limit, provider === "openrouter")),
+      ...(await withMultipliers(models, baseline, provider === "openrouter")),
     };
   } catch {
     return {
       ...header,
       ...(await withMultipliers(
         hit?.models ?? [],
-        limit,
+        baseline,
         provider === "openrouter",
       )),
     };
@@ -522,14 +505,12 @@ export async function getActiveByokModelCatalog(
       defaultModel: null,
       models: [],
       recommended: [],
-      maxMultiplier: null,
     };
   }
   const header = {
     provider: byok.provider,
     defaultModel: null,
     recommended: [] as string[],
-    maxMultiplier: null,
   };
   if (capability === "decision" ? byok.provider !== "openrouter"
     : !providerSupportsModelCapability(byok.provider, capability)) {
@@ -585,7 +566,6 @@ export async function getAdminModelCatalog(
       provider: DEFAULT_AGENT_PROVIDER,
       defaultModel: null,
       models,
-      maxMultiplier: null,
     };
   }
   const baseline = await getBaselinePricing();
@@ -593,7 +573,6 @@ export async function getAdminModelCatalog(
     provider: DEFAULT_AGENT_PROVIDER,
     defaultModel: null,
     models: await attachMultipliers(models, baseline),
-    maxMultiplier: null,
   };
 }
 

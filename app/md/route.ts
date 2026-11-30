@@ -208,7 +208,7 @@ async function renderPricing(locale: Locale, canonical: string): Promise<string>
     getTranslations({ locale, namespace: "Billing" }),
     getPlanPrices(),
   ]);
-  const planNameKey = { free: "planFree", go: "planGo", pro: "planPro" } as const;
+  const planNameKey = { free: "planFree", cloud: "planCloud" } as const;
 
   return [
     header(t("metaTitle"), t("metaDescription"), canonical, locale),

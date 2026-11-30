@@ -105,8 +105,6 @@ export type RoutineResult<T> =
       ok: false;
       status: number;
       errorKey: RoutineErrorKey;
-      /** Details of the model refusal, enough to write the complete sentence. */
-      modelLimit?: { model: string; multiplier: number; limit: number; planId: string };
       /** Cadence refusal code (`invalidWeekday`, `invalidHour`…). */
       scheduleCode?: string;
     };

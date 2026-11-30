@@ -364,14 +364,14 @@ describe("resolveUserAiKey", () => {
     expect(storedRow()).toMatchObject({ baseline_usd: 4.9, window_start: "2026-11-01T00:00:00.000Z" });
   });
 
-  it("re-caps on a plan change from the Stripe webhook", async () => {
+  it("re-caps a key stored under the former Go plan once the account reads as Cloud", async () => {
     await resolveUserAiKey(USER);
     storedKey().usage = 1;
-    Object.assign(billing, { planId: "pro", includedUsd: 15 });
+    Object.assign(billing, { planId: "cloud", includedUsd: 15 });
 
     await reconcileUserAiKey(USER);
     expect(storedKey().limit).toBe(15.75);
-    expect(storedRow()).toMatchObject({ plan_id: "pro", baseline_usd: 0 });
+    expect(storedRow()).toMatchObject({ plan_id: "cloud", baseline_usd: 0 });
   });
 
   it("re-caps on the first call of a new window, whatever the cache says", async () => {

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ResponsivePopover, ResponsivePopoverContent, ResponsivePopoverTrigger } from "@/components/ui/responsive-popover";
 import { MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
-import { type BillingPlanId } from "@/lib/billing-plans";
+import { nextBillingPlanId, type BillingPlanId } from "@/lib/billing-plans";
 import {
   roundRemainingPercent,
   useBillingSummary,
@@ -30,11 +30,10 @@ import {
 
 const PLAN_LABEL_KEYS: Record<
   BillingPlanId,
-  "planFree" | "planGo" | "planPro"
+  "planFree" | "planCloud"
 > = {
   free: "planFree",
-  go: "planGo",
-  pro: "planPro",
+  cloud: "planCloud",
 };
 
 export function UsageIndicator({
@@ -158,8 +157,7 @@ function UsageFooter({ onNavigate }: { onNavigate?: () => void }) {
   const [redirecting, setRedirecting] = useState(false);
   const purchasesHidden = usePurchasesHidden();
 
-  const nextPlanId: BillingPlanId | null =
-    planId === "free" ? "go" : planId === "go" ? "pro" : null;
+  const nextPlanId = nextBillingPlanId(planId);
   const canUpgrade = nextPlanId !== null && (status?.stripeConfigured ?? false);
 
   const handleUpgrade = useCallback(async () => {

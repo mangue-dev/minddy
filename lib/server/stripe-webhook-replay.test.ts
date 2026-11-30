@@ -97,15 +97,18 @@ vi.mock("@/lib/server/billing-accounts", () => ({
     return "user-1";
   },
 }));
-vi.mock("@/lib/server/stripe", () => ({
+vi.mock("@/lib/server/stripe", async () => {
+  const { coerceBillingPlanId } = await import("@/lib/billing-plans");
+  return {
   isStripeConfigured: () => true,
   verifyStripeWebhookSignature: () => event,
   getStripeWebhookSecret: () => "whsec_test",
-  coerceStripePlanId: (id: string) => id,
+  coerceStripePlanId: (id: unknown) => coerceBillingPlanId(id),
   fetchStripeSubscription: (subscriptionId: string) =>
     fetchStripeSubscription(subscriptionId),
   stripeUnixToIso: () => "2026-08-14T00:00:00.000Z",
-}));
+  };
+});
 vi.mock("@/lib/server/posthog", () => ({
   captureServerEvent: () => {},
   identifyServerUser: () => {},
@@ -137,7 +140,7 @@ beforeEach(() => {
         id: "cs_1",
         customer: "cus_1",
         subscription: "sub_1",
-        metadata: { user_id: "user-1", plan_id: "pro" },
+        metadata: { user_id: "user-1", plan_id: "cloud" },
       },
     },
   };
@@ -174,6 +177,22 @@ describe("POST /api/stripe/webhook", () => {
     expect(rows[0].processed_at).toBeTruthy();
     expect(rows[0]).not.toHaveProperty("payload");
   });
+
+  it.each(["go", "pro"])(
+    "activates Cloud for a session opened on the former %s plan (MIN-1040)",
+    async (legacy) => {
+      (event.data as { object: Record<string, unknown> }).object.metadata = {
+        user_id: "user-1",
+        plan_id: legacy,
+      };
+
+      expect((await POST(request())).status).toBe(200);
+      expect(applyStripeBillingEvent.mock.calls[0][2]).toMatchObject({
+        stripe_checkout_session_id: "cs_1",
+        stripe_plan_id: "cloud",
+      });
+    },
+  );
 
   it("does not process an already completed event twice", async () => {
     await POST(request());
@@ -215,7 +234,7 @@ describe("POST /api/stripe/webhook", () => {
       type: "customer.subscription.updated",
       livemode: false,
       created: 200,
-      data: { object: { status: "active", plan_id: "pro" } },
+      data: { object: { status: "active", plan_id: "cloud" } },
     };
     expect((await POST(request())).status).toBe(200);
 
@@ -224,12 +243,12 @@ describe("POST /api/stripe/webhook", () => {
       type: "customer.subscription.deleted",
       livemode: false,
       created: 100,
-      data: { object: { status: "canceled", plan_id: "pro" } },
+      data: { object: { status: "canceled", plan_id: "cloud" } },
     };
     expect((await POST(request())).status).toBe(200);
 
     expect(billingAccount).toMatchObject({
-      stripe_plan_id: "pro",
+      stripe_plan_id: "cloud",
       stripe_subscription_status: "active",
       stripe_last_event_id: "evt_newer",
       stripe_last_event_created: 200,

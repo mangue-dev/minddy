@@ -52,22 +52,19 @@ import {
  * resume while that date has not passed.
  */
 
-const PLAN_LABEL_KEYS: Record<BillingPlanId, "planFree" | "planGo" | "planPro"> = {
+const PLAN_LABEL_KEYS: Record<BillingPlanId, "planFree" | "planCloud"> = {
   free: "planFree",
-  go: "planGo",
-  pro: "planPro",
+  cloud: "planCloud",
 };
 
-const PLAN_DESC_KEYS: Record<BillingPlanId, "planDescFree" | "planDescGo" | "planDescPro"> = {
+const PLAN_DESC_KEYS: Record<BillingPlanId, "planDescFree" | "planDescCloud"> = {
   free: "planDescFree",
-  go: "planDescGo",
-  pro: "planDescPro",
+  cloud: "planDescCloud",
 };
 
 const PLAN_TONES: Record<BillingPlanId, string> = {
   free: CARD_TONES.sky,
-  go: CARD_TONES.butter,
-  pro: CARD_TONES.lavender,
+  cloud: CARD_TONES.lavender,
 };
 
 export function PlanSection() {
@@ -249,7 +246,7 @@ export function PlanSection() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-y-0">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-y-0">
         {BILLING_PLANS.map((plan) => {
           const isCurrent = plan.id === planId;
           const isFreeCard = plan.id === "free";

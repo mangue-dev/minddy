@@ -63,21 +63,10 @@ export class ApiError extends Error {
   code?: string;
   status?: number;
   retryAt?: number;
-  /**
-   * Structured detail that the raw message does not carry — today the
-   * `modelLimit` of a refusal `modelAbovePlan` (model, multiplier, ceiling,
-   * plan), which the screen needs to tell which one and how far.
-   */
-  details?: Record<string, unknown>;
-  constructor(
-    message: string,
-    code?: string,
-    details?: Record<string, unknown>,
-  ) {
+  constructor(message: string, code?: string) {
     super(message);
     this.name = "ApiError";
     this.code = code;
-    this.details = details;
   }
 }
 
@@ -100,10 +89,9 @@ async function parseJson<T>(response: Response): Promise<T> {
     const payload = data as {
       error?: string;
       code?: string;
-      modelLimit?: Record<string, unknown>;
     } | null;
     const message = payload?.error || text.trim() || "Request failed";
-    const error = new ApiError(message, payload?.code, payload?.modelLimit);
+    const error = new ApiError(message, payload?.code);
     error.status = response.status;
     error.retryAt = retryAfterDeadline(response.headers.get("retry-after"));
     throw error;

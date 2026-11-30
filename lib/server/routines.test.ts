@@ -48,7 +48,6 @@ interface RoutineRow extends Record<string, unknown> {
 const world = {
   routines: [] as RoutineRow[],
   /** Does the requested model exceed the plan ceiling? */
-  modelAbovePlan: false,
   /** The owner's plan budget (GB: $5) and whether they run on their own key. */
   includedUsageUsd: 5,
   byok: false,
@@ -207,20 +206,6 @@ vi.mock("@/lib/server/short-title", () => ({
 const syncDescriptionWrite = vi.fn(async (_input: Record<string, unknown>) => {});
 vi.mock("@/lib/server/description-collaboration", () => ({ syncDescriptionWrite }));
 
-vi.mock("@/lib/server/agent/model-plan", () => ({
-  ensureModelInPlan: async () => {
-    if (world.modelAbovePlan) {
-      const { PlanLimitError } = await import("@/lib/server/plan-limit-error");
-      throw new PlanLimitError("model_above_plan", {
-        model: "anthropic/claude-opus-5",
-        multiplier: 71,
-        limit: 15,
-        plan: "go",
-      });
-    }
-  },
-}));
-
 const {
   claimRoutine,
   createRoutine,
@@ -236,7 +221,6 @@ const { restoreItem } = await import("./trash");
 
 beforeEach(() => {
   world.routines = [];
-  world.modelAbovePlan = false;
   world.includedUsageUsd = 5;
   world.byok = false;
   world.byokSurfaces = [];

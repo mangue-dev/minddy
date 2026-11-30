@@ -14,10 +14,8 @@ import { getPlanPrices, resetPlanPricesCache } from "./plan-prices";
 const fetchMock = vi.fn();
 
 const STRIPE_PRICES: Record<string, { amount: number; interval: string; currency?: string }> = {
-  price_go_month: { amount: 900, interval: "month" },
-  price_go_year: { amount: 9900, interval: "year" },
-  price_pro_month: { amount: 2400, interval: "month" },
-  price_pro_year: { amount: 26400, interval: "year" },
+  price_cloud_month: { amount: 1200, interval: "month" },
+  price_cloud_year: { amount: 12000, interval: "year" },
 };
 
 function answerFromStripe() {
@@ -42,10 +40,8 @@ beforeEach(() => {
   vi.stubEnv("MINDDY_MANAGED_BILLING", "1");
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_fixture");
   vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_fixture");
-  vi.stubEnv("STRIPE_PRICE_ID_GO", "price_go_month");
-  vi.stubEnv("STRIPE_PRICE_ID_PRO", "price_pro_month");
-  vi.stubEnv("STRIPE_PRICE_ID_GO_YEARLY", "price_go_year");
-  vi.stubEnv("STRIPE_PRICE_ID_PRO_YEARLY", "price_pro_year");
+  vi.stubEnv("STRIPE_PRICE_ID_CLOUD", "price_cloud_month");
+  vi.stubEnv("STRIPE_PRICE_ID_CLOUD_YEARLY", "price_cloud_year");
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -65,8 +61,7 @@ describe("getPlanPrices", () => {
 
     const prices = await getPlanPrices();
 
-    expect(prices.go).toEqual({ month: 9, year: 99 });
-    expect(prices.pro).toEqual({ month: 24, year: 264 });
+    expect(prices.cloud).toEqual({ month: 12, year: 120 });
     expect(prices.free).toEqual({ month: 0, year: 0 });
   });
 
@@ -75,11 +70,11 @@ describe("getPlanPrices", () => {
 
     await getPlanPrices();
     await getPlanPrices();
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
 
     vi.advanceTimersByTime(11 * 60 * 1000);
     await getPlanPrices();
-    expect(fetchMock).toHaveBeenCalledTimes(8);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("falls back to the default prices when Stripe cannot be reached", async () => {
@@ -95,17 +90,17 @@ describe("getPlanPrices", () => {
     vi.advanceTimersByTime(11 * 60 * 1000);
     fetchMock.mockRejectedValue(new Error("network down"));
 
-    expect((await getPlanPrices()).pro).toEqual({ month: 24, year: 264 });
+    expect((await getPlanPrices()).cloud).toEqual({ month: 12, year: 120 });
   });
 
   it("refuses a price it cannot display as a monthly or yearly EUR amount", async () => {
-    STRIPE_PRICES.price_pro_month.currency = "usd";
+    STRIPE_PRICES.price_cloud_month.currency = "usd";
     answerFromStripe();
 
     try {
       expect(await getPlanPrices()).toEqual(defaultPlanPrices());
     } finally {
-      delete STRIPE_PRICES.price_pro_month.currency;
+      delete STRIPE_PRICES.price_cloud_month.currency;
     }
   });
 

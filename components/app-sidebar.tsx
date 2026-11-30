@@ -822,7 +822,7 @@ function AccountButton({
   const { status } = useBillingSummary();
   const mobileIdentity = useMobileAccountIdentity();
   const tBilling = useTranslations("Billing");
-  const planLabels: Record<BillingPlanId, "planFree" | "planGo" | "planPro"> = { free: "planFree", go: "planGo", pro: "planPro" };
+  const planLabels: Record<BillingPlanId, "planFree" | "planCloud"> = { free: "planFree", cloud: "planCloud" };
   const planName = hasManagedService && status && (status.managedBilling || status.managedAi)
     ? tBilling(planLabels[status.planId]) : null;
   const isAdmin = useIsAdmin();

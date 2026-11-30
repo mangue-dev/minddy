@@ -46,43 +46,43 @@ function account(overrides: Partial<BillingAccount>): BillingAccount {
 describe("activeAdminOverride", () => {
   it("tient tant que l'échéance est devant", () => {
     const row = account({
-      admin_override_plan_id: "pro",
+      admin_override_plan_id: "cloud",
       admin_override_expires_at: "2026-09-04T09:30:00.000Z",
     });
-    expect(activeAdminOverride(row, NOW)).toBe("pro");
+    expect(activeAdminOverride(row, NOW)).toBe("cloud");
   });
 
   it("tombe dès l'échéance atteinte", () => {
     const row = account({
-      admin_override_plan_id: "pro",
+      admin_override_plan_id: "cloud",
       admin_override_expires_at: "2026-08-04T09:29:59.000Z",
     });
     expect(activeAdminOverride(row, NOW)).toBeNull();
   });
 
   it("ne s'arrête jamais sans échéance — le cadeau d'avant les durées", () => {
-    const row = account({ admin_override_plan_id: "pro" });
-    expect(activeAdminOverride(row, NOW)).toBe("pro");
+    const row = account({ admin_override_plan_id: "cloud" });
+    expect(activeAdminOverride(row, NOW)).toBe("cloud");
   });
 });
 
 describe("resolvePlanFromBillingAccount", () => {
   it("rend son abonnement Stripe à qui en a un quand le cadeau finit", () => {
     const row = account({
-      admin_override_plan_id: "pro",
+      admin_override_plan_id: "cloud",
       admin_override_expires_at: "2026-08-01T00:00:00.000Z",
-      stripe_plan_id: "go",
+      stripe_plan_id: "cloud",
       stripe_subscription_status: "active",
     });
     expect(resolvePlanFromBillingAccount(row, NOW)).toEqual({
-      planId: "go",
+      planId: "cloud",
       source: "stripe",
     });
   });
 
   it("retombe sur le plan par défaut quand il n'y a rien dessous", () => {
     const row = account({
-      admin_override_plan_id: "pro",
+      admin_override_plan_id: "cloud",
       admin_override_expires_at: "2026-08-01T00:00:00.000Z",
     });
     expect(resolvePlanFromBillingAccount(row, NOW)).toEqual({
@@ -93,14 +93,35 @@ describe("resolvePlanFromBillingAccount", () => {
 
   it("passe avant Stripe tant qu'il est valide", () => {
     const row = account({
-      admin_override_plan_id: "pro",
+      admin_override_plan_id: "cloud",
       admin_override_expires_at: "2026-09-04T09:30:00.000Z",
-      stripe_plan_id: "go",
+      stripe_plan_id: "cloud",
       stripe_subscription_status: "active",
     });
     expect(resolvePlanFromBillingAccount(row, NOW)).toEqual({
-      planId: "pro",
+      planId: "cloud",
       source: "admin_override",
+    });
+  });
+});
+
+describe("plans replaced by Cloud (MIN-1040)", () => {
+  it.each(["go", "pro"])("reads a stored %s override as Cloud", (legacy) => {
+    const row = account({ admin_override_plan_id: legacy });
+    expect(resolvePlanFromBillingAccount(row, NOW)).toEqual({
+      planId: "cloud",
+      source: "admin_override",
+    });
+  });
+
+  it.each(["go", "pro"])("reads a stored %s subscription as Cloud", (legacy) => {
+    const row = account({
+      stripe_plan_id: legacy,
+      stripe_subscription_status: "active",
+    });
+    expect(resolvePlanFromBillingAccount(row, NOW)).toEqual({
+      planId: "cloud",
+      source: "stripe",
     });
   });
 });
@@ -108,20 +129,20 @@ describe("resolvePlanFromBillingAccount", () => {
 describe("resolveBasePlanFromBillingAccount", () => {
   it("returns the eligible Stripe plan underneath an override", () => {
     const row = account({
-      admin_override_plan_id: "pro",
-      stripe_plan_id: "go",
+      admin_override_plan_id: "cloud",
+      stripe_plan_id: "cloud",
       stripe_subscription_status: "active",
     });
     expect(resolveBasePlanFromBillingAccount(row)).toEqual({
-      planId: "go",
+      planId: "cloud",
       source: "stripe",
     });
   });
 
   it("returns Free when there is no eligible Stripe plan", () => {
     const row = account({
-      admin_override_plan_id: "pro",
-      stripe_plan_id: "go",
+      admin_override_plan_id: "cloud",
+      stripe_plan_id: "cloud",
       stripe_subscription_status: "canceled",
     });
     expect(resolveBasePlanFromBillingAccount(row)).toEqual({

@@ -20,7 +20,7 @@ import {
 const RATE_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 } as const;
 
 /**
- * POST /api/billing/checkout — { planId: "go" | "pro" } → { url } of the session
+ * POST /api/billing/checkout — { planId: "cloud" } → { url } of the session
  * Stripe Checkout (MIN-72). An already active subscription → 409: change of
  * plan goes through the portal.
  */
