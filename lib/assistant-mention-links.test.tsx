@@ -41,10 +41,13 @@ describe("assistant mention links", () => {
   });
 
   it("leaves other links and in-page anchors alone", () => {
+    // Streamdown only adds the `user-content-` prefix to an anchor whose target id
+    // exists in the rendered Markdown, so a dangling `#top` keeps its href.
     expect(renderedTargets("[docs](https://example.com) and [top](#top)")).toEqual([
       "link:https://example.com/",
-      "link:#user-content-top",
+      "link:#top",
     ]);
+    expect(renderedTargets('<a id="top"></a>\n\n[top](#top)')).toEqual(["link:#user-content-top"]);
     expect(assistantMentionTarget("#user-content-mention:unknown/x")).toBeNull();
     expect(assistantMentionTarget(undefined)).toBeNull();
   });
