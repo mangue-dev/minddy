@@ -1,7 +1,9 @@
 "use client";
 
-// What a DESCRIPTION can cite: project people, tickets and
-// objectives of all my projects, and the wiki pages of this one.
+// What a DESCRIPTION can cite: the people I work with, and the projects,
+// tickets, objectives and wiki pages of all my projects (MIN-1041). Only
+// Numo's composer keeps a menu scoped to its context
+// (lib/use-numo-mentionables.ts).
 //
 // The source of tickets and goals is the palette index
 // (lib/use-search-index): it already carries each ticket and each objective of
@@ -14,7 +16,7 @@
 // the palette (lib/palette-index-merge): a ticket created ten seconds ago is
 // immediately quotable, and a deleted ticket ceases to be cited.
 
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAppNavigation, useAppRouter } from "@/lib/use-app-router";
 import { displayName } from "@/lib/display-name";
@@ -34,6 +36,7 @@ import { useIssuesQuery } from "@/lib/use-issues-query";
 import { useObjectivesQuery } from "@/lib/use-objectives-query";
 import { usePagesQuery } from "@/lib/use-pages-query";
 import { useSearchIndex } from "@/lib/use-search-index";
+import { useCollaboratorsQuery } from "@/lib/use-collaborators-query";
 import { useOfferedProject } from "@/lib/use-offered-projects";
 import { useFeatureMentions } from "@/lib/use-feature-mentions";
 import { useIssuePanelActions } from "@/lib/issue-panel-context";
@@ -48,7 +51,7 @@ import type {
   MentionPage,
   MentionProject,
 } from "@/lib/mention-scan";
-import type { Member } from "@/lib/types";
+import type { Collaborator, Member } from "@/lib/types";
 
 const NO_PAGES: MentionPage[] = [];
 
@@ -273,7 +276,7 @@ export function useMentionLinksFor(
     pages: MentionPage[];
     /** People and projects the surface already shows, so their pills need
      no server round trip (MIN-734). */
-    members?: Member[];
+    members?: ReadonlyArray<Pick<Member, "user_id" | "email" | "full_name">>;
     projects?: Array<{ id: string; name: string }>;
     references?: Parameters<typeof mentionProjectLookup>[0]["references"];
   },
@@ -358,20 +361,41 @@ export function useMentionLinksFor(
  * What to pass to `<DocumentEditor mentions={…} />`: the proposed list
  * after the “@”, and the rule which rereads a text already written.
  *
- * The two lists are not the same, and that is intentional. We PROPOSE the members
- * of the project where we write — quoting someone who does not have access to it does not
- * would not warn, and the server would dismiss the notification. We RELIT in
- * on the other hand everything that could have been cited, including from another project: a
- * description imported or moved must keep his pills.
+ * The menu offers anything from anywhere (MIN-1041): the surface's members
+ * first, then everyone I share a project with; the surface project's pages
+ * first, then the pages of my other projects, which name their project. A
+ * reader who cannot see a target gets an “unavailable” pill from the server
+ * (lib/server/mention-access.ts), so offering it leaks nothing. Hidden
+ * projects stay out of the menu (MIN-751), and repository skills stay those
+ * of the surface's project. The plain-text scan still reads the project's own
+ * pages alone: a title is unique only within its project.
  */
 export function useDescriptionMentions(
   projectId: string | null | undefined,
   members: Member[],
   onOpenIssue?: (projectId: string, issueId: string) => void,
 ): DocumentEditorMentions {
-  const { projects, issues, objectives, pages, offered, armNow } =
+  const { projects, issues, objectives, pages, accountPages, offered, offeredAccountPages, armNow } =
     useMentionSources(projectId);
-  const entityLinks = useMentionLinksFor({ issues, objectives, pages, members, projects }, onOpenIssue);
+  // People from my other projects load at the first "@", as the features do.
+  const [armed, setArmed] = useState(false);
+  const collaborators = useCollaboratorsQuery(armed);
+  const people = useMemo(
+    () => mergePeople(members, collaborators),
+    [members, collaborators],
+  );
+  // The surface's own pages come from its exact query, the other projects'
+  // from the palette index.
+  const linkedPages = useMemo(
+    () => (projectId
+      ? [...pages, ...accountPages.filter((page) => page.project_id !== projectId)]
+      : accountPages),
+    [projectId, pages, accountPages],
+  );
+  const entityLinks = useMentionLinksFor(
+    { issues, objectives, pages: linkedPages, members: people, projects },
+    onOpenIssue,
+  );
   // Pull requests, routines, the notebook, cycles, MCP servers and skills
   // (MIN-872): loaded at the first "@", labeled from what they loaded.
   const features = useFeatureMentions(projectId, useOfferedProject(projectId));
@@ -384,13 +408,14 @@ export function useDescriptionMentions(
   const onQuery = useCallback(() => {
     armNow();
     features.arm();
+    setArmed(true);
   }, [armNow, features]);
 
   // Split from the pages: renaming a page rebuilds its few rows, not the
   // thousands of ticket rows of the index.
   const entityOptions = useMemo<MentionOption[]>(
     () => [
-      ...members.map((m) => ({
+      ...people.map((m) => ({
         type: "member" as const,
         id: m.user_id,
         label: displayName(m),
@@ -424,24 +449,40 @@ export function useDescriptionMentions(
         objectiveStatus: o.status,
       })),
     ],
-    [members, offered],
+    [people, offered],
+  );
+  const projectNames = useMemo(
+    () => new Map(projects.map((project) => [project.id, project.name])),
+    [projects],
+  );
+  // The surface project's pages first and bare, the others naming their
+  // project, since two wikis may both hold a “Guide”.
+  const pageOptions = useMemo(
+    () => (projectId
+      ? [...pages, ...offeredAccountPages.filter((page) => page.project_id !== projectId)]
+      : offeredAccountPages),
+    [projectId, pages, offeredAccountPages],
   );
   const options = useMemo<MentionOption[]>(
     () => [
       ...entityOptions,
       // A page WITHOUT A TITLE is not quotable: “@” followed by nothing denotes
       // nothing, and the pill would appear empty.
-      ...pages
+      ...pageOptions
         .filter((p) => p.title.trim())
-        .map((p) => ({
-          type: "page" as const,
-          id: p.id,
-          label: p.title,
-          icon: p.icon,
-        })),
+        .map((p) => {
+          const project = p.project_id === projectId ? undefined : projectNames.get(p.project_id);
+          return {
+            type: "page" as const,
+            id: p.id,
+            label: p.title,
+            icon: p.icon,
+            ...(project ? { detail: project } : {}),
+          };
+        }),
       ...features.options,
     ],
-    [entityOptions, pages, features.options],
+    [entityOptions, pageOptions, projectId, projectNames, features.options],
   );
 
   const scan = useMemo(
@@ -457,4 +498,16 @@ export function useDescriptionMentions(
     () => ({ options, scan, links, onQuery }),
     [options, scan, links, onQuery],
   );
+}
+
+/** What the menu and a pill read of a person, a member or a collaborator. */
+type MentionPerson = Pick<Member, "user_id" | "email" | "full_name" | "avatar_seed">;
+
+/** The surface's members, then the people of my other projects it does not
+    already hold. */
+function mergePeople(members: Member[], collaborators: Collaborator[]): MentionPerson[] {
+  if (collaborators.length === 0) return members;
+  const known = new Set(members.map((member) => member.user_id));
+  const extra = collaborators.filter((person) => !known.has(person.user_id));
+  return extra.length === 0 ? members : [...members, ...extra];
 }

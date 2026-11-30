@@ -22,7 +22,9 @@ const h = vi.hoisted(() => {
   return {
     features,
     pages: [] as PageRow[],
-    index: { issues, objectives, pages: [] },
+    index: { issues, objectives, pages: [] as Array<{ id: string; project_id: string; title: string; icon: string | null }> },
+    collaborators: [] as Array<{ user_id: string; email: string; full_name: string | null; avatar_seed: string }>,
+    collaboratorsEnabled: false,
     projects: [
       { id: "p", key: "MIN", name: "Minddy", icon_url: null },
       { id: "h", key: "OLD", name: "Old project", icon_url: null },
@@ -50,9 +52,22 @@ vi.mock("@/lib/issue-panel-context", () => ({ useIssuePanelActions: () => h.pane
 vi.mock("@/lib/use-feature-mentions", () => ({
   useFeatureMentions: () => h.features,
 }));
+vi.mock("@/lib/use-collaborators-query", () => ({
+  useCollaboratorsQuery: (enabled: boolean) => {
+    h.collaboratorsEnabled = enabled;
+    return enabled ? h.collaborators : [];
+  },
+}));
 vi.mock("@/lib/use-hidden-projects", () => ({ useHiddenProjects: () => ({ hiddenProjectIds: h.hidden }) }));
 
-afterEach(() => { vi.unstubAllGlobals(); document.body.innerHTML = ""; h.hidden = new Set(); h.exactLoading = false; });
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.innerHTML = "";
+  h.hidden = new Set();
+  h.exactLoading = false;
+  h.index.pages = [];
+  h.collaborators = [];
+});
 
 const row = (title: string, version: number): PageRow => ({
   id: "a", project_id: "p", title, icon: null, version, updated_at: `2026-10-15T10:00:0${version}Z`,
@@ -118,4 +133,48 @@ it("offers nothing from a hidden project but still resolves what was already wri
   expect(mentions.options.some((option) => option.type === "issue" && option.id === "issue-9")).toBe(true);
 
   await act(async () => root.unmount());
+});
+
+it("offers people and pages from every project, the surface's own first (MIN-1041)", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  h.hidden = new Set(["h"]);
+  h.index.pages = [
+    { id: "own", project_id: "p", title: "Roadmap", icon: null },
+    { id: "elsewhere", project_id: "q", title: "Guide", icon: null },
+    { id: "hidden-page", project_id: "h", title: "Old notes", icon: null },
+  ];
+  h.projects = [...h.projects, { id: "q", key: "OPS", name: "Operations", icon_url: null }];
+  h.collaborators = [
+    { user_id: "u-1", email: "ana@example.com", full_name: "Ana", avatar_seed: "s1" },
+    { user_id: "u-2", email: "bo@example.com", full_name: "Bo", avatar_seed: "s2" },
+  ];
+  const members = [
+    { user_id: "u-1", email: "ana@example.com", full_name: "Ana", avatar_seed: "s1", role: "member", can_comment: false, is_owner: false },
+  ] as never[];
+  let mentions!: DocumentEditorMentions;
+  function Surface() {
+    mentions = useDescriptionMentions("p", members);
+    return null;
+  }
+  const root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(async () => { h.pages = [row("Roadmap", 1)].map((page) => ({ ...page, id: "own" })); root.render(<Surface />); });
+
+  // People from other projects load only once an "@" is typed.
+  expect(h.collaboratorsEnabled).toBe(false);
+  expect(mentions.options.filter((option) => option.type === "member").map((option) => option.id)).toEqual(["u-1"]);
+  await act(async () => { mentions.onQuery?.(); });
+  expect(h.collaboratorsEnabled).toBe(true);
+  expect(mentions.options.filter((option) => option.type === "member").map((option) => option.id)).toEqual(["u-1", "u-2"]);
+  expect(mentions.links!.label!("member", "u-2")).toBe("Bo");
+
+  const pages = mentions.options.filter((option) => option.type === "page");
+  expect(pages.map((option) => option.id)).toEqual(["own", "elsewhere"]);
+  expect(pages[0].detail).toBeUndefined();
+  expect(pages[1].detail).toBe("Operations");
+  // A page of another project is linked; a hidden project's page still resolves.
+  expect(mentions.links!.href("page", "elsewhere")).toContain("/projects/q");
+  expect(mentions.links!.label!("page", "hidden-page")).toBe("Old notes");
+
+  await act(async () => root.unmount());
+  h.projects = h.projects.filter((project) => project.id !== "q");
 });
