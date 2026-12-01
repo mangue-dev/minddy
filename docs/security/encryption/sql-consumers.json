@@ -1144,7 +1144,7 @@
       "functionReferences": []
     },
     "guard_github_comment_url()": {
-      "sha256": "90f4028d7d47fcabc27e414456c44c6e59ff2c826ff9cda39d3d893704b9058b",
+      "sha256": "36762a221fdaf2048b8168a11a333b2849b6232fa3b6ea8629141b84c1a9a0ad",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""

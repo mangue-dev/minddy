@@ -41,6 +41,28 @@ BEGIN
   IF NOT rejected THEN RAISE EXCEPTION 'obsolete comment URL writer accepted'; END IF;
   SELECT synced_at INTO synced_time FROM public.github_issue_comment_syncs
     WHERE issue_id=issue AND remote_comment_id='legacy';
+  -- The project is sealed by 'fresh'. The backfill stamps its attempt on the
+  -- legacy plaintext row before converting it (MIN-1043).
+  IF NOT public.record_encryption_backfill_progress('github_issue_comment_syncs',
+      'html_url_encryption_attempted_at', jsonb_build_object('issue_id',issue,
+        'remote_comment_id','legacy','html_url','https://example.test/Private-comment',
+        'html_url_encryption_version',0,'synced_at',synced_time)) THEN
+    RAISE EXCEPTION 'legacy comment URL attempt was refused';
+  END IF;
+  -- A separate statement, so the check sees the attempt written above.
+  IF NOT EXISTS (SELECT 1 FROM public.github_issue_comment_syncs
+       WHERE issue_id=issue AND remote_comment_id='legacy'
+         AND html_url_encryption_attempted_at IS NOT NULL
+         AND html_url_encryption_checked_at IS NULL) THEN
+    RAISE EXCEPTION 'legacy comment URL attempt was not recorded';
+  END IF;
+  rejected := false;
+  BEGIN
+    UPDATE public.github_issue_comment_syncs
+      SET html_url='https://example.test/Other-comment'
+      WHERE issue_id=issue AND remote_comment_id='legacy';
+  EXCEPTION WHEN check_violation THEN rejected := true; END;
+  IF NOT rejected THEN RAISE EXCEPTION 'plaintext comment URL edit accepted in sealed project'; END IF;
   IF NOT public.migrate_github_comment_url(issue,'legacy',project,
       'https://example.test/Private-comment',0,synced_time) OR
      NOT public.migrate_github_comment_url(issue,'legacy',project,
