@@ -78,3 +78,9 @@ updates:
       - dependencies
     commit-message:
       prefix: ci
+    groups:
+      # Every github/codeql-action step in a workflow must run the same
+      # version, so init, analyze and upload-sarif move together.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
