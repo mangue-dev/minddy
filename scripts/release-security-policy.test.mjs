@@ -382,7 +382,10 @@ test("the public release publishes a signed multi-platform OCI image", () => {
     /uses: actions\/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4\.2\.2/,
   );
   assert.match(workflow, /push-to-registry: true/);
-  assert.match(workflow, /cosign sign --yes/);
+  assert.match(
+    workflow,
+    /cosign sign --yes --new-bundle-format=false --use-signing-config=false /,
+  );
   assert.match(workflow, /Reject an existing OCI release tag/);
   assert.match(workflow, /minddy-v\$\{\{ inputs\.version \}\}-container\.txt/);
 });
