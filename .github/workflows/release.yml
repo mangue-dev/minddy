@@ -286,13 +286,17 @@ jobs:
           subject-digest: ${{ steps.container.outputs.digest }}
           push-to-registry: true
 
-      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
+      # Cosign 3 stores signatures as Sigstore bundles by default, which
+      # Cosign 2 cannot find. Keep the classic signature format so the
+      # published `cosign verify` procedure works with Cosign 2 and 3 alike;
+      # Cosign 3 still detects and verifies it.
       - name: Keylessly sign the OCI manifest
         env:
           IMAGE: ${{ needs.authorize.outputs.name }}
           DIGEST: ${{ steps.container.outputs.digest }}
-        run: cosign sign --yes "$IMAGE@$DIGEST"
+        run: cosign sign --yes --new-bundle-format=false --use-signing-config=false "$IMAGE@$DIGEST"
 
       - name: Promote official OCI tags
         env:
