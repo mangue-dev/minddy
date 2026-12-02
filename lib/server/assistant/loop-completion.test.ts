@@ -138,6 +138,95 @@ describe("Numo completion contract", () => {
     expect(h.executeTool).not.toHaveBeenCalled();
   });
 
+  // MIN-1042: the correction resent the same request with the same ceiling,
+  // so a reply that needed more room was cut off three times in a row.
+  describe("replies cut off by the output ceiling", () => {
+    type Request = { maxOutputTokens: number; messages: Array<{ content?: string }> };
+    let requests: Request[] = [];
+    // Records each request as it is sent: the loop keeps mutating its history.
+    function answer(...replies: Array<() => Response>) {
+      requests = [];
+      h.fetchModel.mockImplementation(async (_runtime, _model, build: (model: string) => Request) => {
+        const body = build("model");
+        requests.push({ ...body, messages: [...body.messages] });
+        return { model: "model", response: replies[Math.min(requests.length, replies.length) - 1]() };
+      });
+    }
+    // 4096, 8192 and 16384 tokens plus the 2048 of the default medium reasoning.
+    const ceilings = () => requests.map((request) => request.maxOutputTokens);
+    const lastPromptOf = (index: number) => requests[index].messages.at(-1)?.content ?? "";
+    const truncatedText = () => response([
+      { delta: { content: "The weekly report starts" }, finish_reason: "length" },
+    ]);
+
+    it("retries a truncated reply with twice the room and says why", async () => {
+      answer(truncatedText, () => textResponse("The report was saved."));
+      const ctx = context();
+      const result = await run(ctx);
+      expect(result.fullContent).toBe("The report was saved.");
+      expect(ceilings()).toEqual([6144, 10240]);
+      expect(lastPromptOf(1)).toContain("cut off by the output token limit");
+      expect(lastPromptOf(1)).toContain("split long content across several calls");
+      expect(ctx.persistCheckpoint).toHaveBeenCalledWith(expect.objectContaining({
+        completionRepairPending: true, outputTokenBase: 8192,
+        completionProblem: "the response reached its token limit",
+      }));
+    });
+
+    it("caps the ceiling and still fails explicitly when every reply is cut off", async () => {
+      answer(() => response([
+        { delta: { tool_calls: [{ ...CALL, function: { ...CALL.function, arguments: '{"title":"Lo' } }] },
+          finish_reason: "length" },
+      ]));
+      await expect(run()).rejects.toThrow("token limit");
+      expect(ceilings()).toEqual([6144, 10240, 18432]);
+      expect(h.executeTool).not.toHaveBeenCalled();
+    });
+
+    it("names the tool whose arguments were not valid JSON", async () => {
+      answer(
+        () => response([{ delta: { tool_calls: [{ ...CALL,
+          function: { ...CALL.function, arguments: '{"title":' } }] }, finish_reason: "tool_calls" }]),
+        () => response([{ delta: { tool_calls: [CALL] }, finish_reason: "tool_calls" }]),
+        () => textResponse("The issue was created."),
+      );
+      const ctx = context();
+      const result = await run(ctx);
+      expect(result.fullContent).toBe("The issue was created.");
+      expect(lastPromptOf(1)).toContain("tool call (create_issue) could not be run");
+      expect(lastPromptOf(1)).toContain("valid JSON object");
+      expect(h.executeTool).toHaveBeenCalledTimes(1);
+      // The raised ceiling outlives the repaired round.
+      expect(ceilings()).toEqual([6144, 10240, 10240]);
+      expect(ctx.persistCheckpoint).toHaveBeenCalledWith(expect.objectContaining({
+        phase: "model", roundCount: 2, outputTokenBase: 8192,
+      }));
+    });
+
+    it("keeps the default ceiling for repairs that do not need room", async () => {
+      answer(() => textResponse(INCIDENT_TEXT), () => textResponse("The issue was created."));
+      await run();
+      expect(ceilings()).toEqual([6144, 6144]);
+      expect(lastPromptOf(1)).toContain("advertised native tool calls");
+    });
+
+    it("resumes a pending truncation repair with its prompt and ceiling", async () => {
+      answer(() => textResponse("The report was saved."));
+      const result = await run(context({ resumeCheckpoint: { phase: "model", roundCount: 1,
+        completionRepairs: 1, completionRepairPending: true, outputTokenBase: 8192,
+        completionProblem: "the response reached its token limit" } }));
+      expect(result.fullContent).toBe("The report was saved.");
+      expect(ceilings()).toEqual([10240]);
+      expect(lastPromptOf(0)).toContain("cut off by the output token limit");
+    });
+
+    it("clamps an out-of-range stored ceiling", async () => {
+      answer(() => textResponse("Done."));
+      await run(context({ resumeCheckpoint: { phase: "model", roundCount: 1, outputTokenBase: 1e9 } }));
+      expect(ceilings()).toEqual([18432]);
+    });
+  });
+
   it("repairs a reasoning-only reply with optional reasoning disabled", async () => {
     h.modelInfo.mockResolvedValue({ reasoning: { mandatory: false } });
     h.fetchModel.mockResolvedValueOnce({ model: "model", response: response([

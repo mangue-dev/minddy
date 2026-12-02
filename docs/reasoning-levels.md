@@ -364,7 +364,11 @@ whatever the model (MIN-1001):
   tokens are billed, so a ceiling never costs on a short reply, but a cut
   reply is paid and thrown away: Smart Assign's fallback allows 1,024 tokens
   and Feedback Review 2,048 (its verdict shares the output with the post's
-  translation).
+  translation). A Numo round starts at 4,096 plus the level's headroom; when a
+  reply is cut off or its tool call arguments are not valid JSON, the
+  correction doubles that base (8,192, then 16,384, kept for the rest of the
+  job and stored in the turn checkpoint) and tells the model to split long
+  content across several calls, rather than resending the same request.
 - **Smart Fill skips the decision model.** It asks one yes/no per category,
   and its confidence is the weakest verdict, so on production over the 60
   days to 2026-11-15 about 87 % of its decisions fell under the floor and paid

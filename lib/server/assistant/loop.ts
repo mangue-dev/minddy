@@ -124,6 +124,11 @@ export interface ProcessChatCheckpoint {
   completionProblem?: string;
   /** Empty replies need a visible-answer repair, including after a durable resume. */
   emptyAnswerRepair?: boolean;
+  /**
+   * Output ceiling, before reasoning headroom, raised after a reply was cut
+   * off, so the resumed correction does not hit the same limit (MIN-1042).
+   */
+  outputTokenBase?: number;
 }
 
 export class NumoCompletionError extends Error {
@@ -145,7 +150,36 @@ const EMPTY_ANSWER_REPAIR_PROMPT =
   "Return a non-empty final answer in the assistant content, using the available results. " +
   "Report the actual outcome, including any failure, partial work or concrete blocker. ";
 
-function completionRepairPrompt(emptyAnswerRepair: boolean, canUseTools: boolean): string {
+const TRUNCATED_PROBLEM = "the response reached its token limit";
+const MALFORMED_CALL_PROBLEM = "the native tool call was malformed";
+/** Repairs that need room: the reply, or a tool call's arguments, was cut off. */
+const OUTPUT_SIZE_PROBLEMS = new Set([TRUNCATED_PROBLEM, MALFORMED_CALL_PROBLEM]);
+const BASE_OUTPUT_TOKENS = 4096;
+const MAX_OUTPUT_TOKENS = 16384;
+const SPLIT_LONG_CONTENT =
+  "Keep each tool call's arguments short: split long content across several calls " +
+  "(create it short, then append or edit it), and keep the final answer concise.";
+const TRUNCATED_REPAIR_PROMPT =
+  "Your previous response was cut off by the output token limit before it finished, " +
+  "so nothing in it was saved or executed. Do the work in smaller steps. " + SPLIT_LONG_CONTENT;
+
+function malformedCallRepairPrompt(toolNames: string[]): string {
+  const named = toolNames.length > 0 ? ` (${toolNames.join(", ")})` : "";
+  return `Your previous tool call${named} could not be run: its arguments were not one ` +
+    "complete, valid JSON object, so nothing was executed. Call the tool again with valid " +
+    "JSON object arguments. " + SPLIT_LONG_CONTENT;
+}
+
+function outputTokenBaseOf(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(MAX_OUTPUT_TOKENS, Math.max(BASE_OUTPUT_TOKENS, Math.floor(value)))
+    : BASE_OUTPUT_TOKENS;
+}
+
+function completionRepairPrompt(emptyAnswerRepair: boolean, canUseTools: boolean,
+  problem?: string | null, malformedToolNames: string[] = []): string {
+  if (problem === TRUNCATED_PROBLEM) return TRUNCATED_REPAIR_PROMPT;
+  if (problem === MALFORMED_CALL_PROBLEM) return malformedCallRepairPrompt(malformedToolNames);
   if (!emptyAnswerRepair) return COMPLETION_REPAIR_PROMPT;
   return EMPTY_ANSWER_REPAIR_PROMPT + (canUseTools
     ? "If an action remains, use the advertised native tools before answering; do not repeat completed actions."
@@ -159,14 +193,30 @@ function malformedNativeCalls(calls: Iterable<{ id: string; name: string; argume
       || typeof call.name !== "string" || !call.name.trim()
       || typeof call.arguments !== "string" || ids.has(call.id)) return true;
     ids.add(call.id);
-    try {
-      const args: unknown = JSON.parse(call.arguments);
-      if (!args || typeof args !== "object" || Array.isArray(args)) return true;
-    } catch {
-      return true;
-    }
+    if (!jsonObjectArguments(call.arguments)) return true;
   }
   return false;
+}
+
+function jsonObjectArguments(value: string): boolean {
+  try {
+    const args: unknown = JSON.parse(value);
+    return !!args && typeof args === "object" && !Array.isArray(args);
+  } catch {
+    return false;
+  }
+}
+
+/** Tools whose arguments failed to parse, named in the correction. */
+function malformedArgumentToolNames(calls: Iterable<{ name: string; arguments: string }>): string[] {
+  const names = new Set<string>();
+  for (const call of calls) {
+    if (typeof call.name === "string" && call.name.trim()
+      && (typeof call.arguments !== "string" || !jsonObjectArguments(call.arguments))) {
+      names.add(call.name.trim());
+    }
+  }
+  return [...names];
 }
 
 export interface ToolLedgerClaim {
@@ -570,9 +620,14 @@ export async function processChat(
   let completionRepairs = Math.min(MAX_COMPLETION_REPAIRS,
     Math.max(0, Math.floor(resumeCheckpoint?.completionRepairs ?? 0)));
   let emptyAnswerRepair = resumeCheckpoint?.emptyAnswerRepair === true;
+  // Raised for the rest of the job once a reply was cut off: a turn that
+  // writes long content tends to do it again in its next rounds.
+  let outputTokenBase = outputTokenBaseOf(resumeCheckpoint?.outputTokenBase);
+  const outputTokenCheckpoint = () =>
+    outputTokenBase !== BASE_OUTPUT_TOKENS ? { outputTokenBase } : {};
   if (resumeCheckpoint?.phase === "model" && resumeCheckpoint.completionRepairPending) {
     messages.push({ role: "user", content: completionRepairPrompt(emptyAnswerRepair,
-      tools.length > 0) });
+      tools.length > 0, resumeCheckpoint.completionProblem) });
   }
   // True as soon as a stop was observed anywhere in the round (mid-stream or
   // between tools): the loop stops handing the turn back with no persisted
@@ -785,6 +840,7 @@ export async function processChat(
         }
         // This round's tools: search_tools may grow the list for the next one.
         const roundTools = [...tools];
+        const maxOutputTokens = reasoningMaxTokens(outputTokenBase, reasoningLevel);
         call = await fetchAiChat(
           aiRuntime,
           requestModel,
@@ -792,7 +848,7 @@ export async function processChat(
             model: m,
             messages: modelMessages,
             stream: true,
-            maxOutputTokens: reasoningMaxTokens(4096, reasoningLevel),
+            maxOutputTokens,
             reasoning: repairWithoutReasoning ? { enabled: false } : { effort: reasoningLevel },
             ...(roundTools.length > 0 ? { tools: roundTools } : {}),
           }),
@@ -1000,10 +1056,10 @@ export async function processChat(
         && toolCallAccumulators.size === 0;
       const invalidNativeCall = malformedToolDelta || malformedNativeCalls(toolCallAccumulators.values());
       const completionProblem = serializedCall ? "a tool call was returned as text"
-        : truncated ? "the response reached its token limit"
+        : truncated ? TRUNCATED_PROBLEM
         : invalidFinish ? "the provider did not report a successful finish"
         : incompleteTransport ? "the stream closed before a terminal response"
-        : invalidNativeCall ? "the native tool call was malformed"
+        : invalidNativeCall ? MALFORMED_CALL_PROBLEM
         : missingNativeCalls ? "the native tool call was missing"
         : pendingAction ? "the response only announced unfinished work"
         : emptyAnswer ? "the response was empty"
@@ -1014,16 +1070,23 @@ export async function processChat(
         const exhausted = completionRepairs >= MAX_COMPLETION_REPAIRS;
         if (completionProblem === "the response was empty") emptyAnswerRepair = true;
         if (!exhausted) completionRepairs++;
+        // Resending the same request with the same ceiling cuts the same
+        // reply off again: give the correction twice the room.
+        if (!exhausted && OUTPUT_SIZE_PROBLEMS.has(completionProblem)) {
+          outputTokenBase = Math.min(MAX_OUTPUT_TOKENS, outputTokenBase * 2);
+        }
         await context.persistCheckpoint?.({
           phase: "model", roundCount, completionRepairs,
           completionRepairPending: !exhausted,
           completionRepairExhausted: exhausted,
-          ...(exhausted ? { completionProblem } : {}),
+          completionProblem,
           ...(emptyAnswerRepair ? { emptyAnswerRepair: true } : {}),
+          ...outputTokenCheckpoint(),
         });
         if (exhausted) throw new NumoCompletionError(completionProblem);
         messages.push({ role: "user", content: completionRepairPrompt(emptyAnswerRepair,
-          tools.length > 0) });
+          tools.length > 0, completionProblem,
+          malformedArgumentToolNames(toolCallAccumulators.values())) });
         continueLoop = true;
         continue;
       }
@@ -1105,7 +1168,7 @@ export async function processChat(
           pendingToolCalls: assistantToolCalls,
           completedToolCallIds: [...completedToolCallIds],
           roundCount,
-          completionRepairs,
+          completionRepairs, ...outputTokenCheckpoint(),
         });
       }
       resumeCheckpoint = null;
@@ -1182,7 +1245,7 @@ export async function processChat(
             pendingToolCalls: assistantToolCalls,
             completedToolCallIds: [...completedToolCallIds],
             roundCount,
-            completionRepairs,
+            completionRepairs, ...outputTokenCheckpoint(),
           });
           continue;
         }
@@ -1343,7 +1406,7 @@ export async function processChat(
           pendingToolCalls: assistantToolCalls,
           completedToolCallIds: [...completedToolCallIds],
           roundCount,
-          completionRepairs,
+          completionRepairs, ...outputTokenCheckpoint(),
         });
       }
 
@@ -1352,7 +1415,8 @@ export async function processChat(
       // - other tools: continue with tools enabled; minddy tools chain
       //   legitimately (create issue → set categories → comment)
       if (!hasAskUser && !pausedByTool && !stopObserved && !handingOff) {
-        await context.persistCheckpoint?.({ phase: "model", roundCount, completionRepairs });
+        await context.persistCheckpoint?.({ phase: "model", roundCount, completionRepairs,
+          ...outputTokenCheckpoint() });
         continueLoop = true;
       }
       fullContent = "";
