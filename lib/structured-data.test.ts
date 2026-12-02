@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbList, serializeJsonLd } from "@/lib/structured-data";
+import { breadcrumbList, comparisonSubjects, serializeJsonLd } from "@/lib/structured-data";
 
 describe("public structured data", () => {
   it("numbers a breadcrumb trail from the home page down to the page", () => {
@@ -21,5 +21,17 @@ describe("public structured data", () => {
 
     expect(serialized).not.toContain("<");
     expect(JSON.parse(serialized)["@graph"]).toEqual(graph);
+  });
+
+  it("names both products of a comparison page", () => {
+    const page = "https://minddy.example/alternatives/jira";
+    const { about, node } = comparisonSubjects(page, "https://minddy.example/#software", {
+      name: "Jira",
+      url: "https://www.atlassian.com/software/jira",
+    });
+
+    expect(about).toEqual([{ "@id": "https://minddy.example/#software" }, { "@id": node["@id"] }]);
+    expect(node).toMatchObject({ "@type": "SoftwareApplication", name: "Jira", url: "https://www.atlassian.com/software/jira" });
+    expect(node["@id"]).not.toBe("https://minddy.example/#software");
   });
 });

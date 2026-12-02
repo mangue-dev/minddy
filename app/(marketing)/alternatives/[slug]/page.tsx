@@ -63,7 +63,7 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
 
   return (
     <>
-      <PageStructuredData routeKey={comparison.routeKey} breadcrumbName={tc("heroTitle")} />
+      <PageStructuredData routeKey={comparison.routeKey} breadcrumbName={tc("heroTitle")} compared={{ name: comparison.name, url: comparison.siteUrl }} />
       <section className="px-4 pt-24 pb-12 sm:px-6 sm:pt-32 sm:pb-16">
         <div className="mx-auto max-w-6xl">
           <nav aria-label={t("compareNavLabel")} className="mb-8 flex flex-wrap gap-2">

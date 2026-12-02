@@ -16,6 +16,8 @@ export interface Comparison {
   slug: string;
   /** Proper name of the competitor — never translated, never in the i18n catalog. */
   name: string;
+  /** Its official product site, named in the page's structured data. */
+  siteUrl: string;
   /** Day its official sources were last checked, in short ISO. */
   reviewedAt: string;
   /** `lib/public-routes.ts` entry that serves this page. */
@@ -34,6 +36,7 @@ export const COMPARISONS = [
   {
     slug: "linear",
     name: "Linear",
+    siteUrl: "https://linear.app",
     reviewedAt: "2026-09-05",
     routeKey: "alternativeLinear",
     namespace: "AlternativeLinear",
@@ -51,6 +54,7 @@ export const COMPARISONS = [
   {
     slug: "notion",
     name: "Notion",
+    siteUrl: "https://www.notion.com",
     reviewedAt: "2026-09-05",
     routeKey: "alternativeNotion",
     namespace: "AlternativeNotion",
@@ -67,6 +71,7 @@ export const COMPARISONS = [
   {
     slug: "jira",
     name: "Jira",
+    siteUrl: "https://www.atlassian.com/software/jira",
     reviewedAt: "2026-12-02",
     routeKey: "alternativeJira",
     namespace: "AlternativeJira",
@@ -86,6 +91,7 @@ export const COMPARISONS = [
   {
     slug: "plane",
     name: "Plane",
+    siteUrl: "https://plane.so",
     reviewedAt: "2026-11-17",
     routeKey: "alternativePlane",
     namespace: "AlternativePlane",
@@ -104,6 +110,7 @@ export const COMPARISONS = [
   {
     slug: "openproject",
     name: "OpenProject",
+    siteUrl: "https://www.openproject.org",
     reviewedAt: "2026-11-17",
     routeKey: "alternativeOpenProject",
     namespace: "AlternativeOpenProject",
@@ -123,6 +130,7 @@ export const COMPARISONS = [
   {
     slug: "taiga",
     name: "Taiga",
+    siteUrl: "https://taiga.io",
     reviewedAt: "2026-11-17",
     routeKey: "alternativeTaiga",
     namespace: "AlternativeTaiga",
