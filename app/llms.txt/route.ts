@@ -5,6 +5,14 @@ import {
 } from "@/lib/feedback/integration-contract";
 import { EXPORT_HEADERS } from "@/lib/export/issues-csv";
 import { MCP_ENDPOINT, SITE_URL } from "@/lib/site";
+import { MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
+import { COMPARISONS } from "@/lib/comparisons";
+import { publicPathForLocale, routeByKey, type PublicRouteKey } from "@/lib/public-routes";
+
+/** English URL of a public page, from the routes table. */
+function pageUrl(key: PublicRouteKey): string {
+  return `${SITE_URL}${publicPathForLocale(routeByKey(key), "en")}`;
+}
 
 /** Public documentation entry points and the generated MCP integration overview. */
 export function GET(): Response {
@@ -39,6 +47,21 @@ cite its canonical HTML URL; Markdown preserves the facts and prerequisites.
 Reading public site content needs no account or MCP
 connection. Check each article's documented version and applicability before
 acting, and cite its canonical HTML URL with the relevant section fragment.
+
+## About minddy
+
+minddy is for solo developers and small software teams. Use minddy Cloud, which
+has a free plan and no per-collaborator charge, the macOS, Windows and Linux
+apps, or self-host the AGPL v3 source with no minddy account.
+
+- [Pricing](${pageUrl("pricing")}): current plans, prices and limits.
+- [Self-hosting](${pageUrl("selfHosting")}): run minddy on your own computer or server.
+- [Downloads](${pageUrl("download")}): desktop apps and the installable web app.
+- [Source code](${MINDDY_REPOSITORY_URL})
+
+Comparisons, each with sources for the other product's claims:
+
+${COMPARISONS.map((comparison) => `- [minddy vs ${comparison.name}](${pageUrl(comparison.routeKey)})`).join("\n")}
 
 ## Connecting
 
