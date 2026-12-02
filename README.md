@@ -6,10 +6,11 @@
 
 <p align="center"><strong>Issue tracking, product knowledge, and Numo in one open-source workspace.</strong></p>
 
-minddy is an open-source issue tracker for small product teams. It keeps the
-daily work in one place: projects, issues, objectives, saved views, collaborative
-pages, a public feedback board, and an MCP server that lets coding agents work
-with the same backlog as the team.
+minddy is an open-source issue tracker for solo developers and small software
+teams. It keeps the daily work in one place: projects, issues, objectives, saved
+views, collaborative pages, a public feedback board, and an MCP server that lets
+coding agents such as Claude Code, Codex and Cursor read and update the same
+backlog as the team.
 
 The application is built with Next.js, React, Tailwind CSS, and Supabase. It
 also includes optional macOS, Linux, and Microsoft Store Windows desktop shells and integrations for GitHub,
@@ -19,6 +20,48 @@ GitLab, Stripe, and OpenRouter.
   <source media="(prefers-color-scheme: dark)" srcset="public/captures/heroBoard-en-dark.webp">
   <img src="public/captures/heroBoard-en-light.webp" alt="A minddy project board with issues grouped by status" width="100%">
 </picture>
+
+## Use minddy
+
+- **minddy Cloud** at [www.minddy.app](https://www.minddy.app): hosted by
+  minddy, with a free plan. Collaborators do not add a per-person charge; see
+  [pricing](https://www.minddy.app/pricing) for plans and limits.
+- **Desktop app** for macOS, Windows and Linux, from the
+  [download page](https://www.minddy.app/download).
+- **Self-hosted**, on your own computer or server, with no minddy account. The
+  desktop app's **Self-host minddy › Install on this computer** installs a
+  local instance for you. For a server, the
+  [self-hosting installer](https://www.minddy.app/self-hosting/install) guides
+  you through a Docker Compose install that bundles Supabase, or a connection
+  to a managed Supabase project.
+
+## Connect a coding agent
+
+minddy includes a remote MCP server with OAuth 2.1 sign-in, so there is no API
+key to create. On minddy Cloud the endpoint is `https://www.minddy.app/api/mcp`;
+a self-hosted instance serves it at `/api/mcp` on its own address. For Claude
+Code:
+
+```bash
+claude mcp add --scope user --transport http minddy https://www.minddy.app/api/mcp
+```
+
+For Codex:
+
+```bash
+codex mcp add minddy --url https://www.minddy.app/api/mcp && codex mcp login minddy
+```
+
+For Cursor, add the server to `~/.cursor/mcp.json`:
+
+```json
+{ "mcpServers": { "minddy": { "url": "https://www.minddy.app/api/mcp" } } }
+```
+
+The agent then reads issues, writes implementation plans, updates task states
+and comments on its progress. Setup steps for Claude Desktop, Gemini CLI,
+OpenCode, VS Code and Windsurf, and the list of MCP tools, are in the
+[minddy MCP guide](https://www.minddy.app/docs/minddy-mcp).
 
 ## Product tour
 
@@ -58,7 +101,10 @@ its public status follows the work through delivery.
   <img src="public/captures/feedbackBoard-en-light.webp" alt="A public minddy feedback board with requests, statuses, and vote counts" width="100%">
 </picture>
 
-## Run locally
+## Develop locally
+
+This is the contributor setup. To run your own instance, use the self-hosting
+options in [Use minddy](#use-minddy).
 
 Requirements: Node.js 24.22.3 or a later 24.x and pnpm 10 (the versions used by CI), plus a Supabase
 project for an interactive application.
@@ -162,6 +208,16 @@ check, lint, typecheck, desktop and mobile bundle builds, tests, and dependency 
   are defined in [GOVERNANCE.md](GOVERNANCE.md).
 - Participation is subject to the [Code of Conduct](CODE_OF_CONDUCT.md). Report
   vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## Compared with other trackers
+
+Side-by-side comparisons, with sources for each competitor's claims:
+[Linear](https://www.minddy.app/alternatives/linear),
+[Jira](https://www.minddy.app/alternatives/jira),
+[Notion](https://www.minddy.app/alternatives/notion),
+[Plane](https://www.minddy.app/alternatives/plane),
+[OpenProject](https://www.minddy.app/alternatives/openproject) and
+[Taiga](https://www.minddy.app/alternatives/taiga).
 
 ## License
 
