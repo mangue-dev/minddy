@@ -55,7 +55,9 @@ export const MCP_FULL_USAGE_GUIDE =
       "minddy_edit_issue_text, and description_append adds a block at its " +
       "end; both are refused if the objective changed meanwhile), and " +
       "minddy_add_objective_comment posts on the goal itself (a note about one " +
-      "ticket goes on that ticket, with minddy_add_comment). " +
+      "ticket goes on that ticket, with minddy_add_comment; " +
+      "minddy_delete_comment takes back one of your own issue comments, for " +
+      "good). " +
       "Your ROLE differs per project (minddy_list_projects returns it): an owner " +
       "or member uses every tool; a reader is read-only, may comment only when the " +
       "owner allowed it, and receives 'forbidden' from any other write. " +

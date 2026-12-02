@@ -16,10 +16,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 23,
-  "sourceRevision": 23,
+  "revision": 24,
+  "sourceRevision": 24,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-03",
   "compatibility": {
     "version": "0.40.0 (MIN-970 release review)",
     "editions": [
@@ -62,10 +62,10 @@
     ]
   },
   "review": {
-    "revision": 23,
-    "fact": "agent:claude-code (MIN-1030: minddy_upload_image (base64 or resource_id, bitmap types, 10 MB, comment capability) and the resource mention; checked against lib/server/mcp/tools.ts, lib/server/mcp/tool-capabilities.ts and lib/server/inline-images.ts; agent review, not human acceptance)",
-    "language": "agent:claude-code (en MIN-1030 sentences written from the code; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-11-27"
+    "revision": 24,
+    "fact": "agent:claude-code (MIN-1049: minddy_delete_comment (author only, permanent, a root takes its replies, issue comments only, comment capability, not_found/forbidden codes) checked against lib/server/mcp/tools.ts, lib/server/mcp/tool-capabilities.ts and lib/server/delete-comment.ts; covered by lib/server/delete-comment.test.ts and lib/server/mcp/tool-capabilities.test.ts; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (en MIN-1049 sentences written from the code; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-03"
   },
   "related": [
     "numo",
@@ -86,7 +86,7 @@
       "src": "/documentation/en/external-minddy-mcp-workflow.png",
       "alt": "minddy MCP client picker for Claude, Codex and other assistants.",
       "caption": "Select your client to open its two connection steps.",
-      "revision": 23,
+      "revision": 24,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -103,7 +103,7 @@
       "src": "/documentation/en/external-minddy-mcp-install-workflow.png",
       "alt": "Codex install step of the minddy MCP connection wizard, showing the minddy Cloud endpoint.",
       "caption": "This example connects to minddy Cloud. For self-hosting, use your own instance origin; the displayed command was not executed for this capture.",
-      "revision": 23,
+      "revision": 24,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -176,6 +176,8 @@ To change several issues, send one `minddy_update_issues` call: `issues` with `f
 Reads that return text with images (`minddy_get_issue`, `minddy_get_objective`, `minddy_get_page`, `minddy_get_feedback`, `minddy_get_scratchpad`) list them under `images`, each with its `src` and alt text. Pass that `src` exactly to `minddy_get_image`: it checks your access to the image's project, or that a notebook image is yours, and returns the image inline up to 10 MB with a signed `download_url` valid about ten minutes. An image hosted outside minddy comes back as its URL only.
 
 To show an image in a text, call `minddy_upload_image` with the image as base64 (PNG, JPEG, GIF, WebP or AVIF, 10 MB at most) or with the `resource_id` of a file resource to copy. It returns `markdown`, the `![alt](src)` line to put in the comment, description, plan or page you write next. The tool needs the right to comment in the project. It does not attach a resource: `minddy_add_resource` does, and a resource can be cited in a text as a mention, `[@name](mention:resource/<id>)`.
+
+`minddy_delete_comment` deletes one of your own comments on an issue, named by its `issue` and `comment_id`. As in the app, only the author can delete a comment, the deletion is permanent, and deleting a thread's first comment also deletes its replies. The tool needs the right to comment in the project. A comment that no longer exists returns `not_found`, another person's comment returns `forbidden`, and objective or feedback comments can't be deleted through the MCP.
 
 ### Use revision guards and owner scope {#pages-and-routines}
 

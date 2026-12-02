@@ -406,6 +406,13 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return success ? t("commentAdded") : t("addCommentFailed");
     },
   },
+  delete_comment: {
+    icon: Delete02Icon,
+    getLabel: (_args, _result, success, status, t) => {
+      if (status === "running") return t("deletingComment");
+      return success ? t("commentDeleted") : t("deleteCommentFailed");
+    },
+  },
   // Numo's memory (MIN-915): the thread says that a memory changed; Numo's
   // reply says which.
   remember: {

@@ -28,6 +28,7 @@ const EXPECTED_TOOL_NAMES = [
   "minddy_create_objective",
   "minddy_create_page",
   "minddy_create_routine",
+  "minddy_delete_comment",
   "minddy_delete_routine",
   "minddy_edit_issue_text",
   "minddy_edit_page_text",
@@ -236,7 +237,7 @@ describe("MCP cold-start discovery", () => {
       tools.find((tool) => tool.name === "minddy_get_pull_request")?.annotations
         ?.openWorldHint,
     ).toBe(true);
-    for (const name of ["minddy_delete_routine", "minddy_revoke_integration"]) {
+    for (const name of ["minddy_delete_comment", "minddy_delete_routine", "minddy_revoke_integration"]) {
       expect(
         tools.find((tool) => tool.name === name)?.annotations?.destructiveHint,
       ).toBe(true);
@@ -254,10 +255,13 @@ describe("MCP cold-start discovery", () => {
       MCP_DISCOVERY_INSTRUCTIONS.length * EXPECTED_TOOL_NAMES.length;
 
     expect(MCP_DISCOVERY_INSTRUCTIONS.length).toBeLessThanOrEqual(400);
-    // 71 tools at about 350 characters each: the ceiling rose from 25,000
-    // with minddy_upload_image (MIN-1030).
-    expect(descriptions).toBeLessThanOrEqual(25_500);
-    expect(repeatedInitializationCost).toBeLessThanOrEqual(50_000);
+    // 72 tools at about 350 characters each: the ceiling rose from 25,000
+    // with minddy_upload_image (MIN-1030), then from 25,500 with
+    // minddy_delete_comment (MIN-1049).
+    expect(descriptions).toBeLessThanOrEqual(25_800);
+    // Each new tool adds its description and one more copy of the
+    // instructions; raised from 50,000 with minddy_delete_comment (MIN-1049).
+    expect(repeatedInitializationCost).toBeLessThanOrEqual(51_000);
     expect(MCP_FULL_USAGE_GUIDE.length).toBeGreaterThan(10_000);
     expect(MCP_FULL_USAGE_GUIDE).toContain("minddy_update_plan_task");
   });

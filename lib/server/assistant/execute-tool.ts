@@ -92,6 +92,7 @@ import {
   addCommentToIssue,
   addCommentToObjective,
 } from "@/lib/server/add-comment";
+import { deleteIssueComment, type DeleteCommentResult } from "@/lib/server/delete-comment";
 import { setIssueCategories } from "@/lib/server/set-issue-categories";
 import { getServiceClient } from "@/lib/supabase-service";
 import { attachmentOffset, attachmentReadLimit, listConversationAttachments, readConversationAttachment,
@@ -510,6 +511,18 @@ function toolError(message: string): ToolExecution {
 const ROLE_ERROR_MESSAGES: Record<string, string> = {
   readOnlyProject: READ_ONLY_PROJECT_MESSAGE,
   commentNotAllowed: COMMENT_NOT_ALLOWED_MESSAGE,
+};
+
+/** Why a comment delete failed (MIN-1049), in words Numo can relay. */
+const DELETE_COMMENT_ERRORS: Record<
+  Extract<DeleteCommentResult, { ok: false }>["error"],
+  string
+> = {
+  notFound: "No comment with this id on this issue: it may already be deleted.",
+  notIssueComment: "This comment is not on an issue; only issue comments can be deleted here.",
+  notAuthor: "Only the comment's author can delete it, and this one was written by someone else.",
+  notAllowed: COMMENT_NOT_ALLOWED_MESSAGE,
+  databaseError: "The comment could not be deleted. Try again.",
 };
 
 function libError(r: {
@@ -2418,6 +2431,25 @@ async function executeProjectTool(
       });
       if (!result.ok) return libError(result);
       return { result: { comment: result.comment }, success: true };
+    }
+
+    case "delete_comment": {
+      const issueId = typeof args.issue_id === "string" ? args.issue_id : "";
+      const commentId = typeof args.comment_id === "string" ? args.comment_id.trim() : "";
+      const scoped = await assertIssueInProject(ctx.supabase, issueId, projectId);
+      if (!scoped.ok) return toolError(scoped.error);
+      if (!commentId) return toolError("comment_id is required.");
+      const result = await deleteIssueComment({
+        commentId,
+        actorId: ctx.userId,
+        projectId,
+        issueId,
+      });
+      if (!result.ok) return toolError(DELETE_COMMENT_ERRORS[result.error]);
+      return {
+        result: { deleted: true, comment_id: result.commentId, was_thread_root: result.isThreadRoot },
+        success: true,
+      };
     }
 
     case "create_watch":

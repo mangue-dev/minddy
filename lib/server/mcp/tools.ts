@@ -75,6 +75,10 @@ import {
   addCommentToFeedbackPost,
   addCommentToObjective,
 } from "@/lib/server/add-comment";
+import {
+  deleteIssueComment,
+  type DeleteCommentResult,
+} from "@/lib/server/delete-comment";
 import { getProjectFeedbackPost } from "@/lib/server/feedback/team-guard";
 import {
   listTeamFeedback,
@@ -317,6 +321,40 @@ interface CoreFailure {
 function coreMessage(r: CoreFailure, fallback = "Request failed"): string {
   const known = r.errorKey ? CORE_MESSAGES[r.errorKey] : undefined;
   return known ? known(r.params) : (r.rawMessage ?? r.errorKey ?? fallback);
+}
+
+/** Stable MCP errors for the comment delete core (MIN-1049). */
+function deleteCommentFail(
+  error: Extract<DeleteCommentResult, { ok: false }>["error"],
+): ToolResult {
+  switch (error) {
+    case "notFound":
+      return fail(
+        "not_found",
+        "No comment with this id on this issue: it may already be deleted. " +
+          "Read the issue's comments with minddy_get_issue.",
+      );
+    case "notIssueComment":
+      return fail(
+        "invalid_params",
+        "This comment is not on an issue. Objective and feedback comments " +
+          "cannot be deleted through the MCP.",
+      );
+    case "notAuthor":
+      return fail(
+        "forbidden",
+        "Only the comment's author can delete it. This comment was written " +
+          "by someone else.",
+      );
+    case "notAllowed":
+      return fail(
+        "forbidden",
+        "Your role in this project does not allow commenting, so you cannot " +
+          "delete comments either.",
+      );
+    case "databaseError":
+      return fail("database_error", "The comment could not be deleted. Try again.");
+  }
 }
 
 /** Map a lib/server/* core failure to a stable MCP error. */
@@ -2846,6 +2884,46 @@ export function registerMinddyTools(
       });
       if (!result.ok) return coreFail(result);
       return ok({ comment: result.comment });
+    },
+  );
+
+  server.registerTool(
+    "minddy_delete_comment",
+    {
+      title: "Delete comment",
+      description:
+        "Delete one of YOUR comments on an issue, for good: there is no trash " +
+        "for comments. Deleting a thread's first comment also deletes its " +
+        "replies. Only the comment's author can delete it, as in the app. Use " +
+        "it to take back a comment posted by mistake; confirm with the user " +
+        "before deleting anything else.",
+      inputSchema: z.object({
+        project_id: ISSUE_PROJECT_ID,
+        issue: ISSUE_REF,
+        comment_id: z
+          .string()
+          .uuid()
+          .describe("The comment's id, from minddy_get_issue or minddy_add_comment."),
+      }),
+      annotations: { ...WRITE, destructiveHint: true },
+    },
+    async (args, extra) => {
+      const scope = await requireIssueScope(extra, args);
+      if ("error" in scope) return scope.error;
+
+      const result = await deleteIssueComment({
+        commentId: args.comment_id,
+        actorId: scope.userId,
+        projectId: scope.access.project.id,
+        issueId: scope.issue.id,
+      });
+      if (!result.ok) return deleteCommentFail(result.error);
+      return ok({
+        deleted: true,
+        comment_id: result.commentId,
+        // A thread's first comment takes its replies with it.
+        was_thread_root: result.isThreadRoot,
+      });
     },
   );
 

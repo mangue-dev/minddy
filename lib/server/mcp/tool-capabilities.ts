@@ -68,6 +68,8 @@ export const MCP_TOOL_CAPABILITIES = {
 
   // Internal comments.
   minddy_add_comment: "comment",
+  // The core also requires the caller to be the comment's author (MIN-1049).
+  minddy_delete_comment: "comment",
   minddy_add_objective_comment: "comment",
   minddy_add_feedback_comment: "comment",
   minddy_add_page_comment: "comment",

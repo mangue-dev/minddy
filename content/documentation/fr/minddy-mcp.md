@@ -16,10 +16,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 24,
-  "sourceRevision": 23,
+  "revision": 25,
+  "sourceRevision": 24,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-03",
   "compatibility": {
     "version": "0.40.0 (MIN-970 release review)",
     "editions": [
@@ -62,10 +62,10 @@
     ]
   },
   "review": {
-    "revision": 24,
-    "fact": "agent:claude-code (MIN-1030: minddy_upload_image (base64 or resource_id, bitmap types, 10 MB, comment capability) and the resource mention; checked against lib/server/mcp/tools.ts, lib/server/mcp/tool-capabilities.ts and lib/server/inline-images.ts; agent review, not human acceptance)",
-    "language": "agent:claude-code (fr MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-11-27"
+    "revision": 25,
+    "fact": "agent:claude-code (MIN-1049: minddy_delete_comment (author only, permanent, a root takes its replies, issue comments only, comment capability, not_found/forbidden codes) checked against lib/server/mcp/tools.ts, lib/server/mcp/tool-capabilities.ts and lib/server/delete-comment.ts; covered by lib/server/delete-comment.test.ts and lib/server/mcp/tool-capabilities.test.ts; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (fr MIN-1049 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-03"
   },
   "related": [
     "numo",
@@ -86,7 +86,7 @@
       "src": "/documentation/fr/external-minddy-mcp-workflow.png",
       "alt": "Choix du client MCP minddy : Claude, Codex et autres assistants.",
       "caption": "Choisissez votre client pour ouvrir ses deux étapes de connexion.",
-      "revision": 24,
+      "revision": 25,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -103,7 +103,7 @@
       "src": "/documentation/fr/external-minddy-mcp-install-workflow.png",
       "alt": "Étape d’installation de Codex dans l’assistant de connexion au MCP de minddy, avec le point d’accès de minddy Cloud.",
       "caption": "Cet exemple se connecte à minddy Cloud. Pour l’auto-hébergement, utilisez l’origine de votre instance ; la commande affichée n’a pas été exécutée pour cette capture.",
-      "revision": 24,
+      "revision": 25,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -176,6 +176,8 @@ Pour modifier plusieurs tickets, envoyez un seul appel `minddy_update_issues` : 
 Les lectures qui renvoient du texte avec des images (`minddy_get_issue`, `minddy_get_objective`, `minddy_get_page`, `minddy_get_feedback`, `minddy_get_scratchpad`) les listent sous `images`, chacune avec son `src` et son texte alternatif. Passez ce `src` tel quel à `minddy_get_image` : l’outil vérifie votre accès au projet de l’image, ou qu’une image du carnet est bien la vôtre, et renvoie l’image jusqu’à 10 Mo avec une `download_url` signée valable environ dix minutes. Une image hébergée hors de minddy revient sous la forme de son URL seulement.
 
 Pour montrer une image dans un texte, appelez `minddy_upload_image` avec l’image en base64 (PNG, JPEG, GIF, WebP ou AVIF, 10 Mo au plus) ou avec le `resource_id` d’une ressource fichier à copier. L’outil renvoie `markdown`, la ligne `![alt](src)` à placer dans le commentaire, la description, le plan ou la page que vous écrivez ensuite. Il demande le droit de commenter dans le projet. Il ne joint pas de ressource : c’est le rôle de `minddy_add_resource`, et une ressource se cite dans un texte par une mention, `[@nom](mention:resource/<id>)`.
+
+`minddy_delete_comment` supprime l’un de vos commentaires sur un ticket, désigné par `issue` et `comment_id`. Comme dans l’application, seul l’auteur peut supprimer un commentaire, la suppression est définitive, et supprimer le premier commentaire d’un fil supprime aussi ses réponses. L’outil demande le droit de commenter dans le projet. Un commentaire qui n’existe plus renvoie `not_found`, le commentaire d’une autre personne renvoie `forbidden`, et les commentaires d’objectif ou de retour ne se suppriment pas par le MCP.
 
 ### Respecter versions et propriété {#pages-and-routines}
 
