@@ -262,6 +262,9 @@ export const NUMO_TOOL_POLICY = {
 
   // ── Internal comments ───────────────────────────────────────────────
   add_comment: { scope: "project", capability: "comment", touches: ISSUE_ID },
+  // Permanent, so a background turn needs the user's leave to delete
+  // (MIN-1049); the core also checks the user wrote the comment.
+  delete_comment: { scope: "project", capability: "comment", touches: ISSUE_ID, sensitive: "delete" },
   add_objective_comment: { scope: "project", capability: "comment", touches: OBJECTIVE_ID },
   add_feedback_comment: { scope: "project", capability: "comment", touches: FEEDBACK_ID },
   add_page_comment: { scope: "project", capability: "comment", touches: PAGE_ID },

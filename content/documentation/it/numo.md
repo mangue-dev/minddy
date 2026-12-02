@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 44,
-  "sourceRevision": 44,
+  "revision": 45,
+  "sourceRevision": 45,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-03",
   "compatibility": {
     "version": "0.40.0 (MIN-970 release review)",
     "editions": [
@@ -105,10 +105,10 @@
     ]
   },
   "review": {
-    "revision": 44,
-    "fact": "agent:claude-code (MIN-1030: Numo places an image in a text with embed_image, from a conversation file or a file resource, and cites resources as mentions; checked against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/prompt.ts; agent review, not human acceptance)",
-    "language": "agent:claude-code (it MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-11-27"
+    "revision": 45,
+    "fact": "agent:claude-code (MIN-1049: Numo's delete_comment (own issue comments only, permanent, confirmed first, a sensitive 'delete' action for background turns and reminders, the reminder permission label) checked against lib/server/assistant/tools.ts, lib/server/assistant/tool-policy.ts, lib/server/assistant/prompt.ts, lib/server/numo/wake-prompt.ts, lib/server/numo/watch-prompt.ts and messages/*.json; covered by lib/server/assistant/comment-delete-tool.test.ts; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (it MIN-1049 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-03"
   },
   "related": [
     "code-work",
@@ -139,7 +139,7 @@
       "src": "/documentation/it/work-with-numo-workflow.png",
       "alt": "Conversazione dimostrativa Numo con contesto, cambio di priorità e risposta salvata.",
       "caption": "Conversazione dimostrativa esistente, tradotta per la visualizzazione. La risposta salvata cita AUR-11 e AUR-7; la cattura non attesta una nuova esecuzione.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -156,7 +156,7 @@
       "src": "/documentation/it/numo-permissions-and-approvals-workflow.svg",
       "alt": "Matrice dei permessi Numo per azioni del progetto, connessioni personali e routine.",
       "caption": "Accesso al progetto e richieste esplicite limitano le azioni di Numo; i contenuti esterni non concedono permessi.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -217,7 +217,7 @@
       "src": "/documentation/it/numo-execution-model-flow.svg",
       "alt": "Schema: Persistire intento, messaggio e UUID. Acquisire turno, salvare tool e risultati. Attendere la tua risposta se serve un input. Riprodurre eventi e riconciliare scritture incerte.",
       "caption": "Segui le fasi in questo ordine. Persistire intento, messaggio e UUID. Acquisire turno, salvare tool e risultati. Attendere la tua risposta se serve un input. Riprodurre eventi e riconciliare scritture incerte.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -249,7 +249,7 @@
       "src": "/documentation/it/numo-mcp-connections-workflow.png",
       "alt": "Impostazioni MCP personali, elenco vuoto e pulsante per aggiungere un server.",
       "caption": "Le connessioni di Numo sono personali; le routine usano quelle del proprietario del progetto.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -266,7 +266,7 @@
       "src": "/documentation/it/numo-mcp-connections-config-workflow.png",
       "alt": "Procedura di collegamento a Notion con il metodo di accesso noto dal catalogo.",
       "caption": "Passaggio di accesso di un servizio del catalogo. Non sono state inserite credenziali né contattati server.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -319,7 +319,7 @@ Con una chiave personale, Numo usa il modello e il livello di ragionamento scelt
 
 ### Continuare una conversazione {#continue}
 
-L’elenco conserva le conversazioni precedenti. Continua quella che contiene le decisioni utili. Numo organizza e segue il lavoro: legge e aggiorna ticket, piani, pagine e altri contenuti minddy, e può trovare e leggere le pull request del repository del progetto, anche quelle non collegate a nessun ticket: indica il numero o descrivila, da qualsiasi pagina. Su tua richiesta può anche commentare una pull request, risolvere le conversazioni di revisione già gestite ed eseguirne l’unione. Quando Numo cerca ticket, le corrispondenze testuali e gli identificativi esatti vengono per primi; una ricerca descrittiva può aggiungere ticket dello stesso progetto trovati per significato, che Numo deve verificare prima di farvi affidamento. Non scrive codice e non esegue push di commit. Per far scrivere il codice, copia il prompt del ticket per il tuo agente di codice; consulta [Lavoro sul codice e pull request](/docs/code-work#external-coding-agents).
+L’elenco conserva le conversazioni precedenti. Continua quella che contiene le decisioni utili. Numo organizza e segue il lavoro: legge e aggiorna ticket, piani, pagine e altri contenuti minddy, e può trovare e leggere le pull request del repository del progetto, anche quelle non collegate a nessun ticket: indica il numero o descrivila, da qualsiasi pagina. Su tua richiesta può anche commentare una pull request, risolvere le conversazioni di revisione già gestite ed eseguirne l’unione. Può anche eliminare definitivamente uno dei tuoi commenti su un ticket: eliminare il primo commento di una discussione elimina anche le risposte. Quando Numo cerca ticket, le corrispondenze testuali e gli identificativi esatti vengono per primi; una ricerca descrittiva può aggiungere ticket dello stesso progetto trovati per significato, che Numo deve verificare prima di farvi affidamento. Non scrive codice e non esegue push di commit. Per far scrivere il codice, copia il prompt del ticket per il tuo agente di codice; consulta [Lavoro sul codice e pull request](/docs/code-work#external-coding-agents).
 
 Quando una conversazione diventa troppo lunga per essere rinviata a basso costo, circa 90.000 token o tre quarti di ciò che il modello può leggere se è meno, Numo la compatta prima della chiamata successiva: la risposta mostra **Compattazione del contesto…**, poi **Contesto compattato**. Numo riassume i messaggi e i risultati degli strumenti meno recenti e conserva alla lettera il tuo ultimo messaggio e gli ultimi scambi; le risposte successive ripartono da quel riassunto. Il riassunto conta nell’utilizzo IA come il resto della risposta. Se non riesce, il passaggio indica **Impossibile compattare il contesto** e Numo risponde con l’intera conversazione.
 
@@ -333,7 +333,7 @@ Numo agisce entro i diritti e il ruolo dell’utente corrente. Una richiesta in 
 
 Numo può modificare le preferenze del tuo account, nascondere o mostrare di nuovo i progetti per te e, quando un progetto è tuo, le sue impostazioni, i membri e i loro ruoli. Alcune azioni restano tue: le chiavi dei fornitori e i modelli di IA, le connessioni Git, l’accesso, il secondo fattore e le app collegate, l’avatar e l’icona del progetto, il trasferimento della proprietà, l’esportazione dei dati e l’eliminazione dell’account.
 
-Quando chiedi una modifica, Numo la fa e poi dice cosa ha cambiato: una traduzione o una riscrittura che chiedi va nella descrizione a cui si riferisce, non solo nella sua risposta. Quando un dettaglio non blocca il lavoro, per esempio se sostituire un testo o completarlo, sceglie l’opzione più ragionevole e dice quale, così puoi correggerla. Ti chiede prima solo davanti a una modifica massiccia o distruttiva: modificare molti ticket insieme, rifiutare elementi del Triage, annullare ticket, spostare qualcosa nel Cestino, rimuovere un membro, revocare un’integrazione, annullare un invito, cambiare la chiave del progetto o unire una pull request.
+Quando chiedi una modifica, Numo la fa e poi dice cosa ha cambiato: una traduzione o una riscrittura che chiedi va nella descrizione a cui si riferisce, non solo nella sua risposta. Quando un dettaglio non blocca il lavoro, per esempio se sostituire un testo o completarlo, sceglie l’opzione più ragionevole e dice quale, così puoi correggerla. Ti chiede prima solo davanti a una modifica massiccia o distruttiva: modificare molti ticket insieme, rifiutare elementi del Triage, annullare ticket, spostare qualcosa nel Cestino, eliminare un commento, rimuovere un membro, revocare un’integrazione, annullare un invito, cambiare la chiave del progetto o unire una pull request.
 
 ### Autorizzare l’azione {#authorization}
 
@@ -379,7 +379,7 @@ Appena scrivi, il saluto e il riepilogo restano in cima alla conversazione che i
 
 **Impostazioni account → Numo → Numo in background** è attivo per impostazione predefinita: Numo lavora per te mentre sei via. Quando nei tuoi progetti succede qualcosa che ti riguarda, come un ticket assegnato a te, una menzione o una routine fallita, o che corrisponde a ciò che uno dei tuoi ricordi gli chiede di tenere d'occhio, Numo si risveglia qualche minuto dopo e agisce con gli stessi strumenti e lo stesso modello di una conversazione. Con il ricordo «per ogni nuovo ticket di MIN che richiede una ricerca web, falla e pubblica il risultato come commento», fa la ricerca su ogni nuovo ticket, pubblica il commento e lo annota nel suo diario, dove scrive cosa ha fatto e cosa ti aspetta. La **Home** riassume cosa ha annotato. L'interruttore richiede la memoria di Numo: finché la memoria è disattivata, anche Numo in background lo è, e torna attivo con lei.
 
-In un progetto condiviso, Numo modifica solo ciò che è tuo: i ticket assegnati a te o creati da te, gli obiettivi che guidi, le pagine che hai creato. Creare contenuti lì, o modificare altro, richiede un ricordo che lo chieda. In tutti i progetti, anche in quelli in cui lavori da solo, non sposta nulla nel Cestino e non ripristina nulla, non agisce su nessuna pull request, non chiama strumenti MCP esterni, non amministra il progetto (impostazioni, membri, integrazioni), non modifica le impostazioni del tuo account e non risponde pubblicamente ai feedback, a meno che uno dei tuoi ricordi non consenta quell'azione. Il server verifica che il ricordo esista, sia tuo e valga per il progetto toccato dall'azione. Numo ti lascia un messaggio nella Posta in arrivo solo quando un ricordo lo chiede, o per qualcosa di urgente, e in quel caso al massimo due volte in 24 ore.
+In un progetto condiviso, Numo modifica solo ciò che è tuo: i ticket assegnati a te o creati da te, gli obiettivi che guidi, le pagine che hai creato. Creare contenuti lì, o modificare altro, richiede un ricordo che lo chieda. In tutti i progetti, anche in quelli in cui lavori da solo, non sposta nulla nel Cestino e non ripristina nulla, non elimina commenti, non agisce su nessuna pull request, non chiama strumenti MCP esterni, non amministra il progetto (impostazioni, membri, integrazioni), non modifica le impostazioni del tuo account e non risponde pubblicamente ai feedback, a meno che uno dei tuoi ricordi non consenta quell'azione. Il server verifica che il ricordo esista, sia tuo e valga per il progetto toccato dall'azione. Numo ti lascia un messaggio nella Posta in arrivo solo quando un ricordo lo chiede, o per qualcosa di urgente, e in quel caso al massimo due volte in 24 ore.
 
 Se sei amministratore dell'istanza e hai attivato l'autenticazione a due fattori, Numo in background può anche [amministrare l'istanza](/docs/instance-administration#numo). Legge da solo la configurazione dei modelli IA e i costi IA, quindi puoi dargli un ricordo come «tieni d'occhio i modelli IA configurati sull'istanza e avvisami quando ne basta uno più economico». Modificare o importare la configurazione dei modelli, cercare un account o cambiarne il piano richiede un ricordo che consenta quell'azione; senza, Numo chiede nel suo diario e la **Home** mostra la domanda. Il tuo account viene verificato prima di ognuna di queste azioni: appena perde il ruolo di amministratore o l'autenticazione a due fattori, Numo li perde a sua volta.
 
@@ -389,7 +389,7 @@ Quando un'azione richiede un permesso che non ha, Numo lo chiede nel suo diario 
 
 Chiedi a Numo in una conversazione di pensare a qualcosa per te più avanti: «quando MIN-42 è completato, ricordami di avvisare il cliente», «quando l'obiettivo 0.40 è completato, crea il ticket del rilascio» o «ricordami venerdì alle 9:00 di inviare la fattura». Numo crea un promemoria su un ticket (uno stato, o un commento di un'altra persona), un obiettivo (uno stato) o una data, e la conversazione mostra **Promemoria creato**. Finché la condizione non si verifica, non viene eseguito nulla e nulla conta nel tuo utilizzo dell'IA: minddy la controlla ogni cinque minuti.
 
-Quando la condizione si verifica, il promemoria scatta una sola volta. Per qualcosa che farai tu, ricevi un messaggio di Numo nella Posta in arrivo con la tua istruzione. Per qualcosa che hai chiesto a Numo, il messaggio dice che Numo se ne sta occupando, e Numo esegue l'istruzione nella conversazione in cui hai creato il promemoria (in una nuova se quella è stata eliminata o è occupata), con gli strumenti e i permessi che hai in quel momento; quel turno conta nel tuo utilizzo dell'IA. Nessuno segue quel turno: Numo non fa domande, non modifica la sua memoria e non sposta nulla nel cestino, non fa merge e non amministra nulla; nella risposta dice cosa ha lasciato a te. Se hai raggiunto il limite di utilizzo, o se il turno non va a buon fine, ricevi un messaggio e Numo non agisce. Con **Messaggi di Numo** disattivato non arriva nessun messaggio. Quando Numo ha modificato qualcosa con un promemoria, per esempio un ticket, una pagina o un commento, annota nel suo diario cosa ha fatto, e [il riepilogo di Numo nella Home](#home-word) te lo racconta. Un promemoria che ti invia solo un messaggio non compare lì.
+Quando la condizione si verifica, il promemoria scatta una sola volta. Per qualcosa che farai tu, ricevi un messaggio di Numo nella Posta in arrivo con la tua istruzione. Per qualcosa che hai chiesto a Numo, il messaggio dice che Numo se ne sta occupando, e Numo esegue l'istruzione nella conversazione in cui hai creato il promemoria (in una nuova se quella è stata eliminata o è occupata), con gli strumenti e i permessi che hai in quel momento; quel turno conta nel tuo utilizzo dell'IA. Nessuno segue quel turno: Numo non fa domande, non modifica la sua memoria e non sposta nulla nel cestino, non elimina nulla, non fa merge e non amministra nulla; nella risposta dice cosa ha lasciato a te. Se hai raggiunto il limite di utilizzo, o se il turno non va a buon fine, ricevi un messaggio e Numo non agisce. Con **Messaggi di Numo** disattivato non arriva nessun messaggio. Quando Numo ha modificato qualcosa con un promemoria, per esempio un ticket, una pagina o un commento, annota nel suo diario cosa ha fatto, e [il riepilogo di Numo nella Home](#home-word) te lo racconta. Un promemoria che ti invia solo un messaggio non compare lì.
 
 Un promemoria la cui condizione non si verifica mai scade dopo 90 giorni, e puoi averne 20 alla volta. Finché il suo ticket o obiettivo è nel cestino, il promemoria aspetta; viene annullato quando l'elemento è eliminato definitivamente o quando perdi l'accesso al suo progetto.
 
@@ -403,7 +403,7 @@ Un promemoria può anche tornare a cadenza regolare: «ogni sera alle 19:00, fai
 
 A ogni esecuzione, Numo esegue l'istruzione in una nuova conversazione, che prende il nome dal promemoria e dal giorno, con gli strumenti e i permessi che hai in quel momento; quell'esecuzione conta nel tuo utilizzo dell'IA. Nessuno la segue: Numo non fa domande, non modifica la sua memoria e rispetta i limiti di [Numo in background](#background): in un progetto condiviso modifica solo ciò che è tuo, e non compie nessuna azione sensibile. I tuoi ricordi non tolgono questi limiti qui; lo fanno solo i permessi del promemoria. Numo annota il risultato nel suo diario, e [il riepilogo di Numo nella Home](#home-word) te lo riporta. Nessun messaggio annuncia ogni esecuzione.
 
-Perché un promemoria ricorrente possa fare di più, chiedilo quando lo crei. Può essere autorizzato a inviarti notifiche anche non urgenti, modificare contenuti non tuoi in un progetto condiviso, agire sulle pull request, chiamare i tuoi strumenti MCP esterni, rispondere pubblicamente ai feedback, usare il Cestino, rimuovere membri, inviti e integrazioni, modificare le impostazioni del tuo account, oppure amministrare i tuoi progetti e, per un amministratore, l'istanza. In quel caso Numo non salva nulla da solo: la conversazione mostra una scheda che elenca ciò che il promemoria potrà fare, e **Consenti e crea** lo salva. Un promemoria che può solo avvisarti non ha bisogno della scheda: Numo lo salva subito. I tuoi permessi vengono verificati di nuovo a ogni esecuzione: un promemoria autorizzato ad amministrare l'istanza non riceve nessuno strumento di amministrazione quando il tuo account non è più amministratore, e un promemoria viene annullato quando perdi l'accesso al suo progetto. Numo non può aggiungere un permesso a un promemoria né riformularne uno che ha dei permessi: propone una sostituzione, che confermi su una nuova scheda.
+Perché un promemoria ricorrente possa fare di più, chiedilo quando lo crei. Può essere autorizzato a inviarti notifiche anche non urgenti, modificare contenuti non tuoi in un progetto condiviso, agire sulle pull request, chiamare i tuoi strumenti MCP esterni, rispondere pubblicamente ai feedback, usare il Cestino, eliminare commenti, rimuovere membri, inviti e integrazioni, modificare le impostazioni del tuo account, oppure amministrare i tuoi progetti e, per un amministratore, l'istanza. In quel caso Numo non salva nulla da solo: la conversazione mostra una scheda che elenca ciò che il promemoria potrà fare, e **Consenti e crea** lo salva. Un promemoria che può solo avvisarti non ha bisogno della scheda: Numo lo salva subito. I tuoi permessi vengono verificati di nuovo a ogni esecuzione: un promemoria autorizzato ad amministrare l'istanza non riceve nessuno strumento di amministrazione quando il tuo account non è più amministratore, e un promemoria viene annullato quando perdi l'accesso al suo progetto. Numo non può aggiungere un permesso a un promemoria né riformularne uno che ha dei permessi: propone una sostituzione, che confermi su una nuova scheda.
 
 Un'esecuzione che minddy ha mancato di oltre sei ore viene saltata. Quando un'esecuzione non viene completata, o hai raggiunto il limite di utilizzo, ricevi un messaggio. Dopo 3 esecuzioni di fila non completate, il promemoria viene messo in pausa e un messaggio te lo dice. **Impostazioni account → Numo → Promemoria** mostra, per ogni promemoria ricorrente, la sua cadenza, la prossima esecuzione, ciò che può fare e l'ultima esecuzione, con un link a quella conversazione. **Metti in pausa il promemoria** lo ferma e **Riprendi promemoria** lo riavvia alla prossima esecuzione.
 

@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 44,
-  "sourceRevision": 44,
+  "revision": 45,
+  "sourceRevision": 45,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-03",
   "compatibility": {
     "version": "0.40.0 (MIN-970 release review)",
     "editions": [
@@ -105,10 +105,10 @@
     ]
   },
   "review": {
-    "revision": 44,
-    "fact": "agent:claude-code (MIN-1030: Numo places an image in a text with embed_image, from a conversation file or a file resource, and cites resources as mentions; checked against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/prompt.ts; agent review, not human acceptance)",
-    "language": "agent:claude-code (en MIN-1030 sentences written from the code; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-11-27"
+    "revision": 45,
+    "fact": "agent:claude-code (MIN-1049: Numo's delete_comment (own issue comments only, permanent, confirmed first, a sensitive 'delete' action for background turns and reminders, the reminder permission label) checked against lib/server/assistant/tools.ts, lib/server/assistant/tool-policy.ts, lib/server/assistant/prompt.ts, lib/server/numo/wake-prompt.ts, lib/server/numo/watch-prompt.ts and messages/*.json; covered by lib/server/assistant/comment-delete-tool.test.ts; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (en MIN-1049 sentences written from the code; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-03"
   },
   "related": [
     "code-work",
@@ -138,7 +138,7 @@
       "src": "/documentation/en/work-with-numo-workflow.png",
       "alt": "Numo demonstration conversation with page context, a priority-change request and its saved answer.",
       "caption": "Existing demonstration thread, localized for display. The saved answer names AUR-11 and AUR-7; this capture does not prove a new execution.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -155,7 +155,7 @@
       "src": "/documentation/en/numo-permissions-and-approvals-workflow.svg",
       "alt": "Permission matrix for Numo project actions, personal connections and routines.",
       "caption": "Project access and explicit instructions limit Numo actions; external content cannot grant permission.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -216,7 +216,7 @@
       "src": "/documentation/en/numo-execution-model-flow.svg",
       "alt": "Diagram: Persist the intent, message and request UUID. Claim turn, checkpoint tools and their outcomes. Wait for your answer when input is needed. Replay durable events; reconcile uncertain writes.",
       "caption": "Read the stages in order. Persist the intent, message and request UUID. Claim turn, checkpoint tools and their outcomes. Wait for your answer when input is needed. Replay durable events; reconcile uncertain writes.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -248,7 +248,7 @@
       "src": "/documentation/en/numo-mcp-connections-workflow.png",
       "alt": "Personal MCP settings, empty connection list and Add another MCP server control.",
       "caption": "Numo connections are personal; project routines use the project owner’s connections.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -265,7 +265,7 @@
       "src": "/documentation/en/numo-mcp-connections-config-workflow.png",
       "alt": "Notion connection wizard showing the sign-in method known from the catalog.",
       "caption": "Sign-in step for a catalog service. No credentials were entered and no server was contacted.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -318,7 +318,7 @@ With a personal key, Numo uses the model and reasoning level chosen for **Langua
 
 ### Continue a conversation {#continue}
 
-The conversation list keeps earlier conversations reachable. Continue the existing conversation when it contains the needed decisions. Numo organizes and tracks work: it reads and updates issues, plans, pages and other minddy content, and can find and read the pull requests of the project's repository, including ones attached to no issue: give a pull request's number or describe it, from any page. When you ask, it can also comment on a pull request, resolve review conversations that are already addressed and merge it. When Numo searches issues, text matches and exact identifiers come first; a descriptive search can add issues of the same project found by meaning, which Numo is told to check before relying on them. It does not write code or push commits. To have code written, copy the issue's prompt for your own coding agent; see [Code work and pull requests](/docs/code-work#external-coding-agents).
+The conversation list keeps earlier conversations reachable. Continue the existing conversation when it contains the needed decisions. Numo organizes and tracks work: it reads and updates issues, plans, pages and other minddy content, and can find and read the pull requests of the project's repository, including ones attached to no issue: give a pull request's number or describe it, from any page. When you ask, it can also comment on a pull request, resolve review conversations that are already addressed and merge it. It can also delete one of your own comments on an issue, for good: deleting a thread's first comment deletes its replies too. When Numo searches issues, text matches and exact identifiers come first; a descriptive search can add issues of the same project found by meaning, which Numo is told to check before relying on them. It does not write code or push commits. To have code written, copy the issue's prompt for your own coding agent; see [Code work and pull requests](/docs/code-work#external-coding-agents).
 
 When a conversation grows too long to resend cheaply, about 90,000 tokens or three quarters of what the model can read if that is less, Numo compacts it before its next call: the reply shows **Compacting the context…**, then **Context compacted**. Numo summarizes the older messages and tool results and keeps your last message and the latest exchanges word for word; later replies start from that summary. The summary counts toward AI usage like the rest of the reply. If it fails, the step reads **Couldn't compact the context** and Numo answers from the whole conversation.
 
@@ -332,7 +332,7 @@ Numo acts within the current user's access and role. A project member cannot gai
 
 Numo can change your account preferences, hide or show projects for you and, when you own a project, its settings, members and their roles. Some gestures stay yours: provider keys and AI models, Git connections, sign-in, two-factor authentication and connected apps, the avatar and project icon, ownership transfers, data export and account deletion.
 
-When you ask for a change, Numo makes it and then says what it changed: a translation or a rewrite you ask for goes into the description it is about, not only into its reply. When a detail doesn't block the work, such as whether to replace or add to a text, it picks the most reasonable option and says which one, so you can correct it. It asks you first only before a sweeping or destructive change: editing many issues at once, declining triage items, canceling issues, moving something to the trash, removing a member, revoking an integration, cancelling an invitation, changing the project key or merging a pull request.
+When you ask for a change, Numo makes it and then says what it changed: a translation or a rewrite you ask for goes into the description it is about, not only into its reply. When a detail doesn't block the work, such as whether to replace or add to a text, it picks the most reasonable option and says which one, so you can correct it. It asks you first only before a sweeping or destructive change: editing many issues at once, declining triage items, canceling issues, moving something to the trash, deleting a comment, removing a member, revoking an integration, cancelling an invitation, changing the project key or merging a pull request.
 
 ### Authorize the action {#authorization}
 
@@ -378,7 +378,7 @@ Once you write, the greeting and the summary stay at the top of the conversation
 
 **Account settings → Numo → Numo in the background** is on by default: Numo works for you while you're away. When something in your projects concerns you, such as an issue assigned to you, a mention or a failed routine, or matches what one of your memories asks it to watch for, Numo wakes up a few minutes later and acts with the same tools and model as in a conversation. With the memory "for every new issue in MIN that needs web research, do it and post the result as a comment", it researches each new issue, posts the comment and notes it in its journal, where it writes what it did and what waits for you. **Home** sums up what it noted. The switch needs Numo's memory: while memory is off, background Numo is off, and it comes back on with the memory.
 
-In a shared project, Numo changes only what is yours: issues assigned to you or that you created, objectives you lead, pages you created. Creating content there, or changing anything else, needs a memory that asks for it. In every project, including one where you work alone, it doesn't trash or restore anything, act on a pull request, call an external MCP tool, administer the project (settings, members, integrations), change your account settings or reply publicly to feedback unless one of your memories allows that action. The server checks that the memory exists, is yours and applies to the project the action touches. Numo sends an Inbox message only when a memory asks for it, or for something urgent, and then at most twice in 24 hours.
+In a shared project, Numo changes only what is yours: issues assigned to you or that you created, objectives you lead, pages you created. Creating content there, or changing anything else, needs a memory that asks for it. In every project, including one where you work alone, it doesn't trash or restore anything, delete a comment, act on a pull request, call an external MCP tool, administer the project (settings, members, integrations), change your account settings or reply publicly to feedback unless one of your memories allows that action. The server checks that the memory exists, is yours and applies to the project the action touches. Numo sends an Inbox message only when a memory asks for it, or for something urgent, and then at most twice in 24 hours.
 
 If you are an instance administrator with two-factor authentication on, Numo in the background can also [administer the instance](/docs/instance-administration#numo). It reads the AI model configuration and the AI costs on its own, so you can give it a memory such as "watch the AI models configured on the instance and tell me when a cheaper one does the job". Changing or importing the model configuration, looking up an account or changing its plan needs a memory that allows that action; without one, Numo asks in its journal and **Home** shows the question. Your account is checked before each of these actions: once it loses the administrator role or two-factor authentication, Numo loses them too.
 
@@ -388,7 +388,7 @@ When an action needs a permission it doesn't have, Numo asks in its journal and 
 
 Ask Numo in a conversation to think of something for you later: "once MIN-42 is done, remind me to tell the client", "when the 0.40 objective is done, create the release issue", or "remind me on Friday at 9:00 to send the invoice". Numo sets a reminder on an issue (a status, or a comment from someone else), an objective (a status) or a date, and the conversation shows **Reminder set**. Until the condition is met, nothing runs and nothing counts toward your AI usage: minddy checks it every five minutes.
 
-Once the condition is met, the reminder fires once. For something you'll do yourself, you get an Inbox message from Numo with your instruction. For something you asked Numo to do, the message says Numo is on it, and Numo carries out the instruction in the conversation where you set the reminder (in a new one if that conversation was deleted or is busy), with the tools and rights you have at that moment; that turn counts toward your AI usage. Nobody watches that turn, so Numo doesn't ask questions, change its memory, or trash, merge or administer anything; it says in its reply what it left for you. If your usage limit is reached, or the turn fails, you get a message and Numo doesn't act. With **Messages from Numo** turned off, no message arrives. When Numo changed something on a reminder, an issue, a page or a comment for example, it notes what it did in its journal, and [Numo's summary on Home](#home-word) tells you about it. A reminder that only sends you a message doesn't appear there.
+Once the condition is met, the reminder fires once. For something you'll do yourself, you get an Inbox message from Numo with your instruction. For something you asked Numo to do, the message says Numo is on it, and Numo carries out the instruction in the conversation where you set the reminder (in a new one if that conversation was deleted or is busy), with the tools and rights you have at that moment; that turn counts toward your AI usage. Nobody watches that turn, so Numo doesn't ask questions, change its memory, or trash, delete, merge or administer anything; it says in its reply what it left for you. If your usage limit is reached, or the turn fails, you get a message and Numo doesn't act. With **Messages from Numo** turned off, no message arrives. When Numo changed something on a reminder, an issue, a page or a comment for example, it notes what it did in its journal, and [Numo's summary on Home](#home-word) tells you about it. A reminder that only sends you a message doesn't appear there.
 
 A reminder whose condition is never met expires after 90 days, and you can keep 20 at a time. While its issue or objective is in the trash, a reminder waits; it is cancelled when the record is deleted for good or when you lose access to its project.
 
@@ -402,7 +402,7 @@ A reminder can also come back on a schedule: "every evening at 19:00, review my 
 
 Each time, Numo carries out the instruction in a new conversation named after the reminder and the day, with the tools and rights you have at that moment; that run counts toward your AI usage. Nobody watches it, so Numo doesn't ask questions or change its memory, and it keeps to the limits of [Numo in the background](#background): in a project with other members it changes only what is yours, and it takes no sensitive action. Your memories don't lift those limits here; only the reminder's own permissions do. Numo notes its result in its journal, which [Numo's summary on Home](#home-word) reports. No message announces each run.
 
-To let a recurring reminder do more, ask for it when you set the reminder. It can be allowed to notify you when nothing is urgent, change content that isn't yours in a shared project, act on pull requests, call your external MCP tools, reply publicly to feedback, use the trash, remove members, invitations and integrations, change your account settings, or administer your projects and, for an administrator, the instance. Numo then saves nothing itself: the conversation shows a card that lists what the reminder will be allowed to do, and **Allow and set reminder** saves it. A reminder allowed only to notify you needs no card: Numo saves it at once. Your own rights are checked again at every run: a reminder allowed to administer the instance gets no admin tool once your account is no longer an administrator, and a reminder is cancelled when you lose access to its project. Numo can't add a permission to a reminder, or reword one that holds permissions: it proposes a replacement, which you confirm on a new card.
+To let a recurring reminder do more, ask for it when you set the reminder. It can be allowed to notify you when nothing is urgent, change content that isn't yours in a shared project, act on pull requests, call your external MCP tools, reply publicly to feedback, use the trash, delete comments, remove members, invitations and integrations, change your account settings, or administer your projects and, for an administrator, the instance. Numo then saves nothing itself: the conversation shows a card that lists what the reminder will be allowed to do, and **Allow and set reminder** saves it. A reminder allowed only to notify you needs no card: Numo saves it at once. Your own rights are checked again at every run: a reminder allowed to administer the instance gets no admin tool once your account is no longer an administrator, and a reminder is cancelled when you lose access to its project. Numo can't add a permission to a reminder, or reword one that holds permissions: it proposes a replacement, which you confirm on a new card.
 
 A run that minddy missed by more than six hours is skipped. When a run doesn't finish, or your usage limit is reached, you get a message. After 3 runs in a row that don't finish, the reminder is paused and a message tells you. **Account settings → Numo → Reminders** shows each recurring reminder's schedule, its next run, what it is allowed to do and its last run, with a link to that conversation. **Pause reminder** stops it and **Resume reminder** restarts it at its next run.
 

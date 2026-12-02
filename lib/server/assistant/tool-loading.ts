@@ -64,6 +64,8 @@ export const TOOL_FAMILIES: readonly ToolFamily[] = [
     tools: ["list_views", "create_view", "update_view", "list_global_filter_options"] },
   { name: "Objectives and categories", summary: "create and edit objectives and their comments, create, rename and order categories",
     tools: ["create_objective", "update_objective", "add_objective_comment", "create_category", "update_category", "reorder_categories"] },
+  { name: "Issue comments", summary: "delete one of the user's own comments on an issue",
+    tools: ["delete_comment"] },
   { name: "Issue relations and backlog", summary: "link issues (blocks, relates, duplicates) and propose a starting backlog",
     tools: ["link_issues", "propose_backlog"] },
   { name: "Cycles", summary: "the user's personal planning cycle: read, fill, add, move and remove issues",

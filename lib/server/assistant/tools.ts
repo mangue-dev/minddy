@@ -1233,6 +1233,22 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
   {
     type: "function",
     function: {
+      name: "delete_comment",
+      description:
+        "Delete one of the user's own comments on an issue, for good: comments have no trash. Deleting a thread's first comment also deletes its replies. Only the comment's author can delete it, so a comment written by someone else is refused. Take the comment id from get_issue or add_comment. Delete only a comment the user asked you to remove, after confirming it with ask_user.",
+      parameters: {
+        type: "object",
+        properties: {
+          issue_id: { type: "string", description: "Id of the issue the comment is on." },
+          comment_id: { type: "string", description: "The comment's id." },
+        },
+        required: ["issue_id", "comment_id"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "remember",
       description:
         "Keep a memory about the user you work for, used in every later conversation: a stable preference (\"write my issue titles in English\"), a lasting fact (\"the X project is paused until January\"), a way of working, or a standing instruction they give you. Save one when the user asks you to remember something, or when they state a preference they clearly want applied next time. Never save the content of an issue, page or conversation, a one-off request, or anything the user did not say about themselves or their work. One statement per memory, in the user's words and language. To change a memory, pass its id in `replaces` instead of adding a near-duplicate. The user keeps at most 100 memories; when the result says the limit is reached, ask which one to replace or forget. After saving, tell the user in one short line what you remembered.",
@@ -1376,7 +1392,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
               type: "string",
               enum: ["notification", "outside_scope", "pull_request", "external", "public_reply", "trash", "delete", "account", "administration"],
             },
-            description: "With repeat only, otherwise []. What the user explicitly allowed this reminder to do unattended. notification: send them a note that is not urgent (pass it when they asked to be told or warned). outside_scope: in a project with other members, change what is not theirs or create content. pull_request: act on pull requests. external: call external MCP tools. public_reply: reply publicly to feedback. trash: trash and restore. delete: remove members, invitations, integrations. account: change their account settings. administration: project administration and, for an instance administrator, the admin_* tools (model configuration, AI costs, accounts). [] when they asked for none.",
+            description: "With repeat only, otherwise []. What the user explicitly allowed this reminder to do unattended. notification: send them a note that is not urgent (pass it when they asked to be told or warned). outside_scope: in a project with other members, change what is not theirs or create content. pull_request: act on pull requests. external: call external MCP tools. public_reply: reply publicly to feedback. trash: trash and restore. delete: delete comments, remove members, invitations, integrations. account: change their account settings. administration: project administration and, for an instance administrator, the admin_* tools (model configuration, AI costs, accounts). [] when they asked for none.",
           },
           action: {
             type: "string",

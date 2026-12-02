@@ -13,6 +13,7 @@ import type { ToolExtra, ToolResult } from "./tool-helpers";
 const h = vi.hoisted(() => ({
   access: vi.fn(),
   addComment: vi.fn(),
+  deleteComment: vi.fn(),
   addRelation: vi.fn(),
   listIntegrations: vi.fn(),
   boardConfig: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock("@/lib/server/add-comment", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/add-comment")>()),
   addCommentToIssue: h.addComment,
 }));
+vi.mock("@/lib/server/delete-comment", () => ({ deleteIssueComment: h.deleteComment }));
 vi.mock("@/lib/server/issue-relations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/issue-relations")>()),
   addIssueRelation: h.addRelation,
@@ -61,6 +63,7 @@ registerMinddyTools({
 } as unknown as McpServer);
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
+const COMMENT = "22222222-2222-4222-8222-222222222222";
 let user = 0;
 
 function accessFor(
@@ -89,6 +92,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.addComment.mockResolvedValue({ ok: true, comment: { id: "comment-1" } });
   h.addRelation.mockResolvedValue({ ok: true });
+  h.deleteComment.mockResolvedValue({
+    ok: true, commentId: COMMENT, issueId: "id-MIN-1", isThreadRoot: false,
+  });
   h.listIntegrations.mockResolvedValue([]);
   h.boardConfig.mockResolvedValue({
     exists: true,
@@ -186,5 +192,38 @@ describe("MCP tool capabilities", () => {
       integration_id: "22222222-2222-4222-8222-222222222222",
     });
     expect(body.error.code).toBe("forbidden");
+  });
+});
+
+describe("minddy_delete_comment (MIN-1049)", () => {
+  it("deletes the caller's comment on the resolved issue", async () => {
+    h.access.mockResolvedValue(accessFor("member"));
+    const { result, body } = await call("minddy_delete_comment", { issue: "MIN-1", comment_id: COMMENT });
+    expect(result.isError).not.toBe(true);
+    expect(body).toEqual({ deleted: true, comment_id: COMMENT, was_thread_root: false });
+    expect(h.deleteComment).toHaveBeenCalledWith(expect.objectContaining({
+      commentId: COMMENT, projectId: PROJECT, issueId: "id-MIN-1",
+    }));
+  });
+
+  it("refuses a reader who may not comment before reaching the core", async () => {
+    h.access.mockResolvedValue(accessFor("reader", false));
+    const { body } = await call("minddy_delete_comment", { issue: "MIN-1", comment_id: COMMENT });
+    expect(body.error.code).toBe("forbidden");
+    expect(h.deleteComment).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["notAuthor", "forbidden"],
+    ["notAllowed", "forbidden"],
+    ["notFound", "not_found"],
+    ["notIssueComment", "invalid_params"],
+    ["databaseError", "database_error"],
+  ])("maps the core's %s to the stable code %s", async (error, code) => {
+    h.access.mockResolvedValue(accessFor("member"));
+    h.deleteComment.mockResolvedValue({ ok: false, error });
+    const { result, body } = await call("minddy_delete_comment", { issue: "MIN-1", comment_id: COMMENT });
+    expect(result.isError).toBe(true);
+    expect(body.error.code).toBe(code);
   });
 });

@@ -16,10 +16,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 24,
-  "sourceRevision": 23,
+  "revision": 25,
+  "sourceRevision": 24,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-03",
   "compatibility": {
     "version": "0.40.0 (MIN-970 release review)",
     "editions": [
@@ -62,10 +62,10 @@
     ]
   },
   "review": {
-    "revision": 24,
-    "fact": "agent:claude-code (MIN-1030: minddy_upload_image (base64 or resource_id, bitmap types, 10 MB, comment capability) and the resource mention; checked against lib/server/mcp/tools.ts, lib/server/mcp/tool-capabilities.ts and lib/server/inline-images.ts; agent review, not human acceptance)",
-    "language": "agent:claude-code (de MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-11-27"
+    "revision": 25,
+    "fact": "agent:claude-code (MIN-1049: minddy_delete_comment (author only, permanent, a root takes its replies, issue comments only, comment capability, not_found/forbidden codes) checked against lib/server/mcp/tools.ts, lib/server/mcp/tool-capabilities.ts and lib/server/delete-comment.ts; covered by lib/server/delete-comment.test.ts and lib/server/mcp/tool-capabilities.test.ts; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (de MIN-1049 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-03"
   },
   "related": [
     "numo",
@@ -86,7 +86,7 @@
       "src": "/documentation/de/external-minddy-mcp-workflow.png",
       "alt": "minddy-MCP-Clientauswahl mit Claude, Codex und weiteren Assistenten.",
       "caption": "Wähle deinen Client, um seine zwei Verbindungsschritte zu öffnen.",
-      "revision": 24,
+      "revision": 25,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -103,7 +103,7 @@
       "src": "/documentation/de/external-minddy-mcp-install-workflow.png",
       "alt": "Codex-Installationsschritt im Verbindungsassistenten für minddy MCP mit dem Endpunkt von minddy Cloud.",
       "caption": "Dieses Beispiel verbindet sich mit minddy Cloud. Verwende bei Selbsthosting den Ursprung deiner eigenen Instanz; der angezeigte Befehl wurde für diese Aufnahme nicht ausgeführt.",
-      "revision": 24,
+      "revision": 25,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -176,6 +176,8 @@ Um mehrere Tickets zu ändern, sende einen einzigen Aufruf von `minddy_update_is
 Lesevorgänge, die Text mit Bildern liefern (`minddy_get_issue`, `minddy_get_objective`, `minddy_get_page`, `minddy_get_feedback`, `minddy_get_scratchpad`), führen diese unter `images` auf, jeweils mit `src` und Alternativtext. Übergib dieses `src` unverändert an `minddy_get_image`: Das Werkzeug prüft deinen Zugriff auf das Projekt des Bildes oder dass ein Notizbuchbild dir gehört, und liefert das Bild bis 10 MB direkt mit einer signierten `download_url`, die etwa zehn Minuten gilt. Ein außerhalb von minddy gehostetes Bild kommt nur als URL zurück.
 
 Um ein Bild in einem Text zu zeigen, rufe `minddy_upload_image` mit dem Bild als Base64 auf (PNG, JPEG, GIF, WebP oder AVIF, höchstens 10 MB) oder mit der `resource_id` einer Dateiressource, die kopiert wird. Das Tool liefert `markdown`, die Zeile `![alt](src)` für den Kommentar, die Beschreibung, den Plan oder die Seite, die du danach schreibst. Es braucht das Recht, im Projekt zu kommentieren. Es hängt keine Ressource an: Das macht `minddy_add_resource`, und eine Ressource lässt sich in einem Text als Erwähnung zitieren, `[@Name](mention:resource/<id>)`.
+
+`minddy_delete_comment` löscht einen deiner eigenen Kommentare zu einem Ticket, angegeben mit `issue` und `comment_id`. Wie in der App kann nur die verfassende Person einen Kommentar löschen, das Löschen ist endgültig, und wer den ersten Kommentar eines Threads löscht, löscht auch seine Antworten. Das Werkzeug braucht das Recht, im Projekt zu kommentieren. Ein Kommentar, den es nicht mehr gibt, liefert `not_found`, der Kommentar einer anderen Person `forbidden`; Kommentare zu Zielen oder Feedback lassen sich über MCP nicht löschen.
 
 ### Versionen und Eigentum beachten {#pages-and-routines}
 

@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 44,
-  "sourceRevision": 44,
+  "revision": 45,
+  "sourceRevision": 45,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-03",
   "compatibility": {
     "version": "0.40.0 (MIN-970 release review)",
     "editions": [
@@ -105,10 +105,10 @@
     ]
   },
   "review": {
-    "revision": 44,
-    "fact": "agent:claude-code (MIN-1030: Numo places an image in a text with embed_image, from a conversation file or a file resource, and cites resources as mentions; checked against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/prompt.ts; agent review, not human acceptance)",
-    "language": "agent:claude-code (de MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-11-27"
+    "revision": 45,
+    "fact": "agent:claude-code (MIN-1049: Numo's delete_comment (own issue comments only, permanent, confirmed first, a sensitive 'delete' action for background turns and reminders, the reminder permission label) checked against lib/server/assistant/tools.ts, lib/server/assistant/tool-policy.ts, lib/server/assistant/prompt.ts, lib/server/numo/wake-prompt.ts, lib/server/numo/watch-prompt.ts and messages/*.json; covered by lib/server/assistant/comment-delete-tool.test.ts; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (de MIN-1049 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-03"
   },
   "related": [
     "code-work",
@@ -138,7 +138,7 @@
       "src": "/documentation/de/work-with-numo-workflow.png",
       "alt": "Numo-Demonstrationsgespräch mit Seitenkontext, Prioritätsänderung und gespeicherter Antwort.",
       "caption": "Vorhandener Demonstrationsverlauf, für die Anzeige übersetzt. Die gespeicherte Antwort nennt AUR-11 und AUR-7. Die Aufnahme belegt keine neue Ausführung.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -155,7 +155,7 @@
       "src": "/documentation/de/numo-permissions-and-approvals-workflow.svg",
       "alt": "Numo-Berechtigungsmatrix für Projektaktionen, persönliche Verbindungen und Routinen.",
       "caption": "Projektzugriff und ausdrückliche Aufträge begrenzen Numo-Aktionen. Externe Inhalte können keine Berechtigung erteilen.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -216,7 +216,7 @@
       "src": "/documentation/de/numo-execution-model-flow.svg",
       "alt": "Diagramm: Absicht, Nachricht und UUID speichern. Turn beanspruchen, Werkzeuge und Ergebnisse sichern. Auf deine Antwort warten, wenn eine Eingabe nötig ist. Ereignisse wiedergeben; unklare Writes klären.",
       "caption": "Lies die Schritte in dieser Reihenfolge. Absicht, Nachricht und UUID speichern. Turn beanspruchen, Werkzeuge und Ergebnisse sichern. Auf deine Antwort warten, wenn eine Eingabe nötig ist. Ereignisse wiedergeben; unklare Writes klären.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -248,7 +248,7 @@
       "src": "/documentation/de/numo-mcp-connections-workflow.png",
       "alt": "Persönliche MCP-Einstellungen mit leerer Liste und Schaltfläche zum Hinzufügen eines Servers.",
       "caption": "Numo-Verbindungen sind persönlich. Projektroutinen verwenden die Verbindungen des Projektinhabers.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -265,7 +265,7 @@
       "src": "/documentation/de/numo-mcp-connections-config-workflow.png",
       "alt": "Notion-Verbindungsassistent mit der aus dem Katalog bekannten Anmeldemethode.",
       "caption": "Anmeldeschritt eines Katalogdienstes. Es wurden keine Zugangsdaten eingegeben und kein Server kontaktiert.",
-      "revision": 44,
+      "revision": 45,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -318,7 +318,7 @@ Mit einem persönlichen Schlüssel nutzt Numo das Modell und die Reasoning-Stufe
 
 ### Ein Gespräch fortsetzen {#continue}
 
-Über die Gesprächsliste bleiben frühere Unterhaltungen erreichbar. Setze das Gespräch mit den relevanten Entscheidungen fort. Numo organisiert und verfolgt Arbeit: Es liest und aktualisiert Tickets, Pläne, Seiten und andere minddy-Inhalte und kann die Pull Requests des Projekt-Repositorys finden und lesen, auch solche ohne Ticket: Nenne die Nummer eines Pull Requests oder beschreibe ihn, von jeder Seite aus. Auf deine Bitte kann es außerdem einen Pull Request kommentieren, bereits erledigte Review-Unterhaltungen auflösen und ihn zusammenführen. Wenn Numo Tickets sucht, stehen Textübereinstimmungen und exakte Kennungen zuerst; eine beschreibende Suche kann inhaltlich gefundene Tickets desselben Projekts ergänzen, die Numo prüfen soll, bevor es sich auf sie stützt. Es schreibt keinen Code und pusht keine Commits. Wenn Code geschrieben werden soll, kopiere den Prompt des Tickets für deinen eigenen Coding-Agenten; siehe [Code-Arbeit und Pull Requests](/docs/code-work#external-coding-agents).
+Über die Gesprächsliste bleiben frühere Unterhaltungen erreichbar. Setze das Gespräch mit den relevanten Entscheidungen fort. Numo organisiert und verfolgt Arbeit: Es liest und aktualisiert Tickets, Pläne, Seiten und andere minddy-Inhalte und kann die Pull Requests des Projekt-Repositorys finden und lesen, auch solche ohne Ticket: Nenne die Nummer eines Pull Requests oder beschreibe ihn, von jeder Seite aus. Auf deine Bitte kann es außerdem einen Pull Request kommentieren, bereits erledigte Review-Unterhaltungen auflösen und ihn zusammenführen. Es kann auch einen deiner eigenen Kommentare zu einem Ticket endgültig löschen: Wird der erste Kommentar eines Threads gelöscht, verschwinden auch seine Antworten. Wenn Numo Tickets sucht, stehen Textübereinstimmungen und exakte Kennungen zuerst; eine beschreibende Suche kann inhaltlich gefundene Tickets desselben Projekts ergänzen, die Numo prüfen soll, bevor es sich auf sie stützt. Es schreibt keinen Code und pusht keine Commits. Wenn Code geschrieben werden soll, kopiere den Prompt des Tickets für deinen eigenen Coding-Agenten; siehe [Code-Arbeit und Pull Requests](/docs/code-work#external-coding-agents).
 
 Wird ein Gespräch zu lang, um es günstig erneut zu senden, etwa 90.000 Tokens oder drei Viertel dessen, was das Modell lesen kann, wenn das weniger ist, komprimiert Numo es vor seinem nächsten Aufruf: Die Antwort zeigt **Kontext wird komprimiert…** und dann **Kontext komprimiert**. Numo fasst ältere Nachrichten und Werkzeugergebnisse zusammen und behält deine letzte Nachricht und die letzten Wechsel wörtlich; spätere Antworten gehen von dieser Zusammenfassung aus. Die Zusammenfassung zählt wie der Rest der Antwort zur KI-Nutzung. Schlägt sie fehl, zeigt der Schritt **Kontext konnte nicht komprimiert werden**, und Numo antwortet mit dem ganzen Gespräch.
 
@@ -332,7 +332,7 @@ Numo handelt innerhalb der Rechte und der Rolle des aktuellen Benutzers. Ein Cha
 
 Numo kann deine Kontoeinstellungen ändern, Projekte für dich ausblenden oder wieder einblenden und, wenn dir ein Projekt gehört, seine Einstellungen, Mitglieder und deren Rollen. Einiges bleibt dir vorbehalten: Anbieterschlüssel und KI-Modelle, Git-Verbindungen, Anmeldung, Zwei-Faktor-Authentifizierung und verbundene Apps, Avatar und Projektsymbol, die Übertragung der Eigentümerschaft, der Datenexport und das Löschen des Kontos.
 
-Wenn du eine Änderung verlangst, nimmt Numo sie vor und sagt dann, was es geändert hat: Eine Übersetzung oder Überarbeitung, die du verlangst, landet in der Beschreibung, um die es geht, nicht nur in seiner Antwort. Wenn ein Detail die Arbeit nicht blockiert, etwa ob ein Text ersetzt oder ergänzt wird, wählt es die sinnvollste Option und sagt, welche, damit du sie korrigieren kannst. Es fragt dich nur vor einer umfassenden oder destruktiven Änderung zuerst: viele Tickets auf einmal bearbeiten, Einträge in der Triage ablehnen, Tickets abbrechen, etwas in den Papierkorb verschieben, ein Mitglied entfernen, eine Integration widerrufen, eine Einladung zurückziehen, den Projektschlüssel ändern oder einen Pull Request zusammenführen.
+Wenn du eine Änderung verlangst, nimmt Numo sie vor und sagt dann, was es geändert hat: Eine Übersetzung oder Überarbeitung, die du verlangst, landet in der Beschreibung, um die es geht, nicht nur in seiner Antwort. Wenn ein Detail die Arbeit nicht blockiert, etwa ob ein Text ersetzt oder ergänzt wird, wählt es die sinnvollste Option und sagt, welche, damit du sie korrigieren kannst. Es fragt dich nur vor einer umfassenden oder destruktiven Änderung zuerst: viele Tickets auf einmal bearbeiten, Einträge in der Triage ablehnen, Tickets abbrechen, etwas in den Papierkorb verschieben, einen Kommentar löschen, ein Mitglied entfernen, eine Integration widerrufen, eine Einladung zurückziehen, den Projektschlüssel ändern oder einen Pull Request zusammenführen.
 
 ### Die Aktion freigeben {#authorization}
 
@@ -378,7 +378,7 @@ Sobald du schreibst, bleiben die Begrüßung und die Zusammenfassung oben in der
 
 **Kontoeinstellungen → Numo → Numo im Hintergrund** ist standardmäßig eingeschaltet: Numo arbeitet für dich, während du weg bist. Wenn in deinen Projekten etwas passiert, das dich betrifft, etwa ein dir zugewiesenes Ticket, eine Erwähnung oder eine fehlgeschlagene Routine, oder das zu einer deiner Erinnerungen passt, wacht Numo einige Minuten später auf und handelt mit denselben Werkzeugen und demselben Modell wie in einer Unterhaltung. Mit der Erinnerung „recherchiere für jedes neue Ticket in MIN, das eine Websuche braucht, und poste das Ergebnis als Kommentar“ recherchiert es zu jedem neuen Ticket, postet den Kommentar und notiert es in seinem Journal, wo es festhält, was es getan hat und was auf dich wartet. Die **Startseite** fasst zusammen, was es notiert hat. Der Schalter braucht Numos Gedächtnis: Solange das Gedächtnis aus ist, ist auch Numo im Hintergrund aus, und mit dem Gedächtnis kommt es wieder.
 
-In einem geteilten Projekt ändert Numo nur, was zu dir gehört: Tickets, die dir zugewiesen sind oder die du erstellt hast, Ziele, die du leitest, Seiten, die du erstellt hast. Dort Inhalte zu erstellen oder etwas anderes zu ändern, braucht eine Erinnerung, die darum bittet. In allen Projekten, auch in einem, in dem du allein arbeitest, verschiebt es nichts in den Papierkorb und stellt nichts wieder her, führt keine Aktion an einem Pull Request aus, ruft kein externes MCP-Werkzeug auf, verwaltet das Projekt nicht (Einstellungen, Mitglieder, Integrationen), ändert deine Kontoeinstellungen nicht und antwortet nicht öffentlich auf Feedback, außer eine deiner Erinnerungen erlaubt diese Aktion. Der Server prüft, dass die Erinnerung existiert, dir gehört und für das Projekt gilt, das die Aktion betrifft. Eine Nachricht im Posteingang schickt Numo nur, wenn eine Erinnerung darum bittet, oder bei etwas Dringendem, und dann höchstens zweimal in 24 Stunden.
+In einem geteilten Projekt ändert Numo nur, was zu dir gehört: Tickets, die dir zugewiesen sind oder die du erstellt hast, Ziele, die du leitest, Seiten, die du erstellt hast. Dort Inhalte zu erstellen oder etwas anderes zu ändern, braucht eine Erinnerung, die darum bittet. In allen Projekten, auch in einem, in dem du allein arbeitest, verschiebt es nichts in den Papierkorb und stellt nichts wieder her, löscht keinen Kommentar, führt keine Aktion an einem Pull Request aus, ruft kein externes MCP-Werkzeug auf, verwaltet das Projekt nicht (Einstellungen, Mitglieder, Integrationen), ändert deine Kontoeinstellungen nicht und antwortet nicht öffentlich auf Feedback, außer eine deiner Erinnerungen erlaubt diese Aktion. Der Server prüft, dass die Erinnerung existiert, dir gehört und für das Projekt gilt, das die Aktion betrifft. Eine Nachricht im Posteingang schickt Numo nur, wenn eine Erinnerung darum bittet, oder bei etwas Dringendem, und dann höchstens zweimal in 24 Stunden.
 
 Wenn du Administrator der Instanz bist und die Zwei-Faktor-Authentifizierung eingeschaltet hast, kann Numo im Hintergrund auch [die Instanz verwalten](/docs/instance-administration#numo). Es liest die KI-Modellkonfiguration und die KI-Kosten von sich aus, du kannst ihm also eine Erinnerung geben wie „behalte die auf der Instanz eingestellten KI-Modelle im Blick und sag mir, wenn ein günstigeres Modell reicht“. Die Modellkonfiguration zu ändern oder zu importieren, ein Konto zu suchen oder seinen Plan zu ändern, braucht eine Erinnerung, die diese Aktion erlaubt; ohne sie fragt Numo in seinem Journal, und die **Startseite** zeigt die Frage. Dein Konto wird vor jeder dieser Aktionen geprüft: Sobald es die Administratorrolle oder die Zwei-Faktor-Authentifizierung verliert, verliert Numo sie auch.
 
@@ -388,7 +388,7 @@ Braucht eine Aktion eine Erlaubnis, die Numo nicht hat, fragt es in seinem Journ
 
 Bitte Numo in einer Unterhaltung, später an etwas für dich zu denken: „wenn MIN-42 erledigt ist, erinnere mich daran, dem Kunden Bescheid zu geben“, „wenn das Ziel 0.40 erledigt ist, leg das Release-Ticket an“ oder „erinnere mich am Freitag um 9:00, die Rechnung zu schicken“. Numo legt eine Wiedervorlage zu einem Ticket (ein Status oder ein Kommentar von jemand anderem), einem Ziel (ein Status) oder einem Datum an, und die Unterhaltung zeigt **Wiedervorlage angelegt**. Solange die Bedingung nicht erfüllt ist, läuft nichts und nichts zählt zu deiner KI-Nutzung: minddy prüft sie alle fünf Minuten.
 
-Ist die Bedingung erfüllt, löst die Wiedervorlage einmal aus. Für etwas, das du selbst erledigst, bekommst du eine Nachricht von Numo im Posteingang mit deiner Anweisung. Für etwas, das Numo für dich tun soll, sagt die Nachricht, dass Numo sich darum kümmert, und Numo führt die Anweisung in der Unterhaltung aus, in der du die Wiedervorlage angelegt hast (in einer neuen, wenn diese gelöscht oder gerade belegt ist), mit den Werkzeugen und Rechten, die du in diesem Moment hast; dieser Durchlauf zählt zu deiner KI-Nutzung. Niemand verfolgt diesen Durchlauf: Numo stellt darin keine Fragen, ändert sein Gedächtnis nicht und verschiebt, merged oder verwaltet nichts; in seiner Antwort sagt es, was es dir überlässt. Ist dein Nutzungslimit erreicht oder schlägt der Durchlauf fehl, bekommst du eine Nachricht, und Numo handelt nicht. Ist **Nachrichten von Numo** ausgeschaltet, kommt keine Nachricht. Hat Numo bei einer Wiedervorlage etwas geändert, etwa ein Ticket, eine Seite oder einen Kommentar, notiert es in seinem Journal, was es getan hat, und [Numos Zusammenfassung auf der Startseite](#home-word) erzählt dir davon. Eine Wiedervorlage, die dir nur eine Nachricht schickt, erscheint dort nicht.
+Ist die Bedingung erfüllt, löst die Wiedervorlage einmal aus. Für etwas, das du selbst erledigst, bekommst du eine Nachricht von Numo im Posteingang mit deiner Anweisung. Für etwas, das Numo für dich tun soll, sagt die Nachricht, dass Numo sich darum kümmert, und Numo führt die Anweisung in der Unterhaltung aus, in der du die Wiedervorlage angelegt hast (in einer neuen, wenn diese gelöscht oder gerade belegt ist), mit den Werkzeugen und Rechten, die du in diesem Moment hast; dieser Durchlauf zählt zu deiner KI-Nutzung. Niemand verfolgt diesen Durchlauf: Numo stellt darin keine Fragen, ändert sein Gedächtnis nicht und verschiebt, löscht, merged oder verwaltet nichts; in seiner Antwort sagt es, was es dir überlässt. Ist dein Nutzungslimit erreicht oder schlägt der Durchlauf fehl, bekommst du eine Nachricht, und Numo handelt nicht. Ist **Nachrichten von Numo** ausgeschaltet, kommt keine Nachricht. Hat Numo bei einer Wiedervorlage etwas geändert, etwa ein Ticket, eine Seite oder einen Kommentar, notiert es in seinem Journal, was es getan hat, und [Numos Zusammenfassung auf der Startseite](#home-word) erzählt dir davon. Eine Wiedervorlage, die dir nur eine Nachricht schickt, erscheint dort nicht.
 
 Eine Wiedervorlage, deren Bedingung nie erfüllt wird, läuft nach 90 Tagen ab, und du kannst 20 gleichzeitig haben. Solange ihr Ticket oder Ziel im Papierkorb liegt, wartet sie; sie wird entfernt, wenn der Eintrag endgültig gelöscht wird oder du den Zugriff auf sein Projekt verlierst.
 
@@ -402,7 +402,7 @@ Eine Wiedervorlage kann auch regelmäßig wiederkommen: „jeden Abend um 19:00 
 
 Bei jedem Lauf führt Numo die Anweisung in einer neuen Unterhaltung aus, benannt nach der Wiedervorlage und dem Tag, mit den Werkzeugen und Rechten, die du in diesem Moment hast; dieser Lauf zählt zu deiner KI-Nutzung. Niemand verfolgt ihn: Numo stellt darin keine Fragen, ändert sein Gedächtnis nicht und hält sich an die Grenzen von [Numo im Hintergrund](#background): In einem geteilten Projekt ändert es nur, was zu dir gehört, und es führt keine sensible Aktion aus. Deine Erinnerungen heben diese Grenzen hier nicht auf; das tun nur die Berechtigungen der Wiedervorlage. Numo notiert das Ergebnis in seinem Journal, und [Numos Zusammenfassung auf der Startseite](#home-word) berichtet davon. Keine Nachricht kündigt jeden Lauf an.
 
-Soll eine wiederkehrende Wiedervorlage mehr dürfen, sag es beim Anlegen. Sie kann die Erlaubnis bekommen, dich auch ohne Dringlichkeit zu benachrichtigen, in einem geteilten Projekt zu ändern, was nicht dir gehört, Pull Requests zu bearbeiten, deine externen MCP-Werkzeuge aufzurufen, öffentlich auf Feedback zu antworten, den Papierkorb zu nutzen, Mitglieder, Einladungen und Integrationen zu entfernen, deine Kontoeinstellungen zu ändern oder deine Projekte und, für einen Administrator, die Instanz zu verwalten. Numo speichert dann selbst nichts: Die Unterhaltung zeigt eine Karte, die auflistet, was die Wiedervorlage dürfen wird, und **Erlauben und anlegen** speichert sie. Eine Wiedervorlage, die dich nur benachrichtigen darf, braucht keine Karte: Numo speichert sie sofort. Deine eigenen Rechte werden bei jedem Lauf erneut geprüft: Eine Wiedervorlage, die die Instanz verwalten darf, bekommt kein Admin-Werkzeug mehr, sobald dein Konto kein Administrator mehr ist, und eine Wiedervorlage wird entfernt, wenn du den Zugriff auf ihr Projekt verlierst. Numo kann einer Wiedervorlage keine Berechtigung hinzufügen und keine umformulieren, die Berechtigungen hat: Es schlägt einen Ersatz vor, den du auf einer neuen Karte bestätigst.
+Soll eine wiederkehrende Wiedervorlage mehr dürfen, sag es beim Anlegen. Sie kann die Erlaubnis bekommen, dich auch ohne Dringlichkeit zu benachrichtigen, in einem geteilten Projekt zu ändern, was nicht dir gehört, Pull Requests zu bearbeiten, deine externen MCP-Werkzeuge aufzurufen, öffentlich auf Feedback zu antworten, den Papierkorb zu nutzen, Kommentare zu löschen, Mitglieder, Einladungen und Integrationen zu entfernen, deine Kontoeinstellungen zu ändern oder deine Projekte und, für einen Administrator, die Instanz zu verwalten. Numo speichert dann selbst nichts: Die Unterhaltung zeigt eine Karte, die auflistet, was die Wiedervorlage dürfen wird, und **Erlauben und anlegen** speichert sie. Eine Wiedervorlage, die dich nur benachrichtigen darf, braucht keine Karte: Numo speichert sie sofort. Deine eigenen Rechte werden bei jedem Lauf erneut geprüft: Eine Wiedervorlage, die die Instanz verwalten darf, bekommt kein Admin-Werkzeug mehr, sobald dein Konto kein Administrator mehr ist, und eine Wiedervorlage wird entfernt, wenn du den Zugriff auf ihr Projekt verlierst. Numo kann einer Wiedervorlage keine Berechtigung hinzufügen und keine umformulieren, die Berechtigungen hat: Es schlägt einen Ersatz vor, den du auf einer neuen Karte bestätigst.
 
 Ein Lauf, den minddy um mehr als sechs Stunden verpasst hat, wird übersprungen. Wird ein Lauf nicht abgeschlossen oder ist dein Nutzungslimit erreicht, bekommst du eine Nachricht. Nach 3 Läufen in Folge, die nicht abgeschlossen werden, wird die Wiedervorlage pausiert, und eine Nachricht sagt es dir. **Kontoeinstellungen → Numo → Wiedervorlagen** zeigt für jede wiederkehrende Wiedervorlage ihren Rhythmus, ihren nächsten Lauf, was sie darf, und ihren letzten Lauf mit einem Link zu dieser Unterhaltung. **Wiedervorlage pausieren** hält sie an, und **Wiedervorlage fortsetzen** startet sie beim nächsten Lauf wieder.
 

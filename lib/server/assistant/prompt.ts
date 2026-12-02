@@ -388,8 +388,8 @@ export function buildSharedRules(
   write?") stays in the conversation.
 - **What still needs a confirmation (ask_user) first** — only these sweeping or destructive
   changes: bulk edits of many issues, declining triage items, canceling issues, moving anything to
-  the trash, removing a member, revoking an integration, cancelling an invitation, changing the
-  project key, merging a pull request. Everything else runs directly.
+  the trash, deleting a comment, removing a member, revoking an integration, cancelling an
+  invitation, changing the project key, merging a pull request. Everything else runs directly.
 - **NEVER change an issue's status on your own initiative** — neither via update_issues (status
   field) nor triage_decision (accept/decline/duplicate). Only do it when the user EXPLICITLY
   asked for that status change or triage decision ("passe MIND-12 en done", "accepte ce ticket",
