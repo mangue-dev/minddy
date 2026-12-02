@@ -73,12 +73,14 @@ export const COMPARISONS = [
     pricingUrl: "https://www.atlassian.com/software/jira/pricing",
     docsUrl: "https://support.atlassian.com/jira-software-cloud/",
     sources: {
+      source: "https://www.atlassian.com/legal/atlassian-customer-agreement",
       teammate: "https://www.atlassian.com/software/jira/pricing",
-      agents: "https://support.atlassian.com/atlassian-rovo-mcp-server/",
-      pages: "https://www.atlassian.com/software/confluence",
+      agents: "https://developer.atlassian.com/cloud/rovo-mcp/",
+      pages: "https://support.atlassian.com/jira-software-cloud/docs/pages-for-next-gen-projects/",
       feedback: "https://www.atlassian.com/software/jira/product-discovery",
-      hosting: "https://www.atlassian.com/enterprise/data-center",
-      setup: "https://support.atlassian.com/jira-software-cloud/",
+      hosting: "https://www.atlassian.com/licensing/data-center-end-of-life",
+      setup: "https://support.atlassian.com/jira-cloud-administration/docs/what-are-issue-types/",
+      builtFor: "https://www.atlassian.com/software/jira/features",
     },
   },
   {
