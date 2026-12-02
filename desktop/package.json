@@ -29,6 +29,7 @@
   "overrides": {
     "app-builder-lib": {
       "@electron/get": "5.1.0"
-    }
+    },
+    "tar": "^8.0.5"
   }
 }
