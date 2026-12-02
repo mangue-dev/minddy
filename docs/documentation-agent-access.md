@@ -12,7 +12,7 @@ All generated links use that instance's configured public origin.
 
 | Resource | Purpose |
 | --- | --- |
-| `/llms.txt` | Site entry point linking to product documentation and the existing MCP overview. |
+| `/llms.txt` | Site entry point linking to product documentation, pricing, self-hosting, downloads, the comparison pages and the MCP overview. |
 | `/docs/llms.txt` | Generated English documentation index with article summaries, Markdown links, retrieval guidance, and links to the other languages. |
 | `/docs/index.md` or `/docs.md` | Markdown article index. Add `q` to search article titles, summaries, tags, and bodies. |
 | `/docs/issues.md` | Complete published article, including applicability metadata, contents, stable section IDs, figure descriptions, and related links. |

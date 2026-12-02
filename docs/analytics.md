@@ -31,6 +31,19 @@ cookie/storage restrictions, blockers, changing browsers/devices and the hash
 lifetime still affect visitor counts. A visitor count is not a count of known
 people, and historical inflated identities cannot be repaired by this rollout.
 
+## Acquisition source
+
+The first-run profile screen asks new accounts "How did you hear about minddy?"
+once, as an optional question (MIN-1056). It appears only on `minddy.app`,
+`www.minddy.app` and `preview.minddy.app`, a closed list in
+`lib/acquisition-survey.ts`; never on a self-hosted instance, localhost, a
+Vercel deployment or another subdomain. An answer sets the person properties
+`acquisition_source` (one of the values in `ACQUISITION_SOURCES`) and, for
+"Other", `acquisition_source_detail` (free text, at most 80 characters), with
+`$set_once`. Like other person context, they reach PostHog only after the
+analytics cookie is accepted. Break signups down by `acquisition_source` to
+count accounts that came from an AI assistant (`ai`), which referrers miss.
+
 ## Enable anonymous server hashing
 
 1. In the PostHog project matching `MINDDY_PUBLIC_POSTHOG_KEY`, open project
@@ -62,7 +75,7 @@ same date window, timezone and internal/test-user setting for comparisons.
 Separate public marketing/legal routes from the signed-in app: the former
 Vercel integration only covered marketing and legal layouts, while PostHog
 covers the entire application. Public route prefixes currently include `/`,
-`/pricing`, `/download`, `/changelog`, `/mcp`, `/self-hosting`, `/alternatives`,
+`/pricing`, `/download`, `/changelog`, `/mcp`, `/self-hosting`, `/alternatives`, `/best`,
 `/legal`, `/terms`, `/privacy` and `/cookies`. Custom boards and shared views are
 another public surface and were not covered by the former Vercel layouts.
 Include all localized equivalents from `lib/public-routes.ts` in public-only

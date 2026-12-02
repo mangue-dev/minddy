@@ -39,6 +39,7 @@ const RUNTIME_KEYS: { pattern: RegExp; reason: string }[] = [
   { pattern: /^Activity\.(pr|mr)[A-Z]\w*$/, reason: "lib/describe-event.ts prEventKey(): provider prefix + event suffix" },
   { pattern: /^MentionPreview\.pr_\w+$/, reason: "components/mention-preview-cards.tsx: `pr_${preview.state}`" },
   { pattern: /^Alternative\w+\.better(Them|Us)_\d$/, reason: "comparison pages: prefix + COMPARISON_POINTS index" },
+  { pattern: /^ToolLists\.(selfHost|pricing|mcp|license)_\w+$/, reason: "lib/tool-lists.ts toolCellKey(): column + the tool's value" },
 ];
 
 type Catalog = { [key: string]: string | Catalog };

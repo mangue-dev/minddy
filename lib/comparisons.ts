@@ -3,8 +3,9 @@ import type { Namespace } from "@/lib/i18n-keys";
 import type { PublicRouteKey } from "@/lib/public-routes";
 
 /**
- * The public comparison catalog: two closed-source products (Linear, Notion)
- * and three open-source ones (Plane, OpenProject, Taiga).
+ * The public comparison catalog: five closed-source products (Linear, Notion,
+ * Jira, GitHub Issues, Shortcut) and three open-source ones (Plane,
+ * OpenProject, Taiga).
  * Compare documented workflows and billing models, acknowledge each product's
  * strengths, and keep current Minddy capabilities separate from competitor claims.
  * Each entry carries its own review date; refresh it only after checking that
@@ -16,6 +17,8 @@ export interface Comparison {
   slug: string;
   /** Proper name of the competitor — never translated, never in the i18n catalog. */
   name: string;
+  /** Its official product site, named in the page's structured data. */
+  siteUrl: string;
   /** Day its official sources were last checked, in short ISO. */
   reviewedAt: string;
   /** `lib/public-routes.ts` entry that serves this page. */
@@ -34,6 +37,7 @@ export const COMPARISONS = [
   {
     slug: "linear",
     name: "Linear",
+    siteUrl: "https://linear.app",
     reviewedAt: "2026-09-05",
     routeKey: "alternativeLinear",
     namespace: "AlternativeLinear",
@@ -51,6 +55,7 @@ export const COMPARISONS = [
   {
     slug: "notion",
     name: "Notion",
+    siteUrl: "https://www.notion.com",
     reviewedAt: "2026-09-05",
     routeKey: "alternativeNotion",
     namespace: "AlternativeNotion",
@@ -65,8 +70,69 @@ export const COMPARISONS = [
     },
   },
   {
+    slug: "jira",
+    name: "Jira",
+    siteUrl: "https://www.atlassian.com/software/jira",
+    reviewedAt: "2026-12-02",
+    routeKey: "alternativeJira",
+    namespace: "AlternativeJira",
+    pricingUrl: "https://www.atlassian.com/software/jira/pricing",
+    docsUrl: "https://support.atlassian.com/jira-software-cloud/",
+    sources: {
+      source: "https://www.atlassian.com/legal/atlassian-customer-agreement",
+      teammate: "https://www.atlassian.com/software/jira/pricing",
+      agents: "https://developer.atlassian.com/cloud/rovo-mcp/",
+      pages: "https://support.atlassian.com/jira-software-cloud/docs/pages-for-next-gen-projects/",
+      feedback: "https://www.atlassian.com/software/jira/product-discovery",
+      hosting: "https://www.atlassian.com/licensing/data-center-end-of-life",
+      setup: "https://support.atlassian.com/jira-cloud-administration/docs/what-are-issue-types/",
+      builtFor: "https://www.atlassian.com/software/jira/features",
+    },
+  },
+  {
+    slug: "github-issues",
+    name: "GitHub Issues",
+    siteUrl: "https://github.com/platform",
+    reviewedAt: "2026-12-02",
+    routeKey: "alternativeGithubIssues",
+    namespace: "AlternativeGithubIssues",
+    pricingUrl: "https://github.com/pricing",
+    docsUrl: "https://docs.github.com/en/issues",
+    sources: {
+      source: "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
+      teammate: "https://github.com/pricing",
+      agents: "https://github.com/features/copilot/plans",
+      pages: "https://github.com/pricing",
+      feedback: "https://docs.github.com/en/discussions/collaborating-with-your-community-using-discussions/participating-in-a-discussion",
+      hosting: "https://github.com/pricing",
+      setup: "https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/adding-sub-issues",
+      builtFor: "https://github.com/platform",
+    },
+  },
+  {
+    slug: "shortcut",
+    name: "Shortcut",
+    siteUrl: "https://www.shortcut.com/",
+    reviewedAt: "2026-12-02",
+    routeKey: "alternativeShortcut",
+    namespace: "AlternativeShortcut",
+    pricingUrl: "https://www.shortcut.com/pricing/",
+    docsUrl: "https://www.shortcut.com/help/",
+    sources: {
+      source: "https://www.shortcut.com/terms/",
+      teammate: "https://www.shortcut.com/pricing/",
+      agents: "https://www.shortcut.com/integrations/korey/",
+      pages: "https://www.shortcut.com/help/docs/docs-overview/",
+      feedback: "https://www.shortcut.com/help/integrations/savio/",
+      hosting: "https://www.shortcut.com/security/",
+      setup: "https://www.shortcut.com/help/getting-started/quick-start/",
+      builtFor: "https://www.shortcut.com/",
+    },
+  },
+  {
     slug: "plane",
     name: "Plane",
+    siteUrl: "https://plane.so",
     reviewedAt: "2026-11-17",
     routeKey: "alternativePlane",
     namespace: "AlternativePlane",
@@ -85,6 +151,7 @@ export const COMPARISONS = [
   {
     slug: "openproject",
     name: "OpenProject",
+    siteUrl: "https://www.openproject.org",
     reviewedAt: "2026-11-17",
     routeKey: "alternativeOpenProject",
     namespace: "AlternativeOpenProject",
@@ -93,7 +160,7 @@ export const COMPARISONS = [
     sources: {
       source: "https://www.openproject.org/docs/enterprise-guide/",
       teammate: "https://www.openproject.org/pricing/",
-      agents: "https://www.openproject.org/docs/system-admin-guide/integrations/mcp-server/",
+      agents: "https://www.openproject.org/docs/system-admin-guide/ai/mcp-server/",
       pages: "https://www.openproject.org/docs/user-guide/",
       feedback: "https://www.openproject.org/docs/user-guide/forums/",
       hosting: "https://www.openproject.org/docs/installation-and-operations/installation/",
@@ -104,6 +171,7 @@ export const COMPARISONS = [
   {
     slug: "taiga",
     name: "Taiga",
+    siteUrl: "https://taiga.io",
     reviewedAt: "2026-11-17",
     routeKey: "alternativeTaiga",
     namespace: "AlternativeTaiga",

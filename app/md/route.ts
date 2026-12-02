@@ -21,7 +21,9 @@ import {
   COMPARISON_ROWS,
   type Comparison,
 } from "@/lib/comparisons";
+import { TOOL_LISTS, listTools, toolCellKey, type ToolList } from "@/lib/tool-lists";
 import { MCP_AGENTS } from "@/lib/mcp-agents";
+import { localizedHref } from "@/lib/locale-href";
 import { comparisonGuides } from "@/lib/server/comparison-guides";
 import {
   PUBLIC_ROUTES,
@@ -60,6 +62,9 @@ const KEYS = new Set<string>(PUBLIC_ROUTES.map((route) => route.key));
 const COMPARISON_BY_ROUTE = new Map<string, Comparison>(
   COMPARISONS.map((comparison) => [comparison.routeKey, comparison]),
 );
+
+/** The tool lists, found by their route key. */
+const TOOL_LIST_BY_ROUTE = new Map<string, ToolList>(TOOL_LISTS.map((list) => [list.routeKey, list]));
 
 const DOWNLOAD_PLATFORM_NAMESPACES = {
   downloadMobile: "DownloadMobile",
@@ -124,6 +129,8 @@ export async function GET(request: NextRequest): Promise<Response> {
   else if (key === "changelog") body = await renderChangelog(locale, canonical);
   else if (COMPARISON_BY_ROUTE.has(key))
     body = await renderComparison(COMPARISON_BY_ROUTE.get(key)!, locale, canonical);
+  else if (TOOL_LIST_BY_ROUTE.has(key))
+    body = await renderToolList(TOOL_LIST_BY_ROUTE.get(key)!, locale, canonical);
   else if (isLegalContentKey(key)) body = await renderLegalContent(key, locale) + `\n${MARKDOWN_LOCALE_COPY[locale].canonical}: ${canonical}\n`;
   else throw new Error(`Missing public Markdown renderer: ${key}`);
 
@@ -532,6 +539,47 @@ async function renderComparison(
     `## ${t("migrationTitle")}`,
     t("migrationBody", { name: comparison.name }),
     `[${t("seeMcp")}](${page("mcp")})`,
+    links(locale),
+  ].join("\n\n") + "\n";
+}
+
+/** The list's sourced table and one paragraph per tool, in display order. */
+async function renderToolList(list: ToolList, locale: Locale, canonical: string): Promise<string> {
+  const [t, tl] = await Promise.all([
+    getTranslations({ locale, namespace: "ToolLists" }),
+    getTranslations({ locale, namespace: list.namespace }),
+  ]);
+  const reviewedDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${list.reviewedAt}T12:00:00Z`));
+  const absolute = (url: string) => (url.startsWith("/") ? `${SITE_URL}${localizedHref(url, locale)}` : url);
+  const tools = listTools(list);
+  const cell = (tool: (typeof tools)[number], column: (typeof list.columns)[number]) => {
+    const key = toolCellKey(tool, column);
+    const text = key ? t(key as MessageKey<"ToolLists">) : tool.license;
+    const source = tool.sources[column];
+    return source ? `[${text}](${absolute(source)})` : text;
+  };
+  const name = (tool: (typeof tools)[number]) => (tool.ours ? `${tool.name} (${t("ours")})` : tool.name);
+
+  return [
+    header(tl("metaTitle"), tl("metaDescription"), canonical, locale),
+    `## ${tl("heroTitle")}`,
+    tl("heroSubtitle"),
+    [
+      `| ${t("columnTool")} | ${list.columns.map((column) => t(`col_${column}`)).join(" | ")} |`,
+      `| --- |${list.columns.map(() => " --- |").join("")}`,
+      ...tools.map((tool) => `| ${name(tool)} | ${list.columns.map((column) => cell(tool, column)).join(" | ")} |`),
+    ].join("\n"),
+    tl("criteria"),
+    t("checkedNote", { date: reviewedDate }),
+    `## ${t("toolsTitle")}`,
+    ...tools.flatMap((tool) => [
+      `### ${name(tool)}`,
+      [
+        t(`tool_${tool.id}` as MessageKey<"ToolLists">),
+        tool.ours ? null : `[${t("siteLink", { name: tool.name })}](${tool.siteUrl})`,
+        tool.comparisonSlug ? `[${t("compareLink", { name: tool.name })}](${absolute(`/alternatives/${tool.comparisonSlug}`)})` : null,
+      ].filter(Boolean).join(" "),
+    ]),
     links(locale),
   ].join("\n\n") + "\n";
 }

@@ -9,7 +9,7 @@ import type { Locale } from "@/i18n/config";
 import { FAQ_KEYS, MCP_FAQ_KEYS, PRICING_FAQ_KEYS } from "./faq-keys";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { MINDDY_LICENSE_URL, MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
-import { breadcrumbList, serializeJsonLd } from "@/lib/structured-data";
+import { breadcrumbList, comparisonSubjects, serializeJsonLd, softwareItemList, type ComparedProduct } from "@/lib/structured-data";
 import { getPlanPrices } from "@/lib/server/plan-prices";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import type { DocumentationArticle } from "@/lib/documentation";
@@ -350,15 +350,27 @@ export async function DownloadPlatformStructuredData({
 export async function PageStructuredData({
   routeKey,
   breadcrumbName,
+  compared,
+  listed,
 }: {
   routeKey: PublicRouteKey;
   /** Short visible name of the page, when its metadata title is a sentence. */
   breadcrumbName?: string;
+  /**
+   * On a comparison page, the other product. The page is then about both, and
+   * the graph carries minddy's own facts (license, repository, free tier) so
+   * an engine that reads only this page does not have to guess them.
+   */
+  compared?: ComparedProduct;
+  /** On a tool list page, the products it names, in display order. */
+  listed?: readonly ComparedProduct[];
 }) {
   const locale = (await getLocale()) as Locale;
   const route = routeByKey(routeKey);
-  const t = await getTranslations(route.namespace);
+  const [t, tl] = await Promise.all([getTranslations(route.namespace), getTranslations("Landing")]);
   const pageUrl = `${SITE_URL}${publicPathForLocale(route, locale)}`;
+  const softwareId = `${SITE_URL}/#software`;
+  const subjects = compared ? comparisonSubjects(pageUrl, softwareId, compared) : null;
   const graph = [
     organizationNode(),
     {
@@ -370,10 +382,30 @@ export async function PageStructuredData({
       inLanguage: LANG_TAG[locale],
       dateModified: route.lastModified,
       isPartOf: { "@id": `${SITE_URL}/#website` },
-      about: { "@id": `${SITE_URL}/#software` },
+      about: subjects?.about ?? { "@id": softwareId },
+      ...(listed ? { mainEntity: { "@id": `${pageUrl}#tools` } } : {}),
       publisher: { "@id": `${SITE_URL}/#organization` },
       breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
     },
+    ...(subjects
+      ? [
+          {
+            "@type": "SoftwareApplication",
+            "@id": softwareId,
+            name: "minddy",
+            url: `${SITE_URL}${publicPathForLocale(routeByKey("home"), locale)}`,
+            description: tl("metaDescription"),
+            applicationCategory: "DeveloperApplication",
+            operatingSystem: "Web, macOS, Windows, Linux",
+            codeRepository: MINDDY_REPOSITORY_URL,
+            license: MINDDY_LICENSE_URL,
+            isAccessibleForFree: true,
+            publisher: { "@id": `${SITE_URL}/#organization` },
+          },
+          subjects.node,
+        ]
+      : []),
+    ...(listed ? [softwareItemList(pageUrl, listed)] : []),
     breadcrumbList(pageUrl, [homeCrumb(locale), { name: breadcrumbName ?? t("metaTitle"), url: pageUrl }]),
   ];
 

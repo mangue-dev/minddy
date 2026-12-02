@@ -31,9 +31,15 @@ Each route family below is published in English, French, German, Brazilian Portu
 | Changelog | Current product and release history | Retain; freshness comes from the release catalog |
 | Linear comparison | Open-source alternative to Linear | Retain and refresh positioning |
 | Notion comparison | Open-source issue-tracking alternative to Notion | Retain and refresh positioning |
+| Jira comparison | Alternative to Jira for a small software team | Retain; contrasts a configurable suite with ready-to-use, open-source issue tracking |
+| GitHub Issues comparison | Alternative to GitHub Issues for a small software team | Retain; GitHub Issues was the tracker Claude recommended most in the December 2026 AEO audit, so the page names what minddy adds beside the code |
+| Shortcut comparison | Alternative to Shortcut for a small software team | Retain; contrasts a hosted, per-user product with self-hostable, open-source tracking |
 | Plane comparison | Alternative to Plane for a small software team | Retain; both products are open source, so the page compares editions, per-seat cost, and feedback boards |
 | OpenProject comparison | Alternative to OpenProject for a small software team | Retain; contrasts classic project management with issue tracking |
 | Taiga comparison | Alternative to Taiga for a small software team | Retain; contrasts Scrum and Kanban tooling with ready-to-use issue tracking |
+| Self-hosted Jira alternatives (list) | Jira alternatives to run on your own servers, now that Data Center is no longer sold to new customers | Retain; several sourced tools, minddy among them and labeled as ours |
+| Issue trackers for AI coding agents (list) | Trackers with an official MCP server for Claude Code, Codex and Cursor | Retain; several sourced tools, minddy among them and labeled as ours |
+| Linear alternatives without per-seat pricing (list) | Trackers that do not charge per user | Retain; several sourced tools, minddy among them and labeled as ours |
 | Legal, terms, privacy, cookies | Required legal and policy information | Intentionally retain with low sitemap priority |
 | Documentation | How each feature works, for readers and operators | Retain; every published guide is listed in the sitemap in each locale |
 
@@ -41,7 +47,7 @@ The former macOS, Linux, and Windows installation pages are retired. `DESKTOP_GU
 
 Documentation lives under `/docs` in English and under a localized root in the other locales (`documentationRoots` in `lib/documentation-core.mjs`). Only guides that `getPublishedDocumentation()` returns are public; drafts are neither linked nor listed. The legacy `/<locale>/docs` and `/<locale>/docs/<article>` URLs redirect permanently to the localized root, and `content/documentation/legacy-routes.json` maps retired guide IDs to their current article and section.
 
-The Jira comparison is retired. `RETIRED_COMPARISON_REDIRECTS` in `next.config.mjs` sends its localized URLs permanently to the home page of the same locale.
+The tool lists in `lib/tool-lists.ts` answer one buyer question with several products, under `/best/<slug>` in English and a translated slug in each other locale. They follow the comparison rules below: a source per cell, text values rather than ticks, alphabetical order, and minddy labeled as our product rather than ranked first.
 
 Each comparison in `lib/comparisons.ts` carries its own `reviewedAt` date and one official source per table row. Compare with a product only while it is maintained and its official pages agree with its repository, and state what an open-source competitor's free edition includes rather than calling minddy the open-source option.
 
