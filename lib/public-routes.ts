@@ -215,6 +215,20 @@ export const PUBLIC_ROUTES = [
     priority: 0.7,
   },
   {
+    key: "alternativeJira",
+    en: "/alternatives/jira",
+    fr: "/fr/alternatives/jira",
+    localized: {
+      de: "/de/alternativen/jira",
+      "pt-BR": "/pt-br/alternativas/jira",
+      it: "/it/alternative/jira",
+      es: "/es/alternativas/jira",
+    },
+    namespace: "AlternativeJira",
+    lastModified: "2026-12-02",
+    priority: 0.7,
+  },
+  {
     key: "alternativePlane",
     en: "/alternatives/plane",
     fr: "/fr/alternatives/plane",

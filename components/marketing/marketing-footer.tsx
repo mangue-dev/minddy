@@ -67,6 +67,7 @@ const COLUMNS: ReadonlyArray<FooterColumn> = [
       // to be discovered, and an internal link is worth more than a line of XML.
       { href: "/alternatives/linear", labelKey: "footerAltLinear" },
       { href: "/alternatives/notion", labelKey: "footerAltNotion" },
+      { href: "/alternatives/jira", labelKey: "footerAltJira" },
       { href: "/alternatives/plane", labelKey: "footerAltPlane" },
       { href: "/alternatives/openproject", labelKey: "footerAltOpenProject" },
       { href: "/alternatives/taiga", labelKey: "footerAltTaiga" },

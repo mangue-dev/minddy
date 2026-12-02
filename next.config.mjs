@@ -46,6 +46,7 @@ export const LOCALIZED_SLUG_REDIRECTS = [
   { source: "/de/changelog", destination: "/de/neuigkeiten" },
   { source: "/de/alternatives/linear", destination: "/de/alternativen/linear" },
   { source: "/de/alternatives/notion", destination: "/de/alternativen/notion" },
+  { source: "/de/alternatives/jira", destination: "/de/alternativen/jira" },
   { source: "/de/alternatives/taiga", destination: "/de/alternativen/taiga" },
   { source: "/de/alternatives/openproject", destination: "/de/alternativen/openproject" },
   { source: "/de/alternatives/plane", destination: "/de/alternativen/plane" },
@@ -69,6 +70,7 @@ export const LOCALIZED_SLUG_REDIRECTS = [
     source: "/pt-br/alternatives/notion",
     destination: "/pt-br/alternativas/notion",
   },
+  { source: "/pt-br/alternatives/jira", destination: "/pt-br/alternativas/jira" },
   { source: "/pt-br/alternatives/taiga", destination: "/pt-br/alternativas/taiga" },
   { source: "/pt-br/alternatives/openproject", destination: "/pt-br/alternativas/openproject" },
   { source: "/pt-br/alternatives/plane", destination: "/pt-br/alternativas/plane" },
@@ -86,6 +88,7 @@ export const LOCALIZED_SLUG_REDIRECTS = [
   { source: "/it/changelog", destination: "/it/novita" },
   { source: "/it/alternatives/linear", destination: "/it/alternative/linear" },
   { source: "/it/alternatives/notion", destination: "/it/alternative/notion" },
+  { source: "/it/alternatives/jira", destination: "/it/alternative/jira" },
   { source: "/it/alternatives/taiga", destination: "/it/alternative/taiga" },
   { source: "/it/alternatives/openproject", destination: "/it/alternative/openproject" },
   { source: "/it/alternatives/plane", destination: "/it/alternative/plane" },
@@ -103,6 +106,7 @@ export const LOCALIZED_SLUG_REDIRECTS = [
   { source: "/es/changelog", destination: "/es/novedades" },
   { source: "/es/alternatives/linear", destination: "/es/alternativas/linear" },
   { source: "/es/alternatives/notion", destination: "/es/alternativas/notion" },
+  { source: "/es/alternatives/jira", destination: "/es/alternativas/jira" },
   { source: "/es/alternatives/taiga", destination: "/es/alternativas/taiga" },
   { source: "/es/alternatives/openproject", destination: "/es/alternativas/openproject" },
   { source: "/es/alternatives/plane", destination: "/es/alternativas/plane" },
@@ -128,6 +132,7 @@ export const PUBLIC_ROUTE_PATHS = [
   "/changelog",
   "/alternatives/linear",
   "/alternatives/notion",
+  "/alternatives/jira",
   "/alternatives/plane",
   "/alternatives/openproject",
   "/alternatives/taiga",
@@ -145,6 +150,7 @@ export const PUBLIC_ROUTE_PATHS = [
   "/fr/nouveautes",
   "/fr/alternatives/linear",
   "/fr/alternatives/notion",
+  "/fr/alternatives/jira",
   "/fr/alternatives/plane",
   "/fr/alternatives/openproject",
   "/fr/alternatives/taiga",
@@ -162,6 +168,7 @@ export const PUBLIC_ROUTE_PATHS = [
   "/de/neuigkeiten",
   "/de/alternativen/linear",
   "/de/alternativen/notion",
+  "/de/alternativen/jira",
   "/de/alternativen/plane",
   "/de/alternativen/openproject",
   "/de/alternativen/taiga",
@@ -179,6 +186,7 @@ export const PUBLIC_ROUTE_PATHS = [
   "/pt-br/novidades",
   "/pt-br/alternativas/linear",
   "/pt-br/alternativas/notion",
+  "/pt-br/alternativas/jira",
   "/pt-br/alternativas/plane",
   "/pt-br/alternativas/openproject",
   "/pt-br/alternativas/taiga",
@@ -196,6 +204,7 @@ export const PUBLIC_ROUTE_PATHS = [
   "/it/novita",
   "/it/alternative/linear",
   "/it/alternative/notion",
+  "/it/alternative/jira",
   "/it/alternative/plane",
   "/it/alternative/openproject",
   "/it/alternative/taiga",
@@ -213,6 +222,7 @@ export const PUBLIC_ROUTE_PATHS = [
   "/es/novedades",
   "/es/alternativas/linear",
   "/es/alternativas/notion",
+  "/es/alternativas/jira",
   "/es/alternativas/plane",
   "/es/alternativas/openproject",
   "/es/alternativas/taiga",
@@ -303,23 +313,6 @@ export const DESKTOP_GUIDE_REDIRECTS = [
   return [...sources].map(source => ({ source, destination, permanent: true }));
 }));
 
-/**
- * The Jira comparison is retired (MIN-673). Its localized URLs, and the English
- * slug under each locale prefix, lead to the home page of the same locale.
- */
-export const RETIRED_COMPARISON_REDIRECTS = [
-  ["/alternatives/jira", "/"],
-  ["/fr/alternatives/jira", "/fr"],
-  ["/de/alternativen/jira", "/de"],
-  ["/de/alternatives/jira", "/de"],
-  ["/pt-br/alternativas/jira", "/pt-br"],
-  ["/pt-br/alternatives/jira", "/pt-br"],
-  ["/it/alternative/jira", "/it"],
-  ["/it/alternatives/jira", "/it"],
-  ["/es/alternativas/jira", "/es"],
-  ["/es/alternatives/jira", "/es"],
-].map(([source, destination]) => ({ source, destination, permanent: true }));
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Emit Next's traced production server for self-hosted container builds. Vercel
@@ -405,7 +398,6 @@ const nextConfig = {
         permanent: false,
       },
       ...DESKTOP_GUIDE_REDIRECTS,
-      ...RETIRED_COMPARISON_REDIRECTS,
       ...LOCALIZED_SLUG_REDIRECTS.map((rule) => ({ ...rule, permanent: true })),
     ];
   },

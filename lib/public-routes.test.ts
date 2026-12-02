@@ -164,18 +164,13 @@ describe("localized slug redirects in next.config.mjs", () => {
     }
   });
 
-  it("redirects the retired Jira comparison to the home page of its locale", async () => {
+  it("serves the Jira comparison again instead of redirecting it home", async () => {
     const redirects = await nextConfig.redirects!();
-    const home = PUBLIC_ROUTES.find(route => route.key === "home")!;
-    const linear = PUBLIC_ROUTES.find(route => route.key === "alternativeLinear")!;
+    const jira = PUBLIC_ROUTES.find(route => route.key === "alternativeJira")!;
     for (const locale of locales) {
-      const destination = publicPathForLocale(home, locale);
-      const sources = new Set([publicPathForLocale(linear, locale).replace(/linear$/, "jira")]);
-      if (locale !== "en") sources.add(`${destination}/alternatives/jira`);
-      for (const source of sources) {
-        expect(redirects).toContainEqual({ source, destination, permanent: true });
-        expect(routeByPath(source)).toBeNull();
-      }
+      const path = publicPathForLocale(jira, locale);
+      expect(routeByPath(path)?.key).toBe("alternativeJira");
+      expect(redirects.some(rule => rule.source === path)).toBe(false);
     }
   });
 

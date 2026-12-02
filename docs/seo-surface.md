@@ -31,6 +31,7 @@ Each route family below is published in English, French, German, Brazilian Portu
 | Changelog | Current product and release history | Retain; freshness comes from the release catalog |
 | Linear comparison | Open-source alternative to Linear | Retain and refresh positioning |
 | Notion comparison | Open-source issue-tracking alternative to Notion | Retain and refresh positioning |
+| Jira comparison | Alternative to Jira for a small software team | Retain; contrasts a configurable suite with ready-to-use, open-source issue tracking |
 | Plane comparison | Alternative to Plane for a small software team | Retain; both products are open source, so the page compares editions, per-seat cost, and feedback boards |
 | OpenProject comparison | Alternative to OpenProject for a small software team | Retain; contrasts classic project management with issue tracking |
 | Taiga comparison | Alternative to Taiga for a small software team | Retain; contrasts Scrum and Kanban tooling with ready-to-use issue tracking |
@@ -40,8 +41,6 @@ Each route family below is published in English, French, German, Brazilian Portu
 The former macOS, Linux, and Windows installation pages are retired. `DESKTOP_GUIDE_REDIRECTS` in `next.config.mjs` sends their localized URLs permanently to the download hub of the same locale.
 
 Documentation lives under `/docs` in English and under a localized root in the other locales (`documentationRoots` in `lib/documentation-core.mjs`). Only guides that `getPublishedDocumentation()` returns are public; drafts are neither linked nor listed. The legacy `/<locale>/docs` and `/<locale>/docs/<article>` URLs redirect permanently to the localized root, and `content/documentation/legacy-routes.json` maps retired guide IDs to their current article and section.
-
-The Jira comparison is retired. `RETIRED_COMPARISON_REDIRECTS` in `next.config.mjs` sends its localized URLs permanently to the home page of the same locale.
 
 Each comparison in `lib/comparisons.ts` carries its own `reviewedAt` date and one official source per table row. Compare with a product only while it is maintained and its official pages agree with its repository, and state what an open-source competitor's free edition includes rather than calling minddy the open-source option.
 

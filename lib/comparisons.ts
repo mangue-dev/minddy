@@ -3,8 +3,8 @@ import type { Namespace } from "@/lib/i18n-keys";
 import type { PublicRouteKey } from "@/lib/public-routes";
 
 /**
- * The public comparison catalog: two closed-source products (Linear, Notion)
- * and three open-source ones (Plane, OpenProject, Taiga).
+ * The public comparison catalog: three closed-source products (Linear, Notion,
+ * Jira) and three open-source ones (Plane, OpenProject, Taiga).
  * Compare documented workflows and billing models, acknowledge each product's
  * strengths, and keep current Minddy capabilities separate from competitor claims.
  * Each entry carries its own review date; refresh it only after checking that
@@ -62,6 +62,23 @@ export const COMPARISONS = [
       pages: "https://www.notion.com/help/guides/getting-started-with-projects-and-tasks",
       feedback: "https://www.notion.com/pricing",
       setup: "https://www.notion.com/help/guides/getting-started-with-projects-and-tasks",
+    },
+  },
+  {
+    slug: "jira",
+    name: "Jira",
+    reviewedAt: "2026-12-02",
+    routeKey: "alternativeJira",
+    namespace: "AlternativeJira",
+    pricingUrl: "https://www.atlassian.com/software/jira/pricing",
+    docsUrl: "https://support.atlassian.com/jira-software-cloud/",
+    sources: {
+      teammate: "https://www.atlassian.com/software/jira/pricing",
+      agents: "https://support.atlassian.com/atlassian-rovo-mcp-server/",
+      pages: "https://www.atlassian.com/software/confluence",
+      feedback: "https://www.atlassian.com/software/jira/product-discovery",
+      hosting: "https://www.atlassian.com/enterprise/data-center",
+      setup: "https://support.atlassian.com/jira-software-cloud/",
     },
   },
   {
