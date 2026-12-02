@@ -1102,7 +1102,17 @@
     "resetExpiredTitle": "Este link não está mais ativo",
     "resetExpiredBody": "Ele já foi usado ou passou tempo demais. Peça um novo — ele chega em segundos.",
     "resetExpiredCta": "Pedir um novo link",
-    "localSignIn": "Abrindo o seu minddy…"
+    "localSignIn": "Abrindo o seu minddy…",
+    "acquisitionLabel": "Como você conheceu o minddy? (opcional)",
+    "acquisitionPlaceholder": "Escolha uma resposta",
+    "acquisition_search": "Mecanismo de busca",
+    "acquisition_ai": "ChatGPT, Claude ou outro assistente de IA",
+    "acquisition_social": "Redes sociais",
+    "acquisition_word_of_mouth": "Um amigo ou colega",
+    "acquisition_github": "GitHub",
+    "acquisition_article": "Um artigo ou uma lista de ferramentas",
+    "acquisition_other": "Outro",
+    "acquisitionOtherLabel": "Onde você ouviu falar do minddy?"
   },
   "BulkActions": {
     "selected": "{count, plural, =0 {# tickets selecionados} one {# ticket selecionado} other {# tickets selecionados}}",
