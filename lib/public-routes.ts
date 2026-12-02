@@ -298,6 +298,50 @@ export const PUBLIC_ROUTES = [
     lastModified: "2026-11-17",
     priority: 0.7,
   },
+  // Tool lists (MIN-1052): several products for one buyer question. Each
+  // locale has a translated slug; see `lib/tool-lists.ts` for the catalog.
+  {
+    key: "listSelfHostedJira",
+    en: "/best/self-hosted-jira-alternatives",
+    fr: "/fr/comparatifs/alternatives-jira-auto-hebergees",
+    localized: {
+      de: "/de/vergleiche/selbst-gehostete-jira-alternativen",
+      "pt-BR": "/pt-br/comparativos/alternativas-jira-auto-hospedadas",
+      it: "/it/confronti/alternative-jira-self-hosted",
+      es: "/es/comparativas/alternativas-jira-autoalojadas",
+    },
+    namespace: "ListSelfHostedJira",
+    lastModified: "2026-12-02",
+    priority: 0.7,
+  },
+  {
+    key: "listAgentTrackers",
+    en: "/best/issue-trackers-for-ai-coding-agents",
+    fr: "/fr/comparatifs/outils-de-tickets-pour-agents-de-code",
+    localized: {
+      de: "/de/vergleiche/ticket-tools-fuer-ki-coding-agenten",
+      "pt-BR": "/pt-br/comparativos/ferramentas-de-tickets-para-agentes-de-codigo",
+      it: "/it/confronti/ticket-tracker-per-agenti-di-codice",
+      es: "/es/comparativas/gestores-de-incidencias-para-agentes-de-codigo",
+    },
+    namespace: "ListAgentTrackers",
+    lastModified: "2026-12-02",
+    priority: 0.7,
+  },
+  {
+    key: "listNoPerSeat",
+    en: "/best/linear-alternatives-without-per-seat-pricing",
+    fr: "/fr/comparatifs/alternatives-linear-sans-prix-par-utilisateur",
+    localized: {
+      de: "/de/vergleiche/linear-alternativen-ohne-preis-pro-nutzer",
+      "pt-BR": "/pt-br/comparativos/alternativas-linear-sem-preco-por-usuario",
+      it: "/it/confronti/alternative-linear-senza-prezzo-per-utente",
+      es: "/es/comparativas/alternativas-linear-sin-precio-por-usuario",
+    },
+    namespace: "ListNoPerSeat",
+    lastModified: "2026-12-02",
+    priority: 0.7,
+  },
   {
     key: "legal",
     en: "/legal",

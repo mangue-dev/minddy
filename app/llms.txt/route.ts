@@ -7,6 +7,7 @@ import { EXPORT_HEADERS } from "@/lib/export/issues-csv";
 import { MCP_ENDPOINT, SITE_URL } from "@/lib/site";
 import { MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
 import { COMPARISONS } from "@/lib/comparisons";
+import { TOOL_LISTS } from "@/lib/tool-lists";
 import { publicPathForLocale, routeByKey, type PublicRouteKey } from "@/lib/public-routes";
 
 /** English URL of a public page, from the routes table. */
@@ -62,6 +63,10 @@ apps, or self-host the AGPL v3 source with no minddy account.
 Comparisons, each with sources for the other product's claims:
 
 ${COMPARISONS.map((comparison) => `- [minddy vs ${comparison.name}](${pageUrl(comparison.routeKey)})`).join("\n")}
+
+Lists of several tools for one question, with a source for each fact:
+
+${TOOL_LISTS.map((list) => `- ${pageUrl(list.routeKey)}`).join("\n")}
 
 ## Connecting
 

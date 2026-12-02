@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbList, comparisonSubjects, serializeJsonLd } from "@/lib/structured-data";
+import { breadcrumbList, comparisonSubjects, serializeJsonLd, softwareItemList } from "@/lib/structured-data";
 
 describe("public structured data", () => {
   it("numbers a breadcrumb trail from the home page down to the page", () => {
@@ -33,5 +33,16 @@ describe("public structured data", () => {
     expect(about).toEqual([{ "@id": "https://minddy.example/#software" }, { "@id": node["@id"] }]);
     expect(node).toMatchObject({ "@type": "SoftwareApplication", name: "Jira", url: "https://www.atlassian.com/software/jira" });
     expect(node["@id"]).not.toBe("https://minddy.example/#software");
+  });
+
+  it("lists the products of a list page in display order", () => {
+    const page = "https://minddy.example/best/issue-trackers";
+    const list = softwareItemList(page, [
+      { name: "Kaneo", url: "https://kaneo.app" },
+      { name: "minddy", url: "https://minddy.example/" },
+    ]);
+
+    expect(list).toMatchObject({ "@type": "ItemList", "@id": `${page}#tools`, numberOfItems: 2 });
+    expect(list.itemListElement.map(({ position, item }) => [position, item.name])).toEqual([[1, "Kaneo"], [2, "minddy"]]);
   });
 });

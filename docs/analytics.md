@@ -75,7 +75,7 @@ same date window, timezone and internal/test-user setting for comparisons.
 Separate public marketing/legal routes from the signed-in app: the former
 Vercel integration only covered marketing and legal layouts, while PostHog
 covers the entire application. Public route prefixes currently include `/`,
-`/pricing`, `/download`, `/changelog`, `/mcp`, `/self-hosting`, `/alternatives`,
+`/pricing`, `/download`, `/changelog`, `/mcp`, `/self-hosting`, `/alternatives`, `/best`,
 `/legal`, `/terms`, `/privacy` and `/cookies`. Custom boards and shared views are
 another public surface and were not covered by the former Vercel layouts.
 Include all localized equivalents from `lib/public-routes.ts` in public-only

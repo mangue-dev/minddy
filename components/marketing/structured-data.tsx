@@ -9,7 +9,7 @@ import type { Locale } from "@/i18n/config";
 import { FAQ_KEYS, MCP_FAQ_KEYS, PRICING_FAQ_KEYS } from "./faq-keys";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { MINDDY_LICENSE_URL, MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
-import { breadcrumbList, comparisonSubjects, serializeJsonLd, type ComparedProduct } from "@/lib/structured-data";
+import { breadcrumbList, comparisonSubjects, serializeJsonLd, softwareItemList, type ComparedProduct } from "@/lib/structured-data";
 import { getPlanPrices } from "@/lib/server/plan-prices";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import type { DocumentationArticle } from "@/lib/documentation";
@@ -351,6 +351,7 @@ export async function PageStructuredData({
   routeKey,
   breadcrumbName,
   compared,
+  listed,
 }: {
   routeKey: PublicRouteKey;
   /** Short visible name of the page, when its metadata title is a sentence. */
@@ -361,6 +362,8 @@ export async function PageStructuredData({
    * an engine that reads only this page does not have to guess them.
    */
   compared?: ComparedProduct;
+  /** On a tool list page, the products it names, in display order. */
+  listed?: readonly ComparedProduct[];
 }) {
   const locale = (await getLocale()) as Locale;
   const route = routeByKey(routeKey);
@@ -380,6 +383,7 @@ export async function PageStructuredData({
       dateModified: route.lastModified,
       isPartOf: { "@id": `${SITE_URL}/#website` },
       about: subjects?.about ?? { "@id": softwareId },
+      ...(listed ? { mainEntity: { "@id": `${pageUrl}#tools` } } : {}),
       publisher: { "@id": `${SITE_URL}/#organization` },
       breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
     },
@@ -401,6 +405,7 @@ export async function PageStructuredData({
           subjects.node,
         ]
       : []),
+    ...(listed ? [softwareItemList(pageUrl, listed)] : []),
     breadcrumbList(pageUrl, [homeCrumb(locale), { name: breadcrumbName ?? t("metaTitle"), url: pageUrl }]),
   ];
 

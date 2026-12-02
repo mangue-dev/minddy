@@ -11,6 +11,7 @@ import { createElement } from "react";
 import { CookieTable } from "@/components/legal/prose";
 import { legalProseMarkdown } from "@/lib/server/legal-markdown";
 import { COMPARISONS, COMPARISON_FEATURE_GUIDES } from "@/lib/comparisons";
+import { TOOL_LISTS, listTools } from "@/lib/tool-lists";
 import { routeByKey } from "@/lib/public-routes";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import { getDocumentationArticle } from "@/lib/server/documentation";
@@ -92,6 +93,22 @@ describe("public site Markdown content", () => {
       // The sourced table and its official links stay in the export.
       expect(body).toContain(comparison.pricingUrl);
       expect(body).toContain(comparison.docsUrl);
+    }
+  });
+
+  it.each(locales)("keeps every %s tool list's tools and sources in the export", async locale => {
+    for (const list of TOOL_LISTS) {
+      const path = publicPathForLocale(routeByKey(list.routeKey), locale);
+      const body = await (await GET(new NextRequest(`${SITE_URL}${publicMarkdownPath(path)}`))).text();
+      const rows = new MarkdownIt().parse(body, {}).filter(token => token.type === "tr_open");
+      expect(rows, list.slug).toHaveLength(listTools(list).length + 1);
+      for (const tool of listTools(list)) {
+        expect(body, `${list.slug} ${tool.id}`).toContain(`### ${tool.name}`);
+        for (const column of list.columns) {
+          const source = tool.sources[column];
+          if (source && !source.startsWith("/")) expect(body, `${list.slug} ${tool.id} ${column}`).toContain(`](${source})`);
+        }
+      }
     }
   });
 

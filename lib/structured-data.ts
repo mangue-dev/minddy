@@ -69,3 +69,21 @@ export function comparisonSubjects(pageUrl: string, softwareId: string, other: C
     },
   };
 }
+
+/**
+ * The products a list page names, in display order, as an `ItemList` of
+ * `SoftwareApplication`. An engine reads the list from the graph instead of
+ * guessing it from the table.
+ */
+export function softwareItemList(pageUrl: string, items: readonly ComparedProduct[]) {
+  return {
+    "@type": "ItemList",
+    "@id": `${pageUrl}#tools`,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      item: { "@type": "SoftwareApplication", name: item.name, url: item.url },
+    })),
+  };
+}

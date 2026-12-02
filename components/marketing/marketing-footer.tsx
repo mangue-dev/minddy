@@ -73,6 +73,9 @@ const COLUMNS: ReadonlyArray<FooterColumn> = [
       { href: "/alternatives/plane", labelKey: "footerAltPlane" },
       { href: "/alternatives/openproject", labelKey: "footerAltOpenProject" },
       { href: "/alternatives/taiga", labelKey: "footerAltTaiga" },
+      { href: "/best/self-hosted-jira-alternatives", labelKey: "footerListSelfHostedJira" },
+      { href: "/best/issue-trackers-for-ai-coding-agents", labelKey: "footerListAgentTrackers" },
+      { href: "/best/linear-alternatives-without-per-seat-pricing", labelKey: "footerListNoPerSeat" },
       { href: "/#faq", labelKey: "navFaq" },
       { href: "/login", labelKey: "navSignIn" },
       // Absolute on preview, whose sign-ups are closed (MIN-766).
