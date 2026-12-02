@@ -281,7 +281,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/alternativas/openproject",
     },
     namespace: "AlternativeOpenProject",
-    lastModified: "2026-11-17",
+    lastModified: "2026-12-02",
     priority: 0.7,
   },
   {

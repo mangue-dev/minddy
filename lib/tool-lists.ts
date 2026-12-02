@@ -25,7 +25,7 @@ export type ToolSelfHost = "free" | "freeUpTo10" | "paidOnly" | "endOfSale" | "v
 export type ToolPricing = "perUser" | "flat" | "free" | "ownerPlan";
 
 /** Whether the vendor publishes an MCP server. Catalog key `ToolLists.mcp_<value>`. */
-export type ToolMcp = "official" | "officialEnterprise" | "community";
+export type ToolMcp = "official" | "community";
 
 export type ToolColumn = "license" | "selfHost" | "pricing" | "mcp";
 
@@ -52,7 +52,7 @@ export const TOOLS = [
   {
     id: "github",
     name: "GitHub Issues",
-    siteUrl: "https://github.com/features/issues",
+    siteUrl: "https://github.com/platform",
     license: "proprietary",
     selfHost: "paidOnly",
     pricing: "perUser",
@@ -89,7 +89,7 @@ export const TOOLS = [
     mcp: "official",
     sources: {
       selfHost: "https://www.atlassian.com/licensing/data-center-end-of-life",
-      pricing: "https://www.atlassian.com/software/jira/pricing",
+      pricing: "https://www.atlassian.com/licensing/jira",
       mcp: "https://developer.atlassian.com/cloud/rovo-mcp/",
     },
     comparisonSlug: "jira",
@@ -146,12 +146,12 @@ export const TOOLS = [
     license: "GPL-3.0",
     selfHost: "free",
     pricing: "perUser",
-    mcp: "officialEnterprise",
+    mcp: "official",
     sources: {
       license: "https://github.com/opf/openproject",
       selfHost: "https://www.openproject.org/download-and-installation/",
       pricing: "https://www.openproject.org/pricing/",
-      mcp: "https://www.openproject.org/docs/system-admin-guide/integrations/mcp-server/",
+      mcp: "https://www.openproject.org/docs/system-admin-guide/ai/mcp-server/",
     },
     comparisonSlug: "openproject",
   },
@@ -180,7 +180,7 @@ export const TOOLS = [
     pricing: "free",
     mcp: "community",
     sources: {
-      license: "https://github.com/redmine/redmine",
+      license: "https://www.redmine.org",
       selfHost: "https://www.redmine.org/projects/redmine/wiki/download",
       mcp: "https://www.redmine.org/plugins/redmine_mcp_plugin",
     },
@@ -194,8 +194,8 @@ export const TOOLS = [
     pricing: "perUser",
     mcp: "official",
     sources: {
-      license: "https://www.shortcut.com/terms",
-      pricing: "https://www.shortcut.com/pricing",
+      license: "https://www.shortcut.com/terms/",
+      pricing: "https://www.shortcut.com/pricing/",
       mcp: "https://www.shortcut.com/help/integrations/mcp-server/",
     },
     comparisonSlug: "shortcut",
@@ -212,6 +212,7 @@ export const TOOLS = [
       license: "https://github.com/taigaio/taiga-back",
       selfHost: "https://community.taiga.io/t/paid-plans-are-coming-back-to-taiga/8534",
       pricing: "https://taiga.io/deployment-pricing-options/",
+      mcp: "https://community.taiga.io/t/taiga-mcp-server/8553",
     },
     comparisonSlug: "taiga",
   },
@@ -224,7 +225,7 @@ export const TOOLS = [
     pricing: "perUser",
     mcp: "official",
     sources: {
-      selfHost: "https://www.jetbrains.com/youtrack/download/get_youtrack.html",
+      selfHost: "https://blog.jetbrains.com/youtrack/2025/06/new-youtrack-prices-starting-from-october-2025/",
       pricing: "https://blog.jetbrains.com/youtrack/2025/06/new-youtrack-prices-starting-from-october-2025/",
       mcp: "https://www.jetbrains.com/help/youtrack/cloud/model-context-protocol-server.html",
     },
