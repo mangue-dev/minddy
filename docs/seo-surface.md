@@ -32,6 +32,8 @@ Each route family below is published in English, French, German, Brazilian Portu
 | Linear comparison | Open-source alternative to Linear | Retain and refresh positioning |
 | Notion comparison | Open-source issue-tracking alternative to Notion | Retain and refresh positioning |
 | Jira comparison | Alternative to Jira for a small software team | Retain; contrasts a configurable suite with ready-to-use, open-source issue tracking |
+| GitHub Issues comparison | Alternative to GitHub Issues for a small software team | Retain; GitHub Issues was the tracker Claude recommended most in the December 2026 AEO audit, so the page names what minddy adds beside the code |
+| Shortcut comparison | Alternative to Shortcut for a small software team | Retain; contrasts a hosted, per-user product with self-hostable, open-source tracking |
 | Plane comparison | Alternative to Plane for a small software team | Retain; both products are open source, so the page compares editions, per-seat cost, and feedback boards |
 | OpenProject comparison | Alternative to OpenProject for a small software team | Retain; contrasts classic project management with issue tracking |
 | Taiga comparison | Alternative to Taiga for a small software team | Retain; contrasts Scrum and Kanban tooling with ready-to-use issue tracking |

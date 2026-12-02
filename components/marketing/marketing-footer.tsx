@@ -68,6 +68,8 @@ const COLUMNS: ReadonlyArray<FooterColumn> = [
       { href: "/alternatives/linear", labelKey: "footerAltLinear" },
       { href: "/alternatives/notion", labelKey: "footerAltNotion" },
       { href: "/alternatives/jira", labelKey: "footerAltJira" },
+      { href: "/alternatives/github-issues", labelKey: "footerAltGithubIssues" },
+      { href: "/alternatives/shortcut", labelKey: "footerAltShortcut" },
       { href: "/alternatives/plane", labelKey: "footerAltPlane" },
       { href: "/alternatives/openproject", labelKey: "footerAltOpenProject" },
       { href: "/alternatives/taiga", labelKey: "footerAltTaiga" },

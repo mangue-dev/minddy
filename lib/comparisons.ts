@@ -3,8 +3,9 @@ import type { Namespace } from "@/lib/i18n-keys";
 import type { PublicRouteKey } from "@/lib/public-routes";
 
 /**
- * The public comparison catalog: three closed-source products (Linear, Notion,
- * Jira) and three open-source ones (Plane, OpenProject, Taiga).
+ * The public comparison catalog: five closed-source products (Linear, Notion,
+ * Jira, GitHub Issues, Shortcut) and three open-source ones (Plane,
+ * OpenProject, Taiga).
  * Compare documented workflows and billing models, acknowledge each product's
  * strengths, and keep current Minddy capabilities separate from competitor claims.
  * Each entry carries its own review date; refresh it only after checking that
@@ -86,6 +87,45 @@ export const COMPARISONS = [
       hosting: "https://www.atlassian.com/licensing/data-center-end-of-life",
       setup: "https://support.atlassian.com/jira-cloud-administration/docs/what-are-issue-types/",
       builtFor: "https://www.atlassian.com/software/jira/features",
+    },
+  },
+  {
+    slug: "github-issues",
+    name: "GitHub Issues",
+    siteUrl: "https://github.com/features/issues",
+    reviewedAt: "2026-12-02",
+    routeKey: "alternativeGithubIssues",
+    namespace: "AlternativeGithubIssues",
+    pricingUrl: "https://github.com/pricing",
+    docsUrl: "https://docs.github.com/en/issues",
+    sources: {
+      teammate: "https://github.com/pricing",
+      agents: "https://github.com/features/copilot/plans",
+      pages: "https://github.com/pricing",
+      feedback: "https://docs.github.com/en/discussions/collaborating-with-your-community-using-discussions/participating-in-a-discussion",
+      hosting: "https://github.com/pricing",
+      setup: "https://docs.github.com/en/issues/planning-and-tracking-with-projects/customizing-views-in-your-project/changing-the-layout-of-a-view",
+      builtFor: "https://github.com/features/issues",
+    },
+  },
+  {
+    slug: "shortcut",
+    name: "Shortcut",
+    siteUrl: "https://www.shortcut.com",
+    reviewedAt: "2026-12-02",
+    routeKey: "alternativeShortcut",
+    namespace: "AlternativeShortcut",
+    pricingUrl: "https://www.shortcut.com/pricing",
+    docsUrl: "https://www.shortcut.com/help",
+    sources: {
+      source: "https://www.shortcut.com/terms",
+      teammate: "https://www.shortcut.com/pricing",
+      agents: "https://www.shortcut.com/help/integrations/mcp-server/",
+      pages: "https://www.shortcut.com/help/docs/docs-overview/",
+      feedback: "https://www.shortcut.com/integrations/savio/",
+      hosting: "https://www.shortcut.com/security",
+      setup: "https://www.shortcut.com/help/getting-started/quick-start/",
+      builtFor: "https://www.shortcut.com/",
     },
   },
   {
