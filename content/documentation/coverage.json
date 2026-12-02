@@ -1334,5 +1334,33 @@
     "illustration": "Text: explicit scope and status instructions are sufficient",
     "requiresFigures": false,
     "section": "export-issues"
+  },
+  {
+    "workflow": "N12",
+    "article": "discord",
+    "outcome": "Post a project's issue activity to a Discord channel",
+    "audiences": [
+      "owner"
+    ],
+    "type": "guide",
+    "source": "`components/settings/project-discord-section.tsx`; `lib/server/discord/feed.ts`; `app/api/projects/[id]/discord/route.ts`",
+    "gaps": "Owner-only connection, server permission, channel choice, events sent, what leaves minddy, refusal and disconnection",
+    "illustration": "Text: the card needs a live Discord server to capture",
+    "requiresFigures": false,
+    "section": "discord"
+  },
+  {
+    "workflow": "N13",
+    "article": "discord",
+    "outcome": "Configure the Discord application of a self-hosted instance",
+    "audiences": [
+      "operator"
+    ],
+    "type": "guide",
+    "source": "`lib/capabilities.ts`; `lib/server/discord/api.ts`; `.env.example`",
+    "gaps": "Application and bot, redirect URI, complete variable set, hidden card when incomplete, verification threshold",
+    "illustration": "Text: variables and redirect are sufficient",
+    "requiresFigures": false,
+    "section": "discord-instance"
   }
 ]

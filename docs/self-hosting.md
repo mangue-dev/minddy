@@ -112,6 +112,14 @@ instance can leave Git disabled or opt out with `--no-forge-relay` (or
 `MINDDY_FORGE_RELAY=0`) and use operator-owned apps only. The relay's data flow
 and operating model are documented in `docs/managed-forge-relay-plan.md`.
 
+The Discord integration is optional too and has no managed fallback: it needs
+an operator-owned Discord application. Set `DISCORD_APPLICATION_ID`,
+`DISCORD_BOT_TOKEN` and `DISCORD_CLIENT_SECRET` together, and register
+`https://<public-origin>/api/discord/callback` as the application's OAuth2
+redirect. Without the complete set, project settings do not show the Discord
+card. A linked channel receives issue identifiers and titles, which leave the
+instance for Discord.
+
 Do not configure a Minddy Cloud URL, key, sender address, analytics host, VAPID
 subject, or Apple bundle ID on a third-party instance. An absent optional
 integration stays disabled; it does not fall back to Minddy infrastructure.
@@ -140,7 +148,7 @@ This table is the short operational classification.
 | Generated bootstrap secrets | `GIT_STATE_SECRET`, `GIT_TOKEN_ENCRYPTION_SECRET`, `AI_KEY_ENCRYPTION_SECRET`, `FEEDBACK_SSO_ENCRYPTION_SECRET`, `MINDDY_DATA_ROOT_KEY`, `CRON_SECRET` | The guided installers write missing values without replacing existing ones. Generate a replacement with `openssl rand -hex 32`; rotate it deliberately and preserve the old value when encrypted existing data requires it. |
 | Recommended instance identity | `MINDDY_PUBLIC_SITE_NAME`, `MINDDY_PUBLIC_CONTACT_EMAIL`, `ADMIN_EMAILS`, `OAUTH_ISSUER` | Choose operator-owned public values. `OAUTH_ISSUER` is normally empty and is only needed when OAuth/MCP is intentionally published at an origin different from the app origin. |
 | Optional product feedback | `MINDDY_FEEDBACK_KEY`, `MINDDY_DOCUMENTATION_FEEDBACK_KEY` | Use separate server-only feedback integration keys for general app feedback and documentation error reports. Select the Documentation objective on the documentation integration. Reports require sign-in; their article metadata is appended by the server after submission. The documentation report button is disabled when its key is absent. |
-| Optional capability settings | `EMAIL_PROVIDER`, Resend sender/key variables, GitHub/GitLab variables, PostHog pairs, `MINDDY_PUBLIC_ERROR_TRACKING`, VAPID/APNs/WNS variables, `OPENROUTER_API_KEY`, and the matching integration secrets | Configure the complete set for the capability, following the comments in `.env.example`. An incomplete set is reported as disabled or incomplete rather than using an implicit provider. Error tracking additionally requires the explicit `MINDDY_PUBLIC_ERROR_TRACKING=1` opt-in (see [docs/error-tracking.md](error-tracking.md)). |
+| Optional capability settings | `EMAIL_PROVIDER`, Resend sender/key variables, GitHub/GitLab variables, Discord variables, PostHog pairs, `MINDDY_PUBLIC_ERROR_TRACKING`, VAPID/APNs/WNS variables, `OPENROUTER_API_KEY`, and the matching integration secrets | Configure the complete set for the capability, following the comments in `.env.example`. An incomplete set is reported as disabled or incomplete rather than using an implicit provider. Error tracking additionally requires the explicit `MINDDY_PUBLIC_ERROR_TRACKING=1` opt-in (see [docs/error-tracking.md](error-tracking.md)). |
 | Cloud-reserved settings | `MINDDY_MANAGED_AI`, `MINDDY_MANAGED_BILLING`, `MINDDY_MANAGED_FORGE`, `OPENROUTER_MANAGEMENT_KEY`, Stripe price/key variables, `MINDDY_DESKTOP_FEED_URL`, `BLOB_READ_WRITE_TOKEN`, `APPLE_KEYCHAIN_PROFILE` | Leave absent or set the managed flags to `0` when self-hosting. They are for Minddy-operated managed services, release distribution, or build infrastructure—not prerequisites for the open-source core. |
 
 `SUPABASE_SERVICE_ROLE_KEY` is required when `NODE_ENV=production`. The

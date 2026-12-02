@@ -111,6 +111,18 @@ export const SECRET_SPECS: SecretSpec[] = [
     purpose: "repli historique du secret de webhook GitLab",
   },
   {
+    name: "DISCORD_BOT_TOKEN",
+    minLength: KEY_MIN,
+    requiredWhenDeployed: false,
+    purpose: "Discord bot token that posts issue activity to linked channels",
+  },
+  {
+    name: "DISCORD_CLIENT_SECRET",
+    minLength: KEY_MIN,
+    requiredWhenDeployed: false,
+    purpose: "Discord OAuth2 client secret that confirms a server installation",
+  },
+  {
     name: "STRIPE_WEBHOOK_SECRET",
     minLength: KEY_MIN,
     requiredWhenDeployed: false,

@@ -14,6 +14,7 @@ import { userIdsWithoutRule } from "@/lib/smart-assign-config";
 import { ProjectMembers } from "@/components/project-members";
 import { ProjectCategories } from "@/components/project-categories";
 import { ProjectIntegrations } from "@/components/project-integrations";
+import { ProjectDiscordSection } from "@/components/settings/project-discord-section";
 import { ProjectFeedbackSettings } from "@/components/project-feedback-settings";
 import { ProjectGeneralSection } from "@/components/settings/project-general-section";
 import { ProjectGitSection } from "@/components/settings/project-git-section";
@@ -174,7 +175,12 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
       // No envelope: the section returns its OWN card, because “New
       // integration" lives in the group header and that button state
       // depends on the list, which only the section knows.
-      content: <ProjectIntegrations projectId={project.id} isOwner={isOwner} />,
+      content: (
+        <div className="flex flex-col gap-6">
+          <ProjectIntegrations projectId={project.id} isOwner={isOwner} />
+          <ProjectDiscordSection projectId={project.id} />
+        </div>
+      ),
     },
   ];
   const tabs = allTabs.filter((tab) => canOpenProjectSettingsTab(tab.value, isOwner));

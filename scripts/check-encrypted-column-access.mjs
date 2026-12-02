@@ -33,6 +33,12 @@ const rules = [
     ]),
   },
   {
+    // Discord ids of a project's linked server: one repository module, so
+    // the owner check stays in front of every read and write.
+    access: /\.\s*from\s*\(\s*["'`]project_discord_links["'`]\s*\)/,
+    allowed: new Set(["lib/server/discord/link-store.ts"]),
+  },
+  {
     access: /\.\s*from\s*\(\s*["'`]integrations["'`]\s*\)/,
     allowed: new Set(["lib/server/integrations.ts",
       "lib/server/integration-auth.ts", "lib/server/webhooks.ts",

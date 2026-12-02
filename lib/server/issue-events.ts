@@ -4,6 +4,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { storeIssueEvents } from "./issue-event-store";
 import { dispatchWebhooksForEvents } from "@/lib/server/webhooks";
+import { dispatchDiscordForEvents } from "@/lib/server/discord/feed";
 import { diffPlanTasks, stripTaskStates, type PlanTaskState } from "@/lib/plan";
 
 export interface EventRow {
@@ -256,7 +257,10 @@ export async function insertEvents(
   // Objective events do not carry webhooks — we only dispatch
   // the rows attached to an issue.
   const issueRows = rows.filter((r) => !!r.issue_id);
-  if (issueRows.length > 0) dispatchWebhooksForEvents(service, issueRows);
+  if (issueRows.length > 0) {
+    dispatchWebhooksForEvents(service, issueRows);
+    dispatchDiscordForEvents(service, issueRows);
+  }
 }
 
 // Goal fields tracked with from/to (the panel activity log

@@ -982,6 +982,7 @@ export function useSettingsSections(): SettingsSection[] {
         keywords: [
           "intégrations", "integrations", "clés api", "cles api",
           "api keys", "webhook", "webhooks", "jetons", "tokens", "mcp",
+          "discord",
         ],
       }),
     ];

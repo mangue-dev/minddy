@@ -19,7 +19,8 @@ export type CapabilityId =
   | "apns"
   | "wns"
   | "github"
-  | "gitlab";
+  | "gitlab"
+  | "discord";
 
 export interface CapabilityStatus {
   id: CapabilityId;
@@ -233,6 +234,13 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
     "GITHUB_APP_PRIVATE_KEY",
     "GIT_STATE_SECRET",
   ]);
+  // The install `state` is signed with the same secret as the git flows.
+  const discordMissing = missing(env, [
+    "DISCORD_APPLICATION_ID",
+    "DISCORD_BOT_TOKEN",
+    "DISCORD_CLIENT_SECRET",
+    "GIT_STATE_SECRET",
+  ]);
   const forgeTokenSecret = (
     env.GIT_TOKEN_ENCRYPTION_SECRET ?? env.GITLAB_TOKEN_ENCRYPTION_SECRET
   )?.trim();
@@ -412,6 +420,12 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
       "GitLab integration is hidden because its configuration is absent or incomplete.",
       "GitLab integration is served by the managed forge relay.",
       "GitLab integration connects through the managed forge relay; credentials are provisioned automatically on first connect.",
+    ),
+    discord: optional(
+      "discord",
+      discordMissing,
+      "Discord integration is configured.",
+      "Discord integration is hidden because its configuration is absent or incomplete.",
     ),
   };
 }

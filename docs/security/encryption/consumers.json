@@ -2628,70 +2628,70 @@
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "views",
-    "line": 839,
+    "line": 852,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "views",
-    "line": 862,
+    "line": 875,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 915,
+    "line": 928,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 920,
+    "line": 933,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 938,
+    "line": 951,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 978,
+    "line": 991,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 1994,
+    "line": 2007,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 2043,
+    "line": 2056,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2530,
+    "line": 2562,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "numo_routine_occurrences",
-    "line": 2702,
+    "line": 2734,
     "storage": false
   },
   {
@@ -2705,21 +2705,21 @@
     "file": "lib/server/assistant/loop.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 395,
+    "line": 445,
     "storage": false
   },
   {
     "file": "lib/server/assistant/loop.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 438,
+    "line": 488,
     "storage": false
   },
   {
     "file": "lib/server/assistant/loop.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 1072,
+    "line": 1135,
     "storage": false
   },
   {
@@ -3759,6 +3759,62 @@
     "storage": false
   },
   {
+    "file": "lib/server/discord/feed.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 66,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/link-store.ts",
+    "operation": "from",
+    "resource": "project_discord_links",
+    "line": 54,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/link-store.ts",
+    "operation": "from",
+    "resource": "project_discord_links",
+    "line": 75,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/link-store.ts",
+    "operation": "from",
+    "resource": "project_discord_links",
+    "line": 105,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/link-store.ts",
+    "operation": "from",
+    "resource": "project_discord_links",
+    "line": 114,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/link-store.ts",
+    "operation": "from",
+    "resource": "project_discord_links",
+    "line": 126,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/link-store.ts",
+    "operation": "from",
+    "resource": "project_discord_links",
+    "line": 143,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/link-store.ts",
+    "operation": "from",
+    "resource": "project_discord_links",
+    "line": 161,
+    "storage": false
+  },
+  {
     "file": "lib/server/document-images.ts",
     "operation": "from",
     "resource": "attachments",
@@ -4616,21 +4672,21 @@
     "file": "lib/server/encryption/github-comment-url-backfill.ts",
     "operation": "from",
     "resource": "github_issue_comment_syncs",
-    "line": 28,
+    "line": 33,
     "storage": false
   },
   {
     "file": "lib/server/encryption/github-comment-url-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_github_comment_url",
-    "line": 57,
+    "line": 66,
     "storage": false
   },
   {
     "file": "lib/server/encryption/github-comment-url-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_github_comment_url",
-    "line": 69,
+    "line": 81,
     "storage": false
   },
   {
@@ -8046,56 +8102,56 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 788,
+    "line": 826,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1251,
+    "line": 1289,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1261,
+    "line": 1299,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 1842,
+    "line": 1880,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2958,
+    "line": 3036,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3197,
+    "line": 3275,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 5265,
+    "line": 5343,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 5279,
+    "line": 5357,
     "storage": false
   },
   {

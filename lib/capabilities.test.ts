@@ -57,6 +57,28 @@ describe("resolveCapabilities", () => {
     }
   });
 
+  it("keeps Discord off until its application is completely configured", () => {
+    expect(resolveCapabilities(core).discord.state).toBe("disabled");
+
+    const partial = resolveCapabilities({
+      ...core,
+      DISCORD_APPLICATION_ID: "1",
+      DISCORD_BOT_TOKEN: "token",
+    }).discord;
+    expect(partial.configured).toBe(false);
+    expect(partial.missing).toEqual(["DISCORD_CLIENT_SECRET", "GIT_STATE_SECRET"]);
+
+    expect(
+      resolveCapabilities({
+        ...core,
+        DISCORD_APPLICATION_ID: "1",
+        DISCORD_BOT_TOKEN: "token",
+        DISCORD_CLIENT_SECRET: "secret",
+        GIT_STATE_SECRET: "state",
+      }).discord.configured,
+    ).toBe(true);
+  });
+
   it("requires an explicit choice before any Resend delivery", () => {
     const capabilities = resolveCapabilities({
       ...core,

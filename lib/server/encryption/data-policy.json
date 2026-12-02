@@ -4788,5 +4788,32 @@
         "measured_at"
       ]
     }
+  },
+  "project_discord_links": {
+    "scope": {
+      "kind": "project",
+      "column": "project_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "bounded_metadata": [
+        "events",
+        "last_status"
+      ],
+      "operational_configuration": [
+        "locale"
+      ],
+      "routing_identity": [
+        "channel_id",
+        "created_by",
+        "guild_id",
+        "project_id"
+      ],
+      "timestamp": [
+        "created_at",
+        "last_at",
+        "updated_at"
+      ]
+    }
   }
 }

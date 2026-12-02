@@ -11857,5 +11857,74 @@
         "targetColumn": "id"
       }
     ]
+  },
+  "project_discord_links": {
+    "columns": {
+      "project_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "guild_id": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "channel_id": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "events": {
+        "type": "text[]",
+        "nullable": false,
+        "generated": false
+      },
+      "locale": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "created_by": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "last_status": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "last_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "project_id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "created_by",
+        "targetColumn": "id"
+      },
+      {
+        "table": "projects",
+        "column": "project_id",
+        "targetColumn": "id"
+      }
+    ]
   }
 }
