@@ -122,13 +122,15 @@ export function EmojiPicker({
                     {children}
                   </div>
                 ),
-                // On a phone the nine columns share the sheet's width, each cell
-                // a ninth of the row and square, rather than nine fixed 32px
-                // cells on the left. (frimousse sets the row to flex inline.)
+                // The nine columns share the row's width, each cell a ninth of
+                // it and square: nine fixed 32px cells left a gap the width of
+                // a missing column on the right of the 320px popover, and on
+                // a phone the sheet is wider still. (frimousse sets the row to
+                // flex inline.)
                 Emoji: ({ emoji, ...props }) => (
                   <button
                     type="button"
-                    className="flex size-8 items-center justify-center rounded-md text-lg data-[active]:bg-accent app-mobile:aspect-square app-mobile:h-auto app-mobile:w-[calc(100%/9)] app-mobile:shrink-0 app-mobile:rounded-xl app-mobile:text-[1.75rem]"
+                    className="flex aspect-square w-[calc(100%/9)] shrink-0 items-center justify-center rounded-md text-lg data-[active]:bg-accent app-mobile:rounded-xl app-mobile:text-[1.75rem]"
                     {...props}
                   >
                     {emoji.emoji}

@@ -17,7 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { DeferredDocumentEditor } from "@/components/editor/document-editor-lazy";
 import type { DocumentEditorMentions } from "@/components/editor/document-editor";
 import type { DescriptionCollaborationSession } from "@/lib/use-description-collaboration";
-import { parsePlan } from "@/lib/plan";
+import { parsePlan, type PlanProgress } from "@/lib/plan";
 
 /**
  * The issue's implementation plan (Plan tab of the side panel), edited in
@@ -40,6 +40,7 @@ export function IssuePlan({
   onCopyPrompt,
   onCopyImplementPrompt,
   onCopyVerifyPrompt,
+  onProgressChange,
   readOnly = false,
 }: {
   issueId: string;
@@ -58,6 +59,11 @@ export function IssuePlan({
   onCopyImplementPrompt?: () => void;
   /** Copies the "check implementation" prompt for an external agent. */
   onCopyVerifyPrompt?: () => void;
+  /**
+   * The progress of the plan on screen, as soon as a task changes, before
+   * its Markdown comes back on the issue; `null` once the plan unmounts.
+   */
+  onProgressChange?: (progress: PlanProgress | null) => void;
 }) {
   const t = useTranslations("Plan");
   const promptLabel = usePromptActionLabel();
@@ -78,6 +84,13 @@ export function IssuePlan({
   const shown = typed ?? plan ?? "";
 
   const { progress } = useMemo(() => parsePlan(shown), [shown]);
+  const onProgressRef = useRef(onProgressChange);
+  onProgressRef.current = onProgressChange;
+  const { done, total } = progress;
+  useEffect(() => {
+    onProgressRef.current?.({ done, total });
+  }, [done, total]);
+  useEffect(() => () => onProgressRef.current?.(null), []);
   const percent =
     progress.total === 0 ? 0 : Math.round((progress.done / progress.total) * 100);
   // A plan with tasks is REVIEWED; one without is still to be written — the
