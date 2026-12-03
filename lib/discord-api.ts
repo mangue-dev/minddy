@@ -1,6 +1,10 @@
 "use client";
 
-import type { DiscordFeedEvent, DiscordSettings } from "./discord";
+import type {
+  DiscordAccountLink,
+  DiscordFeedEvent,
+  DiscordSettings,
+} from "./discord";
 
 async function parseJson<T>(response: Response): Promise<T> {
   const text = await response.text();
@@ -47,4 +51,17 @@ export async function disconnectProjectDiscordApi(projectId: string): Promise<vo
   await parseJson(
     await fetch(`/api/projects/${projectId}/discord`, { method: "DELETE" }),
   );
+}
+
+export const discordAccountQueryKey = ["account-discord"] as const;
+
+/** Where the browser goes to link a Discord account: a full navigation. */
+export const DISCORD_ACCOUNT_LINK_URL = "/api/discord/link";
+
+export async function fetchDiscordAccountApi(): Promise<DiscordAccountLink> {
+  return parseJson(await fetch("/api/account/discord"));
+}
+
+export async function unlinkDiscordAccountApi(): Promise<void> {
+  await parseJson(await fetch("/api/account/discord", { method: "DELETE" }));
 }

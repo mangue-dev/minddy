@@ -39,6 +39,12 @@ const rules = [
     allowed: new Set(["lib/server/discord/link-store.ts"]),
   },
   {
+    // Which minddy account a Discord user speaks for: one repository module,
+    // written only by the account-link callback.
+    access: /\.\s*from\s*\(\s*["'`]discord_user_links["'`]\s*\)/,
+    allowed: new Set(["lib/server/discord/user-link-store.ts"]),
+  },
+  {
     access: /\.\s*from\s*\(\s*["'`]integrations["'`]\s*\)/,
     allowed: new Set(["lib/server/integrations.ts",
       "lib/server/integration-auth.ts", "lib/server/webhooks.ts",

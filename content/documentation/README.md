@@ -41,7 +41,7 @@ flag has no effect in production. Preview checks do not establish published
 coverage. Cross-language links use document navigation to refresh the root
 translation provider while preserving semantic section IDs.
 
-`coverage.json` is the workflow ledger (92 outcomes). Each row names the article
+`coverage.json` is the workflow ledger (97 outcomes). Each row names the article
 and stable section containing its outcome. The checker rejects repeated rows.
 It also reports pending release coverage even when draft validation passes.
 Do not treat a passing draft check as completion of the ticket.

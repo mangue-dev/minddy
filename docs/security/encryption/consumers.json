@@ -3797,21 +3797,63 @@
     "file": "lib/server/discord/link-store.ts",
     "operation": "from",
     "resource": "project_discord_links",
-    "line": 126,
+    "line": 130,
     "storage": false
   },
   {
     "file": "lib/server/discord/link-store.ts",
     "operation": "from",
     "resource": "project_discord_links",
-    "line": 143,
+    "line": 141,
     "storage": false
   },
   {
     "file": "lib/server/discord/link-store.ts",
     "operation": "from",
     "resource": "project_discord_links",
-    "line": 161,
+    "line": 158,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/link-store.ts",
+    "operation": "from",
+    "resource": "project_discord_links",
+    "line": 176,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/user-link-store.ts",
+    "operation": "from",
+    "resource": "discord_user_links",
+    "line": 18,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/user-link-store.ts",
+    "operation": "from",
+    "resource": "discord_user_links",
+    "line": 31,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/user-link-store.ts",
+    "operation": "from",
+    "resource": "discord_user_links",
+    "line": 55,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/user-link-store.ts",
+    "operation": "from",
+    "resource": "discord_user_links",
+    "line": 60,
+    "storage": false
+  },
+  {
+    "file": "lib/server/discord/user-link-store.ts",
+    "operation": "from",
+    "resource": "discord_user_links",
+    "line": 67,
     "storage": false
   },
   {
@@ -8956,56 +8998,49 @@
     "file": "lib/server/numo/surface-conversations.ts",
     "operation": "from",
     "resource": "numo_surface_threads",
-    "line": 73,
+    "line": 84,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-conversations.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 101,
+    "line": 112,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-conversations.ts",
     "operation": "from",
     "resource": "numo_surface_threads",
-    "line": 115,
+    "line": 126,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-conversations.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 130,
+    "line": 141,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-conversations.ts",
     "operation": "from",
     "resource": "numo_surface_events",
-    "line": 151,
+    "line": 162,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-conversations.ts",
     "operation": "from",
     "resource": "numo_surface_events",
-    "line": 167,
+    "line": 178,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-conversations.ts",
     "operation": "from",
     "resource": "numo_surface_events",
-    "line": 184,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/surface-conversations.ts",
-    "operation": "from",
-    "resource": "numo_surface_events",
-    "line": 196,
+    "line": 195,
     "storage": false
   },
   {
@@ -9013,6 +9048,13 @@
     "operation": "from",
     "resource": "numo_surface_events",
     "line": 207,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/surface-conversations.ts",
+    "operation": "from",
+    "resource": "numo_surface_events",
+    "line": 218,
     "storage": false
   },
   {
@@ -9026,42 +9068,42 @@
     "file": "lib/server/numo/surface-projection.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 72,
+    "line": 77,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-projection.ts",
     "operation": "from",
     "resource": "numo_surface_events",
-    "line": 94,
+    "line": 99,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-projection.ts",
     "operation": "from",
     "resource": "numo_surface_events",
-    "line": 185,
+    "line": 189,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-projection.ts",
     "operation": "from",
     "resource": "numo_surface_events",
-    "line": 203,
+    "line": 207,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-projection.ts",
     "operation": "from",
     "resource": "numo_surface_events",
-    "line": 288,
+    "line": 292,
     "storage": false
   },
   {
     "file": "lib/server/numo/surface-projection.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 329,
+    "line": 333,
     "storage": false
   },
   {

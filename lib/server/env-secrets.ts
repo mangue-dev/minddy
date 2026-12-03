@@ -123,6 +123,12 @@ export const SECRET_SPECS: SecretSpec[] = [
     purpose: "Discord OAuth2 client secret that confirms a server installation",
   },
   {
+    name: "DISCORD_GATEWAY_SECRET",
+    minLength: KEY_MIN,
+    requiredWhenDeployed: false,
+    purpose: "signature of the mentions the Discord Gateway listener forwards",
+  },
+  {
     name: "STRIPE_WEBHOOK_SECRET",
     minLength: KEY_MIN,
     requiredWhenDeployed: false,

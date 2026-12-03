@@ -120,6 +120,20 @@ redirect. Without the complete set, project settings do not show the Discord
 card. A linked channel receives issue identifiers and titles, which leave the
 instance for Discord.
 
+Numo answers in a linked server once two more pieces are in place. The `/numo`
+command needs `DISCORD_PUBLIC_KEY` and the application's Interactions Endpoint
+URL set to `https://<public-origin>/api/discord/interactions`; register the
+command with `node scripts/discord-register-commands.mjs`. A message that
+mentions the bot arrives over Discord's Gateway, which the web application
+cannot hold open: the optional `discord-gateway` Compose service
+(`deploy/self-hosted/discord-gateway.mjs`, started with `--profile discord`)
+keeps that connection and forwards each mention to `/api/discord/events`,
+signed with `DISCORD_GATEWAY_SECRET`. The service holds the bot token and needs
+outbound access to `discord.com` and `gateway.discord.gg`; it reads no database
+and decides nothing. The author's linked minddy account, the project and its
+access are resolved by the application on every request. What a person asks
+Numo, and Numo's answer, leave the instance for Discord.
+
 Do not configure a Minddy Cloud URL, key, sender address, analytics host, VAPID
 subject, or Apple bundle ID on a third-party instance. An absent optional
 integration stays disabled; it does not fall back to Minddy infrastructure.

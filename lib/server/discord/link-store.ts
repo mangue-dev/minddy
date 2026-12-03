@@ -121,6 +121,21 @@ export async function deleteDiscordLink(projectId: string): Promise<string | nul
   return (data?.guild_id as string | undefined) ?? null;
 }
 
+/**
+ * The projects linked to this server. A request that comes from Discord
+ * carries a server id and nothing else: this is where it meets minddy, and
+ * the caller still checks the asking account's access to each project.
+ */
+export async function readDiscordLinksForGuild(guildId: string): Promise<DiscordLink[]> {
+  const { data, error } = await getServiceClient()
+    .from("project_discord_links")
+    .select(COLUMNS)
+    .eq("guild_id", guildId)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error("discord link read failed");
+  return ((data ?? []) as LinkRow[]).map(toLink);
+}
+
 /** Whether any project still posts to this server. */
 export async function isDiscordGuildLinked(guildId: string): Promise<boolean> {
   const { data, error } = await getServiceClient()

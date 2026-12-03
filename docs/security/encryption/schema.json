@@ -1,4 +1,33 @@
 {
+  "discord_user_links": {
+    "columns": {
+      "discord_user_id": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "discord_user_id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
   "pages": {
     "columns": {
       "id": {

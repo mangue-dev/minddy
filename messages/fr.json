@@ -3264,7 +3264,17 @@
     "mcpInstallPromptHint": "Collez le prompt dans {name}, ou configurez-le à la main.",
     "mcpOtherAgent": "Autre",
     "agentPromptGenericCopied": "Prompt copié. Collez-le dans votre agent.",
-    "agentPromptGeneric": "Ajoute le serveur MCP minddy à ta configuration MCP. C’est un serveur distant à l’adresse {url}, en HTTP, avec une connexion OAuth. S’il faut te redémarrer pour le charger, dis-le-moi. À la première utilisation, minddy ouvre une page de connexion dans mon navigateur pour que je l’approuve."
+    "agentPromptGeneric": "Ajoute le serveur MCP minddy à ta configuration MCP. C’est un serveur distant à l’adresse {url}, en HTTP, avec une connexion OAuth. S’il faut te redémarrer pour le charger, dis-le-moi. À la première utilisation, minddy ouvre une page de connexion dans mon navigateur pour que je l’approuve.",
+    "discordAccountTitle": "Discord",
+    "discordAccountLabel": "Compte Discord",
+    "discordAccountHint": "Reliez-le pour interroger Numo depuis un serveur Discord connecté à l'un de vos projets.",
+    "discordAccountLinkedHint": "Numo répond à ce compte Discord en votre nom. Relié le {date}.",
+    "discordAccountLink": "Relier Discord",
+    "discordAccountUnlink": "Délier",
+    "discordAccountLinkedToast": "Compte Discord relié.",
+    "discordAccountLinkError": "Impossible de relier le compte Discord. Réessayez.",
+    "discordAccountUnlinkTitle": "Délier ce compte Discord ?",
+    "discordAccountUnlinkDescription": "Numo ne lui répond plus dans Discord tant que vous ne le reliez pas de nouveau."
   },
   "AccountData": {
     "importTitle": "Transférer des données depuis une autre instance minddy",
@@ -3906,7 +3916,13 @@
   },
   "Discord": {
     "feedCreated": "Nouveau ticket",
-    "feedOpen": "Ouvrir dans minddy"
+    "feedOpen": "Ouvrir dans minddy",
+    "numoLinkPrompt": "Pour interroger Numo ici, reliez d'abord votre compte Discord à minddy : {url}",
+    "numoNoProject": "Votre compte minddy n'a accès à aucun projet connecté à ce serveur.",
+    "numoAmbiguousProject": "Plusieurs de vos projets sont connectés à ce serveur. Posez votre question dans le salon du projet concerné.",
+    "numoEmpty": "Écrivez votre demande après avoir mentionné Numo.",
+    "numoFailed": "Numo n'a pas pu répondre. Réessayez.",
+    "numoServerOnly": "Utilisez cette commande dans un serveur connecté à minddy."
   },
   "Status": {
     "triage": "Triage",

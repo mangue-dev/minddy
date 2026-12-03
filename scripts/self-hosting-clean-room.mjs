@@ -36,6 +36,7 @@ export const REQUIRED_RELEASE_PATHS = [
   "deploy/self-hosted/Caddyfile",
   "deploy/self-hosted/Caddyfile.full",
   "deploy/self-hosted/scheduler.mjs",
+  "deploy/self-hosted/discord-gateway.mjs",
   "deploy/self-hosted/.env.example",
   "deploy/self-hosted/compatibility.json",
   "supabase/config.toml",

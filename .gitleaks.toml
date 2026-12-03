@@ -25,6 +25,14 @@ regexTarget = "secret"
 regexes = ['''^ad8b78730b4d84530ab9194dee2dd64c4c7eb6e4797e93e8486ee1e9fdbb085f$''']
 
 [[allowlists]]
+description = "Exact SHA-256 of the Discord user links migration in the migration manifest: a file digest beside the word discord, not a Discord token."
+targetRules = ["discord-api-token"]
+condition = "AND"
+paths = ['''(?:^|/)docs/security/encryption/migrations\.json$''']
+regexTarget = "secret"
+regexes = ['''^bf97680b9f510d3f1b347bb3eb74f898dd4609c42d52462e9453f33e2d1f02b9$''']
+
+[[allowlists]]
 description = "Exact synthetic scheduler credential used only by its scheduling regression."
 targetRules = ["generic-api-key"]
 condition = "AND"

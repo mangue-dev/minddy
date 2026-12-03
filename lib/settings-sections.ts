@@ -146,6 +146,7 @@ export const SETTINGS_SECTIONS = {
   accountMcpClients: "account-mcp-clients",
   accountConnectedApps: "account-connected-apps",
   accountGitConnections: "account-git-connections",
+  accountDiscord: "account-discord",
   accountAiProvider: "account-ai-provider",
   accountAiUsages: "account-ai-usages",
   accountAnalytics: "account-analytics",
@@ -694,6 +695,16 @@ export function useSettingsSections(): SettingsSection[] {
         keywords: [
           "numo", "rappels", "rappel", "reminders", "reminder", "veille", "watch",
           "quand", "when", "plus tard", "later",
+        ],
+      }),
+      account({
+        id: SETTINGS_SECTIONS.accountDiscord,
+        tab: "numo",
+        icon: Link01Icon,
+        title: tAccount("discordAccountTitle"),
+        keywords: [
+          "discord", "numo", "compte", "account", "relier", "link", "lier",
+          "serveur", "server", "bot", "mention",
         ],
       }),
       account({

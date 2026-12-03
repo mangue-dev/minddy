@@ -715,6 +715,22 @@
       ]
     }
   },
+  "discord_user_links": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "discord_user_id",
+        "user_id"
+      ],
+      "timestamp": [
+        "created_at"
+      ]
+    }
+  },
   "envelope_data_keys": {
     "scope": {
       "kind": "system",

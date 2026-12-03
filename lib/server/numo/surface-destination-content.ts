@@ -64,7 +64,8 @@ export async function decodeSurfaceDestination(actorId: string, eventId: string,
   }
   const clear = await store.decrypt(cipher, context(actorId, eventId));
   if (!clear || typeof clear !== "object" || Array.isArray(clear) ||
-      (clear.kind !== "comment" && clear.kind !== "pull_request")) {
+      (clear.kind !== "comment" && clear.kind !== "pull_request" &&
+        clear.kind !== "discord")) {
     throw new Error("Invalid surface destination");
   }
   auditDecryption(context(actorId, eventId), { actorId,

@@ -3264,7 +3264,17 @@
     "mcpInstallPromptHint": "Paste the prompt into {name}, or set it up by hand.",
     "mcpOtherAgent": "Other",
     "agentPromptGenericCopied": "Prompt copied. Paste it into your agent.",
-    "agentPromptGeneric": "Add the minddy MCP server to your MCP configuration. It is a remote server at {url}, over HTTP, and it signs in with OAuth. If you need a restart to load it, tell me. The first time you use it, minddy opens a sign-in page in my browser for me to approve."
+    "agentPromptGeneric": "Add the minddy MCP server to your MCP configuration. It is a remote server at {url}, over HTTP, and it signs in with OAuth. If you need a restart to load it, tell me. The first time you use it, minddy opens a sign-in page in my browser for me to approve.",
+    "discordAccountTitle": "Discord",
+    "discordAccountLabel": "Discord account",
+    "discordAccountHint": "Link it to ask Numo from a Discord server connected to one of your projects.",
+    "discordAccountLinkedHint": "Numo answers this Discord account as you. Linked {date}.",
+    "discordAccountLink": "Link Discord",
+    "discordAccountUnlink": "Unlink",
+    "discordAccountLinkedToast": "Discord account linked.",
+    "discordAccountLinkError": "Couldn't link the Discord account. Try again.",
+    "discordAccountUnlinkTitle": "Unlink this Discord account?",
+    "discordAccountUnlinkDescription": "Numo stops answering it in Discord until you link it again."
   },
   "AccountData": {
     "importTitle": "Transfer data from another minddy instance",
@@ -3906,7 +3916,13 @@
   },
   "Discord": {
     "feedCreated": "New issue",
-    "feedOpen": "Open in minddy"
+    "feedOpen": "Open in minddy",
+    "numoLinkPrompt": "To ask Numo here, link your Discord account to minddy first: {url}",
+    "numoNoProject": "Your minddy account has no access to a project connected to this server.",
+    "numoAmbiguousProject": "Several of your projects are connected to this server. Ask in the channel of the project you mean.",
+    "numoEmpty": "Write your request after mentioning Numo.",
+    "numoFailed": "Numo couldn't answer. Try again.",
+    "numoServerOnly": "Use this command in a server connected to minddy."
   },
   "Status": {
     "triage": "Triage",

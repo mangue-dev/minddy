@@ -6,9 +6,11 @@ import { requireSecret } from "@/lib/server/env-secrets";
 /**
  * Discord REST client (MIN-948).
  *
- * minddy talks to Discord over HTTP only: it runs as short-lived functions, so
- * it holds no Gateway connection. Every call goes to Discord's fixed API
- * host with the instance's bot token; no URL here comes from a user.
+ * The web application talks to Discord over HTTP only: it runs as short-lived
+ * functions, so it holds no Gateway connection. Mentions reach it through the
+ * separate listener (`deploy/self-hosted/discord-gateway.mjs`). Every call
+ * goes to Discord's fixed API host with the instance's bot token; no URL here
+ * comes from a user.
  *
  * Callers get outcomes, not HTTP details: a channel or server Discord no
  * longer lets the bot reach reads as "gone", which is the only signal an
@@ -21,16 +23,26 @@ const TIMEOUT_MS = 5000;
 const MAX_RETRY_AFTER_MS = 2000;
 
 /**
- * View Channel, Send Messages and Embed Links: what posting an embed to one
- * channel needs, and nothing else.
+ * View Channel, Send Messages and Embed Links post the issue feed. Numo's
+ * answers add Read Message History, which Discord requires to reply to a
+ * message, and Send Messages in Threads, since Send Messages has no effect
+ * inside a thread.
  */
-export const DISCORD_BOT_PERMISSIONS = String((1 << 10) | (1 << 11) | (1 << 14));
+export const DISCORD_BOT_PERMISSIONS = String(
+  (1n << 10n) | (1n << 11n) | (1n << 14n) | (1n << 16n) | (1n << 38n),
+);
+
+/** Discord's limit for the text of one message. */
+export const DISCORD_MESSAGE_MAX = 2000;
 
 /** Guild text (0) and announcement (5) channels: where a bot posts messages. */
 const POSTABLE_CHANNEL_TYPES = new Set([0, 5]);
 
 /** Registered once as the redirect URI of the Discord application. */
 export const DISCORD_CALLBACK_PATH = "/api/discord/callback";
+
+/** `provider` of the signed state that links an account, not a server. */
+export const DISCORD_ACCOUNT_STATE = "discord-account";
 
 const SNOWFLAKE = /^[0-9]{1,20}$/;
 export const isDiscordId = (value: unknown): value is string =>
@@ -68,17 +80,36 @@ export function discordInstallUrl(params: {
 }
 
 /**
- * Confirms an installation: exchanges the authorization code and returns the
- * server Discord says the bot was added to. The `guild_id` of the redirect is
- * only a hint a visitor can edit; the exchange is the proof.
- *
- * The user token that comes with it is not needed, so it is revoked at once
- * rather than stored.
+ * Where a signed-in person is sent to prove which Discord account is theirs.
+ * `identify` reads the account's id and nothing else.
  */
-export async function exchangeDiscordInstallCode(params: {
-  code: string;
+export function discordAccountLinkUrl(params: {
+  state: string;
   redirectUri: string;
-}): Promise<{ guildId: string } | null> {
+}): string {
+  const url = new URL("https://discord.com/oauth2/authorize");
+  url.searchParams.set("client_id", applicationId());
+  url.searchParams.set("scope", "identify");
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("redirect_uri", params.redirectUri);
+  url.searchParams.set("state", params.state);
+  url.searchParams.set("prompt", "consent");
+  return url.toString();
+}
+
+interface DiscordTokenAnswer {
+  access_token?: unknown;
+  guild?: { id?: unknown };
+}
+
+/**
+ * Exchanges an authorization code, lets `read` use the user token, then
+ * revokes it: minddy never stores a Discord user token.
+ */
+async function withDiscordCodeExchange<T>(
+  params: { code: string; redirectUri: string },
+  read: (answer: DiscordTokenAnswer) => Promise<T | null>,
+): Promise<T | null> {
   const basic = Buffer.from(
     `${applicationId()}:${requireSecret("DISCORD_CLIENT_SECRET")}`,
   ).toString("base64");
@@ -97,10 +128,8 @@ export async function exchangeDiscordInstallCode(params: {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) return null;
-  const data = (await res.json()) as {
-    access_token?: unknown;
-    guild?: { id?: unknown };
-  };
+  const data = (await res.json()) as DiscordTokenAnswer;
+  const value = await read(data).catch(() => null);
   if (typeof data.access_token === "string") {
     await fetch(`${API}/oauth2/token/revoke`, {
       method: "POST",
@@ -112,8 +141,42 @@ export async function exchangeDiscordInstallCode(params: {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }).catch(() => undefined);
   }
-  const guildId = data.guild?.id;
-  return isDiscordId(guildId) ? { guildId } : null;
+  return value;
+}
+
+/**
+ * Confirms an installation: exchanges the authorization code and returns the
+ * server Discord says the bot was added to. The `guild_id` of the redirect is
+ * only a hint a visitor can edit; the exchange is the proof.
+ */
+export async function exchangeDiscordInstallCode(params: {
+  code: string;
+  redirectUri: string;
+}): Promise<{ guildId: string } | null> {
+  return withDiscordCodeExchange(params, async (answer) => {
+    const guildId = answer.guild?.id;
+    return isDiscordId(guildId) ? { guildId } : null;
+  });
+}
+
+/**
+ * Confirms an account link: returns the id of the Discord account that just
+ * authorized, as Discord itself reports it for the exchanged token.
+ */
+export async function exchangeDiscordIdentityCode(params: {
+  code: string;
+  redirectUri: string;
+}): Promise<{ discordUserId: string } | null> {
+  return withDiscordCodeExchange(params, async (answer) => {
+    if (typeof answer.access_token !== "string") return null;
+    const res = await fetch(`${API}/users/@me`, {
+      headers: { Authorization: `Bearer ${answer.access_token}` },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) return null;
+    const user = (await res.json()) as { id?: unknown };
+    return isDiscordId(user.id) ? { discordUserId: user.id } : null;
+  });
 }
 
 export interface DiscordChannel {
@@ -176,6 +239,22 @@ export async function listDiscordChannels(
   return { state: "ok", value: channels };
 }
 
+/**
+ * The channel a thread belongs to, or null for a plain channel. A message
+ * event names the thread only; the project is linked to its parent channel.
+ */
+export async function readDiscordChannelParent(
+  channelId: string,
+): Promise<string | null> {
+  const read = await botGet<{ type?: unknown; parent_id?: unknown }>(
+    `/channels/${channelId}`,
+  );
+  if (read.state !== "ok") return null;
+  // 10, 11 and 12 are announcement, public and private threads.
+  const isThread = [10, 11, 12].includes(read.value.type as number);
+  return isThread && isDiscordId(read.value.parent_id) ? read.value.parent_id : null;
+}
+
 export type DiscordPostStatus = "ok" | "failed" | "disconnected";
 
 /**
@@ -216,4 +295,63 @@ export async function leaveDiscordGuild(guildId: string): Promise<void> {
     headers: botHeaders(),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   }).catch(() => undefined);
+}
+
+/**
+ * Posts text in a channel or thread, as a reply to `replyTo` when given.
+ * Text written by Numo never pings anyone, the person answered included.
+ *
+ * A reply needs Read Message History; a server that installed the bot before
+ * that permission was requested gets the same text without the reply link.
+ */
+export async function postDiscordText(
+  channelId: string,
+  content: string,
+  replyTo?: string | null,
+): Promise<DiscordPostStatus> {
+  const message = {
+    content,
+    allowed_mentions: { parse: [] as string[], replied_user: false },
+  };
+  if (!replyTo) return postDiscordMessage(channelId, message);
+  const replied = await postDiscordMessage(channelId, {
+    ...message,
+    message_reference: { message_id: replyTo, fail_if_not_exists: false },
+  });
+  return replied === "disconnected"
+    ? postDiscordMessage(channelId, message)
+    : replied;
+}
+
+/** Shows "Numo is typing" for ten seconds. Best effort. */
+export async function sendDiscordTyping(channelId: string): Promise<void> {
+  await fetch(`${API}/channels/${channelId}/typing`, {
+    method: "POST",
+    headers: botHeaders(),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => undefined);
+}
+
+/**
+ * Writes the answer of a deferred slash command, or a follow-up message.
+ * The interaction token authorizes the call for fifteen minutes, so no bot
+ * header is sent; false when Discord no longer accepts it.
+ */
+export async function sendDiscordInteractionText(
+  interactionToken: string,
+  content: string,
+  mode: "original" | "followup",
+): Promise<boolean> {
+  const base = `${API}/webhooks/${applicationId()}/${encodeURIComponent(interactionToken)}`;
+  try {
+    const res = await fetch(mode === "original" ? `${base}/messages/@original` : base, {
+      method: mode === "original" ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }

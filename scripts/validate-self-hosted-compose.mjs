@@ -25,6 +25,7 @@ export const REQUIRED_PROFILE_FILES = [
   "deploy/self-hosted/Caddyfile",
   "deploy/self-hosted/Caddyfile.full",
   "deploy/self-hosted/scheduler.mjs",
+  "deploy/self-hosted/discord-gateway.mjs",
     "deploy/self-hosted/database-proxy.mjs",
     "deploy/self-hosted/functions-bundle.json",
   "deploy/self-hosted/.env.example",

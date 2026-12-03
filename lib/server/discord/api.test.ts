@@ -6,8 +6,11 @@ process.env.DISCORD_CLIENT_SECRET = "fixture-client-secret-long-enough-32";
 process.env.GIT_STATE_SECRET = "test-git-state-secret-long-enough-32";
 
 const {
+  discordAccountLinkUrl,
   discordInstallUrl,
+  exchangeDiscordIdentityCode,
   exchangeDiscordInstallCode,
+  postDiscordText,
   listDiscordChannels,
   postDiscordMessage,
 } = await import("./api");
@@ -24,14 +27,15 @@ afterEach(() => {
 });
 
 describe("Discord install URL", () => {
-  it("asks for the bot with the three posting permissions and carries the state", () => {
+  it("asks for the bot with its posting and reply permissions and carries the state", () => {
     const url = new URL(
       discordInstallUrl({ state: "signed.state", redirectUri: "https://app.example/api/discord/callback" }),
     );
     expect(url.origin + url.pathname).toBe("https://discord.com/oauth2/authorize");
     expect(url.searchParams.get("scope")).toBe("bot applications.commands");
-    // View Channel + Send Messages + Embed Links.
-    expect(url.searchParams.get("permissions")).toBe("19456");
+    // View Channel, Send Messages, Embed Links, Read Message History and
+    // Send Messages in Threads.
+    expect(url.searchParams.get("permissions")).toBe("274877991936");
     expect(url.searchParams.get("state")).toBe("signed.state");
     expect(url.searchParams.get("response_type")).toBe("code");
   });
@@ -123,5 +127,64 @@ describe("Discord message post", () => {
   it("reads a network failure as failed, not disconnected", async () => {
     fetchMock.mockRejectedValue(new Error("network"));
     expect(await postDiscordMessage("1", {})).toBe("failed");
+  });
+});
+
+describe("Discord account link", () => {
+  it("asks Discord for the account's identity and nothing else", () => {
+    const url = new URL(
+      discordAccountLinkUrl({ state: "signed.state", redirectUri: "https://app.example/cb" }),
+    );
+    expect(url.searchParams.get("scope")).toBe("identify");
+    expect(url.searchParams.get("permissions")).toBeNull();
+    expect(url.searchParams.get("state")).toBe("signed.state");
+  });
+
+  it("returns the account Discord reports for the code, then revokes the token", async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ access_token: "user-token" }))
+      .mockResolvedValueOnce(Response.json({ id: "666666666666666666", username: "camille" }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+
+    expect(
+      await exchangeDiscordIdentityCode({ code: "code", redirectUri: "https://app.example/cb" }),
+    ).toEqual({ discordUserId: "666666666666666666" });
+    expect(String(fetchMock.mock.calls[1][0])).toContain("/users/@me");
+    expect(new Headers(fetchMock.mock.calls[1][1]?.headers).get("authorization")).toBe(
+      "Bearer user-token",
+    );
+    expect(String(fetchMock.mock.calls[2][0])).toContain("/oauth2/token/revoke");
+  });
+
+  it("links nothing when Discord does not name the account", async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ access_token: "user-token" }))
+      .mockResolvedValueOnce(new Response("{}", { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+    expect(
+      await exchangeDiscordIdentityCode({ code: "code", redirectUri: "https://app.example/cb" }),
+    ).toBeNull();
+  });
+});
+
+describe("Discord text reply", () => {
+  it("replies to the message without pinging anyone", async () => {
+    fetchMock.mockResolvedValue(new Response("{}", { status: 200 }));
+    expect(await postDiscordText("3", "Done.", "5")).toBe("ok");
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(body).toEqual({
+      content: "Done.",
+      allowed_mentions: { parse: [], replied_user: false },
+      message_reference: { message_id: "5", fail_if_not_exists: false },
+    });
+  });
+
+  it("posts the same text without the reply link when Discord refuses the reply", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response("{}", { status: 403 }))
+      .mockResolvedValueOnce(new Response("{}", { status: 200 }));
+    expect(await postDiscordText("3", "Done.", "5")).toBe("ok");
+    const body = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+    expect(body.message_reference).toBeUndefined();
   });
 });

@@ -48,6 +48,7 @@ describe("unified Numo lifecycle boundary", () => {
     expect(entrypoints).toEqual([
       "lib/server/agent/pr-numo-review.ts",
       "lib/server/assistant/comment-agent.ts",
+      "lib/server/discord/numo-mention.ts",
       "lib/server/numo/wake.ts",
       "lib/server/numo/watch-clock.ts",
       "lib/server/routine-occurrences.ts",

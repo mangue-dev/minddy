@@ -3264,7 +3264,17 @@
     "mcpInstallPromptHint": "Cole o prompt no {name} ou configure manualmente.",
     "mcpOtherAgent": "Outro",
     "agentPromptGenericCopied": "Prompt copiado. Cole no seu agente.",
-    "agentPromptGeneric": "Adicione o servidor MCP do minddy à sua configuração MCP. É um servidor remoto em {url}, via HTTP, com login OAuth. Se precisar reiniciar para carregá-lo, me avise. No primeiro uso, o minddy abre uma página de login no meu navegador para eu aprovar."
+    "agentPromptGeneric": "Adicione o servidor MCP do minddy à sua configuração MCP. É um servidor remoto em {url}, via HTTP, com login OAuth. Se precisar reiniciar para carregá-lo, me avise. No primeiro uso, o minddy abre uma página de login no meu navegador para eu aprovar.",
+    "discordAccountTitle": "Discord",
+    "discordAccountLabel": "Conta do Discord",
+    "discordAccountHint": "Vincule-a para perguntar ao Numo a partir de um servidor do Discord conectado a um dos seus projetos.",
+    "discordAccountLinkedHint": "O Numo responde a esta conta do Discord em seu nome. Vinculada em {date}.",
+    "discordAccountLink": "Vincular Discord",
+    "discordAccountUnlink": "Desvincular",
+    "discordAccountLinkedToast": "Conta do Discord vinculada.",
+    "discordAccountLinkError": "Não foi possível vincular a conta do Discord. Tente novamente.",
+    "discordAccountUnlinkTitle": "Desvincular esta conta do Discord?",
+    "discordAccountUnlinkDescription": "O Numo deixa de responder a ela no Discord até você vinculá-la de novo."
   },
   "AccountData": {
     "importTitle": "Transferir dados de outra instância do minddy",
@@ -3906,7 +3916,13 @@
   },
   "Discord": {
     "feedCreated": "Novo ticket",
-    "feedOpen": "Abrir no minddy"
+    "feedOpen": "Abrir no minddy",
+    "numoLinkPrompt": "Para perguntar ao Numo aqui, vincule primeiro sua conta do Discord ao minddy: {url}",
+    "numoNoProject": "Sua conta do minddy não tem acesso a nenhum projeto conectado a este servidor.",
+    "numoAmbiguousProject": "Vários dos seus projetos estão conectados a este servidor. Pergunte no canal do projeto em questão.",
+    "numoEmpty": "Escreva seu pedido depois de mencionar o Numo.",
+    "numoFailed": "O Numo não conseguiu responder. Tente novamente.",
+    "numoServerOnly": "Use este comando em um servidor conectado ao minddy."
   },
   "Status": {
     "triage": "Triagem",

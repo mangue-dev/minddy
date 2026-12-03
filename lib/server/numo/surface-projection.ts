@@ -12,6 +12,11 @@ import {
 import { commentDisplay, type CommentDisplay } from "@/lib/server/assistant/comment-live";
 import type { SafeEmitter } from "@/lib/server/assistant/sse";
 import type { PullRequestRow } from "@/lib/server/agent/pull-requests";
+import {
+  discordTypingEmitter,
+  postDiscordNumoFailure,
+  postDiscordNumoReply,
+} from "@/lib/server/discord/numo-reply";
 import { resolvePrScope } from "@/lib/server/agent/pr-scope";
 import type { NumoTurn } from "./turns";
 import type {
@@ -33,7 +38,7 @@ type StoredSurfaceProjectionRow = Omit<SurfaceProjectionRow, "destination"> & {
 function commentTableForSurface(surface: NumoSurfaceThread["surface"]):
   "comments" | "page_comments" | null {
   if (surface === "page_comment") return "page_comments";
-  if (surface === "pull_request_comment") return null;
+  if (surface === "pull_request_comment" || surface === "discord_message") return null;
   return "comments";
 }
 
@@ -113,10 +118,9 @@ export async function createNumoSurfaceEmitter(
       stored.thread.project_id)) return undefined;
   const projection = await decodeNumoSurfaceEvent(stored) as SurfaceProjectionRow;
   const destination = projection?.destination;
-  if (
-    !projection?.response_id || destination?.kind !== "comment"
-    || projection.projection_status !== "pending"
-  ) return undefined;
+  if (projection?.projection_status !== "pending") return undefined;
+  if (destination?.kind === "discord") return discordTypingEmitter(destination);
+  if (!projection.response_id || destination?.kind !== "comment") return undefined;
   const display = commentDisplay(
     service,
     projection.response_id,
@@ -338,6 +342,39 @@ async function projectPullRequest(
   await scope.forge.createPullRequestComment({ ...scope.call, body });
 }
 
+async function projectDiscord(
+  service: SupabaseClient,
+  projection: SurfaceProjectionRow,
+  turn: NumoTurn,
+): Promise<void> {
+  const destination = projection.destination;
+  if (destination.kind !== "discord") return;
+  if (numoSurfaceProjectionDisposition(turn.status) !== "reply") {
+    await postDiscordNumoFailure(destination);
+    return;
+  }
+  await postDiscordNumoReply({
+    actorId: projection.actor_id,
+    destination,
+    markdown: await projectableOutcome(service, turn)
+      || commentFallbackDone(destination.locale),
+  });
+}
+
+/**
+ * A Discord request whose answer cannot be delivered still ends in the
+ * channel: the generic failure line says nothing about the project.
+ */
+async function failDiscordProjection(
+  stored: StoredSurfaceProjectionRow,
+): Promise<void> {
+  if (stored.thread.surface !== "discord_message") return;
+  const projection = await decodeNumoSurfaceEvent(stored).catch(() => null);
+  if (projection?.destination.kind === "discord") {
+    await postDiscordNumoFailure(projection.destination);
+  }
+}
+
 /** Publish only the final surface-safe outcome, never tool or connector results. */
 export async function projectNumoSurfaceTurn(
   service: SupabaseClient,
@@ -360,12 +397,15 @@ export async function projectNumoSurfaceTurn(
           table,
         ).fail();
       }
+      await failDiscordProjection(stored);
       await stampProjection(service, stored.id, turn.status, "failed");
       return;
     }
     const projection = await decodeNumoSurfaceEvent(stored) as SurfaceProjectionRow;
     if (projection.destination.kind === "comment") {
       await projectComment(service, projection, turn);
+    } else if (projection.destination.kind === "discord") {
+      await projectDiscord(service, projection, turn);
     } else {
       await projectPullRequest(service, projection, turn);
     }
@@ -387,9 +427,14 @@ export async function failNumoSurfaceProjection(
     if (table && stored.response_id) {
       await commentDisplay(service, stored.response_id, table).fail();
     }
+    await failDiscordProjection(stored);
     return;
   }
   const projection = await decodeNumoSurfaceEvent(stored) as SurfaceProjectionRow;
+  if (projection?.destination.kind === "discord") {
+    await postDiscordNumoFailure(projection.destination);
+    return;
+  }
   if (
     !projection || projection.destination.kind !== "comment"
     || !projection.response_id

@@ -22,6 +22,7 @@ import {
   AccountMcpClientsSection,
 } from "@/components/settings/account-mcp-section";
 import { AccountConnectedAppsSection } from "@/components/settings/account-connected-apps-section";
+import { AccountDiscordSection } from "@/components/settings/account-discord-section";
 import { AccountGitConnectionsSection } from "@/components/settings/account-git-connections-section";
 import { AccountAiKeysSection } from "@/components/settings/account-ai-keys-section";
 import { AccountAnalyticsSection } from "@/components/settings/account-analytics-section";
@@ -135,6 +136,7 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
           <AccountNumoSection />
           <AccountNumoMemorySection />
           <AccountNumoWatchesSection />
+          <AccountDiscordSection />
         </>
       ),
     },

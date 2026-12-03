@@ -152,6 +152,33 @@ services:
       timeout: 5s
       retries: 3
 
+  # Optional: holds the Discord Gateway connection so that a message mentioning
+  # the bot reaches Numo. Start it with `--profile discord` once the Discord
+  # application and DISCORD_GATEWAY_SECRET are set.
+  discord-gateway:
+    profiles: ["discord"]
+    image: ${SCHEDULER_IMAGE:?Set SCHEDULER_IMAGE from the matching compatibility row.}
+    restart: unless-stopped
+    depends_on:
+      minddy:
+        condition: service_healthy
+    environment:
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_GATEWAY_SECRET: ${DISCORD_GATEWAY_SECRET:-}
+      DISCORD_GATEWAY_MESSAGE_CONTENT: ${DISCORD_GATEWAY_MESSAGE_CONTENT:-}
+      MINDDY_DISCORD_EVENTS_URL: ${MINDDY_DISCORD_EVENTS_URL:-http://minddy:3000/api/discord/events}
+    command: ["node", "/discord-gateway/discord-gateway.mjs"]
+    volumes:
+      - ${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}/discord-gateway.mjs:/discord-gateway/discord-gateway.mjs:ro
+    networks:
+      - private
+      - app_egress
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.kill(1, 0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
 volumes:
   caddy_data:
   caddy_config:

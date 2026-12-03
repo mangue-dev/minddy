@@ -36,3 +36,11 @@ export interface DiscordSettings {
   configured: boolean;
   link: DiscordLinkView | null;
 }
+
+/** The Discord account linked to the signed-in minddy account. */
+export interface DiscordAccountLink {
+  /** False when the instance has no Discord application configured. */
+  configured: boolean;
+  linked: boolean;
+  linkedAt: string | null;
+}

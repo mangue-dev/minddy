@@ -12,7 +12,8 @@ export type NumoSurface =
   | "objective_comment"
   | "page_comment"
   | "feedback_comment"
-  | "pull_request_comment";
+  | "pull_request_comment"
+  | "discord_message";
 
 export type NumoSurfaceDestination =
   | {
@@ -32,6 +33,16 @@ export type NumoSurfaceDestination =
   | {
       kind: "pull_request";
       pullRequestId: string;
+    }
+  | {
+      /** A Discord channel or thread Numo was asked in (MIN-948). */
+      kind: "discord";
+      channelId: string;
+      /** The message that mentioned Numo; the answer replies to it. */
+      messageId?: string;
+      /** A `/numo` command: its answer goes through the interaction token. */
+      interactionToken?: string;
+      locale: string;
     };
 
 export interface NumoSurfaceThread {

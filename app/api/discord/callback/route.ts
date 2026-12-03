@@ -3,7 +3,9 @@ import { projectPath } from "@/lib/app-urls";
 import { supportedLocaleForTag } from "@/i18n/config";
 import { oauthAppOrigin } from "@/lib/server/app-origin";
 import {
+  DISCORD_ACCOUNT_STATE,
   DISCORD_CALLBACK_PATH,
+  exchangeDiscordIdentityCode,
   exchangeDiscordInstallCode,
   isDiscordConfigured,
   leaveDiscordGuild,
@@ -17,6 +19,7 @@ import {
   sessionMatchesState,
 } from "@/lib/server/git/callback-session";
 import { verifyGitLinkState } from "@/lib/server/git/link-state";
+import { saveDiscordUserLink } from "@/lib/server/discord/user-link-store";
 import { getProjectAccess } from "@/lib/server/project-access";
 
 /**
@@ -27,6 +30,10 @@ import { getProjectAccess } from "@/lib/server/project-access";
  * which project the installation is for, the SESSION says who is returning.
  * Then the code exchange says which server: the `guild_id` query parameter is
  * a hint anyone can edit, so it is never read.
+ *
+ * The same address ends an account link (`provider: "discord-account"`):
+ * there the exchange says which Discord account authorized, and the session
+ * which minddy account it now speaks for.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -37,6 +44,30 @@ export async function GET(request: NextRequest) {
     applyCookies(NextResponse.redirect(new URL(path, origin)));
 
   const state = verifyGitLinkState(searchParams.get("state"));
+  if (state?.provider === DISCORD_ACCOUNT_STATE) {
+    const settings = "/settings?tab=numo";
+    if (!isDiscordConfigured() || !sessionMatchesState(sessionUserId, state.userId)) {
+      return redirect(`${settings}&discord=error`);
+    }
+    const code = searchParams.get("code");
+    // No code: the person refused on Discord's consent screen.
+    if (!code) return redirect(settings);
+    try {
+      const identity = await exchangeDiscordIdentityCode({
+        code,
+        redirectUri: `${origin}${DISCORD_CALLBACK_PATH}`,
+      });
+      if (!identity) return redirect(`${settings}&discord=error`);
+      await saveDiscordUserLink({
+        discordUserId: identity.discordUserId,
+        userId: state.userId,
+      });
+      return redirect(`${settings}&discord=linked`);
+    } catch {
+      console.error("[discord/callback] account link failed");
+      return redirect(`${settings}&discord=error`);
+    }
+  }
   if (!state || state.provider !== "discord") return redirect("/home");
 
   const base = `${projectPath(state.projectId, "settings")}?tab=integrations`;

@@ -1357,10 +1357,24 @@
       "operator"
     ],
     "type": "guide",
-    "source": "`lib/capabilities.ts`; `lib/server/discord/api.ts`; `.env.example`",
-    "gaps": "Application and bot, redirect URI, complete variable set, hidden card when incomplete, verification threshold",
+    "source": "`lib/capabilities.ts`; `lib/server/discord/api.ts`; `.env.example`; `deploy/self-hosted/discord-gateway.mjs`; `scripts/discord-register-commands.mjs`",
+    "gaps": "Application and bot, redirect URI, complete variable set, hidden cards when incomplete, interactions endpoint and public key, command registration, Gateway listener service and its secret, Message Content intent",
     "illustration": "Text: variables and redirect are sufficient",
     "requiresFigures": false,
     "section": "discord-instance"
+  },
+  {
+    "workflow": "N14",
+    "article": "discord",
+    "outcome": "Ask Numo from a Discord server",
+    "audiences": [
+      "member"
+    ],
+    "type": "guide",
+    "source": "`lib/server/discord/numo-mention.ts`; `lib/server/discord/numo-reply.ts`; `components/settings/account-discord-section.tsx`; `app/api/discord/interactions/route.ts`; `app/api/discord/events/route.ts`",
+    "gaps": "Mention and /numo, account link and unlink, link prompt for an unknown author, project choice and access check, where the answer is posted, who can read it, budget",
+    "illustration": "Text: the exchange needs a live Discord server to capture",
+    "requiresFigures": false,
+    "section": "numo-discord"
   }
 ]
