@@ -33,28 +33,32 @@ const USER_MESSAGE_TYPES = new Set([0, 19]);
 export const FATAL_CLOSE_CODES = new Set([4004, 4010, 4011, 4012, 4013, 4014]);
 const MAX_BACKOFF_MS = 60_000;
 
+const GATEWAY_HOST = /^wss:\/\/([a-z0-9-]{1,63})\.discord\.gg(?::443)?\/?$/;
+
 /**
- * A Gateway address the listener may open: a secure WebSocket on Discord's
- * own gateway host. Anything else is dropped, so the bot token is only ever
- * sent to Discord.
+ * A Gateway address the listener may open. Discord names one host under
+ * `discord.gg` (`gateway`, or a regional one for resuming); only that host
+ * label is taken from the value and the rest of the address is fixed here,
+ * so the bot token is only ever sent to Discord.
  */
 export function gatewayAddress(value) {
-  try {
-    const url = new URL(String(value));
-    const host = url.hostname;
-    const discord = host === "gateway.discord.gg" || host.endsWith(".discord.gg");
-    return url.protocol === "wss:" && discord ? `wss://${url.host}` : null;
-  } catch {
-    return null;
-  }
+  const label = GATEWAY_HOST.exec(typeof value === "string" ? value : "")?.[1];
+  return label ? `wss://${encodeURIComponent(label)}.discord.gg` : null;
 }
+
+const DEFAULT_HEARTBEAT_MS = 41_250;
+const MIN_HEARTBEAT_MS = 1000;
+const MAX_HEARTBEAT_MS = 300_000;
 
 /** Discord's heartbeat interval, kept between one second and five minutes. */
 export function heartbeatInterval(value) {
   const interval = Number(value);
-  if (!Number.isFinite(interval)) return 41_250;
-  return Math.min(300_000, Math.max(1000, interval));
+  if (!Number.isFinite(interval)) return DEFAULT_HEARTBEAT_MS;
+  if (interval < MIN_HEARTBEAT_MS) return MIN_HEARTBEAT_MS;
+  if (interval > MAX_HEARTBEAT_MS) return MAX_HEARTBEAT_MS;
+  return interval;
 }
+
 const FORWARD_ATTEMPTS = 3;
 
 /** Discord delivers a mention's text without the privileged intent. */

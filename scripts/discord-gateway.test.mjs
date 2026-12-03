@@ -61,6 +61,10 @@ test("only Discord's own secure gateway hosts are opened", () => {
   assert.equal(gatewayAddress("wss://evil.test"), null);
   assert.equal(gatewayAddress("ws://gateway.discord.gg"), null);
   assert.equal(gatewayAddress("wss://discord.gg.evil.test"), null);
+  assert.equal(gatewayAddress("wss://gateway-us-east1-b.discord.gg"), "wss://gateway-us-east1-b.discord.gg");
+  assert.equal(gatewayAddress("wss://a.b.discord.gg"), null);
+  assert.equal(gatewayAddress("wss://gateway.discord.gg:8443"), null);
+  assert.equal(gatewayAddress("wss://gateway.discord.gg/path"), null);
   assert.equal(gatewayAddress(undefined), null);
 });
 
