@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  gatewayAddress,
+  heartbeatInterval,
   FATAL_CLOSE_CODES,
   createGatewayClient,
   forwardEvent,
@@ -54,6 +56,21 @@ test("a reply carries the text of the message it answers", () => {
   assert.deepEqual(event.replied_to, { author: "numo", content: "Sprint ends Friday." });
 });
 
+test("only Discord's own secure gateway hosts are opened", () => {
+  assert.equal(gatewayAddress("wss://gateway.discord.gg/"), "wss://gateway.discord.gg");
+  assert.equal(gatewayAddress("wss://evil.test"), null);
+  assert.equal(gatewayAddress("ws://gateway.discord.gg"), null);
+  assert.equal(gatewayAddress("wss://discord.gg.evil.test"), null);
+  assert.equal(gatewayAddress(undefined), null);
+});
+
+test("the heartbeat interval stays within sane bounds", () => {
+  assert.equal(heartbeatInterval(41_250), 41_250);
+  assert.equal(heartbeatInterval(0), 1000);
+  assert.equal(heartbeatInterval(1e12), 300_000);
+  assert.equal(heartbeatInterval("soon"), 41_250);
+});
+
 test("the privileged Message Content intent is requested only on demand", () => {
   assert.equal(gatewayIntents({}), 512);
   assert.equal(gatewayIntents({ DISCORD_GATEWAY_MESSAGE_CONTENT: "1" }), 512 | 32768);
@@ -81,7 +98,7 @@ async function connectedClient(overrides = {}) {
     intents: 512,
     onMention: async (event) => mentions.push(event),
     WebSocketImpl: FakeSocket,
-    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ url: "wss://gateway.test" }) }),
+    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ url: "wss://gateway.discord.gg" }) }),
     exit: (code) => exits.push(code),
     ...overrides,
   });
@@ -92,13 +109,13 @@ async function connectedClient(overrides = {}) {
 test("the client identifies with its intents, then forwards mentions once ready", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { socket, mentions } = await connectedClient();
-  assert.equal(socket.url, "wss://gateway.test/?v=10&encoding=json");
+  assert.equal(socket.url, "wss://gateway.discord.gg/?v=10&encoding=json");
   socket.receive({ op: 10, d: { heartbeat_interval: 41_250 } });
   assert.equal(socket.sent[0].op, 2);
   assert.equal(socket.sent[0].d.intents, 512);
   assert.equal(socket.sent[0].d.token, "bot-token");
 
-  socket.receive({ op: 0, t: "READY", s: 1, d: { session_id: "s", resume_gateway_url: "wss://resume.test", user: { id: BOT } } });
+  socket.receive({ op: 0, t: "READY", s: 1, d: { session_id: "s", resume_gateway_url: "wss://gateway-us-east1-b.discord.gg", user: { id: BOT } } });
   socket.receive({ op: 0, t: "MESSAGE_CREATE", s: 2, d: message() });
   socket.receive({ op: 0, t: "MESSAGE_CREATE", s: 3, d: message({ mentions: [] }) });
   assert.equal(mentions.length, 1);
@@ -112,13 +129,13 @@ test("a dropped connection resumes the session instead of identifying again", as
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { socket } = await connectedClient();
   socket.receive({ op: 10, d: { heartbeat_interval: 41_250 } });
-  socket.receive({ op: 0, t: "READY", s: 4, d: { session_id: "session", resume_gateway_url: "wss://resume.test", user: { id: BOT } } });
+  socket.receive({ op: 0, t: "READY", s: 4, d: { session_id: "session", resume_gateway_url: "wss://gateway-us-east1-b.discord.gg", user: { id: BOT } } });
   socket.listeners.close({ code: 1006 });
   t.mock.timers.tick(61_000);
   await new Promise((resolve) => setImmediate(resolve));
   const resumed = FakeSocket.last;
   assert.notEqual(resumed, socket);
-  assert.equal(resumed.url, "wss://resume.test/?v=10&encoding=json");
+  assert.equal(resumed.url, "wss://gateway-us-east1-b.discord.gg/?v=10&encoding=json");
   resumed.receive({ op: 10, d: { heartbeat_interval: 41_250 } });
   assert.deepEqual(resumed.sent[0], { op: 6, d: { token: "bot-token", session_id: "session", seq: 4 } });
 });

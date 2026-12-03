@@ -32,6 +32,29 @@ const USER_MESSAGE_TYPES = new Set([0, 19]);
  */
 export const FATAL_CLOSE_CODES = new Set([4004, 4010, 4011, 4012, 4013, 4014]);
 const MAX_BACKOFF_MS = 60_000;
+
+/**
+ * A Gateway address the listener may open: a secure WebSocket on Discord's
+ * own gateway host. Anything else is dropped, so the bot token is only ever
+ * sent to Discord.
+ */
+export function gatewayAddress(value) {
+  try {
+    const url = new URL(String(value));
+    const host = url.hostname;
+    const discord = host === "gateway.discord.gg" || host.endsWith(".discord.gg");
+    return url.protocol === "wss:" && discord ? `wss://${url.host}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Discord's heartbeat interval, kept between one second and five minutes. */
+export function heartbeatInterval(value) {
+  const interval = Number(value);
+  if (!Number.isFinite(interval)) return 41_250;
+  return Math.min(300_000, Math.max(1000, interval));
+}
 const FORWARD_ATTEMPTS = 3;
 
 /** Discord delivers a mention's text without the privileged intent. */
@@ -157,7 +180,9 @@ export function createGatewayClient({
       return null;
     }
     if (!response.ok) throw new Error(`gateway lookup ${response.status}`);
-    return (await response.json()).url;
+    const address = gatewayAddress((await response.json()).url);
+    if (!address) throw new Error("gateway lookup returned an unexpected address");
+    return address;
   }
 
   function reconnect() {
@@ -171,7 +196,7 @@ export function createGatewayClient({
     if (payload.s != null) sequence = payload.s;
     switch (payload.op) {
       case 10: {
-        const interval = payload.d.heartbeat_interval;
+        const interval = heartbeatInterval(payload.d.heartbeat_interval);
         acknowledged = true;
         stopHeartbeat();
         firstBeat = setTimeout(() => {
@@ -209,7 +234,7 @@ export function createGatewayClient({
       case 0:
         if (payload.t === "READY") {
           sessionId = payload.d.session_id;
-          resumeUrl = payload.d.resume_gateway_url;
+          resumeUrl = gatewayAddress(payload.d.resume_gateway_url);
           botUserId = payload.d.user?.id ?? null;
           failures = 0;
           log("ready");

@@ -124,6 +124,11 @@ describe("Discord message post", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("sends nothing for an id that is not a Discord id", async () => {
+    expect(await postDiscordMessage("1/../../users/@me", {})).toBe("failed");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("reads a network failure as failed, not disconnected", async () => {
     fetchMock.mockRejectedValue(new Error("network"));
     expect(await postDiscordMessage("1", {})).toBe("failed");

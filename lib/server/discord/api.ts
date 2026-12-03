@@ -48,6 +48,16 @@ const SNOWFLAKE = /^[0-9]{1,20}$/;
 export const isDiscordId = (value: unknown): value is string =>
   typeof value === "string" && SNOWFLAKE.test(value);
 
+/**
+ * A Discord id as a URL path segment. Every id reaches Discord's REST paths
+ * through here, so a malformed one never shapes the request, whatever the
+ * caller validated.
+ */
+function idSegment(value: string): string {
+  if (!SNOWFLAKE.test(value)) throw new Error("Malformed Discord id.");
+  return encodeURIComponent(value);
+}
+
 export function isDiscordConfigured(): boolean {
   return capability("discord").configured;
 }
@@ -207,7 +217,7 @@ async function botGet<T>(path: string): Promise<DiscordRead<T>> {
 export async function readDiscordGuildName(
   guildId: string,
 ): Promise<DiscordRead<string>> {
-  const read = await botGet<{ name?: unknown }>(`/guilds/${guildId}`);
+  const read = await botGet<{ name?: unknown }>(`/guilds/${idSegment(guildId)}`);
   if (read.state !== "ok") return read;
   return {
     state: "ok",
@@ -225,7 +235,7 @@ export async function listDiscordChannels(
 ): Promise<DiscordRead<DiscordChannel[]>> {
   const read = await botGet<
     Array<{ id?: unknown; name?: unknown; type?: unknown; position?: unknown }>
-  >(`/guilds/${guildId}/channels`);
+  >(`/guilds/${idSegment(guildId)}/channels`);
   if (read.state !== "ok") return read;
   const channels = (Array.isArray(read.value) ? read.value : [])
     .filter(
@@ -247,7 +257,7 @@ export async function readDiscordChannelParent(
   channelId: string,
 ): Promise<string | null> {
   const read = await botGet<{ type?: unknown; parent_id?: unknown }>(
-    `/channels/${channelId}`,
+    `/channels/${idSegment(channelId)}`,
   );
   if (read.state !== "ok") return null;
   // 10, 11 and 12 are announcement, public and private threads.
@@ -267,7 +277,7 @@ export async function postDiscordMessage(
   message: Record<string, unknown>,
 ): Promise<DiscordPostStatus> {
   const send = () =>
-    fetch(`${API}/channels/${channelId}/messages`, {
+    fetch(`${API}/channels/${idSegment(channelId)}/messages`, {
       method: "POST",
       headers: { ...botHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify(message),
@@ -290,7 +300,7 @@ export async function postDiscordMessage(
 
 /** Removes the bot from a server once no project posts to it anymore. */
 export async function leaveDiscordGuild(guildId: string): Promise<void> {
-  await fetch(`${API}/users/@me/guilds/${guildId}`, {
+  await fetch(`${API}/users/@me/guilds/${idSegment(guildId)}`, {
     method: "DELETE",
     headers: botHeaders(),
     signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -325,7 +335,7 @@ export async function postDiscordText(
 
 /** Shows "Numo is typing" for ten seconds. Best effort. */
 export async function sendDiscordTyping(channelId: string): Promise<void> {
-  await fetch(`${API}/channels/${channelId}/typing`, {
+  await fetch(`${API}/channels/${idSegment(channelId)}/typing`, {
     method: "POST",
     headers: botHeaders(),
     signal: AbortSignal.timeout(TIMEOUT_MS),
