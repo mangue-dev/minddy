@@ -103,7 +103,7 @@ import { useTitleBodyLink } from "@/lib/use-title-body-link";
 import { DictateButton } from "@/components/ai-elements/dictate-button";
 import { NumoIcon } from "@/components/numo-icon";
 import { AgentBeamOverlay } from "@/components/agent-beam";
-import { hasPlanTasks, planProgress } from "@/lib/plan";
+import { hasPlanTasks, planProgress, type PlanProgress } from "@/lib/plan";
 import { AutoTextarea } from "@/components/auto-textarea";
 import { useAuth } from "@/lib/auth-context";
 import { useIssuePanelData, type IssuePanelBoardData } from "@/lib/use-issue-panel-data";
@@ -382,7 +382,11 @@ export function IssueSidePanel({
     }
   }, [issue?.id, issue?.title, issue?.description]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const progress = useMemo(() => planProgress(issue?.plan), [issue?.plan]);
+  // The plan tab reports what its editor shows, so a ticked task moves the
+  // counter at once instead of after the plan's round trip to the server.
+  const [shownPlanProgress, setShownPlanProgress] = useState<PlanProgress | null>(null);
+  const savedProgress = useMemo(() => planProgress(issue?.plan), [issue?.plan]);
+  const progress = shownPlanProgress ?? savedProgress;
   // A plan already exists → the “plan” entries (menu ⋯, Plan tab, prompt
   // copied, Numo agent) toggle from “generate” to “verify”.
   const issueHasPlan = hasPlanTasks(issue?.plan);
@@ -1105,6 +1109,7 @@ export function IssueSidePanel({
                   onCopyPrompt={() => void copyPlanPrompt()}
                   onCopyImplementPrompt={() => void copyPrompt()}
                   onCopyVerifyPrompt={() => void copyVerifyPrompt()}
+                  onProgressChange={setShownPlanProgress}
                 />
               </TabsContent>
 

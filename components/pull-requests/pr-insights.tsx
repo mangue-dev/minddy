@@ -13,6 +13,7 @@ import { PrReviewsDetails, type PrReviewerDetails } from "@/components/pull-requ
 import { reviewerReviewGroups, reviewCardTone } from "@/lib/pr-review-request";
 import type { PrTimelineEvent } from "@/lib/pr-timeline";
 import { AppTooltip } from "@/components/ui/app-tooltip";
+import { PromptActionIcon } from "@/components/prompt-action";
 import { PrInsightRow, PrInsightActionMenu, type PrInsightMenuAction, type PrInsightTone } from "@/components/pull-requests/pr-insight-row";
 import { CheckLogo } from "@/components/pull-requests/pr-check-logo";
 import { NumoIcon } from "@/components/numo-icon";
@@ -725,7 +726,8 @@ function insightMenuActions(insight: PrInsight, t: ReturnType<typeof useTranslat
     ...action,
     keepOpen: action.feedback === "copied",
     feedbackLabel: action.feedback ? t(FEEDBACK_KEYS[action.feedback]) : undefined,
-    icon: <HugeiconsIcon icon={which === "top" ? Copy01Icon : LinkSquare01Icon} className="size-4" />,
+    // The fix prompt goes where prompts go: the agent's logo when it opens in an agent app.
+    icon: insight.id === "fix" ? <PromptActionIcon /> : <HugeiconsIcon icon={which === "top" ? Copy01Icon : LinkSquare01Icon} className="size-4" />,
   }));
 }
 
@@ -813,7 +815,7 @@ function StatusDetails({ insight, now }: { insight: PrInsight; now: Date }) {
                 onClick={() => { setPressed(which); action.onClick(); }}
               >
                 {insight.id === "deployment" ? <HugeiconsIcon icon={which === "top" ? Copy01Icon : LinkSquare01Icon} aria-hidden className="size-4" /> : null}
-                {insight.id === "fix" ? <HugeiconsIcon icon={Copy01Icon} aria-hidden className="size-4" /> : null}
+                {insight.id === "fix" ? <PromptActionIcon /> : null}
                 {pressed === which && action.feedback ? t(FEEDBACK_KEYS[action.feedback]) : action.label}
               </Button>
             );
