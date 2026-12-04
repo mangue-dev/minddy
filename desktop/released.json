@@ -1,7 +1,7 @@
 {
-  "version": "0.40.0",
-  "publishedAt": "2026-11-18T00:33:51.174Z",
-  "fingerprint": "0e4118ce4f7caa1cb5e66eff6ca2db4e192d7949ce588873270a4721b837ae9f",
+  "version": "0.45.0",
+  "publishedAt": "2026-12-04T13:29:45.546Z",
+  "fingerprint": "27159f8e668a4c9ddbeefbc9791da604df156bb0030c68045844f61d12a3fb6f",
   "files": {
     "app/fonts/inter-latin.woff2": "c940764593d0fe5d596be327ca7558855e018039fb78509aa21921fd3644c3e4",
     "content/changelog/metadata.json": "1644592bc75cd86aec201d4df7ae703c6bf4a4228d812ad409b5e6c5dc1af167",
@@ -69,7 +69,7 @@
     "desktop/native/store-update/store-update.vcxproj": "6de46a8424a9df477de25446e482a33044e5c9caab092cccaa7f91b52f503db2",
     "desktop/native/wns-helper/main.cpp": "808f104e5712279cf0cdc773b5646c08584ecde3e8343215307891ec665a3262",
     "desktop/native/wns-helper/wns-helper.vcxproj": "9a864bb28ffc1105d6640fd22b96a94863129d4b929a317182c212aff1923b34",
-    "desktop/package.json": "b2b50fe21dabcc75bd15ee22b677c19d729ce1739cdb5a69a6482ebceaac81cc",
+    "desktop/package.json": "ff9d1434fe95131dee9c9fd5f031cda09590c2aa5648796cd57748564608c47f",
     "desktop/src/channel-store.ts": "6e44d3e4156a1098aaf4ae168b61269e347c6b7b630415414e04e988639475b0",
     "desktop/src/edit-context-menu.ts": "c594add68da4a9ef209e98cafc1da365aebfd9faa326e9ff0d2533880aaf438c",
     "desktop/src/hide-window.ts": "452ee3e90e1ee7992983239fbb9dda507f1467134ea900302de4ae03b21816bb",
@@ -123,7 +123,7 @@
     "lib/desktop/local-toolchain.ts": "754edc314ebe6843a56948b380f7676cedabf6658c97c396574879e7878e4669",
     "lib/desktop/media-guard.ts": "67aff301625239f69089e60897133c4e9228e1d9a6f5766682ad5fde998641b3",
     "lib/desktop/native-push.ts": "7563a19fc92da4df0623f3cefbf51728a8bf75780909daeca9fd0499fba8465a",
-    "lib/desktop/nav-guard.ts": "2b03fc7c2c8173bbe23e4c9d41c6293cf3f46fe812753969e42793a693e43aca",
+    "lib/desktop/nav-guard.ts": "f7738ae5ada5f213d8e423ad369d57b60e39fcde92811040f1a1f1093ce9523b",
     "lib/desktop/notification-capabilities.ts": "96516f3f1af8b8e406681997025cc4137e9c776295c3c62df52b577f3ff029f6",
     "lib/desktop/open-link.ts": "ce2493d67e781f9fa770bc96f9c8e8970e9d9e36c5b3da92f260a92ad511123a",
     "lib/desktop/push-installation.ts": "3198f6c6761fc77ba263a809f2aaaa22ccfa53809afacb7d3d51a2a1fa7c6c0e",
@@ -145,7 +145,7 @@
     "lib/desktop/windows-store-update.ts": "e26b5f9c239d5b4f57a6baa992b3aa44fd82e5786ae3fcb227a237a30752d0bf",
     "lib/desktop/wns.ts": "ed01ee497effd6f70b09e58f45298b3cac923532307e596dacf6c73934ba4766",
     "lib/documentation-core.mjs": "e5e143988a7af4974309f216e1d6ac352b5a22032601d2add766b434a29146d5",
-    "lib/public-routes.ts": "e80c194ab621bfea0ae5452122c27a3276350cd789d0300d0bf5eee74e593a8d",
+    "lib/public-routes.ts": "1e6642e57a99fefdbebfed8286e74c274762f96d837b5802ac2d7abfd8a3e0da",
     "scripts/build-desktop.mjs": "e6d1f8b49a5b3131dbe710fd4e947f082c5b860a89664a5c47014a1c5de4c93c",
     "scripts/build-windows-store.mjs": "d33df827bdc1c184dd2d0d1a15696fa3bdb79381dfc2b7cfc4373eed56aa10a9"
   }
