@@ -1,0 +1,727 @@
+{
+  "version": "0.45.0",
+  "layout": "bento",
+  "copy": {
+    "en": {
+      "title": "One Cloud plan, mentions across projects and a file library",
+      "summary": "A single paid plan sold through Stripe, mentions of anyone and any page, reworked page comments, a library of every file, and issues that follow your commits."
+    },
+    "fr": {
+      "title": "Une offre Cloud unique, des mentions entre projets et une bibliothèque de fichiers",
+      "summary": "Une seule offre payante vendue par Stripe, la mention de n’importe qui et de n’importe quelle page, des commentaires de page repensés, une bibliothèque de tous vos fichiers et des tickets qui suivent vos commits."
+    },
+    "de": {
+      "title": "Ein Cloud-Plan, Erwähnungen über Projekte hinweg und eine Dateibibliothek",
+      "summary": "Ein einziger bezahlter Plan, verkauft über Stripe, Erwähnungen von allen Personen und Seiten, überarbeitete Seitenkommentare, eine Bibliothek aller Dateien und Tickets, die deinen Commits folgen."
+    },
+    "pt-BR": {
+      "title": "Um plano Cloud, menções entre projetos e uma biblioteca de arquivos",
+      "summary": "Um único plano pago vendido pela Stripe, menções a qualquer pessoa e qualquer página, comentários de página reformulados, uma biblioteca com todos os arquivos e tickets que acompanham seus commits."
+    },
+    "it": {
+      "title": "Un piano Cloud, menzioni tra progetti e una libreria di file",
+      "summary": "Un solo piano a pagamento venduto tramite Stripe, menzioni di chiunque e di qualsiasi pagina, commenti delle pagine rivisti, una libreria di tutti i file e ticket che seguono i tuoi commit."
+    },
+    "es": {
+      "title": "Un plan Cloud, menciones entre proyectos y una biblioteca de archivos",
+      "summary": "Un único plan de pago vendido a través de Stripe, menciones de cualquier persona y cualquier página, comentarios de página renovados, una biblioteca con todos los archivos e incidencias que siguen tus commits."
+    }
+  },
+  "features": [
+    {
+      "id": "cloud-plan-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "forecast"
+      },
+      "copy": {
+        "en": {
+          "title": "One paid plan: Cloud",
+          "summary": "Go and Pro become a single Cloud plan at 12 € per month or 120 € per year before tax. Free stays.",
+          "details": [
+            "Cloud includes AI usage for Numo, Smart Fill and Smart Assign, 100 GB of file storage, and no limit on projects, issues or guests. No plan limits which AI models you can pick any more: the included usage is the only limit, and the model picker still shows what each model costs relative to the others.",
+            "Stripe now sells the subscription as merchant of record, under its Link brand. It calculates and collects tax for your country, sends the receipts and handles refunds and withdrawal. Prices are shown before tax. After checkout, a dialog confirms that Cloud is active and lists what it adds. An account that held Go or Pro moves to Cloud on its own."
+          ]
+        },
+        "fr": {
+          "title": "Une seule offre payante : Cloud",
+          "summary": "Go et Pro deviennent une seule offre Cloud, à 12 € par mois ou 120 € par an hors taxes. L’offre Free reste.",
+          "details": [
+            "Cloud comprend l’usage de l’IA pour Numo, Smart Fill et Smart Assign, 100 Go de stockage de fichiers, et aucune limite de projets, de tickets ni d’invités. Plus aucune offre ne limite les modèles d’IA que vous pouvez choisir : l’usage inclus est la seule limite, et le sélecteur de modèle indique toujours le coût de chaque modèle par rapport aux autres.",
+            "Stripe vend désormais l’abonnement en tant que vendeur, sous sa marque Link. Il calcule et perçoit la taxe de votre pays, envoie les reçus et traite les remboursements et la rétractation. Les prix sont affichés hors taxes. Après le paiement, une fenêtre confirme que Cloud est actif et rappelle ce qu’il apporte. Un compte qui avait Go ou Pro passe sur Cloud sans rien faire."
+          ]
+        },
+        "de": {
+          "title": "Ein bezahlter Plan: Cloud",
+          "summary": "Go und Pro werden zu einem einzigen Cloud-Plan für 12 € pro Monat oder 120 € pro Jahr zzgl. Steuern. Free bleibt.",
+          "details": [
+            "Cloud enthält KI-Nutzung für Numo, Smart Fill und Smart Assign, 100 GB Dateispeicher und keine Begrenzung bei Projekten, Tickets oder Gästen. Kein Plan schränkt mehr ein, welche KI-Modelle du wählen kannst: Die enthaltene Nutzung ist die einzige Grenze, und die Modellauswahl zeigt weiterhin, was jedes Modell im Vergleich zu den anderen kostet.",
+            "Stripe verkauft das Abonnement jetzt als Verkäufer unter seiner Marke Link. Stripe berechnet und erhebt die Steuer deines Landes, verschickt die Belege und kümmert sich um Erstattungen und Widerruf. Preise werden ohne Steuern angezeigt. Nach dem Bezahlen bestätigt ein Dialog, dass Cloud aktiv ist, und zeigt, was hinzukommt. Ein Konto mit Go oder Pro wechselt von selbst zu Cloud."
+          ]
+        },
+        "pt-BR": {
+          "title": "Um único plano pago: Cloud",
+          "summary": "Go e Pro viram um único plano Cloud, por 12 € por mês ou 120 € por ano, sem impostos. O Free continua.",
+          "details": [
+            "O Cloud inclui o uso de IA para Numo, Smart Fill e Smart Assign, 100 GB de armazenamento de arquivos e nenhum limite de projetos, tickets ou convidados. Nenhum plano limita mais os modelos de IA que você pode escolher: o uso incluído é o único limite, e o seletor de modelos continua mostrando quanto cada modelo custa em relação aos outros.",
+            "A Stripe agora vende a assinatura como vendedora, com a marca Link. Ela calcula e cobra o imposto do seu país, envia os recibos e cuida de reembolsos e desistência. Os preços aparecem sem impostos. Depois do pagamento, uma janela confirma que o Cloud está ativo e mostra o que ele acrescenta. Uma conta que tinha Go ou Pro passa para o Cloud sozinha."
+          ]
+        },
+        "it": {
+          "title": "Un solo piano a pagamento: Cloud",
+          "summary": "Go e Pro diventano un unico piano Cloud a 12 € al mese o 120 € all’anno, tasse escluse. Free resta.",
+          "details": [
+            "Cloud include l’utilizzo dell’IA per Numo, Smart Fill e Smart Assign, 100 GB di spazio per i file e nessun limite di progetti, ticket o ospiti. Nessun piano limita più i modelli di IA che puoi scegliere: l’utilizzo incluso è l’unico limite, e il selettore dei modelli mostra ancora quanto costa ogni modello rispetto agli altri.",
+            "Stripe ora vende l’abbonamento come venditore, con il marchio Link. Calcola e riscuote le tasse del tuo paese, invia le ricevute e gestisce rimborsi e recesso. I prezzi sono mostrati tasse escluse. Dopo il pagamento, una finestra conferma che Cloud è attivo e mostra cosa aggiunge. Un account che aveva Go o Pro passa a Cloud da solo."
+          ]
+        },
+        "es": {
+          "title": "Un solo plan de pago: Cloud",
+          "summary": "Go y Pro se convierten en un único plan Cloud por 12 € al mes o 120 € al año, sin impuestos. Free se mantiene.",
+          "details": [
+            "Cloud incluye el uso de IA para Numo, Smart Fill y Smart Assign, 100 GB de almacenamiento de archivos y ningún límite de proyectos, incidencias ni invitados. Ningún plan limita ya los modelos de IA que puedes elegir: el uso incluido es el único límite, y el selector de modelos sigue mostrando cuánto cuesta cada modelo frente a los demás.",
+            "Stripe vende ahora la suscripción como vendedor, con su marca Link. Calcula y cobra los impuestos de tu país, envía los recibos y gestiona los reembolsos y el desistimiento. Los precios se muestran sin impuestos. Tras el pago, un diálogo confirma que Cloud está activo y muestra lo que añade. Una cuenta que tenía Go o Pro pasa a Cloud por sí sola."
+          ]
+        }
+      }
+    },
+    {
+      "id": "mentions-everywhere-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "relations"
+      },
+      "copy": {
+        "en": {
+          "title": "Mention anyone and any page",
+          "summary": "The @ menu now offers everyone you share a project with and the pages of all your projects, wherever you write.",
+          "details": [
+            "In descriptions, comments, pages, page comments, triage, routine instructions and the creation dialogs, the @ menu first lists the people and pages of the current project, then everyone you share another project with and the pages of your other projects, each followed by its project's name. Hidden projects stay out of the menu.",
+            "A mention links back from its target, across projects. Mention pills follow their target live, including its status, and someone who cannot open the target sees an Unavailable pill instead of its name. Mentions in Numo's answers show as pills again."
+          ]
+        },
+        "fr": {
+          "title": "Mentionnez n’importe qui et n’importe quelle page",
+          "summary": "Le menu @ propose maintenant toutes les personnes avec qui vous partagez un projet et les pages de tous vos projets, partout où vous écrivez.",
+          "details": [
+            "Dans les descriptions, les commentaires, les pages, les commentaires de page, le triage, les instructions de routine et les fenêtres de création, le menu @ liste d’abord les personnes et les pages du projet en cours, puis toutes les personnes avec qui vous partagez un autre projet et les pages de vos autres projets, chacune suivie du nom de son projet. Les projets masqués restent hors du menu.",
+            "Une mention crée un lien retour depuis sa cible, d’un projet à l’autre. Les pastilles de mention suivent leur cible en direct, statut compris, et une personne qui ne peut pas ouvrir la cible voit une pastille « Indisponible » au lieu de son nom. Les mentions des réponses de Numo s’affichent de nouveau en pastilles."
+          ]
+        },
+        "de": {
+          "title": "Erwähne jede Person und jede Seite",
+          "summary": "Das @-Menü bietet jetzt alle an, mit denen du ein Projekt teilst, und die Seiten all deiner Projekte, überall, wo du schreibst.",
+          "details": [
+            "In Beschreibungen, Kommentaren, Seiten, Seitenkommentaren, der Triage, Routine-Anweisungen und den Erstellungsdialogen zeigt das @-Menü zuerst die Personen und Seiten des aktuellen Projekts, dann alle, mit denen du ein anderes Projekt teilst, und die Seiten deiner anderen Projekte, jeweils mit dem Namen ihres Projekts. Ausgeblendete Projekte bleiben aus dem Menü.",
+            "Eine Erwähnung verlinkt von ihrem Ziel zurück, auch über Projekte hinweg. Erwähnungen folgen ihrem Ziel live, samt Status, und wer das Ziel nicht öffnen kann, sieht „Nicht verfügbar“ statt des Namens. Erwähnungen in Numos Antworten erscheinen wieder als Pills."
+          ]
+        },
+        "pt-BR": {
+          "title": "Mencione qualquer pessoa e qualquer página",
+          "summary": "O menu @ agora oferece todas as pessoas com quem você compartilha um projeto e as páginas de todos os seus projetos, onde quer que você escreva.",
+          "details": [
+            "Em descrições, comentários, páginas, comentários de página, triagem, instruções de rotina e janelas de criação, o menu @ lista primeiro as pessoas e páginas do projeto atual, depois todas as pessoas com quem você compartilha outro projeto e as páginas dos seus outros projetos, cada uma seguida do nome do projeto. Projetos ocultos ficam fora do menu.",
+            "Uma menção cria um link de volta a partir do alvo, entre projetos. As menções acompanham o alvo ao vivo, inclusive o status, e quem não pode abrir o alvo vê “Indisponível” no lugar do nome. As menções nas respostas do Numo voltam a aparecer como etiquetas."
+          ]
+        },
+        "it": {
+          "title": "Menziona chiunque e qualsiasi pagina",
+          "summary": "Il menu @ ora propone tutte le persone con cui condividi un progetto e le pagine di tutti i tuoi progetti, ovunque scrivi.",
+          "details": [
+            "Nelle descrizioni, nei commenti, nelle pagine, nei commenti delle pagine, nel triage, nelle istruzioni delle routine e nelle finestre di creazione, il menu @ elenca prima le persone e le pagine del progetto corrente, poi tutte le persone con cui condividi un altro progetto e le pagine degli altri tuoi progetti, ciascuna seguita dal nome del suo progetto. I progetti nascosti restano fuori dal menu.",
+            "Una menzione crea un collegamento di ritorno dal suo obiettivo, anche tra progetti. Le menzioni seguono il loro obiettivo in tempo reale, stato compreso, e chi non può aprirlo vede «Non disponibile» al posto del nome. Le menzioni nelle risposte di Numo tornano a comparire come etichette."
+          ]
+        },
+        "es": {
+          "title": "Menciona a cualquiera y cualquier página",
+          "summary": "El menú @ ofrece ahora a todas las personas con las que compartes un proyecto y las páginas de todos tus proyectos, escribas donde escribas.",
+          "details": [
+            "En descripciones, comentarios, páginas, comentarios de página, clasificación, instrucciones de rutina y diálogos de creación, el menú @ muestra primero las personas y páginas del proyecto actual, y después a todas las personas con las que compartes otro proyecto y las páginas de tus otros proyectos, cada una seguida del nombre de su proyecto. Los proyectos ocultos quedan fuera del menú.",
+            "Una mención enlaza de vuelta desde su destino, también entre proyectos. Las menciones siguen a su destino en directo, estado incluido, y quien no puede abrirlo ve «No disponible» en lugar del nombre. Las menciones en las respuestas de Numo vuelven a mostrarse como etiquetas."
+          ]
+        }
+      }
+    },
+    {
+      "id": "page-comment-threads-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "conversation"
+      },
+      "copy": {
+        "en": {
+          "title": "Page comments you can resolve",
+          "summary": "A thread opens right under its passage, sits beside its block when there is room, and can be resolved and reopened.",
+          "details": [
+            "Where the window has room, every open thread is a card in the margin next to the block it is about, and the text narrows on smaller screens to keep them side by side. The Comments button in the page header turns the cards off for this browser.",
+            "Anyone who can comment can resolve a thread from its reply field or from the comment menu, also on right-click, and reopen it from the page activity, which keeps resolved threads. Numo can now answer a page's threads and resolve them, and its replies are signed Numo."
+          ]
+        },
+        "fr": {
+          "title": "Des commentaires de page que l’on résout",
+          "summary": "Un fil s’ouvre juste sous son passage, se place à côté de son bloc quand la place le permet, et se résout ou se rouvre.",
+          "details": [
+            "Quand la fenêtre a de la place, chaque fil ouvert devient une carte dans la marge, à côté du bloc qu’il concerne, et le texte se resserre sur les écrans plus petits pour les garder côte à côte. Le bouton Commentaires de l’en-tête de la page masque les cartes dans ce navigateur.",
+            "Toute personne qui peut commenter résout un fil depuis son champ de réponse ou depuis le menu du commentaire, aussi au clic droit, et le rouvre depuis l’activité de la page, qui garde les fils résolus. Numo peut maintenant répondre aux fils d’une page et les résoudre, et ses réponses sont signées Numo."
+          ]
+        },
+        "de": {
+          "title": "Seitenkommentare, die sich erledigen lassen",
+          "summary": "Ein Thread öffnet sich direkt unter seiner Textstelle, steht neben seinem Block, wenn Platz ist, und lässt sich erledigen und wieder öffnen.",
+          "details": [
+            "Wenn das Fenster Platz hat, wird jeder offene Thread zu einer Karte am Rand neben dem Block, um den es geht, und auf kleineren Bildschirmen wird der Text schmaler, damit beides nebeneinander passt. Der Kommentare-Button im Seitenkopf blendet die Karten in diesem Browser aus.",
+            "Alle, die kommentieren dürfen, erledigen einen Thread über sein Antwortfeld oder das Kommentarmenü, auch per Rechtsklick, und öffnen ihn über die Seitenaktivität wieder, die erledigte Threads behält. Numo kann jetzt auf die Threads einer Seite antworten und sie erledigen; seine Antworten sind mit Numo signiert."
+          ]
+        },
+        "pt-BR": {
+          "title": "Comentários de página que você resolve",
+          "summary": "Uma conversa abre logo abaixo do trecho, fica ao lado do bloco quando há espaço e pode ser resolvida e reaberta.",
+          "details": [
+            "Quando a janela tem espaço, cada conversa aberta vira um cartão na margem, ao lado do bloco a que se refere, e o texto se estreita em telas menores para manter os dois lado a lado. O botão Comentários no cabeçalho da página desativa os cartões neste navegador.",
+            "Qualquer pessoa que pode comentar resolve uma conversa pelo campo de resposta ou pelo menu do comentário, também com o botão direito, e a reabre pela atividade da página, que guarda as conversas resolvidas. O Numo agora pode responder às conversas de uma página e resolvê-las, e as respostas dele são assinadas Numo."
+          ]
+        },
+        "it": {
+          "title": "Commenti delle pagine che puoi risolvere",
+          "summary": "Una discussione si apre subito sotto il suo passaggio, si affianca al suo blocco quando c’è spazio e si può risolvere e riaprire.",
+          "details": [
+            "Quando la finestra ha spazio, ogni discussione aperta diventa una scheda nel margine, accanto al blocco a cui si riferisce, e sugli schermi più piccoli il testo si restringe per tenerli affiancati. Il pulsante Commenti nell’intestazione della pagina disattiva le schede in questo browser.",
+            "Chiunque possa commentare risolve una discussione dal suo campo di risposta o dal menu del commento, anche con il tasto destro, e la riapre dall’attività della pagina, che conserva le discussioni risolte. Numo ora può rispondere alle discussioni di una pagina e risolverle, e le sue risposte sono firmate Numo."
+          ]
+        },
+        "es": {
+          "title": "Comentarios de página que se pueden resolver",
+          "summary": "Un hilo se abre justo debajo de su pasaje, se coloca junto a su bloque cuando hay espacio y se puede resolver y reabrir.",
+          "details": [
+            "Cuando la ventana tiene espacio, cada hilo abierto es una tarjeta en el margen junto al bloque al que se refiere, y el texto se estrecha en pantallas más pequeñas para mantenerlos uno al lado del otro. El botón Comentarios de la cabecera de la página desactiva las tarjetas en este navegador.",
+            "Cualquiera que pueda comentar resuelve un hilo desde su campo de respuesta o desde el menú del comentario, también con clic derecho, y lo reabre desde la actividad de la página, que conserva los hilos resueltos. Numo ya puede responder a los hilos de una página y resolverlos, y sus respuestas van firmadas como Numo."
+          ]
+        }
+      }
+    },
+    {
+      "id": "attachment-library-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "search"
+      },
+      "copy": {
+        "en": {
+          "title": "Every file in one library",
+          "summary": "The Library lists the files of your projects and account, each with a pill to the issue, page or comment it is in.",
+          "details": [
+            "Open it from the account menu. It covers issue, objective, comment and feedback attachments, page files, images written into a text, notebook images and the files sent to or written by Numo.",
+            "Usage & billing gains a Storage section: how much of your plan's storage you use, split into categories, with a button to the Library. Images you upload now keep their original format, resolution and name instead of being shrunk and converted."
+          ]
+        },
+        "fr": {
+          "title": "Tous vos fichiers dans une bibliothèque",
+          "summary": "La Bibliothèque liste les fichiers de vos projets et de votre compte, chacun avec une pastille vers le ticket, la page ou le commentaire qui le contient.",
+          "details": [
+            "Ouvrez-la depuis le menu du compte. Elle couvre les pièces jointes des tickets, des objectifs, des commentaires et des retours, les fichiers des pages, les images écrites dans un texte, celles du carnet et les fichiers envoyés à Numo ou écrits par lui.",
+            "Usage & facturation gagne une section Stockage : la part du stockage de votre offre que vous utilisez, répartie par catégorie, avec un bouton vers la Bibliothèque. Les images que vous envoyez gardent maintenant leur format, leur résolution et leur nom d’origine au lieu d’être réduites et converties."
+          ]
+        },
+        "de": {
+          "title": "Alle Dateien in einer Bibliothek",
+          "summary": "Die Bibliothek listet die Dateien deiner Projekte und deines Kontos, jede mit einer Pill zum Ticket, zur Seite oder zum Kommentar, in dem sie steckt.",
+          "details": [
+            "Öffne sie über das Kontomenü. Sie umfasst Anhänge von Tickets, Zielen, Kommentaren und Feedback, Dateien von Seiten, in einen Text geschriebene Bilder, Bilder aus dem Notizbuch und die Dateien, die an Numo gesendet oder von Numo geschrieben wurden.",
+            "Nutzung & Abrechnung bekommt einen Bereich Speicher: wie viel vom Speicher deines Plans du nutzt, aufgeteilt nach Kategorien, mit einem Button zur Bibliothek. Hochgeladene Bilder behalten jetzt ihr ursprüngliches Format, ihre Auflösung und ihren Namen, statt verkleinert und umgewandelt zu werden."
+          ]
+        },
+        "pt-BR": {
+          "title": "Todos os arquivos em uma biblioteca",
+          "summary": "A Biblioteca lista os arquivos dos seus projetos e da sua conta, cada um com uma etiqueta para o ticket, a página ou o comentário onde está.",
+          "details": [
+            "Abra pelo menu da conta. Ela reúne anexos de tickets, objetivos, comentários e feedback, arquivos de páginas, imagens escritas em um texto, imagens do caderno e os arquivos enviados ao Numo ou escritos por ele.",
+            "Uso e faturamento ganha uma seção Armazenamento: quanto do armazenamento do seu plano você usa, dividido por categoria, com um botão para a Biblioteca. As imagens que você envia agora mantêm o formato, a resolução e o nome originais, em vez de serem reduzidas e convertidas."
+          ]
+        },
+        "it": {
+          "title": "Tutti i file in una libreria",
+          "summary": "La Libreria elenca i file dei tuoi progetti e del tuo account, ciascuno con un’etichetta verso il ticket, la pagina o il commento che lo contiene.",
+          "details": [
+            "Aprila dal menu dell’account. Comprende gli allegati di ticket, obiettivi, commenti e feedback, i file delle pagine, le immagini scritte in un testo, le immagini del taccuino e i file inviati a Numo o scritti da Numo.",
+            "Utilizzo e fatturazione guadagna una sezione Spazio di archiviazione: quanto spazio del tuo piano usi, diviso per categoria, con un pulsante verso la Libreria. Le immagini che carichi ora mantengono il formato, la risoluzione e il nome originali invece di essere ridotte e convertite."
+          ]
+        },
+        "es": {
+          "title": "Todos los archivos en una biblioteca",
+          "summary": "La Biblioteca muestra los archivos de tus proyectos y de tu cuenta, cada uno con una etiqueta hacia la incidencia, la página o el comentario donde está.",
+          "details": [
+            "Ábrela desde el menú de la cuenta. Incluye los adjuntos de incidencias, objetivos, comentarios y comentarios de usuarios, los archivos de las páginas, las imágenes escritas en un texto, las del cuaderno y los archivos enviados a Numo o escritos por él.",
+            "Uso y facturación gana una sección Almacenamiento: cuánto del almacenamiento de tu plan usas, repartido por categorías, con un botón hacia la Biblioteca. Las imágenes que subes conservan ahora su formato, su resolución y su nombre originales en lugar de reducirse y convertirse."
+          ]
+        }
+      }
+    },
+    {
+      "id": "commit-tracking-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "merge"
+      },
+      "copy": {
+        "en": {
+          "title": "Issues follow your commits",
+          "summary": "Work pushed without a pull request now moves its issue too, on GitHub and GitLab.",
+          "details": [
+            "A commit whose message names an issue, such as MIN-42, is attached to it on any branch and starts it. A closing keyword before the identifier, such as Fixes MIN-42, completes the issue once the commit reaches the default branch. A pushed branch named after an issue also starts it and shows on it.",
+            "Pull requests, branches and commits linked to an issue now decide its status together, so a closed pull request no longer undoes the work a commit already delivered."
+          ]
+        },
+        "fr": {
+          "title": "Les tickets suivent vos commits",
+          "summary": "Le travail poussé sans pull request fait maintenant avancer son ticket, sur GitHub comme sur GitLab.",
+          "details": [
+            "Un commit dont le message cite un ticket, par exemple MIN-42, y est rattaché sur n’importe quelle branche et le démarre. Un mot-clé de fermeture avant l’identifiant, comme Fixes MIN-42, termine le ticket une fois le commit arrivé sur la branche par défaut. Une branche poussée au nom d’un ticket le démarre aussi et s’affiche dessus.",
+            "Les pull requests, branches et commits liés à un ticket décident maintenant ensemble de son statut : une pull request fermée n’annule plus le travail qu’un commit a déjà livré."
+          ]
+        },
+        "de": {
+          "title": "Tickets folgen deinen Commits",
+          "summary": "Arbeit, die ohne Pull Request gepusht wird, bewegt jetzt auch ihr Ticket, auf GitHub und GitLab.",
+          "details": [
+            "Ein Commit, dessen Nachricht ein Ticket nennt, etwa MIN-42, wird auf jedem Branch daran gehängt und startet es. Ein Schließ-Schlüsselwort vor der Kennung, etwa Fixes MIN-42, erledigt das Ticket, sobald der Commit auf dem Standard-Branch ist. Ein gepushter Branch mit dem Namen eines Tickets startet es ebenfalls und erscheint darauf.",
+            "Pull Requests, Branches und Commits eines Tickets bestimmen seinen Status jetzt gemeinsam, sodass ein geschlossener Pull Request die Arbeit, die ein Commit schon geliefert hat, nicht mehr zurücknimmt."
+          ]
+        },
+        "pt-BR": {
+          "title": "Os tickets acompanham seus commits",
+          "summary": "O trabalho enviado sem pull request agora também move o ticket, no GitHub e no GitLab.",
+          "details": [
+            "Um commit cuja mensagem cita um ticket, como MIN-42, é vinculado a ele em qualquer branch e o inicia. Uma palavra-chave de fechamento antes do identificador, como Fixes MIN-42, conclui o ticket quando o commit chega ao branch padrão. Um branch enviado com o nome de um ticket também o inicia e aparece nele.",
+            "Pull requests, branches e commits vinculados a um ticket agora decidem juntos o status dele, então um pull request fechado não desfaz mais o trabalho que um commit já entregou."
+          ]
+        },
+        "it": {
+          "title": "I ticket seguono i tuoi commit",
+          "summary": "Il lavoro inviato senza pull request ora fa avanzare anche il suo ticket, su GitHub e GitLab.",
+          "details": [
+            "Un commit il cui messaggio cita un ticket, per esempio MIN-42, viene collegato a quel ticket su qualsiasi branch e lo avvia. Una parola chiave di chiusura prima dell’identificativo, come Fixes MIN-42, completa il ticket quando il commit arriva sul branch predefinito. Anche un branch inviato con il nome di un ticket lo avvia e compare sul ticket.",
+            "Pull request, branch e commit collegati a un ticket ora ne decidono insieme lo stato, quindi una pull request chiusa non annulla più il lavoro che un commit ha già consegnato."
+          ]
+        },
+        "es": {
+          "title": "Las incidencias siguen tus commits",
+          "summary": "El trabajo enviado sin pull request ahora también hace avanzar su incidencia, en GitHub y GitLab.",
+          "details": [
+            "Un commit cuyo mensaje cita una incidencia, como MIN-42, se vincula a ella en cualquier rama y la inicia. Una palabra clave de cierre antes del identificador, como Fixes MIN-42, completa la incidencia cuando el commit llega a la rama predeterminada. Una rama enviada con el nombre de una incidencia también la inicia y aparece en ella.",
+            "Las pull requests, ramas y commits vinculados a una incidencia deciden ahora juntos su estado, así que una pull request cerrada ya no deshace el trabajo que un commit ya entregó."
+          ]
+        }
+      }
+    },
+    {
+      "id": "comment-images-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "pages"
+      },
+      "copy": {
+        "en": {
+          "title": "Images in comments",
+          "summary": "Paste or drop an image into a comment and it appears in the text, ready to open full size.",
+          "details": [
+            "This works in issue, objective and page comments, replies, edits and the triage message. Feedback threads keep images as attachments, since they can appear on a public board. Agents can add images too, through the MCP and Numo, and an agent that posted a comment by mistake can now delete it."
+          ]
+        },
+        "fr": {
+          "title": "Des images dans les commentaires",
+          "summary": "Collez ou déposez une image dans un commentaire : elle apparaît dans le texte et s’ouvre en grand.",
+          "details": [
+            "Cela fonctionne dans les commentaires de ticket, d’objectif et de page, les réponses, les modifications et le message de triage. Les fils de retours gardent les images en pièces jointes, car ils peuvent paraître sur un tableau public. Les agents peuvent aussi ajouter des images, par le MCP et par Numo, et un agent qui a publié un commentaire par erreur peut maintenant le supprimer."
+          ]
+        },
+        "de": {
+          "title": "Bilder in Kommentaren",
+          "summary": "Füge ein Bild in einen Kommentar ein oder ziehe es hinein: Es erscheint im Text und öffnet sich in voller Größe.",
+          "details": [
+            "Das funktioniert in Kommentaren zu Tickets, Zielen und Seiten, in Antworten, beim Bearbeiten und in der Triage-Nachricht. Feedback-Threads behalten Bilder als Anhänge, weil sie auf einem öffentlichen Board erscheinen können. Auch Agenten können Bilder hinzufügen, über das MCP und Numo, und ein Agent, der einen Kommentar versehentlich gepostet hat, kann ihn jetzt löschen."
+          ]
+        },
+        "pt-BR": {
+          "title": "Imagens nos comentários",
+          "summary": "Cole ou arraste uma imagem para um comentário: ela aparece no texto e abre em tamanho grande.",
+          "details": [
+            "Funciona nos comentários de tickets, objetivos e páginas, nas respostas, nas edições e na mensagem de triagem. As conversas de feedback mantêm as imagens como anexos, porque podem aparecer em um quadro público. Os agentes também podem adicionar imagens, pelo MCP e pelo Numo, e um agente que publicou um comentário por engano agora pode excluí-lo."
+          ]
+        },
+        "it": {
+          "title": "Immagini nei commenti",
+          "summary": "Incolla o trascina un’immagine in un commento: compare nel testo e si apre a grandezza piena.",
+          "details": [
+            "Funziona nei commenti di ticket, obiettivi e pagine, nelle risposte, nelle modifiche e nel messaggio di triage. Le discussioni di feedback mantengono le immagini come allegati, perché possono comparire su una bacheca pubblica. Anche gli agenti possono aggiungere immagini, tramite l’MCP e Numo, e un agente che ha pubblicato un commento per errore ora può eliminarlo."
+          ]
+        },
+        "es": {
+          "title": "Imágenes en los comentarios",
+          "summary": "Pega o arrastra una imagen a un comentario: aparece en el texto y se abre a tamaño completo.",
+          "details": [
+            "Funciona en los comentarios de incidencias, objetivos y páginas, en las respuestas, al editar y en el mensaje de clasificación. Los hilos de comentarios de usuarios mantienen las imágenes como adjuntos, porque pueden aparecer en un tablero público. Los agentes también pueden añadir imágenes, a través del MCP y de Numo, y un agente que publicó un comentario por error ya puede eliminarlo."
+          ]
+        }
+      }
+    },
+    {
+      "id": "feature-tutorials-0450",
+      "illustration": {
+        "kind": "icon",
+        "name": "smart-fill"
+      },
+      "copy": {
+        "en": {
+          "title": "A short tutorial the first time",
+          "summary": "The first time you meet Smart Fill, Smart Assign, an issue's plan or git tracking, a small tutorial shows how it works.",
+          "details": [
+            "It opens beside the feature with a short animation, two sentences and a button that does the action. It is a popover on a computer and a sheet on a phone, appears once per account and never over a first-run page. To see them again, use the Tutorials section of your preferences."
+          ]
+        },
+        "fr": {
+          "title": "Un court tutoriel la première fois",
+          "summary": "La première fois que vous rencontrez Smart Fill, Smart Assign, le plan d’un ticket ou le suivi git, un petit tutoriel montre comment ça marche.",
+          "details": [
+            "Il s’ouvre à côté de la fonctionnalité, avec une courte animation, deux phrases et un bouton qui fait l’action. C’est une bulle sur ordinateur et un panneau sur téléphone ; il apparaît une fois par compte, jamais par-dessus une page de premier lancement. Pour les revoir, passez par la section Tutoriels de vos préférences."
+          ]
+        },
+        "de": {
+          "title": "Ein kurzes Tutorial beim ersten Mal",
+          "summary": "Beim ersten Kontakt mit Smart Fill, Smart Assign, dem Plan eines Tickets oder dem Git-Tracking zeigt ein kleines Tutorial, wie es funktioniert.",
+          "details": [
+            "Es öffnet sich neben der Funktion, mit einer kurzen Animation, zwei Sätzen und einem Button, der die Aktion ausführt. Auf dem Computer ist es ein Popover, auf dem Telefon ein Sheet; es erscheint einmal pro Konto und nie über einer Seite für den ersten Start. Um sie erneut zu sehen, nutze den Bereich Tutorials in deinen Einstellungen."
+          ]
+        },
+        "pt-BR": {
+          "title": "Um tutorial curto na primeira vez",
+          "summary": "Na primeira vez que você encontra Smart Fill, Smart Assign, o plano de um ticket ou o acompanhamento git, um pequeno tutorial mostra como funciona.",
+          "details": [
+            "Ele abre ao lado do recurso, com uma animação curta, duas frases e um botão que faz a ação. É um balão no computador e um painel no celular, aparece uma vez por conta e nunca sobre uma página de primeiro acesso. Para vê-los de novo, use a seção Tutoriais das suas preferências."
+          ]
+        },
+        "it": {
+          "title": "Un breve tutorial la prima volta",
+          "summary": "La prima volta che incontri Smart Fill, Smart Assign, il piano di un ticket o il tracciamento git, un piccolo tutorial mostra come funziona.",
+          "details": [
+            "Si apre accanto alla funzionalità, con una breve animazione, due frasi e un pulsante che esegue l’azione. Sul computer è un popover, sul telefono un pannello; compare una volta per account e mai sopra una pagina di primo avvio. Per rivederli, usa la sezione Tutorial delle tue preferenze."
+          ]
+        },
+        "es": {
+          "title": "Un tutorial breve la primera vez",
+          "summary": "La primera vez que encuentras Smart Fill, Smart Assign, el plan de una incidencia o el seguimiento git, un pequeño tutorial muestra cómo funciona.",
+          "details": [
+            "Se abre junto a la función, con una animación breve, dos frases y un botón que realiza la acción. Es una ventana emergente en el ordenador y un panel en el teléfono, aparece una vez por cuenta y nunca sobre una página de primer inicio. Para volver a verlos, usa la sección Tutoriales de tus preferencias."
+          ]
+        }
+      }
+    },
+    {
+      "id": "numo-and-agents-0450",
+      "illustration": {
+        "kind": "icon",
+        "name": "assistant"
+      },
+      "copy": {
+        "en": {
+          "title": "Numo: reasoning level and steadier answers",
+          "summary": "Choose how much Numo reasons in your AI settings. Numo acts on what you ask more directly and finishes long replies.",
+          "details": [
+            "Numo's model and reasoning level are now set in your account's AI settings, and administrators set the default for the instance. The composer no longer has a model control.",
+            "Numo creates an issue straight away instead of searching first, makes a requested change instead of proposing a draft, knows it can follow an issue with a reminder, and keeps hidden projects out of its default reads. A long reply that hits the length limit gets room to finish. MCP clients and Numo can now name an issue by its identifier alone, without a project id."
+          ]
+        },
+        "fr": {
+          "title": "Numo : niveau de raisonnement et réponses plus sûres",
+          "summary": "Choisissez combien Numo raisonne dans vos paramètres d’IA. Numo agit plus directement sur ce que vous demandez et termine ses longues réponses.",
+          "details": [
+            "Le modèle et le niveau de raisonnement de Numo se règlent maintenant dans les paramètres d’IA de votre compte, et les administrateurs fixent la valeur par défaut de l’instance. Le champ de saisie n’a plus de sélecteur de modèle.",
+            "Numo crée un ticket tout de suite au lieu de chercher d’abord, applique une modification demandée au lieu de proposer un brouillon, sait qu’il peut suivre un ticket avec un rappel et laisse les projets masqués hors de ses lectures par défaut. Une longue réponse qui atteint la limite de longueur a de la place pour se terminer. Les clients MCP et Numo peuvent maintenant désigner un ticket par son seul identifiant, sans identifiant de projet."
+          ]
+        },
+        "de": {
+          "title": "Numo: Reasoning-Stufe und verlässlichere Antworten",
+          "summary": "Wähle in deinen KI-Einstellungen, wie viel Numo nachdenkt. Numo setzt Bitten direkter um und beendet lange Antworten.",
+          "details": [
+            "Numos Modell und Reasoning-Stufe stellst du jetzt in den KI-Einstellungen deines Kontos ein, und Administratoren legen den Standard der Instanz fest. Das Eingabefeld hat keine Modellauswahl mehr.",
+            "Numo erstellt ein Ticket sofort, statt zuerst zu suchen, setzt eine gewünschte Änderung um, statt einen Entwurf vorzuschlagen, weiß, dass es ein Ticket mit einer Erinnerung verfolgen kann, und lässt ausgeblendete Projekte aus seinen Standardabfragen. Eine lange Antwort, die an die Längengrenze stößt, bekommt Platz zum Abschließen. MCP-Clients und Numo können ein Ticket jetzt allein über seine Kennung ansprechen, ohne Projekt-ID."
+          ]
+        },
+        "pt-BR": {
+          "title": "Numo: nível de raciocínio e respostas mais firmes",
+          "summary": "Escolha quanto o Numo raciocina nas suas configurações de IA. O Numo age de forma mais direta no que você pede e termina as respostas longas.",
+          "details": [
+            "O modelo e o nível de raciocínio do Numo agora são definidos nas configurações de IA da sua conta, e os administradores definem o padrão da instância. O campo de mensagem não tem mais seletor de modelo.",
+            "O Numo cria um ticket na hora em vez de pesquisar antes, aplica uma mudança pedida em vez de propor um rascunho, sabe que pode acompanhar um ticket com um lembrete e deixa os projetos ocultos fora das leituras padrão. Uma resposta longa que atinge o limite de tamanho ganha espaço para terminar. Clientes MCP e o Numo agora podem indicar um ticket só pelo identificador, sem id de projeto."
+          ]
+        },
+        "it": {
+          "title": "Numo: livello di ragionamento e risposte più solide",
+          "summary": "Scegli quanto ragiona Numo nelle tue impostazioni dell’IA. Numo agisce più direttamente su ciò che chiedi e completa le risposte lunghe.",
+          "details": [
+            "Il modello e il livello di ragionamento di Numo ora si impostano nelle impostazioni dell’IA del tuo account, e gli amministratori fissano il valore predefinito dell’istanza. Il campo di scrittura non ha più il selettore del modello.",
+            "Numo crea subito un ticket invece di cercare prima, applica una modifica richiesta invece di proporre una bozza, sa di poter seguire un ticket con un promemoria e lascia i progetti nascosti fuori dalle sue letture predefinite. Una risposta lunga che raggiunge il limite di lunghezza ha spazio per finire. I client MCP e Numo ora possono indicare un ticket con il solo identificativo, senza id del progetto."
+          ]
+        },
+        "es": {
+          "title": "Numo: nivel de razonamiento y respuestas más fiables",
+          "summary": "Elige cuánto razona Numo en tus ajustes de IA. Numo actúa de forma más directa sobre lo que pides y termina las respuestas largas.",
+          "details": [
+            "El modelo y el nivel de razonamiento de Numo se configuran ahora en los ajustes de IA de tu cuenta, y los administradores fijan el valor predeterminado de la instancia. El campo de escritura ya no tiene selector de modelo.",
+            "Numo crea una incidencia enseguida en lugar de buscar primero, aplica un cambio pedido en lugar de proponer un borrador, sabe que puede seguir una incidencia con un recordatorio y deja los proyectos ocultos fuera de sus lecturas predeterminadas. Una respuesta larga que llega al límite de longitud tiene espacio para terminar. Los clientes MCP y Numo ya pueden indicar una incidencia solo con su identificador, sin id de proyecto."
+          ]
+        }
+      }
+    },
+    {
+      "id": "effort-estimates-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "performance"
+      },
+      "copy": {
+        "en": {
+          "title": "Durations for every effort size",
+          "summary": "Your statistics now estimate how long each effort size takes, even before you complete an issue of that size.",
+          "details": [
+            "As soon as one size has a measured median, the others get an estimate from it, on the same point scale as cycle capacity. Estimated rows have a lighter bar and an information icon, and a measured median always replaces the estimate. Numo knows which rows are estimates."
+          ]
+        },
+        "fr": {
+          "title": "Une durée pour chaque taille d’effort",
+          "summary": "Vos statistiques estiment maintenant le temps de chaque taille d’effort, même avant d’avoir terminé un ticket de cette taille.",
+          "details": [
+            "Dès qu’une taille a une médiane mesurée, les autres en reçoivent une estimation, sur la même échelle de points que la capacité des cycles. Les lignes estimées ont une barre plus claire et une icône d’information, et une médiane mesurée remplace toujours l’estimation. Numo sait quelles lignes sont estimées."
+          ]
+        },
+        "de": {
+          "title": "Dauern für jede Aufwandsgröße",
+          "summary": "Deine Statistik schätzt jetzt, wie lange jede Aufwandsgröße dauert, auch bevor du ein Ticket dieser Größe erledigt hast.",
+          "details": [
+            "Sobald eine Größe einen gemessenen Median hat, bekommen die anderen daraus eine Schätzung, auf derselben Punkteskala wie die Zykluskapazität. Geschätzte Zeilen haben einen helleren Balken und ein Infosymbol, und ein gemessener Median ersetzt die Schätzung immer. Numo weiß, welche Zeilen geschätzt sind."
+          ]
+        },
+        "pt-BR": {
+          "title": "Durações para cada tamanho de esforço",
+          "summary": "Suas estatísticas agora estimam quanto tempo leva cada tamanho de esforço, mesmo antes de você concluir um ticket desse tamanho.",
+          "details": [
+            "Assim que um tamanho tem uma mediana medida, os outros recebem uma estimativa a partir dela, na mesma escala de pontos da capacidade dos ciclos. As linhas estimadas têm uma barra mais clara e um ícone de informação, e uma mediana medida sempre substitui a estimativa. O Numo sabe quais linhas são estimadas."
+          ]
+        },
+        "it": {
+          "title": "Durate per ogni dimensione di impegno",
+          "summary": "Le tue statistiche ora stimano quanto dura ogni dimensione di impegno, anche prima di aver completato un ticket di quella dimensione.",
+          "details": [
+            "Appena una dimensione ha una mediana misurata, le altre ricevono una stima a partire da essa, sulla stessa scala a punti della capacità dei cicli. Le righe stimate hanno una barra più chiara e un’icona informativa, e una mediana misurata sostituisce sempre la stima. Numo sa quali righe sono stime."
+          ]
+        },
+        "es": {
+          "title": "Duraciones para cada tamaño de esfuerzo",
+          "summary": "Tus estadísticas estiman ahora cuánto dura cada tamaño de esfuerzo, incluso antes de completar una incidencia de ese tamaño.",
+          "details": [
+            "En cuanto un tamaño tiene una mediana medida, los demás reciben una estimación a partir de ella, en la misma escala de puntos que la capacidad de los ciclos. Las filas estimadas tienen una barra más clara y un icono de información, y una mediana medida siempre sustituye a la estimación. Numo sabe qué filas son estimaciones."
+          ]
+        }
+      }
+    },
+    {
+      "id": "sign-in-and-devices-0450",
+      "illustration": {
+        "kind": "icon",
+        "name": "shield"
+      },
+      "copy": {
+        "en": {
+          "title": "Passwords, codes and signed-out devices",
+          "summary": "The iOS app fills saved passwords and two-factor codes, and a device stops receiving notifications once it signs out.",
+          "details": [
+            "On iPhone and iPad, iOS can fill your saved password, suggest a strong one when you sign up and fill the two-factor code from the Passwords app. When you set up two-factor authentication on an Apple or Android device, Add to password manager sits next to the QR code.",
+            "Push notifications are now tied to the session that turned them on: signing out, signing out other devices or revoking a session stops them on that device."
+          ]
+        },
+        "fr": {
+          "title": "Mots de passe, codes et appareils déconnectés",
+          "summary": "L’application iOS remplit les mots de passe enregistrés et les codes à deux facteurs, et un appareil ne reçoit plus de notifications une fois déconnecté.",
+          "details": [
+            "Sur iPhone et iPad, iOS peut remplir votre mot de passe enregistré, en proposer un robuste à l’inscription et remplir le code à deux facteurs depuis l’app Mots de passe. Quand vous activez la double authentification sur un appareil Apple ou Android, « Ajouter au gestionnaire de mots de passe » se trouve à côté du QR code.",
+            "Les notifications push sont maintenant liées à la session qui les a activées : se déconnecter, déconnecter les autres appareils ou révoquer une session les arrête sur cet appareil."
+          ]
+        },
+        "de": {
+          "title": "Passwörter, Codes und abgemeldete Geräte",
+          "summary": "Die iOS-App füllt gespeicherte Passwörter und Zwei-Faktor-Codes aus, und ein Gerät erhält nach dem Abmelden keine Benachrichtigungen mehr.",
+          "details": [
+            "Auf iPhone und iPad kann iOS dein gespeichertes Passwort ausfüllen, bei der Registrierung ein starkes vorschlagen und den Zwei-Faktor-Code aus der App Passwörter einsetzen. Wenn du die Zwei-Faktor-Authentifizierung auf einem Apple- oder Android-Gerät einrichtest, steht „Zum Passwortmanager hinzufügen“ neben dem QR-Code.",
+            "Push-Benachrichtigungen hängen jetzt an der Sitzung, die sie eingeschaltet hat: Abmelden, andere Geräte abmelden oder eine Sitzung widerrufen beendet sie auf diesem Gerät."
+          ]
+        },
+        "pt-BR": {
+          "title": "Senhas, códigos e dispositivos desconectados",
+          "summary": "O app iOS preenche senhas salvas e códigos de dois fatores, e um dispositivo deixa de receber notificações quando sai da conta.",
+          "details": [
+            "No iPhone e no iPad, o iOS pode preencher sua senha salva, sugerir uma senha forte no cadastro e preencher o código de dois fatores do app Senhas. Quando você ativa a autenticação de dois fatores em um dispositivo Apple ou Android, “Adicionar ao gerenciador de senhas” fica ao lado do QR code.",
+            "As notificações push agora ficam ligadas à sessão que as ativou: sair, desconectar os outros dispositivos ou revogar uma sessão as interrompe naquele dispositivo."
+          ]
+        },
+        "it": {
+          "title": "Password, codici e dispositivi disconnessi",
+          "summary": "L’app iOS compila le password salvate e i codici a due fattori, e un dispositivo smette di ricevere notifiche quando esce dall’account.",
+          "details": [
+            "Su iPhone e iPad, iOS può compilare la password salvata, suggerirne una robusta alla registrazione e inserire il codice a due fattori dall’app Password. Quando attivi l’autenticazione a due fattori su un dispositivo Apple o Android, «Aggiungi al gestore di password» si trova accanto al codice QR.",
+            "Le notifiche push ora sono legate alla sessione che le ha attivate: uscire, disconnettere gli altri dispositivi o revocare una sessione le interrompe su quel dispositivo."
+          ]
+        },
+        "es": {
+          "title": "Contraseñas, códigos y dispositivos desconectados",
+          "summary": "La app de iOS rellena las contraseñas guardadas y los códigos de dos factores, y un dispositivo deja de recibir notificaciones al cerrar sesión.",
+          "details": [
+            "En iPhone y iPad, iOS puede rellenar tu contraseña guardada, sugerir una segura al registrarte y rellenar el código de dos factores desde la app Contraseñas. Cuando activas la autenticación en dos pasos en un dispositivo Apple o Android, «Añadir al gestor de contraseñas» aparece junto al código QR.",
+            "Las notificaciones push están ahora ligadas a la sesión que las activó: cerrar sesión, cerrar la sesión en los demás dispositivos o revocar una sesión las detiene en ese dispositivo."
+          ]
+        }
+      }
+    },
+    {
+      "id": "smaller-changes-0450",
+      "illustration": {
+        "kind": "code",
+        "name": "board"
+      },
+      "copy": {
+        "en": {
+          "title": "Smaller changes",
+          "summary": "Priority drawn as signal bars, a reveal for Smart Fill cards, owner-only project settings and a calmer sidebar.",
+          "details": [
+            "Low, medium and high priority are drawn as rising bars, like a phone's signal meter. A Smart Fill card appears at once and reveals its title and properties when they are filled. Collapsing the sidebar slides the content over it instead of moving both. Members and readers of a project see only its General and Members settings, read-only.",
+            "The invitation email shows the project's orb and the inviter's photo. A custom MCP server shows its site's icon. Hidden tabs close from the More tabs menu, and on a phone the navigation sheet opens a destination's own list. A database waits for its saved views before showing rows."
+          ]
+        },
+        "fr": {
+          "title": "Petits changements",
+          "summary": "La priorité en barres de signal, un dévoilement pour les cartes Smart Fill, des paramètres de projet réservés au propriétaire et une barre latérale plus calme.",
+          "details": [
+            "Les priorités basse, moyenne et haute s’affichent en barres croissantes, comme l’indicateur de réseau d’un téléphone. Une carte Smart Fill apparaît tout de suite et dévoile son titre et ses propriétés une fois remplis. Replier la barre latérale fait glisser le contenu par-dessus au lieu de déplacer les deux. Les membres et lecteurs d’un projet ne voient que ses paramètres Général et Membres, en lecture seule.",
+            "L’e-mail d’invitation montre l’orbe du projet et la photo de la personne qui invite. Un serveur MCP personnalisé affiche l’icône de son site. Les onglets masqués se ferment depuis le menu Plus d’onglets, et sur téléphone le panneau de navigation ouvre la liste propre à chaque destination. Une base de données attend ses vues enregistrées avant d’afficher ses lignes."
+          ]
+        },
+        "de": {
+          "title": "Kleinere Änderungen",
+          "summary": "Priorität als Signalbalken, ein Aufdecken für Smart-Fill-Karten, Projekteinstellungen nur für Besitzer und eine ruhigere Seitenleiste.",
+          "details": [
+            "Niedrige, mittlere und hohe Priorität erscheinen als ansteigende Balken, wie die Signalanzeige eines Telefons. Eine Smart-Fill-Karte erscheint sofort und deckt Titel und Eigenschaften auf, sobald sie ausgefüllt sind. Beim Einklappen der Seitenleiste gleitet der Inhalt darüber, statt beide zu verschieben. Mitglieder und Lesende eines Projekts sehen nur dessen Einstellungen Allgemein und Mitglieder, schreibgeschützt.",
+            "Die Einladungs-E-Mail zeigt den Orb des Projekts und das Foto der einladenden Person. Ein eigener MCP-Server zeigt das Symbol seiner Website. Ausgeblendete Tabs lassen sich im Menü „Weitere Tabs“ schließen, und auf dem Telefon öffnet das Navigations-Sheet die eigene Liste eines Ziels. Eine Datenbank wartet auf ihre gespeicherten Ansichten, bevor sie Zeilen zeigt."
+          ]
+        },
+        "pt-BR": {
+          "title": "Mudanças menores",
+          "summary": "Prioridade em barras de sinal, uma revelação para os cartões do Smart Fill, configurações de projeto só para o dono e uma barra lateral mais calma.",
+          "details": [
+            "As prioridades baixa, média e alta aparecem como barras crescentes, como o indicador de sinal de um celular. Um cartão do Smart Fill aparece na hora e revela o título e as propriedades quando são preenchidos. Recolher a barra lateral desliza o conteúdo por cima dela em vez de mover os dois. Membros e leitores de um projeto veem só as configurações Geral e Membros, somente leitura.",
+            "O e-mail de convite mostra o orbe do projeto e a foto de quem convida. Um servidor MCP personalizado mostra o ícone do site dele. Abas ocultas fecham pelo menu Mais abas, e no celular o painel de navegação abre a lista de cada destino. Um banco de dados espera as visualizações salvas antes de mostrar as linhas."
+          ]
+        },
+        "it": {
+          "title": "Modifiche minori",
+          "summary": "La priorità come barre di segnale, una rivelazione per le schede Smart Fill, impostazioni di progetto riservate al proprietario e una barra laterale più tranquilla.",
+          "details": [
+            "Le priorità bassa, media e alta sono disegnate come barre crescenti, come l’indicatore di segnale di un telefono. Una scheda Smart Fill compare subito e rivela titolo e proprietà quando sono compilati. Chiudere la barra laterale fa scorrere il contenuto sopra di essa invece di spostarli entrambi. Membri e lettori di un progetto vedono solo le sue impostazioni Generale e Membri, in sola lettura.",
+            "L’email di invito mostra l’orb del progetto e la foto di chi invita. Un server MCP personalizzato mostra l’icona del suo sito. Le schede nascoste si chiudono dal menu Altre schede, e sul telefono il pannello di navigazione apre l’elenco proprio di ogni destinazione. Un database attende le sue viste salvate prima di mostrare le righe."
+          ]
+        },
+        "es": {
+          "title": "Cambios menores",
+          "summary": "Prioridad en barras de señal, una revelación para las tarjetas de Smart Fill, ajustes de proyecto solo para el propietario y una barra lateral más tranquila.",
+          "details": [
+            "Las prioridades baja, media y alta se dibujan como barras crecientes, como el indicador de señal de un teléfono. Una tarjeta de Smart Fill aparece al instante y revela su título y sus propiedades cuando se rellenan. Al contraer la barra lateral, el contenido se desliza sobre ella en lugar de mover ambos. Los miembros y lectores de un proyecto solo ven sus ajustes General y Miembros, en modo lectura.",
+            "El correo de invitación muestra el orbe del proyecto y la foto de quien invita. Un servidor MCP personalizado muestra el icono de su sitio. Las pestañas ocultas se cierran desde el menú Más pestañas, y en el teléfono el panel de navegación abre la lista propia de cada destino. Una base de datos espera a sus vistas guardadas antes de mostrar filas."
+          ]
+        }
+      }
+    }
+  ],
+  "evidence": {
+    "commits": [
+      "6c0aa38893879af3dfe00712608768f257658fd6",
+      "ccf46e0ac1a14b93523285141943f36a14639a53",
+      "95ab89a45f002f77cafeefac6ba1fd94c58b01c2",
+      "dc3f544e37a9aa7e1d228bf686d4e2c050fa97bd",
+      "74d6bf25f9425dfa6404fa5a20de6dfbc3969243",
+      "e43d054b06c7caa9dcbfd4aca343e9a1d86a1d42",
+      "1c8c86080f510064bb4a17efad56c2d67037136b",
+      "e617fc23f76c36afd3948151d11ced1e0269d19e",
+      "82e14e5f20f03166398289b48126381d449c9347",
+      "96646a257db72d0ed74691df07c110561f5c31a5",
+      "a0928af8822e4348ffd656f0b72eb1ec31428faa",
+      "9dc3c0dcc419bd9c9ef52a629e500aa23abde70b",
+      "01038ca93b60cdf6eb0e2c2237baf2b64dcb4017",
+      "5d9f18f623b7fb824c1f01cc6421c9f81a5dd5a1",
+      "6ee93a48363c111daf79edc92a9230ca0a23e523",
+      "5931a0d072926bdda2066611b13aa48520277d00",
+      "0fa9e9e254e0c85406dffc0ecf5ad65ca35ed1f6",
+      "e7a5fc4aeeac3cb82238542faaa0f595a0df4603",
+      "49e153ebb4c7350f5c730c1907e1e79364bfb92d",
+      "39ef499dc0d6795bfc8a0fa645a7d12578fd54fb",
+      "a0ef47a32bf80eb7185bbcadc67472d942844031",
+      "8e965de6fb26b20c57192a15284c18c9520f37b0",
+      "c3134ccd2cd3f2c335ff3cdd6fbf337ecef44604",
+      "585bdacc849e3ada028d6e9f535cb28273c8a88f",
+      "24ea037b4ecc85c9d6049704944ea61ce9fbe8f3",
+      "52930f45f696b0b2f818766d92e96dc0f22e07b5",
+      "b8d9a773011023a4311abf6d71035c0c4054a175",
+      "12f9a727fbbca8e2876a4b08582f99d7fc676a95",
+      "dd9f85283227721c7e06e78b2f41a41c1d89696f",
+      "cc06924f6059a84d6674fe8bc570e373c65c68a9",
+      "0d98dbfc70c21ad184179a91f8fffe4c7efe013b",
+      "ec9a9e6ca6d67385a5a91a8fc0e959917c591373",
+      "ab5ec24ac8b48b75baefa63f820e4082e2fbcb49",
+      "fcc626eb7aa02ee36651b58ca30f194a76d5afb3",
+      "1fbfc7ab897c4a38ba0363bd7a322e22712a40ce",
+      "b1d1668c54b834dbcec6a97cd424d14018162152",
+      "e6a62f4d8eff7afc13ce1c629e0a799a1f4e9dc2",
+      "69e9c030b846e533dc3b38ca2040ca6d59e1b23a",
+      "0edeafcc4673c3cae90f2bca9556960b6aaf66b6",
+      "bb9e974045cc45b1501c667decde7c2c15e3761f",
+      "fbc5cdd8cacef1483de9e514914684cd53687085",
+      "ac2567fc50c4f1bd60a92e297c55c321d2b4dd3e",
+      "0e08bdf211fc22849b750a7bb4c5d1fb46c00b57",
+      "888385c28e4e3678b4ad91fd2803405992665d53",
+      "e01c64c4ccfc9155f15bd2364e1d9bfb1c8ed05d"
+    ],
+    "issues": [
+      "MIN-1015",
+      "MIN-1040",
+      "MIN-1039",
+      "MIN-1041",
+      "MIN-1002",
+      "MIN-1031",
+      "MIN-1044",
+      "MIN-1045",
+      "MIN-1046",
+      "MIN-1037",
+      "MIN-1030",
+      "MIN-1049",
+      "MIN-1034",
+      "MIN-1018",
+      "MIN-1019",
+      "MIN-1016",
+      "MIN-1024",
+      "MIN-1026",
+      "MIN-1042",
+      "MIN-952",
+      "MIN-1023",
+      "MIN-1020",
+      "MIN-1025",
+      "MIN-1033",
+      "MIN-1032",
+      "MIN-962",
+      "MIN-963",
+      "MIN-1036",
+      "MIN-1022",
+      "MIN-1035",
+      "MIN-1038",
+      "MIN-1021",
+      "MIN-1029",
+      "MIN-1043",
+      "MIN-998"
+    ]
+  }
+}
