@@ -311,3 +311,11 @@ condition = "AND"
 paths = ['''(?:^|/)docs/audits/desktop-perf-min-614-pass-3b-results\.json$''']
 regexTarget = "secret"
 regexes = ['''^a7e58926695f0e3a4b15a86d18ab441076a1fbf5f29b59619f45da1bf3168f6b$''']
+
+[[allowlists]]
+description = "SHA-256 checksums of migrations whose file names contain the word discord, in the migration checksum manifest; the discord-api-token rule reads the name and its checksum as a token."
+targetRules = ["discord-api-token"]
+condition = "AND"
+paths = ['''(?:^|/)docs/security/encryption/migrations\.json$''']
+regexTarget = "secret"
+regexes = ['''^[0-9a-f]{64}$''']
