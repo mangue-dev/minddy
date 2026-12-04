@@ -1484,7 +1484,11 @@ export function registerMinddyTools(
         "status, vote_count, comment_count). That is the WHY behind the work, in " +
         "the users' own words: when an issue carries one, read it with " +
         "minddy_get_feedback before deciding what to build, especially if it has " +
-        "comments — people qualify their request there. Pass `brief` when a prompt " +
+        "comments — people qualify their request there. It carries `code_work` " +
+        "when commits or branches name the issue (pushed with or without a pull " +
+        "request): each commit's sha, title, url, authors, `closes` and " +
+        "`in_pull_request`, plus `commit_count`. A commit there means the work " +
+        "reached the repository, whatever the status says. Pass `brief` when a prompt " +
         "asks for it ('plan', 'implement', 'verify', 'comments' or 'custom'): the " +
         "result then starts with a `brief`, the procedure minddy wants followed " +
         "for that task on this issue (plan status, branch guidance, conventions, " +

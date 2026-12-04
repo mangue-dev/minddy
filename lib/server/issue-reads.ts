@@ -23,6 +23,7 @@ import {
   type IssueLinkedFeedback,
 } from "@/lib/server/feedback/team-queries";
 import { resourceSummary } from "@/lib/server/resource-select";
+import { listIssueCodeWork } from "@/lib/server/git/issue-code-work";
 import { decodeAttachmentRow } from "@/lib/server/attachment-content";
 import type {
   IssueRelation,
@@ -708,6 +709,73 @@ export interface IssueDetail {
   linked_feedback?: IssueLinkedFeedback[];
   /** Provider-specific fields preserved by the GitHub issue synchronization. */
   github_metadata?: Record<string, unknown>;
+  /**
+   * The commits and branches that name this issue (MIN-1037), pull request
+   * commits included: an agent has no panel to see them in, and without them
+   * reads a closed issue as untouched (MIN-1067). Absent when there are none.
+   */
+  code_work?: IssueCodeWorkView;
+}
+
+export interface IssueCodeWorkView {
+  /** The most recent commits, newest first. */
+  commits: Array<{
+    sha: string;
+    title: string | null;
+    url: string | null;
+    committed_at: string | null;
+    authors: string[];
+    on_default_branch: boolean;
+    /** The message completes the issue (`Fixes KEY-42`). */
+    closes: boolean;
+    /** A pull request carries it: minddy_get_pull_request reads that one. */
+    in_pull_request: boolean;
+  }>;
+  /** How many commits name the issue, listed or not. */
+  commit_count: number;
+  branches: Array<{ name: string; url: string | null; pushed_at: string }>;
+}
+
+/** Commits listed in an issue read; `commit_count` says how many there are. */
+const ISSUE_READ_COMMIT_LIMIT = 30;
+
+/**
+ * The code work of an issue, for a reader. Best effort: the issue reads
+ * without it rather than failing on a forge-side table.
+ */
+export async function readIssueCodeWork(
+  ctx: ReadContext,
+  issue: { id: string; projectId: string },
+): Promise<IssueCodeWorkView | null> {
+  try {
+    const work = await listIssueCodeWork(ctx.db, issue, {
+      pullRequestCommits: true, limit: ISSUE_READ_COMMIT_LIMIT,
+    });
+    if (work.commitCount === 0 && work.branches.length === 0) return null;
+    return {
+      commits: work.commits.map((commit) => ({
+        sha: commit.sha,
+        title: commit.title,
+        url: commit.url,
+        committed_at: commit.committedAt,
+        authors: commit.authors.flatMap((author) => {
+          const label = author.name ?? author.login;
+          if (!label) return [];
+          return [author.login && author.login !== label ? `${label} (@${author.login})` : label];
+        }),
+        on_default_branch: commit.onDefaultBranch,
+        closes: commit.closes,
+        in_pull_request: commit.inPullRequest,
+      })),
+      commit_count: work.commitCount,
+      branches: work.branches.map((branch) => ({
+        name: branch.name, url: branch.url, pushed_at: branch.pushedAt,
+      })),
+    };
+  } catch {
+    console.error("[issue-reads] code work read failed");
+    return null;
+  }
 }
 
 export async function getIssue(
@@ -909,10 +977,10 @@ export async function getIssue(
   // Numo session would not return an error but an EMPTY list — the
   // the most costly silence, since it reads “this ticket does not come from nowhere
   // leaves”. Access to the project is already proven by reading the ticket.
-  const linkedFeedback = await listFeedbackForIssue(
-    ctx.projectId,
-    issue.id as string
-  );
+  const [linkedFeedback, codeWork] = await Promise.all([
+    listFeedbackForIssue(ctx.projectId, issue.id as string),
+    readIssueCodeWork(ctx, { id: issue.id as string, projectId: ctx.projectId }),
+  ]);
 
   const categories = (issue.issue_categories ?? []) as Array<{
     category_id: string;
@@ -937,6 +1005,7 @@ export async function getIssue(
     relations: relationList,
     ...(duplicateOf ? { duplicate_of: duplicateOf } : {}),
     ...(linkedFeedback.length > 0 ? { linked_feedback: linkedFeedback } : {}),
+    ...(codeWork ? { code_work: codeWork } : {}),
     ...(githubMetadata ? { github_metadata: await decodeGithubIssueMetadata(
       issue.project_id as string, githubMetadata as unknown as {
         issue_id: string; metadata: Record<string, unknown>; milestone: unknown | null;

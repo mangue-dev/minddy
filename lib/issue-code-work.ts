@@ -31,6 +31,8 @@ export interface IssueCommit {
   onDefaultBranch: boolean;
   /** The commit completes the issue (`Fixes MIN-42`). */
   closes: boolean;
+  /** A pull request carries the commit: the panel shows it under that pull request. */
+  inPullRequest: boolean;
   provider: RepoProviderId;
 }
 
