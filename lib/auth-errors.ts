@@ -1,3 +1,5 @@
+import { isBackendUnavailableError } from "./backend-availability";
+
 /**
  * Supabase Auth refusals, said in the screen language (MIN-300).
  *
@@ -27,6 +29,7 @@ export type AuthErrorKey =
   | "errorSamePassword"
   | "errorRateLimited"
   | "errorSignupDisabled"
+  | "errorNetwork"
   | "errorUnexpected";
 
 const BY_CODE: Record<string, AuthErrorKey> = {
@@ -70,6 +73,10 @@ export function authErrorKey(error: unknown): AuthErrorKey | null {
     const byCode = BY_CODE[code];
     if (byCode) return byCode;
   }
+
+  // A request the browser cut off after the backend deadline (MIN-1064):
+  // auth-js passes on the browser's own text, "Fetch is aborted".
+  if (isBackendUnavailableError(error)) return "errorNetwork";
 
   const message = (error as { message?: unknown }).message;
   if (typeof message !== "string") return null;

@@ -22,3 +22,6 @@ e63a7bb1a9a1a68d303bb16ec2105cbe4947415c:lib/auth-entry.test.ts:minddy-personal-
 # MIN-968: the generic rule reads the constant name REORDER_KEY_SHORTCUTS and
 # its aria-keyshortcuts value as an API key; the next commit renames it.
 d87efeb967cbe47a8ab6dcfb0ccc238f6bee2a4c:components/app-sidebar.tsx:generic-api-key:402
+# MIN-1064: a one-letter sample address on a reserved test domain in the
+# retry test, replaced by a non-address value in the next commit.
+86a38e8e6f1021809465a58aaabaef996872cb55:lib/backend-availability.test.ts:minddy-personal-email-marker:80

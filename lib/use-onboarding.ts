@@ -1,7 +1,9 @@
 "use client";
 
 import { createContext, createElement, useContext, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { captureClientException } from "./analytics";
 import { useAuth } from "./auth-context";
 import { useProjects } from "./projects-context";
 import { useHomeSummaryQuery } from "./use-home-summary-query";
@@ -31,7 +33,22 @@ export interface UseOnboardingResult extends OnboardingState {
   dismiss: () => Promise<void>;
 }
 
+/**
+ * A tour write that failed: report it (consent permitting) by its error name
+ * and step, never its message, which is the browser's own text (MIN-1064).
+ */
+function reportSaveFailure(error: unknown, action: "acknowledge" | "dismiss", step?: OnboardingStepId) {
+  const name = error instanceof Error ? error.name : typeof error;
+  captureClientException(error, {
+    source: "onboarding",
+    action,
+    error_name: name,
+    ...(step ? { step } : {}),
+  });
+}
+
 export function useOnboarding(): UseOnboardingResult {
+  const t = useTranslations("Onboarding");
   const { user, updateUserMetadata } = useAuth();
   const { projects, loading: projectsLoading } = useProjects();
   const { track, setPersonProperties } = useAnalytics();
@@ -165,10 +182,11 @@ export function useOnboarding(): UseOnboardingResult {
         });
       } catch (e) {
         setPendingSteps((prev) => prev.filter((s) => s !== step));
-        toast.error((e as Error).message);
+        reportSaveFailure(e, "acknowledge", step);
+        toast.error(t("saveFailed"));
       }
     },
-    [user, updateUserMetadata, track, effectiveMeta],
+    [user, updateUserMetadata, track, effectiveMeta, t],
   );
 
   // An issue created from the form completes its step at once, before a
@@ -197,9 +215,10 @@ export function useOnboarding(): UseOnboardingResult {
       // visibility effect will not run again on unchanged inputs.
       setPendingDismiss(false);
       if (wasFinalScreen) setFinalScreen(true);
-      toast.error((e as Error).message);
+      reportSaveFailure(e, "dismiss");
+      toast.error(t("saveFailed"));
     }
-  }, [user, updateUserMetadata, track, state.currentStepId, state.completedCount, finalScreen]);
+  }, [user, updateUserMetadata, track, state.currentStepId, state.completedCount, finalScreen, t]);
 
   return {
     ...state,

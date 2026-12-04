@@ -175,26 +175,31 @@ export function trackEvent<E extends AnalyticsEventName>(
  * and replayed once `markAnalyticsReady` fires.
  */
 const MAX_PENDING_EXCEPTIONS = 5;
-const pendingExceptions: unknown[] = [];
+type ExceptionProperties = Record<string, string | number | boolean>;
+const pendingExceptions: Array<{ error: unknown; properties?: ExceptionProperties }> = [];
 
 function flushPendingExceptions(): void {
   const queued = pendingExceptions.splice(0, pendingExceptions.length);
   const posthog = getAnalyticsClient();
   // No client (no key, local host): the queue empties without leaving.
   if (!posthog?.__loaded) return;
-  for (const error of queued) {
-    posthog.captureException(error);
+  for (const { error, properties } of queued) {
+    posthog.captureException(error, properties);
   }
 }
 
-export function captureClientException(error: unknown): void {
+/**
+ * `properties` carries a few stable, non-personal fields (an error name, a
+ * step id) to sort the exception by; never a message or an identifier.
+ */
+export function captureClientException(error: unknown, properties?: ExceptionProperties): void {
   if (typeof window === "undefined") return;
   const posthog = getAnalyticsClient();
   if (posthog?.__loaded) {
-    posthog.captureException(error);
+    posthog.captureException(error, properties);
     return;
   }
   if (pendingExceptions.length < MAX_PENDING_EXCEPTIONS) {
-    pendingExceptions.push(error);
+    pendingExceptions.push({ error, properties });
   }
 }

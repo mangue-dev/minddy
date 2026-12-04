@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
     track: vi.fn(),
     setPersonProperties: vi.fn(),
   },
+  captureException: vi.fn(),
 }));
 
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => mocks.auth }));
@@ -33,6 +34,8 @@ vi.mock("@/lib/use-home-summary-query", () => ({
   useHomeSummaryQuery: () => mocks.summary,
 }));
 vi.mock("@/lib/use-analytics", () => ({ useAnalytics: () => mocks.analytics }));
+vi.mock("@/lib/analytics", () => ({ captureClientException: mocks.captureException }));
+vi.mock("next-intl", () => ({ useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}` }));
 vi.mock("sonner", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   toast: { error: vi.fn() },
@@ -124,6 +127,21 @@ describe("useOnboarding", () => {
     expect(latest!.finalScreen).toBe(false);
     expect(latest!.currentStepId).toBe("mcp");
     expect(latest!.showChecklist).toBe(true);
+  });
+
+  it("says a failed save in the catalog's words and reports it without its message (MIN-1064)", async () => {
+    const { toast } = await import("sonner");
+    mocks.projects.loading = false;
+    mocks.summary.loading = false;
+    const aborted = Object.assign(new Error("Fetch is aborted"), { name: "AuthRetryableFetchError" });
+    mocks.auth.updateUserMetadata.mockRejectedValueOnce(aborted);
+    renderHook();
+    await act(async () => { await latest!.acknowledgeStep("numo"); });
+    expect(toast.error).toHaveBeenLastCalledWith("Onboarding.saveFailed");
+    expect(mocks.captureException).toHaveBeenLastCalledWith(aborted, {
+      source: "onboarding", action: "acknowledge", error_name: "AuthRetryableFetchError", step: "numo",
+    });
+    expect(latest!.steps.find((step) => step.id === "numo")!.completed).toBe(false);
   });
 
   it("restores the checklist if dismissal cannot be saved", async () => {

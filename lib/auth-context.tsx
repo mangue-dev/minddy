@@ -189,6 +189,11 @@ interface AuthContextValue {
 // Safety net: if Supabase is unreachable, onAuthStateChange may never fire
 // INITIAL_SESSION and the app would hang on `loading`. Bail out after this.
 const AUTH_INIT_TIMEOUT_MS = 8_000;
+/**
+ * Longest a metadata write may hold the write chain: both tries of
+ * `browserBackendFetch` (8 s, then 12 s) plus a margin for auth-js's own work.
+ */
+export const METADATA_WRITE_DEADLINE_MS = 22_000;
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -621,10 +626,14 @@ export function AuthProvider({
 
   const updateUserMetadata = useCallback((patch: Record<string, unknown>) => {
     // Chain: each write waits for the previous one then merges its patch into
-    // the MOST fresh metadata (userRef, updated synchronously here to
-    // that the next link starts from the correct base). The channel survives a failure
-    // (catch) but the caller sees the rejection and can revert.
-    const run = metaWriteChain.current.then(async () => {
+    // the MOST fresh metadata (userRef, updated synchronously here so that
+    // the next link starts from the correct base). The chain survives a
+    // failure (catch) but the caller sees the rejection and can revert.
+    //
+    // Each link has its own deadline (MIN-1064): an auth call that never
+    // settles, such as one queued behind auth-js's session lock, rejects for
+    // its caller and releases the chain instead of blocking every later write.
+    const run = metaWriteChain.current.then(() => withClientRequestDeadline(async (signal) => {
       const currentMeta = (userRef.current?.user_metadata ?? {}) as Record<
         string,
         unknown
@@ -633,13 +642,15 @@ export function AuthProvider({
         data: { ...currentMeta, ...patch },
       });
       if (error) throw error;
-      if (data.user) {
+      // A write that lands after its deadline must not put its older
+      // metadata back over the writes that followed it.
+      if (data.user && !signal.aborted) {
         userRef.current = data.user;
         setUser(data.user);
         // The pills naming this account show the new name (MIN-964).
         if (NAME_KEYS.some((key) => key in patch)) refreshResolvedMention("member", data.user.id);
       }
-    });
+    }, METADATA_WRITE_DEADLINE_MS));
     metaWriteChain.current = run.catch(() => {});
     return run;
   }, []);

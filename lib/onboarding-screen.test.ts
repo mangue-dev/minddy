@@ -145,6 +145,16 @@ describe("getting-started tour on a computer (MIN-964)", () => {
     expect(button(messages.Onboarding.ticketsImportCta)).toBeUndefined();
   });
 
+  it("keeps the tour usable while a step acknowledgment never returns (MIN-1064)", async () => {
+    mocks.acknowledge.mockImplementationOnce(() => new Promise<void>(() => {}));
+    checklistAt({ onboarding_steps: ["project", "tickets"] }, 1);
+    render(createElement(OnboardingScreen));
+    await click(messages.Onboarding.numoCta);
+    for (const label of [messages.Onboarding.numoCta, messages.Common.back, messages.Common.skip, messages.Onboarding.skip]) {
+      expect(button(label)!.disabled).toBe(false);
+    }
+  });
+
   it("opens Numo over the page and moves on", async () => {
     checklistAt({ onboarding_steps: ["project", "tickets"] }, 1);
     render(createElement(OnboardingScreen));

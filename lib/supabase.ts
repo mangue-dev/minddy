@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { supabaseCookieOptions } from "@/lib/session-cookies";
 import { browserRuntimeConfig } from "@/lib/runtime-config-provider";
-import { backendFetchWithTimeout } from "./backend-availability";
+import { browserBackendFetch } from "./backend-availability";
 
 let _supabase: SupabaseClient | null = null;
 
@@ -19,7 +19,7 @@ export function getSupabase(): SupabaseClient {
     // package does not set `Secure` (MIN-351). A declared project ref also
     // pins the cookie name across a custom API domain (MIN-960).
     _supabase = createBrowserClient(url, key, {
-      global: { fetch: backendFetchWithTimeout },
+      global: { fetch: browserBackendFetch },
       cookieOptions: supabaseCookieOptions(supabaseProjectRef),
     });
   }
