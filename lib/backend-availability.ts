@@ -14,6 +14,13 @@ const RETRYABLE_MESSAGE_PATTERNS = [
 
 export const SERVER_UNAVAILABLE_PATH = "/server-unavailable";
 export const BACKEND_REQUEST_TIMEOUT_MS = 8_000;
+/**
+ * Deadline of the second try of a repeatable auth request. Longer than the
+ * first: a browser drops a dead connection on its own only after about 10 s
+ * (Chromium) to 15 s (WebKit) from the first send, and the retry waits on that
+ * connection until then before moving to a new one (MIN-1064).
+ */
+export const AUTH_RETRY_TIMEOUT_MS = 12_000;
 
 function hasControlCharacter(value: string): boolean {
   for (let index = 0; index < value.length; index++) {
@@ -117,8 +124,11 @@ export function isBackendUnavailableError(error: unknown, depth = 0): boolean {
 }
 
 /** Adds a hard deadline while preserving any abort signal supplied by the caller. */
-export const backendFetchWithTimeout: typeof fetch = (input, init) => {
-  const signals: AbortSignal[] = [AbortSignal.timeout(BACKEND_REQUEST_TIMEOUT_MS)];
+export const backendFetchWithTimeout: typeof fetch = (input, init) =>
+  fetchWithDeadline(input, init, AbortSignal.timeout(BACKEND_REQUEST_TIMEOUT_MS));
+
+function fetchWithDeadline(input: RequestInfo | URL, init: RequestInit | undefined, deadline: AbortSignal) {
+  const signals: AbortSignal[] = [deadline];
   if (input instanceof Request) signals.push(input.signal);
   if (init?.signal) signals.push(init.signal);
 
@@ -126,4 +136,64 @@ export const backendFetchWithTimeout: typeof fetch = (input, init) => {
     ...init,
     signal: signals.length === 1 ? signals[0] : AbortSignal.any(signals),
   });
+}
+
+/**
+ * Whether an auth request can be sent a second time without effect beyond
+ * the first (MIN-1064). Only these: a password sign-in (a second one opens
+ * one more session), reading the account or the auth settings, and writing
+ * account metadata alone. Never a request that sends an email, spends a
+ * single-use code or rotates a refresh token (auth-js retries that one
+ * itself), and never a password or email change.
+ */
+export function isRepeatableAuthRequest(url: string, init?: RequestInit): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  const path = parsed.pathname;
+  if (!path.includes("/auth/v1/")) return false;
+  const method = (init?.method ?? "GET").toUpperCase();
+  if (method === "GET") return path.endsWith("/auth/v1/user") || path.endsWith("/auth/v1/settings");
+  if (method === "POST") {
+    return path.endsWith("/auth/v1/token") && parsed.searchParams.get("grant_type") === "password";
+  }
+  if (method === "PUT" && path.endsWith("/auth/v1/user") && typeof init?.body === "string") {
+    try {
+      const body = JSON.parse(init.body) as Record<string, unknown>;
+      return Object.entries(body).every(([key, value]) => key === "data" || value == null);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * The browser client's fetch: `backendFetchWithTimeout`, plus one more try
+ * of a repeatable auth request that got no answer before the deadline.
+ *
+ * Seen in production (MIN-1064): after a few idle minutes, the first auth
+ * request leaves on a connection the network has silently dropped and never
+ * reaches Supabase; the next one, a moment later, answers in under a second.
+ * The browser notices the dead connection only after our first deadline: the
+ * retry then moves to a new connection by itself.
+ * Only a deadline of this function's own triggers the retry: a caller's
+ * abort, an offline network (fetch rejects at once) or any HTTP answer, even
+ * an error, is returned as is.
+ */
+export const browserBackendFetch: typeof fetch = async (input, init) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : null;
+  if (url === null || !isRepeatableAuthRequest(url, init)) return backendFetchWithTimeout(input, init);
+  // Read the deadline from its own signal: WebKit rejects with a generic
+  // AbortError ("Fetch is aborted"), not the TimeoutError other engines give.
+  const deadline = AbortSignal.timeout(BACKEND_REQUEST_TIMEOUT_MS);
+  try {
+    return await fetchWithDeadline(input, init, deadline);
+  } catch (error) {
+    if (!deadline.aborted || init?.signal?.aborted) throw error;
+    return fetchWithDeadline(input, init, AbortSignal.timeout(AUTH_RETRY_TIMEOUT_MS));
+  }
 };

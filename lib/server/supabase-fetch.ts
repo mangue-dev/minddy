@@ -155,6 +155,9 @@ function routeSupabaseInput(input: Parameters<typeof fetch>[0]) {
   if (url.origin !== new URL(publicOrigin).origin) return input;
   url.protocol = target.protocol;
   url.host = target.host;
+  // Setting `host` without a port keeps the old one: an internal origin on
+  // its default port must not inherit the public origin's port.
+  url.port = target.port;
   return input instanceof Request ? new Request(url, input) : url;
 }
 

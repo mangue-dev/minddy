@@ -40,8 +40,15 @@ describe("authErrorKey", () => {
     ).toBe("errorEmailNotConfirmed");
   });
 
+  it("says a request cut off by the backend deadline as a network failure (MIN-1064)", () => {
+    const aborted = Object.assign(new Error("Fetch is aborted"), { name: "AuthRetryableFetchError" });
+    expect(authErrorKey(aborted)).toBe("errorNetwork");
+    expect(authErrorKey(new TypeError("Failed to fetch"))).toBe("errorNetwork");
+    expect(authErrorKey(new DOMException("Request timed out", "TimeoutError"))).toBe("errorNetwork");
+  });
+
   it("returns null for what it does not know", () => {
-    expect(authErrorKey(new Error("fetch failed"))).toBeNull();
+    expect(authErrorKey(new Error("Unexpected token"))).toBeNull();
     expect(authErrorKey(authError("some_new_code", "Something new"))).toBeNull();
     expect(authErrorKey(null)).toBeNull();
     expect(authErrorKey("boom")).toBeNull();

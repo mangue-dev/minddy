@@ -16,10 +16,12 @@ const h = vi.hoisted(() => ({
   sdk: null as SupabaseClient | null,
   signOut: vi.fn(),
   leaveProtectedScreen: vi.fn(),
+  updateUser: vi.fn(),
 }));
 vi.mock("./supabase", () => ({ getSupabase: () => h.sdk ?? ({ auth: {
   getSession: h.getSession,
   signOut: h.signOut,
+  updateUser: h.updateUser,
   onAuthStateChange: (callback: typeof h.callback) => {
     h.callback = callback;
     return { data: { subscription: { unsubscribe: h.unsubscribe } } };
@@ -47,9 +49,11 @@ let providers: string[];
 let renders: number;
 let lastUser: unknown;
 let explicitSignOut: () => Promise<void>;
+let writeMetadata: (patch: Record<string, unknown>) => Promise<void>;
 function Snapshot() {
-  const { user, session, loading, oauthProviders, signOut } = useAuth();
+  const { user, session, loading, oauthProviders, signOut, updateUserMetadata } = useAuth();
   explicitSignOut = signOut;
+  writeMetadata = updateUserMetadata;
   providers = oauthProviders;
   renders++;
   lastUser = user;
@@ -72,7 +76,7 @@ beforeEach(async () => {
   h.getSession.mockReset().mockResolvedValue(result());
   h.sdk = null;
   h.clearCache.mockClear(); h.clearTabs.mockClear(); h.unsubscribe.mockClear();
-  h.signOut.mockReset(); h.leaveProtectedScreen.mockClear();
+  h.signOut.mockReset(); h.leaveProtectedScreen.mockClear(); h.updateUser.mockReset();
   renders = 0;
   host = document.createElement("div"); document.body.append(host);
   root = createRoot(host); mounted = true;
@@ -363,5 +367,30 @@ describe("browser session recovery", () => {
     expect(h.getSession).toHaveBeenCalledTimes(1);
     expect(h.unsubscribe).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("metadata writes", () => {
+  it("releases the write chain when a write never returns, and ignores its late answer (MIN-1064)", async () => {
+    await emit("INITIAL_SESSION", savedSession());
+    let lateAnswer!: (value: unknown) => void;
+    const answer = (meta: Record<string, unknown>) => ({ data: { user: { ...savedSession().user, user_metadata: meta } }, error: null });
+    h.updateUser
+      .mockImplementationOnce(() => new Promise((done) => { lateAnswer = done; }))
+      .mockImplementationOnce(async ({ data }: { data: Record<string, unknown> }) => answer(data));
+    let first!: Promise<void>;
+    let second!: Promise<void>;
+    await act(async () => {
+      first = writeMetadata({ onboarding_steps: ["numo"] });
+      second = writeMetadata({ onboarding_steps: ["numo", "mcp"] });
+    });
+    const firstOutcome = first.catch((error: unknown) => error);
+    await advance(22_000);
+    expect(await firstOutcome).toMatchObject({ name: "TimeoutError" });
+    await act(async () => { await second; });
+    expect(h.updateUser).toHaveBeenCalledTimes(2);
+    expect((lastUser as { user_metadata: unknown }).user_metadata).toEqual({ locale: "en", onboarding_steps: ["numo", "mcp"] });
+    await act(async () => { lateAnswer(answer({ locale: "en", onboarding_steps: ["numo"] })); });
+    expect((lastUser as { user_metadata: unknown }).user_metadata).toEqual({ locale: "en", onboarding_steps: ["numo", "mcp"] });
   });
 });

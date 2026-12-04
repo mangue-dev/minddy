@@ -29,6 +29,15 @@ describe("server Supabase transport", () => {
     expect(forwarded[0].signal.aborted).toBe(true);
   });
 
+  it("drops the public port when the internal origin uses its default port", async () => {
+    vi.stubEnv("MINDDY_PUBLIC_SUPABASE_URL", "https://localhost:54443");
+    vi.stubEnv("SUPABASE_INTERNAL_URL", "https://project.supabase.co");
+    const transport = vi.fn<typeof fetch>(async () => new Response("ok"));
+    vi.stubGlobal("fetch", transport);
+    await supabaseServerFetch("https://localhost:54443/rest/v1/rpc/auth_account_status");
+    expect(String(transport.mock.calls[0][0])).toBe("https://project.supabase.co/rest/v1/rpc/auth_account_status");
+  });
+
   it("leaves managed deployments and unrelated request origins unchanged", async () => {
     const transport = vi.fn<typeof fetch>(async () => new Response("ok"));
     vi.stubGlobal("fetch", transport);

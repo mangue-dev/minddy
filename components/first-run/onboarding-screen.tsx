@@ -71,6 +71,13 @@ export function OnboardingScreen() {
   const [importMounted, setImportMounted] = useState(false);
   if (importOpen && !importMounted) setImportMounted(true);
 
+  /*
+   * Holds every button while an action the screen waits on runs: leaving
+   * the tour, answering an invitation. Acknowledging a step does not go
+   * through here: the screen has already moved on, and the hook reverts the
+   * step and says so if the write fails, so a slow write never locks the
+   * tour (MIN-1064).
+   */
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     try {
@@ -148,7 +155,7 @@ export function OnboardingScreen() {
       return;
     }
     setViewing(null);
-    void run(() => onboarding.acknowledgeStep(step));
+    void onboarding.acknowledgeStep(step);
   };
 
   const progress = (
@@ -199,7 +206,7 @@ export function OnboardingScreen() {
       onConnected={() => {
         setMcpOpen(false);
         setViewing(null);
-        void run(() => onboarding.acknowledgeStep("mcp"));
+        void onboarding.acknowledgeStep("mcp");
       }}
     />
   );
@@ -261,7 +268,7 @@ export function OnboardingScreen() {
           {step === "numo" && primary(t("numoCta"), () => {
             openAssistant({ projectId: null, focusComposer: false });
             setViewing(null);
-            void run(() => onboarding.acknowledgeStep("numo"));
+            void onboarding.acknowledgeStep("numo");
           })}
           {step === "mcp" && primary(t("mcpCta"), () => setMcpOpen(true))}
           <div className="grid grid-cols-2 gap-3 pt-1">
@@ -296,7 +303,7 @@ export function OnboardingScreen() {
           onImported={() => {
             setImportOpen(false);
             setViewing(null);
-            void run(() => onboarding.acknowledgeStep("tickets"));
+            void onboarding.acknowledgeStep("tickets");
           }}
         />
       )}
