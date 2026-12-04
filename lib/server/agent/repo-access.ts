@@ -92,6 +92,42 @@ export async function resolveLinkedRepository(
 }
 
 /**
+ * Every linked repository, once each, for maintenance that acts in minddy's
+ * name with no user behind it (MIN-1067). Several projects may link the same
+ * repository: the oldest usable link stands for it. Each entry resolves its
+ * forge target on demand, so a caller that stops early mints no token it
+ * would not use. A repository with no usable link resolves to null.
+ */
+export async function listLinkedRepositories(): Promise<Array<{
+  key: string;
+  resolve: () => Promise<LinkedRepository | null>;
+}>> {
+  const supabase = getServiceClient();
+  const { data, error } = await supabase
+    .from("project_git_links")
+    .select(GIT_LINK_COLUMNS)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error("Unable to list linked repositories");
+  const rowsByRepo = new Map<string, GitLinkRow[]>();
+  for (const row of (data ?? []) as GitLinkRow[]) {
+    const key = `${row.provider}:${row.external_repo_id}`;
+    rowsByRepo.set(key, [...(rowsByRepo.get(key) ?? []), row]);
+  }
+  return [...rowsByRepo].map(([key, rows]) => ({
+    key,
+    // A link whose installation is gone must not hide another project's
+    // working link to the same repository.
+    resolve: async () => {
+      for (const row of rows) {
+        const target = await targetFromLink(row);
+        if (target) return target;
+      }
+      return null;
+    },
+  }));
+}
+
+/**
  * Forge target of a REPOSITORY, for a given user (MIN-143).
  *
  * A pull request belongs to a repository, which several projects can link, so

@@ -528,6 +528,39 @@ export async function getIssuesPermission(
   }
 }
 
+/**
+ * Whether THIS installation receives `push` events (MIN-1067), which commit
+ * tracking (MIN-1037) reads to follow work pushed without a pull request.
+ *
+ * Same trap as `getIssuesPermission`: the App gained the event and the
+ * Contents permission later, and an existing installation receives neither
+ * until its owner accepts the update on GitHub. Pull request events keep
+ * arriving meanwhile, so nothing else shows that pushes are missing.
+ *
+ * Returns null when the installation cannot be read (relayed setups, a
+ * network failure): unknown is not reported as missing.
+ */
+export async function installationReceivesPush(
+  installationId: number | string,
+): Promise<boolean | null> {
+  try {
+    requireCapability("github");
+    const response = await fetch(
+      `${GITHUB_API_BASE}/app/installations/${encodeURIComponent(String(installationId))}`,
+      { headers: githubHeaders(mintAppJwt()) },
+    );
+    if (!response.ok) return null;
+    const data = (await response.json()) as {
+      events?: unknown;
+      permissions?: Record<string, string> | null;
+    };
+    if (!Array.isArray(data.events)) return null;
+    return data.events.includes("push") && data.permissions?.contents != null;
+  } catch {
+    return null;
+  }
+}
+
 export interface InstallationAccount {
   login: string | null;
   type: string | null;

@@ -15,10 +15,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 27,
-  "sourceRevision": 26,
+  "revision": 28,
+  "sourceRevision": 27,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-28",
+  "updatedAt": "2026-12-04",
   "compatibility": {
     "version": "0.45.0 (MIN-1061 release review)",
     "editions": [
@@ -65,9 +65,9 @@
     ]
   },
   "review": {
-    "revision": 27,
-    "fact": "agent:claude-code (MIN-1037: commit tracking section #commits-without-pull-request written from lib/server/git/commit-ingest.ts, lib/forge-work-status.ts, lib/server/agent/pr-ingest-core.ts and components/issue-code-work-section.tsx; quoted labels checked against messages/*.json; the receiver was exercised against the preview database; no browser walkthrough; no figure shows this flow; existing figure kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (it MIN-1037 section translated from en with the locale register, glossary and catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "revision": 28,
+    "fact": "agent:claude-code (MIN-1067: catch-up sentence of #commits-without-pull-request rewritten from app/api/cron/default-branch-commits/route.ts, vercel.json and the push warning of components/settings/project-git-section.tsx; code_work and reopen sentences checked against lib/server/issue-reads.ts, lib/server/agent/issue-status-sync.ts and lib/server/mcp/tools.ts; quoted labels checked against messages/*.json; rest of the article unchanged; no figure recaptured); agent:claude-code (MIN-1037: commit tracking section #commits-without-pull-request written from lib/server/git/commit-ingest.ts, lib/forge-work-status.ts, lib/server/agent/pr-ingest-core.ts and components/issue-code-work-section.tsx; quoted labels checked against messages/*.json; the receiver was exercised against the preview database; no browser walkthrough; no figure shows this flow; existing figure kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (it MIN-1067 changed sentences; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-1037 section translated from en with the locale register, glossary and catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-04"
   },
   "related": [
@@ -91,7 +91,7 @@
       "src": "/documentation/it/review-pull-requests-workflow.png",
       "alt": "Scheda Modifiche della PR dimostrativa aperta, con il diff di greeting e l’avviso di autorizzazione GitHub non disponibile.",
       "caption": "PR dimostrativa che rimane aperta, non unita. Il diff rimuove gli spazi intorno al nome e usa World quando il valore è vuoto. Questa istanza non può richiedere l’autorizzazione dell’utente su GitHub: lo stato di disponibilità non concede il permesso di unione né dimostra che la CI del fornitore sia riuscita.",
-      "revision": 27,
+      "revision": 28,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -152,7 +152,7 @@ Il pannello del ticket elenca questi commit sotto **Commit**, con titolo, autori
 
 Una pull request ha la priorità. I commit inviati sul branch di una pull request aperta o in bozza, e il commit prodotto dalla sua unione, appartengono a quella pull request: sono elencati lì, e lo stato del ticket segue la pull request. Questo vale per i ticket collegati alla pull request: un commit di quel branch che nomina un altro ticket resta lavoro proprio di quel ticket. Un commit non fa mai arretrare un ticket, non lo fa uscire da **Annullato** o **Duplicato** e non sostituisce uno stato più avanzato. Una pull request chiusa non riporta a **Da fare** un ticket che un commit ha completato mentre la pull request era aperta.
 
-minddy vede un commit dopo che è stato inviato; il lavoro che esiste solo sul tuo computer non viene seguito. Se un push è passato inosservato, minddy rilegge il branch predefinito quando aggiorna le pull request del repository, cosa che avviene aprendo **Revisione del codice**. I commit riscritti da un rebase o da un push forzato restano in elenco. Su GitHub, la GitHub App deve essere iscritta all’evento Push; su GitLab, minddy attiva gli eventi di push sull’hook di progetto che gestisce.
+minddy vede un commit dopo che è stato inviato; il lavoro che esiste solo sul tuo computer non viene seguito. Se un push è passato inosservato, minddy rilegge il branch predefinito ogni 15 minuti, e anche quando l’apertura di **Revisione del codice** aggiorna le pull request del repository. I commit riscritti da un rebase o da un push forzato restano in elenco. Su GitHub, l’installazione di minddy deve accettare l’evento Push; finché non lo fa, le impostazioni **Git** del progetto mostrano un link per accettare su GitHub i permessi aggiornati di minddy, e i push su un branch non vengono visti; su GitLab, minddy attiva gli eventi di push sull’hook di progetto che gestisce. Un agente collegato tramite l’MCP di minddy legge i commit e i branch che citano un ticket, compresi quelli delle sue pull request, nel campo `code_work` di `minddy_get_issue`; cambiare lo stato a mano li lascia collegati. Quando un commit di chiusura o una pull request unita ha completato il ticket, un agente che scrive un altro stato con `minddy_update_issues` lo lascia completato, a meno che passi `reopen: true` perché hai chiesto di riaprire il lavoro.
 
 ## Revisionare una pull request collegata {#review-pull-requests}
 

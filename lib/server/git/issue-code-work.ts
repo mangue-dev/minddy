@@ -125,20 +125,25 @@ export async function readForgeWork(issueId: string): Promise<ForgeWork> {
  * The commits and branches the issue panel lists, through the caller's own
  * client: row-level security on the issue decides what comes back.
  *
- * Only work that no pull request carries: a commit attached to a pull request
- * is shown there, and so is its branch. Links are built from the repository
- * the issue's project links today; work pushed to a repository that was since
- * unlinked keeps its line, without a link.
+ * By default, only work that no pull request carries: a commit attached to a
+ * pull request is shown there, and so is its branch. `pullRequestCommits`
+ * lists those commits too, for a reader that has no pull request view next to
+ * it (an agent reading the issue, MIN-1067). Links are built from the
+ * repository the issue's project links today; work pushed to a repository
+ * that was since unlinked keeps its line, without a link.
  */
 export async function listIssueCodeWork(
   client: SupabaseClient,
   issue: { id: string; projectId: string },
+  opts: { pullRequestCommits?: boolean; limit?: number } = {},
 ): Promise<IssueCodeWork> {
+  let commitQuery = client.from("issue_commits").select(COMMIT_COLUMNS, { count: "exact" })
+    .eq("issue_id", issue.id);
+  if (!opts.pullRequestCommits) commitQuery = commitQuery.is("pull_request_id", null);
   const [commitRead, branches, link, pullRequests] = await Promise.all([
-    client.from("issue_commits").select(COMMIT_COLUMNS, { count: "exact" })
-      .eq("issue_id", issue.id).is("pull_request_id", null)
+    commitQuery
       .order("committed_at", { ascending: false, nullsFirst: false })
-      .order("id", { ascending: false }).limit(200),
+      .order("id", { ascending: false }).limit(opts.limit ?? 200),
     readIssueBranches(client, issue.id),
     client.from("project_git_links").select("provider, external_repo_id, repo_full_name")
       .eq("project_id", issue.projectId).maybeSingle(),
@@ -193,6 +198,7 @@ export async function listIssueCodeWork(
       url: name ? forgeCommitUrl(provider, name, row.sha) : null,
       onDefaultBranch: row.on_default_branch,
       closes: row.closes,
+      inPullRequest: !!row.pull_request_id,
       provider,
     };
   });

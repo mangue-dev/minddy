@@ -2,7 +2,7 @@ import "server-only";
 
 import { updateIssueFields } from "@/lib/server/update-issue";
 import { issueStore } from "@/lib/server/issue-store";
-import { resolveForgeWorkStatus, type ForgeWorkSignal } from "@/lib/forge-work-status";
+import { forgeWorkStatus, resolveForgeWorkStatus, type ForgeWorkSignal } from "@/lib/forge-work-status";
 import type { IssueStatus } from "@/lib/issue-constants";
 import type { PullRequestState } from "@/lib/pull-request-contract";
 import type { RepoProviderId } from "@/lib/repo-providers";
@@ -83,4 +83,25 @@ export async function syncIssueStatusFromPr(opts: {
     signal: { kind: "pull_request", state: opts.prState, openedAt: opts.openedAt ?? null },
     forgeSync: opts.forgeSync,
   });
+}
+
+/**
+ * Whether an issue is done because its code work delivered it: a merged pull
+ * request, or a commit that closes it on the default branch (MIN-1067).
+ *
+ * An agent that finishes its task by writing a status used to move such an
+ * issue back to review seconds after its own push had closed it. Writers that
+ * act for an agent ask this first, and leave the status unless the person
+ * asked to reopen. False when the issue is not done, or when it was closed
+ * by hand with no delivering work.
+ */
+export async function isDoneByCodeWork(issueId: string): Promise<boolean> {
+  const [{ data: issue, error }, work] = await Promise.all([
+    issueStore(getServiceClient()).select("status")
+      .eq("id", issueId).is("deleted_at", null).maybeSingle(),
+    readForgeWork(issueId),
+  ]);
+  if (error) throw new Error("Unable to read issue status");
+  return (issue as { status?: IssueStatus } | null)?.status === "done" &&
+    forgeWorkStatus(work) === "done";
 }

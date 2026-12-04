@@ -27,6 +27,7 @@ export function useProjectGitLinkQuery(projectId: string | null) {
     providers: data?.providers ?? [],
     /** See `ProjectGitLinkResponse` — null when there is nothing to report. */
     writeMissingUrl: data?.writeMissingUrl ?? null,
+    pushMissingUrl: data?.pushMissingUrl ?? null,
     loading: enabled && isPending,
   };
 }
