@@ -3539,6 +3539,7 @@
     "gitIssueSyncHelp": "Jedes Issue landet als Ticket mit seinen Labels, seiner Priorität und seiner Zuweisung in der Triage. Von da an spiegelt es das Remote-Issue wider: Änderungen im Repository werden hier übernommen. Nur das Schließen wird zurückgespiegelt; wenn du das Ticket hier schließt, wird das Issue auch dort geschlossen. Ein in minddy erstelltes Ticket erscheint nie im Repository.",
     "gitIssueSyncOwnerOnlyHint": "Nur der Eigentümer kann die Synchronisierung aktivieren.",
     "gitIssueSyncWriteMissing": "Um Issues aus minddy zu schließen, erteile auf GitHub die Berechtigung „Issues (Write)“.",
+    "gitPushEventMissing": "Damit Commits, die ohne Pull Request gepusht werden, mit ihren Tickets verknüpft werden, akzeptiere auf GitHub die aktualisierten Berechtigungen von minddy.",
     "gitIssueSyncEnabledToast": "Synchronisierung aktiviert.",
     "gitIssueSyncDisabledToast": "Synchronisierung deaktiviert. Bereits importierte Tickets bleiben bestehen.",
     "gitIssueSyncBackfilled": "Offene Issues am {date} importiert.",

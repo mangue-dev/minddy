@@ -3539,6 +3539,7 @@
     "gitIssueSyncHelp": "Each one lands in triage with its labels, priority and assignee, then mirrors the remote issue. Closing it here closes it there; an issue created here never shows up in the repository.",
     "gitIssueSyncOwnerOnlyHint": "Only the owner can turn syncing on.",
     "gitIssueSyncWriteMissing": "To close issues from minddy, grant the “Issues (Write)” permission on GitHub.",
+    "gitPushEventMissing": "To link commits pushed without a pull request to their issues, accept minddy’s updated permissions on GitHub.",
     "gitIssueSyncEnabledToast": "Syncing enabled.",
     "gitIssueSyncDisabledToast": "Syncing turned off. Issues already imported stay.",
     "gitIssueSyncBackfilled": "Open issues imported on {date}.",

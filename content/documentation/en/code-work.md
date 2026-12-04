@@ -15,10 +15,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 26,
-  "sourceRevision": 26,
+  "revision": 27,
+  "sourceRevision": 27,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-28",
+  "updatedAt": "2026-12-04",
   "compatibility": {
     "version": "0.45.0 (MIN-1061 release review)",
     "editions": [
@@ -65,9 +65,9 @@
     ]
   },
   "review": {
-    "revision": 26,
-    "fact": "agent:claude-code (MIN-1037: commit tracking section #commits-without-pull-request written from lib/server/git/commit-ingest.ts, lib/forge-work-status.ts, lib/server/agent/pr-ingest-core.ts and components/issue-code-work-section.tsx; quoted labels checked against messages/*.json; the receiver was exercised against the preview database; no browser walkthrough; no figure shows this flow; existing figure kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en MIN-1037 section written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "revision": 27,
+    "fact": "agent:claude-code (MIN-1067: catch-up sentence of #commits-without-pull-request rewritten from app/api/cron/default-branch-commits/route.ts, vercel.json and the push warning of components/settings/project-git-section.tsx; quoted labels checked against messages/*.json; rest of the article unchanged; no figure recaptured); agent:claude-code (MIN-1037: commit tracking section #commits-without-pull-request written from lib/server/git/commit-ingest.ts, lib/forge-work-status.ts, lib/server/agent/pr-ingest-core.ts and components/issue-code-work-section.tsx; quoted labels checked against messages/*.json; the receiver was exercised against the preview database; no browser walkthrough; no figure shows this flow; existing figure kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (en MIN-1067 changed sentences; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1037 section written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-04"
   },
   "related": [
@@ -91,7 +91,7 @@
       "src": "/documentation/en/review-pull-requests-workflow.png",
       "alt": "Changes tab of the open demonstration PR, with the greeting function diff and an unavailable GitHub authorization notice.",
       "caption": "Demonstration PR that remains open and unmerged. Its diff trims the name and uses World for an empty value. This instance cannot request user GitHub authorization; the readiness label does not grant merge permission or prove successful provider CI.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -152,7 +152,7 @@ The issue panel lists these commits under **Commits**, with their title, authors
 
 A pull request keeps priority. Commits pushed to the branch of an open or draft pull request, and the commit its merge produces, belong to that pull request: they are listed there, and the issue's status follows the pull request. This applies to the issues linked to the pull request: a commit there that names another issue stays that issue's own work. A commit never moves an issue backward, out of **Canceled** or **Duplicate**, or over a status further along. A closed pull request does not send back to **Todo** an issue that a commit completed while the pull request was open.
 
-minddy sees a commit once it is pushed; work that exists only on your computer is not tracked. If a push went unnoticed, minddy reads the default branch again when it refreshes the repository's pull requests, which opening **Code review** does. Commits rewritten by a rebase or a force push stay listed. On GitHub, the GitHub App must be subscribed to the Push event; on GitLab, minddy turns on push events on the project hook it manages.
+minddy sees a commit once it is pushed; work that exists only on your computer is not tracked. If a push went unnoticed, minddy reads the default branch again every 15 minutes, and when opening **Code review** refreshes the repository's pull requests. Commits rewritten by a rebase or a force push stay listed. On GitHub, the minddy installation must accept the Push event; until it does, the project's **Git** settings show a link to accept minddy's updated permissions on GitHub, and branch pushes are not seen; on GitLab, minddy turns on push events on the project hook it manages.
 
 ## Review a linked pull request {#review-pull-requests}
 

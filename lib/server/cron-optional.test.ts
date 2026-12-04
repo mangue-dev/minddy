@@ -34,7 +34,7 @@ describe("optional scheduler", () => {
       readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"),
     ) as { crons?: unknown[] };
 
-    expect(config.crons).toHaveLength(14);
+    expect(config.crons).toHaveLength(15);
     expect(JSON.stringify(config.crons)).not.toContain("agent-drain");
     expect(config.crons).toContainEqual({
       path: "/api/cron/numo-turns",
@@ -47,6 +47,10 @@ describe("optional scheduler", () => {
     expect(config.crons).toContainEqual({
       path: "/api/cron/issue-index",
       schedule: "25 * * * *",
+    });
+    expect(config.crons).toContainEqual({
+      path: "/api/cron/default-branch-commits",
+      schedule: "*/15 * * * *",
     });
     expect(config.crons).toContainEqual({
       path: "/api/cron/page-materialization",

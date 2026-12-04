@@ -12,6 +12,7 @@ import { signGitLinkState } from "@/lib/server/git/link-state";
 import {
   getGithubAppSlug,
   getIssuesPermission,
+  installationReceivesPush,
   isGithubAppConfigured,
 } from "@/lib/server/git/github-app";
 import {
@@ -47,6 +48,7 @@ import {
 } from "@/lib/server/git/repo-links";
 import { resolveLinkedRepository } from "@/lib/server/agent/repo-access";
 import { syncRepoPullRequests } from "@/lib/server/agent/pull-requests";
+import { syncDefaultBranchCommits } from "@/lib/server/git/commit-ingest";
 import type { ProjectGitLink } from "@/lib/types";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
 import {
@@ -83,6 +85,10 @@ async function backfillRepoPullRequests(projectId: string): Promise<void> {
         `[git-link] ${target.repoFullName}: ${count} pull requests ingested; pagination stopped`,
       );
     }
+    // Note where the default branch stands now, on the sweep row the scan
+    // just wrote: the first push after linking is then read as new work,
+    // even when no webhook brings it (MIN-1067).
+    await syncDefaultBranchCommits(target);
   } catch (err) {
     console.error("[git-link] pull request backfill failed:", (err as Error).message);
   }
@@ -152,8 +158,32 @@ async function issueSyncWriteMissingUrl(
 }
 
 /**
+ * The URL to accept the `push` event, or `null` if nothing is to be reported
+ * (MIN-1067). Without it, commits pushed straight to the default branch only
+ * reach their issues through the scheduled catch-up, up to fifteen minutes
+ * late, and branch pushes never do. Read on each settings view, like the
+ * Issues warning, so it disappears once the owner accepts the update.
+ */
+async function pushEventMissingUrl(
+  projectId: string,
+  link: ProjectGitLink | null,
+  isOwner: boolean,
+): Promise<string | null> {
+  if (!isOwner || link?.provider !== "github") return null;
+  try {
+    const sync = await getIssueSyncLink(projectId);
+    if (sync?.installationId == null) return null;
+    const receives = await installationReceivesPush(sync.installationId);
+    return receives === false ? permissionsUrlFor(sync.installationId) : null;
+  } catch (err) {
+    console.error("[git-link] push event probe failed:", (err as Error).message);
+    return null;
+  }
+}
+
+/**
  * GET /api/projects/[id]/git-link
- * - default: { link, isOwner, providers[], issueSyncWriteMissingUrl }.
+ * - default: { link, isOwner, providers[], writeMissingUrl, pushMissingUrl }.
  * - ?candidates=<connectionId>: { candidates } (connection repositories, owner).
  */
 export async function GET(request: NextRequest, { params }: RouteContext) {
@@ -217,9 +247,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   // to wait for the connection lookups to complete.
   const writeMissing = linkRead.then((link) =>
     issueSyncWriteMissingUrl(id, link, access.isOwner));
+  const pushMissing = linkRead.then((link) =>
+    pushEventMissingUrl(id, link, access.isOwner));
 
   // Providers configured + possible reusable connection (owner only).
-  const [link, providers, writeMissingUrl] = await Promise.all([
+  const [link, providers, writeMissingUrl, pushMissingUrl] = await Promise.all([
     linkRead,
     Promise.all(
       ACTIVE_PROVIDERS.map(async (p) => {
@@ -232,6 +264,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       }),
     ),
     writeMissing,
+    pushMissing,
   ]);
 
   return NextResponse.json({
@@ -239,6 +272,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     isOwner: access.isOwner,
     providers,
     writeMissingUrl,
+    pushMissingUrl,
   });
 }
 

@@ -79,6 +79,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
     isOwner,
     providers,
     writeMissingUrl: fetchedWriteMissingUrl,
+    pushMissingUrl,
     loading,
   } = useProjectGitLinkQuery(projectId);
 
@@ -319,7 +320,8 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
               }
               title={link.repo_full_name ?? link.external_repo_id}
               subtitle={
-                providerName +
+                <>
+                {providerName +
                 (link.account_login ? ` · ${link.account_login}` : "") +
                 (link.default_branch ? ` · ${link.default_branch}` : "") +
                 // Under what account Numo acts on the forge (MIN-146). GitHub has a
@@ -334,7 +336,21 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
                         ? t("gitAgentActsAs", { login: link.account_login })
                         : t("gitAgentActsAsUnknown")
                     }`
-                  : "")
+                  : "")}
+                {/* The installation does not send `push` (MIN-1067): commits
+                    pushed without a pull request wait for the scheduled
+                    catch-up, and branch pushes are not seen at all. */}
+                {pushMissingUrl && (
+                  <a
+                    href={pushMissingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 block text-warning-strong underline underline-offset-2"
+                  >
+                    {t("gitPushEventMissing")}
+                  </a>
+                )}
+                </>
               }
               truncateSubtitle={false}
               action={

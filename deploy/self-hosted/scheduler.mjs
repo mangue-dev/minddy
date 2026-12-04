@@ -12,6 +12,8 @@ const JOBS = [
   // Smart Fill re-reads an edited issue five minutes after its text rests.
   ["* * * * *", "/api/cron/smart-fill-reevaluation"],
   ["25 * * * *", "/api/cron/issue-index"],
+  // Commits pushed straight to the default branch, when no webhook brought them.
+  ["*/15 * * * *", "/api/cron/default-branch-commits"],
   ["*/5 * * * *", "/api/cron/routines"],
   ["15 * * * *", "/api/cron/billing-sync"],
   ["15 * * * *", "/api/cron/encryption-maintenance"],

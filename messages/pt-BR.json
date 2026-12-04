@@ -3539,6 +3539,7 @@
     "gitIssueSyncHelp": "Cada issue chega à triagem com seus rótulos, sua prioridade e seu responsável e, depois, espelha a issue remota. Fechar aqui fecha lá; um ticket criado aqui nunca aparece no repositório.",
     "gitIssueSyncOwnerOnlyHint": "Apenas o proprietário pode ativar a sincronização.",
     "gitIssueSyncWriteMissing": "Para fechar issues pelo minddy, conceda a permissão \"Issues (Write)\" no GitHub.",
+    "gitPushEventMissing": "Para vincular aos tickets os commits enviados sem pull request, aceite no GitHub as permissões atualizadas do minddy.",
     "gitIssueSyncEnabledToast": "Sincronização ativada.",
     "gitIssueSyncDisabledToast": "Sincronização desativada. Os tickets já importados permanecem.",
     "gitIssueSyncBackfilled": "Issues abertas importadas em {date}.",

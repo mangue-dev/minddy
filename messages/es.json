@@ -3539,6 +3539,7 @@
     "gitIssueSyncHelp": "Cada una llega a Clasificación con sus etiquetas, prioridad y responsable, y después refleja la incidencia remota. Cerrarla aquí la cierra allí; una incidencia creada aquí nunca aparece en el repositorio.",
     "gitIssueSyncOwnerOnlyHint": "Solo el propietario puede activar la sincronización.",
     "gitIssueSyncWriteMissing": "Para cerrar incidencias desde minddy, concede el permiso «Issues (Write)» en GitHub.",
+    "gitPushEventMissing": "Para vincular a sus incidencias los commits enviados sin pull request, acepta en GitHub los permisos actualizados de minddy.",
     "gitIssueSyncEnabledToast": "Sincronización activada.",
     "gitIssueSyncDisabledToast": "Sincronización desactivada. Las incidencias ya importadas se conservan.",
     "gitIssueSyncBackfilled": "Incidencias abiertas importadas el {date}.",

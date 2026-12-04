@@ -15,10 +15,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 27,
-  "sourceRevision": 26,
+  "revision": 28,
+  "sourceRevision": 27,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-28",
+  "updatedAt": "2026-12-04",
   "compatibility": {
     "version": "0.45.0 (MIN-1061 release review)",
     "editions": [
@@ -65,9 +65,9 @@
     ]
   },
   "review": {
-    "revision": 27,
-    "fact": "agent:claude-code (MIN-1037: commit tracking section #commits-without-pull-request written from lib/server/git/commit-ingest.ts, lib/forge-work-status.ts, lib/server/agent/pr-ingest-core.ts and components/issue-code-work-section.tsx; quoted labels checked against messages/*.json; the receiver was exercised against the preview database; no browser walkthrough; no figure shows this flow; existing figure kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de MIN-1037 section translated from en with the locale register, glossary and catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "revision": 28,
+    "fact": "agent:claude-code (MIN-1067: catch-up sentence of #commits-without-pull-request rewritten from app/api/cron/default-branch-commits/route.ts, vercel.json and the push warning of components/settings/project-git-section.tsx; quoted labels checked against messages/*.json; rest of the article unchanged; no figure recaptured); agent:claude-code (MIN-1037: commit tracking section #commits-without-pull-request written from lib/server/git/commit-ingest.ts, lib/forge-work-status.ts, lib/server/agent/pr-ingest-core.ts and components/issue-code-work-section.tsx; quoted labels checked against messages/*.json; the receiver was exercised against the preview database; no browser walkthrough; no figure shows this flow; existing figure kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (de MIN-1067 changed sentences; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1037 section translated from en with the locale register, glossary and catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-04"
   },
   "related": [
@@ -91,7 +91,7 @@
       "src": "/documentation/de/review-pull-requests-workflow.png",
       "alt": "Änderungsansicht des offenen Demonstrations-PR mit Diff der Funktion greeting und Hinweis auf fehlende GitHub-Autorisierung.",
       "caption": "Demonstrations-PR, der offen bleibt und nicht gemergt wurde. Der Diff entfernt Leerzeichen um den Namen und verwendet World bei leerem Wert. Diese Instanz kann keine GitHub-Benutzerautorisierung anfordern; der Bereitschaftsstatus verleiht keine Merge-Rechte und belegt keine erfolgreiche Anbieter-CI.",
-      "revision": 27,
+      "revision": 28,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -152,7 +152,7 @@ Das Ticket-Panel listet diese Commits unter **Commits** mit Titel, Autoren, Datu
 
 Ein Pull Request hat Vorrang. Commits, die auf den Branch eines offenen Pull Requests oder eines Entwurfs gepusht werden, und der Commit, den sein Zusammenführen erzeugt, gehören zu diesem Pull Request: Sie werden dort gelistet, und der Status des Tickets folgt dem Pull Request. Das gilt für die Tickets, die mit dem Pull Request verknüpft sind: Ein Commit dort, der ein anderes Ticket nennt, bleibt eigene Arbeit dieses Tickets. Ein Commit setzt ein Ticket nie zurück, holt es nicht aus **Abgebrochen** oder **Duplikat** und ersetzt keinen weiter fortgeschrittenen Status. Ein geschlossener Pull Request setzt ein Ticket nicht auf **Zu erledigen** zurück, das ein Commit abgeschlossen hat, während der Pull Request offen war.
 
-minddy sieht einen Commit, sobald er gepusht ist; Arbeit, die nur auf deinem Computer liegt, wird nicht verfolgt. Ist ein Push unbemerkt geblieben, liest minddy den Standard-Branch erneut, wenn es die Pull Requests des Repositorys aktualisiert, was beim Öffnen von **Code-Review** geschieht. Commits, die ein Rebase oder ein Force-Push umgeschrieben hat, bleiben gelistet. Bei GitHub muss die GitHub App das Push-Ereignis abonniert haben; bei GitLab schaltet minddy Push-Ereignisse am Projekt-Hook ein, den es verwaltet.
+minddy sieht einen Commit, sobald er gepusht ist; Arbeit, die nur auf deinem Computer liegt, wird nicht verfolgt. Ist ein Push unbemerkt geblieben, liest minddy den Standard-Branch alle 15 Minuten erneut, und außerdem, wenn das Öffnen von **Code-Review** die Pull Requests des Repositorys aktualisiert. Commits, die ein Rebase oder ein Force-Push umgeschrieben hat, bleiben gelistet. Bei GitHub muss die Installation von minddy das Push-Ereignis akzeptieren; solange das nicht geschehen ist, zeigen die **Git**-Einstellungen des Projekts einen Link, um auf GitHub die aktualisierten Berechtigungen von minddy zu akzeptieren, und Pushes auf einen Branch werden nicht gesehen; bei GitLab schaltet minddy Push-Ereignisse am Projekt-Hook ein, den es verwaltet.
 
 ## Einen verknüpften Pull Request prüfen {#review-pull-requests}
 

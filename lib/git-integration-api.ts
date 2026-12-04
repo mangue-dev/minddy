@@ -47,6 +47,13 @@ export interface ProjectGitLinkResponse {
  * time, and for everyone except the owner.
  */
   writeMissingUrl: string | null;
+  /**
+   * URL where to accept the `push` event when the GitHub installation does
+   * not receive it (MIN-1067): commits pushed without a pull request then
+   * reach their issues only through the scheduled catch-up. Recalculated on
+   * each read. Null otherwise, and for everyone except the owner.
+   */
+  pushMissingUrl: string | null;
 }
 
 export type StartConnectResponse =
