@@ -1,4 +1,5 @@
 import { withEventActor } from "@/lib/server/supabase-fetch";
+import { isDoneByCodeWork } from "@/lib/server/agent/issue-status-sync";
 import { readProjectStats } from "@/lib/server/project-stats";
 import { ROUTINE_TRIGGER_SCHEMA, CREATE_ROUTINE_DESCRIPTION, UPDATE_ROUTINE_DESCRIPTION } from "@/lib/server/routine-tool-schema";
 import { materializePendingDescription } from "@/lib/server/description-collaboration";
@@ -757,6 +758,27 @@ async function resolveCycleIssues(
     resolved: await mapWithConcurrency(refs, BULK_WRITE_CONCURRENCY, (ref) =>
       resolveIssueAnywhere(userId, undefined, ref)),
   };
+}
+
+/** A status change minddy_update_issues did not write (MIN-1067). */
+interface StatusKept {
+  issue: string;
+  status: "done";
+  requested: string;
+  reason: string;
+}
+
+/**
+ * Whether code work completed the issue. A failed read lets the write through:
+ * the guard protects a status, it must not block an agent's other edits.
+ */
+async function doneByCodeWork(issueId: string): Promise<boolean> {
+  try {
+    return await isDoneByCodeWork(issueId);
+  } catch {
+    console.error("[mcp] code work status read failed");
+    return false;
+  }
 }
 
 function mcpReadCtx(access: ProjectAccess, actorId?: string): ReadContext {
@@ -2396,7 +2418,11 @@ export function registerMinddyTools(
         "call — you already read it, nobody else will. Relations are not fields: " +
         "wire them with minddy_link_issues. " +
         "Issues are updated independently: one failure does not stop the others, " +
-        "so check `failed` in the result (`updated` lists the rest, in input order).",
+        "so check `failed` in the result (`updated` lists the rest, in input order). " +
+        "An issue that a merged pull request or a closing commit on the default " +
+        "branch completed stays done: a status that would move it out is not " +
+        "written, the other fields are, and `status_kept` says so. Pass " +
+        "`reopen: true` only when the user asked to reopen that work.",
       inputSchema: z.object({
         project_id: ISSUE_PROJECT_ID,
         issues: z
@@ -2421,6 +2447,13 @@ export function registerMinddyTools(
             "MORE issues in the same call, each with its OWN fields (the " +
               "first one goes in `issues` + `fields`). List each issue once " +
               "across `issues` and `updates`; at most 50 in all.",
+          ),
+        reopen: z
+          .boolean()
+          .optional()
+          .describe(
+            "Move issues that their pushed or merged code completed out of done. " +
+              "Only when the user asked to reopen the work; without it their status stays done.",
           ),
       }),
       annotations: WRITE_IDEMPOTENT,
@@ -2482,7 +2515,7 @@ export function registerMinddyTools(
         entries,
         movesParents ? 1 : BULK_WRITE_CONCURRENCY,
         async ({ ref, fields: raw }, index): Promise<
-          | { updated: string; unmatched: string[] }
+          | { updated: string | null; unmatched: string[]; kept?: StatusKept }
           | { failed: { issue: string; error: string } }
         > => {
           const resolved = resolvedRefs[index];
@@ -2515,11 +2548,32 @@ export function registerMinddyTools(
             prepared = own;
           }
 
-          if (Object.keys(prepared.fields).length > 0) {
+          // An agent closing its task must not reopen what its own push
+          // just completed (MIN-1067): the status stays, the rest is written.
+          let fields = prepared.fields;
+          let kept: StatusKept | undefined;
+          const requested = fields.status;
+          if (!args.reopen && typeof requested === "string" && requested !== "done" &&
+              await doneByCodeWork(resolved.issue.id)) {
+            const { status: _kept, ...rest } = fields;
+            fields = rest;
+            kept = {
+              issue: identifier,
+              status: "done",
+              requested,
+              reason:
+                `${identifier} stays done: a merged pull request or a commit that closes it ` +
+                "on the default branch completed it. Pass reopen: true only if the user " +
+                "asked to reopen it.",
+            };
+          }
+          const wroteFields = Object.keys(fields).length > 0;
+
+          if (wroteFields) {
             const result = await updateIssueFields({
               issueId: resolved.issue.id,
               actorId: scope.userId,
-              input: prepared.fields,
+              input: fields,
               mcpKeyId: scope.keyId,
             });
             if (!result.ok) {
@@ -2547,25 +2601,29 @@ export function registerMinddyTools(
               };
             }
           }
-          return { updated: identifier, unmatched: prepared.unmatched };
+          const wrote = wroteFields || !!prepared.categoryIds;
+          return { updated: wrote ? identifier : null, unmatched: prepared.unmatched, kept };
         },
       );
 
       const updated: string[] = [];
       const failed: Array<{ issue: string; error: string }> = [];
+      const statusKept: StatusKept[] = [];
       const unmatchedCategories = new Set<string>(sharedPrepared.unmatched);
       for (const outcome of outcomes) {
         if ("failed" in outcome) {
           failed.push(outcome.failed);
           continue;
         }
-        updated.push(outcome.updated);
+        if (outcome.updated) updated.push(outcome.updated);
+        if (outcome.kept) statusKept.push(outcome.kept);
         for (const name of outcome.unmatched) unmatchedCategories.add(name);
       }
 
       return ok({
         updated,
         failed,
+        ...(statusKept.length ? { status_kept: statusKept } : {}),
         ...(unmatchedCategories.size
           ? { categories_unmatched: [...unmatchedCategories] }
           : {}),

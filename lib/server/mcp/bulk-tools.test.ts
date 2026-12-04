@@ -16,6 +16,8 @@ vi.mock("@/lib/server/update-issue", async (importOriginal) => ({
   updateIssueFields,
 }));
 vi.mock("@/lib/server/set-issue-categories", () => ({ setIssueCategories }));
+const { isDoneByCodeWork } = vi.hoisted(() => ({ isDoneByCodeWork: vi.fn() }));
+vi.mock("@/lib/server/agent/issue-status-sync", () => ({ isDoneByCodeWork }));
 vi.mock("@/lib/server/issue-relations", () => ({ addIssueRelation, findIssueRelation, removeIssueRelation }));
 vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
@@ -80,6 +82,7 @@ async function call(tool: string, args: Record<string, unknown>) {
 beforeEach(() => {
   vi.clearAllMocks();
   updateIssueFields.mockResolvedValue({ ok: true });
+  isDoneByCodeWork.mockResolvedValue(false);
   setIssueCategories.mockResolvedValue({ ok: true });
   addIssueRelation.mockResolvedValue({ ok: true });
   removeIssueRelation.mockResolvedValue({ ok: true });
@@ -192,6 +195,51 @@ describe("minddy_update_issues", () => {
     expect(isError).toBe(true);
     expect(body.error.code).toBe("issue_not_found");
     expect(updateIssueFields).not.toHaveBeenCalled();
+  });
+
+  // MIN-1067: an agent finishing its task moved back to review an issue its
+  // own push had just closed.
+  it("keeps done an issue that code work completed, and writes its other fields", async () => {
+    isDoneByCodeWork.mockImplementation(async (issueId: string) => issueId === "issue-22");
+    const { body } = await call("minddy_update_issues", {
+      issues: ["MIN-22"],
+      fields: { status: "in_review", priority: "high" },
+      updates: [
+        { issue: "MIN-23", fields: { status: "in_review" } },
+        { issue: "MIN-24", fields: { status: "done" } },
+      ],
+    });
+    expect(body.updated).toEqual(["MIN-22", "MIN-23", "MIN-24"]);
+    expect(body.status_kept).toEqual([{
+      issue: "MIN-22", status: "done", requested: "in_review", reason: expect.stringMatching(/reopen: true/),
+    }]);
+    expect(updateIssueFields).toHaveBeenCalledWith(
+      expect.objectContaining({ issueId: "issue-22", input: { priority: "high" } }),
+    );
+    expect(updateIssueFields).toHaveBeenCalledWith(
+      expect.objectContaining({ issueId: "issue-23", input: { status: "in_review" } }),
+    );
+  });
+
+  it("writes nothing for an entry whose only field was the kept status", async () => {
+    isDoneByCodeWork.mockResolvedValue(true);
+    const { body } = await call("minddy_update_issues", { issues: ["MIN-22"], fields: { status: "in_review" } });
+    expect(body).toEqual({
+      updated: [], failed: [], status_kept: [expect.objectContaining({ issue: "MIN-22" })],
+    });
+    expect(updateIssueFields).not.toHaveBeenCalled();
+  });
+
+  it("reopens it when asked to", async () => {
+    isDoneByCodeWork.mockResolvedValue(true);
+    const { body } = await call("minddy_update_issues", {
+      issues: ["MIN-22"], fields: { status: "in_progress" }, reopen: true,
+    });
+    expect(body).toEqual({ updated: ["MIN-22"], failed: [] });
+    expect(isDoneByCodeWork).not.toHaveBeenCalled();
+    expect(updateIssueFields).toHaveBeenCalledWith(
+      expect.objectContaining({ issueId: "issue-22", input: { status: "in_progress" } }),
+    );
   });
 
   it("refuses more than 50 issues across issues and updates", async () => {
