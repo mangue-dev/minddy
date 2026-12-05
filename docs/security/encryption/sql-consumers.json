@@ -617,12 +617,12 @@
       "functionReferences": []
     },
     "purge_issue_relations()": {
-      "sha256": "41a71a9548d8e21fbc964548183099f11ebc5b9bd04f78b8da6984aef95e47d6",
-      "securityDefiner": false,
+      "sha256": "44247ad01500b194833b9451ef89644ea0dbd59ee75457cb7ec2b377adc69179",
+      "securityDefiner": true,
       "configuration": [
-        "search_path=public"
+        "search_path=\"\""
       ],
-      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
         "issue_relations"
       ],
@@ -3847,12 +3847,12 @@
       ]
     },
     "sync_feedback_descendant_objectives()": {
-      "sha256": "c88aeb6fff0ff8fcb8302e94b2d82b62c417ca419f9cdbbfa48ffa4d055245e2",
-      "securityDefiner": false,
+      "sha256": "f5637f97e0cb55b41c5ade00de0f42f9a6de1c007084189209a240b542322945",
+      "securityDefiner": true,
       "configuration": [
-        "search_path=public"
+        "search_path=\"\""
       ],
-      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
         "feedback_posts"
       ],
