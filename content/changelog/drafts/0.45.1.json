@@ -30,123 +30,224 @@
   "features": [
     {
       "id": "account-deletion-0451",
-      "illustration": { "kind": "icon", "name": "database" },
+      "illustration": {
+        "kind": "icon",
+        "name": "database"
+      },
       "copy": {
         "en": {
           "title": "Deleting an account works again",
-          "summary": "Deleting an account that owned a project with issues failed with “Database error deleting user”. It now goes through."
+          "summary": "Deleting an account that owned a project with issues failed with “Database error deleting user”. It now goes through.",
+          "details": [
+            "Deleting an account also removes the projects it owns. Two database routines that tidy up after a deleted issue ran without the rights they needed, so the whole deletion was refused. They now run with those rights, and nothing else about deletion changes: your projects, issues and files are removed as before."
+          ]
         },
         "fr": {
           "title": "La suppression de compte fonctionne de nouveau",
-          "summary": "Supprimer un compte propriétaire d’un projet qui contenait des tickets échouait avec « Database error deleting user ». La suppression aboutit désormais."
+          "summary": "Supprimer un compte propriétaire d’un projet qui contenait des tickets échouait avec « Database error deleting user ». La suppression aboutit désormais.",
+          "details": [
+            "Supprimer un compte supprime aussi les projets dont il est propriétaire. Deux routines de la base qui font le ménage après la suppression d’un ticket s’exécutaient sans les droits nécessaires, si bien que toute la suppression était refusée. Elles disposent désormais de ces droits, et rien d’autre ne change : vos projets, tickets et fichiers sont supprimés comme avant."
+          ]
         },
         "de": {
           "title": "Konten lassen sich wieder löschen",
-          "summary": "Das Löschen eines Kontos, dem ein Projekt mit Tickets gehörte, brach mit „Database error deleting user“ ab. Jetzt klappt es."
+          "summary": "Das Löschen eines Kontos, dem ein Projekt mit Tickets gehörte, brach mit „Database error deleting user“ ab. Jetzt klappt es.",
+          "details": [
+            "Beim Löschen eines Kontos werden auch die Projekte gelöscht, die ihm gehören. Zwei Datenbankroutinen, die nach einem gelöschten Ticket aufräumen, liefen ohne die nötigen Rechte, deshalb wurde das ganze Löschen abgelehnt. Sie haben diese Rechte jetzt, und sonst ändert sich nichts: Deine Projekte, Tickets und Dateien werden wie bisher entfernt."
+          ]
         },
         "pt-BR": {
           "title": "Excluir uma conta voltou a funcionar",
-          "summary": "Excluir uma conta dona de um projeto com tickets falhava com “Database error deleting user”. Agora a exclusão é concluída."
+          "summary": "Excluir uma conta dona de um projeto com tickets falhava com “Database error deleting user”. Agora a exclusão é concluída.",
+          "details": [
+            "Excluir uma conta também exclui os projetos de que ela é dona. Duas rotinas do banco de dados que fazem a limpeza depois que um ticket é excluído rodavam sem as permissões necessárias, então a exclusão inteira era recusada. Agora elas têm essas permissões, e nada mais muda: seus projetos, tickets e arquivos são removidos como antes."
+          ]
         },
         "it": {
           "title": "L’eliminazione dell’account funziona di nuovo",
-          "summary": "Eliminare un account proprietario di un progetto con ticket non riusciva, con l’errore “Database error deleting user”. Ora l’eliminazione va a buon fine."
+          "summary": "Eliminare un account proprietario di un progetto con ticket non riusciva, con l’errore “Database error deleting user”. Ora l’eliminazione va a buon fine.",
+          "details": [
+            "Eliminare un account elimina anche i progetti di cui è proprietario. Due routine del database che fanno pulizia dopo l’eliminazione di un ticket giravano senza i permessi necessari, quindi l’intera eliminazione veniva rifiutata. Ora hanno quei permessi e non cambia nient’altro: progetti, ticket e file vengono rimossi come prima."
+          ]
         },
         "es": {
           "title": "Eliminar una cuenta vuelve a funcionar",
-          "summary": "Eliminar una cuenta propietaria de un proyecto con incidencias fallaba con «Database error deleting user». Ahora la eliminación se completa."
+          "summary": "Eliminar una cuenta propietaria de un proyecto con incidencias fallaba con «Database error deleting user». Ahora la eliminación se completa.",
+          "details": [
+            "Eliminar una cuenta también elimina los proyectos de los que es propietaria. Dos rutinas de la base de datos que limpian tras eliminar una incidencia se ejecutaban sin los permisos necesarios, así que se rechazaba toda la eliminación. Ahora tienen esos permisos y no cambia nada más: tus proyectos, incidencias y archivos se eliminan como antes."
+          ]
         }
       }
     },
     {
       "id": "ios-first-launch-0451",
-      "illustration": { "kind": "icon", "name": "phone" },
+      "illustration": {
+        "kind": "icon",
+        "name": "phone"
+      },
       "copy": {
         "en": {
           "title": "A steadier first launch on iPhone",
-          "summary": "After signing in with Apple, the app no longer reloads or shows a blank screen between your profile and the tour. The logo’s shimmer now loops cleanly."
+          "summary": "After signing in with Apple, the app no longer reloads or shows a blank screen between your profile and the tour. The logo’s shimmer now loops cleanly.",
+          "details": [
+            "Signing in with Apple used to reload the whole app once the profile screen had already appeared, and the tour then loaded behind a blank page. The app now moves on from sign-in without a reload, and the tour loads while you fill in your profile. The project wizard also keeps its steps from jumping when you move between them."
+          ]
         },
         "fr": {
           "title": "Un premier lancement plus stable sur iPhone",
-          "summary": "Après la connexion avec Apple, l’application ne se recharge plus et n’affiche plus d’écran vide entre votre profil et la visite guidée. Le reflet du logo boucle désormais sans à-coup."
+          "summary": "Après la connexion avec Apple, l’application ne se recharge plus et n’affiche plus d’écran vide entre votre profil et la visite guidée. Le reflet du logo boucle désormais sans à-coup.",
+          "details": [
+            "La connexion avec Apple rechargeait toute l’application alors que l’écran de profil était déjà affiché, puis la visite guidée se chargeait derrière une page vide. L’application quitte désormais l’écran de connexion sans rechargement, et la visite guidée se charge pendant que vous remplissez votre profil. L’assistant de création de projet ne saute plus non plus d’une étape à l’autre."
+          ]
         },
         "de": {
           "title": "Ruhigerer erster Start auf dem iPhone",
-          "summary": "Nach der Anmeldung mit Apple lädt die App nicht mehr neu und zeigt zwischen deinem Profil und der Tour keinen leeren Bildschirm mehr. Der Schimmer auf dem Logo läuft jetzt sauber in Schleife."
+          "summary": "Nach der Anmeldung mit Apple lädt die App nicht mehr neu und zeigt zwischen deinem Profil und der Tour keinen leeren Bildschirm mehr. Der Schimmer auf dem Logo läuft jetzt sauber in Schleife.",
+          "details": [
+            "Die Anmeldung mit Apple hat die ganze App neu geladen, obwohl der Profilbildschirm schon zu sehen war, und die Tour lud danach hinter einer leeren Seite. Jetzt geht es ohne Neuladen von der Anmeldung weiter, und die Tour lädt, während du dein Profil ausfüllst. Auch der Projektassistent springt beim Wechsel zwischen den Schritten nicht mehr."
+          ]
         },
         "pt-BR": {
           "title": "Primeira abertura mais estável no iPhone",
-          "summary": "Depois de entrar com a Apple, o aplicativo não recarrega mais nem mostra uma tela em branco entre o seu perfil e o tour. O brilho do logo agora se repete sem falhas."
+          "summary": "Depois de entrar com a Apple, o aplicativo não recarrega mais nem mostra uma tela em branco entre o seu perfil e o tour. O brilho do logo agora se repete sem falhas.",
+          "details": [
+            "Entrar com a Apple recarregava o aplicativo inteiro quando a tela de perfil já tinha aparecido, e o tour carregava depois atrás de uma página em branco. Agora o aplicativo sai da tela de login sem recarregar, e o tour carrega enquanto você preenche o seu perfil. O assistente de projeto também não pula mais ao passar de uma etapa para outra."
+          ]
         },
         "it": {
           "title": "Primo avvio più stabile su iPhone",
-          "summary": "Dopo l’accesso con Apple, l’app non si ricarica più e non mostra più una schermata vuota tra il tuo profilo e il tour. Il riflesso sul logo ora si ripete in modo fluido."
+          "summary": "Dopo l’accesso con Apple, l’app non si ricarica più e non mostra più una schermata vuota tra il tuo profilo e il tour. Il riflesso sul logo ora si ripete in modo fluido.",
+          "details": [
+            "L’accesso con Apple ricaricava tutta l’app quando la schermata del profilo era già comparsa, e il tour si caricava poi dietro una pagina vuota. Ora l’app lascia la schermata di accesso senza ricaricare, e il tour si carica mentre compili il tuo profilo. Anche la procedura guidata del progetto non salta più passando da un passaggio all’altro."
+          ]
         },
         "es": {
           "title": "Un primer inicio más estable en iPhone",
-          "summary": "Después de iniciar sesión con Apple, la app ya no se recarga ni muestra una pantalla en blanco entre tu perfil y el recorrido. El brillo del logo ahora se repite sin saltos."
+          "summary": "Después de iniciar sesión con Apple, la app ya no se recarga ni muestra una pantalla en blanco entre tu perfil y el recorrido. El brillo del logo ahora se repite sin saltos.",
+          "details": [
+            "Iniciar sesión con Apple recargaba toda la app cuando la pantalla de perfil ya había aparecido, y el recorrido cargaba después detrás de una página en blanco. Ahora la app sale de la pantalla de inicio de sesión sin recargar, y el recorrido carga mientras completas tu perfil. El asistente de proyectos tampoco salta al pasar de un paso a otro."
+          ]
         }
       }
     },
     {
       "id": "self-hosted-studio-0451",
-      "illustration": { "kind": "icon", "name": "shield" },
+      "illustration": {
+        "kind": "icon",
+        "name": "shield"
+      },
       "copy": {
         "en": {
           "title": "Supabase Studio off the public address",
-          "summary": "The complete self-hosted profile now forwards only the Supabase APIs. Open Studio through an SSH tunnel, as the instance configuration guide describes."
+          "summary": "The complete self-hosted profile now forwards only the Supabase APIs. Open Studio through an SSH tunnel, as the instance configuration guide describes.",
+          "details": [
+            "Until now, every path of the public Supabase address that was not one of its APIs reached Studio, protected only by the shared dashboard password. If you run the complete profile, update to 0.45.1: Caddy now answers those paths with a 404, and you reach Studio through an SSH tunnel to the maintenance port. No supported installation runs a Studio build affected by CVE-2026-144665, and the installer now refuses one."
+          ]
         },
         "fr": {
           "title": "Supabase Studio retiré de l’adresse publique",
-          "summary": "Le profil auto-hébergé complet ne transmet plus que les API de Supabase. Ouvrez Studio par un tunnel SSH, comme le décrit le guide de configuration de l’instance."
+          "summary": "Le profil auto-hébergé complet ne transmet plus que les API de Supabase. Ouvrez Studio par un tunnel SSH, comme le décrit le guide de configuration de l’instance.",
+          "details": [
+            "Jusqu’ici, tout chemin de l’adresse publique de Supabase qui n’était pas l’une de ses API menait à Studio, protégé seulement par le mot de passe partagé du tableau de bord. Si vous utilisez le profil complet, passez à la 0.45.1 : Caddy répond désormais 404 sur ces chemins, et vous accédez à Studio par un tunnel SSH vers le port de maintenance. Aucune installation prise en charge n’utilise une version de Studio touchée par la CVE-2026-144665, et l’installeur en refuse désormais une."
+          ]
         },
         "de": {
           "title": "Supabase Studio nicht mehr unter der öffentlichen Adresse",
-          "summary": "Das vollständige selbst gehostete Profil leitet nur noch die Supabase-APIs weiter. Öffne Studio über einen SSH-Tunnel, wie es die Anleitung zur Instanzkonfiguration beschreibt."
+          "summary": "Das vollständige selbst gehostete Profil leitet nur noch die Supabase-APIs weiter. Öffne Studio über einen SSH-Tunnel, wie es die Anleitung zur Instanzkonfiguration beschreibt.",
+          "details": [
+            "Bisher führte jeder Pfad der öffentlichen Supabase-Adresse, der keine ihrer APIs war, zu Studio, geschützt nur durch das gemeinsame Dashboard-Passwort. Wenn du das vollständige Profil nutzt, aktualisiere auf 0.45.1: Caddy beantwortet diese Pfade jetzt mit 404, und du erreichst Studio über einen SSH-Tunnel zum Wartungsport. Keine unterstützte Installation nutzt einen Studio-Build, der von CVE-2026-144665 betroffen ist, und der Installer lehnt einen solchen jetzt ab."
+          ]
         },
         "pt-BR": {
           "title": "Supabase Studio fora do endereço público",
-          "summary": "O perfil auto-hospedado completo agora encaminha apenas as APIs do Supabase. Abra o Studio por um túnel SSH, como descreve o guia de configuração da instância."
+          "summary": "O perfil auto-hospedado completo agora encaminha apenas as APIs do Supabase. Abra o Studio por um túnel SSH, como descreve o guia de configuração da instância.",
+          "details": [
+            "Até agora, todo caminho do endereço público do Supabase que não fosse uma das suas APIs levava ao Studio, protegido apenas pela senha compartilhada do painel. Se você usa o perfil completo, atualize para a 0.45.1: o Caddy agora responde 404 a esses caminhos, e você acessa o Studio por um túnel SSH até a porta de manutenção. Nenhuma instalação suportada usa uma versão do Studio afetada pela CVE-2026-144665, e o instalador agora recusa uma."
+          ]
         },
         "it": {
           "title": "Supabase Studio fuori dall’indirizzo pubblico",
-          "summary": "Il profilo self-hosted completo ora inoltra solo le API di Supabase. Apri Studio tramite un tunnel SSH, come descrive la guida alla configurazione dell’istanza."
+          "summary": "Il profilo self-hosted completo ora inoltra solo le API di Supabase. Apri Studio tramite un tunnel SSH, come descrive la guida alla configurazione dell’istanza.",
+          "details": [
+            "Finora ogni percorso dell’indirizzo pubblico di Supabase che non fosse una delle sue API portava a Studio, protetto solo dalla password condivisa della dashboard. Se usi il profilo completo, aggiorna alla 0.45.1: Caddy ora risponde 404 su quei percorsi, e raggiungi Studio tramite un tunnel SSH verso la porta di manutenzione. Nessuna installazione supportata usa una build di Studio colpita dalla CVE-2026-144665, e l’installer ora ne rifiuta una."
+          ]
         },
         "es": {
           "title": "Supabase Studio fuera de la dirección pública",
-          "summary": "El perfil autoalojado completo ahora solo reenvía las API de Supabase. Abre Studio mediante un túnel SSH, como describe la guía de configuración de la instancia."
+          "summary": "El perfil autoalojado completo ahora solo reenvía las API de Supabase. Abre Studio mediante un túnel SSH, como describe la guía de configuración de la instancia.",
+          "details": [
+            "Hasta ahora, cualquier ruta de la dirección pública de Supabase que no fuera una de sus API llevaba a Studio, protegido solo por la contraseña compartida del panel. Si usas el perfil completo, actualiza a la 0.45.1: Caddy ahora responde 404 en esas rutas, y accedes a Studio mediante un túnel SSH al puerto de mantenimiento. Ninguna instalación compatible usa una versión de Studio afectada por la CVE-2026-144665, y el instalador ahora rechaza una."
+          ]
         }
       }
     },
     {
       "id": "sync-and-sign-in-0451",
-      "illustration": { "kind": "icon", "name": "merge" },
+      "illustration": {
+        "kind": "icon",
+        "name": "merge"
+      },
       "copy": {
         "en": {
           "title": "Commits and sign-in",
-          "summary": "Commits pushed to the default branch reach their issues within 15 minutes, even without the push event. Signing in after a long pause no longer fails on a dropped connection."
+          "summary": "Commits pushed to the default branch reach their issues within 15 minutes, even without the push event. Signing in after a long pause no longer fails on a dropped connection.",
+          "details": [
+            "A scheduled job now catches up commits on the default branch of every linked repository every 15 minutes, so a project that never opens pull requests still sees them. When the GitHub installation does not receive push events, the project’s Git settings link to the page where you accept them. Separately, sign-in and profile saves retry once on a fresh connection when the first attempt gets no answer."
+          ]
         },
         "fr": {
           "title": "Commits et connexion",
-          "summary": "Les commits poussés sur la branche par défaut rejoignent leurs tickets en 15 minutes, même sans l’événement push. Se connecter après une longue pause n’échoue plus sur une connexion perdue."
+          "summary": "Les commits poussés sur la branche par défaut rejoignent leurs tickets en 15 minutes, même sans l’événement push. Se connecter après une longue pause n’échoue plus sur une connexion perdue.",
+          "details": [
+            "Une tâche planifiée rattrape désormais toutes les 15 minutes les commits de la branche par défaut de chaque dépôt lié : un projet qui n’ouvre jamais de pull request les voit donc aussi. Quand l’installation GitHub ne reçoit pas les événements push, les réglages Git du projet renvoient vers la page où vous les acceptez. Par ailleurs, la connexion et l’enregistrement du profil réessaient une fois sur une nouvelle connexion quand la première tentative reste sans réponse."
+          ]
         },
         "de": {
           "title": "Commits und Anmeldung",
-          "summary": "Commits auf dem Standard-Branch erreichen ihre Tickets innerhalb von 15 Minuten, auch ohne das Push-Ereignis. Die Anmeldung nach einer längeren Pause scheitert nicht mehr an einer abgebrochenen Verbindung."
+          "summary": "Commits auf dem Standard-Branch erreichen ihre Tickets innerhalb von 15 Minuten, auch ohne das Push-Ereignis. Die Anmeldung nach einer längeren Pause scheitert nicht mehr an einer abgebrochenen Verbindung.",
+          "details": [
+            "Ein geplanter Job holt jetzt alle 15 Minuten die Commits des Standard-Branches jedes verknüpften Repositorys nach, sodass auch ein Projekt ohne Pull Requests sie sieht. Wenn die GitHub-Installation keine Push-Ereignisse erhält, verlinken die Git-Einstellungen des Projekts auf die Seite, auf der du sie akzeptierst. Außerdem versuchen Anmeldung und das Speichern des Profils es einmal über eine neue Verbindung, wenn der erste Versuch keine Antwort bekommt."
+          ]
         },
         "pt-BR": {
           "title": "Commits e login",
-          "summary": "Commits enviados para o branch padrão chegam aos seus tickets em até 15 minutos, mesmo sem o evento push. Entrar depois de uma pausa longa não falha mais por causa de uma conexão perdida."
+          "summary": "Commits enviados para o branch padrão chegam aos seus tickets em até 15 minutos, mesmo sem o evento push. Entrar depois de uma pausa longa não falha mais por causa de uma conexão perdida.",
+          "details": [
+            "Uma tarefa agendada agora recupera a cada 15 minutos os commits do branch padrão de cada repositório vinculado, então um projeto que nunca abre pull requests também os vê. Quando a instalação do GitHub não recebe eventos push, as configurações de Git do projeto levam à página onde você os aceita. Além disso, o login e o salvamento do perfil tentam de novo uma vez numa conexão nova quando a primeira tentativa fica sem resposta."
+          ]
         },
         "it": {
           "title": "Commit e accesso",
-          "summary": "I commit inviati al branch predefinito raggiungono i loro ticket entro 15 minuti, anche senza l’evento push. L’accesso dopo una lunga pausa non fallisce più per una connessione interrotta."
+          "summary": "I commit inviati al branch predefinito raggiungono i loro ticket entro 15 minuti, anche senza l’evento push. L’accesso dopo una lunga pausa non fallisce più per una connessione interrotta.",
+          "details": [
+            "Un job pianificato ora recupera ogni 15 minuti i commit del branch predefinito di ogni repository collegato, così anche un progetto che non apre mai pull request li vede. Quando l’installazione GitHub non riceve gli eventi push, le impostazioni Git del progetto rimandano alla pagina dove accettarli. Inoltre, l’accesso e il salvataggio del profilo riprovano una volta su una nuova connessione quando il primo tentativo resta senza risposta."
+          ]
         },
         "es": {
           "title": "Commits e inicio de sesión",
-          "summary": "Los commits enviados a la rama predeterminada llegan a sus incidencias en 15 minutos, incluso sin el evento push. Iniciar sesión tras una pausa larga ya no falla por una conexión perdida."
+          "summary": "Los commits enviados a la rama predeterminada llegan a sus incidencias en 15 minutos, incluso sin el evento push. Iniciar sesión tras una pausa larga ya no falla por una conexión perdida.",
+          "details": [
+            "Una tarea programada ahora recupera cada 15 minutos los commits de la rama predeterminada de cada repositorio vinculado, así que un proyecto que nunca abre pull requests también los ve. Cuando la instalación de GitHub no recibe eventos push, los ajustes de Git del proyecto enlazan a la página donde los aceptas. Además, el inicio de sesión y el guardado del perfil reintentan una vez con una conexión nueva cuando el primer intento no recibe respuesta."
+          ]
         }
       }
     }
-  ]
+  ],
+  "evidence": {
+    "commits": [
+      "85f9b420ae52454c52a70df84bd1c71bf072d521",
+      "235e283f0ef80a9ebffec8fdfd09d2897511f6e6",
+      "afdd2df325e8d7c8d46fe011aadef64720e0cf01",
+      "2d00a559e91b337a79bb8df74cc47f5f32081e3d",
+      "bd33fa5cd9b7ec391f98d94704d9219bf9d42453",
+      "637f5ef566bff0a22ed79a01427e9bd16fbcaf79"
+    ],
+    "issues": [
+      "MIN-1064",
+      "MIN-1067",
+      "MIN-1071",
+      "MIN-1072",
+      "MIN-1074"
+    ]
+  }
 }

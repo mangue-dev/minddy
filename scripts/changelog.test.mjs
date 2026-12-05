@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -16,6 +16,15 @@ const draft = () => {
 };
 const sha = "a".repeat(40);
 const proof = { sha, deploymentId: 123, state: "success", environment: "Production", publishedAt: "2026-10-03T12:00:00Z" };
+
+// Promote production validates the draft of the release it promotes and stops
+// on an invalid one (0.45.1 shipped features without details). Checking every
+// committed draft here finds that in the pull request instead.
+test("every committed draft is valid", () => {
+  for (const file of readdirSync(new URL("../content/changelog/drafts/", import.meta.url))) {
+    assert.doesNotThrow(() => validateDraft(read(`drafts/${file}`)), file);
+  }
+});
 
 test("historical migration retains every feature since 0.11.0 and preserves its translations", () => {
   const index = validateIndex(read("index.json"));
