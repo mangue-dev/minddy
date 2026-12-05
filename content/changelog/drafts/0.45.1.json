@@ -1,0 +1,152 @@
+{
+  "version": "0.45.1",
+  "layout": "compact",
+  "copy": {
+    "en": {
+      "title": "Fixes for 0.45",
+      "summary": "Accounts can be deleted again, the iPhone app opens without a reload, and the complete self-hosted profile no longer exposes Supabase Studio."
+    },
+    "fr": {
+      "title": "Correctifs de la 0.45",
+      "summary": "La suppression de compte fonctionne de nouveau, l’application iPhone s’ouvre sans rechargement et le profil auto-hébergé complet n’expose plus Supabase Studio."
+    },
+    "de": {
+      "title": "Korrekturen für 0.45",
+      "summary": "Konten lassen sich wieder löschen, die iPhone-App öffnet ohne Neuladen, und das vollständige selbst gehostete Profil gibt Supabase Studio nicht mehr frei."
+    },
+    "pt-BR": {
+      "title": "Correções da 0.45",
+      "summary": "Já é possível excluir contas de novo, o aplicativo para iPhone abre sem recarregar e o perfil auto-hospedado completo não expõe mais o Supabase Studio."
+    },
+    "it": {
+      "title": "Correzioni della 0.45",
+      "summary": "Gli account si possono di nuovo eliminare, l’app per iPhone si apre senza ricaricare e il profilo self-hosted completo non espone più Supabase Studio."
+    },
+    "es": {
+      "title": "Correcciones de la 0.45",
+      "summary": "Ya se pueden volver a eliminar cuentas, la app para iPhone se abre sin recargar y el perfil autoalojado completo deja de exponer Supabase Studio."
+    }
+  },
+  "features": [
+    {
+      "id": "account-deletion-0451",
+      "illustration": { "kind": "icon", "name": "database" },
+      "copy": {
+        "en": {
+          "title": "Deleting an account works again",
+          "summary": "Deleting an account that owned a project with issues failed with “Database error deleting user”. It now goes through."
+        },
+        "fr": {
+          "title": "La suppression de compte fonctionne de nouveau",
+          "summary": "Supprimer un compte propriétaire d’un projet qui contenait des tickets échouait avec « Database error deleting user ». La suppression aboutit désormais."
+        },
+        "de": {
+          "title": "Konten lassen sich wieder löschen",
+          "summary": "Das Löschen eines Kontos, dem ein Projekt mit Tickets gehörte, brach mit „Database error deleting user“ ab. Jetzt klappt es."
+        },
+        "pt-BR": {
+          "title": "Excluir uma conta voltou a funcionar",
+          "summary": "Excluir uma conta dona de um projeto com tickets falhava com “Database error deleting user”. Agora a exclusão é concluída."
+        },
+        "it": {
+          "title": "L’eliminazione dell’account funziona di nuovo",
+          "summary": "Eliminare un account proprietario di un progetto con ticket non riusciva, con l’errore “Database error deleting user”. Ora l’eliminazione va a buon fine."
+        },
+        "es": {
+          "title": "Eliminar una cuenta vuelve a funcionar",
+          "summary": "Eliminar una cuenta propietaria de un proyecto con incidencias fallaba con «Database error deleting user». Ahora la eliminación se completa."
+        }
+      }
+    },
+    {
+      "id": "ios-first-launch-0451",
+      "illustration": { "kind": "icon", "name": "phone" },
+      "copy": {
+        "en": {
+          "title": "A steadier first launch on iPhone",
+          "summary": "After signing in with Apple, the app no longer reloads or shows a blank screen between your profile and the tour. The logo’s shimmer now loops cleanly."
+        },
+        "fr": {
+          "title": "Un premier lancement plus stable sur iPhone",
+          "summary": "Après la connexion avec Apple, l’application ne se recharge plus et n’affiche plus d’écran vide entre votre profil et la visite guidée. Le reflet du logo boucle désormais sans à-coup."
+        },
+        "de": {
+          "title": "Ruhigerer erster Start auf dem iPhone",
+          "summary": "Nach der Anmeldung mit Apple lädt die App nicht mehr neu und zeigt zwischen deinem Profil und der Tour keinen leeren Bildschirm mehr. Der Schimmer auf dem Logo läuft jetzt sauber in Schleife."
+        },
+        "pt-BR": {
+          "title": "Primeira abertura mais estável no iPhone",
+          "summary": "Depois de entrar com a Apple, o aplicativo não recarrega mais nem mostra uma tela em branco entre o seu perfil e o tour. O brilho do logo agora se repete sem falhas."
+        },
+        "it": {
+          "title": "Primo avvio più stabile su iPhone",
+          "summary": "Dopo l’accesso con Apple, l’app non si ricarica più e non mostra più una schermata vuota tra il tuo profilo e il tour. Il riflesso sul logo ora si ripete in modo fluido."
+        },
+        "es": {
+          "title": "Un primer inicio más estable en iPhone",
+          "summary": "Después de iniciar sesión con Apple, la app ya no se recarga ni muestra una pantalla en blanco entre tu perfil y el recorrido. El brillo del logo ahora se repite sin saltos."
+        }
+      }
+    },
+    {
+      "id": "self-hosted-studio-0451",
+      "illustration": { "kind": "icon", "name": "shield" },
+      "copy": {
+        "en": {
+          "title": "Supabase Studio off the public address",
+          "summary": "The complete self-hosted profile now forwards only the Supabase APIs. Open Studio through an SSH tunnel, as the instance configuration guide describes."
+        },
+        "fr": {
+          "title": "Supabase Studio retiré de l’adresse publique",
+          "summary": "Le profil auto-hébergé complet ne transmet plus que les API de Supabase. Ouvrez Studio par un tunnel SSH, comme le décrit le guide de configuration de l’instance."
+        },
+        "de": {
+          "title": "Supabase Studio nicht mehr unter der öffentlichen Adresse",
+          "summary": "Das vollständige selbst gehostete Profil leitet nur noch die Supabase-APIs weiter. Öffne Studio über einen SSH-Tunnel, wie es die Anleitung zur Instanzkonfiguration beschreibt."
+        },
+        "pt-BR": {
+          "title": "Supabase Studio fora do endereço público",
+          "summary": "O perfil auto-hospedado completo agora encaminha apenas as APIs do Supabase. Abra o Studio por um túnel SSH, como descreve o guia de configuração da instância."
+        },
+        "it": {
+          "title": "Supabase Studio fuori dall’indirizzo pubblico",
+          "summary": "Il profilo self-hosted completo ora inoltra solo le API di Supabase. Apri Studio tramite un tunnel SSH, come descrive la guida alla configurazione dell’istanza."
+        },
+        "es": {
+          "title": "Supabase Studio fuera de la dirección pública",
+          "summary": "El perfil autoalojado completo ahora solo reenvía las API de Supabase. Abre Studio mediante un túnel SSH, como describe la guía de configuración de la instancia."
+        }
+      }
+    },
+    {
+      "id": "sync-and-sign-in-0451",
+      "illustration": { "kind": "icon", "name": "merge" },
+      "copy": {
+        "en": {
+          "title": "Commits and sign-in",
+          "summary": "Commits pushed to the default branch reach their issues within 15 minutes, even without the push event. Signing in after a long pause no longer fails on a dropped connection."
+        },
+        "fr": {
+          "title": "Commits et connexion",
+          "summary": "Les commits poussés sur la branche par défaut rejoignent leurs tickets en 15 minutes, même sans l’événement push. Se connecter après une longue pause n’échoue plus sur une connexion perdue."
+        },
+        "de": {
+          "title": "Commits und Anmeldung",
+          "summary": "Commits auf dem Standard-Branch erreichen ihre Tickets innerhalb von 15 Minuten, auch ohne das Push-Ereignis. Die Anmeldung nach einer längeren Pause scheitert nicht mehr an einer abgebrochenen Verbindung."
+        },
+        "pt-BR": {
+          "title": "Commits e login",
+          "summary": "Commits enviados para o branch padrão chegam aos seus tickets em até 15 minutos, mesmo sem o evento push. Entrar depois de uma pausa longa não falha mais por causa de uma conexão perdida."
+        },
+        "it": {
+          "title": "Commit e accesso",
+          "summary": "I commit inviati al branch predefinito raggiungono i loro ticket entro 15 minuti, anche senza l’evento push. L’accesso dopo una lunga pausa non fallisce più per una connessione interrotta."
+        },
+        "es": {
+          "title": "Commits e inicio de sesión",
+          "summary": "Los commits enviados a la rama predeterminada llegan a sus incidencias en 15 minutos, incluso sin el evento push. Iniciar sesión tras una pausa larga ya no falla por una conexión perdida."
+        }
+      }
+    }
+  ]
+}
