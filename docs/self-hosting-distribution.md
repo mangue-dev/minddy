@@ -97,7 +97,11 @@ image of one service carries is pinned by digest on that service in the
 overlay instead: `assertPostgresPatched` refuses an effective `db` image (the
 overlay's, else upstream's) below the PostgreSQL minor of
 `POSTGRES_PATCHED_MINORS` (CVE-2026-6460), and `compose.full.yml` pins
-`supabase/postgres:17.12.0.000` until an official release ships it. Rows published
+`supabase/postgres:17.12.0.000` until an official release ships it. Likewise,
+`assertStudioPatched` refuses an effective `studio` image whose build date is
+before `STUDIO_PATCHED_BUILD` (CVE-2026-144665, SQL injection through Table
+Editor `ARRAY[...]` filters); every pinned release from `self-hosted/v0.7.2` on
+already ships a later Studio build. Rows published
 before a floor existed stay unchanged; their operators move to the first
 release that clears it. The floor for GHSA-fgvp-cqg6-q8h2
 (`self-hosted/v0.8.4`, Storage 1.89.9) was raised after v0.30.1; the v0.40.0

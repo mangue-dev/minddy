@@ -56,6 +56,23 @@ test("the full profile turns off the Storage S3 protocol and refuses its public 
   assert.match(caddy, /\{\$SUPABASE_SITE_ADDRESS\}[\s\S]*?respond \/storage\/v1\/s3\* 404\n\s+reverse_proxy api-gw:8000/);
 });
 
+test("the full profile publishes the Supabase APIs only, never Studio or postgres-meta", () => {
+  const caddy = readFileSync(resolve(root, "deploy/self-hosted/Caddyfile.full"), "utf8");
+  const site = /\{\$SUPABASE_SITE_ADDRESS\} \{\n([\s\S]*?)\n\}/.exec(caddy)?.[1] ?? "";
+  const pattern = /@not_supabase_api not path_regexp (\S+)\n\s+respond @not_supabase_api 404\n/.exec(site)?.[1];
+  assert.ok(pattern, "the Supabase site must answer 404 outside its API prefixes");
+  // The refusal must come before the gateway proxy in the same site block.
+  assert.ok(site.indexOf("respond @not_supabase_api 404") < site.indexOf("reverse_proxy api-gw:8000"));
+  const published = new RegExp(pattern);
+  for (const path of ["/auth/v1/verify", "/rest/v1/issues", "/realtime/v1/websocket", "/storage/v1/object/x", "/functions/v1/main", "/graphql/v1"]) {
+    assert.ok(published.test(path), `${path} must reach the gateway`);
+  }
+  // Studio is the gateway's catch-all route; /pg/ is postgres-meta.
+  for (const path of ["/", "/project/default/editor", "/api/platform/profile", "/api/mcp", "/mcp", "/pg/query", "/authx/v1/", "/auth/v10/"]) {
+    assert.ok(!published.test(path), `${path} must not reach the gateway`);
+  }
+});
+
 test("the full profile enforces the application password policy and leaked-password checks", () => {
   const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
   assert.match(profile, /GOTRUE_PASSWORD_MIN_LENGTH: "8"/);
