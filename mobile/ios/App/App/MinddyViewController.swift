@@ -639,29 +639,82 @@ final class MinddyViewController: CAPBridgeViewController {
     /// While the launch screen waits for the page, a soft band of light
     /// crosses the logo, again and again: the app is working, not frozen.
     /// None when the system asks to reduce motion.
+    ///
+    /// The band is a mask over the logo: its alpha follows a bell curve, so the
+    /// light has no edge, and it slides across with a slight slant. Every pass
+    /// starts and ends with the band entirely off the logo, and the mask rests
+    /// there between passes, so a new pass never shows a jump.
     private static func shimmer(_ logo: UIImageView) {
         // A mask without a size would hide the logo entirely.
         guard !UIAccessibility.isReduceMotionEnabled, !logo.bounds.isEmpty else { return }
-        let band = CAGradientLayer()
-        band.frame = logo.bounds.insetBy(dx: -logo.bounds.width, dy: -logo.bounds.height)
-        band.startPoint = CGPoint(x: 0, y: 0.35)
-        band.endPoint = CGPoint(x: 1, y: 0.65)
-        // A mask: opaque keeps the logo as drawn, the dimmer band lightens it.
-        band.colors = [UIColor.black, UIColor.black.withAlphaComponent(0.3), UIColor.black].map(\.cgColor)
-        band.locations = [0.35, 0.42, 0.49]
-        logo.layer.mask = band
+        let width = logo.bounds.width
+        let height = logo.bounds.height
 
-        let sweep = CABasicAnimation(keyPath: "locations")
-        sweep.fromValue = [0.28, 0.35, 0.42]
-        sweep.toValue = [0.58, 0.65, 0.72]
-        sweep.duration = 1.1
-        sweep.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        // The band's slant from vertical and its spread (the bell curve's
+        // standard deviation), in points.
+        let slant = CGFloat.pi / 9
+        let sigma = width * 0.2
+        // Half the band's horizontal footprint over the logo: its own spread
+        // plus the slant across the logo's height, with a margin.
+        let reach = 3 * sigma + height * tan(slant) / 2 + width * 0.05
+        // Band center, from the logo's left edge, before and after a pass.
+        let from = -reach
+        let to = width + reach
+
+        // The mask stays wide enough to cover the logo wherever the band is:
+        // the band sits at its center, `cover` points from either side.
+        let cover = to - from + width
+        let mask = CAGradientLayer()
+        mask.bounds = CGRect(x: 0, y: 0, width: 2 * cover, height: height * 3)
+        mask.anchorPoint = CGPoint(x: 0.5, y: 0.5)
+        // At rest the band waits left of the logo.
+        mask.position = CGPoint(x: from, y: height / 2)
+
+        // The gradient's axis, perpendicular to the band, through the center.
+        let axis = CGPoint(x: cos(slant), y: sin(slant))
+        let halfLength = mask.bounds.width / 2 * axis.x + mask.bounds.height / 2 * axis.y
+        mask.startPoint = CGPoint(
+            x: 0.5 - axis.x * halfLength / mask.bounds.width,
+            y: 0.5 - axis.y * halfLength / mask.bounds.height
+        )
+        mask.endPoint = CGPoint(
+            x: 0.5 + axis.x * halfLength / mask.bounds.width,
+            y: 0.5 + axis.y * halfLength / mask.bounds.height
+        )
+
+        // Opaque keeps the logo as drawn; at the band's heart it fades to
+        // `1 - depth`, which lightens it towards the background. Enough stops
+        // that the linear steps between them read as one smooth curve.
+        let depth: CGFloat = 0.55
+        let stops = 17
+        var colors: [CGColor] = [UIColor.black.cgColor]
+        var locations: [NSNumber] = [0]
+        for index in 0..<stops {
+            let offset = (CGFloat(index) / CGFloat(stops - 1) * 2 - 1) * 3 * sigma
+            let alpha = 1 - depth * exp(-(offset * offset) / (2 * sigma * sigma))
+            colors.append(UIColor.black.withAlphaComponent(alpha).cgColor)
+            locations.append(NSNumber(value: Double(0.5 + offset / (2 * halfLength))))
+        }
+        colors.append(UIColor.black.cgColor)
+        locations.append(1)
+        mask.colors = colors
+        mask.locations = locations
+        logo.layer.mask = mask
+
+        let sweep = CABasicAnimation(keyPath: "position.x")
+        sweep.fromValue = from
+        sweep.toValue = to
+        sweep.duration = 1.4
+        sweep.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.6, 1)
         let cycle = CAAnimationGroup()
         cycle.animations = [sweep]
-        // A pause between two passes keeps it calm.
-        cycle.duration = 1.6
+        // A pause between two passes keeps it calm; the band waits off the
+        // logo, where the next pass starts.
+        cycle.duration = 2.1
         cycle.repeatCount = .infinity
-        band.add(cycle, forKey: "shimmer")
+        // Kept when the app goes to the background and comes back.
+        cycle.isRemovedOnCompletion = false
+        mask.add(cycle, forKey: "shimmer")
     }
 
     /// The first load has ended: lifts the cover now, unless the page holds it.
