@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import dynamic from "next/dynamic";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -52,6 +52,12 @@ export function FirstRunGate() {
     if (!undecided) root.removeAttribute(FIRST_RUN_PENDING_ATTRIBUTE);
     else if (firstRunPendingFromCookies(document.cookie, PROFILE_SETUP_SINCE)) root.setAttribute(FIRST_RUN_PENDING_ATTRIBUTE, "");
   }, [undecided]);
+
+  // The tour follows the profile: its code loads while the profile is shown,
+  // so the step between them does not stand on a blank page.
+  useEffect(() => {
+    if (screen === "profile") void import("@/components/first-run/onboarding-screen");
+  }, [screen]);
 
   if (screen === "profile") return <ProfileSetupScreen />;
   if (screen === "blank") return <FirstRunBlank />;
