@@ -120,6 +120,7 @@ import { HOME_BRIEF_MESSAGE_META } from "./home-brief-opening";
 import { loadNumoJournalPrompt } from "./journal-prompt";
 import { NUMO_WAKE_PROMPT_BLOCK } from "./wake-prompt";
 import { buildNumoReminderPromptBlock, type NumoReminderIntent } from "./watch-prompt";
+import { buildRoutineHistoryPromptBlock } from "./routine-history-prompt";
 import { proactiveToolSet } from "@/lib/server/assistant/proactive-guard";
 import type { JournalScope, NumoJournalSource } from "./journal-content";
 export interface NumoTurnIntent {
@@ -800,6 +801,20 @@ async function buildExecutionInput(input: {
 - ${ROUTINE_ADMIN_LIMIT_PROMPT_LINE}
 - This occurrence runs unattended: nobody can answer a question, so never ask one. When a choice is yours to make, take the reasonable one and state it in your result. When it is not (anything a tool says needs the user's confirmation first, such as trashing or merging, or a fact you cannot find), do not act: leave it to the owner in a note.
 - Nobody is notified when this occurrence ends normally. Call notify_me only when the result asks the owner to act or changes one of their decisions: one or two sentences, linked to the record concerned. When there is nothing worth reading, notify nobody. A failure, a stop or an exhausted budget already notifies the owner, so never send a note for those.`;
+    // What earlier occurrences found and reported (MIN-1068). The turn's user
+    // is the routine's owner. Loaded on demand, since routine-runs reaches
+    // back into this module; an unreadable history degrades the turn rather
+    // than failing it.
+    const { routineHistoryForPrompt } = await import("@/lib/server/routine-runs");
+    const earlier = await routineHistoryForPrompt({
+      routineId: intent.routineId,
+      ownerId: turn.user_id,
+      currentConversationId: turn.conversation_id,
+    }).catch(() => {
+      console.error("[numo-routine] history_load_failed");
+      return [];
+    });
+    turnPrompt += buildRoutineHistoryPromptBlock(earlier);
   }
 
   // A conversation started on Home opens with the summary Numo wrote there

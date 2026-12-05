@@ -100,3 +100,41 @@ export async function readNumoNotes(
   }
   return notes;
 }
+
+export interface NumoTurnNote extends NumoNoteContent {
+  turnId: string;
+  createdAt: string;
+}
+
+/**
+ * The notes some Numo turns sent to `recipientId`, oldest first (MIN-1068): a
+ * routine occurrence reads what its earlier occurrences already told the
+ * owner. A note that fails to decode is left out; `null` when the read fails.
+ */
+export async function readNumoNotesForTurns(
+  service: SupabaseClient,
+  turnIds: readonly string[],
+  recipientId: string,
+): Promise<NumoTurnNote[] | null> {
+  const unique = [...new Set(turnIds.filter(Boolean))];
+  if (unique.length === 0) return [];
+  const { data, error } = await service.from("numo_notes")
+    .select(`${NOTE_COLUMNS}, numo_turn_id, created_at`)
+    .in("numo_turn_id", unique)
+    .eq("user_id", recipientId)
+    .order("created_at", { ascending: true });
+  if (error) return null;
+  const notes: NumoTurnNote[] = [];
+  for (const row of (data ?? []) as Row[]) {
+    try {
+      notes.push({
+        ...await decodeNumoNote(row, recipientId),
+        turnId: row.numo_turn_id as string,
+        createdAt: row.created_at as string,
+      });
+    } catch {
+      console.error("[numo-notes] decode_failed");
+    }
+  }
+  return notes;
+}
