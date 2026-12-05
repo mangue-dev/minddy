@@ -15,6 +15,7 @@ import {
   type NumoRoutineOccurrence,
 } from "@/lib/server/routine-occurrences";
 import { routineOccurrenceSpend, type RoutineOccurrenceSpend } from "./routine-spend";
+import { readNumoNotesForTurns } from "./numo-note-content";
 import type { Routine } from "@/lib/server/routines";
 
 /**
@@ -150,6 +151,17 @@ async function occurrenceContext(
   // Started beside the turn read; a turn read failure is still reported first.
   const spendRead = routineOccurrenceSpend(service, conversationIds);
   void spendRead.catch(() => {});
+  const turns = await occurrenceTurns(service, conversationIds, ownerId);
+  const spend = await spendRead;
+  return { turns, spend };
+}
+
+/** The turns of these occurrence conversations, newest first, outcomes decoded. */
+async function occurrenceTurns(
+  service: SupabaseClient,
+  conversationIds: string[],
+  ownerId: string,
+): Promise<Array<Record<string, unknown>>> {
   const turnResult = conversationIds.length
     ? await service
         .from("numo_assistant_turns")
@@ -160,7 +172,7 @@ async function occurrenceContext(
         .order("created_at", { ascending: false })
     : { data: [], error: null };
   if (turnResult.error) throw new Error(turnResult.error.message);
-  const turns: Array<Record<string, unknown>> = await Promise.all(
+  return Promise.all(
     ((turnResult.data ?? []) as Array<Record<string, unknown>>)
     .map(async (turn) => ({ ...turn,
       outcome: await decodeNumoTurnOutcome(ownerId,
@@ -168,8 +180,6 @@ async function occurrenceContext(
       error_message: await decodeNumoError(ownerId, "numo_assistant_turns",
         turn.id as string, turn.error_message as string | null),
     })));
-  const spend = await spendRead;
-  return { turns, spend };
 }
 
 /** Run history of one routine, most recent first. Caller access is checked. */
@@ -186,6 +196,55 @@ export async function routineRunSummaries(
     .sort(
       (left, right) => Date.parse(right.created_at) - Date.parse(left.created_at),
     );
+}
+
+/** How many earlier occurrences an occurrence's prompt recalls (MIN-1068). */
+const HISTORY_OCCURRENCES = 5;
+
+/**
+ * What the earlier occurrences of a routine found and told its owner, newest
+ * first, for the prompt of the occurrence running in `currentConversationId`
+ * (MIN-1068). Without it each occurrence starts blank, so a routine watching
+ * an upcoming event found the same answer and notified the owner every day.
+ * Read with the service client inside the routine's own turn, for its owner.
+ */
+export async function routineHistoryForPrompt(input: {
+  routineId: string;
+  ownerId: string;
+  currentConversationId: string;
+}): Promise<RoutineHistoryEntry[]> {
+  const service = getServiceClient();
+  const occurrences = (await occurrencesForRoutine(input.routineId,
+    HISTORY_OCCURRENCES + 1))
+    .filter((occurrence) => occurrence.conversation_id !== input.currentConversationId)
+    .slice(0, HISTORY_OCCURRENCES);
+  if (!occurrences.length) return [];
+  const turns = await occurrenceTurns(service,
+    occurrences.map((occurrence) => occurrence.conversation_id), input.ownerId);
+  const notes = await readNumoNotesForTurns(service,
+    turns.map((turn) => turn.id as string), input.ownerId);
+  if (notes === null) throw new Error("Routine notes unavailable");
+  const conversationOfTurn = new Map(turns.map((turn) =>
+    [turn.id as string, turn.conversation_id as string]));
+  return occurrences.map((occurrence) => {
+    const turn = turnForConversation(turns, occurrence.conversation_id);
+    const status = (turn?.status as NumoTurnStatus | undefined) ?? null;
+    return {
+      ranAt: occurrence.scheduled_for ?? occurrence.created_at,
+      status: routineRunStatus(status, occurrence.error_code ?? null),
+      outcome: (turn?.outcome as string | null) ?? null,
+      notes: notes
+        .filter((note) => conversationOfTurn.get(note.turnId) === occurrence.conversation_id)
+        .map(({ title, body }) => ({ title, body })),
+    };
+  });
+}
+
+export interface RoutineHistoryEntry {
+  ranAt: string;
+  status: RoutineRunSummary["status"];
+  outcome: string | null;
+  notes: Array<{ title: string; body: string }>;
 }
 
 function clampContent(content: unknown): string {
