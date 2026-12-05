@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@supabase/supabase-js";
 import messages from "@/messages/en.json";
 import { AuthEntry } from "./auth-entry";
+import { SIGN_IN_HANDOFF_ATTRIBUTE, endSignInHandoff } from "@/lib/sign-in-handoff";
 
 const state = vi.hoisted(() => ({
   user: null as User | null,
@@ -125,6 +126,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(() => root.unmount());
   host.remove();
+  endSignInHandoff();
   vi.unstubAllGlobals();
 });
 
@@ -188,6 +190,8 @@ describe("after the address", () => {
     await submit();
     expect(state.signInWithPassword).toHaveBeenCalledWith("ana@example.com", "Secret-123");
     expect(state.router.push).toHaveBeenCalledWith("/home");
+    // The app keeps the mark until its page shows (lib/sign-in-handoff.ts).
+    expect(document.documentElement.hasAttribute(SIGN_IN_HANDOFF_ATTRIBUTE)).toBe(true);
   });
 
   it("asks a new address for a password and nothing else, then waits for its confirmation", async () => {
@@ -266,6 +270,7 @@ describe("sessions and providers", () => {
     const input = host.querySelector<HTMLInputElement>("#mfa-code")!;
     expect(input).not.toBeNull();
     expect(state.router.replace).not.toHaveBeenCalled();
+    expect(document.documentElement.hasAttribute(SIGN_IN_HANDOFF_ATTRIBUTE)).toBe(false);
     await act(() => type(input, "123456"));
     await submit();
     expect(state.verifyTotp).toHaveBeenCalledWith("totp-factor", "123456");

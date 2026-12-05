@@ -3723,8 +3723,14 @@ html[data-integrated-caption-controls] {
   0% { background-position: 100% 0; }
   55%, 100% { background-position: 0% 0; }
 }
+/* The mark carried over from the sign-in screen into the app
+   (lib/sign-in-handoff.ts): already on screen, it does not ease in again. */
+.brand-logo-sheen-continued {
+  animation: brand-logo-sheen 2.6s cubic-bezier(0.45, 0, 0.25, 1) 540ms infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .brand-logo-sheen { animation: brand-logo-in 1ms 120ms both; }
+  .brand-logo-sheen-continued { animation: none; }
 }
 
 /* Mobile sheets share one breakpoint and viewport budget. Wide data surfaces

@@ -17,10 +17,17 @@ const LOGO_MASK = `url("data:image/svg+xml,${encodeURIComponent(
  */
 export function RedirectingScreen({
   label,
+  continued = false,
   className,
 }: {
   /** What the screen announces, e.g. "Redirecting…". */
   label: string;
+  /**
+   * The mark is already on screen, drawn by the page before this one (the
+   * sign-in hand-off, lib/sign-in-handoff.ts): it shows at once instead of
+   * easing in again.
+   */
+  continued?: boolean;
   /** Overrides the stacking layer when the screen covers another overlay. */
   className?: string;
 }) {
@@ -32,7 +39,7 @@ export function RedirectingScreen({
     >
       <span
         aria-hidden
-        className="brand-logo-sheen size-12 bg-current text-foreground [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+        className={cn("brand-logo-sheen size-12 bg-current text-foreground [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]", continued && "brand-logo-sheen-continued")}
         style={{ maskImage: LOGO_MASK, WebkitMaskImage: LOGO_MASK }}
       />
       <span className="sr-only">{label}</span>
