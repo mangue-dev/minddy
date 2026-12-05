@@ -20,7 +20,6 @@ import {
   saveAppleAuthorization,
   signInWithNativeApple,
 } from "./apple-sign-in";
-import { sanitizeInternalRedirectPath } from "./auth-redirect";
 import { DESKTOP_CALLBACK_FLAG } from "./desktop/config";
 import { oauthCallbackUrl } from "./oauth-callback-url";
 import { beginDesktopAuthTurn } from "./desktop/auth-turn";
@@ -547,10 +546,11 @@ export function AuthProvider({
       // browser round (lib/apple-sign-in.ts).
       const appleShell = provider === "apple" ? nativeAppleShell(getMobileBridge()?.shell) : null;
       if (appleShell) {
-        const outcome = await signInWithNativeApple(appleShell, getSupabase());
-        if (outcome.kind === "signed-in") {
-          window.location.replace(sanitizeInternalRedirectPath(redirectAfter));
-        }
+        // The new session reaches `user`, and the sign-in screen moves on by
+        // itself (after a second-factor challenge when one is due). A
+        // document reload here came after that client navigation: the
+        // first screen showed, went blank, then built itself again.
+        await signInWithNativeApple(appleShell, getSupabase());
         return;
       }
       const desktop = getDesktopBridge();

@@ -233,8 +233,13 @@ export function WizardDialog<Id extends string>({
               step.wide ? "max-w-2xl" : "max-w-lg",
             )}
           >
-            <div className="w-full overflow-hidden p-1">
-              <AnimatePresence mode="wait" initial={false}>
+            {/* `popLayout` takes the leaving step out of the flow and lets the
+                next one in at once, over it. `wait` played the two one after
+                the other: for a fifth of a second the box held no step, the
+                buttons already showed the next step's labels, and they moved
+                as the box shrank and grew back. */}
+            <div className="relative w-full overflow-hidden p-1">
+              <AnimatePresence mode="popLayout" initial={false}>
                 <motion.div
                   key={step.id}
                   initial={{ opacity: 0, x: 18 }}
