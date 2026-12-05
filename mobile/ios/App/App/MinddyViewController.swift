@@ -654,33 +654,34 @@ final class MinddyViewController: CAPBridgeViewController {
         // standard deviation), in points.
         let slant = CGFloat.pi / 9
         let sigma = width * 0.2
-        // Half the band's horizontal footprint over the logo: its own spread
-        // plus the slant across the logo's height, with a margin.
-        let reach = 3 * sigma + height * tan(slant) / 2 + width * 0.05
+        // How far the band's center stays from the logo's edge, horizontally,
+        // so that no corner of the logo is within 3σ of it along the
+        // gradient's axis: the spread measured across the slant, plus the
+        // slant over half the logo's height, plus a margin.
+        let reach = (3 * sigma + height / 2 * sin(slant)) / cos(slant) + width * 0.05
         // Band center, from the logo's left edge, before and after a pass.
         let from = -reach
         let to = width + reach
 
         // The mask stays wide enough to cover the logo wherever the band is:
-        // the band sits at its center, `cover` points from either side.
-        let cover = to - from + width
+        // the band sits at its center, `cover` points from either side. It is
+        // square because a gradient layer places its stops in unit
+        // coordinates: on a wide layer the band would lean much further than
+        // `slant` and stretch, still crossing the logo when a pass ends.
+        let side = 2 * max(to - from + width, height * 2)
         let mask = CAGradientLayer()
-        mask.bounds = CGRect(x: 0, y: 0, width: 2 * cover, height: height * 3)
+        mask.bounds = CGRect(x: 0, y: 0, width: side, height: side)
         mask.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         // At rest the band waits left of the logo.
         mask.position = CGPoint(x: from, y: height / 2)
 
-        // The gradient's axis, perpendicular to the band, through the center.
+        // The gradient's axis, perpendicular to the band, through the center,
+        // `side` points long. Past its ends the stops' first and last colors
+        // (opaque) extend over the corners.
         let axis = CGPoint(x: cos(slant), y: sin(slant))
-        let halfLength = mask.bounds.width / 2 * axis.x + mask.bounds.height / 2 * axis.y
-        mask.startPoint = CGPoint(
-            x: 0.5 - axis.x * halfLength / mask.bounds.width,
-            y: 0.5 - axis.y * halfLength / mask.bounds.height
-        )
-        mask.endPoint = CGPoint(
-            x: 0.5 + axis.x * halfLength / mask.bounds.width,
-            y: 0.5 + axis.y * halfLength / mask.bounds.height
-        )
+        let halfLength = side / 2
+        mask.startPoint = CGPoint(x: 0.5 - axis.x / 2, y: 0.5 - axis.y / 2)
+        mask.endPoint = CGPoint(x: 0.5 + axis.x / 2, y: 0.5 + axis.y / 2)
 
         // Opaque keeps the logo as drawn; at the band's heart it fades to
         // `1 - depth`, which lightens it towards the background. Enough stops
