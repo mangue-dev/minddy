@@ -12,6 +12,7 @@ import {
   assertOfficialSupabaseRelease,
   assertPostgresPatched,
   assertStorageS3ProtocolMitigation,
+  assertStudioPatched,
 } from "./release-lib.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -132,6 +133,7 @@ export async function validate({ checkPlatforms = true } = {}) {
     const overlayCompose = await readFile(join(deployDirectory, "compose.full.yml"), "utf8");
     assertStorageS3ProtocolMitigation(upstreamCompose, overlayCompose);
     assertPostgresPatched(upstreamCompose, overlayCompose);
+    assertStudioPatched(upstreamCompose, overlayCompose);
     const upstreamDirectory = join(temporaryDirectory, "supabase/docker");
     await mkdir(upstreamDirectory, { recursive: true });
     await writeFile(join(upstreamDirectory, "docker-compose.yml"), upstreamCompose);

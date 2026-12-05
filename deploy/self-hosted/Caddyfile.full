@@ -19,6 +19,12 @@
 {$SUPABASE_SITE_ADDRESS} {
   encode zstd gzip
   header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  # Publish the Supabase APIs only. The upstream gateway serves Studio on every
+  # other path behind a shared password (CVE-2026-144665 turned a link to it
+  # into SQL execution) and postgres-meta on /pg/; operators reach both through
+  # the loopback maintenance port instead.
+  @not_supabase_api not path_regexp ^/(auth|rest|realtime|storage|functions|graphql)/v1(/|$)
+  respond @not_supabase_api 404
   # The Storage S3 protocol is disabled in compose.full.yml; refuse its route
   # here too (GHSA-2p28-q2vx-mw6w).
   respond /storage/v1/s3* 404

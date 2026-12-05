@@ -156,6 +156,30 @@ export function assertPostgresPatched(upstreamCompose, overlayCompose) {
   return image;
 }
 
+// First Studio build that escapes Table Editor filter values written as
+// `ARRAY[...]` (CVE-2026-144665: a crafted Table Editor link ran arbitrary SQL
+// with Studio's privileges). Studio tags read `<YYYY>.<MM>.<DD>-sha-<commit>`.
+export const STUDIO_PATCHED_BUILD = "2026.06.01";
+
+export function studioImageBuild(reference) {
+  const match = /^supabase\/studio:(\d{4})\.(\d{2})\.(\d{2})-sha-[0-9a-f]+(?:@sha256:[0-9a-f]{64})?$/.exec(reference ?? "");
+  return match ? `${match[1]}.${match[2]}.${match[3]}` : null;
+}
+
+/** The `studio` image the complete profile runs: the overlay's when it sets one, else upstream's. */
+export function assertStudioPatched(upstreamCompose, overlayCompose) {
+  const image = serviceImage(overlayCompose, "studio") ?? serviceImage(upstreamCompose, "studio");
+  const build = studioImageBuild(image);
+  // Zero-padded dates compare correctly as strings.
+  if (!build || build < STUDIO_PATCHED_BUILD) {
+    throw new Error(
+      `the complete profile runs ${image ?? "no studio image"}; CVE-2026-144665 requires a supabase/studio ` +
+        `build from ${STUDIO_PATCHED_BUILD} or later, so pin an upstream release that ships one`,
+    );
+  }
+  return image;
+}
+
 export function assertReleaseCompatibility(compatibility, version) {
   const tag = `v${assertVersion(version)}`;
   if (compatibility?.schemaVersion !== 1 || !Array.isArray(compatibility.entries)) {

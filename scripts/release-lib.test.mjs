@@ -5,6 +5,7 @@ import {
   assertPostgresPatched,
   assertReleaseCompatibility,
   assertStorageS3ProtocolMitigation,
+  assertStudioPatched,
   assertVersion,
   isVersionAtLeast,
 } from "./release-lib.mjs";
@@ -164,6 +165,24 @@ test("the complete profile must run a PostgreSQL image past CVE-2026-6460", () =
     /17\.6\.1\.136/,
   );
   assert.throws(() => assertPostgresPatched(upstream("17.12.0.000"), overlay("postgres:17.12")), /postgres:17\.12;/);
+});
+
+test("the complete profile must run a Studio build past CVE-2026-144665", () => {
+  const upstream = (tag) => `services:\n  studio:\n    container_name: supabase-studio\n    image: supabase/studio:${tag}\n    restart: unless-stopped\n`;
+  const overlay = (image) => `services:\n  studio:\n    image: ${image}\n\n  minddy:\n    image: x\n`;
+  const digest = `@sha256:${"b".repeat(64)}`;
+  assert.equal(
+    assertStudioPatched(upstream("2026.11.02-sha-a05e7ec"), "services:\n"),
+    "supabase/studio:2026.11.02-sha-a05e7ec",
+  );
+  assert.doesNotThrow(() => assertStudioPatched(upstream("2026.06.01-sha-a4334a2"), "services:\n"));
+  assert.doesNotThrow(() => assertStudioPatched(upstream("2026.05.18-sha-1234567"), overlay(`supabase/studio:2026.08.03-sha-022b374${digest}`)));
+  assert.throws(() => assertStudioPatched(upstream("2026.05.18-sha-1234567"), "services:\n"), /2026\.05\.18-sha-1234567; CVE-2026-144665/);
+  assert.throws(() => assertStudioPatched(upstream("2026.11.02-sha-a05e7ec"), overlay("supabase/studio:2025.12.01-sha-abcdef0")), /2025\.12\.01/);
+  // An unreadable tag, a foreign repository or a missing studio service fails closed.
+  assert.throws(() => assertStudioPatched(upstream("latest"), "services:\n"), /studio:latest;/);
+  assert.throws(() => assertStudioPatched(upstream("2026.11.02-sha-a05e7ec"), overlay("example/studio:2026.11.02-sha-a05e7ec")), /example\/studio/);
+  assert.throws(() => assertStudioPatched("services:\n", "services:\n"), /no studio image/);
 });
 
 test("sets the iOS app's version from the release, in numbers only", async () => {

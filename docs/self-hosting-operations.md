@@ -325,6 +325,26 @@ SQL objects lag their new library; from 17.6.1.136 it lists `supabase_vault`
 (0.3.1 to 0.3.2). Run `ALTER EXTENSION <name> UPDATE` for each, as `postgres`,
 before reopening the instance.
 
+### Studio CVE-2026-144665
+
+Studio builds before `2026.06.01-sha-a4334a2` copy Table Editor filter values
+written as `ARRAY[...]` into SQL unescaped, so a crafted Table Editor link runs
+SQL with Studio's privileges when a project member opens it. Every upstream
+release a compatibility row pins ships a later build (`self-hosted/v0.7.2`:
+`2026.08.03`, v0.8.3: `2026.10.12`, v0.8.4: `2026.11.02`), so no supported
+installation needs action, and `assertStudioPatched` refuses a future row that
+would pin an older one. If you changed the `studio` image yourself, check its
+tag with `docker compose ps studio`.
+
+The upstream gateway serves Studio on every path outside the Supabase APIs,
+behind the shared dashboard password, so a crafted link to the public Supabase
+origin reached it. `Caddyfile.full` now forwards only `/auth/v1`, `/rest/v1`,
+`/realtime/v1`, `/storage/v1`, `/functions/v1` and `/graphql/v1`, and answers
+404 elsewhere, Studio and postgres-meta (`/pg/`) included. To open Studio,
+tunnel the loopback maintenance port from your workstation with
+`ssh -L 8001:127.0.0.1:8001 <server>`, then browse to `http://127.0.0.1:8001`
+and sign in with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
+
 ## Restore the full profile to a blank target
 
 Restore with the release that made the backup and its saved upstream commit.
