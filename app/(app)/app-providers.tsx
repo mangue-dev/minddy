@@ -34,6 +34,7 @@ import { PrUnlinkConfirmationProvider } from "@/components/pull-requests/pr-unli
 import { AppShellChrome } from "@/components/app-shell-chrome";
 import { FirstRunGate } from "@/components/first-run/first-run-gate";
 import { FirstRunCoverScript } from "@/components/first-run/first-run-cover-script";
+import { SignInHandoff } from "@/components/auth/sign-in-handoff";
 import { AssistantFab } from "@/components/assistant-fab";
 import { AnalyticsProjectGroup } from "@/components/analytics-project-group";
 import { PushServiceWorker } from "@/components/push-service-worker";
@@ -121,6 +122,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     {/* Before the first paint: a new account never sees the app before its
         first-run screens (MIN-964). */}
     <FirstRunCoverScript />
+    {/* After a sign-in, the sign-in screen's mark stays until the page shows
+        its content (lib/sign-in-handoff.ts). */}
+    <SignInHandoff />
     {/* Provider buttons only appear on the auth screens, which mount their own
         AuthProvider. */}
     <AuthProvider discoverOAuthProviders={false}>

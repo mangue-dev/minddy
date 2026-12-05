@@ -144,6 +144,14 @@ export function WizardDialog<Id extends string>({
     const previous = shownStepId.current;
     shownStepId.current = id;
     if (previous === null || previous === id) return;
+    // The leaving step stays mounted while it fades out, and its field kept
+    // the focus: on a phone the keyboard stayed up over the new step, then
+    // closed and the sheet dropped once the fade had ended. Letting go of it
+    // now closes the keyboard with the change of step. A field the new step
+    // focuses itself takes the focus right after, in the same commit.
+    const active = document.activeElement;
+    const step = heading.closest("[data-wizard-step]");
+    if (active instanceof HTMLElement && active !== document.body && !step?.contains(active)) active.blur();
     requestAnimationFrame(() => {
       const content = heading.closest("[data-wizard-step]");
       if (content?.contains(document.activeElement)) return;

@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Clock01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -37,6 +37,7 @@ import { isPreviewEnv, signupHref } from "@/lib/env";
 import { isNativeMobile } from "@/lib/mobile/bridge";
 import { useNativeMobile } from "@/lib/native-app";
 import { passwordMeetsPolicy } from "@/lib/password-policy";
+import { beginSignInHandoff, endSignInHandoff } from "@/lib/sign-in-handoff";
 import { SESSION_EXPIRED_PARAM, SESSION_EXPIRED_VALUE } from "@/lib/signed-out-redirect";
 import { useAnalytics } from "@/lib/use-analytics";
 import type { InvitationPreview } from "@/lib/types";
@@ -150,6 +151,15 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
       cancelled = true;
     };
   }, [user, router, redirectTo, needsMfaChallenge]);
+
+  // The app this screen hands off to keeps the redirect screen's mark until
+  // its page shows content (lib/sign-in-handoff.ts). The mark only stands
+  // for a hand-off once the session needs nothing more from this screen.
+  const handingOff = redirecting || (!!user && mfaStep === "none");
+  useLayoutEffect(() => {
+    if (handingOff) beginSignInHandoff();
+    else endSignInHandoff();
+  }, [handingOff]);
 
   const goTo = (next: Step) => {
     setError(null);
@@ -277,7 +287,7 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
     );
   }
 
-  if (redirecting || mfaStep === "unknown") {
+  if (handingOff || mfaStep === "unknown") {
     return (
       <AuthColumn inDesktopApp={inDesktopApp} footer={null}>
         <RedirectingScreen label={t("redirecting")} />
