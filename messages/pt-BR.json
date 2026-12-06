@@ -5017,6 +5017,7 @@
       "facetFeature": "Recurso",
       "facetModel": "Modelo",
       "clearFilters": "Limpar filtros",
+      "exportCsv": "Exporte os custos como CSV",
       "kpiSpend": "Gasto total",
       "kpiRequests": "Requisições",
       "kpiTokens": "Tokens",

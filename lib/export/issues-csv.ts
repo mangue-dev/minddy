@@ -176,7 +176,7 @@ export const FORMULA_GUARD = "'";
 /** RFC 4180: we only put quotation marks if necessary, and we double our own.
  A cell that a spreadsheet would read as a formula is neutralized first,
  and is therefore always found between quotation marks. */
-function csvCell(value: string): string {
+export function csvCell(value: string): string {
   const safe = FORMULA_LEAD.test(value) ? `${FORMULA_GUARD}${value}` : value;
   if (!/[",\r\n]/.test(safe) && safe === value && safe === safe.trim()) return safe;
   return `"${safe.replace(/"/g, '""')}"`;

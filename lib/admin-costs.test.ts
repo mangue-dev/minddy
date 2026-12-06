@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildCostsCsv,
   costGroupOf,
+  costsCsvFileName,
   costTotals,
   filterCostRows,
   NO_FILTERS,
@@ -94,5 +96,46 @@ describe("admin costs arithmetic (MIN-829)", () => {
     expect(series.keys).toEqual(["a", "b", OTHER_SERIES]);
     expect(series.days[0].values).toEqual({ a: 5, b: 0, [OTHER_SERIES]: 0 });
     expect(series.days[1].values).toEqual({ a: 0, b: 3, [OTHER_SERIES]: 1.5 });
+  });
+});
+
+describe("buildCostsCsv", () => {
+  const days = ["2026-10-27", "2026-10-28"];
+  const lines = (csv: string) => csv.replace(/^\uFEFF/, "").trimEnd().split("\r\n");
+
+  it("writes every day of the window, then the feature and model breakdowns", () => {
+    const csv = buildCostsCsv(
+      [
+        row({ day: "2026-10-28", feature: "numo_chat", model: "a/one", costUsd: 0.1, calls: 2, promptTokens: 10, completionTokens: 5, cachedTokens: 4 }),
+        row({ day: "2026-10-28", feature: "smart_fill", model: "b/two", costUsd: 0.2, calls: 1, promptTokens: 20, completionTokens: 0, cachedTokens: 0 }),
+      ],
+      days,
+    );
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(lines(csv)).toEqual([
+      "section,day,feature,family,model,requests,input_tokens,output_tokens,cached_tokens,cost_usd",
+      "day,2026-10-27,,,,0,0,0,0,0",
+      "day,2026-10-28,,,,3,30,5,4,0.3",
+      "feature,,smart_fill,automations,,1,20,0,0,0.2",
+      "feature,,numo_chat,numo,,2,10,5,4,0.1",
+      "model,,,,b/two,1,20,0,0,0.2",
+      "model,,,,a/one,2,10,5,4,0.1",
+    ]);
+  });
+
+  it("keeps sub-cent amounts and leaves a missing model empty", () => {
+    const csv = buildCostsCsv([row({ day: "2026-10-27", feature: "sandbox_compute", model: "", costUsd: 0.00001234 })], days);
+    expect(lines(csv)).toContain("model,,,,,1,100,50,0,0.00001234");
+  });
+
+  it("neutralizes a model id a spreadsheet would read as a formula", () => {
+    const csv = buildCostsCsv([row({ model: "=HYPERLINK(1)" })], days);
+    expect(lines(csv)).toContain(`model,,,,"'=HYPERLINK(1)",1,100,50,0,1`);
+  });
+});
+
+describe("costsCsvFileName", () => {
+  it("names the window length and its last day", () => {
+    expect(costsCsvFileName(30, "2026-12-06")).toBe("minddy-costs-30d-2026-12-06.csv");
   });
 });
