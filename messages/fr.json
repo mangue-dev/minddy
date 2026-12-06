@@ -1317,7 +1317,9 @@
     "wizardPasswordSubtitle": "Il est demandé une fois, à l’ouverture du lien. Envoyez-le séparément du lien.",
     "wizardScopeTitle": "Que montre le lien ?",
     "wizardDoneTitle": "Le lien est prêt",
-    "wizardDonePassword": "Il faut ce lien et le mot de passe que vous avez choisi."
+    "wizardDonePassword": "Il faut ce lien et le mot de passe que vous avez choisi.",
+    "manageTitle": "« {name} » est partagée",
+    "guestsUnnamed": "Les lecteurs ne saisissent pas de nom : personne n’apparaît ici."
   },
   "SharedItems": {
     "title": "Éléments partagés",
@@ -1708,7 +1710,8 @@
     "botAccount": "Bot",
     "hexColorPlaceholder": "Couleur hexadécimale",
     "textEditor": "Éditeur de texte",
-    "moreActions": "Plus d’actions"
+    "moreActions": "Plus d’actions",
+    "share": "Partager"
   },
   "DatePicker": {
     "placeholder": "Choisir une date",
@@ -1786,7 +1789,6 @@
     "joinTitle": "Rejoindre un projet",
     "joinDesc": "Un projet se rejoint sur invitation. Transmettez votre adresse e-mail à la personne qui l'a créé.",
     "joinEmailLabel": "Votre adresse e-mail",
-    "joinShareCta": "Partager",
     "joinShareTitle": "Mon adresse minddy",
     "joinStep1": "Elle ouvre le projet, puis ses réglages.",
     "joinStep2": "Onglet Membres → Inviter un membre.",

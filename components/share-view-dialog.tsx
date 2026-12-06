@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Share01Icon } from "@hugeicons/core-free-icons";
+import { Share03Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { MIN_SHARE_PASSWORD_LENGTH } from "@/lib/share-password";
@@ -161,7 +161,7 @@ export function ShareViewDialog({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <HugeiconsIcon icon={Share01Icon} className="size-4 text-brand" />
+              <HugeiconsIcon icon={Share03Icon} className="size-4 text-brand" />
               {t("title")}
             </DialogTitle>
             <DialogDescription>

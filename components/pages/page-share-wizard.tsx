@@ -6,6 +6,7 @@ import {
   GlobeIcon,
   Key02Icon,
   PencilEdit02Icon,
+  Share03Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
@@ -24,6 +25,7 @@ import { updatePageShareApi, type PageShareState } from "@/lib/pages-api";
 import { MIN_SHARE_PASSWORD_LENGTH } from "@/lib/share-password";
 import type { PageShare, ShareAccess } from "@/lib/types";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
+import { useNativeShare } from "@/lib/use-native-share";
 
 function sceneIcon(icon: IconSvgElement): SceneIcon {
   return function HugeiconsSceneIcon({ className, style }) {
@@ -75,6 +77,7 @@ export function PageShareWizard({
   const tc = useTranslations("Common");
   const queryClient = useQueryClient();
   const linkCopy = useCopyFeedback();
+  const nativeShare = useNativeShare();
 
   const [level, setLevel] = useState<"password" | "public">("password");
   const [access, setAccess] = useState<ShareAccess>("read");
@@ -241,18 +244,29 @@ export function PageShareWizard({
       lockBack: true,
       submitLabel: tc("close"),
       content: (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Input
             readOnly
             aria-label={t("copyLink")}
             value={shareUrl}
             onFocus={(event) => event.currentTarget.select()}
-            className="font-mono text-xs"
+            className="min-w-40 flex-1 font-mono text-xs"
           />
           <Button type="button" variant="outline" className="shrink-0" onClick={copyLink}>
             <CopyStateIcon copied={linkCopy.copied} checkClassName="text-success" />
             {t("copyLink")}
           </Button>
+          {nativeShare.canShare && (
+            <Button
+              type="button"
+              variant="outline"
+              className="shrink-0"
+              onClick={() => void nativeShare.share({ title, url: shareUrl })}
+            >
+              <HugeiconsIcon icon={Share03Icon} />
+              {tc("share")}
+            </Button>
+          )}
           <CopyStatus state={linkCopy.state} copiedLabel={t("linkCopied")} failedLabel={tc("copyFailed")} />
         </div>
       ),

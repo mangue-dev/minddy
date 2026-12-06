@@ -428,17 +428,17 @@ Reopen or refresh the page editor after restoration and check its actual body. A
 
 ## Share a page and revoke its link {#publish-a-page}
 
-Review the content and attachments of a project page first. Then, as the owner or a Member, choose **Share…** in the page's menu. On a page that has no link yet, a wizard asks one question per step:
+Review the content and attachments of a project page first. Then, as the owner or a Member, choose **Share** in the page's header, or **Share…** in the page's menu. On a page that has no link yet, a wizard asks one question per step:
 
 1. **Who can open the link?** Choose **Password** or **Anyone with the link**.
 2. **What can they do?** Choose **Can read**, **Can comment** or **Can edit**.
 3. **Choose a password**: enter at least eight characters.
 4. **What does the link show?** Check **Include sub-pages** to share the pages below this one as well; the step gives their number. Left unchecked, their content stays outside the link.
-5. **The link is ready** shows the /p/ link: choose **Copy link**, then **Close**.
+5. **The link is ready** shows the /p/ link: choose **Copy link**, then **Close**. On a device that has a system share sheet, **Share** sends the link through it.
 
 A link open to **Anyone with the link** is always read-only, so it skips steps 2 and 3. Step 4 appears only when the page has sub-pages; for a database, it states that its entries are always shared with it. The button of the last question reads **Share page**: nothing is shared before you choose it, and closing the wizard earlier shares nothing.
 
-Once the link exists, **Share…** opens the **Share page** dialog instead. It shows the link and its settings: protection, password, **Access** under the password field, and **Include sub-pages** with the count. A change of access applies at once.
+Once the link exists, **Share** and **Share…** open the link's settings instead, in a window with two panes. The left pane shows the link with **Copy link** and, where the device has a system share sheet, **Share**. Below come who can open the link, **Access**, the password and **Include sub-pages** with the count. A change of access applies at once. The right pane lists the link's **Guests**.
 
 Open the link in a separate browser session without your account. Test the password if enabled, page content, intended subpages and file downloads. A mention of a page in the shared set shows its title and opens it under the same link; a mention of any other page shows **Sub-page not published** and does not open. This verifies what a visitor gets rather than your broader member permissions. If the link allows comments or edits, also enter a name and try a comment or an edit.
 
@@ -461,11 +461,11 @@ No guest can use Numo or search, export, duplicate, add to favorites or share a 
 
 On a shared page, the mention menu lists the link's guests among the people, next to the project's members, each shown as “Name (guest)”. A member who edits or comments on the page sees the guests of the project's page links there. A guest sees the members, the other guests of their own link and the pages of the shared branch. Mentioning a guest shows their name in the text but sends no notification, because a guest has no account or inbox. Mentioning a member in a comment notifies that member, and the member's inbox and push notification name the guest, as “Name (guest)”. A guest who edits sees the cursors and selections of the members and other guests editing the same page, and they see the guest's, labelled with the guest's name. The page a guest has open follows other people's edits within about two seconds.
 
-While the link allows comments or edits, the **Share page** dialog lists its **Guests** with their name and last activity. **Remove** asks for confirmation, then ends that guest's session. Someone who still has the password can join again; change the password to keep them out. Changing the password or the access signs every guest out: they enter the password and their name again. A guest session left unused for 30 days ends on its own. The project owner follows every link of the project and its visits in the [**Shared items** tab](/docs/projects#shared-items) of the project settings.
+While the link allows comments or edits, the right pane of the link's settings lists its **Guests** with their name and last activity. On a link that only allows reading, the pane lists no one, because readers do not enter a name. **Remove** asks for confirmation, then ends that guest's session. Someone who still has the password can join again; change the password to keep them out. Changing the password or the access signs every guest out: they enter the password and their name again. A guest session left unused for 30 days ends on its own. The project owner follows every link of the project and its visits in the [**Shared items** tab](/docs/projects#shared-items) of the project settings.
 
 ### Revoke and check {#revoke-page}
 
-Return to the **Share page** dialog, choose **Private** and confirm with **Stop sharing**: the old link stops working, and sharing again creates a new link. After successful revocation, open the old link anonymously and check that access is denied. Copies or screenshots already received cannot be recalled. File download URLs already delivered by a shared page are signed for up to 24 hours. Revocation prevents new page visits but those previously issued file URLs can remain valid until they expire.
+Return to the link's settings, choose **Stop sharing** at the bottom of the left pane and confirm: the old link stops working, the window closes, and sharing again starts from the wizard and creates a new link. After successful revocation, open the old link anonymously and check that access is denied. Copies or screenshots already received cannot be recalled. File download URLs already delivered by a shared page are signed for up to 24 hours. Revocation prevents new page visits but those previously issued file URLs can remain valid until they expire.
 
 Stopping the share also ends the sessions of the link's guests. The project owner can stop a link without opening its page: in the project settings, the [**Shared items** tab](/docs/projects#shared-items) offers **Disable link** in each row's **More actions** menu.
 

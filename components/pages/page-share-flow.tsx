@@ -13,7 +13,7 @@ import { fetchPageShareApi } from "@/lib/pages-api";
  *
  * The choice is made once per opening, when the link's state is known. It
  * does not change under an open surface: the wizard keeps its last step after
- * it created the link, and the dialog stays after it stopped the share.
+ * it created the link, and the dialog closes itself when it stops the share.
  */
 export function PageShareFlow(props: ComponentProps<typeof PagePublishDialog>) {
   const { projectId, pageId, open } = props;

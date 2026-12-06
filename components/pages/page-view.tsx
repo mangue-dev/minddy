@@ -4,7 +4,7 @@ import { PageMentionScope } from "@/lib/page-mention-scope";
 import { PAGE_COLUMN } from "@/components/pages/page-column";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert01Icon, Message01Icon, MoreHorizontalIcon, CheckIcon } from "@hugeicons/core-free-icons";
+import { Alert01Icon, Message01Icon, MoreHorizontalIcon, CheckIcon, Share03Icon } from "@hugeicons/core-free-icons";
 import { hasVisibleOpenDialog } from "@/lib/visible-overlays";
 
 // An open PAGE (MIN-270): its header, its body, and what links them to the
@@ -1173,6 +1173,23 @@ function PageSurface({
             </TooltipTrigger>
             <TooltipContent side="bottom">{t("comments")}</TooltipContent>
           </Tooltip>
+          {/* Sharing hands out a link: members who can write only, as in the menu. */}
+          {canWrite && !shareGuestMode && (
+            <Tooltip disableHoverableContent>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={tCommon("share")}
+                  className="text-muted-foreground hover:text-foreground"
+                  onClick={() => documentMenu.openPublish(pageRef)}
+                >
+                  <HugeiconsIcon icon={Share03Icon} className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{tCommon("share")}</TooltipContent>
+            </Tooltip>
+          )}
           {pageMenu}
         </div>
       </AppContentHeader>}

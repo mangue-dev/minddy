@@ -429,17 +429,17 @@ Reabra ou atualize o editor depois da restauração e confira o corpo real da p�
 
 ## Compartilhar uma página e revogar seu link {#publish-a-page}
 
-Revise primeiro o conteúdo e os anexos da página do projeto. Depois, como proprietário ou Membro, escolha **Compartilhar…** no menu da página. Se a página ainda não tem link, um assistente faz uma pergunta por etapa:
+Revise primeiro o conteúdo e os anexos da página do projeto. Depois, como proprietário ou Membro, escolha **Compartilhar** no cabeçalho da página ou **Compartilhar…** no menu dela. Se a página ainda não tem link, um assistente faz uma pergunta por etapa:
 
 1. **Quem pode abrir o link?** Escolha **Senha** ou **Qualquer pessoa com o link**.
 2. **O que elas podem fazer?** Escolha **Pode ler**, **Pode comentar** ou **Pode editar**.
 3. **Escolha uma senha**: digite pelo menos oito caracteres.
 4. **O que o link mostra?** Marque **Incluir subpáginas** para compartilhar também as páginas abaixo desta; a etapa informa quantas são. Sem marcar, o conteúdo delas fica fora do link.
-5. **O link está pronto** mostra o link /p/: escolha **Copiar link** e depois **Fechar**.
+5. **O link está pronto** mostra o link /p/: escolha **Copiar link** e depois **Fechar**. Em um dispositivo com menu de compartilhamento do sistema, **Compartilhar** envia o link por ele.
 
 Um link aberto a **Qualquer pessoa com o link** é sempre somente leitura, por isso pula as etapas 2 e 3. A etapa 4 só aparece se a página tiver subpáginas; em um banco de dados, ela lembra que as entradas são sempre compartilhadas com ele. O botão da última pergunta se chama **Compartilhar página**: nada é compartilhado antes de você escolhê-lo, e fechar o assistente antes disso não compartilha nada.
 
-Quando o link já existe, **Compartilhar…** abre a caixa de diálogo **Compartilhar página**. Ela mostra o link e as configurações dele: proteção, senha, **Acesso** abaixo do campo da senha e **Incluir subpáginas** com a quantidade. Uma alteração de acesso se aplica na hora.
+Quando o link já existe, **Compartilhar** e **Compartilhar…** abrem as configurações do link, em uma janela com dois painéis. O painel da esquerda mostra o link com **Copiar link** e, se o dispositivo tiver menu de compartilhamento do sistema, **Compartilhar**. Abaixo ficam quem pode abrir o link, **Acesso**, a senha e **Incluir subpáginas** com a quantidade. Uma alteração de acesso se aplica na hora. O painel da direita lista os **Convidados** do link.
 
 Abra o link em uma sessão separada do navegador sem sua conta. Teste a senha se habilitada, conteúdo da página, subpáginas desejadas e downloads. Uma menção de uma página do conjunto compartilhado mostra o título dela e a abre pelo mesmo link; uma menção de qualquer outra página mostra **Subpágina não publicada** e não abre. Isso verifica o que um visitante recebe, não suas permissões mais amplas de membro. Se o link permitir comentários ou edições, digite também um nome e teste um comentário ou uma edição.
 
@@ -462,11 +462,11 @@ Nenhum convidado pode usar o Numo ou a busca, exportar, duplicar, adicionar aos 
 
 Em uma página compartilhada, o menu de menções lista os convidados do link entre as pessoas, ao lado dos membros do projeto, cada um como “Nome (convidado)”. Um membro que edita ou comenta a página vê ali os convidados dos links de páginas do projeto. Um convidado vê os membros, os outros convidados do próprio link e as páginas da ramificação compartilhada. Mencionar um convidado mostra o nome dele no texto, mas não envia nenhuma notificação, porque um convidado não tem conta nem caixa de entrada. Mencionar um membro em um comentário notifica esse membro; a caixa de entrada e a notificação push dele identificam o convidado como “Nome (convidado)”. Um convidado que edita vê os cursores e as seleções dos membros e dos outros convidados que editam a mesma página, e eles veem os dele, com o nome dele. A página que um convidado tem aberta acompanha as edições dos outros em cerca de dois segundos.
 
-Enquanto o link permitir comentários ou edições, a caixa de diálogo **Compartilhar página** lista os **Convidados** com o nome e a última atividade. **Remover** pede confirmação e depois encerra a sessão desse convidado. Quem ainda tiver a senha pode entrar de novo; altere a senha para impedir. Alterar a senha ou o acesso desconecta todos os convidados: eles digitam de novo a senha e o nome. Uma sessão de convidado sem uso por 30 dias termina sozinha. O proprietário do projeto acompanha todos os links do projeto e as visitas deles na [aba **Itens compartilhados**](/docs/projects#shared-items) das configurações do projeto.
+Enquanto o link permitir comentários ou edições, o painel da direita das configurações do link lista os **Convidados** com o nome e a última atividade. Em um link que só permite leitura, o painel não lista ninguém, porque quem lê não informa um nome. **Remover** pede confirmação e depois encerra a sessão desse convidado. Quem ainda tiver a senha pode entrar de novo; altere a senha para impedir. Alterar a senha ou o acesso desconecta todos os convidados: eles digitam de novo a senha e o nome. Uma sessão de convidado sem uso por 30 dias termina sozinha. O proprietário do projeto acompanha todos os links do projeto e as visitas deles na [aba **Itens compartilhados**](/docs/projects#shared-items) das configurações do projeto.
 
 ### Revogar e verificar {#revoke-page}
 
-Volte à caixa de diálogo **Compartilhar página**, escolha **Privado** e confirme com **Parar de compartilhar**: o link antigo para de funcionar, e compartilhar de novo cria um novo link. Depois da revogação bem-sucedida, abra o link antigo anonimamente e confira se o acesso é negado. Você não pode retirar cópias ou capturas já recebidas pelos visitantes. As URLs de download de arquivos já entregues por uma página compartilhada são assinadas por até 24 horas. A revogação impede novas visitas à página, mas essas URLs de arquivos já emitidas podem permanecer válidas até expirar.
+Volte às configurações do link, escolha **Parar de compartilhar** na parte de baixo do painel da esquerda e confirme: o link antigo para de funcionar, a janela se fecha, e compartilhar de novo recomeça pelo assistente e cria um novo link. Depois da revogação bem-sucedida, abra o link antigo anonimamente e confira se o acesso é negado. Você não pode retirar cópias ou capturas já recebidas pelos visitantes. As URLs de download de arquivos já entregues por uma página compartilhada são assinadas por até 24 horas. A revogação impede novas visitas à página, mas essas URLs de arquivos já emitidas podem permanecer válidas até expirar.
 
 Parar de compartilhar também encerra as sessões dos convidados do link. O proprietário do projeto pode parar um link sem abrir a página dele: nas configurações do projeto, a [aba **Itens compartilhados**](/docs/projects#shared-items) oferece **Desativar link** no menu **Mais ações** de cada linha.
 

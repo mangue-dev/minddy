@@ -1317,7 +1317,9 @@
     "wizardPasswordSubtitle": "People enter it once to open the link. Send it apart from the link.",
     "wizardScopeTitle": "What does the link show?",
     "wizardDoneTitle": "The link is ready",
-    "wizardDonePassword": "People need this link and the password you chose."
+    "wizardDonePassword": "People need this link and the password you chose.",
+    "manageTitle": "“{name}” is shared",
+    "guestsUnnamed": "Readers don’t enter a name, so no one is listed here."
   },
   "SharedItems": {
     "title": "Shared items",
@@ -1708,7 +1710,8 @@
     "botAccount": "Bot",
     "hexColorPlaceholder": "Hex color",
     "textEditor": "Text editor",
-    "moreActions": "More actions"
+    "moreActions": "More actions",
+    "share": "Share"
   },
   "DatePicker": {
     "placeholder": "Pick a date",
@@ -1786,7 +1789,6 @@
     "joinTitle": "Join a project",
     "joinDesc": "Projects are joined by invitation. Send your email address to whoever created it.",
     "joinEmailLabel": "Your email address",
-    "joinShareCta": "Share",
     "joinShareTitle": "My minddy address",
     "joinStep1": "They open the project, then its settings.",
     "joinStep2": "Members tab → Invite a member.",

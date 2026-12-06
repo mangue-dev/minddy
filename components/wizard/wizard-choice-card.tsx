@@ -46,7 +46,7 @@ export function WizardChoiceCard({
         // aims for `[data-slot="button"]` — doesn't hit it. 0.99 and not 0.97:
         // the depth is adjusted to the size, and this is large.
         "group flex flex-col overflow-hidden rounded-2xl border bg-card outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring/50 active:scale-[0.99] motion-reduce:active:scale-100",
-        selected ? "border-brand/50" : "border-border hover:border-brand/40",
+        selected ? "border-primary" : "border-border hover:border-primary/40",
       )}
     >
       {/* A single column, two explicit gaps: as much air above the
