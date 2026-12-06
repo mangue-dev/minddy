@@ -15,9 +15,9 @@ import { useOptionalAppTabNavigation } from "@/lib/app-tab-navigation-context";
 import { canConsumePrDeepLink } from "@/lib/pr-navigation";
 import { prefetchPullRequestDetail } from "@/lib/prefetch-tab-destination";
 import { pullRequestStatesToReconcile } from "@/lib/pull-request-state-sync";
-import { AppTabRouteBoundary, useAppTabActive, useAppTabRoute } from "@/lib/app-tab-route-context";
+import { AppTabRouteBoundary, useAppTabActivation, useAppTabActive, useAppTabRoute } from "@/lib/app-tab-route-context";
 import { useFormatter, useTranslations } from "next-intl";
-import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useRetainedWhileClosing } from "@/lib/use-retained-while-closing";
@@ -779,6 +779,44 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   useEffect(() => {
     if (heldYields) setHeldPrId(null);
   }, [heldYields]);
+
+  /**
+   * Holding a PR outside the sidebar belongs to the visit in which it left
+   * (MIN-1078). A retained tab shown again would otherwise reopen a PR merged
+   * long ago, with no row to leave it from but another click. Each return
+   * opens a window that lasts until its reads settle: the list refetch and the
+   * held PR's detail read, which may reconcile the PR to merged. Within it, a
+   * held PR without a row gives way to the first one; a merge still settling
+   * keeps its detail.
+   */
+  const activation = useAppTabActivation();
+  const seenActivationRef = useRef(activation);
+  const [revisiting, setRevisiting] = useState(false);
+  useEffect(() => {
+    if (seenActivationRef.current === activation) return;
+    seenActivationRef.current = activation;
+    setRevisiting(true);
+  }, [activation]);
+  const heldDetailFetching = useIsFetching({
+    queryKey: ["pull-request", heldPrId ?? ""],
+    exact: true,
+  }) > 0;
+  const heldWithoutRow = !!heldPrId && heldPrId !== settlingPrId
+    && !filtered.some((p) => p.prId === heldPrId);
+  useEffect(() => {
+    if (!revisiting) return;
+    if (heldWithoutRow) {
+      setHeldPrId(null);
+      setSelectedPrId(null);
+      setRevisiting(false);
+      return;
+    }
+    if (fetching || heldDetailFetching) return;
+    // A finished detail read reconciles the row's state in a microtask; let
+    // it land before the window closes.
+    const timer = setTimeout(() => setRevisiting(false), 0);
+    return () => clearTimeout(timer);
+  }, [revisiting, heldWithoutRow, fetching, heldDetailFetching]);
 
   // Hold what is on screen, and commit a default pick (the first row) as the
   // selection: a newer PR arriving on top must not take its place. A pending
