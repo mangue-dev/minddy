@@ -1295,9 +1295,6 @@
     "accessRead": "Can read",
     "accessComment": "Can comment",
     "accessEdit": "Can edit",
-    "hintAccessRead": "Visitors read the page with the password.",
-    "hintAccessNamed": "Visitors enter the password, then a name that signs what they write. No account needed.",
-    "databaseChildren": "The entries of a database are always shared with it.",
     "guestsTitle": "Guests",
     "guestsEmpty": "No one has joined yet.",
     "guestLastSeen": "Active {time}",
@@ -1311,15 +1308,16 @@
     "wizardAccessTitle": "What can they do?",
     "wizardAccessSubtitle": "Commenting and editing need no account: each person signs with a name they enter.",
     "accessReadDescription": "They read the page and nothing else.",
-    "accessCommentDescription": "They read and comment.",
     "accessEditDescription": "They read, comment and edit.",
     "wizardPasswordTitle": "Choose a password",
     "wizardPasswordSubtitle": "People enter it once to open the link. Send it apart from the link.",
     "wizardScopeTitle": "What does the link show?",
     "wizardDoneTitle": "The link is ready",
     "wizardDonePassword": "People need this link and the password you chose.",
-    "manageTitle": "“{name}” is shared",
-    "guestsUnnamed": "Readers don’t enter a name, so no one is listed here."
+    "manageTitle": "<page></page> is shared",
+    "guestsUnnamed": "Readers don’t enter a name, so no one is listed here.",
+    "linkTitle": "Link",
+    "shareOptions": "Sharing options"
   },
   "SharedItems": {
     "title": "Shared items",
@@ -1711,7 +1709,8 @@
     "hexColorPlaceholder": "Hex color",
     "textEditor": "Text editor",
     "moreActions": "More actions",
-    "share": "Share"
+    "share": "Share",
+    "saveAndClose": "Save and close"
   },
   "DatePicker": {
     "placeholder": "Pick a date",

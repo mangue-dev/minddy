@@ -1295,9 +1295,6 @@
     "accessRead": "Peut lire",
     "accessComment": "Peut commenter",
     "accessEdit": "Peut modifier",
-    "hintAccessRead": "Les visiteurs lisent la page avec le mot de passe.",
-    "hintAccessNamed": "Les visiteurs saisissent le mot de passe, puis un nom qui signe ce qu’ils écrivent. Aucun compte n’est nécessaire.",
-    "databaseChildren": "Les entrées d’une base de données sont toujours partagées avec elle.",
     "guestsTitle": "Invités",
     "guestsEmpty": "Personne n’a encore rejoint la page.",
     "guestLastSeen": "Actif {time}",
@@ -1311,15 +1308,16 @@
     "wizardAccessTitle": "Que peuvent-elles faire ?",
     "wizardAccessSubtitle": "Commenter et modifier ne demandent pas de compte : chaque personne signe avec le nom qu’elle saisit.",
     "accessReadDescription": "Elles lisent la page, rien de plus.",
-    "accessCommentDescription": "Elles lisent et commentent.",
     "accessEditDescription": "Elles lisent, commentent et modifient.",
     "wizardPasswordTitle": "Choisissez un mot de passe",
     "wizardPasswordSubtitle": "Il est demandé une fois, à l’ouverture du lien. Envoyez-le séparément du lien.",
     "wizardScopeTitle": "Que montre le lien ?",
     "wizardDoneTitle": "Le lien est prêt",
     "wizardDonePassword": "Il faut ce lien et le mot de passe que vous avez choisi.",
-    "manageTitle": "« {name} » est partagée",
-    "guestsUnnamed": "Les lecteurs ne saisissent pas de nom : personne n’apparaît ici."
+    "manageTitle": "<page></page> est partagée",
+    "guestsUnnamed": "Les lecteurs ne saisissent pas de nom : personne n’apparaît ici.",
+    "linkTitle": "Lien",
+    "shareOptions": "Options de partage"
   },
   "SharedItems": {
     "title": "Éléments partagés",
@@ -1711,7 +1709,8 @@
     "hexColorPlaceholder": "Couleur hexadécimale",
     "textEditor": "Éditeur de texte",
     "moreActions": "Plus d’actions",
-    "share": "Partager"
+    "share": "Partager",
+    "saveAndClose": "Enregistrer et fermer"
   },
   "DatePicker": {
     "placeholder": "Choisir une date",

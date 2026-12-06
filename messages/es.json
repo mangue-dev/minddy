@@ -1295,9 +1295,6 @@
     "accessRead": "Puede leer",
     "accessComment": "Puede comentar",
     "accessEdit": "Puede editar",
-    "hintAccessRead": "Los visitantes leen la página con la contraseña.",
-    "hintAccessNamed": "Los visitantes escriben la contraseña y luego un nombre que firma lo que escriben. No hace falta una cuenta.",
-    "databaseChildren": "Las entradas de una base de datos siempre se comparten con ella.",
     "guestsTitle": "Invitados",
     "guestsEmpty": "Todavía no se ha unido nadie.",
     "guestLastSeen": "Activo {time}",
@@ -1311,15 +1308,16 @@
     "wizardAccessTitle": "¿Qué pueden hacer?",
     "wizardAccessSubtitle": "Comentar y editar no requieren cuenta: cada persona firma con el nombre que escribe.",
     "accessReadDescription": "Leen la página y nada más.",
-    "accessCommentDescription": "Leen y comentan.",
     "accessEditDescription": "Leen, comentan y editan.",
     "wizardPasswordTitle": "Elige una contraseña",
     "wizardPasswordSubtitle": "Se pide una vez, al abrir el enlace. Envíala aparte del enlace.",
     "wizardScopeTitle": "¿Qué muestra el enlace?",
     "wizardDoneTitle": "El enlace está listo",
     "wizardDonePassword": "Hacen falta este enlace y la contraseña que elegiste.",
-    "manageTitle": "«{name}» está compartida",
-    "guestsUnnamed": "Quien solo lee no escribe ningún nombre, así que aquí no aparece nadie."
+    "manageTitle": "<page></page> está compartida",
+    "guestsUnnamed": "Quien solo lee no escribe ningún nombre, así que aquí no aparece nadie.",
+    "linkTitle": "Enlace",
+    "shareOptions": "Opciones para compartir"
   },
   "SharedItems": {
     "title": "Elementos compartidos",
@@ -1711,7 +1709,8 @@
     "hexColorPlaceholder": "Color hexadecimal",
     "textEditor": "Editor de texto",
     "moreActions": "Más acciones",
-    "share": "Compartir"
+    "share": "Compartir",
+    "saveAndClose": "Guardar y cerrar"
   },
   "DatePicker": {
     "placeholder": "Elige una fecha",

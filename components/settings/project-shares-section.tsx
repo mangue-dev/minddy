@@ -298,6 +298,7 @@ export function ProjectSharesSection({ projectId }: { projectId: string }) {
           title={editing.title.trim() || tPages("untitled")}
           descendantCount={descendantIds(pages, editing.target_id).length}
           database={editing.kind === "database"}
+          icon={editing.icon}
           open={editOpen}
           onOpenChange={(open) => {
             setEditOpen(open);

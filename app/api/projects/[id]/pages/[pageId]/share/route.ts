@@ -41,15 +41,16 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   if (!result.ok) {
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
   }
-  // The guests who joined under the link's current settings, for the dialog
-  // that lists and removes them.
+  // Everyone who joined the link with a name, whatever its settings are now:
+  // the surface that manages the link shows them as its history.
   let guests: Awaited<ReturnType<typeof listShareGuests>> = [];
-  if (result.share && result.share.access !== "read") {
+  if (result.share) {
     try {
       const managed = await managedPageShare(pageId, auth.user.id);
-      if (managed && !managed.disabled) {
+      if (managed) {
         guests = await listShareGuests({
           id: managed.shareId, generation: managed.generation, projectId: managed.projectId,
+          disabled: managed.disabled,
         }, auth.user.id);
       }
     } catch {

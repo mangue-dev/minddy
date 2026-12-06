@@ -1295,9 +1295,6 @@
     "accessRead": "Darf lesen",
     "accessComment": "Darf kommentieren",
     "accessEdit": "Darf bearbeiten",
-    "hintAccessRead": "Besucher lesen die Seite mit dem Passwort.",
-    "hintAccessNamed": "Besucher geben das Passwort ein und dann einen Namen, der unter ihren Beiträgen steht. Ein Konto ist nicht nötig.",
-    "databaseChildren": "Die Einträge einer Datenbank werden immer mit ihr geteilt.",
     "guestsTitle": "Gäste",
     "guestsEmpty": "Noch ist niemand beigetreten.",
     "guestLastSeen": "Aktiv {time}",
@@ -1311,15 +1308,16 @@
     "wizardAccessTitle": "Was können sie tun?",
     "wizardAccessSubtitle": "Kommentieren und Bearbeiten brauchen kein Konto: Jede Person unterschreibt mit einem Namen, den sie eingibt.",
     "accessReadDescription": "Sie lesen die Seite, mehr nicht.",
-    "accessCommentDescription": "Sie lesen und kommentieren.",
     "accessEditDescription": "Sie lesen, kommentieren und bearbeiten.",
     "wizardPasswordTitle": "Wähle ein Passwort",
     "wizardPasswordSubtitle": "Es wird einmal beim Öffnen des Links abgefragt. Schick es getrennt vom Link.",
     "wizardScopeTitle": "Was zeigt der Link?",
     "wizardDoneTitle": "Der Link ist bereit",
     "wizardDonePassword": "Man braucht diesen Link und das Passwort, das du gewählt hast.",
-    "manageTitle": "„{name}“ ist freigegeben",
-    "guestsUnnamed": "Wer nur liest, gibt keinen Namen an. Deshalb steht hier niemand."
+    "manageTitle": "<page></page> ist freigegeben",
+    "guestsUnnamed": "Wer nur liest, gibt keinen Namen an. Deshalb steht hier niemand.",
+    "linkTitle": "Link",
+    "shareOptions": "Optionen zum Teilen"
   },
   "SharedItems": {
     "title": "Geteilte Elemente",
@@ -1711,7 +1709,8 @@
     "hexColorPlaceholder": "Hex-Farbe",
     "textEditor": "Texteditor",
     "moreActions": "Weitere Aktionen",
-    "share": "Teilen"
+    "share": "Teilen",
+    "saveAndClose": "Speichern und schließen"
   },
   "DatePicker": {
     "placeholder": "Datum wählen",

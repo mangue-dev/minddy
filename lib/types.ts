@@ -1470,6 +1470,8 @@ export interface ShareGuestSummary {
   name: string;
   created_at: string;
   last_seen_at: string;
+  /** Their session still works: not removed, not idle, opened under the link's current settings. */
+  active: boolean;
 }
 
 /** One day of a share's statistics. */

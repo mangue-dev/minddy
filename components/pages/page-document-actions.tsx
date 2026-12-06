@@ -41,7 +41,7 @@ export function usePageDocumentMenu({
 }: {
   projectId: string;
   /** The flat project tree determines whether branch export actions are useful. */
-  pages: readonly { id: string; parent_id: string | null; database_schema?: unknown[] | null }[];
+  pages: readonly { id: string; parent_id: string | null; icon?: string | null; database_schema?: unknown[] | null }[];
   onCreateChild: (parentId: string) => void;
   onToggleFavorite: (page: PageMenuTarget) => void;
   onTrash: (page: PageMenuTarget) => void;
@@ -349,6 +349,7 @@ export function usePageDocumentMenu({
             title={target.title}
             descendantCount={countOf(target.id)}
             database={pages.find((candidate) => candidate.id === target.id)?.database_schema != null}
+            icon={pages.find((candidate) => candidate.id === target.id)?.icon ?? null}
             open={publishOpen}
             onOpenChange={setPublishOpen}
           />
