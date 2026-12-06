@@ -71,10 +71,21 @@ export interface SendInvitationEmailParams {
   /** The project's imported icon, when present (`projects.icon_url`); otherwise
    * the fallback orb, exactly like `<ProjectOrb>`. */
   projectIconUrl?: string | null;
+  /** The project's protected icon, carried inside the email
+   * (`loadInvitationProjectIcon`, MIN-1066). Wins over `projectIconUrl`. */
+  projectIconImage?: InlineEmailImage | null;
   token: string;
   locale: Locale;
   /** Site origin for this deployment (dev/preview/prod). */
   origin?: string;
+}
+
+/** An image sent inside the email and shown through `cid:` rather than a URL. */
+export interface InlineEmailImage {
+  contentId: string;
+  filename: string;
+  contentType: string;
+  content: Buffer;
 }
 
 /** Escape `<`, `&`, and `"` in a project or inviter name — never trust either input. */
@@ -198,9 +209,11 @@ const INVITATION_COPY: Record<Locale, InvitationEmailCopy> = {
 
 /**
  * The project icon at its email size — the imported image when there is one,
- * otherwise the orb, exactly like `<ProjectOrb>`. We accept only an `https://`
- * URL: an `http` image makes mail clients complain, and a `data:` URL is either
- * ignored or treated as a spam signal.
+ * otherwise the orb, exactly like `<ProjectOrb>`. A protected icon travels
+ * inside the email as an inline attachment (MIN-1066): its URL answers project
+ * members only. Otherwise we accept only an `https://` URL: an `http` image
+ * makes mail clients complain, and a `data:` URL is either ignored or treated
+ * as a spam signal.
  *
  * The orb is a PNG painted by `app/og/orb` (MIN-963): mail clients render
  * neither the component's conic gradient nor its blur, and the flat gradient
@@ -212,6 +225,10 @@ const INVITATION_COPY: Record<Locale, InvitationEmailCopy> = {
 function projectIconHtml(params: SendInvitationEmailParams): string {
   const size = ORB_IMAGE_CSS_SIZE;
   const radius = ORB_IMAGE_CSS_RADIUS;
+  const inline = params.projectIconImage;
+  if (inline) {
+    return `<img src="cid:${escapeHtml(inline.contentId)}" width="${size}" height="${size}" alt="" style="display:block;width:${size}px;height:${size}px;border:0;border-radius:${radius}px;" />`;
+  }
   const url = params.projectIconUrl?.trim();
   if (url && url.startsWith("https://")) {
     return `<img src="${escapeHtml(url)}" width="${size}" height="${size}" alt="" style="display:block;width:${size}px;height:${size}px;border:0;border-radius:${radius}px;object-fit:cover;" />`;
@@ -257,6 +274,8 @@ export interface InvitationEmailContent {
   subject: string;
   text: string;
   html: string;
+  /** Images the HTML shows through `cid:`. */
+  attachments: InlineEmailImage[];
 }
 
 /**
@@ -352,7 +371,8 @@ export function renderInvitationEmail(
 </body>
 </html>`;
 
-  return { subject, text, html };
+  const attachments = params.projectIconImage ? [params.projectIconImage] : [];
+  return { subject, text, html, attachments };
 }
 
 export async function sendInvitationEmail(
@@ -381,7 +401,7 @@ export async function sendInvitationEmail(
     return false;
   }
 
-  const { subject, text, html } = renderInvitationEmail(params);
+  const { subject, text, html, attachments } = renderInvitationEmail(params);
 
   try {
     const response = await fetch(RESEND_URL, {
@@ -396,6 +416,14 @@ export async function sendInvitationEmail(
         subject,
         text,
         html,
+        ...(attachments.length > 0 && {
+          attachments: attachments.map((image) => ({
+            filename: image.filename,
+            content: image.content.toString("base64"),
+            content_type: image.contentType,
+            content_id: image.contentId,
+          })),
+        }),
       }),
       signal: AbortSignal.timeout(10_000),
     });

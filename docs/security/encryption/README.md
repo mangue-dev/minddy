@@ -1895,8 +1895,12 @@ bytes, and an owner-authorized export deliberately transmits clear bytes to
 that external recipient. Current members can read the route. Enabled feedback
 boards and public, unlocked shares can use their existing capability tokens;
 password-protected share pages show the generated orb instead of widening their
-path-scoped unlock cookie. Invitation emails likewise use the orb when the icon
-route requires an account session.
+path-scoped unlock cookie. A signed-in user with a pending, unexpired
+invitation to the project can read the route too, so the inbox shows the icon
+before they join (MIN-1066). Invitation emails go to people who may have no
+account: the server decrypts the icon and sends it as an inline `cid:` PNG
+attachment, so no public URL is created; the orb remains the fallback when the
+bytes cannot be read.
 
 The bounded worker converts historic objects or guarded external icon URLs,
 rotates old key versions and removes orphaned clear objects. Activation refuses

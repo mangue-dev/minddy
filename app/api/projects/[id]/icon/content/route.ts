@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { hasProjectAccess } from "@/lib/server/project-access";
+import { hasLiveProjectInvitation } from "@/lib/server/invitation-access";
 import {
   downloadProjectIcon,
   downloadProjectIconFromReference,
@@ -12,7 +13,8 @@ import { isShareUnlocked } from "@/lib/server/share-unlock";
 type Context = { params: Promise<{ id: string }> };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Serve icon bytes only to a current project member or a valid public share. */
+/** Serve icon bytes only to a current project member, a person with a live
+ invitation to the project, or a valid public share. */
 export async function GET(request: NextRequest, { params }: Context) {
   const { id } = await params;
   const url = new URL(request.url);
@@ -38,6 +40,11 @@ export async function GET(request: NextRequest, { params }: Context) {
       : null;
     allowed = !!access;
     reference = access?.row ?? null;
+    // Someone invited to the project sees its icon in their inbox before
+    // joining (MIN-1066); `reference` stays null, so the icon is read afresh.
+    if (!allowed && auth.ok) {
+      allowed = await hasLiveProjectInvitation(auth.user.id, id);
+    }
   }
   if (!allowed) return new NextResponse(null, { status: 404 });
   try {

@@ -18,6 +18,7 @@ import { isPushConfigured } from "@/lib/server/push/vapid";
 import { isApnsConfigured } from "@/lib/server/push/apns";
 import { sendPushToUser } from "@/lib/server/push/send";
 import { sendInvitationEmail } from "@/lib/server/invitation-email";
+import { loadInvitationProjectIcon } from "@/lib/server/invitation-email-icon";
 import { findAvatarSeed } from "@/lib/server/avatar-seeds";
 import { capability } from "@/lib/server/capabilities";
 import type { Invitation } from "@/lib/types";
@@ -271,9 +272,10 @@ export async function inviteMember({
       const service = getServiceClient();
       // `findAvatarSeed`, not `fetchAvatarSeed`: the latter falls back to the
       // account id, which would then appear in the email's image URL.
-      const [inviters, inviterAvatar] = await Promise.all([
+      const [inviters, inviterAvatar, projectIconImage] = await Promise.all([
         fetchAuthUsersById(service, [actorId]),
         findAvatarSeed(service, actorId),
+        loadInvitationProjectIcon(access.project.id, access.project.icon_url),
       ]);
       const named = toNamed(inviters.get(actorId));
       await sendInvitationEmail({
@@ -284,6 +286,7 @@ export async function inviteMember({
         projectId: access.project.id,
         projectOrbSeed: access.project.orb_seed,
         projectIconUrl: access.project.icon_url,
+        projectIconImage,
         token,
         locale,
         origin,

@@ -46,6 +46,24 @@ describe("renderInvitationEmail", () => {
     expect(html).not.toContain("/og/orb");
   });
 
+  it("shows a protected icon from inside the email, never by its URL", () => {
+    const image = { contentId: "project-icon", filename: "project-icon.png",
+      contentType: "image/png", content: Buffer.from("png") };
+    const { html, attachments } = renderInvitationEmail({
+      ...base,
+      projectIconUrl: `/api/projects/${PROJECT}/icon/content?v=1`,
+      projectIconImage: image,
+    });
+    expect(html).toContain('src="cid:project-icon"');
+    expect(html).not.toContain("/icon/content");
+    expect(html).not.toContain("/og/orb");
+    expect(attachments).toEqual([image]);
+  });
+
+  it("attaches nothing when the icon is the orb", () => {
+    expect(renderInvitationEmail(base).attachments).toEqual([]);
+  });
+
   it("falls back to the orb for an icon that is not https", () => {
     const { html } = renderInvitationEmail({
       ...base,

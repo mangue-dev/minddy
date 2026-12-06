@@ -8,6 +8,7 @@ const getPublicShareTarget = vi.fn();
 const isShareUnlocked = vi.fn();
 const downloadProjectIcon = vi.fn();
 const downloadProjectIconFromReference = vi.fn();
+const hasLiveProjectInvitation = vi.fn();
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/server/api-auth", () => ({
@@ -15,6 +16,9 @@ vi.mock("@/lib/server/api-auth", () => ({
 }));
 vi.mock("@/lib/server/project-access", () => ({
   hasProjectAccess: (...args: unknown[]) => hasProjectAccess(...args),
+}));
+vi.mock("@/lib/server/invitation-access", () => ({
+  hasLiveProjectInvitation: (...args: unknown[]) => hasLiveProjectInvitation(...args),
 }));
 vi.mock("@/lib/server/feedback/boards", () => ({
   getBoardByToken: (...args: unknown[]) => getBoardByToken(...args),
@@ -40,6 +44,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   getAuthedUser.mockResolvedValue({ ok: false });
   hasProjectAccess.mockResolvedValue(null);
+  hasLiveProjectInvitation.mockResolvedValue(false);
   getBoardByToken.mockResolvedValue(null);
   getPublicShareTarget.mockResolvedValue(null);
   isShareUnlocked.mockResolvedValue(false);
@@ -69,6 +74,18 @@ describe("private project icon delivery", () => {
     expect(await response.text()).toBe("protected image");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(downloadProjectIconFromReference).toHaveBeenCalledWith(projectId, reference);
+  });
+
+  it("serves a person invited to the project, and no one else (MIN-1066)", async () => {
+    expect((await GET(request(), params)).status).toBe(404);
+    expect(hasLiveProjectInvitation).not.toHaveBeenCalled();
+    getAuthedUser.mockResolvedValue({ ok: true, user: { id: "invitee" } });
+    hasLiveProjectInvitation.mockResolvedValue(true);
+    const response = await GET(request(), params);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(hasLiveProjectInvitation).toHaveBeenCalledWith("invitee", projectId);
+    expect(downloadProjectIcon).toHaveBeenCalledWith(projectId);
   });
 
   it("binds feedback and page capabilities to the same live project", async () => {

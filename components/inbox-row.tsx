@@ -67,6 +67,7 @@ import {
 } from "@/lib/notification-line";
 import { useNotificationLabels } from "@/lib/use-notification-text";
 import { cn } from "@/lib/utils";
+import { orbSeedOr } from "@/lib/project-orb-colors";
 import type { MyInvitation, MyNotification } from "@/lib/types";
 import type { IssueStatus } from "@/lib/issue-constants";
 
@@ -163,10 +164,14 @@ export function TargetSentence({
   sentence,
   token,
   target,
+  appearance,
 }: {
   sentence: string;
   token: string;
   target: NotificationTargetMention | null;
+  /** The target's figure when the row holds it and the reader's own sources
+      do not: a project the reader is invited to but not yet in. */
+  appearance?: { seed?: string | null; icon?: string | null };
 }) {
   const pieces = splitAtTarget(sentence, token);
   return (
@@ -175,7 +180,7 @@ export function TargetSentence({
         <Fragment key={index}>
           {piece}
           {index < pieces.length - 1 && target && (
-            <TypedMentionChip type={target.type} id={target.id} />
+            <TypedMentionChip type={target.type} id={target.id} appearance={appearance} />
           )}
         </Fragment>
       ))}
@@ -487,6 +492,12 @@ export function InboxInvitationRow({
     label: invitation.project_name,
   }), [invitation.project_id, invitation.project_name]);
   const links = useMemo(() => rowLinks(knownLabels(target), null), [target]);
+  // Nor is the project in the reader's own list: the invitation carries its
+  // orb and icon, and the icon route answers the invitee (MIN-1066).
+  const appearance = useMemo(() => ({
+    seed: orbSeedOr(invitation.project_id, invitation.project_orb_seed),
+    icon: invitation.project_icon_url,
+  }), [invitation.project_id, invitation.project_orb_seed, invitation.project_icon_url]);
   const inviter = invitation.inviter_name || invitation.inviter_email || t("someone");
 
   const ask = (answer: InvitationAnswer) => {
@@ -529,7 +540,7 @@ export function InboxInvitationRow({
           unreadDot="bg-blue-500"
           name={inviter}
           time={invitation.created_at}
-          title={<TargetSentence sentence={t("titleInvitation", { target: TARGET_TOKEN })} token={TARGET_TOKEN} target={target} />}
+          title={<TargetSentence sentence={t("titleInvitation", { target: TARGET_TOKEN })} token={TARGET_TOKEN} target={target} appearance={appearance} />}
           context={null}
           dimmed={false}
         >
