@@ -31,6 +31,22 @@ const writeGenerations: Record<keyof ThemeAppearance, number> = {
   transparency: 0,
 };
 
+/** Appearance writes of this device still on their way to the account. While
+ * one is, a copy of the account read elsewhere may predate it:
+ * `ThemeAccountSync` leaves the device alone until they have all settled. */
+let pendingAppearanceWrites = 0;
+
+export function hasPendingAppearanceWrite(): boolean {
+  return pendingAppearanceWrites > 0;
+}
+
+function trackAppearanceWrite<T>(write: Promise<T>): Promise<T> {
+  pendingAppearanceWrites++;
+  return write.finally(() => {
+    pendingAppearanceWrites--;
+  });
+}
+
 /**
  * The theme, as an ACCOUNT setting.
  *
@@ -70,9 +86,9 @@ export function useAccountTheme() {
       setTheme(next);
       track("theme_changed", { theme: next });
       if (!user) return;
-      void updateUserMetadata({ [ACCOUNT_THEME_META_KEY]: next }).catch(
-        () => {},
-      );
+      void trackAppearanceWrite(
+        updateUserMetadata({ [ACCOUNT_THEME_META_KEY]: next }),
+      ).catch(() => {});
     },
     [setTheme, track, updateUserMetadata, user],
   );
@@ -88,7 +104,7 @@ export function useAccountTheme() {
       applyDocumentAppearance(root, { ...readDocumentAppearance(root), [field]: value });
       if (!userRef.current) return true;
       try {
-        await updateUserMetadata(patch);
+        await trackAppearanceWrite(updateUserMetadata(patch));
         return true;
       } catch {
         if (writeGenerations[field] === generation) {
