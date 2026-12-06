@@ -10,6 +10,11 @@ const h = vi.hoisted(() => ({
   writes: [] as { patch: Meta; settle: (ok: boolean) => void }[],
   setTheme: vi.fn(),
   track: vi.fn(),
+  refreshSession: vi.fn(() => Promise.resolve({ data: {}, error: null })),
+}));
+
+vi.mock("@/lib/supabase", () => ({
+  getSupabase: () => ({ auth: { refreshSession: h.refreshSession } }),
 }));
 
 vi.mock("@/components/theme-provider", async (importOriginal) => ({
@@ -63,15 +68,20 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   h.user = { id: "u1", user_metadata: {} };
   h.writes = [];
+  h.setTheme.mockClear();
+  h.refreshSession.mockClear();
   for (const name of ["data-theme-light", "data-theme-dark", "data-transparency"]) html().removeAttribute(name);
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
 });
 
-afterEach(() => {
+afterEach(async () => {
   act(() => root.unmount());
   container.remove();
+  // Settle what a test left pending: the in-flight count is module state.
+  for (const write of h.writes) write.settle(false);
+  await new Promise((resolve) => setTimeout(resolve, 0));
 });
 
 describe("useAccountTheme — palettes (MIN-696)", () => {
@@ -159,5 +169,70 @@ describe("ThemeAccountSync — palettes follow the account (MIN-696)", () => {
     render(null);
     expect(html().hasAttribute("data-theme-light")).toBe(false);
     expect(html().hasAttribute("data-theme-dark")).toBe(false);
+  });
+});
+
+describe("ThemeAccountSync — changes made on another device (MIN-1077)", () => {
+  const sync = () => createElement(ThemeAccountSync);
+
+  it("applies a theme and palettes that moved on the account", () => {
+    h.user = { id: "u1", user_metadata: { theme: "dark" } };
+    render(sync());
+    h.setTheme.mockClear();
+
+    // A later copy of the account, e.g. from a refreshed session.
+    h.user = { id: "u1", user_metadata: { theme: "light", theme_dark: "nord-dark" } };
+    render(sync());
+    expect(h.setTheme).toHaveBeenCalledWith("light");
+    expect(html().getAttribute("data-theme-dark")).toBe("nord-dark");
+  });
+
+  it("leaves the device alone when the account has not moved", () => {
+    h.user = { id: "u1", user_metadata: { theme: "dark" } };
+    render(sync());
+    h.setTheme.mockClear();
+    html().setAttribute("data-theme-dark", "solarized-dark");
+
+    h.user = { id: "u1", user_metadata: { theme: "dark", locale: "fr" } };
+    render(sync());
+    expect(h.setTheme).not.toHaveBeenCalled();
+    expect(html().getAttribute("data-theme-dark")).toBe("solarized-dark");
+  });
+
+  it("does not put back an older account copy over a write in flight", async () => {
+    h.user = { id: "u1", user_metadata: { theme: "dark" } };
+    const both = () => createElement("div", null, createElement(Probe), createElement(ThemeAccountSync));
+    render(both());
+    act(() => hook.setTheme("light"));
+    h.setTheme.mockClear();
+
+    // A copy that predates the write arrives while it is pending.
+    h.user = { id: "u1", user_metadata: { theme: "system" } };
+    render(both());
+    expect(h.setTheme).not.toHaveBeenCalled();
+
+    // The write lands: the account now says what the device shows.
+    await act(async () => h.writes[0].settle(true));
+    render(both());
+    expect(h.setTheme.mock.calls.flat()).not.toContain("system");
+    expect(h.setTheme.mock.calls.flat()).not.toContain("dark");
+  });
+
+  it("refreshes the session on a return to the foreground, at most once a minute", () => {
+    vi.useFakeTimers();
+    try {
+      render(sync());
+      const foreground = () => document.dispatchEvent(new Event("visibilitychange"));
+
+      foreground();
+      expect(h.refreshSession).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(61_000);
+      foreground();
+      foreground();
+      expect(h.refreshSession).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
