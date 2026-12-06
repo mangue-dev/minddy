@@ -20,6 +20,7 @@ import { eventKey } from "@/lib/keyboard/event-key";
 import { ownsDictationShortcut } from "@/lib/keyboard/dictation-shortcut";
 import { resolveKeyToken } from "@/lib/keyboard/shortcuts";
 import type { DictationContext } from "@/lib/dictation-context";
+import { useShare } from "@/lib/share-context";
 import {
   Tooltip,
   TooltipContent,
@@ -153,7 +154,19 @@ function parseShortcut(spec?: string): ParsedShortcut | null {
   };
 }
 
-export function DictateButton({
+/**
+ * Dictation transcribes through the account's AI budget: a share guest
+ * (MIN-1065) has no account, so the control is not offered on a share link.
+ */
+export function DictateButton(props: DictateButtonProps) {
+  const share = useShare();
+  if (!share) return <AccountDictateButton {...props} />;
+  // The button sets the height of the composer row it sits in: its place is
+  // kept, at no width, so a guest's composer is as tall as a member's.
+  return props.floating || props.hideWhenIdle ? null : <span aria-hidden className="-ml-1.5 h-8 w-0 shrink-0" />;
+}
+
+function AccountDictateButton({
   ref,
   onTranscription,
   context,

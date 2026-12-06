@@ -3,6 +3,7 @@ import { categoryStore } from "@/lib/server/category-store";
 import { objectiveStore } from "@/lib/server/objective-store";
 import { cache } from "react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PublicBoard, type PublicCard } from "@/components/public-board";
@@ -29,6 +30,8 @@ import {
   type PublicShareContext,
 } from "@/lib/server/view-shares";
 import { isShareUnlocked } from "@/lib/server/share-unlock";
+import { recordShareVisit } from "@/lib/server/share-stats";
+import { clientIpFromHeaders } from "@/lib/server/request-ip";
 import { getServiceClient } from "@/lib/supabase-service";
 import type {
   Category,
@@ -216,6 +219,8 @@ export default async function SharedViewPage({ params }: PageProps) {
   if (!ctx) notFound();
   const { view } = ctx;
   const unlocked = await isUnlocked(ctx);
+  // One rendered view of the link, counted after the response (MIN-1065).
+  if (unlocked) recordShareVisit(ctx.share.id, clientIpFromHeaders(await headers()));
   // The public project site: Feedback tab, shared views and published
   // pages. A view locked doesn't reveal anything about itself, but the site navigation remains.
   const tFeedback = await getTranslations("PublicFeedback");

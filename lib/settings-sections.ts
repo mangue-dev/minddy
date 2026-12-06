@@ -65,7 +65,8 @@ export type ProjectSettingsTab =
   | "feedback"
   | "git"
   | "import"
-  | "integrations";
+  | "integrations"
+  | "shares";
 
 /**
  * The project settings tabs a member or reader can open (MIN-962). Settings
@@ -171,6 +172,7 @@ export const SETTINGS_SECTIONS = {
   projectGit: "project-git",
   projectImport: "project-import",
   projectIntegrations: "project-integrations",
+  projectShares: "project-shares",
 } as const;
 
 export type SettingsSectionId =
@@ -274,6 +276,7 @@ export function useSettingsSections(): SettingsSection[] {
       git: tSettings("gitTab"),
       import: tSettings("importTab"),
       integrations: tSettings("integrationsTab"),
+      shares: tSettings("sharesTab"),
     };
 
     const account = (
@@ -982,6 +985,16 @@ export function useSettingsSections(): SettingsSection[] {
         keywords: [
           "intégrations", "integrations", "clés api", "cles api",
           "api keys", "webhook", "webhooks", "jetons", "tokens", "mcp",
+        ],
+      }),
+      project({
+        id: SETTINGS_SECTIONS.projectShares,
+        tab: "shares",
+        icon: Link01Icon,
+        title: tSettings("sharesTab"),
+        keywords: [
+          "partage", "partages", "share", "shared", "lien", "liens", "link", "links",
+          "public", "publié", "published", "invités", "guests", "visites", "visits",
         ],
       }),
     ];

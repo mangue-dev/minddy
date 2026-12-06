@@ -68,8 +68,43 @@ function table(name: string) {
   return api;
 }
 
+/**
+ * The guarded functions of MIN-1065, as far as these tests look: one share
+ * per page, a password required once, and a disabled row that stays.
+ */
+async function rpc(name: string, args: Record<string, unknown>) {
+  if (name === "disable_share_guarded") {
+    if (!db.share) return { data: { status: "absent" }, error: null };
+    db.share = { ...db.share, disabled_at: "2026-12-06T00:00:00.000Z" };
+    return { data: { status: "disabled" }, error: null };
+  }
+  if (name !== "upsert_page_share_guarded") throw new Error(`Unexpected rpc ${name}`);
+  const live = db.share && !db.share.disabled_at ? db.share : null;
+  const hash = args.p_password_hash ?? live?.password_hash ?? null;
+  if (args.p_level === "password" && !hash) {
+    return { data: { status: "password_required" }, error: null };
+  }
+  const values: Row = {
+    id: db.share?.id ?? args.p_id,
+    page_id: args.p_page_id,
+    level: args.p_level,
+    access: args.p_access,
+    token: args.p_token ?? db.share?.token,
+    token_lookup: args.p_token_lookup ?? db.share?.token_lookup ?? null,
+    password_salt: args.p_password_salt ?? live?.password_salt ?? null,
+    password_hash: hash,
+    include_children: args.p_include_children ?? live?.include_children ?? false,
+    generation: Number(db.share?.generation ?? 0) + 1,
+    disabled_at: null,
+    created_by: args.p_actor,
+  };
+  writes.push({ kind: db.share ? "update" : "insert", values });
+  db.share = values;
+  return { data: { status: "ok", share: values }, error: null };
+}
+
 vi.mock("@/lib/supabase-service", () => ({
-  getServiceClient: () => ({ from: (name: string) => table(name) }),
+  getServiceClient: () => ({ from: (name: string) => table(name), rpc }),
 }));
 
 const { deletePageShare, getPageShare, upsertPageShare } = await import(
@@ -196,6 +231,39 @@ describe("upsertPageShare", () => {
       level: "public", includeChildren: true });
     expect(second.ok && second.share?.token).toBe(first.share.token);
     expect(db.share?.token).toMatch(/^mdys3:1:/);
+  });
+});
+
+describe("what a page link grants (MIN-1065)", () => {
+  const password = "a".repeat(MIN_SHARE_PASSWORD_LENGTH);
+
+  it("reads only, unless told otherwise", async () => {
+    const result = await upsertPageShare({ pageId: "page-1", actorId: "u", level: "password", password });
+    expect(result.ok && result.share?.access).toBe("read");
+  });
+
+  it("lets a protected link grant commenting or editing, and keeps it across other changes", async () => {
+    const first = await upsertPageShare({
+      pageId: "page-1", actorId: "u", level: "password", password, access: "edit",
+    });
+    expect(first.ok && first.share?.access).toBe("edit");
+    const second = await upsertPageShare({
+      pageId: "page-1", actorId: "u", level: "password", includeChildren: true,
+    });
+    expect(second.ok && second.share?.access).toBe("edit");
+  });
+
+  it("never lets a public link grant more than reading", async () => {
+    const refused = await upsertPageShare({
+      pageId: "page-1", actorId: "u", level: "public", access: "edit",
+    });
+    expect(refused).toEqual({ ok: false, status: 400, errorKey: "shareAccessNeedsPassword" });
+    expect(writes).toHaveLength(0);
+
+    // A protected link that granted editing falls back to reading once public.
+    await upsertPageShare({ pageId: "page-1", actorId: "u", level: "password", password, access: "edit" });
+    const opened = await upsertPageShare({ pageId: "page-1", actorId: "u", level: "public" });
+    expect(opened.ok && opened.share?.access).toBe("read");
   });
 });
 

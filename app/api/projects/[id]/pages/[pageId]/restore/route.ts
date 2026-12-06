@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { resolvePageActor } from "@/lib/server/page-actor";
 import { restorePage } from "@/lib/server/pages";
 
 type RouteContext = { params: Promise<{ id: string; pageId: string }> };
@@ -19,12 +19,12 @@ type RouteContext = { params: Promise<{ id: string; pageId: string }> };
  * que de revenir invisible.
  */
 export async function POST(request: NextRequest, { params }: RouteContext) {
-  const { pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const { id, pageId } = await params;
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
-  const result = await restorePage(pageId, auth.user.id);
+  const result = await restorePage(pageId, auth.actor.id);
   if (!result.ok) {
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
   }

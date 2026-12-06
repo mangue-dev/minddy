@@ -25,7 +25,7 @@ type Result<T> = { data: T | null; error: { code: string; message: string } | nu
 type Query = ReturnType<ReturnType<SupabaseClient["from"]>["select"]>;
 const metadata = new Set(["id", "author_id", "issue_id", "objective_id", "feedback_post_id", "page_id", "project_id",
   "parent_id", "block_id", "created_at", "updated_at", "via_assistant", "via_mcp", "api_key_id", "feedback_user_id",
-  "visibility", "assistant_status", "assistant_tool", "resolved_at", "resolved_by"]);
+  "visibility", "assistant_status", "assistant_tool", "resolved_at", "resolved_by", "guest_id"]);
 const joins = new Set(["attachments(*)", "feedback_users!feedback_user_id(pseudonym)",
   "feedback_users!feedback_user_id(name,email,pseudonym)", "feedback_users!feedback_user_id(id,name,email,pseudonym)"]);
 const legacyWrites = () => !isContentEncryptionEnabled() && !process.env.MINDDY_DATA_ROOT_KEY;

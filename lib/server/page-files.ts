@@ -1,6 +1,7 @@
 import "server-only";
 
 import { materializePendingPages } from "@/lib/server/pages";
+import { authorColumns } from "@/lib/server/page-guest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
@@ -121,7 +122,7 @@ export async function createPageFile(
           "file_name", fileName) : fileName,
       mime_type: mime,
       size_bytes: size,
-      created_by: args.createdBy,
+      ...authorColumns(args.createdBy, "created_by", "guest_id"),
     })
     .select("*")
     .single();
@@ -140,15 +141,15 @@ export async function getPageFilePath(
   service: SupabaseClient,
   projectId: string,
   fileId: string
-): Promise<{ storage_path: string; file_name: string; mime_type: string } | null> {
+): Promise<{ storage_path: string; file_name: string; mime_type: string; page_id: string } | null> {
   const { data } = await service
     .from("page_files")
-    .select("id, project_id, storage_path, file_name, mime_type")
+    .select("id, project_id, page_id, storage_path, file_name, mime_type")
     .eq("id", fileId)
     .eq("project_id", projectId)
     .maybeSingle();
   return data ? decodeAttachmentRow("page_files", data) as Promise<{
-    storage_path: string; file_name: string; mime_type: string }> : null;
+    storage_path: string; file_name: string; mime_type: string; page_id: string }> : null;
 }
 
 /** The storage paths for the files on these pages. Read BEFORE the delete —

@@ -1,5 +1,6 @@
 "use client";
 
+import { pageFetch } from "@/lib/share-request";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -67,7 +68,7 @@ async function takeLegacyView(projectId: string, pageId: string): Promise<Databa
 }
 
 async function request<T>(url: string, init: RequestInit, fallback: string): Promise<T> {
-  const response = await fetch(url, init.body
+  const response = await pageFetch(url, init.body
     ? { ...init, headers: { "Content-Type": "application/json" } } : init);
   const body = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) throw new Error(body?.error || fallback);

@@ -16,10 +16,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 24,
-  "sourceRevision": 24,
+  "revision": 25,
+  "sourceRevision": 25,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-20",
+  "updatedAt": "2026-12-06",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -76,14 +76,17 @@
       "lib/ai-instructions.ts",
       "lib/server/ai-instruction-proposals.ts",
       "lib/server/numo/home-brief.ts",
-      "lib/server/numo/wake-context.ts"
+      "lib/server/numo/wake-context.ts",
+      "components/settings/project-shares-section.tsx",
+      "lib/server/share-stats.ts",
+      "lib/settings-sections.ts"
     ]
   },
   "review": {
-    "revision": 24,
-    "fact": "agent:claude-code (MIN-962: #project-settings, Categories and AI instructions paragraphs, source audit against components/settings/project-settings-page.tsx, lib/settings-sections.ts and components/project-members.tsx; tab labels checked against messages/*.json; no browser walkthrough; no figure shows a member's settings; existing figures kept, not recaptured); agent:claude-code (MIN-1016: Numo sentence of #hide-project, source audit against lib/server/hidden-projects.ts, lib/server/assistant/execute-tool.ts, lib/server/numo/journal-prompt.ts, memory-prompt.ts, home-brief.ts and wake-context.ts; no browser walkthrough; no figure shows this flow; existing figures kept, not recaptured); agent:claude-code (MIN-988: AI instructions tab in the tab list, new sections #ai-instructions and #ai-instruction-suggestions, source audit against components/settings/ai-instructions-section.tsx, components/ai-instruction-proposal-card.tsx, lib/ai-instructions.ts, lib/server/update-project.ts, lib/server/ai-instruction-proposals.ts and messages/*.json; no browser walkthrough; no figure shows this tab; existing figures kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en MIN-962 passages written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1016 sentence written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en changed passages written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-673 summary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 25,
+    "fact": "agent:claude-code (MIN-1065 follow-up: role table and guest-limit sentence reworded from publication links to share links to match the Share page dialog labels of messages/en.json; no behavior change documented; no figure affected); agent:claude-code (MIN-1065: the owner-only Shared items tab, its rows, 30-day counts and Disable link action, the public-link visitor row and the guest-limit sentence, checked against components/settings/project-shares-section.tsx, lib/server/share-stats.ts, lib/settings-sections.ts and components/settings/project-settings-page.tsx; labels checked against messages/en.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no figure shows the tab, existing figures kept; no screenshot recaptured); agent:claude-code (MIN-962: #project-settings, Categories and AI instructions paragraphs, source audit against components/settings/project-settings-page.tsx, lib/settings-sections.ts and components/project-members.tsx; tab labels checked against messages/*.json; no browser walkthrough; no figure shows a member's settings; existing figures kept, not recaptured); agent:claude-code (MIN-1016: Numo sentence of #hide-project, source audit against lib/server/hidden-projects.ts, lib/server/assistant/execute-tool.ts, lib/server/numo/journal-prompt.ts, memory-prompt.ts, home-brief.ts and wake-context.ts; no browser walkthrough; no figure shows this flow; existing figures kept, not recaptured); agent:claude-code (MIN-988: AI instructions tab in the tab list, new sections #ai-instructions and #ai-instruction-suggestions, source audit against components/settings/ai-instructions-section.tsx, components/ai-instruction-proposal-card.tsx, lib/ai-instructions.ts, lib/server/update-project.ts, lib/server/ai-instruction-proposals.ts and messages/*.json; no browser walkthrough; no figure shows this tab; existing figures kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (en MIN-1065 follow-up passages on the sharing labels and guests, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 Shared items section, visitor row and guest-limit sentence, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-962 passages written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1016 sentence written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en changed passages written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-673 summary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-06"
   },
   "related": [
     "issues",
@@ -107,7 +110,7 @@
       "src": "/documentation/en/project-general.png",
       "alt": "Project header with the icon and its edit badge, the name, the key and the Issues, Members, Objectives, Categories and Created figures.",
       "caption": "Select the icon, the name or the key to change it in place; moving the project to trash stays a separate action below.",
-      "revision": 24,
+      "revision": 25,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -124,7 +127,7 @@
       "src": "/documentation/en/project-members.png",
       "alt": "Invite people card above the Members card, which lists three demonstration members with the owner identified.",
       "caption": "Invite by account email and check who owns the project before removing another member’s access.",
-      "revision": 24,
+      "revision": 25,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -141,7 +144,7 @@
       "src": "/documentation/en/project-statistics.png",
       "alt": "Momentum, Where things stand and Contributors sections of a project with about a thousand issues: weekly created and completed bars, a status bar, health counts and one status bar per person.",
       "caption": "The momentum compares the last four weeks with the four before; overdue and stalled counts flag the work to look at.",
-      "revision": 24,
+      "revision": 25,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -158,7 +161,7 @@
       "src": "/documentation/en/project-issue-graph.png",
       "alt": "Issue graph of the open issues gathered in colored bubbles per objective around square anchors, with gray arrows from parent to sub-issue, red blocking arrows, dashed related links, gray summary lines between objectives, the legend, the Include closed issues and objectives switch and the Enlarge the graph button at the top right.",
       "caption": "Hover over a dot to read its issue and highlight its links; select it to open the issue in the side panel.",
-      "revision": 24,
+      "revision": 25,
       "reviewed": true,
       "capturedAt": "2026-11-10",
       "viewport": [
@@ -193,7 +196,7 @@ Below the header come the project's statistics, built from its own data and visi
 
 ![Issue graph of the open issues gathered in colored bubbles per objective around square anchors, with gray arrows from parent to sub-issue, red blocking arrows, dashed related links, gray summary lines between objectives, the legend, the Include closed issues and objectives switch and the Enlarge the graph button at the top right.](/documentation/en/project-issue-graph.png)
 
-The other tabs are **Categories**, **Members**, **Recurrences**, **Smart Assign**, **AI instructions**, **Feedback**, **Git**, **Import** and **Integrations**; only the owner sees them, except **Members**. Follow the corresponding task guide before enabling a provider or automatic work. Account preferences such as your interface language are separate from project configuration.
+The other tabs are **Categories**, **Members**, **Recurrences**, **Smart Assign**, **AI instructions**, **Feedback**, **Git**, **Import**, **Integrations** and **Shared items**; only the owner sees them, except **Members**. Follow the corresponding task guide before enabling a provider or automatic work. Account preferences such as your interface language are separate from project configuration.
 
 In **Categories**, the owner manages the categories used to label issues. Choose **New category** on the card's title line: a row with a color dot and a name field appears at the top of the list. Press Enter or choose **Add** to create the category; Escape leaves without creating it. Select a category's color dot to open the list of colors, where you can type a color's name to find it; the color you choose applies at once (on a phone the list opens in a sheet), or select its name to rename it in place. The delete button asks for confirmation, then removes the category from every issue. Once the project has two categories or more, each row has a handle on its left: drag it to move the category up or down. From the keyboard, focus the handle, press Space, move the category with the Up and Down arrows and press Space again to drop it; Escape cancels. This order is the one every category menu and filter shows to everyone in the project. Numo and minddy MCP clients can read and change it too, for example when you ask Numo to put a category first.
 
@@ -212,6 +215,12 @@ Instructions are optional: Smart Fill and Smart Assign work without any. Add one
 Once a week, minddy counts the values Smart Fill or Smart Assign set that someone changed by hand within seven days. When the same property was corrected on at least five issues of a project in thirty days, minddy looks for what these corrections have in common and, if it finds a pattern, suggests an instruction to the owner. Changes made by Numo, an integration, an MCP client, a routine or a repository sync are not counted.
 
 The suggestion appears on **Home** and at the top of the **AI instructions** tab, with the instruction in a field you can edit. **Add instruction** saves that text as the instruction of its field; it already includes what the field said before. **Dismiss** sets the suggestion aside. Nothing changes until you choose one of them. After a suggestion, minddy makes no other for the same field for thirty days, and a project has one suggestion at a time. Drafting a suggestion uses AI and counts toward the owner's **Automations** share; it is skipped while that budget is exhausted.
+
+### Follow the project's shared links {#shared-items}
+
+The **Shared items** tab lists every page, database and view of the project that has a link. Only the owner sees it. Each row names the item, its type, its protection (**Password** or **Anyone with the link**) and its access (**Can read**, **Can comment** or **Can edit**), then its use over the last 30 days: visits, visitors and the last visit, plus comments, edits and guests when the link allows them. On a computer, a small line shows the visits per day. Another member's personal view does not appear here.
+
+**Open** opens the item in the project and **Copy link** copies its address. **Disable link** asks for confirmation, then stops the link immediately: its guests lose access, and sharing the item again creates a new link. A disabled link stays in the list with its figures, marked **Disabled**. Visits are counted per day, and no IP address or browser is stored. See [what a publication exposes](/docs/permissions-and-public-links#publication).
 
 ### Hide a project for yourself {#hide-project}
 
@@ -247,12 +256,12 @@ Nothing is sent before you choose **Finish**: the project is created first, then
 | Role | Project access |
 | --- | --- |
 | Owner | One per project. Everything a member can do, plus project settings, invitations and roles, integrations, the Git link, routines, ownership transfer and project deletion. |
-| Member | All content work: issues, plans, objectives, feedback, pages and databases, comments, files, shared views and publication links, Git and pull request actions, Numo and MCP. Can leave the project. |
-| Reader | Reads the project's content, members and routines. Can hide the project, appear among a page's viewers, use personal views and notifications, and leave. Cannot edit content, be assigned, lead an objective or publish links, and does not see integrations or share and board tokens. |
+| Member | All content work: issues, plans, objectives, feedback, pages and databases, comments, files, shared views and share links, Git and pull request actions, Numo and MCP. Can leave the project. |
+| Reader | Reads the project's content, members and routines. Can hide the project, appear among a page's viewers, use personal views and notifications, and leave. Cannot edit content, be assigned, lead an objective or create share links, and does not see integrations or share and board tokens. |
 | Reader with **Can comment** | Reader access plus comments on issues, objectives, internal feedback threads and pages: replies, mentions, files attached to their own comments, and editing or deleting their own comments. Public replies on the feedback board and pull request comments or reactions stay unavailable. |
-| Public-link visitor | Only the content explicitly published through that link; no project membership. |
+| Public-link visitor | Only the content explicitly shared through that link; no project membership. On a password-protected page or database link that allows it, a visitor who gives a name can comment or edit as a [guest of that link](/docs/pages#page-guests). |
 
-Readers count toward the plan's guests-per-project limit like members, and so do pending invitations. There is no per-seat billing.
+Readers count toward the plan's guests-per-project limit like members, and so do pending invitations. There is no per-seat billing. Guests of a share link are not members and do not count toward that limit.
 
 Review the member list before removing someone. The owner row has no removal action; only a [transfer](#transfer-ownership) changes the owner. The owner can cancel a pending invitation before it is accepted, after confirming in a dialog that names the invited address; the link in their email then stops working, and they can be invited again later. Pending state does not disclose whether that address already has an account. Removal stops their membership access; it does not recall exports, screenshots or copies already received. Personal Git, AI and MCP credentials remain account-owned and do not transfer merely because project ownership changes.
 

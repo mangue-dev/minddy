@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { requireMember } from "@/lib/server/page-actor";
 import { searchProjectPages } from "@/lib/server/pages";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -16,7 +16,7 @@ type RouteContext = { params: Promise<{ id: string }> };
  */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await requireMember(request);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 

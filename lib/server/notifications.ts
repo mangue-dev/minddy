@@ -47,6 +47,9 @@ export interface NotificationRow {
   numo_note_id?: string | null;
   comment_id?: string | null;
   actor_id: string | null;
+  /** The share guest who acted (MIN-1065), when no account did: the inbox
+      reads their name from `share_guests`. Never set with `actor_id`. */
+  guest_id?: string | null;
   /** The action is taken by the MCP server: the actor displayed in the inbox is
  the AGENT carried by `api_key_id`, not the owner of the key. Same
  vocabulary as `issue_events` (lib/server/issue-events.ts). */

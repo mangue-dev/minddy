@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { hasRecentPageActivity } from "./issue-event-store";
 import { insertEvents } from "@/lib/server/issue-events";
+import { actorGuestId, actorUserId } from "@/lib/server/page-guest";
 import type { PageWriteKind } from "@/lib/pages";
 
 /**
@@ -77,17 +78,21 @@ export async function recordPageEvent(
     mcpKeyId?: string | null;
   },
 ): Promise<void> {
-  const { pageId, actorId, kind, type, mcpKeyId } = params;
+  const { pageId, kind, type, mcpKeyId } = params;
+  // A share guest's gesture names the guest, never an account (MIN-1065).
+  const actorId = actorUserId(params.actorId);
+  const guestId = actorGuestId(params.actorId);
 
   if (COALESCED.includes(type)) {
     if (await hasRecentPageActivity(service, pageId, type, kind, actorId,
-      new Date(Date.now() - EVENT_COALESCE_MS).toISOString())) return;
+      new Date(Date.now() - EVENT_COALESCE_MS).toISOString(), guestId)) return;
   }
 
   await insertEvents(service, [
     {
       page_id: pageId,
       actor_id: actorId,
+      ...(guestId ? { guest_id: guestId } : {}),
       type,
       field: kind,
       // The two do NOT stack: the timeline tests `via_assistant` BEFORE

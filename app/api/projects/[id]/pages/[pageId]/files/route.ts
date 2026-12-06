@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { getAuthedUser } from "@/lib/server/api-auth";
-import { getProjectAccess } from "@/lib/server/project-access";
+import { resolvePageActor } from "@/lib/server/page-actor";
+import { pageWriteRefusal } from "@/lib/server/pages";
 import { getServiceClient } from "@/lib/supabase-service";
 import { MAX_PAGE_FILE_BYTES, pageFileUrl } from "@/lib/page-files";
 import { createPageFile, PageFileError } from "@/lib/server/page-files";
@@ -28,24 +28,23 @@ type RouteContext = { params: Promise<{ id: string; pageId: string }> };
  */
 export async function POST(request: NextRequest, { params }: RouteContext) {
   const { id: projectId, pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await resolvePageActor(request, projectId, pageId);
   if (!auth.ok) return auth.response;
+  const actor = auth.actor;
   const t = await getTranslations("ApiErrors");
 
-  const access = await getProjectAccess(auth.user.id, projectId);
-  if (!access) {
-    return NextResponse.json({ error: t("projectNotFound") }, { status: 404 });
-  }
-  // A file placed in a page body is a page edit (MIN-693).
-  if (!access.canWrite) {
-    return NextResponse.json({ error: t("readOnlyProject") }, { status: 403 });
+  // A file placed in a page body is a page edit (MIN-693): a member who
+  // writes, or a share guest whose link lets them edit this page.
+  const refusal = await pageWriteRefusal(actor.id, projectId, "projectNotFound");
+  if (refusal) {
+    return NextResponse.json({ error: t(refusal.errorKey) }, { status: refusal.status });
   }
 
   // Ten megabytes per call, stored in MEMORY during the request: without
   // bounded flow, one loop is enough to complete the function and the bucket (MIN-348).
   // The guard is placed before reading the multipart body, otherwise it arrives after
   // the expense she had to avoid.
-  const refused = rateLimitRefusal(auth.user.id, "page-file-upload", { limit: 20 });
+  const refused = rateLimitRefusal(actor.rateKey, "page-file-upload", { limit: 20 });
   if (refused) return refused;
 
   const service = getServiceClient();
@@ -84,7 +83,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     const row = await createPageFile(service, {
       projectId,
       pageId,
-      createdBy: auth.user.id,
+      createdBy: actor.id,
       fileName: file.name,
       mimeType: file.type,
       data: Buffer.from(await file.arrayBuffer()),

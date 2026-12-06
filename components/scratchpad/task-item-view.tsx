@@ -61,6 +61,7 @@ import {
 } from "@/components/scratchpad/start-tasks";
 import { useAuthOptional } from "@/lib/auth-context";
 import { useTaskSurface } from "@/components/scratchpad/task-surface";
+import { useShare } from "@/lib/share-context";
 import { eventKey } from "@/lib/keyboard/event-key";
 import { pointerIsStale, useHoverKeys } from "@/lib/keyboard/hover-keys";
 import { isTypingTarget } from "@/lib/keyboard/keyboard-context";
@@ -127,6 +128,7 @@ export function TaskItemView({
   // changes none of them (MIN-728).
   const editable = useEditorEditable(editor);
   const surface = useTaskSurface();
+  const share = useShare();
 
   const raw = node.attrs.state;
   const state: PlanTaskState = isPlanTaskState(raw) ? raw : "pending";
@@ -229,7 +231,8 @@ export function TaskItemView({
         onSelect: () => set(value),
       })),
     },
-    {
+    // Issues and Numo are the project's: not offered on a share link (MIN-1065).
+    ...(share ? [] : [{
       id: "promote",
       label: t("promoteToIssue"),
       keywords: ["ticket", "issue", "promote", "promouvoir", "convertir", "convert", "numo"],
@@ -237,7 +240,7 @@ export function TaskItemView({
       separatorBefore: true,
       transfersFocus: true,
       onSelect: promoteToIssue,
-    },
+    }]),
     {
       id: "copy",
       label: promptLabel(t("copyLine")),

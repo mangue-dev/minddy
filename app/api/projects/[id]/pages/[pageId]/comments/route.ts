@@ -3,7 +3,9 @@ import { isCommentId } from "@/lib/comment-id";
 import { NextResponse, after, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getLocale, getTranslations } from "next-intl/server";
-import { getAuthedUser, getAuthedUserWithRlsReads } from "@/lib/server/api-auth";
+import { getAuthedUserWithRlsReads } from "@/lib/server/api-auth";
+import { resolvePageActor, shareGuestOfRequest } from "@/lib/server/page-actor";
+import { nameRowAuthors } from "@/lib/server/share-guests";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import { resolveApiKeyActors } from "@/lib/server/api-key-actors";
 import { addPageComment } from "@/lib/server/page-comments";
@@ -36,7 +38,32 @@ const MAX_MENTIONS = 50;
  * display (lib/page-comments.ts), not one more request.
  */
 export async function GET(request: NextRequest, { params }: RouteContext) {
-  const { pageId } = await params;
+  const { id, pageId } = await params;
+  const shared = await shareGuestOfRequest(request, id, pageId);
+  if (shared && "response" in shared) return shared.response;
+  if (shared) {
+    // Threads are a working discussion: a link that only grants reading does
+    // not show them. No session to read through, so the service client reads
+    // the page the actor resolution just authorized.
+    if (shared.guest.access === "read") return NextResponse.json([]);
+    const { data, error } = await commentStore(getServiceClient(), "page_comments", shared.guest.id)
+      .select("*")
+      .eq("page_id", pageId)
+      .eq("project_id", id)
+      .order("created_at", { ascending: true });
+    if (error) {
+      console.error("[api/pages/:id/comments] guest list failed:", error.message);
+      const t = await getTranslations("ApiErrors");
+      return NextResponse.json({ error: t("databaseError") }, { status: 500 });
+    }
+    const named = await nameRowAuthors(id, data ?? [], {
+      accountColumn: "author_id", forGuest: true, actorId: shared.guest.id,
+    });
+    // A guest sees who wrote, not which key an agent wrote through.
+    return NextResponse.json(named.map((comment) => ({
+      ...comment, api_key_id: null, api_key_name: null, api_key_agent: null,
+    })));
+  }
   // The RLS read overlaps the live session check, which still gates the response.
   const listComments = (supabase: SupabaseClient, userId: string) =>
     commentStore(supabase, "page_comments", userId)
@@ -57,8 +84,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   const keyActors = await resolveApiKeyActors(
     (data ?? []).map((c) => c.api_key_id as string | null)
   );
+  const named = await nameRowAuthors(id, data ?? [], {
+    accountColumn: "author_id", actorId: auth.user.id,
+  });
   return NextResponse.json(
-    (data ?? []).map((comment) => ({
+    named.map((comment) => ({
       ...comment,
       api_key_name: keyActors.get(comment.api_key_id as string)?.name ?? null,
       api_key_agent: keyActors.get(comment.api_key_id as string)?.agent ?? null,
@@ -68,10 +98,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 
 /** POST — comment on the page, or one of its blocks (author = caller). */
 export async function POST(request: NextRequest, { params }: RouteContext) {
-  const { pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const { id, pageId } = await params;
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
-  const rl = checkSessionRateLimit(auth.user.id, "page-comment-create");
+  const actor = auth.actor;
+  const rl = checkSessionRateLimit(actor.rateKey, "page-comment-create");
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many requests", retry_after: rl.retryAfter },
@@ -101,13 +132,13 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
 
   const result = await addPageComment({
     pageId,
-    actorId: auth.user.id,
+    actorId: actor.id,
     commentId: input.id as string | undefined,
     body: typeof input.body === "string" ? input.body : "",
     blockId: typeof input.block_id === "string" ? input.block_id : null,
     quote: typeof input.quote === "string" ? input.quote : null,
     parentId: typeof input.parent_id === "string" ? input.parent_id : null,
-    mentionedUserIds: Array.isArray(input.mentioned_user_ids)
+    mentionedUserIds: actor.kind === "member" && Array.isArray(input.mentioned_user_ids)
       ? input.mentioned_user_ids
           .filter((v): v is string => typeof v === "string")
           .slice(0, MAX_MENTIONS)
@@ -118,6 +149,10 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   }
 
   if (result.replayed) return NextResponse.json(result.comment);
+  // Numo answers accounts: a guest's comment never starts a run (MIN-1065).
+  if (actor.kind === "guest") {
+    return NextResponse.json({ ...result.comment, guest_name: actor.name }, { status: 201 });
+  }
 
   const commentBody = typeof input.body === "string" ? input.body : "";
   const created = result.comment as {
@@ -134,7 +169,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   // In the mobile app, Numo answers only once AI is allowed (MIN-907).
   if (trigger && !(await aiBlockedForAppRequest())) {
     const locale = await getLocale();
-    const { user, supabase } = auth;
+    const { user, supabase } = actor.auth;
     after(() =>
       runPageCommentMention({
         supabase,

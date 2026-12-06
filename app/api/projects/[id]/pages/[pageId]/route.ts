@@ -1,7 +1,8 @@
+import { nameLastGuestWriters } from "@/lib/server/share-guests";
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { resolvePageActor } from "@/lib/server/page-actor";
 import { discardPage, getPage, trashPage, updatePage } from "@/lib/server/pages";
 
 type RouteContext = { params: Promise<{ id: string; pageId: string }> };
@@ -9,16 +10,18 @@ type RouteContext = { params: Promise<{ id: string; pageId: string }> };
 /** GET — a page with its body (ProseMirror document). */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id, pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
   // The page is opened to be edited: legacy subpage blocks become mentions.
-  const result = await getPage(pageId, auth.user.id, { projectId: id, convertLegacy: true });
+  const result = await getPage(pageId, auth.actor.id, { projectId: id, convertLegacy: true });
   if (!result.ok) {
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
   }
-  return NextResponse.json(result.page);
+  const [named] = await nameLastGuestWriters(id, [result.page],
+    auth.actor.kind === "member" ? auth.actor.id : null);
+  return NextResponse.json(named);
 }
 
 /**
@@ -35,8 +38,8 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
  * (`lib/pages-merge.ts`) without another round trip.
  */
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
-  const { pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const { id, pageId } = await params;
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
@@ -49,7 +52,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 
   const result = await updatePage({
     pageId,
-    actorId: auth.user.id,
+    actorId: auth.actor.id,
     input: (body ?? {}) as Record<string, unknown>,
   });
   if (!result.ok) {
@@ -79,13 +82,13 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
  * this guard, and not the good faith of the client, which makes the path safe.
  */
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
-  const { pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const { id, pageId } = await params;
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
   if (request.nextUrl.searchParams.get("discard") === "1") {
-    const discarded = await discardPage(pageId, auth.user.id);
+    const discarded = await discardPage(pageId, auth.actor.id);
     if (!discarded.ok) {
       return NextResponse.json(
         { error: t(discarded.errorKey) },
@@ -95,7 +98,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ ok: true, discarded: true });
   }
 
-  const result = await trashPage(pageId, auth.user.id);
+  const result = await trashPage(pageId, auth.actor.id);
   if (!result.ok) {
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
   }

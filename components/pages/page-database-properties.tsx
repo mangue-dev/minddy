@@ -28,10 +28,19 @@ import { NumoIcon } from "@/components/numo-icon";
 import type { PageSummary } from "@/lib/pages-api";
 
 import { DatabaseCellEditor } from "./database-cell-editor";
-import { DatabaseSelectCell } from "./database-select-cell";
+import { DatabaseSelectCell, OptionBadge } from "./database-select-cell";
+import { useDatabaseWritable } from "@/lib/use-database-writable";
+import { DatabaseCellPresence } from "./database-cell-presence";
+import { databaseCellProps } from "@/lib/database-cell-presence";
 
 const TABLE_CELL_TRIGGER =
   "flex h-10 w-full min-w-0 items-center overflow-hidden rounded-none px-2 py-0 text-left text-sm whitespace-nowrap outline-none transition-colors pointer-coarse:h-12 hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+
+/** The same boxes without a control's hover and focus: a value that is only read. */
+const TABLE_CELL_STATIC =
+  "flex h-10 w-full min-w-0 items-center overflow-hidden px-2 text-left text-sm whitespace-nowrap pointer-coarse:h-12";
+const PANEL_CELL_STATIC =
+  "flex min-h-8 max-w-full min-w-0 flex-wrap items-center overflow-hidden px-1.5 py-1 text-sm";
 
 export { PROPERTY_ICONS } from "./database-property-icons";
 
@@ -67,6 +76,7 @@ export function DatabasePropertyCell({
   const { siteName } = useRuntimeConfig();
   const { members } = useMembersQuery(projectId,
     property.type === "people" || isDatabaseAuthorType(property.type));
+  const writable = useDatabaseWritable(projectId);
   const value = databasePropertyValue(page, property);
   const [open, setOpen] = useState(false);
   const expected = useRef<DatabaseValue>(value);
@@ -117,6 +127,68 @@ export function DatabasePropertyCell({
             </span>
           </>
         )}
+      </span>
+    );
+  }
+  // Without write access a value is shown, never an editor: no field to
+  // open, no menu, nothing to type into.
+  if (!writable) {
+    const staticClass = table ? TABLE_CELL_STATIC : PANEL_CELL_STATIC;
+    const blank = <span className="text-muted-foreground">{emptyValue}</span>;
+    if (property.type === "select" || property.type === "multi_select") {
+      const ids = Array.isArray(value) ? value : typeof value === "string" ? [value] : [];
+      const chosen = (property.options ?? []).filter((option) => ids.includes(option.id));
+      return (
+        <span className={`${staticClass} gap-1`}>
+          {chosen.length
+            ? chosen.map((option) => (
+                <OptionBadge key={option.id} option={option} single={property.type === "select"} />
+              ))
+            : blank}
+        </span>
+      );
+    }
+    if (property.type === "checkbox")
+      return (
+        <span className={staticClass}>
+          <Checkbox aria-label={property.name} checked={value === true} disabled />
+        </span>
+      );
+    if (property.type === "people") {
+      const ids = Array.isArray(value) ? value : [];
+      return (
+        <span className={`${staticClass} gap-2`}>
+          {ids.length ? ids.map((id) => {
+            const member = members.find((m) => m.user_id === id);
+            return (
+              <span key={id} className="inline-flex min-w-0 items-center gap-1.5 overflow-hidden">
+                <UserAvatar seed={member?.avatar_seed} className="size-5 shrink-0" />
+                <span className="min-w-0 truncate">
+                  {member ? displayName(member, t("unknownPerson")) : t("unknownPerson")}
+                </span>
+              </span>
+            );
+          }) : blank}
+        </span>
+      );
+    }
+    if (property.type === "date") {
+      const day = parseDueDate(databaseDateOccurrence(value));
+      return (
+        <span className={staticClass}>
+          {day
+            ? format.dateTime(day, dueDateHasTime(day)
+                ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" })
+            : blank}
+        </span>
+      );
+    }
+    const text = typeof value === "number"
+      ? formatDatabaseNumber(value, property, locale)
+      : value == null ? "" : String(value);
+    return (
+      <span className={`${staticClass} ${table && property.type === "number" ? "justify-end tabular-nums" : ""}`}>
+        {text ? <span className="min-w-0 truncate">{text}</span> : blank}
       </span>
     );
   }
@@ -321,17 +393,24 @@ export function PageDatabaseProperties({
   page: PageSummary;
   database: PageSummary;
 }) {
+  const writable = useDatabaseWritable(projectId);
   if (!database.database_schema?.length) return null;
   return (
     <div className="my-5 border-y border-border/60 py-3">
       {(database.database_schema ?? []).map((property) => (
         <PropertyRow key={property.id} label={property.name}>
-          <DatabasePropertyCell
-            projectId={projectId}
-            page={page}
-            database={database}
-            property={property}
-          />
+          <div
+            className="relative flex min-w-0 items-center justify-end"
+            {...databaseCellProps(database.id, page.id, property.id, writable)}
+          >
+            <DatabasePropertyCell
+              projectId={projectId}
+              page={page}
+              database={database}
+              property={property}
+            />
+            <DatabaseCellPresence databaseId={database.id} entryId={page.id} propertyId={property.id} />
+          </div>
         </PropertyRow>
       ))}
     </div>

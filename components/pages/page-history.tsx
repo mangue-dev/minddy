@@ -59,6 +59,7 @@ import {
 } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useShare } from "@/lib/share-context";
 import { SidePanel, SidePanelBody, SidePanelClose, SidePanelContent, SidePanelFooter, SidePanelTitle } from "@/components/ui/side-panel";
 import type { JSONContent } from "@tiptap/react";
 
@@ -124,7 +125,11 @@ export function PageHistorySheet({
   // carries only an id and a name already resolved). The same cache as everywhere else.
   const { members } = useMembersQuery(projectId, open);
   const [selected, setSelected] = useState<string | null>(null);
-  const [tab, setTab] = useState<PageHistoryTab>(initialTab);
+  // A share guest (MIN-1065) reads and writes comments; activity and versions
+  // are the project's, and the server refuses them both.
+  const guest = !!useShare();
+  const [requestedTab, setTab] = useState<PageHistoryTab>(initialTab);
+  const tab: PageHistoryTab = guest ? "activity" : requestedTab;
 
   // Each header button names the question it opens. Do not reuse the tab from a
   // previous visit: Comments opens activity and the save indicator opens versions.
@@ -196,7 +201,7 @@ export function PageHistorySheet({
         <div className="flex shrink-0 items-center justify-between gap-4 px-6 pt-5 pb-3">
           <SidePanelTitle asChild>
             <span className="text-lg font-semibold tracking-tight">
-              {t("activityTitle")}
+              {guest ? t("comments") : t("activityTitle")}
             </span>
           </SidePanelTitle>
           <div className="-mr-1.5 flex items-center gap-0.5">
@@ -219,7 +224,7 @@ export function PageHistorySheet({
             value={tab}
             onValueChange={(value) => setTab(value as PageHistoryTab)}
           >
-            <TabsList variant="line" className={TAB_LIST_DENSE}>
+            <TabsList variant="line" className={cn(TAB_LIST_DENSE, guest && "hidden")}>
               <TabsTrigger value="activity" className={TAB_TRIGGER_DENSE}>
                 {t("historyTabActivity")}
               </TabsTrigger>

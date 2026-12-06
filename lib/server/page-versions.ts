@@ -2,12 +2,13 @@ import "server-only";
 
 import { readPageVersions } from "./page-version-store";
 import { getServiceClient } from "@/lib/supabase-service";
-import { getProjectAccess } from "@/lib/server/project-access";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { resolveApiKeyActors } from "@/lib/server/api-key-actors";
 import { displayName } from "@/lib/display-name";
 import { SITE_NAME } from "@/lib/site";
-import { updatePage, type PageErrorKey } from "@/lib/server/pages";
+import { pageReadAccess, updatePage, type PageErrorKey } from "@/lib/server/pages";
+import { currentPageGuest } from "@/lib/server/page-guest";
+import { shareGuestNames } from "@/lib/server/share-guests";
 import type { Page, PageVersion, PageWriteKind } from "@/lib/pages";
 
 /**
@@ -40,7 +41,12 @@ export type PageVersionResult<T> =
   | { ok: true; data: T }
   | { ok: false; status: number; errorKey: PageErrorKey };
 
-/** The page (including trash) if the actor has access to it, otherwise nothing. */
+/**
+ * The page (including trash) if the actor has access to it, otherwise nothing.
+ *
+ * History shows text that has since been removed from the page, and lets it
+ * be put back: it is the project's, and a share guest never reads it.
+ */
 async function reachable(
   service: Service,
   pageId: string,
@@ -53,7 +59,9 @@ async function reachable(
     .maybeSingle();
   const page = (data as Page | null) ?? null;
   if (!page) return null;
-  if (!(await getProjectAccess(actorId, page.project_id))) return null;
+  const guest = currentPageGuest(actorId);
+  if (guest) return null;
+  if (!(await pageReadAccess(actorId, page.project_id, pageId))) return null;
   return page;
 }
 
@@ -65,6 +73,7 @@ type VersionRow = {
   icon: string | null;
   content?: unknown;
   author_id: string | null;
+  guest_id?: string | null;
   author_kind: PageWriteKind;
   author_api_key_id?: string | null;
   created_at: string;
@@ -81,15 +90,21 @@ type VersionRow = {
  */
 async function resolveAuthors(
   service: Service,
-  rows: VersionRow[]
+  rows: VersionRow[],
+  projectId: string,
+  actorId: string
 ): Promise<Map<string, string>> {
-  const humanIds = rows
-    .filter((row) => row.author_kind !== "agent" && row.author_id)
-    .map((row) => row.author_id as string);
-  if (humanIds.length === 0) return new Map();
+  const human = rows.filter((row) => row.author_kind !== "agent");
+  const humanIds = human.filter((row) => row.author_id).map((row) => row.author_id as string);
+  // A version written by a share guest carries the guest, not an account.
+  const guestIds = human.filter((row) => row.guest_id).map((row) => row.guest_id as string);
+  if (humanIds.length === 0 && guestIds.length === 0) return new Map();
 
-  const users = await fetchAuthUsersById(service, humanIds);
-  const names = new Map<string, string>();
+  const [users, guests] = await Promise.all([
+    humanIds.length ? fetchAuthUsersById(service, humanIds) : new Map(),
+    guestIds.length ? shareGuestNames(projectId, guestIds, actorId) : new Map<string, string>(),
+  ]);
+  const names = new Map<string, string>(guests);
   for (const [id, user] of users) names.set(id, displayName(toNamed(user), ""));
   return names;
 }
@@ -125,7 +140,9 @@ function toVersion(
     author_name:
       row.author_kind === "agent"
         ? SITE_NAME
-        : (row.author_id ? names.get(row.author_id) : "") || "",
+        : names.get(row.author_id ?? row.guest_id ?? "") || "",
+    ...(row.author_kind !== "agent" && !row.author_id && row.guest_id
+      ? { author_guest: true } : {}),
     author_agent: row.author_api_key_id
       ? (agents.get(row.author_api_key_id) ?? null)
       : null,
@@ -150,7 +167,7 @@ export async function listPageVersions(
 
   const rows = (data ?? []) as unknown as VersionRow[];
   const [names, agents] = await Promise.all([
-    resolveAuthors(service, rows),
+    resolveAuthors(service, rows, page.project_id, actorId),
     resolveAgents(rows),
   ]);
   return { ok: true, data: rows.map((row) => toVersion(row, names, agents)) };
@@ -175,7 +192,7 @@ export async function getPageVersion(
 
   const row = data[0] as unknown as VersionRow;
   const [names, agents] = await Promise.all([
-    resolveAuthors(service, [row]),
+    resolveAuthors(service, [row], page.project_id, actorId),
     resolveAgents([row]),
   ]);
   return { ok: true, data: toVersion(row, names, agents) };
@@ -198,6 +215,8 @@ export async function restorePageVersion(
   versionId: string,
   actorId: string
 ): Promise<PageVersionResult<Page>> {
+  // Putting an older state back is a member's gesture: a guest edits forward.
+  if (currentPageGuest(actorId)) return { ok: false, status: 403, errorKey: "shareForbidden" };
   const found = await getPageVersion(pageId, versionId, actorId);
   if (!found.ok) return found;
 

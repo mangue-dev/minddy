@@ -11,7 +11,8 @@ import {
 } from "@/lib/server/share-unlock-attempts";
 import {
   SHARE_UNLOCK_COOKIE,
-  getPublicShareTarget,
+  findShareByToken,
+  shareUnlockCookieName,
   unlockCookieMatches,
   unlockCookieValue,
   verifySharePassword,
@@ -56,12 +57,9 @@ const MAX_PASSWORD_LENGTH = 256;
 export async function unlockShareWithPassword({
   token,
   password,
-  cookiePath,
 }: {
   token: string;
   password: unknown;
-  /** Cookie path on primary host: `/share/<token>` or `/p/<token>`. A single cookie name therefore serves any number of shares. */
-  cookiePath: string;
 }): Promise<ShareUnlockResult> {
   // Use the visitor IP supplied by the last trusted proxy, never the caller-
   // controlled first entry in x-forwarded-for.
@@ -71,9 +69,8 @@ export async function unlockShareWithPassword({
   });
   if (!allowed) return { ok: false, error: "tooManyAttempts" };
 
-  const target = await getPublicShareTarget(token);
-  if (!target) return { ok: false, error: "wrongPassword" };
-  const { share } = target;
+  const share = await findShareByToken(token);
+  if (!share) return { ok: false, error: "wrongPassword" };
 
   // If the share became public in the meantime, there is nothing left to unlock.
   if (share.level !== "password" || !share.password_salt || !share.password_hash) {
@@ -96,17 +93,46 @@ export async function unlockShareWithPassword({
   await clearShareUnlockFailures(share.id, ip);
 
   (await cookies()).set(
-    SHARE_UNLOCK_COOKIE,
-    unlockCookieValue(share.token, share.password_hash),
+    shareUnlockCookieName(share.token),
+    unlockCookieValue(share.token, share.password_hash, share.generation),
     {
       httpOnly: true,
       sameSite: "lax",
       secure: SESSION_COOKIE_OPTIONS.secure,
-      path: cookiePath,
+      path: "/",
       maxAge: 7 * 24 * 3600,
     }
   );
   return { ok: true };
+}
+
+/** What deciding an unlock needs from a share row. */
+export interface UnlockableShare {
+  level: "password" | "public";
+  token: string;
+  password_hash: string | null;
+  generation?: number;
+}
+
+/**
+ * The same decision as `isShareUnlocked`, from any cookie reader: a route
+ * handler reads its request's cookies, a page reads `cookies()`.
+ *
+ * Two cookies open a protected share: the one named after it (MIN-1065), and
+ * the path-scoped one that links unlocked before it still carry. Both hold
+ * the same proof, so neither is weaker than the other.
+ */
+export function shareUnlockedBy(
+  share: UnlockableShare,
+  readCookie: (name: string) => string | undefined
+): boolean {
+  if (share.level === "public") return true;
+  if (!share.password_hash) return false;
+  const generation = share.generation ?? 1;
+  return unlockCookieMatches(readCookie(shareUnlockCookieName(share.token)),
+      share.token, share.password_hash, generation)
+    || unlockCookieMatches(readCookie(SHARE_UNLOCK_COOKIE),
+      share.token, share.password_hash, generation);
 }
 
 /**
@@ -114,17 +140,12 @@ export async function unlockShareWithPassword({
  *
  * A “public” share is open; a “password” sharing reveals NOTHING —
  * not even the name of what it protects — as long as the cookie does not match.
- * The value of the cookie is deterministic on (token, fingerprint): changing the password
- * invalidates all cookies in circulation without holding the slightest
- * session.
+ * The value of the cookie is deterministic on (token, fingerprint, generation):
+ * changing the password or what the link grants invalidates all cookies in
+ * circulation without holding the slightest session.
  */
-export async function isShareUnlocked(share: {
-  level: "password" | "public";
-  token: string;
-  password_hash: string | null;
-}): Promise<boolean> {
+export async function isShareUnlocked(share: UnlockableShare): Promise<boolean> {
   if (share.level === "public") return true;
-  if (!share.password_hash) return false;
-  const cookie = (await cookies()).get(SHARE_UNLOCK_COOKIE)?.value;
-  return unlockCookieMatches(cookie, share.token, share.password_hash);
+  const jar = await cookies();
+  return shareUnlockedBy(share, (name) => jar.get(name)?.value);
 }

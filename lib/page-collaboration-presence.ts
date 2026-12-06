@@ -28,6 +28,13 @@
 // `page-presence`. Only members of the page's project can send or receive on
 // this channel, and receivers resolve names and colors from the member list,
 // never from the payload.
+//
+// A page under a share link that lets guests comment or edit (MIN-1065) has a
+// second channel per link, opened with `publicTopic`: guests publish and read
+// carets there, and members who edit the page join it beside the private one.
+// A guest's caret carries the name they gave the link; it is drawn as a
+// guest's, and only an identity prefixed `guest:` is accepted from it by
+// members.
 
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 
@@ -52,16 +59,23 @@ const HELLO_EVENT = "hello";
 export interface PeerCaret {
   userId: string;
   sessionId: string;
-  field: CollabField;
+  /** `cell`: a cell of the page's database, named by `cell` (MIN-1065). */
+  field: CollabField | "cell";
   /** Confirmed stream revision the positions refer to. */
   revision: number;
   anchor: number;
   head: number;
   /** Publication counter: a delayed, older position never wins. */
   seq: number;
+  /** The name a share guest publishes with their caret (MIN-1065). Members
+      are named from the member list, never from this. */
+  name?: string;
+  /** The database cell being edited, when `field` is `cell`: the entry's page
+      ID and the property's. Positions are unused there and travel as zeros. */
+  cell?: { entry: string; property: string };
 }
 
-export type CaretPosition = Pick<PeerCaret, "field" | "revision" | "anchor" | "head">;
+export type CaretPosition = Pick<PeerCaret, "field" | "revision" | "anchor" | "head" | "cell">;
 
 /** What travels: a caret, or its withdrawal (`caret: null`). */
 interface CaretMessage {
@@ -69,7 +83,14 @@ interface CaretMessage {
   sessionId: string;
   seq: number;
   caret: CaretPosition | null;
+  name?: string;
 }
+
+/** The prefix of a share guest's caret identity: `guest:<share guest id>`. */
+export const GUEST_CARET_PREFIX = "guest:";
+const MAX_CARET_NAME_LENGTH = 60;
+/** Entry and property IDs are UUIDs or short generated keys. */
+const MAX_CELL_ID_LENGTH = 64;
 
 let lastCaretSeq = 0;
 
@@ -100,9 +121,16 @@ function readMessage(value: unknown): CaretMessage | null {
   const message = value as Record<string, unknown>;
   if (typeof message.userId !== "string" || typeof message.sessionId !== "string" ||
       typeof message.seq !== "number" || !Number.isSafeInteger(message.seq)) return null;
+  if (message.name !== undefined &&
+      (typeof message.name !== "string" || message.name.length > MAX_CARET_NAME_LENGTH)) return null;
   if (message.caret === null) return message as unknown as CaretMessage;
   const caret = message.caret as Record<string, unknown> | undefined;
-  if (!caret || (caret.field !== "body" && caret.field !== "title")) return null;
+  if (!caret || (caret.field !== "body" && caret.field !== "title" && caret.field !== "cell")) return null;
+  if (caret.field === "cell") {
+    const cell = caret.cell as Record<string, unknown> | undefined;
+    if (!cell || ![cell.entry, cell.property].every(
+      (id) => typeof id === "string" && id.length > 0 && id.length <= MAX_CELL_ID_LENGTH)) return null;
+  } else if (caret.cell !== undefined) return null;
   if (![caret.revision, caret.anchor, caret.head].every(
     (n) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0)) return null;
   return message as unknown as CaretMessage;
@@ -122,7 +150,17 @@ export function openPageCollaborationPresence({
   isMember,
   client,
   topic: logicalTopic,
+  publicTopic,
+  name,
 }: {
+  /**
+   * A share link's caret channel (MIN-1065, lib/server/share-live.ts): joined
+   * as it is named, without the membership binding of a private topic. Its
+   * name is the secret, handed out by the server.
+   */
+  publicTopic?: string;
+  /** The name published with this session's carets: a share guest's. */
+  name?: string;
   pageId: string;
   /** The logical caret topic; a page's by default. Live descriptions
    (MIN-728) use theirs, `issue-collaboration:<id>` or
@@ -166,7 +204,10 @@ export function openPageCollaborationPresence({
     lastSeq.set(message.sessionId, message.seq);
     if (message.caret) {
       peers.set(message.sessionId, {
-        caret: { userId: message.userId, sessionId: message.sessionId, seq: message.seq, ...message.caret },
+        caret: {
+          userId: message.userId, sessionId: message.sessionId, seq: message.seq, ...message.caret,
+          ...(message.name ? { name: message.name } : {}),
+        },
         heardAt: Date.now(),
       });
     } else {
@@ -181,7 +222,9 @@ export function openPageCollaborationPresence({
     void channel.send({
       type: "broadcast",
       event: CARET_EVENT,
-      payload: { userId, sessionId, seq: nextCaretSeq(), caret } satisfies CaretMessage,
+      payload: {
+        userId, sessionId, seq: nextCaretSeq(), caret, ...(name ? { name } : {}),
+      } satisfies CaretMessage,
     });
   };
 
@@ -213,10 +256,12 @@ export function openPageCollaborationPresence({
     const version = ++connectVersion;
     void (async () => {
       try {
-        await supabase.realtime.setAuth();
-        const topic = await resolveRealtimeTopic(supabase, caretTopic);
+        if (!publicTopic) await supabase.realtime.setAuth();
+        const topic = publicTopic ?? await resolveRealtimeTopic(supabase, caretTopic);
         if (closed || version !== connectVersion) return;
-        const ch = supabase.channel(topic, { config: { private: true, broadcast: { self: false } } });
+        const ch = supabase.channel(topic, {
+          config: { private: !publicTopic, broadcast: { self: false } },
+        });
         ch.on("broadcast", { event: CARET_EVENT }, ({ payload }) => receive(payload));
         // A newcomer asks; every focused peer answers with its caret.
         ch.on("broadcast", { event: HELLO_EVENT }, () => {
@@ -267,7 +312,8 @@ export function openPageCollaborationPresence({
     connect();
   }
 
-  const stopWatching = watchRealtimeTopic(supabase, caretTopic,
+  // A private topic is rekeyed when the membership changes; a link's is fixed.
+  const stopWatching = publicTopic ? () => {} : watchRealtimeTopic(supabase, caretTopic,
     () => ({ resolved, channel, version: connectVersion }), reconnect);
   connect();
 

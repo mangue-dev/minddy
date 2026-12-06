@@ -23,7 +23,6 @@ export async function unlockPageShare(
   const result = await unlockShareWithPassword({
     token,
     password: formData.get("password"),
-    cookiePath: `/p/${token}`,
   });
   if (!result.ok) return { error: result.error };
   redirect(`/p/${token}`);

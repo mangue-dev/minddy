@@ -49,6 +49,7 @@ import { SortableContext, arrayMove, useSortable, horizontalListSortingStrategy,
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { CSS } from "@dnd-kit/utilities";
 import { DatabaseColumnName } from "./database-column-name";
+import { useDatabaseWritable } from "@/lib/use-database-writable";
 import { reorderDatabaseColumns } from "@/lib/page-database-columns";
 import { DatabaseTableScroll } from "./database-table-scroll";
 import {
@@ -57,7 +58,9 @@ import {
 } from "@/lib/page-database-rows";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { usePagesQuery } from "@/lib/use-pages-query";
-import { useProjectCapabilities } from "@/lib/use-project-capabilities";
+import { useShare } from "@/lib/share-context";
+import { DatabaseCellPresence } from "./database-cell-presence";
+import { databaseCellProps } from "@/lib/database-cell-presence";
 import { usePromotePages } from "./page-promotion-context";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { BulkIssueActionsPresence } from "@/components/bulk-issue-actions";
@@ -184,18 +187,20 @@ function ColumnResizer({ id, name, resize }: { id: string; name: string; resize:
   );
 }
 
-function SortableDatabaseColumn({ projectId, database, property, disabled, onEdit, resize }: {
+function SortableDatabaseColumn({ projectId, database, property, disabled, readOnly, onEdit, resize }: {
   projectId: string; database: PageSummary; property: DatabaseProperty; disabled: boolean;
+  /** The viewer does not change the database: a name, not a control. */
+  readOnly: boolean;
   onEdit: (property: DatabaseProperty) => void; resize: ColumnResize;
 }) {
-  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: property.id, disabled });
+  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: property.id, disabled: disabled || readOnly });
   return <th ref={setNodeRef} scope="col" data-database-column={property.id}
     className={`relative overflow-hidden whitespace-nowrap border-b border-border/50 bg-background p-0 font-normal ${isDragging ? "shadow-md" : ""}`}
     // A translation only: dnd-kit's transform also scales the dragged header
     // to the width of the column under it, which stretched its text.
     style={{ transform: CSS.Translate.toString(transform), transition, zIndex: isDragging ? 1 : undefined }}>
     <DatabaseColumnName projectId={projectId} database={database} property={property} disabled={disabled}
-      dragging={isDragging} onEdit={onEdit} dragHandleProps={{ ...attributes, ...listeners }} />
+      readOnly={readOnly} dragging={isDragging} onEdit={onEdit} dragHandleProps={{ ...attributes, ...listeners }} />
     <ColumnResizer id={property.id} name={property.name} resize={resize} />
   </th>;
 }
@@ -575,7 +580,10 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const mobile = useMobileLayout() === true;
   const columnAnnouncements = useDragAnnouncements((id) =>
     database.database_schema?.find((property) => property.id === id)?.name);
-  const { canWrite } = useProjectCapabilities(projectId);
+  // A share guest (MIN-1065) writes a database when their link grants
+  // editing; the actions on a selection of entries stay the project's.
+  const share = useShare();
+  const canWrite = useDatabaseWritable(projectId);
   const {
     pages,
     createPage,
@@ -894,7 +902,9 @@ export const PageDatabaseView = memo(function PageDatabaseView({
       title: entry.title,
       favorite: entry.favorite,
     });
-    if (!canWrite) return [openAction(entry), ...shared];
+    // Duplicating a page is a member's gesture: a share guest who edits keeps
+    // the rest of the menu.
+    if (!canWrite || share) return [openAction(entry), ...shared];
     // Duplicating sits with the other ways to make a page, above the trash.
     const trash = shared.findIndex((action) => action.id === "trash");
     const end = trash === -1 ? shared.length : trash;
@@ -1046,7 +1056,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const propertySettings = (
     sheet?: { open: boolean; onOpenChange: (open: boolean) => void },
     anchored?: { open: boolean; onOpenChange: (open: boolean) => void; anchor: RefObject<HTMLElement | null> },
-  ) => (
+  ) => canWrite && (
     <PropertySettings
       projectId={projectId}
       database={database}
@@ -1153,11 +1163,11 @@ export const PageDatabaseView = memo(function PageDatabaseView({
             <span className="shrink-0">{t("filter")}</span>
             <span className={settingsDetail}>{t("filterCount", { count: filterCount })}</span>
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => { pendingPopover.current = "columns"; }}>
+          {canWrite && <DropdownMenuItem onSelect={() => { pendingPopover.current = "columns"; }}>
             <HugeiconsIcon icon={Settings02Icon} className="size-4 text-muted-foreground" />
             <span className="shrink-0">{t("properties")}</span>
             <span className={settingsDetail}>{t("visibleColumns", { count: visible.length + 1 })}</span>
-          </DropdownMenuItem>
+          </DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
       <Popover
@@ -1210,17 +1220,21 @@ export const PageDatabaseView = memo(function PageDatabaseView({
               onClick={() => setMobileSheet("settings")}>
               <HugeiconsIcon icon={Settings02Icon} className="size-5" />
             </Button>
-            <Button className="ml-1 h-11" onClick={add}>
-              {t("new")}
-            </Button>
+            {canWrite && (
+              <Button className="ml-1 h-11" onClick={add}>
+                {t("new")}
+              </Button>
+            )}
           </>
         ) : panelToolbar ? (
           <>
             {searchPopover}
             {panelSettings}
-            <Button size="sm" className="ml-2" onClick={add}>
-              {t("new")}
-            </Button>
+            {canWrite && (
+              <Button size="sm" className="ml-2" onClick={add}>
+                {t("new")}
+              </Button>
+            )}
           </>
         ) : (
           <>
@@ -1272,9 +1286,11 @@ export const PageDatabaseView = memo(function PageDatabaseView({
         </Popover>
         {searchPopover}
         {propertySettings()}
-        <Button size="sm" className="ml-2" onClick={add}>
-          {t("new")}
-        </Button>
+        {canWrite && (
+          <Button size="sm" className="ml-2" onClick={add}>
+            {t("new")}
+          </Button>
+        )}
           </>
         )}
       </div>
@@ -1305,7 +1321,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
                 { key: "filter", icon: FilterIcon, label: t("filter"), detail: t("filterCount", { count: filterCount }) },
                 { key: "columns", icon: Settings02Icon, label: t("properties"),
                   detail: t("visibleColumns", { count: visible.length + 1 }) },
-              ] as const).map((row) => (
+              ] as const).filter((row) => canWrite || row.key !== "columns").map((row) => (
                 <button key={row.key} type="button" onClick={() => setMobileSheet(row.key)} data-mobile-sheet-row
                   className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-sm active:bg-control">
                   <HugeiconsIcon icon={row.icon} className="size-5 shrink-0 text-muted-foreground" />
@@ -1377,7 +1393,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
               <th scope="col" className="w-8 bg-background">
                 {/* The tooltip sits on the wrapper: as the checkbox's own trigger,
                     its `data-state` would replace the checked state. */}
-                <AppTooltip label={t(rows.length > 0 && selectedRows.length === rows.length ? "deselectAllEntries" : "selectAllEntries")}>
+                {!share && <AppTooltip label={t(rows.length > 0 && selectedRows.length === rows.length ? "deselectAllEntries" : "selectAllEntries")}>
                 <div
                   className={`flex justify-end pr-2 ${selectedRows.length ? "" : "opacity-0 hover:opacity-100 focus-within:opacity-100 touch:opacity-100"}`}
                 >
@@ -1401,24 +1417,24 @@ export const PageDatabaseView = memo(function PageDatabaseView({
                     }
                   />
                 </div>
-                </AppTooltip>
+                </AppTooltip>}
               </th>
               )}
               <th
                 scope="col"
                 className="relative overflow-hidden border-b border-border/50 p-0 font-normal"
               >
-                <DatabaseColumnName projectId={projectId} database={database} />
+                <DatabaseColumnName projectId={projectId} database={database} readOnly={!canWrite} />
                 <ColumnResizer id="title" name={database.database_title_name ?? t("name")} resize={resize} />
               </th>
               {visible.map((property) => <SortableDatabaseColumn key={property.id}
-                projectId={projectId} database={database} property={property} disabled={schemaPending} onEdit={setEditProperty} resize={resize} />)}
+                projectId={projectId} database={database} property={property} disabled={schemaPending} readOnly={!canWrite} onEdit={setEditProperty} resize={resize} />)}
               <th
                 scope="col"
                 data-create-property-column
                 className="w-14 border-b border-border/50 p-0 font-normal"
               >
-                <AppTooltip label={t("addProperty")}>
+                {canWrite && <AppTooltip label={t("addProperty")}>
                   <button
                     type="button"
                     aria-label={t("addProperty")}
@@ -1428,7 +1444,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
                   >
                     <HugeiconsIcon icon={Add01Icon} className="size-4" />
                   </button>
-                </AppTooltip>
+                </AppTooltip>}
               </th>
             </tr>
           </thead>
@@ -1450,6 +1466,8 @@ export const PageDatabaseView = memo(function PageDatabaseView({
                   dropLine={dropTarget?.id === entry.id ? (dropTarget.above ? "above" : "below") : null}
                   isDragging={isDragging}
                   mobile={mobile}
+                  readOnly={!canWrite}
+                  selectable={!share}
                   actions={rowActions}
                 />
               );
@@ -1463,7 +1481,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
                 {!mobile && <td className="bg-background" />}
                 {!mobile && <td className="bg-background" />}
                 <td className="h-9 overflow-hidden p-0">
-                  <button
+                  {canWrite && <button
                     type="button"
                     // The entries' own inset and gap: the plus sits under
                     // their icons and the label under their names.
@@ -1472,13 +1490,27 @@ export const PageDatabaseView = memo(function PageDatabaseView({
                   >
                     <HugeiconsIcon icon={Add01Icon} className="size-4 shrink-0" />
                     <span className="min-w-0 truncate">{t("newEntry")}</span>
-                  </button>
+                  </button>}
                 </td>
                 {visible.map((property) => {
                   if (property.type !== "number" || !rows.length) return <td key={property.id} />;
                   const kind = calculations[property.id];
                   const result = kind ? databaseCalculation(kind,
                     rows.map((entry) => databasePropertyValue(entry, property))) : null;
+                  // Read-only: the figure the view shows, without its menu.
+                  if (!canWrite) return (
+                    <td key={property.id} className="h-9 p-0">
+                      {kind && (
+                        <div className="flex h-9 w-full min-w-0 items-center justify-end gap-1.5 overflow-hidden px-2 text-xs whitespace-nowrap">
+                          <span className="shrink-0">{t(CALCULATION_LABELS[kind])}</span>
+                          <span className="min-w-0 truncate text-sm tabular-nums text-foreground">
+                            {result === null ? "—" : kind === "count"
+                              ? result : formatDatabaseNumber(result, property, locale)}
+                          </span>
+                        </div>
+                      )}
+                    </td>
+                  );
                   return (
                     <td key={property.id} className="h-9 p-0">
                       <DropdownMenu>
@@ -1551,7 +1583,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
         />
       )}
       <BulkIssueActionsPresence>
-        {selectedRows.length > 0 && (
+        {selectedRows.length > 0 && !share && (
           <BulkEntityActions
             key="bulk-entry-actions"
             surface="database"
@@ -1649,8 +1681,12 @@ function useRowActions(actions: RowActions): RowActions {
  * component renders on a 150-row database (MIN-875).
  */
 const DatabaseRow = memo(function DatabaseRow({
-  entry, projectId, database, visible, checked, menuOpen, menuActions, dropLine, isDragging, mobile, actions,
+  entry, projectId, database, visible, checked, menuOpen, menuActions, dropLine, isDragging, mobile, readOnly, selectable, actions,
 }: {
+  /** The viewer does not change the database: no insertion, no row drag. */
+  readOnly: boolean;
+  /** Whether rows can be selected: a share guest has no action to run on a selection. */
+  selectable: boolean;
   entry: PageSummary;
   projectId: string;
   database: PageSummary;
@@ -1680,7 +1716,7 @@ const DatabaseRow = memo(function DatabaseRow({
             // Fades in and out with the hover, like a page block's gutter.
             className="flex h-10 items-center justify-end gap-0 pr-1 opacity-0 transition-opacity duration-[120ms] ease-out group-hover:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100 motion-reduce:transition-none touch:hidden"
           >
-            <AppTooltip label={t("insertEntryHint")}>
+            {!readOnly && <AppTooltip label={t("insertEntryHint")}>
               <button
                 type="button"
                 // As tall as the handle beside it; the icon keeps its size.
@@ -1690,7 +1726,7 @@ const DatabaseRow = memo(function DatabaseRow({
               >
                 <HugeiconsIcon icon={Add01Icon} className="size-5" />
               </button>
-            </AppTooltip>
+            </AppTooltip>}
             <IssueActionsMenu
               open={menuOpen}
               onOpenChange={(open) => actions.menuOpenChange(entry.id, open)}
@@ -1711,7 +1747,7 @@ const DatabaseRow = memo(function DatabaseRow({
                   // The page's gesture (database-row-drag.ts): the rows
                   // themselves follow the pointer, and below the threshold
                   // the press stays a click.
-                  onMouseDown={(event) => actions.handleMouseDown(event, entry)}
+                  onMouseDown={readOnly ? undefined : (event) => actions.handleMouseDown(event, entry)}
                 >
                   {/* Filled dots, as on a page's handle. */}
                   <HugeiconsIcon icon={DragDropVerticalIcon} className="size-6 [&_path]:fill-current" />
@@ -1729,7 +1765,7 @@ const DatabaseRow = memo(function DatabaseRow({
         <div
           className={`absolute inset-0 flex items-center justify-center bg-background ${checked ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100 touch:opacity-100"}`}
         >
-          <AppTooltip label={t(checked ? "deselectEntryTooltip" : "selectEntryTooltip")}>
+          {selectable && <AppTooltip label={t(checked ? "deselectEntryTooltip" : "selectEntryTooltip")}>
           <div className="pointer-events-auto flex size-6 items-center justify-center">
             {/* Anchor the checkbox hit area to the full selection container. */}
             <Checkbox
@@ -1742,7 +1778,7 @@ const DatabaseRow = memo(function DatabaseRow({
               onCheckedChange={(next) => actions.checkedChange(entry.id, next === true)}
             />
           </div>
-          </AppTooltip>
+          </AppTooltip>}
         </div>
       </td>
       )}
@@ -1765,7 +1801,8 @@ const DatabaseRow = memo(function DatabaseRow({
       {visible.map((property) => (
         <td
           key={property.id}
-          className="h-10 overflow-hidden border-b border-l border-border/30 p-0 pointer-coarse:h-12"
+          className="relative h-10 overflow-hidden border-b border-l border-border/30 p-0 pointer-coarse:h-12"
+          {...databaseCellProps(database.id, entry.id, property.id, !readOnly)}
         >
           <DatabasePropertyCell
             table
@@ -1774,6 +1811,7 @@ const DatabaseRow = memo(function DatabaseRow({
             database={database}
             property={property}
           />
+          <DatabaseCellPresence databaseId={database.id} entryId={entry.id} propertyId={property.id} />
         </td>
       ))}
       <td

@@ -175,6 +175,16 @@
         "type": "bigint",
         "nullable": false,
         "generated": false
+      },
+      "created_guest_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "updated_guest_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -214,6 +224,16 @@
       {
         "table": "users",
         "column": "updated_by",
+        "targetColumn": "id"
+      },
+      {
+        "table": "share_guests",
+        "column": "created_guest_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "share_guests",
+        "column": "updated_guest_id",
         "targetColumn": "id"
       }
     ]
@@ -1605,6 +1625,11 @@
         "type": "timestamp with time zone",
         "nullable": true,
         "generated": false
+      },
+      "guest_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -1624,6 +1649,11 @@
       {
         "table": "projects",
         "column": "project_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "share_guests",
+        "column": "guest_id",
         "targetColumn": "id"
       }
     ]
@@ -1988,6 +2018,21 @@
         "type": "timestamp with time zone",
         "nullable": true,
         "generated": false
+      },
+      "access": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "disabled_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "generation": {
+        "type": "bigint",
+        "nullable": false,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -2281,6 +2326,11 @@
         "type": "timestamp with time zone",
         "nullable": true,
         "generated": false
+      },
+      "guest_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -2361,6 +2411,11 @@
         "table": "pages",
         "column": "project_id",
         "targetColumn": "project_id"
+      },
+      {
+        "table": "share_guests",
+        "column": "guest_id",
+        "targetColumn": "id"
       }
     ]
   },
@@ -2841,6 +2896,11 @@
         "type": "integer",
         "nullable": true,
         "generated": false
+      },
+      "guest_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -2905,6 +2965,11 @@
       {
         "table": "users",
         "column": "user_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "share_guests",
+        "column": "guest_id",
         "targetColumn": "id"
       }
     ]
@@ -3088,6 +3153,11 @@
         "type": "uuid",
         "nullable": true,
         "generated": false
+      },
+      "guest_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -3132,6 +3202,11 @@
       {
         "table": "users",
         "column": "resolved_by",
+        "targetColumn": "id"
+      },
+      {
+        "table": "share_guests",
+        "column": "guest_id",
         "targetColumn": "id"
       }
     ]
@@ -3217,6 +3292,11 @@
         "type": "integer",
         "nullable": false,
         "generated": false
+      },
+      "guest_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -3233,6 +3313,11 @@
       {
         "table": "projects",
         "column": "project_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "share_guests",
+        "column": "guest_id",
         "targetColumn": "id"
       }
     ]
@@ -3363,6 +3448,11 @@
         "type": "timestamp with time zone",
         "nullable": true,
         "generated": false
+      },
+      "guest_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -3397,6 +3487,11 @@
       {
         "table": "projects",
         "column": "project_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "share_guests",
+        "column": "guest_id",
         "targetColumn": "id"
       }
     ]
@@ -10215,6 +10310,16 @@
         "type": "timestamp with time zone",
         "nullable": false,
         "generated": false
+      },
+      "guest_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "share_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -11854,6 +11959,181 @@
       {
         "table": "users",
         "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "share_guests": {
+    "columns": {
+      "id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "share_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "created_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "generation": {
+        "type": "bigint",
+        "nullable": false,
+        "generated": false
+      },
+      "project_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "revoked_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      },
+      "external_id": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "display_name": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "last_seen_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "verified_via": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      },
+      "external_id_lookup": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
+      "session_token_hash": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "projects",
+        "column": "project_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "view_shares",
+        "column": "share_id",
+        "targetColumn": "id"
+      },
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "share_daily_stats": {
+    "columns": {
+      "day": {
+        "type": "date",
+        "nullable": false,
+        "generated": false
+      },
+      "edits": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "views": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "comments": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "share_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "visitors": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "guests_active": {
+        "type": "integer",
+        "nullable": false,
+        "generated": false
+      },
+      "last_visit_at": {
+        "type": "timestamp with time zone",
+        "nullable": true,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "share_id",
+      "day"
+    ],
+    "foreignKeys": [
+      {
+        "table": "view_shares",
+        "column": "share_id",
+        "targetColumn": "id"
+      }
+    ]
+  },
+  "share_visitor_days": {
+    "columns": {
+      "day": {
+        "type": "date",
+        "nullable": false,
+        "generated": false
+      },
+      "share_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "visitor_hash": {
+        "type": "text",
+        "nullable": false,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "share_id",
+      "day",
+      "visitor_hash"
+    ],
+    "foreignKeys": [
+      {
+        "table": "view_shares",
+        "column": "share_id",
         "targetColumn": "id"
       }
     ]

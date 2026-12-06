@@ -6209,7 +6209,7 @@
       "functionReferences": []
     },
     "write_page_collaboration_projection(uuid,jsonb,bigint,bigint)": {
-      "sha256": "06ec8d40a75b3a059802fbe422afd6a2f03b98c4673be418d29d30b681d23ccd",
+      "sha256": "73108106a25c1cac9d3f4701de346d023f8a1761b630c620df1dce4e1e975c2c",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -6218,12 +6218,14 @@
       "relations": [
         "pages",
         "api_keys",
+        "share_guests",
         "page_collaboration_heads",
         "page_collaboration_batches"
       ],
       "protectedRelations": [
         "pages",
         "api_keys",
+        "share_guests",
         "page_collaboration_batches"
       ],
       "functionReferences": []
@@ -6599,7 +6601,7 @@
       "functionReferences": []
     },
     "read_page_collaboration_journal(uuid,uuid,text,bigint,integer,bigint)": {
-      "sha256": "619ae6c9c239009d3103f4f4d09b22fdbcbfa8c1dc145852b04e9e83d10fff5f",
+      "sha256": "a224403346cde61723c488bc3563e470536a48cdd708afb67e0fefee9b941f75",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -7540,6 +7542,159 @@
       ],
       "protectedRelations": [
         "user_ai_keys"
+      ],
+      "functionReferences": []
+    },
+    "attribute_page_collaboration_guest(uuid,uuid[],uuid)": {
+      "sha256": "573e5af47ae8920eb221b49c4bbf5cfe627291b0b1dff488f1ff6632065b33cf",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "page_collaboration_batches"
+      ],
+      "protectedRelations": [
+        "page_collaboration_batches"
+      ],
+      "functionReferences": []
+    },
+    "clear_stale_page_writer()": {
+      "sha256": "29ddf83a02ece563fe4c8d2a6786ea77046425590e9eda101169c3f76f421e54",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "create_share_guest_guarded(uuid,uuid,bigint,text,text,uuid,integer)": {
+      "sha256": "3d74f7bdf3c21936d2a0a7ddb5619865e8d893b92653dbc48508b971180ac954",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "pages",
+        "projects",
+        "view_shares",
+        "share_guests",
+        "project_permission_events"
+      ],
+      "protectedRelations": [
+        "pages",
+        "projects",
+        "view_shares",
+        "share_guests"
+      ],
+      "functionReferences": []
+    },
+    "disable_share_guarded(uuid,uuid)": {
+      "sha256": "822fcc7d3e6afe0d8a691115dac04f227aa78e5d7ff68f03a872fdd6d265d13e",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "pages",
+        "views",
+        "view_shares",
+        "share_guests",
+        "project_permission_events"
+      ],
+      "protectedRelations": [
+        "pages",
+        "views",
+        "view_shares",
+        "share_guests"
+      ],
+      "functionReferences": []
+    },
+    "record_share_guest_activity(uuid,uuid,text,uuid)": {
+      "sha256": "1eb0af6fbd9901c9331c5b7c78adad0c303ade3db99f9b68570dedeb607af1ea",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "comments",
+        "share_guests",
+        "share_daily_stats",
+        "share_visitor_days"
+      ],
+      "protectedRelations": [
+        "comments",
+        "share_guests"
+      ],
+      "functionReferences": []
+    },
+    "record_share_visit(uuid,text)": {
+      "sha256": "87ce34b126c130591456e84f2901e7c051fe52999b9023aa8d5c71cea99c6a3b",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "views",
+        "view_shares",
+        "share_daily_stats",
+        "share_visitor_days"
+      ],
+      "protectedRelations": [
+        "views",
+        "view_shares"
+      ],
+      "functionReferences": []
+    },
+    "revoke_share_guest_guarded(uuid,uuid,uuid)": {
+      "sha256": "769dd92492d0d0467da536f596ba0c4214abce779095fe7175a9eae85be2e7c7",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "share_guests",
+        "project_permission_events"
+      ],
+      "protectedRelations": [
+        "share_guests"
+      ],
+      "functionReferences": []
+    },
+    "rotate_view_share_generation()": {
+      "sha256": "1f49fc4f9a28b868ec03dddd7c534af10958c4407420d82479d934d310aa5c8a",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "upsert_page_share_guarded(uuid,uuid,text,text,text,text,text,text,boolean,uuid)": {
+      "sha256": "23c6988f4330a96e20578610ac14460b30d2186d495c5db6302c6acf430d50f1",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "pages",
+        "view_shares",
+        "project_permission_events"
+      ],
+      "protectedRelations": [
+        "pages",
+        "view_shares"
       ],
       "functionReferences": []
     }
@@ -9060,6 +9215,14 @@
     "notifications.numo_mention_event": {
       "function": "capture_numo_event()",
       "definition": "CREATE TRIGGER numo_mention_event AFTER INSERT ON notifications FOR EACH ROW WHEN (new.type = ANY (ARRAY['mention'::text, 'page_mention'::text])) EXECUTE FUNCTION capture_numo_event()"
+    },
+    "pages.pages_clear_stale_writer": {
+      "function": "clear_stale_page_writer()",
+      "definition": "CREATE TRIGGER pages_clear_stale_writer BEFORE UPDATE OF updated_by, updated_guest_id ON pages FOR EACH ROW EXECUTE FUNCTION clear_stale_page_writer()"
+    },
+    "view_shares.view_shares_rotate_generation": {
+      "function": "rotate_view_share_generation()",
+      "definition": "CREATE TRIGGER view_shares_rotate_generation BEFORE UPDATE ON view_shares FOR EACH ROW EXECUTE FUNCTION rotate_view_share_generation()"
     }
   }
 }

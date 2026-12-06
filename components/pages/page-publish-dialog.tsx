@@ -2,8 +2,8 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { GlobeIcon } from "@hugeicons/core-free-icons";
-import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useId, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import { MIN_SHARE_PASSWORD_LENGTH } from "@/lib/share-password";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { TruncatedText } from "@/components/ui/truncated-text";
 import { toast } from "sonner";
 import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
@@ -19,9 +20,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import {
   deletePageShareApi,
   fetchPageShareApi,
+  removePageShareGuestApi,
   updatePageShareApi,
+  type PageShareState,
 } from "@/lib/pages-api";
-import type { PageShare, ViewShareLevel } from "@/lib/types";
+import type { ShareAccess, ShareGuestSummary, ViewShareLevel } from "@/lib/types";
 
 /**
  * PUBLISH a page for reading (MIN-283).
@@ -39,6 +42,12 @@ import type { PageShare, ViewShareLevel } from "@/lib/types";
  * `noindex`. The link is the secret, as for a shared view, and a checkbox
  * "allow Google" checked once "to view" does not uncheck a
  * index.
+ *
+ * Since MIN-1065 a password-protected link also says what it GRANTS: reading,
+ * commenting or editing. A public link only ever reads: a visitor who
+ * comments or edits is identified by a name they type, which is only
+ * acceptable behind a password. The guests who joined are listed here, where
+ * the link is managed, and each can be removed.
  */
 export function PagePublishDialog({
   projectId,
@@ -46,6 +55,7 @@ export function PagePublishDialog({
   title,
   /** The number of living descendants of the page — told by the checkbox. */
   descendantCount,
+  database = false,
   open,
   onOpenChange,
 }: {
@@ -53,14 +63,17 @@ export function PagePublishDialog({
   pageId: string;
   title: string;
   descendantCount: number;
+  /** A database's entries are its subpages: they always leave with it. */
+  database?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("PublishPage");
   const tc = useTranslations("Common");
+  const format = useFormatter();
   const queryClient = useQueryClient();
 
-  const { data: share, isPending } = useQuery({
+  const { data: state, isPending } = useQuery({
     queryKey: pageShareKey(pageId),
     queryFn: () => fetchPageShareApi(projectId, pageId),
     enabled: open,
@@ -69,10 +82,15 @@ export function PagePublishDialog({
   // The controls show at once (MIN-283 follow-up); only the very first read
   // keeps the level from changing, since it is not known yet.
   const loading = open && isPending;
+  const share = state?.share ?? null;
+  const guests = state?.guests ?? [];
   const serverLevel: ViewShareLevel = share?.level ?? "private";
+  const serverAccess: ShareAccess = share?.access ?? "read";
 
   const [level, setLevel] = useState<ViewShareLevel>("private");
   const [password, setPassword] = useState("");
+  const [access, setAccess] = useState<ShareAccess>("read");
+  const [guestToRemove, setGuestToRemove] = useState<ShareGuestSummary | null>(null);
   // Turning a live link off kills it for whoever has it: ask first (MIN-743).
   const [confirmRevoke, setConfirmRevoke] = useState(false);
 
@@ -80,55 +98,81 @@ export function PagePublishDialog({
   useEffect(() => {
     if (open) {
       setLevel(serverLevel);
+      setAccess(serverAccess);
       setPassword("");
     }
-  }, [open, serverLevel, pageId]);
+  }, [open, serverLevel, serverAccess, pageId]);
 
   const update = useMutation({
     mutationFn: (input: {
       level: "password" | "public";
+      access?: ShareAccess;
       password?: string;
       include_children?: boolean;
     }) => updatePageShareApi(projectId, pageId, input),
     // Applied on screen before the server answers, rolled back if it
     // refuses; a new link shows its address once the server has made it.
     onMutate: (input) => {
-      const previous = queryClient.getQueryData<PageShare | null>(pageShareKey(pageId));
-      if (previous) {
-        queryClient.setQueryData(pageShareKey(pageId), {
+      const previous = queryClient.getQueryData<PageShareState>(pageShareKey(pageId));
+      if (previous?.share) {
+        queryClient.setQueryData<PageShareState>(pageShareKey(pageId), {
           ...previous,
-          level: input.level,
-          ...(input.include_children === undefined ? {} : { include_children: input.include_children }),
+          share: {
+            ...previous.share,
+            level: input.level,
+            // A public link only reads, whatever the dialog last showed.
+            access: input.level === "public" ? "read" : input.access ?? previous.share.access,
+            ...(input.include_children === undefined ? {} : { include_children: input.include_children }),
+          },
         });
       }
       setPassword("");
       return { previous };
     },
     onSuccess: (next) => {
-      queryClient.setQueryData(pageShareKey(pageId), next);
+      queryClient.setQueryData<PageShareState>(pageShareKey(pageId), (current) => ({
+        share: next,
+        guests: current?.guests ?? [],
+      }));
+      // A new password or access ends every guest session: read the list again.
+      void queryClient.invalidateQueries({ queryKey: pageShareKey(pageId) });
+      // Members editing the page join the link's caret channel (MIN-1065).
+      void queryClient.invalidateQueries({ queryKey: ["page-share-live", projectId] });
     },
     onError: (err, _input, context) => {
-      queryClient.setQueryData(pageShareKey(pageId), context?.previous ?? null);
-      setLevel(context?.previous?.level ?? "private");
+      queryClient.setQueryData(pageShareKey(pageId), context?.previous ?? EMPTY_STATE);
+      setLevel(context?.previous?.share?.level ?? "private");
+      setAccess(context?.previous?.share?.access ?? "read");
       toast.error((err as Error).message);
     },
   });
   const revoke = useMutation({
     mutationFn: () => deletePageShareApi(projectId, pageId),
     onMutate: () => {
-      const previous = queryClient.getQueryData<PageShare | null>(pageShareKey(pageId));
+      const previous = queryClient.getQueryData<PageShareState>(pageShareKey(pageId));
       setLevel("private");
-      queryClient.setQueryData(pageShareKey(pageId), null);
+      setAccess("read");
+      queryClient.setQueryData<PageShareState>(pageShareKey(pageId), EMPTY_STATE);
       return { previous };
     },
     onSuccess: () => {
       toast.success(t("unpublished"));
     },
     onError: (err, _input, context) => {
-      queryClient.setQueryData(pageShareKey(pageId), context?.previous ?? null);
-      setLevel(context?.previous?.level ?? "private");
+      queryClient.setQueryData(pageShareKey(pageId), context?.previous ?? EMPTY_STATE);
+      setLevel(context?.previous?.share?.level ?? "private");
+      setAccess(context?.previous?.share?.access ?? "read");
       toast.error((err as Error).message);
     },
+  });
+  const removeGuest = useMutation({
+    mutationFn: (guestId: string) => removePageShareGuestApi(projectId, pageId, guestId),
+    onSuccess: (_result, guestId) => {
+      queryClient.setQueryData<PageShareState>(pageShareKey(pageId), (current) =>
+        current ? { ...current, guests: current.guests.filter((guest) => guest.id !== guestId) } : current);
+      toast.success(t("guestRemoved"));
+    },
+    onError: (err) => toast.error((err as Error).message),
   });
 
   const changeLevel = (next: ViewShareLevel) => {
@@ -151,7 +195,16 @@ export function PagePublishDialog({
     const trimmed = password.trim();
     // The server refuses below (MIN-347): the form says so before.
     if (trimmed.length < MIN_SHARE_PASSWORD_LENGTH) return;
-    update.mutate({ level: "password", password: trimmed });
+    update.mutate({ level: "password", access, password: trimmed });
+  };
+
+  const changeAccess = (next: ShareAccess) => {
+    setAccess(next);
+    // Before the link exists, the choice leaves with the password. Once it
+    // does, it applies at once: the server keeps the stored password.
+    if (serverLevel === "password" && next !== serverAccess) {
+      update.mutate({ level: "password", access: next });
+    }
   };
 
   const shareUrl = share ? `${window.location.origin}/p/${share.token}` : null;
@@ -162,6 +215,10 @@ export function PagePublishDialog({
     // the modal hides the toaster from screen readers.
     if (!(await linkCopy.copy(shareUrl))) toast.error(tc("copyFailed"));
   };
+
+  const accessId = useId();
+  const guestsId = useId();
+  const now = new Date();
 
   const hint =
     level === "private"
@@ -228,6 +285,29 @@ export function PagePublishDialog({
             </form>
           )}
 
+          {level === "password" && (
+            <div className="space-y-1.5">
+              <label htmlFor={accessId} className="text-sm font-medium">{t("accessLabel")}</label>
+              <Select
+                value={access}
+                onValueChange={(next) => changeAccess(next as ShareAccess)}
+                disabled={loading || update.isPending}
+              >
+                <SelectTrigger id={accessId} className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="read">{t("accessRead")}</SelectItem>
+                  <SelectItem value="comment">{t("accessComment")}</SelectItem>
+                  <SelectItem value="edit">{t("accessEdit")}</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {access === "read" ? t("hintAccessRead") : t("hintAccessNamed")}
+              </p>
+            </div>
+          )}
+
           {share && shareUrl && (
             <>
               <div className="flex items-center gap-2">
@@ -250,6 +330,9 @@ export function PagePublishDialog({
               </div>
 
               <div data-sheet-section className="flex flex-col gap-3 border-t pt-3">
+                {database ? (
+                  <p className="text-xs text-muted-foreground">{t("databaseChildren")}</p>
+                ) : (
                 <label className="flex items-start gap-2.5">
                   <Checkbox
                     checked={share.include_children}
@@ -275,8 +358,42 @@ export function PagePublishDialog({
                     </span>
                   </span>
                 </label>
-
+                )}
               </div>
+
+              {share.level === "password" && share.access !== "read" && (
+                <section aria-labelledby={guestsId} className="flex flex-col gap-1 border-t pt-3">
+                  <h3 id={guestsId} className="text-sm font-medium">{t("guestsTitle")}</h3>
+                  {guests.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">{t("guestsEmpty")}</p>
+                  ) : (
+                    <ul className="flex max-h-48 flex-col overflow-y-auto">
+                      {guests.map((guest) => (
+                        <li key={guest.id} className="flex items-center gap-2 py-1.5">
+                          <div className="min-w-0 flex-1">
+                            <TruncatedText text={guest.name} className="truncate text-sm" />
+                            <p className="text-xs text-muted-foreground">
+                              {t("guestLastSeen", {
+                                time: format.relativeTime(new Date(guest.last_seen_at), now),
+                              })}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="shrink-0"
+                            onClick={() => setGuestToRemove(guest)}
+                          >
+                            {tc("remove")}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="text-xs text-muted-foreground">{t("hintGuestsReset")}</p>
+                </section>
+              )}
             </>
           )}
         </div>
@@ -291,9 +408,26 @@ export function PagePublishDialog({
         cancelLabel={tc("cancel")}
         onConfirm={() => revoke.mutateAsync().catch(() => undefined)}
       />
+      <ConfirmDeleteDialog
+        open={guestToRemove !== null}
+        onOpenChange={(next) => {
+          if (!next) setGuestToRemove(null);
+        }}
+        title={t("removeGuestTitle", { name: guestToRemove?.name ?? "" })}
+        description={t("removeGuestDescription")}
+        confirmLabel={tc("remove")}
+        cancelLabel={tc("cancel")}
+        onConfirm={() =>
+          guestToRemove
+            ? removeGuest.mutateAsync(guestToRemove.id).catch(() => undefined)
+            : undefined
+        }
+      />
     </>
   );
 }
+
+const EMPTY_STATE: PageShareState = { share: null, guests: [] };
 
 /** The publish state cache key. */
 export function pageShareKey(pageId: string): [string, string] {

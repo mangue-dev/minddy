@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { memberRoleFromRow, projectCapabilities } from "@/lib/project-roles";
 import { isValidDataRootKey } from "./encryption/root-key-crypto.mjs";
+import { currentPageGuest, isGuestActorId } from "./page-guest";
 
 /**
  * Collaboration tokens (MIN-688): a session's short-lived proof of project
@@ -22,6 +23,11 @@ import { isValidDataRootKey } from "./encryption/root-key-crypto.mjs";
  *   access afresh);
  * - anything that does not rotate it, for example trashing the project, is
  *   honored within the token lifetime, `COLLAB_TOKEN_TTL_MS`.
+ *
+ * A share guest's token (MIN-1065) binds their actor id (`guest:<id>`) the same
+ * way. It is never the proof of their access: the route authenticates the
+ * link, its unlock cookie and the guest session live on every batch, so a
+ * disabled share, a changed password or a removed guest refuses the next one.
  *
  * The token carries no secret and no content: it is an HMAC over its claims
  * with a key derived from a server secret, verified locally.
@@ -130,13 +136,22 @@ export function grantNeedsRenewal(grant: CollabGrant, now = Date.now()): boolean
  * owner or a member, and write access for the owner and the member role.
  * Returns null when the account has no access.
  */
+/** The account a guest's grant is read for: none. It matches no member row. */
+const NO_ACCOUNT = "00000000-0000-0000-0000-000000000000";
+
 export async function decideCollaborationGrant(
   service: SupabaseClient,
   { userId, pageId, projectId }: { userId: string; pageId: string; projectId: string },
   now = Date.now()
 ): Promise<CollabGrant | null> {
+  // The guest of a share link (MIN-1065) is no member: what they may do comes
+  // from the link, which `resolvePageActor` authenticated for this request,
+  // on every request. The grant still carries the project's membership
+  // generation, which the commit compares, and a live project.
+  const guest = isGuestActorId(userId) ? currentPageGuest(userId) : null;
+  if (isGuestActorId(userId) && (!guest || guest.projectId !== projectId)) return null;
   const { data, error } = await service.rpc("page_collaboration_grant", {
-    p_user_id: userId,
+    p_user_id: guest ? NO_ACCOUNT : userId,
     p_project_id: projectId,
   });
   if (error) throw new Error(`collaboration access read failed: ${error.message}`);
@@ -144,6 +159,16 @@ export async function decideCollaborationGrant(
   const row = data as Record<string, unknown>;
   const generation = Number(row.generation);
   if (!Number.isSafeInteger(generation)) return null;
+  if (guest) {
+    return {
+      userId,
+      pageId,
+      projectId,
+      canWrite: guest.canWrite,
+      generation,
+      expiresAt: now + COLLAB_TOKEN_TTL_MS,
+    };
+  }
   const isOwner = row.owner_id === userId;
   if (!isOwner && row.member !== true) return null;
   const capabilities = isOwner

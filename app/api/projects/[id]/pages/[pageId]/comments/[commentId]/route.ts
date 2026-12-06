@@ -1,7 +1,8 @@
 import { commentStore } from "@/lib/server/comment-store";
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { guestForbidden, resolvePageActor, type PageActor } from "@/lib/server/page-actor";
+import { getServiceClient } from "@/lib/supabase-service";
 
 type RouteContext = {
   params: Promise<{ id: string; pageId: string; commentId: string }>;
@@ -11,6 +12,20 @@ type RouteContext = {
 const MAX_COMMENT_LENGTH = 65_536;
 
 /**
+ * The comments the actor wrote, which are the only ones they edit or delete.
+ * A member goes through their session and the row policy. A share guest has
+ * no session: the service client, scoped to the guest the request
+ * authenticated and to the page the actor resolution authorized.
+ */
+function ownComments(actor: PageActor) {
+  return actor.kind === "member"
+    ? { store: commentStore(actor.auth.supabase, "page_comments", actor.id),
+        column: "author_id", value: actor.id }
+    : { store: commentStore(getServiceClient(), "page_comments", actor.id),
+        column: "guest_id", value: actor.guestId };
+}
+
+/**
  * PATCH — edit your own comment (MIN-282).
  *
  * The session client enforces author ownership and live-page membership through
@@ -18,9 +33,12 @@ const MAX_COMMENT_LENGTH = 65_536;
  * comment.
  */
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
-  const { pageId, commentId } = await params;
-  const auth = await getAuthedUser(request);
+  const { id, pageId, commentId } = await params;
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
+  // A guest without a named session wrote nothing to edit.
+  if (auth.actor.kind === "guest" && !auth.actor.guestId) return guestForbidden();
+  const own = ownComments(auth.actor);
   const t = await getTranslations("ApiErrors");
 
   let body: unknown;
@@ -37,13 +55,13 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: t("commentEmpty") }, { status: 400 });
   }
 
-  const { data, error } = await commentStore(auth.supabase, "page_comments", auth.user.id)
+  const { data, error } = await own.store
     .update({ body: text })
     // Keep ownership and route scope explicit in addition to the policy. The
     // filters make the route's behavior readable and preserve a uniform 404.
     .eq("id", commentId)
     .eq("page_id", pageId)
-    .eq("author_id", auth.user.id)
+    .eq(own.column, own.value)
     .select("*")
     .maybeSingle();
 
@@ -63,16 +81,19 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
  * page identity, and the live-page guard.
  */
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
-  const { pageId, commentId } = await params;
-  const auth = await getAuthedUser(request);
+  const { id, pageId, commentId } = await params;
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
+  // A guest without a named session wrote nothing to edit.
+  if (auth.actor.kind === "guest" && !auth.actor.guestId) return guestForbidden();
+  const own = ownComments(auth.actor);
   const t = await getTranslations("ApiErrors");
 
-  const { data, error } = await commentStore(auth.supabase, "page_comments", auth.user.id)
+  const { data, error } = await own.store
     .delete()
     .eq("id", commentId)
     .eq("page_id", pageId)
-    .eq("author_id", auth.user.id)
+    .eq(own.column, own.value)
     .select("id")
     .maybeSingle();
 

@@ -8,8 +8,14 @@ import type { Locale } from "@/i18n/config";
 import { appPageMetadata } from "@/lib/app-metadata";
 import { publicTokenMetadata } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
-import { getPublicPageBundle } from "@/lib/server/page-publication";
+import { getPublicPageBundle, type PublicPageBundle } from "@/lib/server/page-publication";
+import { cookies, headers } from "next/headers";
 import { isShareUnlocked } from "@/lib/server/share-unlock";
+import { resolveShareGuest, shareGuestCookieName } from "@/lib/server/share-guests";
+import { recordShareVisit } from "@/lib/server/share-stats";
+import { clientIpFromHeaders } from "@/lib/server/request-ip";
+import { shareLiveTopic } from "@/lib/server/share-live";
+import { ShareShell } from "@/components/pages/share-shell";
 import { getPublicSiteTabs } from "@/lib/server/feedback/public-nav";
 import { PublicPageShell } from "@/components/public-page-shell";
 import { ProjectOrb } from "@/components/project-orb";
@@ -109,6 +115,35 @@ export async function PublishedPage({
     );
   }
 
+  // One rendered view of the link, counted after the response (MIN-1065).
+  recordShareVisit(bundle.share.id, clientIpFromHeaders(await headers()));
+
+  // A link that grants commenting or editing opens the page surface itself,
+  // the one members use, as a guest (MIN-1065). A read-only link keeps the
+  // static rendering below: nothing to run, nothing to sign in to.
+  if (bundle.share.level === "password" && bundle.share.access !== "read") {
+    const session = await resolveShareGuest(bundle.share,
+      (await cookies()).get(shareGuestCookieName(token))?.value);
+    return (
+      // Full height: the page surface scrolls inside its own frame, as in the
+      // application, whose document never scrolls.
+      <PublicPageShell fullHeight tabs={tabs} heading={<ShareProjectHeading project={bundle.project} />}>
+        <ShareShell
+          share={{
+            token,
+            projectId: bundle.project.id,
+            rootPageId: bundle.root.id,
+            includeChildren: bundle.share.include_children,
+            access: bundle.share.access,
+            guest: session ? { id: session.id, name: session.name } : null,
+            liveTopic: shareLiveTopic(bundle.share),
+          }}
+          pageId={bundle.page.id}
+        />
+      </PublicPageShell>
+    );
+  }
+
   const title = bundle.page.title || t("untitled");
   const href = (id: string) =>
     id === bundle.root.id ? `/p/${token}` : `/p/${token}/${id}`;
@@ -120,16 +155,7 @@ export async function PublishedPage({
       // The project logo and name, as on the feedback board: one page
       // published is circulating far from minddy, and it is the only thing that says where
       // it came from.
-      heading={
-        <div className="flex min-w-0 items-center gap-2">
-          <ProjectOrb
-            seed={projectOrbSeed(bundle.project)}
-            iconUrl={bundle.project.icon_url}
-            className="size-5 rounded-[6px]"
-          />
-          <TruncatedText text={bundle.project.name} className="min-w-0 truncate text-sm font-semibold" />
-        </div>
-      }
+      heading={<ShareProjectHeading project={bundle.project} />}
     >
       {/* The column of the document, at the same width as in the application: this
  that we publish must read like what we wrote. */}
@@ -172,5 +198,19 @@ export async function PublishedPage({
         </div>
       </main>
     </PublicPageShell>
+  );
+}
+
+/** The project a shared page comes from: its mark and its name. */
+function ShareProjectHeading({ project }: { project: PublicPageBundle["project"] }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <ProjectOrb
+        seed={projectOrbSeed(project)}
+        iconUrl={project.icon_url}
+        className="size-5 rounded-[6px]"
+      />
+      <TruncatedText text={project.name} className="min-w-0 truncate text-sm font-semibold" />
+    </div>
   );
 }

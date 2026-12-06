@@ -13,12 +13,27 @@ import {
   updateMemberRole,
 } from "@/lib/server/members";
 import type { Locale } from "@/i18n/config";
+import { resolvePageActor } from "@/lib/server/page-actor";
+import { projectMembersForGuest } from "@/lib/server/share-members";
+import { SHARE_HEADER } from "@/lib/share-access";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 /** GET /api/projects/[id]/members — members + pending invitations (any accessible user). */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
+  // A share guest (MIN-1065) reads names and faces, nothing else. A member
+  // who opens a share link of their own project falls through to the list
+  // their role reads below.
+  if (request.headers.get(SHARE_HEADER)) {
+    const resolved = await resolvePageActor(request, id, null);
+    if (!resolved.ok) return resolved.response;
+    if (resolved.actor.kind === "guest") {
+      const guestView = await projectMembersForGuest(id);
+      if (!guestView) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return NextResponse.json(guestView, { headers: { "Cache-Control": "no-store" } });
+    }
+  }
   // The member, invitation and account reads have no side effect and key on the
   // verified claims, so they overlap the live session check; a denial discards
   // them. Invitation decryption and avatar seeds (which may insert) wait for it.

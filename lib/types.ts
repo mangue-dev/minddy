@@ -154,6 +154,11 @@ export interface Comment {
   objective_id?: string | null;
   feedback_post_id?: string | null;
   author_id: string | null;
+  /** A share guest wrote this (MIN-1065): their session, and the name they gave. */
+  guest_id?: string | null;
+  guest_name?: string;
+  /** The account's display name, sent to a share guest who has no member list. */
+  author_name?: string;
   /** Root comment of the thread when this is a reply (depth ≤ 1). */
   parent_id: string | null;
   body: string;
@@ -274,6 +279,8 @@ export interface MyNotification {
   project_id: string | null;
   project_key: string | null;
   actor_name: string | null;
+  /** `actor_name` is a share guest's (MIN-1065), shown as “Name (guest)”. */
+  actor_guest?: boolean;
   /** The actor's generated mark (lib/avatar.ts). Null when the actor isn't a
       person — Numo, an MCP agent, Smart Assign — or when there is none at all. */
   actor_avatar_seed: string | null;
@@ -482,6 +489,11 @@ export interface IssueEvent {
   /** A wiki PAGE (MIN-278): created, modified, trashed. */
   page_id?: string | null;
   actor_id: string | null;
+  /** A share guest wrote this (MIN-1065): their session, and the name they gave. */
+  guest_id?: string | null;
+  guest_name?: string;
+  /** The account's display name, sent to a share guest who has no member list. */
+  author_name?: string;
   type: string;
   field: string | null;
   from_value: string | null;
@@ -1442,6 +1454,53 @@ export interface PageShare {
   level: Exclude<ViewShareLevel, "private">;
   token: string;
   include_children: boolean;
+  /** What the link grants (MIN-1065). A public link is always `read`. */
+  access: ShareAccess;
+}
+
+/**
+ * What a share link grants (MIN-1065): reading, reading and commenting, or
+ * editing. Commenting and editing need a password-protected link and a name.
+ */
+export type ShareAccess = "read" | "comment" | "edit";
+
+/** A visitor who joined a share with a name, as the share's managers see them. */
+export interface ShareGuestSummary {
+  id: string;
+  name: string;
+  created_at: string;
+  last_seen_at: string;
+}
+
+/** One day of a share's statistics. */
+export interface ShareDayStats {
+  day: string;
+  views: number;
+  visitors: number;
+  guests_active: number;
+  comments: number;
+  edits: number;
+}
+
+/** A shared item of a project, for the "Shared items" settings page. */
+export interface ProjectShareSummary {
+  id: string;
+  kind: "page" | "database" | "view";
+  /** The page or view the link opens. */
+  target_id: string;
+  title: string;
+  icon: string | null;
+  level: Exclude<ViewShareLevel, "private">;
+  access: ShareAccess;
+  include_children: boolean;
+  disabled: boolean;
+  token: string;
+  created_by: string | null;
+  created_at: string;
+  last_visit_at: string | null;
+  guests_active: number;
+  /** The last 30 days, oldest first, days without a visit included. */
+  days: ShareDayStats[];
 }
 
 // ── Git integration (MIN-47) ──────────────────────── ────────────────────────

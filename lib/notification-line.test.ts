@@ -15,6 +15,7 @@ import type { MyNotification } from "./types";
 
 const LABELS: NotificationLabels = {
   someone: "Someone",
+  guest: (name: string) => `${name} (guest)`,
   mcpFallback: "An agent",
   somePageFallback: "Untitled page",
   someIssueFallback: "an issue",
@@ -89,6 +90,11 @@ describe("notificationActor", () => {
   it("names the person, and Someone only when nobody is known", () => {
     expect(notificationActor(notification({ actor_name: "Léa" }), LABELS).name).toBe("Léa");
     expect(notificationActor(notification({}), LABELS).name).toBe("Someone");
+  });
+
+  it("names a share guest as a guest (MIN-1065)", () => {
+    expect(notificationActor(notification({ actor_name: "Clément", actor_guest: true }), LABELS))
+      .toEqual({ kind: "person", name: "Clément (guest)" });
   });
 });
 

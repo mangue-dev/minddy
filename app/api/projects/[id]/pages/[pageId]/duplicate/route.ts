@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { requireMember } from "@/lib/server/page-actor";
 import { duplicatePage } from "@/lib/server/pages";
 import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
@@ -21,7 +21,7 @@ type RouteContext = { params: Promise<{ id: string; pageId: string }> };
  */
 export async function POST(request: NextRequest, { params }: RouteContext) {
   const { pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await requireMember(request);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 

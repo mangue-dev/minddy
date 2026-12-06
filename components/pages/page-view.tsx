@@ -1,5 +1,6 @@
 "use client";
 
+import { PageMentionScope } from "@/lib/page-mention-scope";
 import { PAGE_COLUMN } from "@/components/pages/page-column";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -99,6 +100,7 @@ import {
   type PageHistoryTab,
 } from "@/components/pages/page-history";
 import { PageTaskSurface } from "@/components/pages/page-task-surface";
+import { useShare } from "@/lib/share-context";
 import { useLocalPageMetadata } from "@/components/pages/use-local-page-metadata";
 import { useRegisterPagePromotionSource } from "@/components/pages/page-promotion-context";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
@@ -199,7 +201,9 @@ function PageStatus({
       })
     : null;
 
-  const accessibleLabel = `${t("historyTabVersions")} — ${label}${
+  // A share guest has no versions to open: the button leads to the comments.
+  const guest = !!useShare();
+  const accessibleLabel = `${guest ? t("comments") : t("historyTabVersions")} — ${label}${
     edited ? ` — ${edited}` : ""
   }`;
 
@@ -278,7 +282,16 @@ export interface PanelMenu {
 /** The side panel's closing animation, before the history unmounts. */
 const HISTORY_CLOSE_MS = 400;
 
-export function PageView({
+/** A page: its surface, inside the scope that offers share guests to mention. */
+export function PageView(props: Parameters<typeof PageViewRoot>[0]) {
+  return (
+    <PageMentionScope.Provider value>
+      <PageViewRoot {...props} />
+    </PageMentionScope.Provider>
+  );
+}
+
+function PageViewRoot({
   projectId,
   pageId,
   onNavigate,
@@ -498,7 +511,9 @@ function PageSurface({
   const [edited, setEdited] = useLocalPageMetadata(autosave);
   const title = liveTitle?.value ?? edited.title ?? summary?.title ?? page?.title ?? "";
   const icon =
-    edited.icon !== undefined ? edited.icon : (summary?.icon ?? page?.icon ?? null);
+    // The list line when there is one, even without an icon: falling back to
+    // the loaded page would keep an icon someone else just removed.
+    edited.icon !== undefined ? edited.icon : (summary ? summary.icon : page?.icon ?? null);
   const collaborationFlush = collaboration.flush;
   // Everything this surface still has to save: metadata through the PATCH,
   // body and title through the live session.
@@ -819,10 +834,22 @@ function PageSurface({
   const lastWriterId =
     summary?.updated_by ?? page?.updated_by ?? summary?.created_by ?? page?.created_by ?? null;
   const lastWriterKind = summary?.updated_kind ?? page?.updated_kind ?? "human";
+  const lastGuestId = (summary ?? page)?.updated_by
+    ? null : (summary?.updated_guest_id ?? page?.updated_guest_id ?? null);
+  const lastGuestName = [summary, page].find((source) =>
+    source?.updated_guest_id === lastGuestId)?.updated_guest_name ?? null;
+  const shareViewer = useShare();
+  const shareGuestMode = !!shareViewer;
+  const shareGuest = shareViewer?.guest ?? null;
   const lastEditName = useMemo(() => {
     // An agent entry carries the id of the account that authorized it; we don't
     // don't show — that's Minddy's whole identity rule.
     if (lastWriterKind === "agent") return siteName;
+    // A share guest wrote last (MIN-1065): the page answers carry their name.
+    if (lastGuestId) {
+      const name = shareGuest?.id === lastGuestId ? shareGuest.name : lastGuestName;
+      return name ? tCommon("guestName", { name }) : t("someone");
+    }
     if (!lastWriterId) return null;
     // We wait for the members rather than writing “Someone” for a second then
     // the real name: a name that changes before the eyes reads like an error.
@@ -831,7 +858,7 @@ function PageSurface({
     // Leaving the project, or account deleted: the DATE remains the useful half of the
     // line, and “Someone” doesn’t claim anything false.
     return (member && displayName(member, "")) || t("someone");
-  }, [members, membersLoading, lastWriterId, lastWriterKind, siteName, t]);
+  }, [members, membersLoading, lastWriterId, lastWriterKind, lastGuestId, lastGuestName, shareGuest, siteName, t, tCommon]);
   const lastEditAt =
     autosave.savedAt ?? summary?.updated_at ?? page?.updated_at ?? null;
 
@@ -1102,7 +1129,7 @@ function PageSurface({
                 ? { name: lastEditName, at: lastEditAt }
                 : null
             }
-            onOpenHistory={() => openHistory("versions")}
+            onOpenHistory={() => openHistory(shareGuestMode ? "activity" : "versions")}
           />
           {/* Where this page could show its threads beside the text, the
               button also offers that choice (lib/page-comment-margin-pref.ts). */}

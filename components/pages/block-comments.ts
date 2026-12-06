@@ -83,7 +83,7 @@ export const BLOCK_ATTR = "data-block-id";
 /** The widget that holds a block's badge, placed by `placeBadge`. */
 const BADGE_HOST_CLASS = "page-block-comment-host";
 
-export const blockCommentsKey = new PluginKey<DecorationSet>("blockComments");
+export const blockCommentsKey = new PluginKey<{ meta: BlockCommentsMeta | null; set: DecorationSet }>("blockComments");
 
 /** The thread that is open, or the comment being written. */
 export interface ActiveBlockComment {
@@ -305,24 +305,26 @@ export const BlockComments = Extension.create<
       storage.hover?.(blockId);
     };
     return [
-      new Plugin<DecorationSet>({
+      new Plugin<{ meta: BlockCommentsMeta | null; set: DecorationSet }>({
         key: blockCommentsKey,
         state: {
-          init: () => DecorationSet.empty,
-          apply(tr, set) {
-            const meta = tr.getMeta(blockCommentsKey) as BlockCommentsMeta | undefined;
-            if (meta) {
-              return DecorationSet.create(
-                tr.doc,
-                decorationsFor(tr.doc, meta, storage)
-              );
-            }
-            // Nobody announced anything: the decorations follow their blocks.
-            return set.map(tr.mapping, tr.doc);
+          init: () => ({ meta: null, set: DecorationSet.empty }),
+          apply(tr, value) {
+            const meta = (tr.getMeta(blockCommentsKey) as BlockCommentsMeta | undefined) ?? value.meta;
+            if (meta === value.meta && !tr.docChanged) return value;
+            if (!meta) return { meta, set: DecorationSet.empty };
+            // Drawn again from the last announcement whenever the document
+            // changes, never carried along by mapping. A change that replaces
+            // the whole document (the live session catching up after the tab
+            // was away, a hot reload) drops the blocks' own decorations and
+            // stretches a marked passage over everything that came in, which
+            // underlined the entire page. Equal decorations are not redrawn,
+            // and a badge keeps its key, so typing costs nothing visible.
+            return { meta, set: DecorationSet.create(tr.doc, decorationsFor(tr.doc, meta, storage)) };
           },
         },
         props: {
-          decorations: (state) => blockCommentsKey.getState(state),
+          decorations: (state) => blockCommentsKey.getState(state)?.set,
           // A click on a commented passage opens its thread and still places
           // the caret. Not on a phone: the thread is a sheet there, and a tap
           // in the text is how one starts typing.

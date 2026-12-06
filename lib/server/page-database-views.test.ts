@@ -16,7 +16,11 @@ const h = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("./encryption/registry", () => ({ getEncryptedStore: () => h.store }));
 vi.mock("./page-content", () => ({ shouldProtectPages: async () => h.protect }));
-vi.mock("./pages", () => ({ pageWriteRefusal: async () => h.refusal }));
+vi.mock("./pages", () => ({
+  pageWriteRefusal: async () => h.refusal,
+  // A member reads the views of any page of a project they can read.
+  pageReadAccess: async () => h.member,
+}));
 vi.mock("./project-access", () => ({
   getProjectAccess: async () => h.member ? { canWrite: true } : null,
   hasProjectAccess: async () => h.member ? { canWrite: true } : null,

@@ -11,8 +11,8 @@ import {
 import { EncryptedRowCodec, type StoredRow } from "./encryption/row-codec";
 import { getEncryptedStore } from "./encryption/registry";
 import { shouldProtectPages } from "./page-content";
-import { pageWriteRefusal, type PageResult } from "./pages";
-import { hasProjectAccess } from "./project-access";
+import { pageReadAccess, pageWriteRefusal, type PageResult } from "./pages";
+import { actorUserId } from "./page-guest";
 
 /**
  * Saved views of a page database (MIN-764): named sort, filter and hidden
@@ -74,8 +74,11 @@ async function databasePage(service: SupabaseClient, projectId: string,
 }
 
 async function writable(projectId: string, pageId: string, actorId: string) {
-  return await pageWriteRefusal(actorId, projectId, "pageNotFound") ??
-    await databasePage(getServiceClient(), projectId, pageId);
+  const refusal = await pageWriteRefusal(actorId, projectId, "pageNotFound");
+  if (refusal) return refusal;
+  // A share guest writes the views of the databases their link reaches.
+  if (!(await pageReadAccess(actorId, projectId, pageId))) return notFound;
+  return databasePage(getServiceClient(), projectId, pageId);
 }
 
 async function readRows(service: SupabaseClient, projectId: string, pageId: string) {
@@ -97,7 +100,7 @@ export async function listPageDatabaseViews(projectId: string, pageId: string,
     ? readRows(service, projectId, pageId).then((rows) => ({ rows }), (error: unknown) => ({ error }))
     : null;
   const [access, page] = await Promise.all([
-    hasProjectAccess(actorId, projectId),
+    pageReadAccess(actorId, projectId, pageId),
     databasePage(service, projectId, pageId),
   ]);
   if (!access) return notFound;
@@ -131,7 +134,7 @@ export async function createPageDatabaseView(projectId: string, pageId: string,
       ? body.position : (last ?? 0) + 1;
     const id = crypto.randomUUID();
     const row = await encodeRow(service, { id, page_id: pageId, project_id: projectId,
-      name, view, position, created_by: actorId, updated_by: actorId });
+      name, view, position, created_by: actorUserId(actorId), updated_by: actorUserId(actorId) });
     const { error } = await service.from("page_database_views").insert(row);
     if (error) throw new Error(error.message);
     return { ok: true, page: { id, name, position, view } };
@@ -169,7 +172,7 @@ export async function updatePageDatabaseView(projectId: string, pageId: string,
         ...(view !== undefined && { view }), ...(position !== undefined && { position }) };
       const row = await encodeRow(service, { page_id: pageId, project_id: projectId,
         id: viewId, name: next.name, view: next.view, position: next.position,
-        updated_by: actorId });
+        updated_by: actorUserId(actorId) });
       const { data: updated, error: updateError } = await service
         .from("page_database_views").update(row)
         .eq("id", viewId).eq("page_id", pageId).eq("updated_at", (data as Row).updated_at as string)
@@ -219,7 +222,7 @@ export async function copyPageDatabaseViews(service: SupabaseClient,
     const target = idMap.get(row.page_id as string);
     return saved && target ? encodeRow(service, { id: crypto.randomUUID(),
       page_id: target, project_id: projectId, name: saved.name, view: saved.view,
-      position: saved.position, created_by: actorId, updated_by: actorId }) : null;
+      position: saved.position, created_by: actorUserId(actorId), updated_by: actorUserId(actorId) }) : null;
   }));
   const copies = rows.filter((row): row is Row => row !== null);
   if (!copies.length) return;

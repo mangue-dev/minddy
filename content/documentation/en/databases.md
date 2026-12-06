@@ -17,10 +17,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 23,
-  "sourceRevision": 23,
+  "revision": 24,
+  "sourceRevision": 24,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-06",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -69,14 +69,17 @@
       "components/pages/database-choice.tsx",
       "components/pages/page-document-actions.tsx",
       "lib/server/database-tool-schema.ts",
-      "supabase/migrations/20270109200126_page_database_metadata_recurrence_formats.sql"
+      "supabase/migrations/20270109200126_page_database_metadata_recurrence_formats.sql",
+      "components/pages/page-publish-dialog.tsx",
+      "lib/server/page-actor.ts",
+      "lib/server/view-shares.ts"
     ]
   },
   "review": {
-    "revision": 23,
-    "fact": "agent:claude-code (MIN-990: number calculations and formats, read-only Last edited, Created by and Last edited by columns, recurring dates, option reordering by handle, entry handle menu, sort direction labels, author filters, undo and redo checked against lib/page-database-number.ts, lib/page-databases.ts, lib/page-database-filters.ts, lib/use-page-database.ts, lib/undo/undo-context.tsx and components/pages/page-database-view.tsx, and exercised in the running app against the preview database; agent review, not human acceptance); agent:claude-code (MIN-1012: Numo and MCP view changes, calculations under Number columns and saving the default view checked against lib/server/database-view-tools.ts, lib/server/assistant/execute-tool.ts and lib/server/mcp/page-tools.ts; the former claim that MCP clients cannot manage views corrected; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (view list replaced by a dropdown when it no longer fits its row, checked against components/pages/database-view-strip.tsx and its test; no figure affected; not exercised in the running app; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1012 views paragraph; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-673 summary; self-reviewed; agent review, not human acceptance); agent:claude-code (en sentence on the view dropdown; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 24,
+    "fact": "agent:claude-code (MIN-1065 second follow-up: corrects the earlier statement that a guest always reads a database; a guest on a Can edit link editing values, entries and columns, the guest named as last editor, the read-only table kept for Can read and Can comment links and for Readers, and no bulk selection for guests, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/en.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share… label checked against messages/en.json; a guest always reading a database and the strict read-only table for anyone without write access (cells that do not open, no New button, no column settings, sort, filter and search kept, entries opened in the side panel first) written from the ticket's change description and the canWrite guards of components/pages/page-database-view.tsx; not exercised in a browser for this review; no figure affected); agent:claude-code (MIN-1065: a published database always shares its entries and stays read-only for a guest with edit access, checked against components/pages/page-publish-dialog.tsx, components/pages/page-database-view.tsx, lib/server/view-shares.ts and docs/security/project-roles.md section 8; labels checked against messages/en.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no figure shows a published database, existing figures kept; no screenshot recaptured); agent:claude-code (MIN-990: number calculations and formats, read-only Last edited, Created by and Last edited by columns, recurring dates, option reordering by handle, entry handle menu, sort direction labels, author filters, undo and redo checked against lib/page-database-number.ts, lib/page-databases.ts, lib/page-database-filters.ts, lib/use-page-database.ts, lib/undo/undo-context.tsx and components/pages/page-database-view.tsx, and exercised in the running app against the preview database; agent review, not human acceptance); agent:claude-code (MIN-1012: Numo and MCP view changes, calculations under Number columns and saving the default view checked against lib/server/database-view-tools.ts, lib/server/assistant/execute-tool.ts and lib/server/mcp/page-tools.ts; the former claim that MCP clients cannot manage views corrected; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (view list replaced by a dropdown when it no longer fits its row, checked against components/pages/database-view-strip.tsx and its test; no figure affected; not exercised in the running app; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (en MIN-1065 second follow-up passages on guests editing a database and the mention menu, self-written in English, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 follow-up passages on the sharing labels and guests, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 paragraph on publishing a database and guests, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1012 views paragraph; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-673 summary; self-reviewed; agent review, not human acceptance); agent:claude-code (en sentence on the view dropdown; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-06"
   },
   "related": [
     "pages"
@@ -100,7 +103,7 @@
       "src": "/documentation/en/database-setup-cards.png",
       "alt": "Component preview of the new-database cards for Numo setup and importing an existing database.",
       "caption": "New-database suggestions, shown with demonstration data. Choose Numo setup or import, or dismiss the cards to continue manually.",
-      "revision": 23,
+      "revision": 24,
       "reviewed": true,
       "capturedAt": "2026-10-11",
       "viewport": [
@@ -117,7 +120,7 @@
       "src": "/documentation/en/database-property-types.png",
       "alt": "Database column type picker with a search field, then text, number, selections, date, people, checkbox and the four read-only types.",
       "caption": "Choose a column type that matches the values to store.",
-      "revision": 23,
+      "revision": 24,
       "reviewed": true,
       "capturedAt": "2026-11-14",
       "viewport": [
@@ -134,7 +137,7 @@
       "src": "/documentation/en/database-entry.png",
       "alt": "Demonstration entry with a text description, duration 2.5, a checked checkbox and an empty selection.",
       "caption": "Open an entry to read its complete text and edit typed values.",
-      "revision": 23,
+      "revision": 24,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -150,7 +153,7 @@
       "src": "/documentation/en/database-conversion-warning.png",
       "alt": "Conversion warning: changing Text to Number clears one incompatible cell, with Cancel and confirmation buttons.",
       "caption": "Review the real incompatible-cell count before confirming a type change. Cancel preserves the current values.",
-      "revision": 23,
+      "revision": 24,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -166,7 +169,7 @@
       "src": "/documentation/en/database-import-review.png",
       "alt": "Import review for a local CSV: two entry pages and two property columns, with the Import database button.",
       "caption": "Review the parsed entries and column count before importing into the empty database.",
-      "revision": 23,
+      "revision": 24,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -182,7 +185,7 @@
       "src": "/documentation/en/database-options.png",
       "alt": "Component preview of Edit options with localized status options, drag handles, trash buttons and the deletion explanation.",
       "caption": "Edit option names, colors and order together. Drag a handle to reorder; the trash button removes an option from the draft; Save applies the changes. Shown with demonstration data.",
-      "revision": 23,
+      "revision": 24,
       "reviewed": true,
       "capturedAt": "2026-11-14",
       "viewport": [
@@ -199,7 +202,7 @@
       "src": "/documentation/en/database-date-time.png",
       "alt": "Component preview of the date picker with July 24, 2026 selected, Add a time enabled and Time set to 02:00 AM.",
       "caption": "Turn on Add a time to enter an hour. This component preview uses demonstration data and the device time zone.",
-      "revision": 23,
+      "revision": 24,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -254,6 +257,8 @@ In the option editor, add an option below the existing rows, even when the list 
 
 Click a table cell or the property above an entry's page body. Enter saves, Escape cancels, and Shift+Enter inserts a text line. Leaving the editor saves. An invalid number keeps the editor open until fixed; a failed save reverts the value and reports an error.
 
+While someone else edits a cell, in the table or in the properties of an entry, the cell shows a frame in that person's color with their name on its corner, the same color as their caret in a page's text; a guest of a share link appears as “Name (guest)”. The frame disappears when they leave the cell, and only people who can edit the database show one, never readers. Cell values, new and removed entries and column changes made by others appear without reloading the page: at once for project members, within a couple of seconds for a guest of a share link.
+
 Use a Select cell for one option or Multi-select for several. Search existing options or create a new option from the menu. Open Edit options from a cell, or from the menu of a Select or Multi-select column header (click the column name), to rename or recolor options, then save together or cancel. Date, People and Checkbox use their matching controls; Created at, Last edited, Created by and Last edited by stay read-only.
 
 New options receive a random palette color that is not yet used in the column, whether you create them from a cell or in the options dialog. Once all ten colors are used, colors can repeat. You can still choose a color manually.
@@ -276,9 +281,13 @@ Open an entry to edit its full page in a floating panel. Extend opens it as a fu
 
 Use row checkboxes for a selection and Shift-click for a range. Each checkbox's tooltip reads **Select** or **Deselect**. The header checkbox (**Select all entries**, or **Deselect all** once every entry is selected) shows a dash while only some entries are selected and a check when all are; clicking it from a partial selection selects every entry. Hover a row to show its gutter: the handle opens the entry's menu and can reorder entries in manual order, and the + inserts below the entry; Option/Alt inserts above. Adjacent insertion clears the filters of the active view so the new entry is visible. Checked entries open the floating selection bar: choose **Actions**, or press Command+K on macOS or Ctrl+K on Windows/Linux, to promote them to issues, **Duplicate** them or **Move to trash** them, each behind its confirmation, and **Ask Numo** opens Numo with every checked entry in its context. On a touch screen, rows have no gutter and their checkboxes stay visible; the same selection bar acts on the checked entries, and moving an entry up or down is not available there.
 
-The handle menu of a single entry starts with **Open page**, then offers what the sidebar offers for any page: **Add a sub-page**, **Add to favorites**, **Copy**, **Promote to issue**, **Publish…** and **Export**, followed by **Duplicate** and **Move to trash**. A reader sees **Open page**, **Copy** and **Export**. When the menu targets several selected rows, it keeps **Duplicate** and **Move to trash**.
+The handle menu of a single entry starts with **Open page**, then offers what the sidebar offers for any page: **Add a sub-page**, **Add to favorites**, **Copy**, **Promote to issue**, **Share…** and **Export**, followed by **Duplicate** and **Move to trash**. A reader sees **Open page**, **Copy** and **Export**. When the menu targets several selected rows, it keeps **Duplicate** and **Move to trash**.
 
 From that menu, the owner or a Member can choose **Promote to issue** to have Numo turn that entry, its content and its properties into one issue. The entry stays in the database. When the menu targets several selected rows, promote them from the selection bar's **Actions** instead: one Numo conversation creates one issue per entry. The [Pages guide](/docs/pages#promote-page-to-issue) describes Numo’s questions and what to do when the entry cannot be saved first.
+
+A database is shared like a page, from **Share…**, and its entries are always shared with it: the dialog shows no **Include sub-pages** choice. Visitors read the table and its views. A guest who gave their name on a **Can edit** link edits the database like a page: cell values, checkboxes, select options, new entries with **New**, and columns. A value a guest changes names them as its last editor, as “Name (guest)”. A visitor on a **Can read** link and a guest on a **Can comment** link get the read-only table described below. No guest sees the version history or the activity, their panel shows the comments only, and selecting several entries to act on them together is not offered to guests. The [Pages guide](/docs/pages#page-guests) describes access levels and guests.
+
+Read-only is strict for anyone who cannot write, project Readers included: cells do not open, nothing can be typed, and there is no cell menu, no **New** button and no column settings. Sorting, filtering and searching still work. Opening an entry shows it in the side panel first, as in the app, and **Expand** opens it as a full page.
 
 ### Database views {#database-display}
 

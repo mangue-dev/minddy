@@ -1,3 +1,4 @@
+import { actorGuestId, actorUserId } from "@/lib/server/page-guest";
 import "server-only";
 
 import { getServiceClient } from "@/lib/supabase-service";
@@ -47,7 +48,7 @@ export async function commitPageContentBatch({
   }));
   const { data, error } = await service.rpc("commit_page_content_batch", {
     p_project_id: projectId,
-    p_actor_id: actorId,
+    p_actor_id: actorUserId(actorId),
     p_parent_id: parentId,
     p_expected: expected.map((row) => ({ id: row.id,
       revision: row.content_revision,
@@ -58,6 +59,8 @@ export async function commitPageContentBatch({
     p_expected_children: expectedChildren?.sort() ?? null,
     p_kind: kind,
     p_mcp_key_id: kind === "agent" ? mcpKeyId : null,
+    // A share guest's write names the guest, never an account (MIN-1065).
+    p_guest_id: actorGuestId(actorId),
   });
   if (error) throw new Error(`Protected page batch failed: ${error.code}`);
   if (data?.status === "updated" || data?.status === "conflict" ||

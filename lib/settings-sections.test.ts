@@ -16,6 +16,7 @@ const PROJECT_TABS: ProjectSettingsTab[] = [
   "git",
   "import",
   "integrations",
+  "shares",
 ];
 
 describe("project settings access (MIN-962)", () => {

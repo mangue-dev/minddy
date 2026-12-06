@@ -44,11 +44,25 @@ import type {
   PageCollaborationSnapshot,
 } from "./page-collaboration";
 import { onPageStreamHeads } from "./page-collaboration-signals";
+import { shareRequestToken } from "./share-request";
+import { useShare } from "./share-context";
+import { fetchPageShareLiveTopicsApi } from "./pages-api";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+
+/** How often a share guest asks the journal for the steps of others. */
+const GUEST_POLL_MS = 2_000;
 import {
+  GUEST_CARET_PREFIX,
   openPageCollaborationPresence,
   type PageCollaborationPresence,
   type PeerCaret,
 } from "./page-collaboration-presence";
+import {
+  registerDatabaseCellPublisher,
+  setDatabaseCellPeers,
+  type DatabaseCellPeer,
+} from "./database-cell-presence";
 import { applyRestore, mergeDocs, type PageBlockConflict, type PageDocJSON } from "./pages-merge";
 import { MENTION_HYDRATION_META } from "@/components/markdown-mention";
 import {
@@ -441,8 +455,14 @@ export function usePageCollaboration({
     window.addEventListener("pageshow", catchUp);
     document.addEventListener("visibilitychange", catchUp);
     catchUp();
+    // A share guest (MIN-1065) has no account, so no private realtime channel
+    // carries them the wake-ups above: they ask the journal on a short timer
+    // instead. Their own steps reach members through the usual broadcast.
+    const guestPoll = shareRequestToken()
+      ? window.setInterval(catchUp, GUEST_POLL_MS) : null;
 
     return () => {
+      if (guestPoll !== null) window.clearInterval(guestPoll);
       stopHeads();
       stopTitle();
       window.removeEventListener("online", catchUp);
@@ -454,34 +474,110 @@ export function usePageCollaboration({
     };
   }, [session, pageId]);
 
-  // Carets: only while this surface is shown.
+  // Carets: only while this surface is shown. A member publishes on the
+  // project's private channel and on the channel of each share link that
+  // covers the page; a share guest (MIN-1065) only on their link's.
+  const share = useShare();
+  const guestCaretId = share?.guest ? `${GUEST_CARET_PREFIX}${share.guest.id}` : null;
+  const guestCaretName = share?.guest?.name;
+  const caretId = share ? guestCaretId : userId;
+  const memberLinks = useQuery({
+    queryKey: ["page-share-live", projectId, pageId],
+    queryFn: () => fetchPageShareLiveTopicsApi(projectId, pageId),
+    enabled: !share && active && !!userId,
+    staleTime: 60_000,
+  });
+  const linkTopics = (share
+    ? (share.liveTopic ? [share.liveTopic] : [])
+    : (memberLinks.data ?? [])).join(" ");
   useEffect(() => {
-    if (!session || !active || !userId) return;
-    const presence = openPageCollaborationPresence({
-      pageId,
-      userId,
-      sessionId: session.bodyClientId,
-      isMember: (id) => membersRef.current.some((member) => member.user_id === id),
-      onPeers: (peers) => {
-        session.peers = peers;
-        for (const listener of session.caretListeners) listener();
-        rerender();
-      },
-    });
+    if (!session || !active || !caretId) return;
+    const isMemberId = (id: string) => membersRef.current.some((member) => member.user_id === id);
+    const isGuestId = (id: string) => id.startsWith(GUEST_CARET_PREFIX);
+    // Latest peers of each channel; one session heard on two keeps its newest.
+    const heard: PeerCaret[][] = [];
+    const publishPeers = () => {
+      const bySession = new Map<string, PeerCaret>();
+      for (const peer of heard.flat()) {
+        const known = bySession.get(peer.sessionId);
+        if (!known || peer.seq > known.seq) bySession.set(peer.sessionId, peer);
+      }
+      session.peers = [...bySession.values()];
+      for (const listener of session.caretListeners) listener();
+      rerender();
+    };
+    const open = (options: Pick<Parameters<typeof openPageCollaborationPresence>[0], "publicTopic" | "name" | "isMember">) => {
+      const slot = heard.push([]) - 1;
+      return openPageCollaborationPresence({
+        pageId,
+        userId: caretId,
+        sessionId: session.bodyClientId,
+        ...options,
+        onPeers: (peers) => {
+          heard[slot] = peers;
+          publishPeers();
+        },
+      });
+    };
+    const handles = [
+      ...(share ? [] : [open({ isMember: isMemberId })]),
+      ...linkTopics.split(" ").filter(Boolean).map((publicTopic) => open({
+        publicTopic,
+        name: guestCaretName,
+        // Members already hear each other on the private channel: from a
+        // link's channel they take guests only. A guest takes both.
+        isMember: share ? (id) => isGuestId(id) || isMemberId(id) : isGuestId,
+      })),
+    ];
+    const presence: PageCollaborationPresence = {
+      publish: (caret) => { for (const handle of handles) handle.publish(caret); },
+      close: () => { for (const handle of handles) handle.close(); },
+    };
     session.presence = presence;
+    // The cells of this page's database (MIN-1065) travel on the same
+    // channels. Leaving a cell withdraws nothing once the title took over.
+    let inCell = false;
+    const publishAll = presence.publish;
+    presence.publish = (caret) => {
+      inCell = caret?.field === "cell";
+      publishAll(caret);
+    };
+    const withdrawCells = registerDatabaseCellPublisher(pageId, (cell) => {
+      if (!cell) {
+        if (inCell) presence.publish(null);
+        return;
+      }
+      presence.publish({ field: "cell", revision: 0, anchor: 0, head: 0, cell });
+    });
     return () => {
+      withdrawCells();
       presence.close();
       if (session.presence === presence) session.presence = null;
       session.peers = [];
       for (const listener of session.caretListeners) listener();
     };
-  }, [session, active, userId, pageId, rerender]);
+  }, [session, active, caretId, guestCaretName, share, linkTopics, pageId, rerender]);
 
   /* ── Bindings for the editor and the title ─────────────────────────────── */
-  const nameOf = useCallback((id: string) => {
-    const member = membersRef.current.find((candidate) => candidate.user_id === id);
+  const tCommon = useTranslations("Common");
+  const nameOf = useCallback((peer: Pick<PeerCaret, "userId" | "name">) => {
+    if (peer.userId.startsWith(GUEST_CARET_PREFIX)) {
+      return peer.name ? tCommon("guestName", { name: peer.name }) : "";
+    }
+    const member = membersRef.current.find((candidate) => candidate.user_id === peer.userId);
     return member?.full_name?.trim() || member?.email?.split("@")[0] || "";
-  }, []);
+  }, [tCommon]);
+
+  // The cells collaborators are in, for the table and the property lists
+  // (lib/database-cell-presence.ts).
+  const cellPeers = (session?.peers ?? []).flatMap((peer): DatabaseCellPeer[] => (
+    peer.field === "cell" && peer.cell
+      ? [{ sessionId: peer.sessionId, name: nameOf(peer), color: caretColor(peer.userId), ...peer.cell }]
+      : []));
+  const cellPeersKey = JSON.stringify(cellPeers);
+  useEffect(() => {
+    setDatabaseCellPeers(pageId, JSON.parse(cellPeersKey) as DatabaseCellPeer[]);
+  }, [pageId, cellPeersKey]);
 
   const body = useMemo<BodyCollaboration | null>(() => {
     if (!session) return null;
@@ -493,7 +589,7 @@ export function usePageCollaboration({
         .filter((peer) => peer.field === "body")
         .map((peer): CaretView => ({
           sessionId: peer.sessionId,
-          name: nameOf(peer.userId),
+          name: nameOf(peer),
           color: caretColor(peer.userId),
           revision: peer.revision,
           anchor: peer.anchor,
@@ -529,7 +625,7 @@ export function usePageCollaboration({
         if (anchor === null || head === null) return [];
         return [{
           sessionId: peer.sessionId,
-          name: nameOf(peer.userId),
+          name: nameOf(peer),
           color: caretColor(peer.userId),
           anchor,
           head,

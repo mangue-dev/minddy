@@ -3,7 +3,7 @@
   "id": "permissions-and-public-links",
   "locale": "de",
   "title": "Berechtigungen und öffentliche Links",
-  "summary": "Wie minddy Projektrollen bei jedem Vorgang prüft, was ein öffentlicher Link oder eine veröffentlichte Seite offenlegt und wie du einen Widerruf überprüfst.",
+  "summary": "Wie minddy Projektrollen bei jedem Vorgang prüft, was ein öffentlicher Link oder eine geteilte Seite offenlegt und wie du einen Widerruf überprüfst.",
   "topic": "Technische Grundlagen",
   "type": "explanation",
   "audiences": [
@@ -15,10 +15,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 9,
-  "sourceRevision": 9,
+  "revision": 10,
+  "sourceRevision": 10,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-17",
+  "updatedAt": "2026-12-06",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -40,14 +40,20 @@
       "content/knowledge/settings-and-data.md",
       "docs/security/project-roles.md",
       "lib/project-roles.ts",
-      "components/public-page-body.tsx"
+      "components/public-page-body.tsx",
+      "components/pages/page-publish-dialog.tsx",
+      "lib/server/page-actor.ts",
+      "lib/server/share-guests.ts",
+      "components/pages/share-shell.tsx",
+      "lib/server/share-stats.ts",
+      "lib/server/view-shares.ts"
     ]
   },
   "review": {
-    "revision": 9,
-    "fact": "agent:claude-code (published-page mention sentence checked against components/public-page-body.tsx and app/p/[token]/published-page.tsx: a mention of a page in the published set shows its title and opens under the same link, any other page shows the Sub-page not published label, inert; rest of the article unchanged since the previous review; no figure recaptured, existing figures do not show the changed behavior); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 0 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de changed sentence with catalog UI labels; equivalent meaning to en revision 8; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 10,
+    "fact": "agent:claude-code (MIN-1065 second follow-up: corrects the earlier statement that a guest only reads a database's table; a guest on a Can edit link editing a shared database, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/de.json; no figure affected); agent:claude-code (MIN-1065 follow-up: prose aligned with the Share page dialog labels of messages/de.json; what a guest sees of members, activity, versions and databases written from the ticket's change description; not exercised in a browser for this review; the diagram and its SVG fallback still say publication and were left unchanged); agent:claude-code (MIN-1065: access levels, share guests, per-day link statistics and the effect of changing or revoking a link on guest sessions, checked against docs/security/project-roles.md section 8, lib/server/page-actor.ts, lib/server/share-guests.ts, lib/server/share-stats.ts and lib/server/view-shares.ts; labels checked against messages/de.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; the diagram is unaffected and kept; no screenshot recaptured); agent:claude-code (published-page mention sentence checked against components/public-page-body.tsx and app/p/[token]/published-page.tsx: a mention of a page in the published set shows its title and opens under the same link, any other page shows the Sub-page not published label, inert; rest of the article unchanged since the previous review; no figure recaptured, existing figures do not show the changed behavior); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 0 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (de MIN-1065 second follow-up passages on guests editing a database and the mention menu, translated from the English revision, in the locale's register and glossary, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 follow-up passages on the sharing labels and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 access-level, guest, statistics and session-revocation paragraphs, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de changed sentence with catalog UI labels; equivalent meaning to en revision 8; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-06"
   },
   "related": [
     "pages",
@@ -65,7 +71,7 @@
       "src": "/documentation/de/permissions-and-public-links-flow.svg",
       "alt": "Diagramm: Konto- und Projektberechtigungen. Privates Objekt oder bewusste Veröffentlichung. Nur veröffentlichter Satz; signierte Dateien. Link widerrufen; Dateilinks laufen später ab.",
       "caption": "Eine Freigabe betrifft nur ausgewählte Inhalte; bereits ausgestellte Dateilinks können nach dem Widerruf der Freigabe noch gültig bleiben.",
-      "revision": 9,
+      "revision": 10,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -100,7 +106,7 @@
 
 ## Berechtigungen und öffentliche Links verstehen {#permissions-and-public-links}
 
-Der Server prüft Projektzugriff und deine Projektrolle bei jedem zugeordneten Vorgang. Jedes Projekt hat einen Eigentümer, der reservierte Einstellungen, Mitglieder, Rollen und Integrationen verwaltet. Mitglieder arbeiten an den Projektinhalten. Leser können sie lesen und, wenn der Eigentümer **Darf kommentieren** für sie aktiviert, kommentieren; sie können weder Inhalte bearbeiten noch Links veröffentlichen und sehen weder Integrationen noch Freigabe- und Board-Tokens. Die Tabelle der [Projektrollen](/docs/projects#member-permissions) zeigt den Zugriff jeder Rolle. Ein ausgeblendetes Steuerelement ist keine Autorisierung. Persönliche Einstellungen, Aufgabenheft und private Numo-Chats werden durch Projektkontext nicht geteilt. MCP handelt als autorisiertes Konto und folgt bei jedem Aufruf dessen aktueller Rolle im jeweiligen Projekt, ohne dem Agenten Instanzadministration zu geben. Projektintegrationen mit `mdy_`-Schlüsseln sind keine Personen: Sie behalten die festen Berechtigungen ihrer Art und erhalten keine Rolle.
+Der Server prüft Projektzugriff und deine Projektrolle bei jedem zugeordneten Vorgang. Jedes Projekt hat einen Eigentümer, der reservierte Einstellungen, Mitglieder, Rollen und Integrationen verwaltet. Mitglieder arbeiten an den Projektinhalten. Leser können sie lesen und, wenn der Eigentümer **Darf kommentieren** für sie aktiviert, kommentieren; sie können weder Inhalte bearbeiten noch Freigabelinks erstellen und sehen weder Integrationen noch Freigabe- und Board-Tokens. Die Tabelle der [Projektrollen](/docs/projects#member-permissions) zeigt den Zugriff jeder Rolle. Ein ausgeblendetes Steuerelement ist keine Autorisierung. Persönliche Einstellungen, Aufgabenheft und private Numo-Chats werden durch Projektkontext nicht geteilt. MCP handelt als autorisiertes Konto und folgt bei jedem Aufruf dessen aktueller Rolle im jeweiligen Projekt, ohne dem Agenten Instanzadministration zu geben. Projektintegrationen mit `mdy_`-Schlüsseln sind keine Personen: Sie behalten die festen Berechtigungen ihrer Art und erhalten keine Rolle.
 
 Eine Rollenänderung oder Entfernung gilt ab der nächsten Anfrage. Bereits ausgelieferte Inhalte werden nicht zurückgeholt, und eine bereits ausgestellte signierte URL für eine private Datei bleibt bis zu ihrem Ablauf gültig, höchstens 10 Minuten lang.
 
@@ -109,8 +115,14 @@ Eine Rollenänderung oder Entfernung gilt ab der nächsten Anfrage. Bereits ausg
 
 ## Veröffentlichungsumfang verstehen {#publication}
 
-Veröffentlichte Seiten und geteilte Ansichten verwenden einen undurchsichtigen Zugriffslink, optional mit Passwort. Der Eigentümer und Mitglieder können diese Links veröffentlichen und widerrufen, Leser nicht. Wer den Link und, sofern erforderlich, das Passwort besitzt, kann auf die veröffentlichten Inhalte zugreifen. Widerrufe den Link, wenn er nicht mehr benötigt wird. Auf einer veröffentlichten Seite zeigt eine Erwähnung einer Seite aus dem veröffentlichten Satz ihren Titel und öffnet diese Seite unter demselben Link; eine Erwähnung jeder anderen Seite zeigt **Unterseite nicht veröffentlicht** und lässt sich nicht öffnen, sodass ausgeschlossene Titel verborgen bleiben. Dateien erhalten Signaturen nur für veröffentlichte Seiten, private Buckets und authentifizierte Routen bleiben geschlossen. Erwähnungen können Text ohne private Profillinks bleiben. Eine veröffentlichte Datenbank zeigt nur Einträge ihres veröffentlichten Zweigs.
+Geteilte Seiten, Datenbanken und Ansichten verwenden einen undurchsichtigen Zugriffslink, optional mit Passwort. Der Eigentümer und Mitglieder können diese Links erstellen und widerrufen, Leser nicht. Wer den Link und, sofern erforderlich, das Passwort besitzt, kann auf die geteilten Inhalte zugreifen. Widerrufe den Link, wenn er nicht mehr benötigt wird. Auf einer geteilten Seite zeigt eine Erwähnung einer Seite aus dem geteilten Satz ihren Titel und öffnet diese Seite unter demselben Link; eine Erwähnung jeder anderen Seite zeigt **Unterseite nicht veröffentlicht** und lässt sich nicht öffnen, sodass ausgeschlossene Titel verborgen bleiben. Dateien erhalten Signaturen nur für geteilte Seiten, private Buckets und authentifizierte Routen bleiben geschlossen. Erwähnungen können Text ohne private Profillinks bleiben. Eine geteilte Datenbank enthält immer ihre Einträge.
+
+Eine geteilte Ansicht und ein für alle offener Link sind schreibgeschützt. Ein passwortgeschützter Link zu einer Seite oder Datenbank hat zusätzlich eine Zugriffsstufe: **Darf lesen**, **Darf kommentieren** oder **Darf bearbeiten**. Bei den letzten beiden gibt ein Besucher nach dem Passwort einen Namen ein und wird Gast dieses Links, ohne minddy-Konto; was er schreibt, wird mit diesem Namen und dem Zusatz „(Gast)“ gekennzeichnet. Ein Gast ist kein Projektmitglied und zählt nicht zum Limit des Plans für Gäste pro Projekt. Er erreicht die geteilte Seite und, wenn Unterseiten eingeschlossen sind, die Seiten darunter, sonst nichts im Projekt: keine Seitenleiste, keine Tickets, Ziele oder anderen Seiten, weder Numo noch Suche oder Export. Von den Projektmitgliedern sieht ein Gast nur Namen und Avatare, nie E-Mail-Adressen oder Rollen. Unabhängig von der Zugriffsstufe sieht ein Gast nie die Aktivität oder den Versionsverlauf einer Seite. Ein Gast mit einem Link auf **Darf bearbeiten** bearbeitet eine geteilte Datenbank wie eine Seite; bei den anderen Stufen ist die Tabelle schreibgeschützt. Die [Anleitung zu Seiten](/docs/pages#page-guests) führt auf, was jede Stufe erlaubt.
+
+Für den [Tab **Geteilte Elemente**](/docs/projects#shared-items) des Eigentümers zählt minddy Besuche, Besucher, Kommentare, Bearbeitungen und Gäste pro Link und pro Tag. Mit diesen Zahlen speichert minddy weder IP-Adresse noch Browser oder Konto. Um einen Besucher nur einmal pro Tag zu zählen, bewahrt minddy höchstens zwei Tage lang einen mit einem Schlüssel gebildeten Hashwert seiner Adresse auf, der sich weder über Tage noch über Links hinweg zuordnen lässt.
 
 ## Freigabe und Widerruf prüfen {#revocation}
 
-Öffne das Ergebnis in einer eigenen abgemeldeten Sitzung und prüfe Inhalte, Dateien und unzugängliche ausgeschlossene Objekte. Widerrufe und teste erneut. Kopierte Daten lassen sich nicht zurückholen; bereits signierte Dateilinks können bis Ablauf gültig bleiben; für eine veröffentlichte Seite ausgegebene Dateilinks gelten 24 Stunden. Geheime Nutzerlinks bleiben `noindex`, anders als indexierbare offizielle Dokumentation. `noindex` steuert Crawler, nicht Zugriff. Teile private Zugriffslinks nie in öffentlichen Berichten oder Beispielen.
+Öffne das Ergebnis in einer eigenen abgemeldeten Sitzung und prüfe Inhalte, Dateien und unzugängliche ausgeschlossene Objekte. Widerrufe und teste erneut. Kopierte Daten lassen sich nicht zurückholen; bereits signierte Dateilinks können bis Ablauf gültig bleiben; für eine geteilte Seite ausgegebene Dateilinks gelten 24 Stunden. Geheime Nutzerlinks bleiben `noindex`, anders als indexierbare offizielle Dokumentation. `noindex` steuert Crawler, nicht Zugriff. Teile private Zugriffslinks nie in öffentlichen Berichten oder Beispielen.
+
+Wenn du das Passwort oder den Zugriff eines Links änderst oder ihn zwischen Passwort und öffentlich umstellst, enden die unter den vorherigen Einstellungen geöffneten Sitzungen bei ihrer nächsten Anfrage: Besucher geben das Passwort erneut ein, Gäste auch ihren Namen. Einen Gast im Dialog **Seite teilen** zu entfernen, beendet nur dessen Sitzung, und er kann wieder beitreten, solange er das Passwort kennt. Das Widerrufen oder Deaktivieren des Links beendet alle Sitzungen.

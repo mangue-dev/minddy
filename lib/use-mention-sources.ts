@@ -16,7 +16,7 @@
 // the palette (lib/palette-index-merge): a ticket created ten seconds ago is
 // immediately quotable, and a deleted ticket ceases to be cited.
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAppNavigation, useAppRouter } from "@/lib/use-app-router";
 import { displayName } from "@/lib/display-name";
@@ -36,6 +36,9 @@ import { useIssuesQuery } from "@/lib/use-issues-query";
 import { useObjectivesQuery } from "@/lib/use-objectives-query";
 import { usePagesQuery } from "@/lib/use-pages-query";
 import { useSearchIndex } from "@/lib/use-search-index";
+import { shareRequestToken } from "@/lib/share-request";
+import { PageMentionScope } from "@/lib/page-mention-scope";
+import { useShareGuestPeople } from "@/lib/use-share-guest-people";
 import { useCollaboratorsQuery } from "@/lib/use-collaborators-query";
 import { useOfferedProject } from "@/lib/use-offered-projects";
 import { useFeatureMentions } from "@/lib/use-feature-mentions";
@@ -117,10 +120,13 @@ export function useMentionSources(
   const { index, armNow } = useSearchIndex();
   const { projects } = useProjects();
   const exactProjectId = loadExactProjectData ? (projectId ?? null) : null;
+  // A share guest (MIN-1065) mentions the pages they reach, nothing else of
+  // the project: its issues and objectives are not theirs to list.
+  const memberProjectId = shareRequestToken() ? null : exactProjectId;
   const { issues: freshIssues, loading: issuesLoading } =
-    useIssuesQuery(exactProjectId);
+    useIssuesQuery(memberProjectId);
   const { objectives: freshObjectives, loading: objectivesLoading } =
-    useObjectivesQuery(exactProjectId);
+    useObjectivesQuery(memberProjectId);
   const { pages: projectPages, loading: pagesLoading } =
     usePagesQuery(exactProjectId);
 
@@ -380,9 +386,24 @@ export function useDescriptionMentions(
   // People from my other projects load at the first "@", as the features do.
   const [armed, setArmed] = useState(false);
   const collaborators = useCollaboratorsQuery(armed);
+  // On a page, the guests of its share links are people like the others
+  // (MIN-1065). They load with the page, not at the first "@": the menu
+  // that opens must already list them.
+  const guest = !!shareRequestToken();
+  const onPage = useContext(PageMentionScope) || guest;
+  const guestPeople = useShareGuestPeople(projectId, onPage);
   const people = useMemo(
-    () => mergePeople(members, collaborators),
-    [members, collaborators],
+    () => {
+      const known = mergePeople(members, collaborators);
+      if (!guestPeople?.length) return known;
+      return [...known, ...guestPeople.map((person): MentionPerson => ({
+        user_id: person.id,
+        email: null,
+        full_name: person.label,
+        avatar_seed: person.id,
+      }))];
+    },
+    [members, collaborators, guestPeople],
   );
   // The surface's own pages come from its exact query, the other projects'
   // from the palette index.
@@ -405,11 +426,16 @@ export function useDescriptionMentions(
     detail: features.detail,
     projectId: projectId ?? null,
   }), [entityLinks, features, projectId]);
+  // A share guest (MIN-1065) is offered the pages of the shared branch, the
+  // project's members and the link's other guests: what the link shows. The
+  // rest of the menu belongs to an account: other projects, issues, pull
+  // requests, routines.
   const onQuery = useCallback(() => {
+    if (guest) return;
     armNow();
     features.arm();
     setArmed(true);
-  }, [armNow, features]);
+  }, [armNow, features, guest]);
 
   // Split from the pages: renaming a page rebuilds its few rows, not the
   // thousands of ticket rows of the index.
@@ -480,9 +506,9 @@ export function useDescriptionMentions(
             ...(project ? { detail: project } : {}),
           };
         }),
-      ...features.options,
+      ...(guest ? [] : features.options),
     ],
-    [entityOptions, pageOptions, projectId, projectNames, features.options],
+    [entityOptions, pageOptions, projectId, projectNames, features.options, guest],
   );
 
   const scan = useMemo(

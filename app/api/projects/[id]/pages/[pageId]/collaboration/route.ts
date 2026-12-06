@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { resolvePageActor } from "@/lib/server/page-actor";
 import {
   readPageCollaborationSnapshot,
   readPageCollaborationSteps,
@@ -48,15 +48,15 @@ const withToken = (token: string | null) =>
  */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id, pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
-  const limited = rateLimitRefusal(auth.user.id, "page-collaboration-read", { limit: READS_PER_MINUTE });
+  const limited = rateLimitRefusal(auth.actor.rateKey, "page-collaboration-read", { limit: READS_PER_MINUTE });
   if (limited) return limited;
   const t = await getTranslations("ApiErrors");
 
   const field = request.nextUrl.searchParams.get("field");
   if (field === null) {
-    const result = await readPageCollaborationSnapshot(id, pageId, auth.user.id);
+    const result = await readPageCollaborationSnapshot(id, pageId, auth.actor.id);
     if (!result.ok) {
       return NextResponse.json({ error: t(result.errorKey) }, { status: result.status, headers: NO_STORE });
     }
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   const result = await readPageCollaborationSteps({
     projectId: id,
     pageId,
-    actorId: auth.user.id,
+    actorId: auth.actor.id,
     field,
     since,
   });
@@ -91,11 +91,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
  */
 export async function POST(request: NextRequest, { params }: RouteContext) {
   const { id, pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
-  const limited = rateLimitRefusal(auth.user.id, "page-collaboration-batch", { limit: BATCHES_PER_MINUTE });
+  const limited = rateLimitRefusal(auth.actor.rateKey, "page-collaboration-batch", { limit: BATCHES_PER_MINUTE });
   if (limited) return limited;
 
   const text = await boundedText(request, MAX_COLLAB_REQUEST_BYTES);
@@ -122,7 +122,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const result = await submitPageCollaboration({
     projectId: id,
     pageId,
-    actorId: auth.user.id,
+    actorId: auth.actor.id,
     submission,
     token: request.headers.get(COLLAB_TOKEN_HEADER),
   });

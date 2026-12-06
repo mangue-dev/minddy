@@ -3,7 +3,7 @@
   "id": "pages",
   "locale": "de",
   "title": "Seiten",
-  "summary": "Erstelle und bearbeite Projektseiten, verwalte Zusammenarbeit, Dateien und Verlauf und veröffentliche, exportiere oder drucke Dokumente.",
+  "summary": "Erstelle und bearbeite Projektseiten, verwalte Zusammenarbeit, Dateien und Verlauf und teile, exportiere oder drucke Dokumente.",
   "topic": "Seiten und Datenbanken",
   "type": "guide",
   "audiences": [
@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 29,
-  "sourceRevision": 26,
+  "revision": 30,
+  "sourceRevision": 27,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-04",
+  "updatedAt": "2026-12-06",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -113,14 +113,20 @@
       "lib/server/mention-preview.ts",
       "components/pages/page-backlinks.tsx",
       "lib/use-context-mentions.ts",
-      "components/markdown-link-menu.tsx"
+      "components/markdown-link-menu.tsx",
+      "lib/server/page-actor.ts",
+      "lib/server/share-guests.ts",
+      "components/pages/share-shell.tsx",
+      "components/settings/project-shares-section.tsx",
+      "lib/server/share-stats.ts",
+      "lib/server/view-shares.ts"
     ]
   },
   "review": {
-    "revision": 29,
-    "fact": "agent:claude-code (Aligned quoted UI labels with the MIN-885 copy audit, checked against messages/*.json; not checked in the running app; rest of the article unchanged since the previous review; no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 5 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude (MIN-1002: block comment thread rewritten against components/pages/page-comment-thread.tsx, components/pages/block-comments.ts and components/pages/page-comment-layer.tsx, and walked through in a browser on a local build: popover under the passage, badge and passage clicks, unsent text, phone sheet; thread resolution and margin threads then documented against components/pages/page-comment-margin.tsx and components/pages/page-activity.tsx, walked through at a wide and a narrow window; existing figures unaffected and kept); agent:claude (MIN-1031: Numo answering and resolving page threads documented against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/tool-policy.ts; covered by tests, no browser walkthrough; no figure affected); agent:claude (MIN-1036: the mention sentence on MCP logos extended to the site icon of a server added by hand, against lib/mcp-catalog.ts and components/mcp-service-logo.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: the `@` menu of descriptions, comments, pages and routine instructions now lists the people and pages of every project, documented against lib/use-mention-sources.ts and lib/use-mention-sources.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: backlinks from issues, objectives and pages of other projects, written from typed mentions and filtered by the reader's project access, documented against lib/server/page-links.ts, lib/server/page-backlinks.ts, lib/server/page-tools.ts and their tests; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude (de comment-thread sentences translated from en revision 25 with catalog UI labels, glossary and register; agent self-review, not human acceptance); agent:claude (de Numo thread sentence translated from en revision 26 with glossary and register; agent self-review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 30,
+    "fact": "agent:claude-code (MIN-1065 second follow-up: corrects two statements of the earlier pass; a guest on a Can edit link editing a shared database, and the link's guests listed among the people of the mention menu for members and guests and mentioned without a notification, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/de.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share…, Share page and Stop sharing labels of the page sharing dialog, formerly Publish…, Publish page and Unpublish, checked against messages/de.json; what a guest sees (comments only, never the activity or the versions), member names and avatars, the guest mention menu, the guest's name in notifications, live cursors and the project icon in the shared header written from the ticket's change description, with the two-second catch-up checked against lib/use-page-collaboration.ts; not exercised in a browser for this review; no screenshot recaptured: figure publish-a-page-steps (page-publish.png) still shows the former dialog title and needs recapturing, and its alt text now names the Share page dialog); agent:claude-code (MIN-1065: access levels of a publication link, share guests, the guest list of the publication dialog, the always-included entries of a published database and the pointer to the Shared items tab, checked against docs/security/project-roles.md section 8, components/pages/page-publish-dialog.tsx, components/pages/share-shell.tsx, lib/server/page-actor.ts, lib/server/share-guests.ts and lib/server/view-shares.ts; labels checked against messages/de.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no screenshot recaptured: figure publish-a-page-steps (page-publish.png) is stale, it still shows the dialog's previous description sentence and needs recapturing, while its alt text and caption stay accurate; other figures unaffected and kept); agent:claude-code (Aligned quoted UI labels with the MIN-885 copy audit, checked against messages/*.json; not checked in the running app; rest of the article unchanged since the previous review; no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 5 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude (MIN-1002: block comment thread rewritten against components/pages/page-comment-thread.tsx, components/pages/block-comments.ts and components/pages/page-comment-layer.tsx, and walked through in a browser on a local build: popover under the passage, badge and passage clicks, unsent text, phone sheet; thread resolution and margin threads then documented against components/pages/page-comment-margin.tsx and components/pages/page-activity.tsx, walked through at a wide and a narrow window; existing figures unaffected and kept); agent:claude (MIN-1031: Numo answering and resolving page threads documented against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/tool-policy.ts; covered by tests, no browser walkthrough; no figure affected); agent:claude (MIN-1036: the mention sentence on MCP logos extended to the site icon of a server added by hand, against lib/mcp-catalog.ts and components/mcp-service-logo.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: the `@` menu of descriptions, comments, pages and routine instructions now lists the people and pages of every project, documented against lib/use-mention-sources.ts and lib/use-mention-sources.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: backlinks from issues, objectives and pages of other projects, written from typed mentions and filtered by the reader's project access, documented against lib/server/page-links.ts, lib/server/page-backlinks.ts, lib/server/page-tools.ts and their tests; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (de MIN-1065 second follow-up passages on guests editing a database and the mention menu, translated from the English revision, in the locale's register and glossary, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 follow-up passages on the sharing labels and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 publication access, guest and guest-list paragraphs, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude (de comment-thread sentences translated from en revision 25 with catalog UI labels, glossary and register; agent self-review, not human acceptance); agent:claude (de Numo thread sentence translated from en revision 26 with glossary and register; agent self-review, not human acceptance)",
+    "date": "2026-12-06"
   },
   "related": [
     "notifications-and-inbox",
@@ -145,7 +151,7 @@
     "Eine Seite besprechen und Konflikte lösen",
     "Seitendateien anhängen und abrufen",
     "Eine Seitenversion prüfen und wiederherstellen",
-    "Eine Seite veröffentlichen und ihren Link widerrufen",
+    "Eine Seite teilen und ihren Link widerrufen",
     "Eine Seite exportieren oder drucken"
   ],
   "figures": [
@@ -155,7 +161,7 @@
       "src": "/documentation/de/page-create-menu.png",
       "alt": "Erstellungsmenü mit Neue Seite und Neue Datenbank.",
       "caption": "Wähle über die Seitenfunktionen des Projekts ein Dokument oder eine Datenbank.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-10-20",
       "viewport": [
@@ -171,7 +177,7 @@
       "src": "/documentation/de/page-editor.png",
       "alt": "Demoseite mit Überschriften, Absätzen, Aufgaben mit Kontrollkästchen und einer Ticketreferenz.",
       "caption": "Überschriften, Aufgabenblöcke und die Referenz AUR-2 gliedern die Seite. Der Inhalt dient als Demobeispiel.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -188,7 +194,7 @@
       "src": "/documentation/de/page-comments.png",
       "alt": "Seitenaktivität ohne bisherige Einträge und ein leeres Kommentarfeld.",
       "caption": "Lies die Seitenaktivität und verfasse einen Kommentar im Eingabefeld. In diesem Beispiel wurde keiner abgesendet.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-10-22",
       "viewport": [
@@ -205,7 +211,7 @@
       "src": "/documentation/de/page-file-states.png",
       "alt": "Demoseite mit einem unvollständigen Upload und einer gespeicherten Datei von 67 Byte mit Downloadfunktion.",
       "caption": "Prüfe den tatsächlichen Dateizustand: Der zweite Anhang ist verfügbar, der erste unvollständige Upload nicht.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -221,7 +227,7 @@
       "src": "/documentation/de/page-history-preview.png",
       "alt": "Versionen-Tab mit aufgeklapptem früherem Zustand, Autor, Wiederherstellen und Hinweis auf 30 Tage Aufbewahrung.",
       "caption": "Prüfe einen gespeicherten Zustand in der Vorschau und vergleiche ihn vor dem Wiederherstellen mit der aktuellen Seite.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -235,9 +241,9 @@
       "id": "publish-a-page-steps",
       "kind": "screenshot",
       "src": "/documentation/de/page-publish.png",
-      "alt": "Veröffentlichungsdialog mit ausgewähltem Privat und Alternativen für Passwort oder Link.",
+      "alt": "Dialog „Seite teilen“ mit ausgewähltem Privat und Alternativen für Passwort oder Link.",
       "caption": "Privat hält die Seite im Projekt. Prüfe die vorgesehene Zielgruppe vor einer Änderung der Freigabe.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -254,7 +260,7 @@
       "src": "/documentation/de/page-export.png",
       "alt": "Exportmenü des Dokuments mit Markdown (.md) und Drucken / PDF.",
       "caption": "Wähle Markdown zum Herunterladen oder Drucken / PDF für die Druckansicht.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -271,7 +277,7 @@
       "src": "/documentation/de/file-preview.png",
       "alt": "Fensterfüllender CSV-Betrachter mit Beispielaufgaben, großer Schaltfläche Schließen und dem Menü Dateiaktionen mit Herunterladen, Umbenennen und Entfernen.",
       "caption": "Der gemeinsame Dateibetrachter zeigt Schließen unter der Vorschau. Das Menü Dateiaktionen bietet Herunterladen und bei entsprechender Berechtigung Umbenennen und Entfernen.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-10-12",
       "viewport": [
@@ -296,7 +302,7 @@
 }
 ---
 
-Seiten bilden das Wiki eines Projekts mit Dokumenten, Unterseiten und Datenbankeinträgen. Du kannst Inhalte organisieren und bearbeiten, zusammenarbeiten, Dateien und Versionen verwalten und einen Zweig veröffentlichen oder exportieren. Importe beginnen in einer leeren Datenbank; folge dafür der [Datenbankanleitung](/de/dokumentation/databases#import-a-database).
+Seiten bilden das Wiki eines Projekts mit Dokumenten, Unterseiten und Datenbankeinträgen. Du kannst Inhalte organisieren und bearbeiten, zusammenarbeiten, Dateien und Versionen verwalten und einen Zweig teilen oder exportieren. Importe beginnen in einer leeren Datenbank; folge dafür der [Datenbankanleitung](/de/dokumentation/databases#import-a-database).
 
 ## Ein Projektwiki aufbauen {#create-and-organize-pages}
 
@@ -328,7 +334,7 @@ Anders als eine übernommene Aufgabe aus dem Aufgabennotizbuch wird die Seite ni
 
 ## Eine Seite mit Blöcken und Erwähnungen schreiben {#page-editor}
 
-Öffne die Seite und bearbeite als Eigentümer oder Mitglied Titel oder Inhalt. Leser können Seiten öffnen und lesen, sie aber weder bearbeiten, importieren, duplizieren, zu Favoriten hinzufügen oder veröffentlichen noch eine Version wiederherstellen. Verwende das Slash-Befehlsmenü und die Formatierungsfunktionen für Überschriften, Text, Aufzählungs-, nummerierte und Aufgabenlisten, Zitate, Hinweisblöcke, Codeblöcke, Gleichungen, Teiler, Umschalter (aufklappbare Abschnitte), Unterseiten, Bilder und Dateien. Ein Hinweisblock kann ein Emoji-Symbol und eine Palettenfarbe haben. Unterscheide damit hilfreiche Informationen, ohne eine Warnung allein durch Symbol oder Farbe auszudrücken. Eine **Gleichung** wird in LaTeX geschrieben und mit KaTeX dargestellt. Wähle sie im `/`-Menü für eine Gleichung in eigener Zeile, oder tippe LaTeX in einem Satz zwischen `$$`, etwa `$$x^2$$`, für eine Gleichung im Text. Klicke auf eine Gleichung, um ihr LaTeX mit Live-Vorschau zu bearbeiten, am Computer in einem Popover, auf dem Telefon in einem Bereich am unteren Rand. LaTeX, das nicht dargestellt werden kann, erscheint rot mit einem Hinweis, und eine leer gespeicherte Gleichung wird entfernt.
+Öffne die Seite und bearbeite als Eigentümer oder Mitglied Titel oder Inhalt. Leser können Seiten öffnen und lesen, sie aber weder bearbeiten, importieren, duplizieren, zu Favoriten hinzufügen oder teilen noch eine Version wiederherstellen. Verwende das Slash-Befehlsmenü und die Formatierungsfunktionen für Überschriften, Text, Aufzählungs-, nummerierte und Aufgabenlisten, Zitate, Hinweisblöcke, Codeblöcke, Gleichungen, Teiler, Umschalter (aufklappbare Abschnitte), Unterseiten, Bilder und Dateien. Ein Hinweisblock kann ein Emoji-Symbol und eine Palettenfarbe haben. Unterscheide damit hilfreiche Informationen, ohne eine Warnung allein durch Symbol oder Farbe auszudrücken. Eine **Gleichung** wird in LaTeX geschrieben und mit KaTeX dargestellt. Wähle sie im `/`-Menü für eine Gleichung in eigener Zeile, oder tippe LaTeX in einem Satz zwischen `$$`, etwa `$$x^2$$`, für eine Gleichung im Text. Klicke auf eine Gleichung, um ihr LaTeX mit Live-Vorschau zu bearbeiten, am Computer in einem Popover, auf dem Telefon in einem Bereich am unteren Rand. LaTeX, das nicht dargestellt werden kann, erscheint rot mit einem Hinweis, und eine leer gespeicherte Gleichung wird entfernt.
 
 Das Menü `/` ordnet die Blöcke unter **Grundblöcke**, **Listen** und **Erweiterte Blöcke** an, und das Menü `@` gruppiert nach Typ, was du erwähnen kannst, etwa **Personen**, **Tickets** oder **Seiten**. Solange ein Menü offen ist, erscheinen `/` oder `@` und das, was du danach tippst, als hervorgehobener Chip im Text, mit **Tippe, um zu suchen**, bis du einen Buchstaben eingibst. Mit den Pfeiltasten gehst du durch alle Abschnitte, mit Enter oder Tab wählst du aus. Drücke Escape, tippe zwei Leerzeichen hintereinander oder wähle **Menü schließen** unten im Menü, um es zu schließen: Was du getippt hast, bleibt normaler Text. Ein Leerzeichen direkt nach dem alleinstehenden `/` oder `@` schließt das Menü ebenfalls. Sobald du einen Suchbegriff getippt hast, bleibt ein einzelnes Leerzeichen Teil der Suche, sodass `/Nummerierte Liste` oder `@Camille Roy` so gesucht wird, wie du es tippst. Das Menü schließt sich auch, wenn die Suche nichts findet, außer eine inhaltliche Suche läuft noch.
 
@@ -382,7 +388,7 @@ Gleichzeitige Bearbeitungen werden automatisch Zeichen für Zeichen zusammengef�
 
 Vergleiche den genannten Block mit dem aktuellen Dokument. Wähle die Aktion zum Wiederherstellen deiner Fassung nur dann, wenn du diesen Block wirklich durch deine Version ersetzen möchtest. War deine kollidierende Aktion eine Löschung, wendet die Aktion zum erneuten Löschen sie ausdrücklich an. Das Verwerfen des Hinweises behält das übernommene Dokument bei und schließt die Warnung; es stellt deine Fassung nicht wieder her. Sichere gewünschten Text vor dem Schließen und prüfe gespeicherte Versionen im Verlauf, wenn du mehr wiederherstellen musst. Diese Entscheidungen betreffen den bezeichneten Block, statt ungeprüft die ganze Seite zu ersetzen.
 
-Ein fehlender Kommentaranker kann durch Dokumentänderungen entstehen. Lies die Diskussion vor dem Verschieben oder Löschen des referenzierten Blocks. Kommentare und Aktivität sind projektintern, sofern Inhalte nicht ausdrücklich über eine unterstützte Freigabe veröffentlicht werden. Prüfe die tatsächliche Besuchersicht an einer veröffentlichten Seite, statt anzunehmen, dass Zusammenarbeitsfunktionen des Projekts öffentlich werden.
+Ein fehlender Kommentaranker kann durch Dokumentänderungen entstehen. Lies die Diskussion vor dem Verschieben oder Löschen des referenzierten Blocks. Kommentare und Aktivität bleiben projektintern, mit einer Ausnahme: Ein passwortgeschützter Freigabelink mit **Darf kommentieren** oder **Darf bearbeiten** lässt seine Gäste Kommentare lesen und schreiben. Gäste sehen nie die Aktivität oder die Versionen der Seite ([was Gäste tun können](#page-guests)). Öffne den geteilten Link, um zu sehen, was ein Besucher tatsächlich erhält.
 
 ## Seitendateien anhängen und abrufen {#page-files}
 
@@ -390,7 +396,7 @@ Ein fehlender Kommentaranker kann durch Dokumentänderungen entstehen. Lies die 
 
 Bilder lassen sich als Bildblöcke einfügen, andere Dokumente als Dateiblöcke anhängen. Der Server ermittelt den gespeicherten Medientyp aus den Dateibytes, statt dem Dateinamen oder der Browserangabe zu vertrauen. Eine akzeptierte Datei hat nicht zwingend eine Vorschau innerhalb der Seite. Lade sie herunter, wenn keine Vorschau verfügbar ist.
 
-Klicke im Projekteditor auf ein Bild oder den Namen eines unterstützten Dateiblocks. Es öffnet sich derselbe fensterfüllende Betrachter wie für Ticketanhänge. Markdown (`.md`), Klartext (`.txt`, `.text`), CSV, PDF sowie unterstützte Audio- und Videoformate werden in eigenen Bereichen angezeigt. Mit Schließen oder Escape kehrst du zur Seite zurück. Das Menü Dateiaktionen (`…`) bietet Herunterladen. Auf einer bearbeitbaren Seite bietet ein Dateiblock außerdem Umbenennen, das den auf der Seite angezeigten Namen ändert, und Bilder wie Dateien bieten Entfernen: Nach einer Bestätigung wird der Block aus dem Dokument entfernt, und du kannst das im Editor rückgängig machen. Der Dateiblock behält außerdem seine direkte Schaltfläche Herunterladen. Nicht unterstützte Formate, externe Dateilinks und Dateiblöcke auf veröffentlichten Seiten behalten ihr Download-Verhalten. Veröffentlichte Bilder verwenden den Betrachter ohne Entfernen-Aktion.
+Klicke im Projekteditor auf ein Bild oder den Namen eines unterstützten Dateiblocks. Es öffnet sich derselbe fensterfüllende Betrachter wie für Ticketanhänge. Markdown (`.md`), Klartext (`.txt`, `.text`), CSV, PDF sowie unterstützte Audio- und Videoformate werden in eigenen Bereichen angezeigt. Mit Schließen oder Escape kehrst du zur Seite zurück. Das Menü Dateiaktionen (`…`) bietet Herunterladen. Auf einer bearbeitbaren Seite bietet ein Dateiblock außerdem Umbenennen, das den auf der Seite angezeigten Namen ändert, und Bilder wie Dateien bieten Entfernen: Nach einer Bestätigung wird der Block aus dem Dokument entfernt, und du kannst das im Editor rückgängig machen. Der Dateiblock behält außerdem seine direkte Schaltfläche Herunterladen. Nicht unterstützte Formate, externe Dateilinks und Dateiblöcke auf geteilten Seiten behalten ihr Download-Verhalten. Bilder auf geteilten Seiten verwenden den Betrachter ohne Entfernen-Aktion.
 
 ![Fensterfüllender CSV-Betrachter mit Beispielaufgaben, großer Schaltfläche Schließen und dem Menü Dateiaktionen mit Herunterladen, Umbenennen und Entfernen.](/documentation/de/file-preview.png)
 
@@ -398,9 +404,9 @@ Prüfe, ob die Datei auf der Seite erscheint, und öffne sie oder lade sie herun
 
 ### Geteilte Dateien und Fehler {#file-access}
 
-Eine auf einer veröffentlichten Seite referenzierte Datei kann deren Besuchern zugänglich gemacht werden. Dateien von Seiten außerhalb des veröffentlichten Zweigs werden nicht allein durch einen Verweis auf einer anderen Seite verfügbar. Prüfe vor der Freigabe die enthaltene Seite und ihre Unterseiten.
+Eine auf einer geteilten Seite referenzierte Datei kann deren Besuchern zugänglich gemacht werden. Dateien von Seiten außerhalb des geteilten Zweigs werden nicht allein durch einen Verweis auf einer anderen Seite verfügbar. Prüfe vor der Freigabe die enthaltene Seite und ihre Unterseiten.
 
-Schlägt Hochladen fehl, prüfe Größe, Speicherquote und Fehlermeldung. Bei Selbsthosting sollte der Betreiber außerdem Storage-Konfiguration und Richtlinien prüfen. Fehlt eine Datei nach einer Wiederherstellung, stelle die passenden Storage-Dateidaten und Metadaten wieder her; eine reine Datenbankwiederherstellung kann die Datei nicht rekonstruieren. Veröffentlichte Datei-URLs werden beim Rendern der Seite für bis zu 24 Stunden signiert. Der Widerruf einer Freigabe beendet neue autorisierte Seitenbesuche, macht aber bereits ausgegebene Datei-URLs nicht sofort ungültig. Sie können bis zu ihrem Ablauf weiterhin nutzbar sein. Bereits heruntergeladene Kopien lassen sich nicht zurückholen.
+Schlägt Hochladen fehl, prüfe Größe, Speicherquote und Fehlermeldung. Bei Selbsthosting sollte der Betreiber außerdem Storage-Konfiguration und Richtlinien prüfen. Fehlt eine Datei nach einer Wiederherstellung, stelle die passenden Storage-Dateidaten und Metadaten wieder her; eine reine Datenbankwiederherstellung kann die Datei nicht rekonstruieren. Die Datei-URLs einer geteilten Seite werden beim Rendern der Seite für bis zu 24 Stunden signiert. Der Widerruf einer Freigabe beendet neue autorisierte Seitenbesuche, macht aber bereits ausgegebene Datei-URLs nicht sofort ungültig. Sie können bis zu ihrem Ablauf weiterhin nutzbar sein. Bereits heruntergeladene Kopien lassen sich nicht zurückholen.
 
 
 ![Demoseite mit einem unvollständigen Upload und einer gespeicherten Datei von 67 Byte mit Downloadfunktion.](/documentation/de/page-file-states.png)
@@ -409,7 +415,7 @@ Schlägt Hochladen fehl, prüfe Größe, Speicherquote und Fehlermeldung. Bei Se
 
 Öffne die Speicher- oder Verlaufsanzeige der Seite, um Versionen anzusehen, oder ihre Kommentar- beziehungsweise Aktivitätsfunktion, um Aktionen zu prüfen. Die Tabs beantworten verschiedene Fragen: Eine gespeicherte Version ist ein Dokumentzustand; Aktivität kann Umbenennungen, Löschungen oder Wiederherstellungen ohne dieselbe Inhaltsaufnahme enthalten.
 
-Wähle eine Version zur Vorschau vor der Wiederherstellung. Der Verlauf zeigt Autoren und Agentenaktivität. Vergleiche den Inhalt daher mit der Änderung, die du rückgängig machen möchtest. Die Oberfläche nennt ein Verlaufsfenster von 30 Tagen; betrachte den Verlauf nicht als dauerhafte externe Sicherung.
+Wähle eine Version zur Vorschau vor der Wiederherstellung. Der Verlauf zeigt Autoren und Agentenaktivität. Vergleiche den Inhalt daher mit der Änderung, die du rückgängig machen möchtest. Die Oberfläche nennt ein Verlaufsfenster von 30 Tagen; betrachte den Verlauf nicht als dauerhafte externe Sicherung. Eine Änderung durch den Gast eines Freigabelinks trägt dessen Namen mit dem Zusatz „(Gast)“.
 
 ### Wiederherstellen und prüfen {#restore-page-version}
 
@@ -420,22 +426,44 @@ Stelle als berechtigtes Projektmitglied die gewählte Version erst wieder her, n
 
 ![Versionen-Tab mit aufgeklapptem früherem Zustand, Autor, Wiederherstellen und Hinweis auf 30 Tage Aufbewahrung.](/documentation/de/page-history-preview.png)
 
-## Eine Seite veröffentlichen und ihren Link widerrufen {#publish-a-page}
+## Eine Seite teilen und ihren Link widerrufen {#publish-a-page}
 
-Öffne als Eigentümer oder Mitglied eine Projektseite und verwende ihre Veröffentlichungsfunktionen. Prüfe zuerst Inhalte und Anhänge. Wähle privaten, passwortgeschützten oder öffentlichen Zugriff. Der Passwortschutz benötigt mindestens acht Zeichen und wird erst nach Absenden des Passworts angewendet; die Modusauswahl allein erzeugt keinen geschützten Link.
+Prüfe zuerst Inhalte und Anhänge der Projektseite. Wähle dann als Eigentümer oder Mitglied im Menü der Seite **Teilen…**: Der Dialog **Seite teilen** öffnet sich. Wähle privaten, passwortgeschützten oder öffentlichen Zugriff. Der Passwortschutz benötigt mindestens acht Zeichen und wird erst nach Absenden des Passworts angewendet; die Modusauswahl allein erzeugt keinen geschützten Link.
 
-Kopiere den erzeugten /p/-Link nach erfolgreicher Veröffentlichung. Hat die Seite Unterseiten, prüfe die Option zum Einschließen und deren Anzahl. Das Einschließen veröffentlicht den gewählten Zweig; ohne Einschließen bleiben die Inhalte außerhalb dieser Veröffentlichung. Eine Datenbank ohne veröffentlichte Unterseiten legt nicht automatisch alle Eintragsinhalte offen.
+Bei einem passwortgeschützten Link legt **Zugriff** unter dem Passwortfeld fest, was Besucher tun können: **Darf lesen**, **Darf kommentieren** oder **Darf bearbeiten**. Solange der Link noch nicht existiert, wird deine Wahl mit dem Passwort gespeichert; danach gilt eine Änderung sofort. Ein Link für **Jeder mit dem Link** ist immer schreibgeschützt.
 
-Öffne den Link in einer gesonderten Browsersitzung ohne dein Konto. Prüfe ein aktiviertes Passwort, Seiteninhalt, vorgesehene Unterseiten und Dateidownloads. Eine Erwähnung einer Seite aus dem veröffentlichten Satz zeigt ihren Titel und öffnet sie unter demselben Link; eine Erwähnung jeder anderen Seite zeigt **Unterseite nicht veröffentlicht** und lässt sich nicht öffnen. So prüfst du den Lesezugriff von Besuchern statt deiner weitergehenden Mitgliedsrechte.
+Kopiere den erzeugten /p/-Link, sobald die Seite geteilt ist. Hat die Seite Unterseiten, prüfe die Option zum Einschließen und deren Anzahl. Das Einschließen teilt den gewählten Zweig; ohne Einschließen bleiben die Inhalte außerhalb dieses Links. Eine Datenbank hat diese Option nicht: Ihre Einträge werden immer mit ihr geteilt.
+
+Öffne den Link in einer gesonderten Browsersitzung ohne dein Konto. Prüfe ein aktiviertes Passwort, Seiteninhalt, vorgesehene Unterseiten und Dateidownloads. Eine Erwähnung einer Seite aus dem geteilten Satz zeigt ihren Titel und öffnet sie unter demselben Link; eine Erwähnung jeder anderen Seite zeigt **Unterseite nicht veröffentlicht** und lässt sich nicht öffnen. So prüfst du, was ein Besucher erhält, statt deiner weitergehenden Mitgliedsrechte. Erlaubt der Link Kommentare oder Bearbeitungen, gib außerdem einen Namen ein und probiere einen Kommentar oder eine Bearbeitung aus.
 
 
-![Veröffentlichungsdialog mit ausgewähltem Privat und Alternativen für Passwort oder Link.](/documentation/de/page-publish.png)
+![Dialog „Seite teilen“ mit ausgewähltem Privat und Alternativen für Passwort oder Link.](/documentation/de/page-publish.png)
+
+### Besucher kommentieren oder bearbeiten lassen {#page-guests}
+
+Besucher brauchen nie ein minddy-Konto. Zum Lesen benötigen sie den Link und, wenn er geschützt ist, sein Passwort. Bei einem Link mit **Darf kommentieren** oder **Darf bearbeiten** fragt eine Leiste über der Seite einmal nach einem Namen, nach dem Passwort: **Gib deinen Namen an, um zu kommentieren.** oder **Gib deinen Namen an, um zu kommentieren und zu bearbeiten.** Der Besucher gibt einen Namen mit höchstens 60 Zeichen ein und wählt **Weiter**; bis dahin liest er nur. Was ein Gast schreibt, wird in Kommentaren, Aktivität und Versionen mit diesem Namen und dem Zusatz „(Gast)“ gekennzeichnet. Ein Link nimmt bis zu 200 Gäste auf.
+
+Ein Gast erreicht die geteilte Seite und, wenn **Unterseiten einschließen** aktiviert ist, die Seiten darunter. Die Seitenleiste des Projekts, seine Tickets, Ziele und anderen Seiten sieht er nicht. Von den Projektmitgliedern sieht er nur Namen und Avatare, nie E-Mail-Adressen oder Rollen: bei Kommentaren, Bearbeitungen, Erwähnungen und in **Personen**-Spalten. Die Kopfzeile einer geteilten Seite zeigt das Symbol des Projekts, wenn es eines hat. Gäste sind keine Projektmitglieder und zählen nicht zum Limit des Plans für Gäste pro Projekt.
+
+| Zugriff | Was der Besucher tun kann |
+| --- | --- |
+| **Darf lesen** | Die Seite, die mit ihr geteilten Unterseiten und deren Dateien lesen. |
+| **Darf kommentieren** | Zusätzlich: Kommentare lesen und schreiben, ein Projektmitglied erwähnen, eigene Kommentare bearbeiten oder löschen und einen Verlauf als gelöst markieren. |
+| **Darf bearbeiten** | Zusätzlich: Titel, Inhalt und Symbol bearbeiten und Dateien hochladen. Wenn Unterseiten eingeschlossen sind: Unterseiten hinzufügen und Seiten unterhalb der geteilten Seite in den Papierkorb verschieben. |
+
+Kein Gast kann Numo oder die Suche verwenden, eine Seite exportieren, duplizieren, zu den Favoriten hinzufügen oder teilen, eine Seite aus dem Papierkorb wiederherstellen oder die geteilte Seite selbst in den Papierkorb verschieben. Ein Gast sieht unabhängig von der Zugriffsstufe nie den Versionsverlauf der Seite oder ihre Aktivität und kann keine Version wiederherstellen: Sein Panel zeigt nur die Kommentare, bei Seiten wie bei Datenbanken. In einer geteilten Datenbank bearbeitet ein Gast mit einem Link auf **Darf bearbeiten** Zellwerte, Einträge und Spalten wie auf einer Seite; bei **Darf lesen** oder **Darf kommentieren** bleibt die Tabelle schreibgeschützt ([was der Schreibschutz erlaubt](/de/dokumentation/databases#entry-actions)).
+
+Auf einer geteilten Seite führt das Erwähnungsmenü die Gäste des Links unter den Personen auf, neben den Projektmitgliedern, jeweils als „Name (Gast)“. Ein Mitglied, das die Seite bearbeitet oder kommentiert, sieht dort die Gäste der Seitenlinks des Projekts. Ein Gast sieht die Mitglieder, die anderen Gäste seines eigenen Links und die Seiten des geteilten Zweigs. Wird ein Gast erwähnt, erscheint sein Name im Text, aber es wird keine Benachrichtigung gesendet, weil ein Gast weder Konto noch Posteingang hat. Erwähnt ein Gast ein Mitglied in einem Kommentar, wird dieses Mitglied benachrichtigt; dessen Posteingang und Push-Benachrichtigung nennen den Gast als „Name (Gast)“. Ein Gast, der bearbeitet, sieht die Cursor und Auswahlen der Mitglieder und anderen Gäste, die dieselbe Seite bearbeiten, und sie sehen seine, mit seinem Namen beschriftet. Die geöffnete Seite eines Gasts folgt den Änderungen anderer innerhalb von etwa zwei Sekunden.
+
+Solange der Link Kommentare oder Bearbeitungen erlaubt, listet der Dialog **Seite teilen** seine **Gäste** mit Namen und letzter Aktivität auf. **Entfernen** fragt nach einer Bestätigung und beendet dann die Sitzung dieses Gasts. Wer das Passwort noch kennt, kann wieder beitreten; ändere es, um das zu verhindern. Wenn du das Passwort oder den Zugriff änderst, werden alle Gäste abgemeldet: Sie geben das Passwort und ihren Namen erneut ein. Eine Gastsitzung, die 30 Tage ungenutzt bleibt, endet von selbst. Der Projekteigentümer verfolgt alle Links des Projekts und ihre Besuche im [Tab **Geteilte Elemente**](/docs/projects#shared-items) der Projekteinstellungen.
 
 ### Widerrufen und prüfen {#revoke-page}
 
-Kehre zu den Veröffentlichungsfunktionen zurück, wähle privat und bestätige mit **Veröffentlichung beenden**: Der alte Link funktioniert nicht mehr, und eine erneute Veröffentlichung erzeugt einen neuen Link. Öffne nach erfolgreichem Widerruf den alten Link anonym und prüfe die Zugriffsverweigerung. Bereits empfangene Kopien oder Bildschirmaufnahmen lassen sich nicht zurückholen. Dateidownload-URLs, die eine veröffentlichte Seite bereits ausgegeben hat, werden für bis zu 24 Stunden signiert. Ein Widerruf verhindert neue Seitenbesuche, doch diese schon ausgegebenen Datei-URLs können bis zu ihrem Ablauf gültig bleiben.
+Kehre zum Dialog **Seite teilen** zurück, wähle **Privat** und bestätige mit **Freigabe beenden**: Der alte Link funktioniert nicht mehr, und erneutes Teilen erzeugt einen neuen Link. Öffne nach erfolgreichem Widerruf den alten Link anonym und prüfe die Zugriffsverweigerung. Bereits empfangene Kopien oder Bildschirmaufnahmen lassen sich nicht zurückholen. Dateidownload-URLs, die eine geteilte Seite bereits ausgegeben hat, werden für bis zu 24 Stunden signiert. Ein Widerruf verhindert neue Seitenbesuche, doch diese schon ausgegebenen Datei-URLs können bis zu ihrem Ablauf gültig bleiben.
 
-Benutzerseitenlinks bleiben auf `noindex` und sind von der indexierten offiziellen Anleitung getrennt. Noindex ist eine Auffindbarkeitsregel, kein Zugriffspasswort. Ist eine Unterseite oder Datei unerwartet lesbar, widerrufe zuerst, prüfe den veröffentlichten Zweig und teste erneut, bevor du einen korrigierten Link weiterleitest. Dateien unveröffentlichter Seiten erhalten durch einen internen Verweis keinen Zugriff.
+Das Beenden der Freigabe beendet auch die Sitzungen der Gäste des Links. Der Projekteigentümer kann einen Link stoppen, ohne dessen Seite zu öffnen: In den Projekteinstellungen bietet der [Tab **Geteilte Elemente**](/docs/projects#shared-items) in jeder Zeile **Link deaktivieren** an.
+
+Benutzerseitenlinks bleiben auf `noindex` und sind von der indexierten offiziellen Anleitung getrennt. Noindex ist eine Auffindbarkeitsregel, kein Zugriffspasswort. Ist eine Unterseite oder Datei unerwartet lesbar, widerrufe zuerst, prüfe den geteilten Zweig und teste erneut, bevor du einen korrigierten Link weiterleitest. Dateien nicht geteilter Seiten erhalten durch einen internen Verweis keinen Zugriff.
 
 ## Eine Seite exportieren oder drucken {#import-export-and-print-pages}
 

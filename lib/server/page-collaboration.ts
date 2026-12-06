@@ -1,3 +1,4 @@
+import { actorGuestId, actorUserId } from "@/lib/server/page-guest";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -105,7 +106,8 @@ export interface CollabBatchInput {
   batchId: string;
   clientId: string;
   steps: unknown[];
-  /** `null` for an unattributed presentation or initialization batch. */
+  /** `null` for an unattributed presentation or initialization batch. An
+   *  account id, or a share guest's actor id (`guest:<id>`). */
   authorId: string | null;
   authorKind: PageWriteKind;
   authorApiKeyId: string | null;
@@ -132,7 +134,11 @@ async function sealBatch(
     step_count: batch.steps.length,
     batch_id: batch.batchId,
     client_id: batch.clientId,
-    author_id: batch.authorId ?? "",
+    // The commit functions store the account author. A share guest's batch
+    // has none: `guest_id` rides along, ignored by those functions, and is
+    // stored right after the commit (`attributeGuestBatches`).
+    author_id: actorUserId(batch.authorId) ?? "",
+    guest_id: actorGuestId(batch.authorId) ?? "",
     author_kind: batch.authorKind,
     author_api_key_id: batch.authorApiKeyId ?? "",
     authored: batch.authored,
@@ -258,7 +264,33 @@ export async function commitCollaboration(service: Service, {
   if (error) throw new CollabCommitError(error.code, error.message);
   const outcome = readCommitOutcome(data, "commit_page_collaboration");
   if (outcome.status === "revoked") throw new Error("commit_page_collaboration returned revoked");
+  if (outcome.status === "accepted") await attributeGuestBatches(service, pageId, sealed);
   return outcome;
+}
+
+/**
+ * Stores the guest author of batches that were just accepted (MIN-1065).
+ * Best effort: a batch left unattributed is an anonymous edit in the history,
+ * never a refused one. Only batches without an account author are touched.
+ */
+async function attributeGuestBatches(
+  service: Service,
+  pageId: string,
+  sealed: readonly Record<string, unknown>[]
+): Promise<void> {
+  const byGuest = new Map<string, string[]>();
+  for (const batch of sealed) {
+    if (typeof batch.guest_id !== "string" || !batch.guest_id) continue;
+    const ids = byGuest.get(batch.guest_id) ?? [];
+    ids.push(String(batch.batch_id));
+    byGuest.set(batch.guest_id, ids);
+  }
+  for (const [guestId, batchIds] of byGuest) {
+    const { error } = await service.rpc("attribute_page_collaboration_guest", {
+      p_page_id: pageId, p_batch_ids: batchIds, p_guest_id: guestId,
+    });
+    if (error) console.error("[page-collaboration] guest attribution failed");
+  }
 }
 
 export type AppendOutcome =
@@ -303,6 +335,7 @@ export async function appendCollaboration(service: Service, {
   if ((data as { status?: unknown } | null)?.status === "backlog") return { status: "backlog" };
   const outcome = readCommitOutcome(data, "append_page_collaboration");
   if (outcome.status !== "accepted") return outcome;
+  await attributeGuestBatches(service, pageId, sealed);
   const result = data as Record<string, unknown>;
   return {
     ...outcome,
@@ -483,7 +516,9 @@ export async function decodeCollaborationJournal(
       stepCount: Number(row.step_count),
       clientId: String(row.client_id),
       steps,
-      authorId: typeof row.author_id === "string" ? row.author_id : null,
+      // One actor id for both kinds of author (lib/server/page-guest.ts).
+      authorId: typeof row.author_id === "string" ? row.author_id
+        : typeof row.guest_id === "string" ? `guest:${row.guest_id}` : null,
       authorKind: row.author_kind === "agent" ? "agent" : "human",
       authorApiKeyId: typeof row.author_api_key_id === "string" ? row.author_api_key_id : null,
       authored: row.authored !== false,

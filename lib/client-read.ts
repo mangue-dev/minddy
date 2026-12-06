@@ -3,6 +3,7 @@ import { withClientRequestDeadline } from "./client-request-deadline";
 import { confirmSessionAfterUnauthorized, isSessionInvalidResponse } from "./session-revocation";
 import { getSupabase } from "./supabase";
 import { takeServerSeed } from "./server-seed";
+import { pageFetch, shareRequestToken } from "./share-request";
 
 export const CLIENT_READ_TIMEOUT_MS = 30_000;
 
@@ -26,6 +27,19 @@ export function fetchClientRead(
 ): Promise<Response> {
   if (!path.startsWith("/api/") || (init?.method ?? "GET").toUpperCase() !== "GET") {
     throw new Error("Client reads require a relative API path and GET method");
+  }
+  if (shareRequestToken()) {
+    // A share guest (MIN-1065) has no account session to prepare or to
+    // confirm: the share's cookies authorize the read, and the server answers
+    // for itself when they no longer do.
+    return withClientRequestDeadline(async (signal) => {
+      const response = await pageFetch(path, { ...init, signal });
+      const body = await response.arrayBuffer();
+      signal.throwIfAborted();
+      return new Response(response.status === 204 || response.status === 304 ? null : body, {
+        status: response.status, statusText: response.statusText, headers: response.headers,
+      });
+    }, timeoutMs, init?.signal);
   }
   return withClientRequestDeadline(async (signal) => {
     // Unbounded archive transfers still bound both session preparations.

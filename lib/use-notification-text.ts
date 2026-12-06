@@ -13,6 +13,7 @@ export function useNotificationLabels(): NotificationLabels {
   const t = useTranslations("Inbox");
   const tIssue = useTranslations("Issue");
   const tTimeline = useTranslations("Timeline");
+  const tCommon = useTranslations("Common");
   return useMemo(() => ({
     someone: t("someone"),
     mcpFallback: tTimeline("mcpFallback"),
@@ -20,7 +21,8 @@ export function useNotificationLabels(): NotificationLabels {
     someIssueFallback: t("someIssueFallback", { entity: tIssue("entity").toLowerCase() }),
     automation: t("actorAutomation"),
     feedbackBoard: t("actorFeedbackBoard"),
-  }), [t, tIssue, tTimeline]);
+    guest: (name: string) => tCommon("guestName", { name }),
+  }), [t, tIssue, tTimeline, tCommon]);
 }
 
 /**

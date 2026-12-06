@@ -196,8 +196,24 @@ describe("page database server boundary", () => {
       p_project_id: "project",
       p_page_id: "entry",
       p_actor_id: "actor",
+      p_guest_id: null,
       p_input: { ...input, kind: "human", mcpKeyId: null },
     });
+  });
+  it("writes a share guest's cell as the guest, never as an account (MIN-1065)", async () => {
+    const input = { operation: "value", propertyId, value: "2026-01-01", expected: null };
+    expect(await updatePageDatabase("project", "entry", "guest:g1", input)).toMatchObject({ ok: true });
+    expect(h.rpc).toHaveBeenCalledWith("update_page_database_guarded", {
+      p_project_id: "project", p_page_id: "entry", p_actor_id: null, p_guest_id: "g1",
+      p_input: { ...input, kind: "human", mcpKeyId: null },
+    });
+  });
+  it("refuses a guest whose link does not grant editing", async () => {
+    h.writeRefusal.mockResolvedValue({ ok: false, status: 403, errorKey: "shareForbidden" });
+    expect(await updatePageDatabase("project", "entry", "share:s1", {
+      operation: "value", propertyId, value: "2026-01-01", expected: null,
+    })).toMatchObject({ ok: false, status: 403 });
+    expect(h.rpc).not.toHaveBeenCalled();
   });
   it("passes several cells and their previous values to one guarded write (MIN-784)", async () => {
     const input = { operation: "values", values: { [propertyId]: "2026-01-01" },
@@ -347,6 +363,7 @@ describe("column conversion boundary", () => {
     expect(await convertPageDatabase("project", "db", "actor", input)).toEqual({ ok: true, page: preview });
     expect(h.rpc).toHaveBeenCalledWith("convert_page_database_guarded", {
       p_project_id: "project", p_page_id: "db", p_actor_id: "actor",
+      p_guest_id: null,
       p_input: { ...input, kind: "human", mcpKeyId: null },
     });
     expect(h.event).not.toHaveBeenCalled();
