@@ -2,6 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  ArrowDown01Icon,
   DatabaseIcon,
   File02Icon,
   Link01Icon,
@@ -17,6 +18,7 @@ import Link from "@/components/app-link";
 import { EmptyScene } from "@/components/empty-scene";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { CopyStateIcon } from "@/components/ui/copy-state-icon";
 import {
@@ -126,32 +128,27 @@ function ShareRow({
   const access = share.access === "edit"
     ? tPublish("accessEdit")
     : share.access === "comment" ? tPublish("accessComment") : tPublish("accessRead");
-  // Only what happened: a link nobody opened says so in three words, and a
-  // count of zero is left out.
-  const counted = (key: "comments" | "edits" | "guests", count: number) =>
-    count > 0 ? [t(key, { count })] : [];
-  const usage = totals.views === 0 && !share.last_visit_at
-    ? [t("neverVisited")]
-    : [
-        t("visits", { count: totals.views }),
-        t("visitors", { count: totals.visitors }),
-        ...counted("comments", totals.comments),
-        ...counted("edits", totals.edits),
-        ...counted("guests", share.guests_active),
-        ...(share.last_visit_at
-          ? [t("lastVisit", { time: format.relativeTime(new Date(share.last_visit_at), new Date()) })]
-          : []),
-      ];
+  const lastVisit = share.last_visit_at
+    ? format.relativeTime(new Date(share.last_visit_at), new Date())
+    : t("neverVisited");
+  // What the link allows decides what there is to count.
+  const stats: Array<{ label: string; value: string | number }> = [
+    { label: t("statVisits"), value: totals.views },
+    { label: t("statVisitors"), value: totals.visitors },
+    ...(share.access === "read" ? [] : [{ label: t("statComments"), value: totals.comments }]),
+    ...(share.access === "edit" ? [{ label: t("statEdits"), value: totals.edits }] : []),
+    ...(share.access === "read" ? [] : [{ label: t("statGuests"), value: share.guests_active }]),
+    { label: t("statLastVisit"), value: lastVisit },
+  ];
   const visited = totals.views > 0;
 
   const kind = t(share.kind === "page" ? "kindPage" : share.kind === "database" ? "kindDatabase" : "kindView");
   return (
+    <Collapsible className={share.disabled ? "opacity-60" : undefined}>
     <SettingsListRow
       stackOnPhone
-      truncateSubtitle={false}
-      className={share.disabled ? "opacity-60" : undefined}
       avatar={
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <span className="flex size-8 shrink-0 items-center justify-center text-muted-foreground">
           {share.icon
             ? <span aria-hidden>{share.icon}</span>
             : <HugeiconsIcon icon={KIND_ICON[share.kind]} className="size-4" />}
@@ -166,14 +163,7 @@ function ShareRow({
           {share.disabled && <Badge variant="secondary">{t("disabled")}</Badge>}
         </span>
       }
-      subtitle={
-        <>
-          <span className="block truncate">
-            {[kind, share.level === "public" ? tPublish("levelPublic") : tPublish("levelPassword"), access].join(" · ")}
-          </span>
-          <span className="block text-tertiary">{usage.join(" · ")}</span>
-        </>
-      }
+      subtitle={[kind, share.level === "public" ? tPublish("levelPublic") : tPublish("levelPassword"), access].join(" · ")}
       action={
         <>
           {visited && <VisitsSparkline days={share.days} label={t("sparklineLabel")} />}
@@ -182,6 +172,14 @@ function ShareRow({
               <CopyStateIcon copied={linkCopy.copied} checkClassName="text-success" />
             </Button>
           )}
+          <CollapsibleTrigger asChild>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={t("stats")} className="group">
+              <HugeiconsIcon
+                icon={ArrowDown01Icon}
+                className="transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+              />
+            </Button>
+          </CollapsibleTrigger>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" size="icon-sm" aria-label={tc("moreActions")}>
@@ -206,6 +204,18 @@ function ShareRow({
         </>
       }
     />
+    <CollapsibleContent>
+      {/* Aligned with the name above: the icon's width and the row's gap. */}
+      <dl className="grid grid-cols-3 gap-x-6 gap-y-3 pb-4 pl-11 app-mobile:grid-cols-2 app-mobile:pl-0">
+        {stats.map((stat) => (
+          <div key={stat.label} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{stat.label}</dt>
+            <dd className="truncate text-sm font-medium tabular-nums">{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </CollapsibleContent>
+    </Collapsible>
   );
 }
 
