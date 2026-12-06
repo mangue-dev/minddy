@@ -143,6 +143,57 @@ describe("reducePullRequestReadiness", () => {
     ]);
   });
 
+  it("waits for a running code scanning analysis instead of blaming a repository rule", () => {
+    // MIN-1075: every required check is green, but the CodeQL rule keeps
+    // GitHub on `blocked` until `Analyze (swift)` uploads its results.
+    const readiness = reducePullRequestReadiness(
+      input({
+        mergeabilityReason: "policy",
+        policy: { ...policy, rulesWaitOnChecks: true },
+        checks: [
+          { name: "test", state: "success", required: true },
+          { name: "Analyze (swift)", state: "pending", required: false },
+        ],
+      }),
+    );
+    expect(readiness.state).toBe("checks_running");
+    expect(readiness.mergeAllowed).toBe(false);
+    expect(readiness.blockers).toEqual([
+      expect.objectContaining({
+        id: "checks-pending",
+        required: true,
+        count: 1,
+        checkNames: ["Analyze (swift)"],
+      }),
+    ]);
+
+    const finished = reducePullRequestReadiness(
+      input({
+        mergeabilityReason: "policy",
+        policy: { ...policy, rulesWaitOnChecks: true },
+      }),
+    );
+    expect(finished.blockers.map((blocker) => blocker.id)).toEqual([
+      "provider-policy",
+    ]);
+  });
+
+  it("keeps the repository rule beside optional running checks when no rule waits on them", () => {
+    const readiness = reducePullRequestReadiness(
+      input({
+        mergeabilityReason: "policy",
+        checks: [
+          { name: "test", state: "success", required: true },
+          { name: "preview", state: "pending", required: false },
+        ],
+      }),
+    );
+    expect(readiness.blockers).toEqual([
+      expect.objectContaining({ id: "provider-policy", required: true }),
+      expect.objectContaining({ id: "checks-pending", required: false }),
+    ]);
+  });
+
   it("reports failed checks once no check is still running", () => {
     const readiness = reducePullRequestReadiness(
       input({
@@ -269,9 +320,11 @@ describe("provider merge policy mapping", () => {
               required_status_checks: [{ context: "Tests" }],
             },
           },
+          { type: "code_scanning", parameters: null },
         ],
       ),
     ).toMatchObject({
+      rulesWaitOnChecks: true,
       methods: ["squash"],
       requiredApprovals: 1,
       codeOwnerReviewRequired: true,
