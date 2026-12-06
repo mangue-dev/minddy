@@ -466,6 +466,76 @@ describe("Pull Requests sections follow the filter (MIN-817)", () => {
   });
 });
 
+describe("Pull Requests return to a retained tab (MIN-1078)", () => {
+  function shown() {
+    return [...container.querySelectorAll("[data-dynamic-detail] button")].map((button) => button.textContent);
+  }
+  async function until(assertion: () => void) {
+    await vi.waitFor(async () => {
+      await act(async () => {});
+      assertion();
+    });
+  }
+  const row = (prId: string) => container.querySelector(`[data-navigation-href="/pull-requests?pr=${prId}"]`);
+
+  it("opens the first row instead of a pull request merged during the last visit", async () => {
+    search = "";
+    rows = [item("open", "a"), item("open", "b")];
+    await render();
+    await flush();
+    await until(() => expect(shown()).toEqual(["Merge a"]));
+    h.merge.mockResolvedValue();
+    rows = [item("merged", "a"), item("open", "b")];
+    const merge = [...container.querySelectorAll("button")].find((button) => button.textContent === "Merge a")!;
+    await act(() => merge.click());
+    await flush();
+    expect(shown()).toEqual(["Merge a"]);
+
+    await render(false);
+    await render();
+    await flush();
+    await until(() => expect(shown()).toEqual(["Merge b"]));
+    expect(row("a")).toBeNull();
+  });
+
+  it("opens the first row when the held pull request was merged at the forge meanwhile", async () => {
+    search = "";
+    rows = [item("open", "a"), item("open", "b")];
+    await render();
+    await flush();
+    await until(() => expect(shown()).toEqual(["Merge a"]));
+
+    await render(false);
+    rows = [item("merged", "a"), item("open", "b")];
+    await render();
+    // The detail of the held PR is reread on return and reports the merge.
+    await act(async () => {
+      await client.fetchQuery({
+        queryKey: ["pull-request", "a"],
+        queryFn: async () => ({ pr: { state: "closed", merged: true, draft: false, updatedAt: "2026-10-02T00:00:00Z" } }),
+      });
+    });
+    await flush();
+    await until(() => expect(shown()).toEqual(["Merge b"]));
+    expect(row("a")).toBeNull();
+  });
+
+  it("keeps a held pull request that still has its row", async () => {
+    search = "";
+    rows = [item("open", "a"), item("open", "b")];
+    await render();
+    await flush();
+    await until(() => expect(row("b")).not.toBeNull());
+    await act(() => (row("b") as HTMLButtonElement).click());
+    expect(shown()).toEqual(["Merge b"]);
+    await render(false);
+    await render();
+    await flush();
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(shown()).toEqual(["Merge b"]);
+  });
+});
+
 describe("Pull Requests list follows a newer detail state (MIN-817)", () => {
   it("moves a row out of the open sections when a background detail read says merged", async () => {
     search = "";
