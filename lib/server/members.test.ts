@@ -272,6 +272,12 @@ const sendInvitationEmail = vi.fn(async (_params: Record<string, unknown>) => tr
 vi.mock("@/lib/server/invitation-email", () => ({
   sendInvitationEmail: (params: Record<string, unknown>) => sendInvitationEmail(params),
 }));
+const projectIconImage = { contentId: "project-icon", filename: "project-icon.png",
+  contentType: "image/png", content: Buffer.from("png") };
+const loadInvitationProjectIcon = vi.fn(async (..._args: unknown[]) => projectIconImage);
+vi.mock("@/lib/server/invitation-email-icon", () => ({
+  loadInvitationProjectIcon: (...args: unknown[]) => loadInvitationProjectIcon(...args),
+}));
 
 // The background hook, made observable: we keep the promise for
 // be able to wait for it — without ever detaching it, like the real `afterOrNow`.
@@ -374,6 +380,9 @@ describe("inviteMember — an address without an account", () => {
     });
     // The inviter's avatar comes along, for the mention-style title.
     expect(sendInvitationEmail.mock.calls[0][0].inviterAvatar).toMatch(/^seed-/);
+    // The protected icon travels inside the email (MIN-1066).
+    expect(loadInvitationProjectIcon.mock.calls[0][0]).toBe(PROJECT);
+    expect(sendInvitationEmail.mock.calls[0][0].projectIconImage).toBe(projectIconImage);
   });
 
   it("ne rend PAS le token à qui invite", async () => {

@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
 
   const [{ data: projects }, invitersById, seeds] = await Promise.all([
     service.from("projects")
-      .select("id, name, key, encrypted_content, encryption_version")
+      .select("id, name, key, orb_seed, icon_url, encrypted_content, encryption_version")
       .in("id", projectIds),
     fetchAuthUsersById(service, inviterIds),
     // The inbox shows the portrait of who is inviting: a name alone does not say
@@ -81,6 +81,10 @@ export async function GET(request: NextRequest) {
       project_id: i.project_id as string,
       project_name: (project?.name as string) ?? "Projet",
       project_key: (project?.key as string) ?? "",
+      // The pill draws the project as the app does (MIN-1066): the invitee
+      // may read its icon through the content route, not through membership.
+      project_orb_seed: (project?.orb_seed as string | null) ?? null,
+      project_icon_url: (project?.icon_url as string | null) ?? null,
       inviter_email: named.email,
       inviter_name: inviter ? displayName(named) : null,
       inviter_avatar_seed: seeds.get(i.invited_by as string) ?? null,

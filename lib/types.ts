@@ -1015,6 +1015,10 @@ export interface MyInvitation {
   project_id: string;
   project_name: string;
   project_key: string;
+  /** `projects.orb_seed`: the reset orb seed, when there is one. */
+  project_orb_seed: string | null;
+  /** `projects.icon_url`. A protected icon's route also answers the invitee. */
+  project_icon_url: string | null;
   inviter_email: string | null;
   inviter_name: string | null;
   /** Seed of the generated avatar of the inviter (public.user_avatars). */

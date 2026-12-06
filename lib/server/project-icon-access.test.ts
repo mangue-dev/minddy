@@ -41,6 +41,11 @@ vi.mock("@/lib/server/project-icon-content", () => ({
   },
   projectIconRoute: () => "",
 }));
+// No one here holds an invitation: the invitee path has its own test
+// (`project-icon-route.test.ts`).
+vi.mock("@/lib/server/invitation-access", () => ({
+  hasLiveProjectInvitation: async () => false,
+}));
 vi.mock("@/lib/server/feedback/boards", () => ({ getBoardByToken: vi.fn() }));
 vi.mock("@/lib/server/view-shares", () => ({ getPublicShareTarget: vi.fn() }));
 vi.mock("@/lib/server/share-unlock", () => ({ isShareUnlocked: vi.fn() }));
