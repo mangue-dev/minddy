@@ -2,12 +2,14 @@
 
 import { memo, useMemo, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GitBranchIcon } from "@hugeicons/core-free-icons";
+import { GitBranchIcon, Unlink01Icon } from "@hugeicons/core-free-icons";
 import { toast } from "sonner";
 
 import { PropertyRow } from "@/components/issue-property-fields";
 import { Button } from "@/components/ui/button";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { CopyStateIcon } from "@/components/ui/copy-state-icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { normalizeForgeInstant } from "@/lib/forge-time";
@@ -22,7 +24,8 @@ import {
 import { parseForgeLogin } from "@/lib/repo-providers";
 import type { Member } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { useIssueCodeWorkQuery } from "@/lib/use-agent-runs";
+import { unlinkIssueCommitApi } from "@/lib/agent-api";
+import { issueCodeWorkQueryKey, useIssueCodeWorkQuery } from "@/lib/use-agent-runs";
 import { useProjectGitLinkQuery } from "@/lib/use-project-git-link-query";
 import { useLiveNow } from "@/lib/use-live-now";
 
@@ -37,20 +40,26 @@ const COLLAPSED_COMMITS = 5;
  *
  * Each commit names everyone who wrote it, its co-signers included, with
  * their avatars. Commits of a pull request are not listed here: the pull
- * request shows them.
+ * request shows them. A member can unlink a commit (MIN-1069); the status
+ * stays, as when a pull request is unlinked.
  */
 export const IssueCodeWorkSection = memo(function IssueCodeWorkSection({
   issueId,
   projectId,
   members,
+  readOnly = false,
 }: {
   issueId: string;
   projectId: string;
   /** The people of the project: an author among them is shown as a member. */
   members: Member[];
+  /** Project readers see the commits without the unlink control. */
+  readOnly?: boolean;
 }) {
   const t = useTranslations("IssueUI");
   const tCommon = useTranslations("Common");
+  const queryClient = useQueryClient();
+  const [unlinking, setUnlinking] = useState<IssueCommit | null>(null);
   // Commits and branches only reach an issue through a linked repository: a
   // project without one asks nothing. The link is read once per project.
   const { link } = useProjectGitLinkQuery(projectId);
@@ -63,6 +72,17 @@ export const IssueCodeWorkSection = memo(function IssueCodeWorkSection({
 
   if (commits.length === 0 && branches.length === 0) return null;
   const shown = expanded ? commits : commits.slice(0, COLLAPSED_COMMITS);
+
+  const unlink = async (commit: IssueCommit) => {
+    try {
+      await unlinkIssueCommitApi(issueId, commit.sha);
+      toast.success(t("commitUnlinkedToast", { sha: shortSha(commit.sha) }));
+    } catch (cause) {
+      toast.error((cause as Error).message);
+    } finally {
+      void queryClient.invalidateQueries({ queryKey: issueCodeWorkQueryKey(issueId) });
+    }
+  };
 
   return (
     <>
@@ -83,7 +103,12 @@ export const IssueCodeWorkSection = memo(function IssueCodeWorkSection({
           </PropertyRow>
           <ul className="flex flex-col gap-2 pb-2">
             {shown.map((commit) => (
-              <CommitRow key={`${commit.provider}:${commit.sha}`} commit={commit} members={membersById} />
+              <CommitRow
+                key={`${commit.provider}:${commit.sha}`}
+                commit={commit}
+                members={membersById}
+                onUnlink={readOnly || commit.inPullRequest ? undefined : () => setUnlinking(commit)}
+              />
             ))}
           </ul>
           {commits.length > COLLAPSED_COMMITS && !expanded && (
@@ -98,6 +123,15 @@ export const IssueCodeWorkSection = memo(function IssueCodeWorkSection({
           )}
         </div>
       )}
+      <ConfirmDeleteDialog
+        open={unlinking !== null}
+        onOpenChange={(open) => { if (!open) setUnlinking(null); }}
+        title={t("unlinkCommitTitle", { sha: unlinking ? shortSha(unlinking.sha) : "" })}
+        description={t("unlinkCommitDescription")}
+        confirmLabel={t("unlinkCommit")}
+        cancelLabel={tCommon("cancel")}
+        onConfirm={() => (unlinking ? unlink(unlinking) : undefined)}
+      />
     </>
   );
 });
@@ -235,10 +269,14 @@ function AuthorAvatars({ authors }: { authors: ShownAuthor[] }) {
 function CommitRow({
   commit,
   members,
+  onUnlink,
 }: {
   commit: IssueCommit;
   members: ReadonlyMap<string, Member>;
+  /** Asks to unlink the commit; absent for readers. */
+  onUnlink?: () => void;
 }) {
+  const t = useTranslations("IssueUI");
   const tPr = useTranslations("PullRequests");
   const tTimeline = useTranslations("Timeline");
   const format = useFormatter();
@@ -261,7 +299,7 @@ function CommitRow({
   const sha = <span className="font-mono text-xs text-muted-foreground">{shortSha(commit.sha)}</span>;
 
   return (
-    <li className="flex min-w-0 text-sm">
+    <li className="flex min-w-0 gap-1 text-sm">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -300,6 +338,22 @@ function CommitRow({
           )}
         </p>
       </div>
+      {onUnlink && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="size-6 shrink-0 self-center text-muted-foreground"
+              aria-label={t("unlinkCommit")}
+              onClick={onUnlink}
+            >
+              <HugeiconsIcon icon={Unlink01Icon} className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top">{t("unlinkCommit")}</TooltipContent>
+        </Tooltip>
+      )}
     </li>
   );
 }

@@ -6,7 +6,7 @@ import { useAppRouter } from "@/lib/use-app-router";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Copy01Icon, Delete02Icon, GitBranchIcon, LinkSquare01Icon, GitMergeIcon, GitPullRequestIcon, Link02Icon, Target01Icon, Unlink01Icon } from "@hugeicons/core-free-icons";
+import { Copy01Icon, Delete02Icon, GitBranchIcon, GitCommitIcon, LinkSquare01Icon, GitMergeIcon, GitPullRequestIcon, Link02Icon, Target01Icon, Unlink01Icon } from "@hugeicons/core-free-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { RelationIcon } from "@/components/issue-indicators";
 import { KEY_FOR_FIELD, RELATION_SHORTCUT_HINT, type ShortcutField } from "@/components/issue-field-shortcuts";
@@ -60,6 +60,8 @@ export interface IssueMenuOptions {
   onDelete?: () => void;
   /** Opens the picker of open pull requests to link this issue to. */
   onLinkPullRequest?: () => void;
+  /** Opens the dialog that links a commit pushed without a pull request (MIN-1069). */
+  onLinkCommit?: () => void;
   /** Project readers (MIN-693): only navigation survives, never a mutation. */
   readOnly?: boolean;
   /** Present when the card is part of a multi-ticket selection (MIN-833). */
@@ -109,7 +111,7 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
 
   return useCallback(({
     issue, projectKey, agentActions, pr, prReadiness = null, hasObjectives, onSelectRelation, hierarchyRelations = [],
-    onOpenField, extraActions = [], onDelete, onLinkPullRequest, readOnly = false, selection,
+    onOpenField, extraActions = [], onDelete, onLinkPullRequest, onLinkCommit, readOnly = false, selection,
   }: IssueMenuOptions): ContextMenuAction[] => {
     const identifier = issueIdentifier(projectKey, issue.number);
     const trashAction = (run: (() => void) | undefined): ContextMenuAction[] => run ? [{
@@ -319,12 +321,22 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
         );
       },
     };
+    // Next to the pull request: work pushed without one is linked as its commit.
+    const linkCommit: ContextMenuAction[] = onLinkCommit ? [{
+      id: "link-commit",
+      label: tPr("linkCommit"),
+      keywords: ["link", "lier", "commit", "sha", "push"],
+      icon: <HugeiconsIcon icon={GitCommitIcon} className="size-4" />,
+      transfersFocus: true,
+      onSelect: onLinkCommit,
+    }] : [];
     if (readOnly) return [copyId, copyBranch, ...(pr ? prMenu() : [])];
     return [
       ...agentActions,
       copyId,
       copyBranch,
       ...prMenu(),
+      ...linkCommit,
       ...relationsAction(),
       ...(!issue.objective_id && hasObjectives ? [objectiveAction] : []),
       ...(!issue.due_date ? [dueDateAction] : []),

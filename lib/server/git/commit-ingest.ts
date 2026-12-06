@@ -127,7 +127,8 @@ async function resolveIssues(
   return resolved;
 }
 
-function fromForgeCommit(commit: PullRequestCommit): PushCommit {
+/** A commit read at the forge, in the shape a push delivers. */
+export function fromForgeCommit(commit: PullRequestCommit): PushCommit {
   return {
     sha: commit.sha,
     message: commit.message,
@@ -276,7 +277,7 @@ async function linkedPullRequests(
 /** Default-branch commits whose pull request is asked to the forge, per push. */
 const FORGE_LOOKUPS_PER_PUSH = 50;
 
-interface StoredCommit {
+export interface StoredCommit {
   /** Row of the commit for this issue, or null when the database did not say. */
   id: string | null;
   issueId: string;
@@ -292,8 +293,13 @@ interface StoredCommit {
   pullRequestId: string | null;
 }
 
-async function storeCommit(opts: {
-  push: RepoPush;
+/**
+ * Stores one commit for one issue through `upsert_issue_commit`: a commit
+ * seen twice is one row, and its flags only ever gain. Shared with the manual
+ * link (MIN-1069), which passes the repository and where the commit stands.
+ */
+export async function storeCommit(opts: {
+  push: Pick<RepoPush, "provider" | "externalRepoId" | "onDefaultBranch">;
   commit: PushCommit;
   issueId: string;
   closes: boolean;

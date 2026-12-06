@@ -15,10 +15,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 28,
-  "sourceRevision": 27,
+  "revision": 29,
+  "sourceRevision": 28,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-04",
+  "updatedAt": "2026-12-06",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -61,14 +61,16 @@
       "components/pull-requests/pr-hover-card.tsx",
       "lib/forge-work-status.ts",
       "lib/server/git/commit-ingest.ts",
-      "components/issue-code-work-section.tsx"
+      "components/issue-code-work-section.tsx",
+      "lib/server/git/commit-link.ts",
+      "components/link-commit-dialog.tsx"
     ]
   },
   "review": {
-    "revision": 28,
-    "fact": "agent:claude-code (MIN-1067: catch-up sentence of #commits-without-pull-request rewritten from app/api/cron/default-branch-commits/route.ts, vercel.json and the push warning of components/settings/project-git-section.tsx; code_work and reopen sentences checked against lib/server/issue-reads.ts, lib/server/agent/issue-status-sync.ts and lib/server/mcp/tools.ts; quoted labels checked against messages/*.json; rest of the article unchanged; no figure recaptured); agent:claude-code (MIN-1037: commit tracking section #commits-without-pull-request written from lib/server/git/commit-ingest.ts, lib/forge-work-status.ts, lib/server/agent/pr-ingest-core.ts and components/issue-code-work-section.tsx; quoted labels checked against messages/*.json; the receiver was exercised against the preview database; no browser walkthrough; no figure shows this flow; existing figure kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de MIN-1067 changed sentences; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1037 section translated from en with the locale register, glossary and catalog UI labels; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 29,
+    "fact": "agent:claude-code (MIN-1069: manual commit link paragraph of #commits-without-pull-request written from lib/server/git/commit-link.ts, components/link-commit-dialog.tsx, components/use-issue-menu-actions.tsx, components/issue-code-work-section.tsx and lib/server/mcp/tools.ts; quoted labels checked against messages/de.json; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1067: catch-up sentence of #commits-without-pull-request rewritten from app/api/cron/default-branch-commits/route.ts, vercel.json and the push warning of components/settings/project-git-section.tsx; code_work and reopen sentences checked against lib/server/issue-reads.ts, lib/server/agent/issue-status-sync.ts and lib/server/mcp/tools.ts; quoted labels checked against messages/*.json; rest of the article unchanged; no figure recaptured); agent:claude-code (MIN-1037: commit tracking section #commits-without-pull-request written from lib/server/git/commit-ingest.ts, lib/forge-work-status.ts, lib/server/agent/pr-ingest-core.ts and components/issue-code-work-section.tsx; quoted labels checked against messages/*.json; the receiver was exercised against the preview database; no browser walkthrough; no figure shows this flow; existing figure kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (de MIN-1069 paragraph translated from en with the locale register, glossary and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1067 changed sentences; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1037 section translated from en with the locale register, glossary and catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-06"
   },
   "related": [
     "issues",
@@ -91,7 +93,7 @@
       "src": "/documentation/de/review-pull-requests-workflow.png",
       "alt": "Änderungsansicht des offenen Demonstrations-PR mit Diff der Funktion greeting und Hinweis auf fehlende GitHub-Autorisierung.",
       "caption": "Demonstrations-PR, der offen bleibt und nicht gemergt wurde. Der Diff entfernt Leerzeichen um den Namen und verwendet World bei leerem Wert. Diese Instanz kann keine GitHub-Benutzerautorisierung anfordern; der Bereitschaftsstatus verleiht keine Merge-Rechte und belegt keine erfolgreiche Anbieter-CI.",
-      "revision": 28,
+      "revision": 29,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -151,6 +153,8 @@ minddy verfolgt auch Arbeit, die direkt in das verknüpfte Repository gepusht wi
 Das Ticket-Panel listet diese Commits unter **Commits** mit Titel, Autoren, Datum und kurzem SHA und diese Branches unter **Branches**; jede Zeile führt zur Forge. Ein Autor, der zum Projekt gehört und dieses Forge-Konto verbunden hat, erscheint mit seinem minddy-Namen und -Avatar; alle anderen erscheinen mit ihrem Forge-Konto. Ein gemeinsam signierter Commit zeigt alle Autoren. Die Aktivität des Tickets hält jeden Push in einer Zeile fest, etwa „hat 3 Commits gepusht“. Um einen Branch nach einem Ticket zu benennen, öffne das Aktionsmenü des Tickets und wähle **Branch-Namen kopieren**.
 
 Ein Pull Request hat Vorrang. Commits, die auf den Branch eines offenen Pull Requests oder eines Entwurfs gepusht werden, und der Commit, den sein Zusammenführen erzeugt, gehören zu diesem Pull Request: Sie werden dort gelistet, und der Status des Tickets folgt dem Pull Request. Das gilt für die Tickets, die mit dem Pull Request verknüpft sind: Ein Commit dort, der ein anderes Ticket nennt, bleibt eigene Arbeit dieses Tickets. Ein Commit setzt ein Ticket nie zurück, holt es nicht aus **Abgebrochen** oder **Duplikat** und ersetzt keinen weiter fortgeschrittenen Status. Ein geschlossener Pull Request setzt ein Ticket nicht auf **Zu erledigen** zurück, das ein Commit abgeschlossen hat, während der Pull Request offen war.
+
+Wenn die Nachricht eines Commits das Ticket nicht nennt, verknüpfe den Commit von Hand: Öffne das Aktionsmenü des Tickets, wähle **Commit verknüpfen** und füge den SHA des Commits oder seine URL auf der Forge ein. Wähle **Dieser Commit schließt das Ticket ab**, damit er als schließender Commit zählt. Die Verknüpfung ändert den Status wie ein gepushter Commit, und die Aktivität vermerkt sie, etwa als „hat Commit 8963588 verknüpft“. Arbeit, die über einen Pull Request lief, wird über diesen Pull Request verknüpft: Ein Commit eines mit dem Ticket verknüpften Pull Requests wird abgelehnt, und die Meldung nennt den Pull Request. Um einen Commit zu lösen, wähle **Commit lösen** in seiner Zeile unter **Commits** und bestätige; das Ticket behält seinen Status. Numo verknüpft und löst einen Commit, wenn du darum bittest, und ein über minddy MCP verbundener Agent nutzt `minddy_link_commit` und `minddy_unlink_commit`.
 
 minddy sieht einen Commit, sobald er gepusht ist; Arbeit, die nur auf deinem Computer liegt, wird nicht verfolgt. Ist ein Push unbemerkt geblieben, liest minddy den Standard-Branch alle 15 Minuten erneut, und außerdem, wenn das Öffnen von **Code-Review** die Pull Requests des Repositorys aktualisiert. Commits, die ein Rebase oder ein Force-Push umgeschrieben hat, bleiben gelistet. Bei GitHub muss die Installation von minddy das Push-Ereignis akzeptieren; solange das nicht geschehen ist, zeigen die **Git**-Einstellungen des Projekts einen Link, um auf GitHub die aktualisierten Berechtigungen von minddy zu akzeptieren, und Pushes auf einen Branch werden nicht gesehen; bei GitLab schaltet minddy Push-Ereignisse am Projekt-Hook ein, den es verwaltet. Ein über das MCP von minddy verbundener Agent liest die Commits und Branches, die ein Ticket nennen, auch die seiner Pull Requests, im Feld `code_work` von `minddy_get_issue`; ändert jemand den Status von Hand, bleiben sie verknüpft. Hat ein schließender Commit oder ein gemergter Pull Request das Ticket erledigt, bleibt es erledigt, wenn ein Agent über `minddy_update_issues` einen anderen Status schreibt, außer er übergibt `reopen: true`, weil du die Arbeit wieder öffnen wolltest.
 

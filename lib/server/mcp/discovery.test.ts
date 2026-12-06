@@ -46,6 +46,7 @@ const EXPECTED_TOOL_NAMES = [
   "minddy_get_pull_request",
   "minddy_get_resource",
   "minddy_get_scratchpad",
+  "minddy_link_commit",
   "minddy_link_feedback",
   "minddy_link_feedback_objective",
   "minddy_link_issues",
@@ -73,6 +74,7 @@ const EXPECTED_TOOL_NAMES = [
   "minddy_search_pages",
   "minddy_set_scratchpad",
   "minddy_trash_page",
+  "minddy_unlink_commit",
   "minddy_unlink_feedback",
   "minddy_update_feedback",
   "minddy_update_issues",
@@ -255,13 +257,16 @@ describe("MCP cold-start discovery", () => {
       MCP_DISCOVERY_INSTRUCTIONS.length * EXPECTED_TOOL_NAMES.length;
 
     expect(MCP_DISCOVERY_INSTRUCTIONS.length).toBeLessThanOrEqual(400);
-    // 72 tools at about 350 characters each: the ceiling rose from 25,000
-    // with minddy_upload_image (MIN-1030), then from 25,500 with
-    // minddy_delete_comment (MIN-1049).
-    expect(descriptions).toBeLessThanOrEqual(25_800);
+    // 74 tools at about 350 characters each: the ceiling rose from 25,000
+    // with minddy_upload_image (MIN-1030), from 25,500 with
+    // minddy_delete_comment (MIN-1049), then from 25,800 with
+    // minddy_link_commit, which carries the commit-or-pull-request rule, and
+    // minddy_unlink_commit (MIN-1069).
+    expect(descriptions).toBeLessThanOrEqual(26_300);
     // Each new tool adds its description and one more copy of the
-    // instructions; raised from 50,000 with minddy_delete_comment (MIN-1049).
-    expect(repeatedInitializationCost).toBeLessThanOrEqual(51_000);
+    // instructions; raised from 50,000 with minddy_delete_comment (MIN-1049),
+    // then from 51,000 with the two commit tools (MIN-1069).
+    expect(repeatedInitializationCost).toBeLessThanOrEqual(52_200);
     expect(MCP_FULL_USAGE_GUIDE.length).toBeGreaterThan(10_000);
     expect(MCP_FULL_USAGE_GUIDE).toContain("minddy_update_plan_task");
   });

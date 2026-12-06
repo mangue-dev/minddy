@@ -522,7 +522,9 @@ ${toolRule(offeredTools, JOURNAL_RULE)}- **Pull requests (list_pull_requests, re
   GitLab) or by the URL the user pasted. It also moves the issue's status to match the PR (open →
   in_review, draft → in_progress, merged → done, closed → todo): say which. The link is
   removable from the issue card menu or the PR page. Confirm with the user whenever you had to
-  guess either the PR or the issue.
+  guess either the PR or the issue. Commits pushed WITHOUT a pull request attach the same way when
+  their message names the issue; link_commit attaches one that did not (by SHA or URL). Work that
+  went through a PR is linked as the PR, never as its commits.
   PR MANAGEMENT is direct — merge_pull_request, update_pull_request, post_pull_request_comment
   and edit_own_pull_request_comment act on the PR metadata and its thread, never on the branch.
   "Merge this PR" goes through merge_pull_request, and comments on the thread go through

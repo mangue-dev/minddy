@@ -1,6 +1,7 @@
 import { EFFORT_MAP, issueIdentifier, type IssueEffort } from "./issue-constants";
 import { displayName } from "./display-name";
-import { COMMITS_PUSHED_EVENT, forgePrActor } from "./pr-events";
+import { COMMIT_LINKED_EVENT, COMMIT_UNLINKED_EVENT, COMMITS_PUSHED_EVENT, forgePrActor } from "./pr-events";
+import { shortSha } from "./issue-code-work";
 import type { Category, Issue, IssueEvent, Member, Objective } from "./types";
 
 /** Translator scoped to the "Activity" namespace (next-intl useTranslations). */
@@ -186,6 +187,10 @@ export function describeEvent(
   // Commits pushed without a pull request (MIN-1037): `to_value` counts them.
   if (e.type === COMMITS_PUSHED_EVENT)
     return t("commitsPushed", { count: Number.parseInt(e.to_value ?? "", 10) || 1 });
+  if (e.type === COMMIT_LINKED_EVENT)
+    return t("commitLinked", { sha: shortSha(e.to_value ?? "") });
+  if (e.type === COMMIT_UNLINKED_EVENT)
+    return t("commitUnlinked", { sha: shortSha(e.to_value ?? "") });
   if (e.type === "pr_commented")
     return t(prEventKey(e, "Commented"), { number: e.to_value ?? "" });
   if (e.type === "pr_code_commented")

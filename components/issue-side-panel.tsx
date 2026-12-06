@@ -82,6 +82,7 @@ import { CommentFollowUpButton } from "@/components/comment-follow-up-button";
 import { commentFollowUp } from "@/lib/comment-follow-up";
 import { IssueResourcesSection } from "@/components/issue-resources-section";
 import { IssueCodeWorkSection } from "@/components/issue-code-work-section";
+import { LinkCommitDialog } from "@/components/link-commit-dialog";
 import { FeatureTutorial, type FeatureTutorialAction } from "@/components/tutorials/feature-tutorial";
 import { useProjectGitLinkQuery } from "@/lib/use-project-git-link-query";
 import { usePromptActionLabel } from "@/components/prompt-action";
@@ -191,6 +192,7 @@ export function IssueSidePanel({
   useIdleDocumentEditorPreload();
   const [title, setTitle] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [linkCommitOpen, setLinkCommitOpen] = useState(false);
   const buildIssueMenuActions = useIssueMenuActions();
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const menuPointerRef = useRef<{ x: number; y: number } | null>(null);
@@ -900,6 +902,8 @@ export function IssueSidePanel({
     },
     extraActions: buildCycleActions(issue),
     onDelete: () => setConfirmDelete(true),
+    // Commits only reach an issue through a linked repository.
+    onLinkCommit: !readOnly && gitLink.link ? () => setLinkCommitOpen(true) : undefined,
     readOnly,
   });
 
@@ -1285,7 +1289,12 @@ export function IssueSidePanel({
                     readOnly={readOnly}
                   />
 
-                  <IssueCodeWorkSection issueId={issue.id} projectId={issue.project_id} members={members} />
+                  <IssueCodeWorkSection
+                    issueId={issue.id}
+                    projectId={issue.project_id}
+                    members={members}
+                    readOnly={readOnly}
+                  />
 
                   {githubMetadata && (
                     <div className="border-t border-border/60 px-3 py-3 text-sm">
@@ -1436,6 +1445,9 @@ export function IssueSidePanel({
         }}
       />
 
+      {issue && (
+        <LinkCommitDialog issueId={issue.id} open={linkCommitOpen} onOpenChange={setLinkCommitOpen} />
+      )}
       <ConfirmDeleteDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
