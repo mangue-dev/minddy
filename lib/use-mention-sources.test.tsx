@@ -40,6 +40,7 @@ const h = vi.hoisted(() => {
     panel: { openIssue: () => {}, closeIssue: () => {} },
   };
 });
+vi.mock("@/lib/use-share-guest-people", () => ({ useShareGuestPeople: () => [] }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/projects/p/pages/a" }));
 vi.mock("@/lib/use-search-index", () => ({ useSearchIndex: () => ({ index: h.index, armNow: h.armNow }) }));
 vi.mock("@/lib/projects-context", () => ({ useProjects: () => ({ projects: h.projects }) }));

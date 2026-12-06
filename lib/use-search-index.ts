@@ -26,6 +26,7 @@
 // opening the palette.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { shareRequestToken } from "./share-request";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { navigationPreparationPending, subscribeNavigationPreparation } from "./navigation-preparation-priority";
 import type {
@@ -146,7 +147,8 @@ export function useSearchIndex() {
   const { data } = useQuery({
     queryKey: SEARCH_INDEX_KEY,
     queryFn: () => fetchSearchIndexApi(requestedBy.current === "idle" ? "low" : "auto"),
-    enabled: armed,
+    // The index is an account's; a share guest (MIN-1065) has none.
+    enabled: armed && !shareRequestToken(),
     staleTime: SEARCH_INDEX_STALE_MS,
   });
 

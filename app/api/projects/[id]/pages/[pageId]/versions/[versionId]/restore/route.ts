@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { requireMember } from "@/lib/server/page-actor";
 import { restorePageVersion } from "@/lib/server/page-versions";
 
 type RouteContext = {
@@ -20,7 +20,8 @@ type RouteContext = {
  */
 export async function POST(request: NextRequest, { params }: RouteContext) {
   const { pageId, versionId } = await params;
-  const auth = await getAuthedUser(request);
+  // History is the project's: a share guest never reads or restores it.
+  const auth = await requireMember(request);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 

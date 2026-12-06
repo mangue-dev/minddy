@@ -12,7 +12,8 @@ import { authenticationProof } from "@/lib/server/encryption/auth-proof";
 import { decodeShareToken, encodeShareToken, shareTokenLookup,
   shouldProtectShareTokens } from "@/lib/server/encryption/share-token-content";
 import { MIN_SHARE_PASSWORD_LENGTH } from "@/lib/share-password";
-import type { PageShare, View, ViewShare } from "@/lib/types";
+import { sha256Hex } from "@/lib/server/oauth/crypto";
+import type { PageShare, ShareAccess, View, ViewShare } from "@/lib/types";
 import type { Page } from "@/lib/pages";
 
 /**
@@ -51,14 +52,35 @@ export type ViewShareResult =
         | "databaseError";
     };
 
+/** The path-scoped unlock cookie of links unlocked before MIN-1065. */
 export const SHARE_UNLOCK_COOKIE = "mdy_share_unlock";
 
-/** Bind unlock cookies to the share, password and a server-only secret.
- * Password changes, share replacement and service-key rotation revoke existing cookies.
- * A database-only reader cannot mint a cookie from the stored password hash.
+/**
+ * A short, stable key for the cookies of ONE share (MIN-1065).
+ *
+ * A guest's requests go to the application's page API, outside `/p/<token>`,
+ * so the cookies that authorize them cannot be scoped by path any more. They
+ * are scoped by name instead: one unlock cookie and one guest session cookie
+ * per share, each named after a digest of the share's token.
  */
-export function unlockCookieValue(token: string, passwordHash: string): string {
-  return authenticationProof("share_unlock", [token, passwordHash]);
+export function shareCookieKey(token: string): string {
+  return sha256Hex(`minddy-share-cookie:${token}`).slice(0, 16);
+}
+
+/** The unlock cookie of one share, sent on every path. */
+export function shareUnlockCookieName(token: string): string {
+  return `${SHARE_UNLOCK_COOKIE}_${shareCookieKey(token)}`;
+}
+
+/** Bind unlock cookies to the share, password, generation and a server-only secret.
+ * Password changes, access changes, share replacement and service-key rotation
+ * revoke existing cookies. A database-only reader cannot mint a cookie from the
+ * stored password hash. Generation 1 keeps the value issued before shares had
+ * a generation, so links unlocked before MIN-1065 stay unlocked.
+ */
+export function unlockCookieValue(token: string, passwordHash: string, generation = 1): string {
+  return authenticationProof("share_unlock",
+    generation > 1 ? [token, passwordHash, String(generation)] : [token, passwordHash]);
 }
 
 /**
@@ -75,11 +97,12 @@ export function unlockCookieValue(token: string, passwordHash: string): string {
 export function unlockCookieMatches(
   cookie: string | null | undefined,
   token: string,
-  passwordHash: string
+  passwordHash: string,
+  generation = 1
 ): boolean {
   if (!cookie) return false;
   const provided = Buffer.from(cookie);
-  const expected = Buffer.from(unlockCookieValue(token, passwordHash));
+  const expected = Buffer.from(unlockCookieValue(token, passwordHash, generation));
   return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
 
@@ -122,10 +145,26 @@ interface ShareRow {
   created_by: string | null;
   /** Target page (MIN-283): the branch leaves with it, or does not leave. */
   include_children: boolean;
+  /** What the link grants (MIN-1065). */
+  access: ShareAccess;
+  /** Rotates with the password, the level, the access and the disabled state. */
+  generation: number;
+  /** A disabled link answers like an unknown one. */
+  disabled_at: string | null;
 }
 
 const SHARE_SELECT =
-  "id, token, level, password_salt, password_hash, created_by, include_children";
+  "id, token, level, password_salt, password_hash, created_by, include_children, access, generation, disabled_at";
+
+/** The row as stored, with the columns that arrive as text or absent normalized. */
+function normalizeShareRow<Row extends Record<string, unknown>>(row: Row): Row & ShareRow {
+  return {
+    ...row,
+    access: row.access === "comment" || row.access === "edit" ? row.access : "read",
+    generation: Number(row.generation ?? 1) || 1,
+    disabled_at: (row.disabled_at as string | null | undefined) ?? null,
+  } as Row & ShareRow;
+}
 
 /** Same access rule as updateView: project access, personal view = owner only.
     Global views (project_id null) are not shareable in v1 — the public share
@@ -178,8 +217,8 @@ export async function getViewShare(
     console.error("[view-shares] read failed:", error.message);
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
-  const row = data as ShareRow | null;
-  return { ok: true, share: row ? { level: row.level,
+  const row = data ? normalizeShareRow(data) : null;
+  return { ok: true, share: row && !row.disabled_at ? { level: row.level,
     token: await decodeShareToken(row.id, row.token) } : null };
 }
 
@@ -309,11 +348,16 @@ export type PublicShareTarget =
   | ({ kind: "view" } & PublicShareContext)
   | ({ kind: "page" } & PublicPageShareContext);
 
-/** Resolve a share URL token → share + target + live project, or null (→ 404). */
-export async function getPublicShareTarget(
-  token: string
-): Promise<PublicShareTarget | null> {
-  if (!token) return null;
+/** A share row with its clear token and its target ids. */
+export type ResolvedShareRow = ShareRow & { view_id: string | null; page_id: string | null };
+
+/**
+ * A share URL token → its live row, or null. Nothing about the target is read
+ * here: this is what a guest's API request pays on every call (MIN-1065), and
+ * what the public pages build on. A disabled share answers null.
+ */
+export async function findShareByToken(token: string): Promise<ResolvedShareRow | null> {
+  if (!token || token.length > 256) return null;
   const service = getServiceClient();
 
   const select = `${SHARE_SELECT}, view_id, page_id`;
@@ -333,7 +377,32 @@ export async function getPublicShareTarget(
   const expected = Buffer.from(clearToken);
   if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected))
     return null;
-  const share = { ...(row as ShareRow), token: clearToken };
+  const share = normalizeShareRow({ ...(row as Record<string, unknown>), token: clearToken }) as
+    unknown as ResolvedShareRow;
+  return share.disabled_at ? null : share;
+}
+
+/**
+ * The project of a shared page, when the page and the project are both live.
+ * A trashed page or a deleted project closes its link without anyone
+ * disabling it.
+ */
+export async function liveSharedPageProject(pageId: string): Promise<string | null> {
+  const { data } = await getServiceClient().from("pages")
+    .select("project_id, projects!inner(id, deleted_at)")
+    .eq("id", pageId).is("deleted_at", null).is("projects.deleted_at", null)
+    .maybeSingle();
+  return (data?.project_id as string | undefined) ?? null;
+}
+
+/** Resolve a share URL token → share + target + live project, or null (→ 404). */
+export async function getPublicShareTarget(
+  token: string
+): Promise<PublicShareTarget | null> {
+  const row = await findShareByToken(token);
+  if (!row) return null;
+  const service = getServiceClient();
+  const share: ShareRow = row;
 
   if (row.page_id) {
     // A trashed page ceases to be public immediately: the link
@@ -353,8 +422,8 @@ export async function getPublicShareTarget(
     if (!project) return null;
     return { kind: "page", share,
       page: await decodePageProjection(page, null) as Page,
-      project: { ...project, icon_url: share.level === "public"
-        ? publicProjectIconRoute(project.icon_url, token, "share") : null } };
+      project: { ...project, // The route serves the logo only once the share is unlocked.
+        icon_url: publicProjectIconRoute(project.icon_url, token, "share") } };
   }
 
   const { data: view } = await service
@@ -367,8 +436,7 @@ export async function getPublicShareTarget(
   if (!project) return null;
   return { kind: "view", share,
     view: await decodeView(view, null) as unknown as View,
-    project: { ...project, icon_url: share.level === "public"
-      ? publicProjectIconRoute(project.icon_url, token, "share") : null } };
+    project: { ...project, icon_url: publicProjectIconRoute(project.icon_url, token, "share") } };
 }
 
 /** Resolve a share URL token → share + view + live project, or null (→ 404).
@@ -388,7 +456,7 @@ export async function getPublicPageShareByToken(
   return target?.kind === "page" ? target : null;
 }
 
-async function livePublicProject(
+export async function livePublicProject(
   projectId: string
 ): Promise<PublicShareProject | null> {
   const { data } = await getServiceClient()
@@ -415,24 +483,26 @@ export type PageShareResult =
         | "pageNotFound"
         | "passwordRequired"
         | "passwordTooShort"
+        | "shareAccessNeedsPassword"
         | "readOnlyProject"
         | "databaseError";
     };
 
-/** The dividing line returned to the owner: the link and its settings. */
+/** The share returned to the people who manage it: the link and its settings. */
 function toPageShare(row: ShareRow): PageShare {
   return {
     level: row.level,
     token: row.token,
     include_children: row.include_children,
+    access: row.access,
   };
 }
 
 /**
  * The page must exist, not be in the trash, and its project must be
  * accessible to the actor. Everything else reads “page not found” — the same
- * signal that RLS would give, and the only one that says nothing about what exists
- * ailleurs.
+ * signal that RLS would give, and the only one that says nothing about what
+ * exists elsewhere.
  */
 async function resolveSharePage(
   pageId: string,
@@ -451,70 +521,106 @@ async function resolveSharePage(
   if (!page) return { ok: false, status: 404, errorKey: "pageNotFound" };
   const access = await getProjectAccess(actorId, page.project_id as string);
   if (!access) return { ok: false, status: 404, errorKey: "pageNotFound" };
-  // Readers neither see the share token nor publish or revoke (MIN-693).
+  // Readers neither see the share token nor share or disable (MIN-693).
   if (!access.canWrite) return { ok: false, status: 403, errorKey: "readOnlyProject" };
   return { ok: true, projectId: page.project_id as string };
 }
 
+/** The share row of a page, disabled or not, with its clear token. */
+async function readPageShareRow(pageId: string): Promise<ShareRow | null> {
+  const { data, error } = await getServiceClient()
+    .from("view_shares")
+    .select(SHARE_SELECT)
+    .eq("page_id", pageId)
+    .maybeSingle();
+  if (error) throw new Error("Unable to read the page share");
+  if (!data) return null;
+  const row = normalizeShareRow(data);
+  return { ...row, token: await decodeShareToken(row.id, row.token) };
+}
+
+/** A page's active share for the people who manage it; null when there is none. */
 export async function getPageShare(
   pageId: string,
   actorId: string
 ): Promise<PageShareResult> {
   const resolved = await resolveSharePage(pageId, actorId);
   if (!resolved.ok) return resolved;
-
-  const { data, error } = await getServiceClient()
-    .from("view_shares")
-    .select(SHARE_SELECT)
-    .eq("page_id", pageId)
-    .maybeSingle();
-  if (error) {
-    console.error("[view-shares] page read failed:", error.message);
+  try {
+    const row = await readPageShareRow(pageId);
+    return { ok: true, share: row && !row.disabled_at ? toPageShare(row) : null };
+  } catch {
+    console.error("[view-shares] page read failed");
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
-  const row = data as ShareRow | null;
-  return { ok: true, share: row ? toPageShare({ ...row,
-    token: await decodeShareToken(row.id, row.token) }) : null };
 }
 
 /**
- * Publish a page, or change its publication settings.
+ * The share a manager's request may act on: the page's share row, its
+ * project, and the proof that the actor may write there. Null when any of it
+ * is missing, which every caller answers as not found.
+ */
+export async function managedPageShare(
+  pageId: string,
+  actorId: string
+): Promise<{ shareId: string; projectId: string; generation: number; disabled: boolean } | null> {
+  const resolved = await resolveSharePage(pageId, actorId);
+  if (!resolved.ok) return null;
+  const row = await readPageShareRow(pageId);
+  return row ? {
+    shareId: row.id, projectId: resolved.projectId,
+    generation: row.generation, disabled: !!row.disabled_at,
+  } : null;
+}
+
+/**
+ * Share a page, or change the settings of its share.
  *
- * The token SURVIVES changes in level and settings, like a view:
- * only a depublication (delete) then a republication creates a new
- * URL. A link already sent to a customer should not die because we checked
- * “include subpages”.
+ * The token SURVIVES changes of level, access and settings, like a view's: a
+ * link already sent to a customer should not die because “include subpages”
+ * was ticked. Only a link that was DISABLED gets a new address when it is
+ * enabled again: it was withdrawn on purpose.
+ *
+ * A public link is read-only (MIN-1065). Commenting and editing identify the
+ * visitor by a name they type, which is only acceptable behind a password.
+ * The database refuses the combination too; this answer just names it.
+ *
+ * One guarded function writes the row: it locks the page's share, keeps the
+ * stored password when none is supplied, forces subpages for a database (its
+ * entries ARE subpages) and records the change in the permission trail.
  */
 export async function upsertPageShare({
   pageId,
   actorId,
   level,
+  access,
   password,
   includeChildren,
 }: {
   pageId: string;
   actorId: string;
   level: "password" | "public";
+  /** Omitted: the stored access for a protected link, `read` otherwise. */
+  access?: ShareAccess;
   password?: string;
   includeChildren?: boolean;
 }): Promise<PageShareResult> {
   const resolved = await resolveSharePage(pageId, actorId);
   if (!resolved.ok) return resolved;
+  if (level === "public" && access && access !== "read") {
+    return { ok: false, status: 400, errorKey: "shareAccessNeedsPassword" };
+  }
 
-  const service = getServiceClient();
-  const { data: existingRow, error: readError } = await service
-    .from("view_shares")
-    .select(SHARE_SELECT)
-    .eq("page_id", pageId)
-    .maybeSingle();
-  if (readError) {
-    console.error("[view-shares] page read failed:", readError.message);
+  let existing: ShareRow | null;
+  try {
+    existing = await readPageShareRow(pageId);
+  } catch {
+    console.error("[view-shares] page read failed");
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
-  const existing = existingRow as ShareRow | null;
 
-  // Same rule as for a view: “password” only requires a password
-  // if there is none yet; providing one changes it.
+  // A provided password is hashed outside the transaction: scrypt is
+  // deliberately expensive. Omitted, the function keeps the stored one.
   let password_salt: string | null = null;
   let password_hash: string | null = null;
   if (level === "password") {
@@ -524,43 +630,54 @@ export async function upsertPageShare({
         return { ok: false, status: 400, errorKey: "passwordTooShort" };
       }
       ({ salt: password_salt, hash: password_hash } = hashSharePassword(trimmed));
-    } else if (existing?.password_hash && existing.password_salt) {
-      ({ password_salt, password_hash } = existing);
-    } else {
-      return { ok: false, status: 400, errorKey: "passwordRequired" };
     }
   }
 
-  const include_children = includeChildren ?? existing?.include_children ?? false;
-  const token = existing
-    ? await decodeShareToken(existing.id, existing.token)
-    : randomBytes(16).toString("base64url");
-  const protectNewToken = !existing && await shouldProtectShareTokens(service);
-  const id = protectNewToken ? randomUUID() : null;
-
-  const { error } = existing
-    ? await service
-        .from("view_shares")
-        .update({ level, password_salt, password_hash, include_children })
-        .eq("id", existing.id)
-    : await service.from("view_shares").insert({
-        page_id: pageId,
-        level,
-        ...(id ? { id, token: await encodeShareToken(id, token),
-          token_lookup: await shareTokenLookup(token) } : { token }),
-        password_salt,
-        password_hash,
-        include_children,
-        created_by: actorId,
-      });
+  const service = getServiceClient();
+  // A new address for a new share, and for one enabled again after it was
+  // disabled; the function ignores it for a share that is live.
+  const needsToken = !existing || !!existing.disabled_at;
+  const token = needsToken ? randomBytes(16).toString("base64url") : null;
+  const id = existing?.id ?? randomUUID();
+  const protect = token !== null && await shouldProtectShareTokens(service);
+  const { data, error } = await service.rpc("upsert_page_share_guarded", {
+    p_id: id,
+    p_page_id: pageId,
+    p_level: level,
+    p_access: level === "public" ? "read"
+      : access ?? (existing && !existing.disabled_at ? existing.access : "read"),
+    p_token: token === null ? null : protect ? await encodeShareToken(id, token) : token,
+    p_token_lookup: token !== null && protect ? await shareTokenLookup(token) : null,
+    p_password_salt: password_salt,
+    p_password_hash: password_hash,
+    p_include_children: includeChildren ?? null,
+    p_actor: actorId,
+  });
   if (error) {
     console.error("[view-shares] page upsert failed:", error.message);
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
-  return { ok: true, share: { level, token, include_children } };
+  const result = data as { status?: unknown; share?: Record<string, unknown> } | null;
+  if (result?.status === "password_required") {
+    return { ok: false, status: 400, errorKey: "passwordRequired" };
+  }
+  if (result?.status === "page_not_found") {
+    return { ok: false, status: 404, errorKey: "pageNotFound" };
+  }
+  if (result?.status !== "ok" || !result.share?.id || !result.share.token) {
+    console.error("[view-shares] invalid guarded page upsert response");
+    return { ok: false, status: 500, errorKey: "databaseError" };
+  }
+  const row = normalizeShareRow(result.share);
+  return { ok: true, share: toPageShare({ ...row,
+    token: await decodeShareToken(row.id, row.token) }) };
 }
 
-/** Stop posting: The link stops responding, immediately. */
+/**
+ * Stop sharing a page: the link stops responding immediately and its guests
+ * lose their session. The row stays, disabled, so the statistics of the link
+ * remain readable on the project's shared items page.
+ */
 export async function deletePageShare(
   pageId: string,
   actorId: string
@@ -568,12 +685,20 @@ export async function deletePageShare(
   const resolved = await resolveSharePage(pageId, actorId);
   if (!resolved.ok) return resolved;
 
-  const { error } = await getServiceClient()
-    .from("view_shares")
-    .delete()
-    .eq("page_id", pageId);
-  if (error) {
-    console.error("[view-shares] page delete failed:", error.message);
+  const service = getServiceClient();
+  const { data: row, error: readError } = await service.from("view_shares")
+    .select("id").eq("page_id", pageId).maybeSingle();
+  if (readError) {
+    console.error("[view-shares] page read failed:", readError.message);
+    return { ok: false, status: 500, errorKey: "databaseError" };
+  }
+  if (!row) return { ok: true, share: null };
+  const { data, error } = await service.rpc("disable_share_guarded", {
+    p_share_id: row.id, p_actor: actorId,
+  });
+  const status = (data as { status?: unknown } | null)?.status;
+  if (error || (status !== "disabled" && status !== "absent")) {
+    console.error("[view-shares] page disable failed:", error?.message ?? "invalid response");
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
   return { ok: true, share: null };

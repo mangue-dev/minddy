@@ -45,6 +45,12 @@ export interface Page {
   /** Fractional index: sorting of siblings is lexicographic. */
   position: string;
   created_by: string | null;
+  /** The share guest who created the page (MIN-1065); `created_by` is then null. */
+  created_guest_id?: string | null;
+  /** The share guest who wrote it last (MIN-1065); `updated_by` is then null. */
+  updated_guest_id?: string | null;
+  /** That guest's name, on the answers that name the last writer. */
+  updated_guest_name?: string;
   /**
  * The author of the LAST writing (MIN-277), and the nature of his action.
  *
@@ -105,6 +111,8 @@ export interface PageVersion {
   author_kind: PageWriteKind;
   /** The name to display, resolved on the server side. “minddy” on an agent gesture. */
   author_name: string;
+  /** The author is a share guest (MIN-1065): shown as "Name (guest)". */
+  author_guest?: boolean;
   /**
  * The AGENT behind an MCP key write, resolved server-side — the canonical id
  * that `McpAvatar` reads (“claude-code”, “cursor”…). Null when

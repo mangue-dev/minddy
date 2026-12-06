@@ -113,6 +113,7 @@ const CODES: Record<PageErrorKey, PageToolCode> = {
   pageDatabaseRestoreParent: "invalid_params",
   pageDatabaseStale: "page_stale",
   readOnlyProject: "forbidden",
+  shareForbidden: "forbidden",
   databaseError: "database_error",
 };
 
@@ -143,6 +144,8 @@ const MESSAGES: Record<PageErrorKey, string> = {
   pageDatabaseRestoreParent: "Restore the parent database before restoring this entry.",
   pageDatabaseStale: "This property changed. Read its current value and retry.",
   readOnlyProject: "Refused: you can only read this project.",
+  // Agents act as members: only the guest of a share link meets this refusal.
+  shareForbidden: "Refused: a share link does not allow this.",
   databaseError: "Database error.",
 };
 

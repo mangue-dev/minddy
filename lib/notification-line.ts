@@ -36,6 +36,8 @@ export interface NotificationLabels {
   automation: string;
   /** `Inbox.actorFeedbackBoard`: a new post on the public board. */
   feedbackBoard: string;
+  /** `Common.guestName`: a share guest, “Name (guest)” (MIN-1065). */
+  guest: (name: string) => string;
 }
 
 /** Who a notification names, and which figure the inbox draws for them. */
@@ -79,6 +81,7 @@ export function notificationActor(
     const forge = n.pull_request_provider ? FORGE_NAMES[n.pull_request_provider] : undefined;
     if (forge) return { kind: "forge", name: forge };
   }
+  if (n.actor_guest && n.actor_name) return { kind: "person", name: labels.guest(n.actor_name) };
   return { kind: "person", name: n.actor_name ?? labels.someone };
 }
 

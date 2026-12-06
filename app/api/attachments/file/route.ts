@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { getProjectAccess } from "@/lib/server/project-access";
+import { resolvePageActor } from "@/lib/server/page-actor";
+import { guestReachesPage, type GuestPageActor } from "@/lib/server/page-guest";
 import { getServiceClient } from "@/lib/supabase-service";
 import { downloadAttachment, resolveAttachmentObjectPath } from
   "@/lib/server/attachments";
@@ -72,18 +74,27 @@ export async function GET(request: NextRequest) {
       params.get("sig") ?? ""))) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
-  const auth = signed ? null : await getAuthedUser(request);
-  if (auth && !auth.ok) return auth.response;
-
   const [family, owner] = segments;
+  // A share guest (MIN-1065) reads the files of the pages their link reaches,
+  // and nothing else of the project: checked below, against the file's page.
+  let guest: GuestPageActor | null = null;
   if (family === "chat") {
+    const auth = signed ? null : await getAuthedUser(request);
+    if (auth && !auth.ok) return auth.response;
     if (!signed && owner !== auth?.user.id) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
   } else if (family === "projects") {
-    if (!UUID_RE.test(owner) || (!signed &&
-        !(await getProjectAccess(auth!.user.id, owner)))) {
+    if (!UUID_RE.test(owner)) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    if (!signed) {
+      const resolved = await resolvePageActor(request, owner, null, { fileRequest: true });
+      if (!resolved.ok) return resolved.response;
+      if (resolved.actor.kind === "guest") guest = resolved.actor;
+      else if (!(await getProjectAccess(resolved.actor.id, owner))) {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
     }
   } else {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -91,6 +102,15 @@ export async function GET(request: NextRequest) {
 
   const service = getServiceClient();
   const currentPath = await resolveAttachmentObjectPath(service, path);
+  if (guest) {
+    const { data: shared } = segments[2] === "pages"
+      ? await service.from("page_files").select("page_id")
+        .eq("storage_path", currentPath).eq("project_id", owner).limit(1).maybeSingle()
+      : { data: null };
+    if (!shared || !(await guestReachesPage(service, guest, shared.page_id as string))) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+  }
   const [{ data: info }, bytes] = await Promise.all([
     service.storage.from("attachments").info(currentPath),
     downloadAttachment(service, path),

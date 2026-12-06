@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { resolvePageActor } from "@/lib/server/page-actor";
 import {
   convertPageDatabase,
   updatePageDatabase,
@@ -14,10 +14,10 @@ export async function PATCH(
     params: Promise<{ id: string; pageId: string }>;
   },
 ) {
-  const auth = await getAuthedUser(request);
+  const { id, pageId } = await params;
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
-  const { id, pageId } = await params;
   let input: unknown;
   try {
     input = await request.json();
@@ -32,7 +32,7 @@ export async function PATCH(
   const result = await (convert ? convertPageDatabase : updatePageDatabase)(
     id,
     pageId,
-    auth.user.id,
+    auth.actor.id,
     input,
   );
   if (!result.ok)

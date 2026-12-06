@@ -114,10 +114,12 @@ export async function removeForgeIssueEvents(service: SupabaseClient, options: {
 }
 
 export async function hasRecentPageActivity(service: SupabaseClient, pageId: string, type: string,
-  kind: string, actorId: string | null, after: string): Promise<boolean> {
-  const { data } = await service.from("issue_events").select("id").eq("page_id", pageId)
-    .eq("type", type).eq("field", kind).filter("actor_id", actorId ? "eq" : "is", actorId ?? null)
-    .gte("created_at", after).limit(1);
+  kind: string, actorId: string | null, after: string, guestId: string | null = null): Promise<boolean> {
+  let query = service.from("issue_events").select("id").eq("page_id", pageId)
+    .eq("type", type).eq("field", kind).filter("actor_id", actorId ? "eq" : "is", actorId ?? null);
+  // A guest's gestures coalesce with their own, never with another author's.
+  if (!actorId) query = query.filter("guest_id", guestId ? "eq" : "is", guestId ?? null);
+  const { data } = await query.gte("created_at", after).limit(1);
   return !!data?.length;
 }
 

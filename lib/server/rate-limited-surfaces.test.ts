@@ -38,6 +38,7 @@ vi.mock("@/lib/server/pages", () => ({
   listPages: vi.fn(),
   createPage: (...args: unknown[]) => createPage(...args),
   duplicatePage: (...args: unknown[]) => duplicatePage(...args),
+  pageWriteRefusal: async () => null,
 }));
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({

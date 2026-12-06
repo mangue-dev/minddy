@@ -16,6 +16,8 @@ export interface EventRow {
   page_id?: string | null;
   /** NULL when the action comes from an integration (no user behind it). */
   actor_id: string | null;
+  /** The share guest behind a page gesture (MIN-1065); `actor_id` is then null. */
+  guest_id?: string | null;
   type: string;
   field?: string | null;
   from_value?: string | null;

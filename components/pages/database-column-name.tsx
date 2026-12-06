@@ -30,7 +30,10 @@ export function DatabaseColumnName({
   dragHandleProps,
   dragging = false,
   disabled = false,
+  readOnly = false,
 }: {
+  /** The viewer does not change the database: the name alone, no menu. */
+  readOnly?: boolean;
   projectId: string;
   database: PageSummary;
   property?: DatabaseProperty;
@@ -86,6 +89,13 @@ export function DatabaseColumnName({
       : saveSchema(base, schema, next);
     void request;
   };
+  if (readOnly)
+    return (
+      <span className="flex h-10 w-full min-w-0 items-center gap-2 overflow-hidden px-2 text-left">
+        {Icon && <AppIcon icon={Icon} className="size-3.5 shrink-0" />}
+        <span className="min-w-0 truncate">{name}</span>
+      </span>
+    );
   if (editing)
     return (
       <form

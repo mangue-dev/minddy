@@ -19,6 +19,7 @@ function actorLabel(notification: MyNotification): string {
       notification.api_key_name ?? notification.api_key_agent ?? "MCP agent"
     );
   }
+  if (notification.actor_guest && notification.actor_name) return `${notification.actor_name} (guest)`;
   return notification.actor_name ?? "Someone";
 }
 

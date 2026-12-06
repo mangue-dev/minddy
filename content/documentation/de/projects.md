@@ -16,10 +16,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 25,
-  "sourceRevision": 24,
+  "revision": 26,
+  "sourceRevision": 25,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-20",
+  "updatedAt": "2026-12-06",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -76,14 +76,17 @@
       "lib/ai-instructions.ts",
       "lib/server/ai-instruction-proposals.ts",
       "lib/server/numo/home-brief.ts",
-      "lib/server/numo/wake-context.ts"
+      "lib/server/numo/wake-context.ts",
+      "components/settings/project-shares-section.tsx",
+      "lib/server/share-stats.ts",
+      "lib/settings-sections.ts"
     ]
   },
   "review": {
-    "revision": 25,
-    "fact": "agent:claude-code (MIN-962: #project-settings, Categories and AI instructions paragraphs, source audit against components/settings/project-settings-page.tsx, lib/settings-sections.ts and components/project-members.tsx; tab labels checked against messages/*.json; no browser walkthrough; no figure shows a member's settings; existing figures kept, not recaptured); agent:claude-code (MIN-1016: Numo sentence of #hide-project, source audit against lib/server/hidden-projects.ts, lib/server/assistant/execute-tool.ts, lib/server/numo/journal-prompt.ts, memory-prompt.ts, home-brief.ts and wake-context.ts; no browser walkthrough; no figure shows this flow; existing figures kept, not recaptured); agent:claude-code (MIN-988: AI instructions tab in the tab list, new sections #ai-instructions and #ai-instruction-suggestions, source audit against components/settings/ai-instructions-section.tsx, components/ai-instruction-proposal-card.tsx, lib/ai-instructions.ts, lib/server/update-project.ts, lib/server/ai-instruction-proposals.ts and messages/*.json; no browser walkthrough; no figure shows this tab; existing figures kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de MIN-962 passages written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1016 sentence written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de changed passages written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 26,
+    "fact": "agent:claude-code (MIN-1065 follow-up: role table and guest-limit sentence reworded from publication links to share links to match the Share page dialog labels of messages/de.json; no behavior change documented; no figure affected); agent:claude-code (MIN-1065: the owner-only Shared items tab, its rows, 30-day counts and Disable link action, the public-link visitor row and the guest-limit sentence, checked against components/settings/project-shares-section.tsx, lib/server/share-stats.ts, lib/settings-sections.ts and components/settings/project-settings-page.tsx; labels checked against messages/de.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no figure shows the tab, existing figures kept; no screenshot recaptured); agent:claude-code (MIN-962: #project-settings, Categories and AI instructions paragraphs, source audit against components/settings/project-settings-page.tsx, lib/settings-sections.ts and components/project-members.tsx; tab labels checked against messages/*.json; no browser walkthrough; no figure shows a member's settings; existing figures kept, not recaptured); agent:claude-code (MIN-1016: Numo sentence of #hide-project, source audit against lib/server/hidden-projects.ts, lib/server/assistant/execute-tool.ts, lib/server/numo/journal-prompt.ts, memory-prompt.ts, home-brief.ts and wake-context.ts; no browser walkthrough; no figure shows this flow; existing figures kept, not recaptured); agent:claude-code (MIN-988: AI instructions tab in the tab list, new sections #ai-instructions and #ai-instruction-suggestions, source audit against components/settings/ai-instructions-section.tsx, components/ai-instruction-proposal-card.tsx, lib/ai-instructions.ts, lib/server/update-project.ts, lib/server/ai-instruction-proposals.ts and messages/*.json; no browser walkthrough; no figure shows this tab; existing figures kept, not recaptured; rest of the article unchanged since the previous review); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (de MIN-1065 follow-up passages on the sharing labels and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 Shared items section, visitor row and guest-limit sentence, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-962 passages written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1016 sentence written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de changed passages written from the code and catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-06"
   },
   "related": [
     "issues",
@@ -107,7 +110,7 @@
       "src": "/documentation/de/project-general.png",
       "alt": "Projektkopf mit Symbol und Bearbeitungssymbol, Name, Schlüssel sowie den Kennzahlen Tickets, Mitglieder, Ziele, Kategorien und Erstellt.",
       "caption": "Wähle Symbol, Namen oder Schlüssel, um sie direkt zu ändern; das Verschieben in den Papierkorb bleibt eine eigene Aktion weiter unten.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -124,7 +127,7 @@
       "src": "/documentation/de/project-members.png",
       "alt": "Karte „Personen einladen“ über der Karte Mitglieder mit drei Demo-Mitgliedern, der Eigentümer ist gekennzeichnet.",
       "caption": "Lade Mitglieder über ihre Konto-E-Mail ein und prüfe den Eigentümer, bevor du einen Zugang entfernst.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -141,7 +144,7 @@
       "src": "/documentation/de/project-statistics.png",
       "alt": "Abschnitte Dynamik, Aktueller Stand und Mitwirkende eines Projekts mit rund tausend Tickets: wöchentliche Balken für erstellte und erledigte Tickets, ein Statusbalken, Kennzahlen und ein Statusbalken pro Person.",
       "caption": "Die Dynamik vergleicht die letzten vier Wochen mit den vier davor; überfällige und stockende Tickets zeigen, wo du hinschauen solltest.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -158,7 +161,7 @@
       "src": "/documentation/de/project-issue-graph.png",
       "alt": "Ticket-Graph der offenen Tickets, in farbigen Blasen pro Ziel um quadratische Anker gruppiert, mit grauen Pfeilen vom übergeordneten Ticket zum Unterticket, roten Blockierpfeilen, gestrichelten Verwandt-Linien, grauen Verbindungslinien zwischen Zielen, der Legende, dem Schalter Abgeschlossene Tickets und Ziele einbeziehen und der Schaltfläche Graph vergrößern oben rechts.",
       "caption": "Fahre über einen Punkt, um sein Ticket zu lesen und seine Verknüpfungen hervorzuheben; wähle ihn aus, um das Ticket im Seitenbereich zu öffnen.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-11-10",
       "viewport": [
@@ -193,7 +196,7 @@ Unter der Kopfzeile folgen die Statistiken des Projekts, berechnet aus seinen ei
 
 ![Ticket-Graph der offenen Tickets, in farbigen Blasen pro Ziel um quadratische Anker gruppiert, mit grauen Pfeilen vom übergeordneten Ticket zum Unterticket, roten Blockierpfeilen, gestrichelten Verwandt-Linien, grauen Verbindungslinien zwischen Zielen, der Legende, dem Schalter Abgeschlossene Tickets und Ziele einbeziehen und der Schaltfläche Graph vergrößern oben rechts.](/documentation/de/project-issue-graph.png)
 
-Die weiteren Tabs sind **Kategorien**, **Mitglieder**, **Wiederholungen**, **Smart Assign**, **KI-Anweisungen**, **Feedback**, **Git**, **Importieren** und **Integrationen**; außer **Mitglieder** sieht sie nur der Eigentümer. Lies die jeweilige Aufgabenanleitung, bevor du einen Anbieter oder automatische Arbeit aktivierst. Kontoeinstellungen wie deine Oberflächensprache sind von der Projektkonfiguration getrennt.
+Die weiteren Tabs sind **Kategorien**, **Mitglieder**, **Wiederholungen**, **Smart Assign**, **KI-Anweisungen**, **Feedback**, **Git**, **Importieren**, **Integrationen** und **Geteilte Elemente**; außer **Mitglieder** sieht sie nur der Eigentümer. Lies die jeweilige Aufgabenanleitung, bevor du einen Anbieter oder automatische Arbeit aktivierst. Kontoeinstellungen wie deine Oberflächensprache sind von der Projektkonfiguration getrennt.
 
 Unter **Kategorien** verwaltet der Eigentümer die Kategorien, mit denen Tickets eingeordnet werden. Wähle **Neue Kategorie** in der Titelzeile der Karte: Oben in der Liste erscheint eine Zeile mit einem Farbpunkt und einem Namensfeld. Drücke Enter oder wähle **Hinzufügen**, um die Kategorie anzulegen; Escape schließt die Zeile, ohne sie anzulegen. Wähle den Farbpunkt einer Kategorie, um die Liste der Farben zu öffnen, in der du den Namen einer Farbe eintippen kannst, um sie zu finden; die gewählte Farbe gilt sofort (auf dem Telefon öffnet sich die Liste in einem Blatt), oder wähle ihren Namen, um sie direkt umzubenennen. Die Löschschaltfläche fragt nach einer Bestätigung und entfernt die Kategorie dann aus allen Tickets. Sobald das Projekt mindestens zwei Kategorien hat, trägt jede Zeile links einen Ziehgriff: Ziehe ihn, um die Kategorie nach oben oder unten zu verschieben. Mit der Tastatur setzt du den Fokus auf den Griff, drückst die Leertaste, verschiebst die Kategorie mit den Pfeiltasten nach oben und unten und drückst erneut die Leertaste, um sie abzulegen; Escape bricht ab. Diese Reihenfolge zeigen alle Kategoriemenüs und -filter für alle im Projekt. Numo und minddy-MCP-Clients können sie ebenfalls lesen und ändern, etwa wenn du Numo bittest, eine Kategorie an den Anfang zu stellen.
 
@@ -212,6 +215,12 @@ Anweisungen sind optional: Smart Fill und Smart Assign funktionieren ohne sie. F
 Einmal pro Woche zählt minddy die Werte, die Smart Fill oder Smart Assign gesetzt hat und die jemand innerhalb von sieben Tagen von Hand geändert hat. Wurde dieselbe Eigenschaft in dreißig Tagen bei mindestens fünf Tickets eines Projekts korrigiert, sucht minddy, was diese Korrekturen gemeinsam haben, und schlägt dem Owner eine Anweisung vor, wenn es ein Muster findet. Änderungen durch Numo, eine Integration, einen MCP-Client, eine Routine oder die Synchronisierung eines Repositorys werden nicht gezählt.
 
 Der Vorschlag erscheint auf der **Startseite** und oben im Tab **KI-Anweisungen**, mit der Anweisung in einem Feld, das du bearbeiten kannst. **Anweisung hinzufügen** speichert diesen Text als Anweisung seines Feldes; er enthält bereits, was dort vorher stand. **Verwerfen** legt den Vorschlag beiseite. Nichts ändert sich, bevor du eines von beiden wählst. Nach einem Vorschlag macht minddy dreißig Tage lang keinen weiteren für dasselbe Feld, und ein Projekt hat immer nur einen Vorschlag. Das Formulieren eines Vorschlags nutzt KI und zählt zum Anteil **Automatisierungen** des Owners; es wird übersprungen, solange dieses Budget aufgebraucht ist.
+
+### Geteilte Links des Projekts im Blick behalten {#shared-items}
+
+Der Tab **Geteilte Elemente** listet jede Seite, Datenbank und Ansicht des Projekts auf, die einen Link hat. Nur der Eigentümer sieht ihn. Jede Zeile nennt das Element, seinen Typ, seinen Schutz (**Passwort** oder **Jeder mit dem Link**) und seinen Zugriff (**Darf lesen**, **Darf kommentieren** oder **Darf bearbeiten**). **Statistiken** blendet unter der Zeile die Zahlen des Links für die letzten 30 Tage ein: **Besuche**, **Besucher** und **Letzter Besuch**, dazu **Kommentare** und **Gäste**, wenn der Link Kommentare oder Bearbeitungen erlaubt, und **Bearbeitungen**, wenn er Bearbeitungen erlaubt. Ein weiterer Klick blendet sie wieder aus. Bei einem Link, den noch niemand geöffnet hat, steht als letzter Besuch **Noch kein Besuch**. Auf einem Computer zeigt eine kleine Linie die Besuche pro Tag, sobald der Link Besuche hat. Die persönliche Ansicht eines anderen Mitglieds erscheint hier nicht.
+
+Der Name eines Elements öffnet es im Projekt, und **Link kopieren** kopiert seine Adresse. Das Menü **Weitere Aktionen** enthält **Öffnen**, **Bearbeiten** und, unter einer Trennlinie, **Link deaktivieren**. Bei einer Seite oder Datenbank öffnet **Bearbeiten** die Einstellungen des Links samt seinen Gästen, ohne die Projekteinstellungen zu verlassen; die Zeile einer Ansicht hat kein **Bearbeiten**. **Link deaktivieren** fragt nach einer Bestätigung und stoppt den Link dann sofort: Seine Gäste verlieren den Zugriff, und erneutes Teilen des Elements erstellt einen neuen Link. Ein deaktivierter Link bleibt mit seinen Zahlen in der Liste, ausgegraut und mit **Deaktiviert** gekennzeichnet; sein Menü enthält nur noch **Öffnen**, und **Link kopieren** entfällt. Besuche werden pro Tag gezählt, und weder IP-Adresse noch Browser werden gespeichert. Lies dazu, [was eine Veröffentlichung offenlegt](/docs/permissions-and-public-links#publication).
 
 ### Ein Projekt für dich ausblenden {#hide-project}
 
@@ -247,12 +256,12 @@ Verschickt wird nichts, bevor du **Fertigstellen** wählst: Zuerst wird das Proj
 | Rolle | Projektzugriff |
 | --- | --- |
 | Eigentümer | Genau einer pro Projekt. Alles, was ein Mitglied tun kann, dazu Projekteinstellungen, Einladungen und Rollen, Integrationen, die Git-Verknüpfung, Routinen, die Übertragung des Eigentums und das Löschen des Projekts. |
-| Mitglied | Die gesamte Arbeit an Inhalten: Tickets, Pläne, Ziele, Feedback, Seiten und Datenbanken, Kommentare, Dateien, geteilte Ansichten und Veröffentlichungslinks, Git- und Pull-Request-Aktionen, Numo und MCP. Kann das Projekt verlassen. |
-| Leser | Liest die Inhalte, Mitglieder und Routinen des Projekts. Kann das Projekt ausblenden, unter den Betrachtern einer Seite erscheinen, persönliche Ansichten und Benachrichtigungen nutzen und das Projekt verlassen. Kann keine Inhalte bearbeiten, keine Zuweisungen erhalten, kein Ziel verantworten und keine Links veröffentlichen; sieht weder Integrationen noch Freigabe- und Board-Tokens. |
+| Mitglied | Die gesamte Arbeit an Inhalten: Tickets, Pläne, Ziele, Feedback, Seiten und Datenbanken, Kommentare, Dateien, geteilte Ansichten und Freigabelinks, Git- und Pull-Request-Aktionen, Numo und MCP. Kann das Projekt verlassen. |
+| Leser | Liest die Inhalte, Mitglieder und Routinen des Projekts. Kann das Projekt ausblenden, unter den Betrachtern einer Seite erscheinen, persönliche Ansichten und Benachrichtigungen nutzen und das Projekt verlassen. Kann keine Inhalte bearbeiten, keine Zuweisungen erhalten, kein Ziel verantworten und keine Freigabelinks erstellen; sieht weder Integrationen noch Freigabe- und Board-Tokens. |
 | Leser mit **Darf kommentieren** | Lesezugriff sowie Kommentare zu Tickets, Zielen, internen Feedback-Threads und Seiten: Antworten, Erwähnungen, Dateien an eigenen Kommentaren sowie das Bearbeiten und Löschen eigener Kommentare. Öffentliche Antworten auf dem Feedback-Board sowie Kommentare oder Reaktionen in Pull Requests bleiben nicht verfügbar. |
-| Besucher über einen öffentlichen Link | Nur die ausdrücklich über diesen Link veröffentlichten Inhalte; keine Projektmitgliedschaft. |
+| Besucher über einen öffentlichen Link | Nur die ausdrücklich über diesen Link geteilten Inhalte; keine Projektmitgliedschaft. Bei einem passwortgeschützten Link zu einer Seite oder Datenbank, der es erlaubt, kann ein Besucher, der einen Namen angibt, als [Gast dieses Links](/docs/pages#page-guests) kommentieren oder bearbeiten. |
 
-Leser zählen wie Mitglieder zum Limit des Plans für Gäste pro Projekt, ebenso ausstehende Einladungen. Eine Abrechnung pro Platz gibt es nicht.
+Leser zählen wie Mitglieder zum Limit des Plans für Gäste pro Projekt, ebenso ausstehende Einladungen. Eine Abrechnung pro Platz gibt es nicht. Gäste eines Freigabelinks sind keine Mitglieder und zählen nicht zu diesem Limit.
 
 Prüfe die Mitgliederliste, bevor du jemanden entfernst. Die Eigentümerzeile bietet keine Entfernung an; nur eine [Übertragung](#transfer-ownership) ändert den Eigentümer. Der Eigentümer kann eine ausstehende Einladung vor ihrer Annahme zurückziehen, nachdem er in einem Dialog mit der eingeladenen Adresse bestätigt hat; der Link in der E-Mail funktioniert dann nicht mehr, und die Person kann später erneut eingeladen werden. Der ausstehende Zustand verrät nicht, ob diese Adresse bereits ein Konto hat. Das Entfernen beendet den Zugriff über die Mitgliedschaft; bereits empfangene Exporte, Bildschirmaufnahmen oder Kopien lassen sich damit nicht zurückholen. Persönliche Git-, KI- und MCP-Zugangsdaten gehören weiterhin zum Konto und werden durch einen Eigentümerwechsel nicht übertragen.
 

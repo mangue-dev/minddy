@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
-import { hashSharePassword, unlockCookieValue } from "@/lib/server/view-shares";
+import { hashSharePassword, shareUnlockCookieName, unlockCookieValue } from "@/lib/server/view-shares";
 
 /**
  * MIN-283 — the door to a password-protected share, written once
@@ -52,7 +52,7 @@ vi.mock("@/lib/server/share-unlock-attempts", () => ({
 
 vi.mock("@/lib/server/view-shares", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/view-shares")>()),
-  getPublicShareTarget: async () => target.current,
+  findShareByToken: async () => target.current,
 }));
 
 const { isShareUnlocked, unlockShareWithPassword } = await import(
@@ -63,16 +63,19 @@ const { salt, hash } = hashSharePassword("ouvre-toi");
 
 function passwordShare() {
   return {
-    kind: "page" as const,
-    share: {
-      id: "share-1",
-      token: "tok",
-      level: "password" as const,
-      password_salt: salt,
-      password_hash: hash,
-    },
+    id: "share-1",
+    token: "tok",
+    level: "password" as const,
+    password_salt: salt,
+    password_hash: hash,
+    generation: 1,
   };
 }
+
+/** The cookie a share's unlock sets: named after the share (MIN-1065). */
+const COOKIE = shareUnlockCookieName("tok");
+/** The path-scoped cookie of links unlocked before, still accepted. */
+const LEGACY_COOKIE = "mdy_share_unlock";
 
 beforeEach(() => {
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-service-role-secret-with-at-least-forty-characters");
@@ -92,7 +95,6 @@ describe("unlockShareWithPassword", () => {
     const result = await unlockShareWithPassword({
       token: "tok",
       password: "au-hasard",
-      cookiePath: "/p/tok",
     });
     expect(result).toEqual({ ok: false, error: "wrongPassword" });
     expect(setCookie).not.toHaveBeenCalled();
@@ -105,7 +107,6 @@ describe("unlockShareWithPassword", () => {
     const result = await unlockShareWithPassword({
       token: "tok",
       password: "ouvre-toi",
-      cookiePath: "/p/tok",
     });
     expect(result).toEqual({ ok: false, error: "tooManyAttempts" });
     expect(setCookie).not.toHaveBeenCalled();
@@ -116,7 +117,6 @@ describe("unlockShareWithPassword", () => {
     const result = await unlockShareWithPassword({
       token: "inconnu",
       password: "ouvre-toi",
-      cookiePath: "/p/inconnu",
     });
     // The same refusal: the response does not say if the sharing exists.
     expect(result).toEqual({ ok: false, error: "wrongPassword" });
@@ -127,7 +127,6 @@ describe("unlockShareWithPassword", () => {
     const result = await unlockShareWithPassword({
       token: "tok",
       password: "ouvre-toi",
-      cookiePath: "/p/tok",
     });
     expect(result).toEqual({ ok: false, error: "tooManyAttempts" });
   });
@@ -136,31 +135,25 @@ describe("unlockShareWithPassword", () => {
     const result = await unlockShareWithPassword({
       token: "tok",
       password: "ouvre-toi",
-      cookiePath: "/p/tok",
     });
     expect(result).toEqual({ ok: true });
-    expect(setCookie).toHaveBeenCalledWith(
-      "mdy_share_unlock",
-      unlockCookieValue("tok", hash)
-    );
-    expect(await isShareUnlocked(passwordShare().share)).toBe(true);
+    expect(setCookie).toHaveBeenCalledWith(COOKIE, unlockCookieValue("tok", hash));
+    expect(await isShareUnlocked(passwordShare())).toBe(true);
     // Making mistakes before finding leaves no debt.
     expect(clearFailures).toHaveBeenCalledWith("share-1", "203.0.113.7");
   });
 
   it("allows a share that became public because nothing remains to unlock", async () => {
     target.current = {
-      kind: "page" as const,
-      share: {
-        id: "share-1",
-        token: "tok",
-        level: "public",
-        password_salt: null,
-        password_hash: null,
-      },
+      id: "share-1",
+      token: "tok",
+      level: "public",
+      password_salt: null,
+      password_hash: null,
+      generation: 2,
     };
     expect(
-      await unlockShareWithPassword({ token: "tok", password: "", cookiePath: "/p/tok" })
+      await unlockShareWithPassword({ token: "tok", password: "" })
     ).toEqual({ ok: true });
     expect(setCookie).not.toHaveBeenCalled();
   });
@@ -174,14 +167,28 @@ describe("isShareUnlocked", () => {
   });
 
   it("keeps a password share closed until the cookie matches", async () => {
-    expect(await isShareUnlocked(passwordShare().share)).toBe(false);
-    cookieJar.set("mdy_share_unlock", "n'importe quoi");
-    expect(await isShareUnlocked(passwordShare().share)).toBe(false);
+    expect(await isShareUnlocked(passwordShare())).toBe(false);
+    cookieJar.set(COOKIE, "n'importe quoi");
+    expect(await isShareUnlocked(passwordShare())).toBe(false);
+  });
+
+  it("still opens with the path-scoped cookie of an earlier unlock", async () => {
+    cookieJar.set(LEGACY_COOKIE, unlockCookieValue("tok", hash));
+    expect(await isShareUnlocked(passwordShare())).toBe(true);
+  });
+
+  it("closes again when the share's generation moves", async () => {
+    cookieJar.set(COOKIE, unlockCookieValue("tok", hash));
+    expect(await isShareUnlocked(passwordShare())).toBe(true);
+    // The same password, but the access the link grants changed since.
+    expect(await isShareUnlocked({ ...passwordShare(), generation: 2 })).toBe(false);
+    cookieJar.set(COOKIE, unlockCookieValue("tok", hash, 2));
+    expect(await isShareUnlocked({ ...passwordShare(), generation: 2 })).toBe(true);
   });
 
   it("invalidates existing cookies when the password changes", async () => {
-    cookieJar.set("mdy_share_unlock", unlockCookieValue("tok", hash));
-    expect(await isShareUnlocked(passwordShare().share)).toBe(true);
+    cookieJar.set(COOKIE, unlockCookieValue("tok", hash));
+    expect(await isShareUnlocked(passwordShare())).toBe(true);
     const next = hashSharePassword("un-autre");
     expect(
       await isShareUnlocked({
@@ -195,10 +202,10 @@ describe("isShareUnlocked", () => {
 
 describe("cookie comparison", () => {
   it("rejects a cookie forged entirely from database values", async () => {
-    const { share } = passwordShare();
-    cookieJar.set("mdy_share_unlock", createHash("sha256").update(`${share.token}:${share.password_hash}`).digest("hex"));
+    const share = passwordShare();
+    cookieJar.set(COOKIE, createHash("sha256").update(`${share.token}:${share.password_hash}`).digest("hex"));
     expect(await isShareUnlocked(share)).toBe(false);
-    cookieJar.set("mdy_share_unlock", unlockCookieValue(share.token, share.password_hash));
+    cookieJar.set(COOKIE, unlockCookieValue(share.token, share.password_hash));
     expect(await isShareUnlocked(share)).toBe(true);
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "rotated-service-role-secret-with-at-least-forty-characters");
     expect(await isShareUnlocked(share)).toBe(false);
@@ -213,13 +220,13 @@ describe("cookie comparison", () => {
   });
 
   it("rejects both a same-length wrong value and a short value", async () => {
-    const { share } = passwordShare();
+    const share = passwordShare();
     const good = unlockCookieValue("tok", hash);
-    cookieJar.set("mdy_share_unlock", `${good.slice(0, -1)}${good.at(-1) === "0" ? "1" : "0"}`);
+    cookieJar.set(COOKIE, `${good.slice(0, -1)}${good.at(-1) === "0" ? "1" : "0"}`);
     expect(await isShareUnlocked(share)).toBe(false);
-    cookieJar.set("mdy_share_unlock", good.slice(0, 10));
+    cookieJar.set(COOKIE, good.slice(0, 10));
     expect(await isShareUnlocked(share)).toBe(false);
-    cookieJar.set("mdy_share_unlock", "");
+    cookieJar.set(COOKIE, "");
     expect(await isShareUnlocked(share)).toBe(false);
   });
 });

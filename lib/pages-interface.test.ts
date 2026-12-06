@@ -59,7 +59,8 @@ describe("page interface regressions", () => {
     expect(view).toContain(
       '<AppContentHeader contentClassName="gap-2">'
     );
-    expect(view).toContain('onOpenHistory={() => openHistory("versions")}');
+    // A share guest has no versions: their status line opens the comments.
+    expect(view).toContain('onOpenHistory={() => openHistory(shareGuestMode ? "activity" : "versions")}');
     expect(view).toContain('onClick={() => openHistory("activity")}');
     expect(view).toContain("icon={Message01Icon}");
     expect(view).toContain("initialTab={historyTab}");

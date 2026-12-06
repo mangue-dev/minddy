@@ -1,5 +1,6 @@
 "use client";
 
+import { pageFetch, shareRequestToken } from "./share-request";
 import { fetchClientRead } from "./client-read";
 import { apiErrorCode, HttpResponseError } from "./backend-availability";
 
@@ -24,7 +25,10 @@ async function parseJson<T>(response: Response): Promise<T> {
 }
 
 export async function fetchMembersApi(projectId: string, signal?: AbortSignal): Promise<MembersResponse> {
-  return parseJson<MembersResponse>(await fetchClientRead(`/api/projects/${projectId}/members`, { signal }));
+  const url = `/api/projects/${projectId}/members`;
+  // A share guest's tab names its share on the request (lib/share-request.ts).
+  return parseJson<MembersResponse>(shareRequestToken()
+    ? await pageFetch(url, { signal }) : await fetchClientRead(url, { signal }));
 }
 
 export interface MemberAccessInput {

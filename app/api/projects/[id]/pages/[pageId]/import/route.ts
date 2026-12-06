@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { requireMember } from "@/lib/server/page-actor";
 import { getProjectAccess } from "@/lib/server/project-access";
 import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 import { importDatabase } from "@/lib/server/database-import";
@@ -38,7 +38,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string; pageId: string }> },
 ) {
   const { id: projectId, pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await requireMember(request);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("PageDatabase");
   const access = await getProjectAccess(auth.user.id, projectId);

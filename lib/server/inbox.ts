@@ -16,6 +16,7 @@ import { accessibleProjectIds } from "@/lib/server/project-access";
 import { readProjectNames } from "@/lib/server/project-content";
 import { feedbackPostStore } from "@/lib/server/feedback-post-store";
 import { displayName } from "@/lib/display-name";
+import { shareGuestNamesOfRows } from "@/lib/server/share-guests";
 import type { MyNotification } from "@/lib/types";
 import type { IssueStatus } from "@/lib/issue-constants";
 
@@ -437,10 +438,13 @@ export async function readInboxNotifications({
         .map((n) => n.actor_id as string),
     ),
   ];
-  const [actorsById, actorSeeds, keyActors] = await Promise.all([
+  const [actorsById, actorSeeds, keyActors, guestNames] = await Promise.all([
     fetchAuthUsersById(service, actorIds),
     fetchAvatarSeeds(service, actorIds),
     resolveApiKeyActors(scopedNotifications.filter(keyAllowedFor).map(keyIdFor)),
+    // A share guest acted (MIN-1065): their name, read in the row's project.
+    shareGuestNamesOfRows(scopedNotifications as { project_id?: string | null; guest_id?: string | null }[], userId)
+      .catch(() => new Map<string, string>()),
   ]);
 
   const notifications: MyNotification[] = scopedNotifications
@@ -456,6 +460,8 @@ export async function readInboxNotifications({
         n.actor_id && actorAllowedFor(n)
           ? actorsById.get(n.actor_id)
           : undefined;
+      const guestName = !n.actor_id && typeof n.guest_id === "string"
+        ? guestNames.get(n.guest_id) : undefined;
       const comment = commentFor(n);
       const fromNumo = Boolean(n.via_assistant || comment?.via_assistant);
       const viaMcp = !fromNumo && Boolean(n.via_mcp || comment?.via_mcp);
@@ -491,7 +497,8 @@ export async function readInboxNotifications({
           ? "Numo"
           : actor
             ? displayName(toNamed(actor))
-            : null,
+            : (guestName ?? null),
+        actor_guest: !fromNumo && !actor && !!guestName,
         actor_avatar_seed:
           !fromNumo && !viaMcp && actor
             ? (actorSeeds.get(n.actor_id as string) ?? null)

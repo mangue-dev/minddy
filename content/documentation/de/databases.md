@@ -17,10 +17,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 25,
-  "sourceRevision": 23,
+  "revision": 26,
+  "sourceRevision": 24,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-06",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -69,14 +69,17 @@
       "components/pages/database-choice.tsx",
       "components/pages/page-document-actions.tsx",
       "lib/server/database-tool-schema.ts",
-      "supabase/migrations/20270109200126_page_database_metadata_recurrence_formats.sql"
+      "supabase/migrations/20270109200126_page_database_metadata_recurrence_formats.sql",
+      "components/pages/page-publish-dialog.tsx",
+      "lib/server/page-actor.ts",
+      "lib/server/view-shares.ts"
     ]
   },
   "review": {
-    "revision": 25,
-    "fact": "agent:claude-code (MIN-990 changes mirrored from en revision 20; labels checked against messages/de.json; agent review, not human acceptance); agent:claude-code (MIN-1012 changes mirrored from en revision 21; agent review, not human acceptance); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (view dropdown sentence mirrored from en revision 23; labels checked against messages/de.json; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de translation of the changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the MIN-1012 views sentences, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the view dropdown sentence; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 26,
+    "fact": "agent:claude-code (MIN-1065 second follow-up: corrects the earlier statement that a guest always reads a database; a guest on a Can edit link editing values, entries and columns, the guest named as last editor, the read-only table kept for Can read and Can comment links and for Readers, and no bulk selection for guests, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/de.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share… label checked against messages/de.json; a guest always reading a database and the strict read-only table for anyone without write access (cells that do not open, no New button, no column settings, sort, filter and search kept, entries opened in the side panel first) written from the ticket's change description and the canWrite guards of components/pages/page-database-view.tsx; not exercised in a browser for this review; no figure affected); agent:claude-code (MIN-1065: a published database always shares its entries and stays read-only for a guest with edit access, checked against components/pages/page-publish-dialog.tsx, components/pages/page-database-view.tsx, lib/server/view-shares.ts and docs/security/project-roles.md section 8; labels checked against messages/de.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no figure shows a published database, existing figures kept; no screenshot recaptured); agent:claude-code (MIN-990 changes mirrored from en revision 20; labels checked against messages/de.json; agent review, not human acceptance); agent:claude-code (MIN-1012 changes mirrored from en revision 21; agent review, not human acceptance); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (view dropdown sentence mirrored from en revision 23; labels checked against messages/de.json; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (de MIN-1065 second follow-up passages on guests editing a database and the mention menu, translated from the English revision, in the locale's register and glossary, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 follow-up passages on the sharing labels and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 paragraph on publishing a database and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the MIN-1012 views sentences, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the view dropdown sentence; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-06"
   },
   "related": [
     "pages"
@@ -100,7 +103,7 @@
       "src": "/documentation/de/database-setup-cards.png",
       "alt": "Komponentenvorschau der Karten zur Einrichtung einer neuen Datenbank mit Numo oder zum Import einer vorhandenen Datenbank.",
       "caption": "Vorschläge für eine neue Datenbank mit Demonstrationsdaten. Wähle Numo oder Import, oder schließe die Karten, um manuell fortzufahren.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-10-11",
       "viewport": [
@@ -117,7 +120,7 @@
       "src": "/documentation/de/database-property-types.png",
       "alt": "Auswahl des Spaltentyps mit Suchfeld sowie Text, Zahl, Auswahl, Datum, Personen, Kontrollkästchen und den vier schreibgeschützten Typen.",
       "caption": "Wähle einen Typ, der zu den gespeicherten Werten passt.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-11-14",
       "viewport": [
@@ -134,7 +137,7 @@
       "src": "/documentation/de/database-entry.png",
       "alt": "Demoeintrag mit Beschreibung, Dauer 2.5, aktiviertem Kontrollkästchen und leerer Auswahl.",
       "caption": "Öffne einen Eintrag, um den vollständigen Text zu lesen und typisierte Werte zu bearbeiten.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -150,7 +153,7 @@
       "src": "/documentation/de/database-conversion-warning.png",
       "alt": "Umwandlungswarnung: Der Wechsel von Text zu Zahl leert eine inkompatible Zelle; Abbrechen und Bestätigen sind verfügbar.",
       "caption": "Prüfe die tatsächliche Zahl inkompatibler Zellen vor der Bestätigung. Abbrechen erhält die bisherigen Werte.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -166,7 +169,7 @@
       "src": "/documentation/de/database-import-review.png",
       "alt": "Importprüfung einer lokalen CSV-Datei: zwei Eintragsseiten und zwei Eigenschaftsspalten mit der Importschaltfläche.",
       "caption": "Prüfe die eingelesenen Einträge und die Spaltenzahl vor dem Import in die leere Datenbank.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -182,7 +185,7 @@
       "src": "/documentation/de/database-options.png",
       "alt": "Komponentenvorschau von Optionen bearbeiten mit deutschen Statusoptionen, Ziehgriffen, Papierkörben und einer Erklärung zum Löschen.",
       "caption": "Bearbeite Namen, Farben und Reihenfolge der Optionen gemeinsam. Ziehe einen Griff, um die Reihenfolge zu ändern; der Papierkorb entfernt eine Option aus dem Entwurf; Speichern übernimmt die Änderungen. Mit Demonstrationsdaten.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-11-14",
       "viewport": [
@@ -199,7 +202,7 @@
       "src": "/documentation/de/database-date-time.png",
       "alt": "Komponentenvorschau der Datumsauswahl mit dem ausgewählten 24. Juli 2026, aktivierter Uhrzeit und Zeit auf 02:00 AM.",
       "caption": "Aktiviere „Uhrzeit hinzufügen“, um eine Uhrzeit einzugeben. Diese Komponentenvorschau verwendet Demonstrationsdaten und die Zeitzone des Geräts.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -254,6 +257,8 @@ Füge im Optionseditor unter den vorhandenen Zeilen eine Option hinzu, auch bei 
 
 Klicke eine Tabellenzelle oder die Eigenschaft über dem Inhalt einer Eintragsseite an. Enter speichert, Escape bricht ab und Shift+Enter fügt eine Textzeile ein. Das Verlassen des Editors speichert. Eine ungültige Zahl hält den Editor bis zur Korrektur offen; bei einem Speicherfehler wird der Wert zurückgesetzt und ein Fehler angezeigt.
 
+Während jemand anderes eine Zelle bearbeitet, in der Tabelle oder in den Eigenschaften eines Eintrags, zeigt die Zelle einen Rahmen in der Farbe dieser Person mit ihrem Namen an der Ecke; es ist dieselbe Farbe wie die ihres Cursors im Text einer Seite. Der Gast eines Freigabelinks erscheint als „Name (Gast)“. Der Rahmen verschwindet, sobald die Person die Zelle verlässt, und nur wer die Datenbank bearbeiten darf, zeigt einen Rahmen, Leser nie. Zellwerte, neue und entfernte Einträge und Spaltenänderungen anderer erscheinen ohne Neuladen der Seite: bei Projektmitgliedern sofort, beim Gast eines Freigabelinks innerhalb von ein, zwei Sekunden.
+
 Verwende eine Auswahl-Zelle für eine Option oder Mehrfachauswahl für mehrere. Suche bestehende Optionen oder erstelle eine neue im Menü. Öffne „Optionen bearbeiten“ in einer Zelle oder im Menü des Spaltenkopfs einer Auswahl- oder Mehrfachauswahl-Spalte (klicke auf den Spaltennamen), um Namen oder Farben zu ändern, und speichere gemeinsam oder brich ab. Datum, Personen und Kontrollkästchen verwenden passende Steuerelemente; Erstellt am, Zuletzt bearbeitet, Erstellt von und Zuletzt bearbeitet von bleiben schreibgeschützt.
 
 Neue Optionen erhalten eine zufällige Palettenfarbe, die in der Spalte noch nicht verwendet wird. Das gilt sowohl beim Erstellen in einer Zelle als auch im Optionsdialog. Sobald alle zehn Farben verwendet werden, können sie sich wiederholen. Du kannst die Farbe weiterhin selbst wählen.
@@ -276,9 +281,13 @@ Ein leerer Eintrag zeigt im Inhalt einen Platzhalter für den Schreibbereich. Be
 
 Verwende Zeilen-Kontrollkästchen für die Auswahl und Shift-Klick für einen Bereich. Der Tooltip jedes Kontrollkästchens lautet **Auswählen** oder **Auswahl aufheben**. Das Kontrollkästchen in der Kopfzeile (**Alle Einträge auswählen** oder, wenn alle ausgewählt sind, **Alle abwählen**) zeigt einen Strich, solange nur ein Teil der Einträge ausgewählt ist, und ein Häkchen, wenn alle ausgewählt sind; ein Klick darauf bei einer Teilauswahl wählt alle Einträge aus. Fahre mit dem Zeiger über eine Zeile, um ihren Rand anzuzeigen: Der Griff öffnet das Menü des Eintrags und kann Einträge in manueller Reihenfolge umordnen, und das + fügt unter dem Eintrag ein; Option/Alt fügt oberhalb ein. Benachbartes Einfügen entfernt die Filter der aktiven Ansicht, damit der neue Eintrag sichtbar ist. Angehakte Einträge öffnen die schwebende Auswahlleiste: Wähle **Aktionen** oder drücke Command+K unter macOS bzw. Strg+K auf anderen Systemen, um sie zu Tickets hochzustufen, zu **Duplizieren** oder **In den Papierkorb verschieben**, jeweils nach ihrer Bestätigung, und **Numo fragen** öffnet Numo mit allen angehakten Einträgen im Kontext. Auf einem Touchscreen haben Zeilen keinen Rand, und ihre Kontrollkästchen bleiben sichtbar; dieselbe Auswahlleiste wirkt auf die angehakten Einträge, und das Verschieben eines Eintrags nach oben oder unten ist dort nicht verfügbar.
 
-Das Griffmenü eines einzelnen Eintrags beginnt mit **Seite öffnen** und bietet dann, was die Seitenleiste für jede Seite bietet: **Eine Unterseite hinzufügen**, **Zu Favoriten hinzufügen**, **Kopieren**, **In ein Ticket umwandeln**, **Veröffentlichen…** und **Exportieren**, gefolgt von **Duplizieren** und **In den Papierkorb verschieben**. Ein Leser sieht **Seite öffnen**, **Kopieren** und **Exportieren**. Bezieht sich das Menü auf mehrere ausgewählte Zeilen, behält es **Duplizieren** und **In den Papierkorb verschieben**.
+Das Griffmenü eines einzelnen Eintrags beginnt mit **Seite öffnen** und bietet dann, was die Seitenleiste für jede Seite bietet: **Eine Unterseite hinzufügen**, **Zu Favoriten hinzufügen**, **Kopieren**, **In ein Ticket umwandeln**, **Teilen…** und **Exportieren**, gefolgt von **Duplizieren** und **In den Papierkorb verschieben**. Ein Leser sieht **Seite öffnen**, **Kopieren** und **Exportieren**. Bezieht sich das Menü auf mehrere ausgewählte Zeilen, behält es **Duplizieren** und **In den Papierkorb verschieben**.
 
 In diesem Menü kann der Eigentümer oder ein Mitglied **In ein Ticket umwandeln** wählen, damit Numo diesen Eintrag mit Inhalt und Eigenschaften in ein Ticket umwandelt. Der Eintrag bleibt in der Datenbank. Bezieht sich das Menü auf mehrere ausgewählte Zeilen, stufe sie stattdessen über **Aktionen** in der Auswahlleiste hoch: Eine einzige Numo-Konversation erstellt ein Ticket pro Eintrag. Die [Seitenanleitung](/de/dokumentation/pages#promote-page-to-issue) beschreibt die Rückfragen von Numo und was zu tun ist, wenn der Eintrag vorher nicht gespeichert werden kann.
+
+Eine Datenbank wird wie eine Seite über **Teilen…** geteilt, und ihre Einträge werden immer mit ihr geteilt: **Unterseiten einschließen** wird für sie nicht angeboten. Besucher lesen die Tabelle und ihre Ansichten. Ein Gast, der seinen Namen bei einem Link auf **Darf bearbeiten** angegeben hat, bearbeitet die Datenbank wie eine Seite: Zellwerte, Kontrollkästchen, Auswahloptionen, neue Einträge über **Neu** und Spalten. Ein Wert, den ein Gast ändert, nennt ihn als letzten Bearbeiter, als „Name (Gast)“. Ein Besucher mit einem Link auf **Darf lesen** und ein Gast mit einem Link auf **Darf kommentieren** erhalten die unten beschriebene schreibgeschützte Tabelle. Kein Gast sieht den Versionsverlauf oder die Aktivität, sein Panel zeigt nur die Kommentare, und mehrere Einträge auszuwählen, um sie gemeinsam zu bearbeiten, wird Gästen nicht angeboten. Die [Anleitung zu Seiten](/docs/pages#page-guests) beschreibt Zugriffsstufen und Gäste.
+
+Der Schreibschutz ist strikt für alle, die nicht schreiben dürfen, auch für Leser des Projekts: Zellen öffnen sich nicht, nichts lässt sich eingeben, und es gibt kein Zellenmenü, keine Schaltfläche **Neu** und keine Spalteneinstellungen. Sortieren, Filtern und Suchen funktionieren weiterhin. Ein geöffneter Eintrag erscheint zuerst im Seitenpanel, wie in der App, und **Vergrößern** öffnet ihn als ganze Seite.
 
 ### Datenbankansichten {#database-display}
 

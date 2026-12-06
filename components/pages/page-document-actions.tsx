@@ -2,12 +2,12 @@
 
 import { projectPath } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, Copy01Icon, Delete02Icon, Download01Icon, File02Icon, FileDownloadIcon, GlobeIcon, Link01Icon, PrinterIcon, StarIcon, StarOffIcon, TextAlignLeftIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Copy01Icon, Delete02Icon, Download01Icon, File02Icon, FileDownloadIcon, Link01Icon, PrinterIcon, Share03Icon, StarIcon, StarOffIcon, TextAlignLeftIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
-import { PagePublishDialog } from "@/components/pages/page-publish-dialog";
+import { PageShareFlow } from "@/components/pages/page-share-flow";
 import { usePromotePage } from "@/components/pages/page-promotion-context";
 import { NumoIcon } from "@/components/numo-icon";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
@@ -17,6 +17,7 @@ import { descendantIds } from "@/lib/pages";
 import { useModShiftShortcut } from "@/lib/keyboard/use-mod-shortcut";
 import { trackEvent } from "@/lib/analytics";
 import { pageHref } from "@/lib/pages-navigation";
+import { sharePageHref, useShare } from "@/lib/share-context";
 import { useProjectCapabilities } from "@/lib/use-project-capabilities";
 
 export type PageMenuTarget = {
@@ -72,6 +73,7 @@ export function usePageDocumentMenu({
   const modShortcut = useModShiftShortcut("L");
   // Project readers (MIN-693) keep only reading gestures: copy and export.
   const { canWrite } = useProjectCapabilities(projectId);
+  const share = useShare();
   const promotePage = usePromotePage(projectId);
   const [target, setTarget] = useState<{ id: string; title: string } | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -121,7 +123,8 @@ export function usePageDocumentMenu({
    */
   const copyLink = useCallback(
     (page: { id: string }, source: "menu" | "shortcut") => {
-      const link = `${window.location.origin}${pageHref(projectId, page.id)}`;
+      // A share guest copies the address they hold, not the application's.
+      const link = `${window.location.origin}${share ? sharePageHref(share, page.id) : pageHref(projectId, page.id)}`;
       void navigator.clipboard.writeText(link).then(
         () => {
           trackEvent("page_copied", { what: "link", source });
@@ -132,7 +135,7 @@ export function usePageDocumentMenu({
         () => toast.error(tCommon("copyFailed"))
       );
     },
-    [projectId, t]
+    [projectId, share, t]
   );
 
   /**
@@ -241,6 +244,35 @@ export function usePageDocumentMenu({
         icon: <HugeiconsIcon icon={Download01Icon} className="size-4" />,
         children: exportChildren,
       };
+      if (share) {
+        // A share guest (MIN-1065) keeps the gestures that stay inside the
+        // link: the page's text, and with edit access its sub-pages. The
+        // project's own (favorites, issues, sharing, export) are a member's.
+        const guestActions: ContextMenuAction[] = [];
+        if (canWrite && share.includeChildren) {
+          guestActions.push({
+            id: "new-subpage",
+            label: t("newSubpage"),
+            icon: <HugeiconsIcon icon={Add01Icon} className="size-4" />,
+            onSelect: () => onCreateChild(page.id),
+          });
+        }
+        if (!isDatabase) {
+          guestActions.push({ ...copyChildren[copyChildren.length - 1], separatorBefore: false });
+        }
+        // The shared page itself is not the guest's to remove.
+        if (canWrite && page.id !== share.rootPageId) {
+          guestActions.push({
+            id: "trash",
+            label: tCommon("moveToTrash"),
+            icon: <HugeiconsIcon icon={Delete02Icon} className="size-4" />,
+            variant: "destructive",
+            separatorBefore: true,
+            onSelect: () => setTrashTarget(page),
+          });
+        }
+        return guestActions;
+      }
       if (!canWrite) return [copyAction, exportAction];
 
       return [
@@ -272,7 +304,7 @@ export function usePageDocumentMenu({
         {
           id: "publish",
           label: t("publish"),
-          icon: <HugeiconsIcon icon={GlobeIcon} className="size-4" />,
+          icon: <HugeiconsIcon icon={Share03Icon} className="size-4" />,
           onSelect: () => {
             setTarget(page);
             setPublishOpen(true);
@@ -295,6 +327,7 @@ export function usePageDocumentMenu({
       print,
       copyLink,
       copyContent,
+      share,
       promotePage,
       modShortcut,
       onCreateChild,
@@ -310,11 +343,12 @@ export function usePageDocumentMenu({
     () => (
       <>
         {target ? (
-          <PagePublishDialog
+          <PageShareFlow
             projectId={projectId}
             pageId={target.id}
             title={target.title}
             descendantCount={countOf(target.id)}
+            database={pages.find((candidate) => candidate.id === target.id)?.database_schema != null}
             open={publishOpen}
             onOpenChange={setPublishOpen}
           />
@@ -344,6 +378,7 @@ export function usePageDocumentMenu({
       target,
       projectId,
       countOf,
+      pages,
       publishOpen,
       t,
     ]

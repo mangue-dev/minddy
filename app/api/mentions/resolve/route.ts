@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getTranslations } from "next-intl/server";
 
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { boundedText } from "@/lib/server/bounded-body";
@@ -9,13 +10,14 @@ import {
   resolvedMentionsForReader,
   type MentionRef,
 } from "@/lib/server/mention-access";
+import { mentionGuestOfRequest, nameGuestMentions, resolvedMentionsForGuest } from "@/lib/server/share-mentions";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
 const MAX_BODY_BYTES = 32 * 1024;
 const RESOLVES_PER_MINUTE = 600;
 
 /**
- * POST /api/mentions/resolve — what the signed-in reader may see of the
+ * POST /api/mentions/resolve — what the reader (signed in, or the guest of a share link) may see of the
  * mentions a text makes (MIN-734). Body: `{ refs: [{ type, id, meta? }] }`,
  * at most 200; `meta.project` names a skill's project (MIN-872). Answer: `{ mentions: [{ type, id, label, status? }] }`, where `label`
  * is the target's current label, or `null` when it is unknown, deleted or not
@@ -29,9 +31,14 @@ const RESOLVES_PER_MINUTE = 600;
  * lib/server/mention-access.ts.
  */
 export async function POST(request: NextRequest) {
-  const auth = await getAuthedUser(request);
-  if (!auth.ok) return auth.response;
-  const limited = rateLimitRefusal(auth.user.id, "mention-resolve", { limit: RESOLVES_PER_MINUTE });
+  // A share guest (MIN-1065) resolves what their link shows: members, the
+  // link's other guests and the pages of the shared branch. A member on a
+  // share link resolves as a member.
+  const guest = await mentionGuestOfRequest(request);
+  const auth = guest ? null : await getAuthedUser(request);
+  if (auth && !auth.ok) return auth.response;
+  const limited = rateLimitRefusal(guest ? guest.rateKey : auth!.user.id, "mention-resolve",
+    { limit: RESOLVES_PER_MINUTE });
   if (limited) return limited;
 
   const text = await boundedText(request, MAX_BODY_BYTES);
@@ -55,7 +62,12 @@ export async function POST(request: NextRequest) {
     }
     refs.push(typeof project === "string" ? { type, id, meta: { project } } : { type, id });
   }
+  const tCommon = await getTranslations("Common");
+  const guestLabel = (name: string) => tCommon("guestName", { name });
   return NextResponse.json({
-    mentions: await resolvedMentionsForReader(auth.user.id, refs),
+    mentions: guest
+      ? await resolvedMentionsForGuest(guest, refs, guestLabel)
+      : await nameGuestMentions(auth!.user.id,
+          await resolvedMentionsForReader(auth!.user.id, refs), guestLabel),
   }, { headers: NO_STORE });
 }

@@ -44,7 +44,14 @@ export function GlobalPagePanel({
   pageId,
   open = true,
   onClose,
+  hrefFor,
+  onExpand,
 }: {
+  /** The address of a page, when it is not the application's own: a share
+      guest's panel (MIN-1065) stays inside the link's addresses. */
+  hrefFor?: (pageId: string) => string;
+  /** Opens a page in full, in place of the application's navigation. */
+  onExpand?: (pageId: string) => void;
   projectId: string;
   pageId: string;
   /** False while the host keeps the panel mounted for its exit animation. */
@@ -54,6 +61,10 @@ export function GlobalPagePanel({
   const t = useTranslations("Pages");
   const openFullPage = useOpenFullPage();
   const { byId, loading } = usePagesQuery(projectId);
+  const hrefOf = useCallback(
+    (id: string) => (hrefFor ? hrefFor(id) : pageHref(projectId, id)),
+    [hrefFor, projectId],
+  );
   // The pages opened from the panel's own document, the shown one last.
   const [trail, setTrail] = useState([pageId]);
   const openId = trail[trail.length - 1];
@@ -66,8 +77,8 @@ export function GlobalPagePanel({
   useEffect(() => {
     if (!open || loading) return;
     // The page is already the screen underneath: nothing to open beside it.
-    if (window.location.pathname === pageHref(projectId, openId)) onClose();
-  }, [open, loading, projectId, openId, onClose]);
+    if (window.location.pathname === hrefOf(openId)) onClose();
+  }, [open, loading, hrefOf, openId, onClose]);
 
   // Every way out first saves what was typed in the panel, as the database
   // preview does: a refused write keeps the panel open on its error.
@@ -94,8 +105,8 @@ export function GlobalPagePanel({
       open={open}
       title={page?.title.trim() || t("untitled")}
       expandLabel={t("expand")}
-      onExpand={() => void leave(() => openFullPage(projectId, openId))}
-      newTabHref={pageHref(projectId, openId)}
+      onExpand={() => void leave(() => (onExpand ? onExpand(openId) : openFullPage(projectId, openId)))}
+      newTabHref={hrefOf(openId)}
       beforeNewTab={() => flush.current()}
       onClose={() => void leave()}
       onBack={trail.length > 1 ? () => void go((current) => current.slice(0, -1)) : undefined}

@@ -5,7 +5,7 @@ import { ObjectivePill } from "@/components/objective-label";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { Add01Icon, ArrowDown01Icon, ArrangeByLettersAZIcon, AiAutoRotateIcon as CycleIcon, ArrowUpRight01Icon, Delete02Icon, FilterIcon, FloppyDiskIcon, LinkSquare01Icon, LoaderCircleIcon, LockIcon, MoreHorizontalIcon, Edit04Icon, Plug01Icon, Share01Icon, TriangleIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowDown01Icon, ArrangeByLettersAZIcon, AiAutoRotateIcon as CycleIcon, ArrowUpRight01Icon, Delete02Icon, FilterIcon, FloppyDiskIcon, LinkSquare01Icon, LoaderCircleIcon, LockIcon, MoreHorizontalIcon, Edit04Icon, Plug01Icon, Share03Icon, TriangleIcon, UserCircleIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -837,7 +837,7 @@ export function BoardToolbar({
       actions.push({
         id: "share",
         label: t("shareView"),
-        icon: <HugeiconsIcon icon={Share01Icon} className="size-4" />,
+        icon: <HugeiconsIcon icon={Share03Icon} className="size-4" />,
         disabled: view === null,
         onSelect: () => view && setShareTarget(view),
       });
@@ -1078,7 +1078,7 @@ export function BoardToolbar({
                 <DropdownMenuItem
                   onSelect={() => activeView && setShareTarget(activeView)}
                 >
-                  <HugeiconsIcon icon={Share01Icon} />
+                  <HugeiconsIcon icon={Share03Icon} />
                   {t("shareView")}
                 </DropdownMenuItem>
               )}

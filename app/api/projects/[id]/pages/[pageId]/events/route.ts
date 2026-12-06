@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { getAuthedUserWithRlsReads } from "@/lib/server/api-auth";
 import { resolveApiKeyActors } from "@/lib/server/api-key-actors";
+import { shareGuestOfRequest } from "@/lib/server/page-actor";
+import { nameRowAuthors } from "@/lib/server/share-guests";
 
 type RouteContext = { params: Promise<{ id: string; pageId: string }> };
 
@@ -21,7 +23,13 @@ type RouteContext = { params: Promise<{ id: string; pageId: string }> };
  * deleted it? » is precisely the question after the incident.
  */
 export async function GET(request: NextRequest, { params }: RouteContext) {
-  const { pageId } = await params;
+  const { id, pageId } = await params;
+  const shared = await shareGuestOfRequest(request, id, pageId);
+  if (shared && "response" in shared) return shared.response;
+  // Activity is the page's history, told gesture by gesture: like its
+  // versions it belongs to the project. A guest reads the comments, which
+  // their own route serves.
+  if (shared) return NextResponse.json([]);
   // The RLS read overlaps the live session check, which still gates the response.
   const auth = await getAuthedUserWithRlsReads(request, ({ user, supabase }) =>
     readIssueEvents(supabase, { page_id: pageId }, { actorId: user.id }));
@@ -39,8 +47,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     (data ?? []).map((e) => e.api_key_id as string | null)
   );
 
+  const named = await nameRowAuthors(id, (data ?? []) as unknown as Record<string, unknown>[], {
+    accountColumn: "actor_id", actorId: auth.user.id,
+  });
   return NextResponse.json(
-    (data ?? []).map((event) => ({
+    named.map((event) => ({
       ...event,
       api_key_name: keyActors.get(event.api_key_id as string)?.name ?? null,
       api_key_agent: keyActors.get(event.api_key_id as string)?.agent ?? null,

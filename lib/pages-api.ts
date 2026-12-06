@@ -1,9 +1,10 @@
 "use client";
 
 import { fetchClientRead } from "./client-read";
+import { pageFetch } from "./share-request";
 
 import type { Page, PageVersion } from "./pages";
-import type { IssueEvent, PageBacklink, PageShare } from "./types";
+import type { IssueEvent, PageBacklink, PageShare, ShareAccess, ShareGuestSummary } from "./types";
 import type { PageComment } from "./page-comments";
 import type {
   CollabCatchUp,
@@ -143,7 +144,7 @@ export async function createPageApi(
   options: { keepalive?: boolean } = {},
 ): Promise<Page> {
   return json(
-    await fetch(`/api/projects/${projectId}/pages`, {
+    await pageFetch(`/api/projects/${projectId}/pages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
@@ -180,7 +181,7 @@ export async function updatePageApi(
   input: UpdatePageInput
 ): Promise<Page> {
   return json(
-    await fetch(`/api/projects/${projectId}/pages/${pageId}`, {
+    await pageFetch(`/api/projects/${projectId}/pages/${pageId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
@@ -205,7 +206,7 @@ export function updatePageOnUnload(
   pageId: string,
   input: UpdatePageInput
 ): void {
-  void fetch(`/api/projects/${projectId}/pages/${pageId}`, {
+  void pageFetch(`/api/projects/${projectId}/pages/${pageId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -223,7 +224,7 @@ export async function duplicatePageApi(
   ids?: Record<string, string>,
 ): Promise<Page> {
   return json(
-    await fetch(`/api/projects/${projectId}/pages/${pageId}/duplicate`, {
+    await pageFetch(`/api/projects/${projectId}/pages/${pageId}/duplicate`, {
       method: "POST",
       ...(ids ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }) } : {}),
     }),
@@ -237,7 +238,7 @@ export async function trashPageApi(
   pageId: string
 ): Promise<{ trashed: number }> {
   return json(
-    await fetch(`/api/projects/${projectId}/pages/${pageId}`, {
+    await pageFetch(`/api/projects/${projectId}/pages/${pageId}`, {
       method: "DELETE",
     }),
     "Delete failed"
@@ -257,7 +258,7 @@ export async function discardPageApi(
   pageId: string
 ): Promise<void> {
   await ok(
-    await fetch(`/api/projects/${projectId}/pages/${pageId}?discard=1`, {
+    await pageFetch(`/api/projects/${projectId}/pages/${pageId}?discard=1`, {
       method: "DELETE",
     }),
     "Delete failed"
@@ -270,7 +271,7 @@ export async function discardPageApi(
  * with the document.
  */
 export function discardPageOnUnload(projectId: string, pageId: string): void {
-  void fetch(`/api/projects/${projectId}/pages/${pageId}?discard=1`, {
+  void pageFetch(`/api/projects/${projectId}/pages/${pageId}?discard=1`, {
     method: "DELETE",
     keepalive: true,
   }).catch(() => {});
@@ -282,7 +283,7 @@ export async function restorePageApi(
   pageId: string
 ): Promise<{ restored: number }> {
   return json(
-    await fetch(`/api/projects/${projectId}/pages/${pageId}/restore`, {
+    await pageFetch(`/api/projects/${projectId}/pages/${pageId}/restore`, {
       method: "POST",
     }),
     "Restore failed"
@@ -330,7 +331,7 @@ export async function restorePageVersionApi(
   versionId: string
 ): Promise<Page> {
   return json(
-    await fetch(
+    await pageFetch(
       `/api/projects/${projectId}/pages/${pageId}/versions/${versionId}/restore`,
       { method: "POST" }
     ),
@@ -407,7 +408,7 @@ export async function addPageCommentApi(
     anchored: !!input.blockId,
   });
   return json(
-    await fetch(`/api/projects/${projectId}/pages/${pageId}/comments`, {
+    await pageFetch(`/api/projects/${projectId}/pages/${pageId}/comments`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -430,7 +431,7 @@ export async function updatePageCommentApi(
   body: string
 ): Promise<PageComment> {
   return json(
-    await fetch(
+    await pageFetch(
       `/api/projects/${projectId}/pages/${pageId}/comments/${commentId}`,
       {
         method: "PATCH",
@@ -450,7 +451,7 @@ export async function resolvePageThreadApi(
   resolved: boolean
 ): Promise<PageComment> {
   return json(
-    await fetch(
+    await pageFetch(
       `/api/projects/${projectId}/pages/${pageId}/comments/${commentId}/resolve`,
       {
         method: "POST",
@@ -468,7 +469,7 @@ export async function deletePageCommentApi(
   commentId: string,
   missingOk = false,
 ): Promise<void> {
-  const response = await fetch(
+  const response = await pageFetch(
     `/api/projects/${projectId}/pages/${pageId}/comments/${commentId}`,
     { method: "DELETE" },
   );
@@ -479,16 +480,21 @@ export async function deletePageCommentApi(
 
 /* ── Publish and export (MIN-283) ──────────────────── ───────────────────── */
 
-/** The publishing state of a page (`null` = private). */
+/** A page's share (`null` = private) and the guests who joined it. */
+export interface PageShareState {
+  share: PageShare | null;
+  guests: ShareGuestSummary[];
+}
+
 export async function fetchPageShareApi(
   projectId: string,
   pageId: string
-): Promise<PageShare | null> {
-  const data = await json<{ share: PageShare | null }>(
+): Promise<PageShareState> {
+  const data = await json<{ share: PageShare | null; guests?: ShareGuestSummary[] }>(
     await fetchClientRead(`/api/projects/${projectId}/pages/${pageId}/share`),
     "Request failed"
   );
-  return data.share;
+  return { share: data.share, guests: data.guests ?? [] };
 }
 
 export async function updatePageShareApi(
@@ -496,6 +502,8 @@ export async function updatePageShareApi(
   pageId: string,
   input: {
     level: "password" | "public";
+    /** What the link grants. Only a password-protected link grants more than reading. */
+    access?: ShareAccess;
     password?: string;
     include_children?: boolean;
   }
@@ -505,7 +513,7 @@ export async function updatePageShareApi(
     with_children: input.include_children === true,
   });
   const data = await json<{ share: PageShare }>(
-    await fetch(`/api/projects/${projectId}/pages/${pageId}/share`, {
+    await pageFetch(`/api/projects/${projectId}/pages/${pageId}/share`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
@@ -515,13 +523,28 @@ export async function updatePageShareApi(
   return data.share;
 }
 
+/** End one guest's session on a page's share; the link and the others stay. */
+export async function removePageShareGuestApi(
+  projectId: string,
+  pageId: string,
+  guestId: string
+): Promise<void> {
+  await json<{ ok: boolean }>(
+    await pageFetch(
+      `/api/projects/${projectId}/pages/${pageId}/share?guest=${encodeURIComponent(guestId)}`,
+      { method: "DELETE" }
+    ),
+    "Request failed"
+  );
+}
+
 export async function deletePageShareApi(
   projectId: string,
   pageId: string
 ): Promise<void> {
   trackEvent("page_unpublished", {});
   await json<{ ok: boolean }>(
-    await fetch(`/api/projects/${projectId}/pages/${pageId}/share`, {
+    await pageFetch(`/api/projects/${projectId}/pages/${pageId}/share`, {
       method: "DELETE",
     }),
     "Request failed"
@@ -696,7 +719,7 @@ export async function submitPageCollaborationApi(
   { keepalive = false }: { keepalive?: boolean } = {}
 ): Promise<CollabSubmitResult> {
   const token = collaborationTokens.get(pageId);
-  const response = await fetch(collaborationUrl(projectId, pageId), {
+  const response = await pageFetch(collaborationUrl(projectId, pageId), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -717,4 +740,26 @@ export async function submitPageCollaborationApi(
   }
   await ok(response, "Update failed");
   throw new PageApiError("Update failed", response.status);
+}
+
+/** The caret channels of the share links that cover a page (MIN-1065); a member's read. */
+export async function fetchPageShareLiveTopicsApi(projectId: string, pageId: string): Promise<string[]> {
+  const response = await fetch(`/api/projects/${projectId}/pages/${pageId}/share-live`);
+  if (!response.ok) return [];
+  const data = (await response.json().catch(() => null)) as { topics?: unknown } | null;
+  return Array.isArray(data?.topics) ? data.topics.filter((topic): topic is string => typeof topic === "string") : [];
+}
+
+/** A share guest as a mention menu lists them: `label` is "Name (guest)". */
+export interface ShareGuestPerson { id: string; name: string; label: string }
+
+/** The share guests a page's mention menu offers beside the members (MIN-1065). */
+export async function fetchShareGuestPeopleApi(projectId: string): Promise<ShareGuestPerson[]> {
+  const response = await pageFetch(`/api/projects/${projectId}/share-guests`);
+  if (!response.ok) return [];
+  const data = (await response.json().catch(() => null)) as { guests?: unknown } | null;
+  return Array.isArray(data?.guests)
+    ? data.guests.filter((guest): guest is ShareGuestPerson =>
+        typeof guest?.id === "string" && typeof guest?.name === "string" && typeof guest?.label === "string")
+    : [];
 }

@@ -1,4 +1,5 @@
 import { issueStore } from "@/lib/server/issue-store";
+import { shareGuestNamesOfRows } from "@/lib/server/share-guests";
 import { objectiveStore } from "@/lib/server/objective-store";
 import { feedbackPostStore } from "@/lib/server/feedback-post-store";
 import { decodePullRequestContent } from "@/lib/server/agent/pull-request-content";
@@ -106,6 +107,8 @@ export interface PushContext {
   /** Name of the project a backfill or feedback line points at. */
   projectNames: Map<string, string>;
   actorNames: Map<string, string>;
+  /** Share guests who acted without an account (MIN-1065), by guest id. */
+  guestNames: Map<string, string>;
   apiKeyActors: Map<string, ApiKeyActor>;
 }
 
@@ -122,6 +125,7 @@ export function emptyPushContext(): PushContext {
     projectKeys: new Map(),
     projectNames: new Map(),
     actorNames: new Map(),
+    guestNames: new Map(),
     apiKeyActors: new Map(),
   };
 }
@@ -239,6 +243,7 @@ export async function loadPushContext(
     // language is only known when constructing the payload, below.
     ctx.actorNames.set(id, displayName(toNamed(user), ""));
   }
+  ctx.guestNames = await shareGuestNamesOfRows(rows).catch(() => new Map<string, string>());
   ctx.apiKeyActors = keyActors;
   ctx.projectNames = await readProjectNames(
     service,
@@ -316,7 +321,9 @@ function notificationOf(ctx: PushContext, row: NotificationRow): MyNotification 
     block_id: row.block_id ?? null,
     project_id: row.project_id,
     project_key: row.project_id ? ctx.projectKeys.get(row.project_id) ?? null : null,
-    actor_name: ctx.actorNames.get(row.actor_id ?? "")?.trim() || null,
+    actor_name: ctx.actorNames.get(row.actor_id ?? "")?.trim() ||
+      (!row.actor_id && row.guest_id ? ctx.guestNames.get(row.guest_id) : null) || null,
+    actor_guest: !row.actor_id && !!row.guest_id && ctx.guestNames.has(row.guest_id),
     actor_avatar_seed: null,
     // Our agent outside MCP (MIN-278): the banner names Numo, as the inbox does.
     from_numo: !row.via_mcp && !!row.via_assistant,
@@ -352,6 +359,7 @@ export function buildPushPayload(
   const t = createTranslator({ locale, messages, namespace: "Inbox" });
   const tTimeline = createTranslator({ locale, messages, namespace: "Timeline" });
   const tIssue = createTranslator({ locale, messages, namespace: "Issue" });
+  const tCommon = createTranslator({ locale, messages, namespace: "Common" });
   const labels: NotificationLabels = {
     someone: t("someone"),
     mcpFallback: tTimeline("mcpFallback"),
@@ -359,6 +367,7 @@ export function buildPushPayload(
     someIssueFallback: t("someIssueFallback", { entity: tIssue("entity").toLowerCase() }),
     automation: t("actorAutomation"),
     feedbackBoard: t("actorFeedbackBoard"),
+    guest: (name) => tCommon("guestName", { name }),
   };
   const text = notificationPlainText(n, labels, (key, values) => t(key, values));
 

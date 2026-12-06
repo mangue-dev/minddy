@@ -7,6 +7,17 @@ import { notifyAddedPeople } from "./page-database-people";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import { getProjectAccess } from "@/lib/server/project-access";
+import {
+  actorUserId,
+  authorColumns,
+  currentPageGuest,
+  guestBranch,
+  guestReachesPage,
+  isGuestActorId,
+  noteGuestBranchPage,
+  type GuestPageActor,
+} from "@/lib/server/page-guest";
+import { recordShareGuestActivity } from "@/lib/server/share-guests";
 import { readCompleteScopedRows } from "./complete-scoped-rows";
 import { withSupabaseAbortSignal } from "./supabase-fetch";
 import {
@@ -90,6 +101,13 @@ import { hasDataRootKey } from "./encryption/local-key-wrapper";
  * wiki that would require one permission per page is no longer a team wiki.
  * A reader reads every page and writes none (MIN-693).
  *
+ * The GUEST of a share link is the one actor who is not a member (MIN-1065,
+ * lib/server/page-guest.ts). The same two functions answer for them, from
+ * what the link grants, and three more rules keep them inside the shared
+ * branch: `readAccessiblePageRow` only loads a page of the branch,
+ * `guestGestureRefusal` closes the gestures that would leave it or act on the
+ * project as a whole, and a guest's page list is the branch.
+ *
  * Two reasons NOT to write to the session client, while the policy
  * `pages_update` would allow it:
  *
@@ -163,7 +181,8 @@ export type PageErrorKey =
   | "pageDatabaseStale"
   | "pageDatabaseRestoreParent"
   | "pageDatabaseMove"
-  | "readOnlyProject";
+  | "readOnlyProject"
+  | "shareForbidden";
 
 /** The title of a page: same ceiling as a ticket title (MIN-118). */
 const MAX_TITLE_LENGTH = 500;
@@ -183,7 +202,7 @@ const UUID_RE =
  * page by page, when opened.
  */
 const LIST_COLUMNS =
-  "id, project_id, parent_id, title, icon, version, position, favorite, created_by, updated_by, updated_kind, updated_api_key_id, created_at, updated_at, deleted_at, deleted_by, deleted_root_id, parent_block_removed, database_schema, database_revision, database_title_name, property_values, encrypted_content, encryption_version, content_revision, page_is_database, page_has_values, page_is_blank";
+  "id, project_id, parent_id, title, icon, version, position, favorite, created_by, created_guest_id, updated_by, updated_guest_id, updated_kind, updated_api_key_id, created_at, updated_at, deleted_at, deleted_by, deleted_root_id, parent_block_removed, database_schema, database_revision, database_title_name, property_values, encrypted_content, encryption_version, content_revision, page_is_database, page_has_values, page_is_blank";
 
 const FULL_COLUMNS = `${LIST_COLUMNS}, content`;
 
@@ -196,7 +215,46 @@ type Service = ReturnType<typeof getServiceClient>;
 
 /** The project must be accessible to the actor, otherwise it does not exist for him. */
 async function access(actorId: string, projectId: string): Promise<boolean> {
+  // A guest id only stands for the guest this request authenticated, and only
+  // in the project their share belongs to.
+  if (isGuestActorId(actorId)) return currentPageGuest(actorId)?.projectId === projectId;
   return (await getProjectAccess(actorId, projectId)) !== null;
+}
+
+/**
+ * Whether the actor reads `pageId` of `projectId`: a member of the project, or
+ * a guest whose shared branch holds the page. The modules that keep their own
+ * rows about a page (versions, comments, database views, files) ask this
+ * instead of the project access a guest never has.
+ */
+export async function pageReadAccess(
+  actorId: string,
+  projectId: string,
+  pageId: string
+): Promise<boolean> {
+  if (!(await access(actorId, projectId))) return false;
+  const guest = currentPageGuest(actorId);
+  return !guest || guestReachesPage(getServiceClient(), guest, pageId);
+}
+
+/**
+ * The gestures a share guest never makes, whatever their link grants: they
+ * act on the project as a whole, leave the shared branch, or copy it out.
+ * A closed list, checked at the top of each of these gestures.
+ */
+type GuestClosedGesture = "search" | "duplicate" | "restore" | "favorite";
+
+function guestGestureRefusal(
+  actorId: string,
+  _gesture: GuestClosedGesture
+): { ok: false; status: number; errorKey: PageErrorKey } | null {
+  return isGuestActorId(actorId)
+    ? { ok: false, status: 403, errorKey: "shareForbidden" } : null;
+}
+
+/** The actor id that names whoever wrote a page last, account or guest. */
+function pageWriterId(page: Pick<Page, "updated_by" | "updated_guest_id">): string | null {
+  return page.updated_by ?? (page.updated_guest_id ? `guest:${page.updated_guest_id}` : null);
 }
 
 /**
@@ -210,6 +268,11 @@ export async function pageWriteRefusal(
   projectId: string,
   notFound: "projectNotFound" | "pageNotFound"
 ): Promise<{ ok: false; status: number; errorKey: PageErrorKey } | null> {
+  if (isGuestActorId(actorId)) {
+    const guest = currentPageGuest(actorId);
+    if (!guest || guest.projectId !== projectId) return { ok: false, status: 404, errorKey: notFound };
+    return guest.canWrite ? null : { ok: false, status: 403, errorKey: "shareForbidden" };
+  }
   const projectAccess = await getProjectAccess(actorId, projectId);
   if (!projectAccess) return { ok: false, status: 404, errorKey: notFound };
   if (!projectAccess.canWrite) {
@@ -271,7 +334,12 @@ async function readAccessiblePageRow(
   // The early check stands only for that project; any other page checks its own.
   const allowed = projectAccess && data.project_id === projectAccess.projectId
     ? await projectAccess.allowed : await access(actorId, data.project_id as string);
-  return allowed ? data as Record<string, unknown> : null;
+  if (!allowed) return null;
+  // A guest reads the shared branch and nothing else of the project, and
+  // never a trashed page.
+  const guest = currentPageGuest(actorId);
+  if (guest && (data.deleted_at || !(await guestReachesPage(service, guest, pageId)))) return null;
+  return data as Record<string, unknown>;
 }
 
 /**
@@ -341,7 +409,8 @@ function writtenBy(
   kind: PageWriteKind,
   mcpKeyId: string | null = null
 ): {
-  updated_by: string;
+  updated_by: string | null;
+  updated_guest_id: string | null;
   updated_kind: PageWriteKind;
   updated_api_key_id: string | null;
 } {
@@ -350,7 +419,8 @@ function writtenBy(
   // column is what allows the history to show the correct one, like
   // the activity already does this by `issue_events.api_key_id`.
   return {
-    updated_by: actorId,
+    // One of the two at most: an account, or the guest of a share link.
+    ...authorColumns(actorId, "updated_by", "updated_guest_id"),
     updated_kind: kind,
     updated_api_key_id: kind === "agent" ? mcpKeyId : null,
   };
@@ -409,7 +479,8 @@ function stampPageWrite({
   // The author of the archived STATE, and not the author of the writing that erases it. On
   // a page never rewritten since its creation (or born before MIN-277), it is
   // its creator: the history line names someone rather than no one.
-  const authorId = previous.updated_by ?? previous.created_by;
+  const authorId = pageWriterId(previous) ?? previous.created_by
+    ?? (previous.created_guest_id ? `guest:${previous.created_guest_id}` : null);
   const authorKind: PageWriteKind = previous.updated_kind ?? "human";
   // The key to the ARCHIVED state, like its author: that before writing which
   // covers it. Null as soon as the author is not a key agent.
@@ -429,7 +500,7 @@ function stampPageWrite({
         title: previous.title,
         icon: previous.icon,
         content: previous.content ?? { type: "doc", content: [] },
-        author_id: authorId,
+        ...authorColumns(authorId, "author_id", "guest_id"),
         author_kind: authorKind,
         author_api_key_id: authorKeyId,
       });
@@ -491,6 +562,8 @@ function announcePageWrite({
    typed in this batch must still be announced, so mentions stay on. */
   activity?: boolean;
 }): void {
+  const guest = currentPageGuest(actorId);
+  if (guest) recordShareGuestActivity(guest, "edit", page.id);
   afterOrNow(async () => {
     if (activity) {
       await recordPageEvent(service, {
@@ -504,7 +577,10 @@ function announcePageWrite({
 
     // Mentions can only be read on a BODY. A rename does not quote
     // no one, and even less a trash can.
-    if (scanMentions && page.content !== undefined && page.content !== null) {
+    // A guest's text notifies no one: they cannot pick a member to mention,
+    // and a crafted document must not ring the project's members.
+    if (scanMentions && !isGuestActorId(actorId) &&
+        page.content !== undefined && page.content !== null) {
       await notifyPageMentions(service, {
         projectId: page.project_id,
         pageId: page.id,
@@ -530,6 +606,13 @@ export async function listPages(
 ): Promise<
   { ok: true; pages: PageSummary[] } | { ok: false; status: number; errorKey: PageErrorKey }
 > {
+  const guest = currentPageGuest(actorId);
+  if (guest || isGuestActorId(actorId)) {
+    if (!guest || guest.projectId !== projectId) {
+      return { ok: false, status: 404, errorKey: "projectNotFound" };
+    }
+    return listShareBranch(guest);
+  }
   const readBatch = (after: string | null) => {
     let query = getServiceClient().from("pages").select(`${LIST_COLUMNS}, ${COLLAB_COLUMNS}`, { count: "exact" })
       .eq("project_id", projectId).is("deleted_at", null).order("id").limit(1000);
@@ -572,6 +655,45 @@ export async function listPages(
     return { ok: true, pages: pages.sort(byPosition) };
   } catch {
     console.error("[pages] complete_list_failed");
+    return { ok: false, status: 500, errorKey: "databaseError" };
+  }
+}
+
+/**
+ * The pages a share guest sees (MIN-1065): the shared page and, when the link
+ * includes them, its descendants. The root is served without its parent, so
+ * nothing says where in the project the branch hangs.
+ */
+async function listShareBranch(guest: GuestPageActor): Promise<
+  { ok: true; pages: PageSummary[] } | { ok: false; status: number; errorKey: PageErrorKey }
+> {
+  const service = getServiceClient();
+  try {
+    const ids = [...await guestBranch(service, guest)];
+    const rows: Record<string, unknown>[] = [];
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      const { data, error } = await service.from("pages")
+        .select(`${LIST_COLUMNS}, ${COLLAB_COLUMNS}`)
+        .eq("project_id", guest.projectId).is("deleted_at", null)
+        .in("id", ids.slice(offset, offset + 100));
+      if (error) throw new Error("branch read failed");
+      rows.push(...((data ?? []) as Record<string, unknown>[]));
+    }
+    const pages = await Promise.all(rows.map(async (row) => {
+      const revisions = takeStreamRevisions(row);
+      const { content: _body, body_revision: _b, title_revision: _t, ...summary } =
+        await decodePageProjection(row, guest.id);
+      if (revisions.head.title > revisions.materialized.title) {
+        summary.title = await liveTitle(service, summary as unknown as Page, revisions, guest.id);
+      }
+      if (summary.id === guest.rootPageId) summary.parent_id = null;
+      // The project's favorites are its members' business.
+      summary.favorite = false;
+      return summary as unknown as PageSummary;
+    }));
+    return { ok: true, pages: pages.sort(byPosition) };
+  } catch {
+    console.error("[pages] share_branch_list_failed");
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
 }
@@ -656,6 +778,8 @@ export async function searchProjectPages({
   | { ok: true; hits: PageSearchHit[] }
   | { ok: false; status: number; errorKey: PageErrorKey }
 > {
+  const closed = guestGestureRefusal(actorId, "search");
+  if (closed) return closed;
   if (!(await access(actorId, projectId))) {
     return { ok: false, status: 404, errorKey: "projectNotFound" };
   }
@@ -693,6 +817,14 @@ export async function createPage({
 
   const service = getServiceClient();
   const parentId = typeof input.parent_id === "string" ? input.parent_id : null;
+
+  // A guest creates inside the shared branch only: under the shared page or
+  // one of its descendants, and only when the link includes subpages.
+  const guest = currentPageGuest(actorId);
+  if (guest && (!parentId || !guest.includeChildren ||
+      !(await guestReachesPage(service, guest, parentId)))) {
+    return { ok: false, status: 403, errorKey: "shareForbidden" };
+  }
 
   if (input.database_schema !== undefined && !isDatabaseSchema(input.database_schema)) {
     return { ok: false, status: 400, errorKey: "pageDatabaseInvalid" };
@@ -773,7 +905,7 @@ export async function createPage({
     position: isPosition(input.position) ? input.position : positionAtEnd(
       all.filter((p) => !p.deleted_at && (p.parent_id ?? null) === parentId)
     ),
-    created_by: actorId,
+    ...authorColumns(actorId, "created_by", "created_guest_id"),
     ...writtenBy(actorId, kind, mcpKeyId),
   };
   const stored = await encodePage(row, { service });
@@ -789,6 +921,7 @@ export async function createPage({
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
   const page = await decodePage(data, actorId);
+  if (guest) noteGuestBranchPage(guest, page.id);
   queueSearchText(service, [page.id]);
   queuePageBodyLinks(service, [page.id]);
   // A creation covers nothing: the call only establishes the rule (cf.
@@ -805,7 +938,8 @@ export async function createPage({
     mcpKeyId,
     event: "page_created",
   });
-  if (Object.keys(propertyValues).length) {
+  // A guest's people values notify no one, like their mentions.
+  if (Object.keys(propertyValues).length && !guest) {
     afterOrNow(async () => {
       await notifyAddedPeople(service, { projectId, pageId: page.id, actorId,
         schema: parentSchema, changes: Object.entries(propertyValues).map(
@@ -845,6 +979,8 @@ export async function duplicatePage(
   kind: PageWriteKind = "human",
   clientIds?: Record<string, string>
 ): Promise<PageResult<Page>> {
+  const closed = guestGestureRefusal(actorId, "duplicate");
+  if (closed) return closed;
   const service = getServiceClient();
   const page = await loadPage(service, pageId, actorId);
   if (!page) return { ok: false, status: 404, errorKey: "pageNotFound" };
@@ -1682,7 +1818,7 @@ function materializationEffects(
   for (const [index, current] of runs.entries()) {
     const { authorId, authorKind, authorApiKeyId } = current.batch;
     if (!authorId) continue;
-    const continuing = authorKind === "human" && stored.updated_by === authorId &&
+    const continuing = authorKind === "human" && pageWriterId(stored) === authorId &&
       stored.updated_kind === authorKind &&
       Date.now() - Date.parse(stored.updated_at) < TYPING_CONTINUATION_MS;
     const activity = !continuing && !announced.has(authorId);
@@ -2100,6 +2236,8 @@ export async function submitPageCollaboration({
             urgent: outcome.pending >= MATERIALIZE_MAX_PENDING_STEPS ||
               outcome.pendingMs >= MATERIALIZE_MAX_PENDING_MS,
           });
+          const guest = currentPageGuest(actorId);
+          if (guest && !submission.presentation) recordShareGuestActivity(guest, "edit", pageId);
           return { ok: true, token: issued, result: { status: "accepted", revision } };
         }
         case "duplicate":
@@ -2425,6 +2563,22 @@ export async function updatePage({
   const refusal = await pageWriteRefusal(actorId, page.project_id, "pageNotFound");
   if (refusal) return refusal;
 
+  // A guest edits what is inside the shared branch. The shared page itself
+  // stays where the project put it, a page never leaves the branch, and the
+  // project's favorites are not a guest's to set.
+  const guest = currentPageGuest(actorId);
+  if (guest) {
+    if (typeof input.favorite === "boolean") return guestGestureRefusal(actorId, "favorite")!;
+    const moves = "parent_id" in input || "position" in input;
+    if (moves && page.id === guest.rootPageId) {
+      return { ok: false, status: 403, errorKey: "shareForbidden" };
+    }
+    if ("parent_id" in input && (typeof input.parent_id !== "string" ||
+        !(await guestReachesPage(service, guest, input.parent_id)))) {
+      return { ok: false, status: 403, errorKey: "shareForbidden" };
+    }
+  }
+
   const patch: Record<string, unknown> = {};
 
   const title = readTitle(input.title);
@@ -2733,6 +2887,10 @@ export async function trashPage(
   if (!page) return { ok: false, status: 404, errorKey: "pageNotFound" };
   const refusal = await pageWriteRefusal(actorId, page.project_id, "pageNotFound");
   if (refusal) return refusal;
+  // The shared page is the project's: a guest trashes what is below it.
+  if (currentPageGuest(actorId)?.rootPageId === page.id) {
+    return { ok: false, status: 403, errorKey: "shareForbidden" };
+  }
 
   const all = await loadProjectPages(service, page.project_id);
   const descendants = descendantIds(
@@ -2743,7 +2901,7 @@ export async function trashPage(
 
   const { error: rootError } = await service
     .from("pages")
-    .update({ deleted_at: deletedAt, deleted_by: actorId, deleted_root_id: null })
+    .update({ deleted_at: deletedAt, deleted_by: actorUserId(actorId), deleted_root_id: null })
     .eq("id", pageId)
     .is("deleted_at", null);
   if (rootError) {
@@ -2756,7 +2914,7 @@ export async function trashPage(
       .from("pages")
       .update({
         deleted_at: deletedAt,
-        deleted_by: actorId,
+        deleted_by: actorUserId(actorId),
         deleted_root_id: pageId,
       })
       .in("id", descendants)
@@ -2830,6 +2988,9 @@ export async function discardPage(
   if (!page) return { ok: false, status: 404, errorKey: "pageNotFound" };
   const refusal = await pageWriteRefusal(actorId, page.project_id, "pageNotFound");
   if (refusal) return refusal;
+  if (currentPageGuest(actorId)?.rootPageId === page.id) {
+    return { ok: false, status: 403, errorKey: "shareForbidden" };
+  }
 
   const { data, error } = await service.rpc("discard_blank_page_guarded", {
     p_page_id: pageId,
@@ -2879,6 +3040,9 @@ export async function restorePage(
   /** Like the recycle bin above: restore is the reverse gesture, and it opens to the same caller. */
   kind: PageWriteKind = "human"
 ): Promise<{ ok: true; restored: number } | { ok: false; status: number; errorKey: PageErrorKey }> {
+  // The trash is the project's: a guest neither sees nor empties it.
+  const closed = guestGestureRefusal(actorId, "restore");
+  if (closed) return closed;
   const service = getServiceClient();
   const page = await loadPage(service, pageId, actorId, { includeTrashed: true });
   if (!page || !page.deleted_at) {

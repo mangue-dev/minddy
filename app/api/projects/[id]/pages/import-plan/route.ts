@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { requireMember } from "@/lib/server/page-actor";
 import { getProjectAccess } from "@/lib/server/project-access";
 import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 import { hasUsageBudget } from "@/lib/server/usage";
@@ -40,7 +40,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id: projectId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await requireMember(request);
   if (!auth.ok) return auth.response;
   const access = await getProjectAccess(auth.user.id, projectId);
   if (!access) return NextResponse.json({ types: null }, { status: 404 });

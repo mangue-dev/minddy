@@ -121,6 +121,28 @@ describe("page collaboration carets (MIN-688)", () => {
     bob.close();
   });
 
+  it("carries the database cell a collaborator is editing, and drops a malformed one", async () => {
+    const realtime = sharedBroadcast();
+    const seen: PeerCaret[][] = [];
+    const alice = open(realtime.client, "alice", "alice-session", seen);
+    const bob = open(realtime.client, "bob", "bob-session");
+    await vi.advanceTimersByTimeAsync(10);
+
+    const cell = { entry: "entry-1", property: "status" };
+    bob.publish({ field: "cell", revision: 0, anchor: 0, head: 0, cell });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(seen.at(-1)).toMatchObject([{ userId: "bob", field: "cell", cell }]);
+
+    // A cell without its coordinates, and coordinates on a text caret.
+    bob.publish({ field: "cell", revision: 0, anchor: 0, head: 1 });
+    await vi.advanceTimersByTimeAsync(300);
+    bob.publish({ ...caret, cell });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(seen.at(-1)).toMatchObject([{ field: "cell", cell }]);
+    alice.close();
+    bob.close();
+  });
+
   it("draws no caret claiming an account outside the project", async () => {
     const realtime = sharedBroadcast();
     const seen: PeerCaret[][] = [];
@@ -211,5 +233,67 @@ describe("page collaboration carets (MIN-688)", () => {
     const numbers = Array.from({ length: 5 }, () => nextCaretSeq());
     expect([...numbers].sort((a, b) => a - b)).toEqual(numbers);
     expect(new Set(numbers).size).toBe(5);
+  });
+
+  describe("a share link's channel (MIN-1065)", () => {
+    /** The shared fake, recording how each channel was asked for. */
+    function linkBroadcast() {
+      const net = sharedBroadcast();
+      const base = net.client as unknown as {
+        channel: () => unknown; removeChannel: unknown;
+      };
+      const asked: Array<{ topic: string; private: unknown }> = [];
+      const setAuth = vi.fn(async () => undefined);
+      const rpc = vi.fn(async () => ({ data: null, error: null }));
+      const client = {
+        ...base,
+        realtime: { setAuth },
+        rpc,
+        channel: (topic: string, options: { config: { private?: boolean } }) => {
+          asked.push({ topic, private: options.config.private });
+          return base.channel();
+        },
+      };
+      return { client: client as never, asked, setAuth, rpc };
+    }
+
+    it("joins the topic as named, without the membership binding", async () => {
+      const net = linkBroadcast();
+      const handle = openPageCollaborationPresence({
+        pageId: "page-1", userId: "guest:g1", sessionId: "s1", client: net.client,
+        publicTopic: "share-live:abc", name: "Clément", onPeers: () => {},
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(net.asked).toEqual([{ topic: "share-live:abc", private: false }]);
+      expect(net.setAuth).not.toHaveBeenCalled();
+      expect(net.rpc).not.toHaveBeenCalled();
+      handle.close();
+    });
+
+    it("carries the guest's name to a member, who takes guests only from it", async () => {
+      const net = linkBroadcast();
+      const seen: PeerCaret[][] = [];
+      const member = openPageCollaborationPresence({
+        pageId: "page-1", userId: "member-1", sessionId: "m1", client: net.client,
+        publicTopic: "share-live:abc", onPeers: (peers) => seen.push(peers),
+        isMember: (id) => id.startsWith("guest:"),
+      });
+      const guest = openPageCollaborationPresence({
+        pageId: "page-1", userId: "guest:g1", sessionId: "g1", client: net.client,
+        publicTopic: "share-live:abc", name: "Clément", onPeers: () => {},
+      });
+      const impostor = openPageCollaborationPresence({
+        pageId: "page-1", userId: "member-2", sessionId: "x1", client: net.client,
+        publicTopic: "share-live:abc", onPeers: () => {},
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      guest.publish(caret);
+      impostor.publish(caret);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(seen.at(-1)).toEqual([
+        expect.objectContaining({ userId: "guest:g1", sessionId: "g1", name: "Clément" }),
+      ]);
+      for (const handle of [member, guest, impostor]) handle.close();
+    });
   });
 });

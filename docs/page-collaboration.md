@@ -443,6 +443,73 @@ advisory and carry no content.
 The title draws peers' carets as an overlay measured in a mirror element.
 Selections are drawn in the body only.
 
+### Database cells
+
+A database's page has no body, but its channel also says which cell each
+collaborator is editing. That travels as one more kind of caret:
+`caret: { field: "cell", cell: { entry, property }, revision: 0, anchor: 0,
+head: 0 }`, where `entry` is the entry's page ID and `property` the column's
+ID. A session has one caret, so entering a cell replaces a title caret and the
+reverse. Receivers draw a frame in the publisher's caret color around the cell
+with their name on its corner (`components/pages/database-cell-presence.tsx`),
+in the table and in an entry's property list.
+
+`lib/database-cell-presence.ts` joins the two ends, since the cells are far
+from the hook that owns the channel and an entry opened beside its table is
+another page. The database page's session registers its publisher and the
+peers it hears under the database's page ID. Editable cells carry
+`data-cell-database`, `data-cell-entry` and `data-cell-property`, and one
+`focusin` listener for the document publishes the cell that holds the focus.
+A cell keeps it while what it opened has the focus: a picker in a Radix
+floating layer, or the text editor laid over the cell. A viewer who cannot
+edit the database carries no such attributes and publishes nothing. An entry
+opened as a full page, without its database's page mounted, has no channel to
+publish on and shows no frames.
+
+### Share guests
+
+A share guest (see [project roles](security/project-roles.md#8-share-guests))
+edits through the same protocol and the same route as a member: the
+collaboration endpoints resolve the actor with `resolvePageActor`, and the
+journal records `guest_id` as the author of a guest's batches.
+
+A guest's tab receives no Realtime event about the document. The project
+topic is private and carries every page of the project, and Supabase offers no
+channel that both excludes the rest of the project and admits a visitor
+without an account. A guest session therefore asks for the missing steps
+every 2 seconds while the page is open (`GUEST_POLL_MS` in
+`lib/use-page-collaboration.ts`), on top of the catch-ups every session
+already does. Members keep their wake-ups, so a guest's edit reaches them at
+once; a member's edit reaches a guest within the polling interval. Guests are
+not counted in page presence.
+
+What changes around the text reaches a guest the same way. Members receive
+database values, schema changes, new and removed pages and saved views from
+the project topic (`lib/realtime-provider.tsx`). The guest shell
+(`GuestLiveUpdates` in `components/pages/share-shell.tsx`) instead refetches
+the page list and the database views every 2 seconds while the tab is
+visible, through the routes that already check the share on each request.
+
+Carets do reach guests, on a channel of their own. Each live link that grants
+commenting or editing has a Realtime topic `share-live:<hmac>`, the HMAC of
+the share id and its generation (`lib/server/share-live.ts`). It is a public
+channel in Realtime's terms: its name is the secret. The server hands it to
+the link's guests with the unlocked page, and to members through
+`GET /api/projects/[id]/pages/[pageId]/share-live`, which lists the topics of
+the links covering the page. `usePageCollaboration` then opens:
+
+- for a member, the private channel plus one channel per link topic. From a
+  link's channel a member only accepts identities prefixed `guest:`, so
+  members are never heard twice;
+- for a guest, the link's channel only. They accept guests and the ids of the
+  member list they were given.
+
+A guest's caret carries the name they gave the link, drawn as "Name (guest)".
+Only positions and that name travel, never content. Rotating the generation
+(password, access, disabling) changes the topic. An instance whose Realtime
+refuses public channels shows no carets between guests and members; editing
+is unaffected.
+
 ## Storage, encryption and retention
 
 `page_collaboration_batches` (service role only, RLS without policies) stores

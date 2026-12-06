@@ -12,6 +12,7 @@ import {
 } from "@/lib/page-databases";
 import { getServiceClient } from "@/lib/supabase-service";
 import { getPage, getStoredPage, pageWriteRefusal, type PageResult } from "@/lib/server/pages";
+import { actorGuestId, actorUserId } from "@/lib/server/page-guest";
 import { recordPageEvent } from "@/lib/server/page-activity";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { notifyAddedPeople } from "./page-database-people";
@@ -212,7 +213,8 @@ export async function updatePageDatabase(
   } else ({ data, error } = await service.rpc("update_page_database_guarded", {
     p_project_id: projectId,
     p_page_id: pageId,
-    p_actor_id: actorId,
+    p_actor_id: actorUserId(actorId),
+    p_guest_id: actorGuestId(actorId),
     p_input: { ...body, kind, mcpKeyId: kind === "agent" ? mcpKeyId : null },
   }));
   if (error) {
@@ -282,7 +284,8 @@ export async function convertPageDatabase(
       error = { message: cause instanceof Error ? cause.message : "Unknown error" };
     }
   } else ({ data, error } = await service.rpc("convert_page_database_guarded", {
-    p_project_id: projectId, p_page_id: pageId, p_actor_id: actorId,
+    p_project_id: projectId, p_page_id: pageId, p_actor_id: actorUserId(actorId),
+    p_guest_id: actorGuestId(actorId),
     p_input: { ...body, kind, mcpKeyId: kind === "agent" ? mcpKeyId : null },
   }));
   if (error) {

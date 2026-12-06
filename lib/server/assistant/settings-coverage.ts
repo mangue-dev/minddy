@@ -190,6 +190,10 @@ export const PROJECT_TAB_COVERAGE: Readonly<Record<string, TabCoverage>> = {
     tools: ["create_integration", "update_integration_webhook", "update_integration_objective", "revoke_integration"],
     humanOnly: "Choosing where a webhook delivers stays the owner's (see webhookHumanOnly).",
   },
+  shares: {
+    tools: [],
+    humanOnly: "A share link opens project content to people outside it: publishing, changing and disabling one stay a person's decision.",
+  },
 };
 
 /**

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { getAuthedUser } from "@/lib/server/api-auth";
-import { getProjectAccess } from "@/lib/server/project-access";
+import { resolvePageActor } from "@/lib/server/page-actor";
+import { pageReadAccess } from "@/lib/server/pages";
 import { getServiceClient } from "@/lib/supabase-service";
 import { signedAttachmentUrl } from "@/lib/server/attachments";
 import { getPageFilePath } from "@/lib/server/page-files";
@@ -29,16 +29,17 @@ type RouteContext = { params: Promise<{ id: string; fileId: string }> };
  */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id: projectId, fileId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await resolvePageActor(request, projectId, null, { fileRequest: true });
   if (!auth.ok) return auth.response;
 
   const notFound = NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  if (!(await getProjectAccess(auth.user.id, projectId))) return notFound;
-
   const service = getServiceClient();
   const file = await getPageFilePath(service, projectId, fileId);
   if (!file) return notFound;
+  // A member reads the files of their project; a share guest, those of the
+  // pages their link reaches.
+  if (!(await pageReadAccess(auth.actor.id, projectId, file.page_id))) return notFound;
   if (!file.storage_path.startsWith(`projects/${projectId}/pages/`)) return notFound;
 
   const download = request.nextUrl.searchParams.get("download") === "1";

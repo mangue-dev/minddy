@@ -267,3 +267,102 @@ controls to readers and rely on the server refusal: cross-project bulk
 actions on the global board, page database cells and history restore,
 starting a block comment from a text selection (page-level comments work),
 command palette issue actions, standalone resources and PR panel actions.
+
+## 8. Share guests
+
+A share guest is not a role. Roles belong to accounts in `project_members`;
+a guest is the visitor of one share link (`view_shares`) and reaches one
+branch of pages through it. Guests have no account, do not appear in the
+member list and do not count toward the plan's guests-per-project limit.
+
+| Topic | Decision |
+| --- | --- |
+| What a link grants | `view_shares.access`: `read`, `comment` or `edit`. A public link is always `read`; only a password link grants more. |
+| Who sets it | Members who can write. Readers still cannot publish, change or revoke a link, or read its token. |
+| Identity | Reading takes the password. Commenting or editing also takes a name, which opens a session in `share_guests` (opaque token in an HTTP-only cookie, SHA-256 digest in the database, name encrypted under the project key). The interface shows it as "Name (guest)". |
+| Scope | The shared page, and its live descendants when the link includes sub-pages. Every route checks the branch on each request. |
+| Revocation | Changing the password, level or access, or disabling the link, moves `view_shares.generation`: unlock cookies and guest sessions of the older generation stop working on their next request. A member can also remove one guest. A session unused for 30 days ends. |
+| Audit | Publishing, changing, disabling a link and adding or removing a guest write `project_permission_events`. |
+| Authorship | Rows a guest writes carry `guest_id` instead of an account id (`page_comments`, `page_versions`, `page_files`, `issue_events`, the collaboration journal, `pages.created_guest_id` and `updated_guest_id`). A CHECK keeps the two author columns exclusive. Deleting the share clears `guest_id`; the history guard treats it as attribution. |
+
+### What a guest can do
+
+The list is closed. Everything else under `app/api/projects/[id]/pages/` is
+member-only, and `lib/server/page-route-actors.test.ts` fails when a route is
+added without being classified.
+
+| Gesture | read | comment | edit |
+| --- | --- | --- | --- |
+| Read the page, its sub-pages in the branch, its files and database views | Yes | Yes | Yes |
+| Read and write comments; edit and delete their own; resolve a thread | No | Yes | Yes |
+| Edit title, body and icon; create, move and trash pages below the shared page; upload files | No | No | Yes |
+| Read the names and avatars of the project's members | Yes | Yes | Yes |
+| Mention a member, another guest of the link or a page of the branch | No | Yes | Yes |
+| Publish and read carets, and the database cell being edited, on the link's channel | No | No | Yes |
+| Read the page's activity or versions, restore a version | No | No | No |
+| Trash the shared page itself, restore a page, duplicate, import, export, search, favorite | No | No | No |
+| Change a database's entries, cells and columns | No | No | Yes |
+| Share or change a link, see issues, objectives, other pages, member emails or roles | No | No | No |
+| Start Numo, arm a routine | No | No | No |
+
+History is the project's: versions and activity show removed text and let it
+be put back, so the three version routes are member-only and the activity
+route answers a guest with an empty list. A guest's panel holds the comments.
+
+Members are named to guests through `GET /api/projects/[id]/members`, which
+answers a guest with `projectMembersForGuest` (`lib/server/share-members.ts`):
+`user_id`, resolved display name and avatar seed, with no email address, no
+role and no invitation. On a page, the mention menu lists the guests of the
+project's page links among the people (`GET /api/projects/[id]/share-guests`;
+a guest reads those of their own link). A guest is mentioned by the id of
+their session and is never notified: mention notifications go to project
+members only. Mention pills resolve through
+`POST /api/mentions/resolve`, which answers a guest
+(`lib/server/share-mentions.ts`) for members and for pages of the shared
+branch only, and for the other guests of the same link; every other target
+reads as unavailable. A member's request names a mentioned guest when the
+member can open the guest's project (`nameGuestMentions`). Page answers carry
+`updated_guest_name` when a guest wrote last, for the "Edited by" line.
+
+A guest's comment notifies the page's author, the thread and the members it
+mentions; the notification carries `guest_id` instead of `actor_id`, and the
+inbox and push banners name the guest as "Name (guest)". `@Numo` in a guest
+comment is plain text. Database writes (cells, entries, columns, column
+conversions) go through three SQL functions that take `p_guest_id` beside
+`p_actor_id`: `lock_live_page_writer_access` then accepts a guest session
+that is not removed, joined under its link's current generation, on an
+enabled password link of the project whose access is `edit`, and the rows
+name the guest as their last writer. The server has already checked that the
+page is inside the link's branch. The interface shows values, never editors,
+to anyone without write access (`lib/use-database-writable.ts`): a project
+reader, a visitor, a guest who may only comment.
+
+### Enforcement
+
+- `lib/server/page-actor.ts` (`resolvePageActor`) is the only module that
+  knows shares exist. A signed-in member acts as a member whatever header the
+  request carries. Otherwise the request must name a live share of the
+  project in the `x-minddy-share` header, hold its unlock cookie at the
+  current generation, and target a page of the branch. Mutating guest
+  requests must be same-origin.
+- A guest's actor id is `share:<share id>` or `guest:<guest id>`, never a
+  UUID. It names a guest only inside the request that authenticated it
+  (`lib/server/page-guest.ts`), and a code path that writes it to an account
+  column fails on the database's UUID check.
+- A file fetched by the browser itself (`<img>`, a download) sends no custom
+  header: the share is then named by the same-origin referring address
+  `/p/<token>`. It only names the share; the cookie and the branch decide.
+- Member-only routes call `requireMember`, which answers 403 to a request
+  that names a share without a signed-in account.
+- The interface is the member's page surface inside
+  `components/pages/share-shell.tsx`, which supplies the guest's capabilities
+  through `ProjectRolesContext` and an empty project list. It is a
+  convenience: the server refuses what the list above does not grant.
+
+### Statistics
+
+`share_daily_stats` counts views, visitors, active guests, comments and edits
+per share and per day. No address, browser or account is stored. A visitor is
+told apart for one share and one day by a keyed digest of the address
+(`share_visitor_days`), which cannot be joined across days or shares and is
+dropped after two days.

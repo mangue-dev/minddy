@@ -1,5 +1,6 @@
 "use client";
 
+import { shareRequestHeaders } from "@/lib/share-request";
 import { createUuid } from "@/lib/create-uuid";
 
 // One page UPLOADS (MIN-280): what an image or file block has
@@ -142,6 +143,10 @@ export function postFile<T = PageFileUploaded>(
     form.append("file", body, file.name);
     const request = new XMLHttpRequest();
     request.open("POST", url);
+    // In a share guest's tab, name the share like every other page request.
+    for (const [name, value] of Object.entries(shareRequestHeaders())) {
+      request.setRequestHeader(name, value);
+    }
     request.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total > 0) {
         onProgress(event.loaded / event.total);

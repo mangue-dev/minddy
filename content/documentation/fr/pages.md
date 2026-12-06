@@ -3,7 +3,7 @@
   "id": "pages",
   "locale": "fr",
   "title": "Pages",
-  "summary": "Créez un wiki de projet, rédigez et commentez les pages, gérez les fichiers et l’historique, publiez ou exportez le contenu et retrouvez le parcours d’import des bases.",
+  "summary": "Créez un wiki de projet, rédigez et commentez les pages, gérez les fichiers et l’historique, partagez ou exportez le contenu et retrouvez le parcours d’import des bases.",
   "topic": "Pages et bases de données",
   "type": "guide",
   "audiences": [
@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 26,
-  "sourceRevision": 26,
+  "revision": 27,
+  "sourceRevision": 27,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-01",
+  "updatedAt": "2026-12-06",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -113,14 +113,20 @@
       "lib/server/mention-preview.ts",
       "components/pages/page-backlinks.tsx",
       "lib/use-context-mentions.ts",
-      "components/markdown-link-menu.tsx"
+      "components/markdown-link-menu.tsx",
+      "lib/server/page-actor.ts",
+      "lib/server/share-guests.ts",
+      "components/pages/share-shell.tsx",
+      "components/settings/project-shares-section.tsx",
+      "lib/server/share-stats.ts",
+      "lib/server/view-shares.ts"
     ]
   },
   "review": {
-    "revision": 26,
-    "fact": "agent:claude (MIN-879: mention hover cards per type and the backlink and page resource cards checked against components/mention-hover-card.tsx, lib/server/mention-preview.ts, app/api/mentions/preview/route.ts and components/pages/page-backlinks.tsx; existing figures unaffected and kept; no capture taken); agent:claude (context mentions and the link menu: source review of lib/use-context-mentions.ts, components/mention-chip.tsx, components/mention-suggest.tsx and components/markdown-link-menu.tsx; sentences added on the contextual sections of the @ menu, the issue plan mention, truncated mentions, MCP logos and the link menu; no browser walkthrough, no screenshot recaptured, existing figures carried forward unchanged); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 5 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude (MIN-1002: block comment thread rewritten against components/pages/page-comment-thread.tsx, components/pages/block-comments.ts and components/pages/page-comment-layer.tsx, and walked through in a browser on a local build: popover under the passage, badge and passage clicks, unsent text, phone sheet; thread resolution and margin threads then documented against components/pages/page-comment-margin.tsx and components/pages/page-activity.tsx, walked through at a wide and a narrow window; existing figures unaffected and kept); agent:claude (MIN-1031: Numo answering and resolving page threads documented against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/tool-policy.ts; covered by tests, no browser walkthrough; no figure affected); agent:claude (MIN-1036: the mention sentence on MCP logos extended to the site icon of a server added by hand, against lib/mcp-catalog.ts and components/mcp-service-logo.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: the `@` menu of descriptions, comments, pages and routine instructions now lists the people and pages of every project, documented against lib/use-mention-sources.ts and lib/use-mention-sources.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: backlinks from issues, objectives and pages of other projects, written from typed mentions and filtered by the reader's project access, documented against lib/server/page-links.ts, lib/server/page-backlinks.ts, lib/server/page-tools.ts and their tests; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude (fr sentences translated from en revision 23 with the glossary register; agent self-review, not human acceptance); agent:claude (fr context-mention and link-menu sentences translated from en revision 24 with catalog UI labels, glossary and register; agent self-review, not human acceptance); agent:claude (fr comment-thread sentences translated from en revision 25 with catalog UI labels, glossary and register; agent self-review, not human acceptance); agent:claude (fr Numo thread sentence translated from en revision 26 with glossary and register; agent self-review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 27,
+    "fact": "agent:claude-code (MIN-1065 second follow-up: corrects two statements of the earlier pass; a guest on a Can edit link editing a shared database, and the link's guests listed among the people of the mention menu for members and guests and mentioned without a notification, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/fr.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share…, Share page and Stop sharing labels of the page sharing dialog, formerly Publish…, Publish page and Unpublish, checked against messages/fr.json; what a guest sees (comments only, never the activity or the versions), member names and avatars, the guest mention menu, the guest's name in notifications, live cursors and the project icon in the shared header written from the ticket's change description, with the two-second catch-up checked against lib/use-page-collaboration.ts; not exercised in a browser for this review; no screenshot recaptured: figure publish-a-page-steps (page-publish.png) still shows the former dialog title and needs recapturing, and its alt text now names the Share page dialog); agent:claude-code (MIN-1065: access levels of a publication link, share guests, the guest list of the publication dialog, the always-included entries of a published database and the pointer to the Shared items tab, checked against docs/security/project-roles.md section 8, components/pages/page-publish-dialog.tsx, components/pages/share-shell.tsx, lib/server/page-actor.ts, lib/server/share-guests.ts and lib/server/view-shares.ts; labels checked against messages/fr.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no screenshot recaptured: figure publish-a-page-steps (page-publish.png) is stale, it still shows the dialog's previous description sentence and needs recapturing, while its alt text and caption stay accurate; other figures unaffected and kept); agent:claude (MIN-879: mention hover cards per type and the backlink and page resource cards checked against components/mention-hover-card.tsx, lib/server/mention-preview.ts, app/api/mentions/preview/route.ts and components/pages/page-backlinks.tsx; existing figures unaffected and kept; no capture taken); agent:claude (context mentions and the link menu: source review of lib/use-context-mentions.ts, components/mention-chip.tsx, components/mention-suggest.tsx and components/markdown-link-menu.tsx; sentences added on the contextual sections of the @ menu, the issue plan mention, truncated mentions, MCP logos and the link menu; no browser walkthrough, no screenshot recaptured, existing figures carried forward unchanged); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 5 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude (MIN-1002: block comment thread rewritten against components/pages/page-comment-thread.tsx, components/pages/block-comments.ts and components/pages/page-comment-layer.tsx, and walked through in a browser on a local build: popover under the passage, badge and passage clicks, unsent text, phone sheet; thread resolution and margin threads then documented against components/pages/page-comment-margin.tsx and components/pages/page-activity.tsx, walked through at a wide and a narrow window; existing figures unaffected and kept); agent:claude (MIN-1031: Numo answering and resolving page threads documented against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/tool-policy.ts; covered by tests, no browser walkthrough; no figure affected); agent:claude (MIN-1036: the mention sentence on MCP logos extended to the site icon of a server added by hand, against lib/mcp-catalog.ts and components/mcp-service-logo.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: the `@` menu of descriptions, comments, pages and routine instructions now lists the people and pages of every project, documented against lib/use-mention-sources.ts and lib/use-mention-sources.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: backlinks from issues, objectives and pages of other projects, written from typed mentions and filtered by the reader's project access, documented against lib/server/page-links.ts, lib/server/page-backlinks.ts, lib/server/page-tools.ts and their tests; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (fr MIN-1065 second follow-up passages on guests editing a database and the mention menu, translated from the English revision, in the locale's register and glossary, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1065 follow-up passages on the sharing labels and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1065 publication access, guest and guest-list paragraphs, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude (fr sentences translated from en revision 23 with the glossary register; agent self-review, not human acceptance); agent:claude (fr context-mention and link-menu sentences translated from en revision 24 with catalog UI labels, glossary and register; agent self-review, not human acceptance); agent:claude (fr comment-thread sentences translated from en revision 25 with catalog UI labels, glossary and register; agent self-review, not human acceptance); agent:claude (fr Numo thread sentence translated from en revision 26 with glossary and register; agent self-review, not human acceptance)",
+    "date": "2026-12-06"
   },
   "related": [
     "notifications-and-inbox",
@@ -145,7 +151,7 @@
     "Discuter d’une page et gérer les conflits",
     "Joindre et récupérer des fichiers de page",
     "Inspecter et restaurer une version de page",
-    "Publier une page et révoquer son lien",
+    "Partager une page et révoquer son lien",
     "Exporter ou imprimer une page"
   ],
   "figures": [
@@ -155,7 +161,7 @@
       "src": "/documentation/fr/page-create-menu.png",
       "alt": "Menu de création proposant Nouvelle page et Nouvelle base de données.",
       "caption": "Les contrôles des pages du projet permettent de choisir un document ou une base de données.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-10-20",
       "viewport": [
@@ -171,7 +177,7 @@
       "src": "/documentation/fr/page-editor.png",
       "alt": "Page de démonstration avec titres, paragraphes, cases de tâches et mention d’un ticket.",
       "caption": "Les titres, blocs de tâches et la mention AUR-2 structurent la page. Ce contenu est un exemple de démonstration.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -188,7 +194,7 @@
       "src": "/documentation/fr/page-comments.png",
       "alt": "Fenêtre d’activité de la page avec modification de démonstration et champ de commentaire vide.",
       "caption": "Lisez l’activité et rédigez un commentaire dans le champ. Aucun commentaire n’a été envoyé dans cet exemple.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-10-20",
       "viewport": [
@@ -204,7 +210,7 @@
       "src": "/documentation/fr/page-file-states.png",
       "alt": "Page de démonstration avec un envoi inachevé et un fichier enregistré de 67 octets proposant Télécharger.",
       "caption": "Vérifiez l’état réel du fichier : la seconde pièce jointe est disponible, contrairement au premier envoi inachevé.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -220,7 +226,7 @@
       "src": "/documentation/fr/page-history-preview.png",
       "alt": "Onglet Versions avec un état antérieur déplié, son auteur, Restaurer et l’indication de conservation pendant 30 jours.",
       "caption": "Prévisualisez un état enregistré et comparez-le à la page actuelle avant de le restaurer.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -234,9 +240,9 @@
       "id": "publish-a-page-steps",
       "kind": "screenshot",
       "src": "/documentation/fr/page-publish.png",
-      "alt": "Fenêtre de publication avec Privée sélectionné et options par mot de passe ou lien.",
-      "caption": "Privée conserve la page dans le projet. Vérifiez le public souhaité avant de modifier la publication.",
-      "revision": 26,
+      "alt": "Fenêtre Partager la page avec Privée sélectionné et options par mot de passe ou lien.",
+      "caption": "Privée conserve la page dans le projet. Vérifiez le public souhaité avant de partager la page.",
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -253,7 +259,7 @@
       "src": "/documentation/fr/page-export.png",
       "alt": "Menu d’export du document avec Markdown (.md) et Imprimer / PDF.",
       "caption": "Choisissez Markdown pour télécharger le document, ou Imprimer / PDF pour ouvrir la vue imprimable.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -270,7 +276,7 @@
       "src": "/documentation/fr/file-preview.png",
       "alt": "Lecteur CSV sur toute la fenêtre avec des tâches de projet d’exemple, un grand bouton Fermer et le menu Actions du fichier proposant Télécharger, Renommer et Retirer.",
       "caption": "Le lecteur commun place Fermer sous l’aperçu. Le menu Actions du fichier propose Télécharger et, si les droits le permettent, Renommer et Retirer.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-10-12",
       "viewport": [
@@ -295,7 +301,7 @@
 }
 ---
 
-Les pages constituent le wiki d’un projet, avec ses documents, ses sous-pages et ses entrées de bases de données. Retrouvez l’organisation et la rédaction du contenu, la collaboration, les fichiers, les versions, la publication et l’export dans les sections suivantes. Les imports commencent depuis une base vide, selon le [guide des bases de données](/fr/documentation/databases#import-a-database).
+Les pages constituent le wiki d’un projet, avec ses documents, ses sous-pages et ses entrées de bases de données. Retrouvez l’organisation et la rédaction du contenu, la collaboration, les fichiers, les versions, le partage et l’export dans les sections suivantes. Les imports commencent depuis une base vide, selon le [guide des bases de données](/fr/documentation/databases#import-a-database).
 
 ## Construire un wiki de projet {#create-and-organize-pages}
 
@@ -327,7 +333,7 @@ Contrairement à une tâche promue depuis le carnet, la page n’est pas retiré
 
 ## Écrire une page avec blocs et mentions {#page-editor}
 
-Ouvrez la page et modifiez son titre ou son corps en tant que propriétaire ou Membre. Les lecteurs peuvent ouvrir et lire les pages, mais ne peuvent ni les modifier, ni les importer, ni les dupliquer, ni les ajouter aux favoris, ni les publier, ni restaurer une version. Le menu slash et les commandes de mise en forme insèrent titres, texte, listes à puces, numérotées et de tâches, citations, encadrés, blocs de code, équations, séparateurs, dépliants (sections repliables), sous-pages, images et fichiers. Un encadré peut porter une icône emoji et une couleur de palette ; utilisez-les pour distinguer une information, sans faire de la couleur l’unique moyen de comprendre un avertissement. Une **Équation** s’écrit en LaTeX et s’affiche avec KaTeX. Choisissez-la dans le menu `/` pour une équation sur sa propre ligne, ou saisissez du LaTeX entre `$$` dans une phrase, comme `$$x^2$$`, pour une équation dans le texte. Cliquez sur une équation pour modifier son LaTeX avec un aperçu en direct, dans une fenêtre contextuelle sur ordinateur ou un panneau sur téléphone. Un LaTeX impossible à afficher apparaît en rouge avec un message, et enregistrer une équation vide la supprime.
+Ouvrez la page et modifiez son titre ou son corps en tant que propriétaire ou Membre. Les lecteurs peuvent ouvrir et lire les pages, mais ne peuvent ni les modifier, ni les importer, ni les dupliquer, ni les ajouter aux favoris, ni les partager, ni restaurer une version. Le menu slash et les commandes de mise en forme insèrent titres, texte, listes à puces, numérotées et de tâches, citations, encadrés, blocs de code, équations, séparateurs, dépliants (sections repliables), sous-pages, images et fichiers. Un encadré peut porter une icône emoji et une couleur de palette ; utilisez-les pour distinguer une information, sans faire de la couleur l’unique moyen de comprendre un avertissement. Une **Équation** s’écrit en LaTeX et s’affiche avec KaTeX. Choisissez-la dans le menu `/` pour une équation sur sa propre ligne, ou saisissez du LaTeX entre `$$` dans une phrase, comme `$$x^2$$`, pour une équation dans le texte. Cliquez sur une équation pour modifier son LaTeX avec un aperçu en direct, dans une fenêtre contextuelle sur ordinateur ou un panneau sur téléphone. Un LaTeX impossible à afficher apparaît en rouge avec un message, et enregistrer une équation vide la supprime.
 
 Le menu `/` range les blocs sous **Blocs de base**, **Listes** et **Blocs avancés**, et le menu `@` regroupe par type ce que vous pouvez mentionner, comme **Personnes**, **Tickets** ou **Pages**. Tant qu’un menu est ouvert, le `/` ou le `@` et ce que vous tapez ensuite s’affichent dans le texte sous forme de pastille, avec **Saisissez du texte pour chercher** jusqu’à la première lettre. Les flèches parcourent toutes les sections, et Entrée ou Tab valide le choix. Appuyez sur Échap, tapez deux espaces de suite ou choisissez **Fermer le menu**, en bas du menu, pour le fermer : ce que vous avez tapé reste du texte simple. Une espace tapée juste après le `/` ou le `@` seul ferme aussi le menu. Une fois une recherche saisie, une espace seule en fait partie : `/liste à puces` ou `@Camille Roy` cherche tel que tapé. Le menu se ferme également lorsque la recherche ne donne aucun résultat, sauf si une recherche par le sens est encore en cours.
 
@@ -381,7 +387,7 @@ Les modifications simultanées fusionnent automatiquement, caractère par caract
 
 Comparez le bloc désigné avec le document actuel. Choisissez Restaurer la mienne seulement si vous voulez le remplacer par votre version. Si votre action en conflit était une suppression, Le supprimer à nouveau applique explicitement cette suppression. Fermer conserve le document adopté et ferme l’avertissement ; cette action ne restaure pas votre version. Conservez le texte à garder avant de fermer et consultez l’historique si une récupération plus large est nécessaire. Ces choix ciblent le bloc identifié plutôt que de remplacer aveuglément toute la page.
 
-Une modification du document peut détacher une ancre ; lisez la discussion avant de déplacer ou supprimer le bloc. Commentaires et activité restent internes au projet sauf contenu explicitement publié par un circuit pris en charge. Testez la page publiée pour connaître la vue réelle du visiteur plutôt que de supposer que les commandes collaboratives deviennent publiques.
+Une modification du document peut détacher une ancre ; lisez la discussion avant de déplacer ou supprimer le bloc. Commentaires et activité restent internes au projet, à une exception près : un lien de partage protégé par mot de passe et réglé sur **Peut commenter** ou **Peut modifier** permet à ses invités de lire et d’écrire des commentaires. Les invités ne voient jamais l’activité ni les versions de la page ([ce que peuvent faire les invités](#page-guests)). Ouvrez le lien partagé pour voir ce qu’un visiteur obtient réellement.
 
 ## Joindre et récupérer des fichiers de page {#page-files}
 
@@ -389,7 +395,7 @@ Ouvrez la page comme membre et utilisez ses commandes de pièce jointe ou d’en
 
 Les images peuvent être insérées en blocs d’image et les autres documents en blocs de fichier. Le serveur détermine le type stocké à partir des octets, sans se fier au nom du fichier ou au libellé du navigateur. L’envoi réussi ne garantit pas un aperçu intégré pour tous les formats ; téléchargez le fichier si l’aperçu est indisponible.
 
-Dans l’éditeur du projet, cliquez sur une image ou sur le nom d’un bloc fichier pris en charge pour ouvrir le même lecteur sur toute la fenêtre que pour les pièces jointes des tickets. Markdown (`.md`), texte brut (`.txt`, `.text`), CSV, PDF et formats audio ou vidéo compatibles s’ouvrent dans des conteneurs dédiés. Utilisez Fermer ou Échap pour revenir à la page. Le menu Actions du fichier (`…`) propose Télécharger. Dans une page modifiable, un bloc fichier propose aussi Renommer, qui change le nom affiché dans la page, et les images comme les fichiers proposent Retirer : après confirmation, le bloc est retiré du document, et vous pouvez l’annuler dans l’éditeur. Le bloc fichier conserve aussi sa commande Télécharger directe. Les formats non pris en charge, les liens de fichiers externes et les blocs fichiers des pages publiées conservent leur téléchargement. Les images publiées utilisent le lecteur sans action de retrait.
+Dans l’éditeur du projet, cliquez sur une image ou sur le nom d’un bloc fichier pris en charge pour ouvrir le même lecteur sur toute la fenêtre que pour les pièces jointes des tickets. Markdown (`.md`), texte brut (`.txt`, `.text`), CSV, PDF et formats audio ou vidéo compatibles s’ouvrent dans des conteneurs dédiés. Utilisez Fermer ou Échap pour revenir à la page. Le menu Actions du fichier (`…`) propose Télécharger. Dans une page modifiable, un bloc fichier propose aussi Renommer, qui change le nom affiché dans la page, et les images comme les fichiers proposent Retirer : après confirmation, le bloc est retiré du document, et vous pouvez l’annuler dans l’éditeur. Le bloc fichier conserve aussi sa commande Télécharger directe. Les formats non pris en charge, les liens de fichiers externes et les blocs fichiers des pages partagées conservent leur téléchargement. Les images des pages partagées utilisent le lecteur sans action de retrait.
 
 ![Lecteur CSV sur toute la fenêtre avec des tâches de projet d’exemple, un grand bouton Fermer et le menu Actions du fichier proposant Télécharger, Renommer et Retirer.](/documentation/fr/file-preview.png)
 
@@ -397,9 +403,9 @@ Vérifiez l’apparition du fichier, puis ouvrez-le ou téléchargez-le. Les oct
 
 ### Fichiers partagés et échecs {#file-access}
 
-Un fichier référencé sur une page publiée peut être accessible à ses visiteurs. Un fichier d’une page hors de la branche publiée ne devient pas accessible par une simple référence ailleurs. Examinez page et enfants inclus avant partage.
+Un fichier référencé sur une page partagée peut être accessible à ses visiteurs. Un fichier d’une page hors de la branche partagée ne devient pas accessible par une simple référence ailleurs. Examinez page et enfants inclus avant partage.
 
-Si l’envoi échoue, vérifiez taille, quota et erreur. En auto-hébergement, l’opérateur doit aussi vérifier configuration et règles Storage. Après restauration, un fichier absent nécessite les octets Storage et métadonnées correspondants ; restaurer uniquement la base ne recrée pas le fichier. Les adresses de fichiers publiés sont signées pour une durée allant jusqu’à 24 heures lors de l’affichage de la page. Révoquer un partage arrête les nouvelles visites autorisées de la page, sans invalider immédiatement les adresses déjà transmises : elles peuvent rester utilisables jusqu’à expiration. Les copies téléchargées ne peuvent pas être rappelées.
+Si l’envoi échoue, vérifiez taille, quota et erreur. En auto-hébergement, l’opérateur doit aussi vérifier configuration et règles Storage. Après restauration, un fichier absent nécessite les octets Storage et métadonnées correspondants ; restaurer uniquement la base ne recrée pas le fichier. Les adresses de fichiers d’une page partagée sont signées pour une durée allant jusqu’à 24 heures lors de l’affichage de la page. Révoquer un partage arrête les nouvelles visites autorisées de la page, sans invalider immédiatement les adresses déjà transmises : elles peuvent rester utilisables jusqu’à expiration. Les copies téléchargées ne peuvent pas être rappelées.
 
 
 ![Page de démonstration avec un envoi inachevé et un fichier enregistré de 67 octets proposant Télécharger.](/documentation/fr/page-file-states.png)
@@ -408,7 +414,7 @@ Si l’envoi échoue, vérifiez taille, quota et erreur. En auto-hébergement, l
 
 Ouvrez l’indicateur d’enregistrement ou d’historique pour les versions, ou les commentaires et l’activité pour les actions. Ces onglets répondent à des questions différentes : une version est un état du document, tandis que l’activité comprend aussi renommage, suppression ou restauration sans le même instantané.
 
-Choisissez une version et prévisualisez-la. L’historique identifie les auteurs et les agents ; comparez le contenu avec la modification à annuler. L’interface annonce une fenêtre de 30 jours ; ce n’est pas une sauvegarde externe permanente.
+Choisissez une version et prévisualisez-la. L’historique identifie les auteurs et les agents ; comparez le contenu avec la modification à annuler. L’interface annonce une fenêtre de 30 jours ; ce n’est pas une sauvegarde externe permanente. Une modification faite par l’invité d’un lien de partage porte son nom suivi de « (invité) ».
 
 ### Restaurer et vérifier {#restore-page-version}
 
@@ -419,22 +425,50 @@ Rouvrez ou actualisez l’éditeur et vérifiez le corps réel. Un éditeur rest
 
 ![Onglet Versions avec un état antérieur déplié, son auteur, Restaurer et l’indication de conservation pendant 30 jours.](/documentation/fr/page-history-preview.png)
 
-## Publier une page et révoquer son lien {#publish-a-page}
+## Partager une page et révoquer son lien {#publish-a-page}
 
-Ouvrez la page en tant que propriétaire ou Membre, puis ses commandes de publication. Relisez contenu et pièces jointes. Choisissez privé, protégé par mot de passe ou public. Le mot de passe exige au moins huit caractères et s’applique après envoi ; sélectionner le mode seul ne crée pas de lien protégé.
+Relisez d’abord le contenu et les pièces jointes de la page. Puis, en tant que propriétaire ou Membre, choisissez **Partager** dans l’en-tête de la page, ou **Partager…** dans son menu. Tant que la page n’a pas de lien, un assistant pose une question par étape :
 
-Copiez le lien /p/ après réussite. Si la page a des descendants, examinez l’option d’inclusion des enfants et leur nombre. L’inclusion publie la branche choisie ; l’exclusion laisse leur contenu hors de cette publication. Une base publiée sans ses enfants ne révèle pas automatiquement tous les corps de ses entrées.
+1. **Qui peut ouvrir le lien ?** Choisissez **Mot de passe** ou **Toute personne ayant le lien**.
+2. **Que peuvent-elles faire ?** Choisissez **Peut lire**, **Peut commenter** ou **Peut modifier**.
+3. **Choisissez un mot de passe** : saisissez au moins huit caractères.
+4. **Que montre le lien ?** Cochez **Inclure les sous-pages** pour partager aussi les pages situées sous celle-ci ; l’étape indique leur nombre. Si la case reste décochée, leur contenu reste hors du lien.
+5. **Le lien est prêt** affiche le lien /p/ : choisissez **Copier le lien**, puis **Fermer**. Sur un appareil doté d’une feuille de partage système, **Partager** envoie le lien par celle-ci.
 
-Ouvrez le lien dans une session sans votre compte. Testez mot de passe éventuel, contenu, sous-pages souhaitées et téléchargements. Une mention d’une page de l’ensemble publié affiche son titre et l’ouvre sous le même lien ; une mention de toute autre page affiche **Sous-page non publiée** et ne s’ouvre pas. Vous vérifiez ainsi la lecture du visiteur plutôt que vos permissions de membre plus larges.
+Un lien ouvert à **Toute personne ayant le lien** reste toujours en lecture seule ; il saute donc les étapes 2 et 3. L’étape 4 n’apparaît que si la page a des sous-pages ; pour une base de données, elle rappelle que ses entrées sont toujours partagées avec elle. Le bouton de la dernière question s’intitule **Partager la page** : rien n’est partagé avant que vous le choisissiez, et fermer l’assistant plus tôt ne partage rien.
+
+Une fois le lien créé, **Partager** et **Partager…** ouvrent à la place les réglages du lien, dans une fenêtre à deux volets. Le volet de gauche affiche le lien avec **Copier le lien** et, si l’appareil a une feuille de partage système, **Partager**. Viennent ensuite les personnes qui peuvent ouvrir le lien, **Accès**, le mot de passe et **Inclure les sous-pages** avec leur nombre. Un changement d’accès s’applique aussitôt. Le volet de droite liste les **Invités** du lien.
+
+Ouvrez le lien dans une session sans votre compte. Testez mot de passe éventuel, contenu, sous-pages souhaitées et téléchargements. Une mention d’une page de l’ensemble partagé affiche son titre et l’ouvre sous le même lien ; une mention de toute autre page affiche **Sous-page non publiée** et ne s’ouvre pas. Vous vérifiez ainsi ce qu’obtient un visiteur plutôt que vos permissions de membre plus larges. Si le lien autorise les commentaires ou les modifications, saisissez aussi un nom, puis essayez de commenter ou de modifier.
 
 
-![Fenêtre de publication avec Privée sélectionné et options par mot de passe ou lien.](/documentation/fr/page-publish.png)
+![Fenêtre Partager la page avec Privée sélectionné et options par mot de passe ou lien.](/documentation/fr/page-publish.png)
+
+### Laisser des visiteurs commenter ou modifier {#page-guests}
+
+Les visiteurs n’ont jamais besoin d’un compte minddy. Pour lire, il leur faut le lien et, s’il est protégé, son mot de passe. Sur un lien réglé sur **Peut commenter** ou **Peut modifier**, une barre au-dessus de la page demande un nom une seule fois, après le mot de passe : **Indiquez votre nom pour commenter.** ou **Indiquez votre nom pour commenter et modifier.** Le visiteur saisit un nom de 60 caractères au plus et choisit **Continuer** ; d’ici là, il ne fait que lire. Ce qu’écrit un invité est signé de ce nom suivi de « (invité) » dans les commentaires, l’activité et les versions. Un lien accepte jusqu’à 200 invités.
+
+Un invité accède à la page partagée et, lorsque **Inclure les sous-pages** est coché, aux pages situées en dessous. Il ne voit ni la barre latérale du projet, ni ses tickets, ses objectifs ou ses autres pages. Des membres du projet, il ne voit que le nom et l’avatar, jamais l’adresse e-mail ni le rôle : sur les commentaires, les modifications, les mentions et les colonnes **Personnes**. L’en-tête d’une page partagée affiche l’icône du projet lorsqu’il en a une. Les invités ne sont pas membres du projet et ne comptent pas dans la limite d’invités par projet de l’offre.
+
+| Accès | Ce que le visiteur peut faire |
+| --- | --- |
+| **Peut lire** | Lire la page, les sous-pages partagées avec elle et leurs fichiers. |
+| **Peut commenter** | En plus : lire et écrire des commentaires, mentionner un membre du projet, modifier ou supprimer ses propres commentaires et résoudre un fil. |
+| **Peut modifier** | En plus : modifier le titre, le corps et l’icône et importer des fichiers. Lorsque les sous-pages sont incluses : ajouter des sous-pages et déplacer vers la corbeille les pages situées sous la page partagée. |
+
+Aucun invité ne peut utiliser Numo ou la recherche, exporter, dupliquer, ajouter aux favoris ou partager une page, restaurer une page de la corbeille, ni déplacer vers la corbeille la page partagée elle-même. Quel que soit le niveau d’accès, un invité ne voit jamais l’historique des versions de la page ni son activité, et ne peut pas restaurer une version : son panneau n’affiche que les commentaires, sur les pages comme sur les bases de données. Sur une base de données partagée, un invité dont le lien est réglé sur **Peut modifier** modifie les valeurs des cellules, les entrées et les colonnes comme sur une page ; avec **Peut lire** ou **Peut commenter**, le tableau reste en lecture seule ([ce que permet la lecture seule](/fr/documentation/databases#entry-actions)).
+
+Sur une page partagée, le menu des mentions liste les invités du lien parmi les personnes, à côté des membres du projet, chacun sous la forme « Nom (invité) ». Un membre qui modifie ou commente la page y voit les invités des liens de pages du projet. Un invité y voit les membres, les autres invités de son propre lien et les pages de la branche partagée. Mentionner un invité affiche son nom dans le texte mais n’envoie aucune notification, car un invité n’a ni compte ni Inbox. Mentionner un membre dans un commentaire le notifie ; l’Inbox et la notification push de ce membre nomment l’invité, sous la forme « Nom (invité) ». Un invité qui modifie la page voit les curseurs et les sélections des membres et des autres invités qui modifient la même page, et ceux-ci voient les siens, accompagnés de son nom. La page qu’un invité a ouverte suit les modifications des autres en deux secondes environ.
+
+Tant que le lien autorise les commentaires ou les modifications, le volet de droite des réglages du lien liste ses **Invités** avec leur nom et leur dernière activité. Pour un lien en lecture seule, le volet ne liste personne, car les lecteurs ne saisissent pas de nom. **Retirer** demande confirmation, puis met fin à la session de cet invité. Une personne qui connaît encore le mot de passe peut revenir ; changez-le pour l’en empêcher. Changer le mot de passe ou l’accès déconnecte tous les invités : ils saisissent de nouveau le mot de passe et leur nom. Une session d’invité inutilisée pendant 30 jours prend fin d’elle-même. Le propriétaire du projet suit tous les liens du projet et leurs visites dans l’[onglet **Éléments partagés**](/docs/projects#shared-items) des paramètres du projet.
 
 ### Révoquer et contrôler {#revoke-page}
 
-Revenez à la publication, choisissez privé et confirmez avec **Dépublier** : l’ancien lien cesse de fonctionner, et republier crée un nouveau lien. Après succès, ouvrez l’ancien lien anonymement pour vérifier le refus d’accès. Les copies ou captures déjà reçues ne peuvent pas être rappelées. Les adresses de téléchargement déjà transmises par une page publiée sont signées pour une durée allant jusqu’à 24 heures. La révocation bloque les nouvelles visites de la page, mais ces adresses peuvent rester valides jusqu’à leur expiration.
+Revenez aux réglages du lien, choisissez **Arrêter le partage** en bas du volet de gauche et confirmez : l’ancien lien cesse de fonctionner, la fenêtre se ferme, et partager à nouveau repart de l’assistant et crée un nouveau lien. Après succès, ouvrez l’ancien lien anonymement pour vérifier le refus d’accès. Les copies ou captures déjà reçues ne peuvent pas être rappelées. Les adresses de téléchargement déjà transmises par une page partagée sont signées pour une durée allant jusqu’à 24 heures. La révocation bloque les nouvelles visites de la page, mais ces adresses peuvent rester valides jusqu’à leur expiration.
 
-Les liens des utilisateurs restent `noindex` et distincts du manuel officiel indexé. Noindex limite la découverte, ce n’est pas un mot de passe. Si un enfant ou fichier est visible à tort, révoquez d’abord, inspectez la branche publiée et retestez avant d’envoyer un lien corrigé. Une référence interne ne donne pas accès aux fichiers d’une page non publiée.
+Arrêter le partage met aussi fin aux sessions des invités du lien. Le propriétaire du projet peut arrêter un lien sans ouvrir sa page : dans les paramètres du projet, l’[onglet **Éléments partagés**](/docs/projects#shared-items) propose **Désactiver le lien** dans le menu **Plus d’actions** de chaque ligne.
+
+Les liens des utilisateurs restent `noindex` et distincts du manuel officiel indexé. Noindex limite la découverte, ce n’est pas un mot de passe. Si un enfant ou fichier est visible à tort, révoquez d’abord, inspectez la branche partagée et retestez avant d’envoyer un lien corrigé. Une référence interne ne donne pas accès aux fichiers d’une page non partagée.
 
 ## Exporter ou imprimer une page {#import-export-and-print-pages}
 

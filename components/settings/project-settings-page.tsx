@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { GitBranchIcon as GitBranch, ImportIcon, MessageMultiple01Icon as MessagesSquare, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, TagsIcon as Tags, UserGroupIcon as Users } from "@hugeicons/core-free-icons";
+import { GitBranchIcon as GitBranch, ImportIcon, Link01Icon, MessageMultiple01Icon as MessagesSquare, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, TagsIcon as Tags, UserGroupIcon as Users } from "@hugeicons/core-free-icons";
 import { useAppRouter } from "@/lib/use-app-router";
 import { AppTabRouteBoundary, useAppTabRoute } from "@/lib/app-tab-route-context";
 import { useTranslations } from "next-intl";
@@ -18,6 +18,7 @@ import { ProjectFeedbackSettings } from "@/components/project-feedback-settings"
 import { ProjectGeneralSection } from "@/components/settings/project-general-section";
 import { ProjectGitSection } from "@/components/settings/project-git-section";
 import { ProjectImportSection } from "@/components/settings/project-import-section";
+import { ProjectSharesSection } from "@/components/settings/project-shares-section";
 import { ProjectRecurrencesSection } from "@/components/settings/project-recurrences-section";
 import { SmartAssignSection } from "@/components/settings/smart-assign-section";
 import {
@@ -175,6 +176,13 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
       // integration" lives in the group header and that button state
       // depends on the list, which only the section knows.
       content: <ProjectIntegrations projectId={project.id} isOwner={isOwner} />,
+    },
+    {
+      value: "shares",
+      label: t("sharesTab"),
+      icon: Link01Icon,
+      // The section renders its own card: one row per shared item.
+      content: <ProjectSharesSection projectId={project.id} />,
     },
   ];
   const tabs = allTabs.filter((tab) => canOpenProjectSettingsTab(tab.value, isOwner));

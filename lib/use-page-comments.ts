@@ -14,6 +14,7 @@
 // information.
 
 import { useAuth } from "./auth-context";
+import { useShare } from "./share-context";
 import { createUuid } from "./create-uuid";
 import { deliverComment, reconcileCommentRead } from "./comment-delivery";
 import { useCallback, useMemo } from "react";
@@ -67,6 +68,7 @@ export function usePageComments({
 }): PageCommentsHandle {
   const queryClient = useQueryClient();
   const authorId = useAuth().user?.id ?? null;
+  const guest = useShare()?.guest ?? null;
   const { data, isPending } = useQuery({
     queryKey: pageCommentsKey(pageId),
     queryFn: async () => reconcileCommentRead(
@@ -90,13 +92,15 @@ export function usePageComments({
   );
   const add = useCallback<PageCommentsHandle["add"]>(
     async (input) => {
-      if (!authorId) throw new Error("Comment author is unavailable");
+      if (!authorId && !guest) throw new Error("Comment author is unavailable");
       const id = createUuid();
       const now = new Date().toISOString();
       const parent = queryClient.getQueryData<PageComment[]>(pageCommentsKey(pageId))
         ?.find((comment) => comment.id === input.parentId);
       const draft: PageComment = {
         id, page_id: pageId, project_id: projectId, author_id: authorId,
+        // A share guest's comment carries their session, not an account.
+        ...(!authorId && guest ? { guest_id: guest.id, guest_name: guest.name } : {}),
         body: input.body.trim(), parent_id: parent?.parent_id ?? input.parentId ?? null,
         block_id: parent ? parent.block_id : input.blockId ?? null,
         quote: input.parentId ? null : input.quote ?? null,
@@ -106,7 +110,7 @@ export function usePageComments({
         () => addPageCommentApi(projectId, pageId, { ...input, id }),
         () => deletePageCommentApi(projectId, pageId, id, true));
     },
-    [projectId, pageId, authorId, queryClient]
+    [projectId, pageId, authorId, guest, queryClient]
   );
   const edit = useCallback<PageCommentsHandle["edit"]>(
     async (commentId, body) => {

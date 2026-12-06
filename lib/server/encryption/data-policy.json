@@ -1824,7 +1824,8 @@
         "issue_id",
         "objective_id",
         "page_id",
-        "project_id"
+        "project_id",
+        "guest_id"
       ],
       "timestamp": [
         "created_at",
@@ -1984,7 +1985,8 @@
         "project_id",
         "pull_request_id",
         "routine_id",
-        "user_id"
+        "user_id",
+        "guest_id"
       ],
       "timestamp": [
         "created_at",
@@ -2536,7 +2538,8 @@
         "page_id",
         "parent_id",
         "project_id",
-        "resolved_by"
+        "resolved_by",
+        "guest_id"
       ],
       "timestamp": [
         "created_at",
@@ -2593,7 +2596,8 @@
         "id",
         "page_id",
         "project_id",
-        "storage_path"
+        "storage_path",
+        "guest_id"
       ],
       "timestamp": [
         "content_encryption_attempted_at",
@@ -2645,7 +2649,8 @@
         "batch_id",
         "client_id",
         "page_id",
-        "project_id"
+        "project_id",
+        "guest_id"
       ],
       "timestamp": [
         "created_at"
@@ -2700,7 +2705,8 @@
         "author_id",
         "id",
         "page_id",
-        "project_id"
+        "project_id",
+        "guest_id"
       ],
       "timestamp": [
         "created_at",
@@ -2772,7 +2778,9 @@
         "parent_id",
         "project_id",
         "updated_api_key_id",
-        "updated_by"
+        "updated_by",
+        "created_guest_id",
+        "updated_guest_id"
       ],
       "timestamp": [
         "created_at",
@@ -3718,7 +3726,9 @@
     ],
     "clear": {
       "bounded_metadata": [
-        "include_children"
+        "include_children",
+        "access",
+        "generation"
       ],
       "one_way_authentication": [
         "password_hash",
@@ -3737,7 +3747,8 @@
         "content_encryption_attempted_at",
         "content_encryption_checked_at",
         "created_at",
-        "updated_at"
+        "updated_at",
+        "disabled_at"
       ],
       "token_digest": [
         "token_lookup"
@@ -4123,7 +4134,9 @@
         "id",
         "project_id",
         "actor_id",
-        "target_user_id"
+        "target_user_id",
+        "guest_id",
+        "share_id"
       ],
       "bounded_metadata": [
         "kind",
@@ -4786,6 +4799,78 @@
       ],
       "timestamp": [
         "measured_at"
+      ]
+    }
+  },
+  "share_guests": {
+    "scope": {
+      "kind": "project",
+      "column": "project_id"
+    },
+    "encrypted": [
+      "display_name",
+      "external_id"
+    ],
+    "clear": {
+      "routing_identity": [
+        "id",
+        "share_id",
+        "project_id",
+        "user_id"
+      ],
+      "token_digest": [
+        "session_token_hash",
+        "external_id_lookup"
+      ],
+      "bounded_metadata": [
+        "generation"
+      ],
+      "operational_configuration": [
+        "verified_via"
+      ],
+      "timestamp": [
+        "revoked_at",
+        "created_at",
+        "last_seen_at"
+      ]
+    }
+  },
+  "share_daily_stats": {
+    "scope": {
+      "kind": "system"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "share_id"
+      ],
+      "timestamp": [
+        "day",
+        "last_visit_at"
+      ],
+      "bounded_metadata": [
+        "views",
+        "visitors",
+        "guests_active",
+        "comments",
+        "edits"
+      ]
+    }
+  },
+  "share_visitor_days": {
+    "scope": {
+      "kind": "system"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "share_id"
+      ],
+      "timestamp": [
+        "day"
+      ],
+      "token_digest": [
+        "visitor_hash"
       ]
     }
   }

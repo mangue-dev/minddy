@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { resolvePageActor } from "@/lib/server/page-actor";
 import { resolvePageThread } from "@/lib/server/page-comments";
 
 type RouteContext = {
@@ -16,8 +16,8 @@ type RouteContext = {
  * checked in `resolvePageThread`.
  */
 export async function POST(request: NextRequest, { params }: RouteContext) {
-  const { pageId, commentId } = await params;
-  const auth = await getAuthedUser(request);
+  const { id, pageId, commentId } = await params;
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const result = await resolvePageThread({
     pageId,
     commentId,
-    actorId: auth.user.id,
+    actorId: auth.actor.id,
     resolved,
   });
   if (!result.ok) {

@@ -3,7 +3,7 @@
   "id": "pages",
   "locale": "en",
   "title": "Pages",
-  "summary": "Build a project wiki, edit and discuss pages, manage files and history, publish or export content, and find the supported database import workflow.",
+  "summary": "Build a project wiki, edit and discuss pages, manage files and history, share or export content, and find the supported database import workflow.",
   "topic": "Pages and databases",
   "type": "guide",
   "audiences": [
@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 26,
-  "sourceRevision": 26,
+  "revision": 27,
+  "sourceRevision": 27,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-01",
+  "updatedAt": "2026-12-06",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -113,14 +113,20 @@
       "lib/server/mention-preview.ts",
       "components/pages/page-backlinks.tsx",
       "lib/use-context-mentions.ts",
-      "components/markdown-link-menu.tsx"
+      "components/markdown-link-menu.tsx",
+      "lib/server/page-actor.ts",
+      "lib/server/share-guests.ts",
+      "components/pages/share-shell.tsx",
+      "components/settings/project-shares-section.tsx",
+      "lib/server/share-stats.ts",
+      "lib/server/view-shares.ts"
     ]
   },
   "review": {
-    "revision": 26,
-    "fact": "agent:claude (MIN-879: mention hover cards per type and the backlink and page resource cards checked against components/mention-hover-card.tsx, lib/server/mention-preview.ts, app/api/mentions/preview/route.ts and components/pages/page-backlinks.tsx; existing figures unaffected and kept; no capture taken); agent:claude (context mentions and the link menu: source review of lib/use-context-mentions.ts, components/mention-chip.tsx, components/mention-suggest.tsx and components/markdown-link-menu.tsx; sentences added on the contextual sections of the @ menu, the issue plan mention, truncated mentions, MCP logos and the link menu; no browser walkthrough, no screenshot recaptured, existing figures carried forward unchanged); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 4 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 4 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude (MIN-1002: block comment thread rewritten against components/pages/page-comment-thread.tsx, components/pages/block-comments.ts and components/pages/page-comment-layer.tsx, and walked through in a browser on a local build: popover under the passage, badge and passage clicks, unsent text, phone sheet; thread resolution and margin threads then documented against components/pages/page-comment-margin.tsx and components/pages/page-activity.tsx, walked through at a wide and a narrow window; existing figures unaffected and kept); agent:claude (MIN-1031: Numo answering and resolving page threads documented against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/tool-policy.ts; covered by tests, no browser walkthrough; no figure affected); agent:claude (MIN-1036: the mention sentence on MCP logos extended to the site icon of a server added by hand, against lib/mcp-catalog.ts and components/mcp-service-logo.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: the `@` menu of descriptions, comments, pages and routine instructions now lists the people and pages of every project, documented against lib/use-mention-sources.ts and lib/use-mention-sources.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: backlinks from issues, objectives and pages of other projects, written from typed mentions and filtered by the reader's project access, documented against lib/server/page-links.ts, lib/server/page-backlinks.ts, lib/server/page-tools.ts and their tests; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude (en sentences added with catalog UI labels; agent self-review, not human acceptance); agent:claude (en context-mention and link-menu sentences with catalog UI labels; agent self-review, not human acceptance); agent:claude (en comment-thread sentences with catalog UI labels; agent self-review, not human acceptance); agent:claude (en Numo thread sentence; agent self-review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 27,
+    "fact": "agent:claude-code (MIN-1065 second follow-up: corrects two statements of the earlier pass; a guest on a Can edit link editing a shared database, and the link's guests listed among the people of the mention menu for members and guests and mentioned without a notification, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/en.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share…, Share page and Stop sharing labels of the page sharing dialog, formerly Publish…, Publish page and Unpublish, checked against messages/en.json; what a guest sees (comments only, never the activity or the versions), member names and avatars, the guest mention menu, the guest's name in notifications, live cursors and the project icon in the shared header written from the ticket's change description, with the two-second catch-up checked against lib/use-page-collaboration.ts; not exercised in a browser for this review; no screenshot recaptured: figure publish-a-page-steps (page-publish.png) still shows the former dialog title and needs recapturing, and its alt text now names the Share page dialog); agent:claude-code (MIN-1065: access levels of a publication link, share guests, the guest list of the publication dialog, the always-included entries of a published database and the pointer to the Shared items tab, checked against docs/security/project-roles.md section 8, components/pages/page-publish-dialog.tsx, components/pages/share-shell.tsx, lib/server/page-actor.ts, lib/server/share-guests.ts and lib/server/view-shares.ts; labels checked against messages/en.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no screenshot recaptured: figure publish-a-page-steps (page-publish.png) is stale, it still shows the dialog's previous description sentence and needs recapturing, while its alt text and caption stay accurate; other figures unaffected and kept); agent:claude (MIN-879: mention hover cards per type and the backlink and page resource cards checked against components/mention-hover-card.tsx, lib/server/mention-preview.ts, app/api/mentions/preview/route.ts and components/pages/page-backlinks.tsx; existing figures unaffected and kept; no capture taken); agent:claude (context mentions and the link menu: source review of lib/use-context-mentions.ts, components/mention-chip.tsx, components/mention-suggest.tsx and components/markdown-link-menu.tsx; sentences added on the contextual sections of the @ menu, the issue plan mention, truncated mentions, MCP logos and the link menu; no browser walkthrough, no screenshot recaptured, existing figures carried forward unchanged); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 4 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 4 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude (MIN-1002: block comment thread rewritten against components/pages/page-comment-thread.tsx, components/pages/block-comments.ts and components/pages/page-comment-layer.tsx, and walked through in a browser on a local build: popover under the passage, badge and passage clicks, unsent text, phone sheet; thread resolution and margin threads then documented against components/pages/page-comment-margin.tsx and components/pages/page-activity.tsx, walked through at a wide and a narrow window; existing figures unaffected and kept); agent:claude (MIN-1031: Numo answering and resolving page threads documented against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/tool-policy.ts; covered by tests, no browser walkthrough; no figure affected); agent:claude (MIN-1036: the mention sentence on MCP logos extended to the site icon of a server added by hand, against lib/mcp-catalog.ts and components/mcp-service-logo.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: the `@` menu of descriptions, comments, pages and routine instructions now lists the people and pages of every project, documented against lib/use-mention-sources.ts and lib/use-mention-sources.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: backlinks from issues, objectives and pages of other projects, written from typed mentions and filtered by the reader's project access, documented against lib/server/page-links.ts, lib/server/page-backlinks.ts, lib/server/page-tools.ts and their tests; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (en MIN-1065 second follow-up passages on guests editing a database and the mention menu, self-written in English, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 follow-up passages on the sharing labels and guests, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 publication access, guest and guest-list paragraphs, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude (en sentences added with catalog UI labels; agent self-review, not human acceptance); agent:claude (en context-mention and link-menu sentences with catalog UI labels; agent self-review, not human acceptance); agent:claude (en comment-thread sentences with catalog UI labels; agent self-review, not human acceptance); agent:claude (en Numo thread sentence; agent self-review, not human acceptance)",
+    "date": "2026-12-06"
   },
   "related": [
     "notifications-and-inbox",
@@ -145,7 +151,7 @@
     "Discuss a page and handle conflicts",
     "Attach and retrieve page files",
     "Inspect and restore a page version",
-    "Publish a page and revoke its link",
+    "Share a page and revoke its link",
     "Export or print a page"
   ],
   "figures": [
@@ -155,7 +161,7 @@
       "src": "/documentation/en/page-create-menu.png",
       "alt": "Page creation menu offering New page and New database.",
       "caption": "Use the project page controls to choose a document or a database.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-10-20",
       "viewport": [
@@ -171,7 +177,7 @@
       "src": "/documentation/en/page-editor.png",
       "alt": "Demonstration page with headings, paragraphs, task checkboxes and an issue mention.",
       "caption": "Headings, task blocks and the AUR-2 mention keep the page structured. This is demonstration content.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -188,7 +194,7 @@
       "src": "/documentation/en/page-comments.png",
       "alt": "Page activity dialog with a demonstration edit event and an empty comment composer.",
       "caption": "Read page activity and write a comment in the composer. No comment has been submitted in this example.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -205,7 +211,7 @@
       "src": "/documentation/en/page-file-states.png",
       "alt": "Demo page with an unfinished upload and a saved 67-byte file offering Download.",
       "caption": "Check the actual file state: the second attachment is available, while the first unfinished upload is not.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -221,7 +227,7 @@
       "src": "/documentation/en/page-history-preview.png",
       "alt": "Versions tab with an expanded earlier state, its author, Restore and the 30-day retention notice.",
       "caption": "Preview a saved state and compare it with the current page before restoring.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -235,9 +241,9 @@
       "id": "publish-a-page-steps",
       "kind": "screenshot",
       "src": "/documentation/en/page-publish.png",
-      "alt": "Page publication dialog with Private selected and password or bearer-link alternatives.",
-      "caption": "Private keeps the page within the project. Review the intended audience before changing publication.",
-      "revision": 26,
+      "alt": "Share page dialog with Private selected and password or bearer-link alternatives.",
+      "caption": "Private keeps the page within the project. Review the intended audience before sharing the page.",
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -254,7 +260,7 @@
       "src": "/documentation/en/page-export.png",
       "alt": "Document export menu with Markdown (.md) and Print / PDF.",
       "caption": "Choose Markdown to download the document, or Print / PDF to open the printable view.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -271,7 +277,7 @@
       "src": "/documentation/en/file-preview.png",
       "alt": "Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.",
       "caption": "The shared file reader keeps Close below the preview. The File actions menu offers Download and, when permitted, Rename and Remove.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-10-12",
       "viewport": [
@@ -296,7 +302,7 @@
 }
 ---
 
-Pages hold a project’s wiki, with documents, nested pages and database entries. Use the sections below to organize and edit content, collaborate, manage files and versions, publish a branch or export it. Imports start from an empty database, as explained in the [Databases guide](/docs/databases#import-a-database).
+Pages hold a project’s wiki, with documents, nested pages and database entries. Use the sections below to organize and edit content, collaborate, manage files and versions, share a branch or export it. Imports start from an empty database, as explained in the [Databases guide](/docs/databases#import-a-database).
 
 ## Build a project wiki {#create-and-organize-pages}
 
@@ -328,7 +334,7 @@ Unlike a promoted notebook task, the page is not removed: it stays in its place 
 
 ## Write a page with blocks and mentions {#page-editor}
 
-Open the page and edit its title or body as the owner or a Member. Readers can open and read pages, but cannot edit, import, duplicate, favorite or publish them, or restore a version. Use the slash-command menu and formatting controls to insert headings, text, bullet, numbered and task lists, quotes, callouts, code blocks, equations, dividers, toggles (collapsible sections), sub-pages, images and files. A callout can have an emoji icon and palette color; choose them to distinguish useful information rather than as the only way to communicate a warning. An **Equation** is written in LaTeX and rendered with KaTeX. Choose it in the `/` menu for an equation on its own line, or type LaTeX between `$$` in a sentence, as in `$$x^2$$`, for one inside the text. Click an equation to edit its LaTeX with a live preview, in a popover on a computer or a sheet on a phone. LaTeX that cannot be rendered shows in red with a message, and saving an equation empty removes it.
+Open the page and edit its title or body as the owner or a Member. Readers can open and read pages, but cannot edit, import, duplicate, favorite or share them, or restore a version. Use the slash-command menu and formatting controls to insert headings, text, bullet, numbered and task lists, quotes, callouts, code blocks, equations, dividers, toggles (collapsible sections), sub-pages, images and files. A callout can have an emoji icon and palette color; choose them to distinguish useful information rather than as the only way to communicate a warning. An **Equation** is written in LaTeX and rendered with KaTeX. Choose it in the `/` menu for an equation on its own line, or type LaTeX between `$$` in a sentence, as in `$$x^2$$`, for one inside the text. Click an equation to edit its LaTeX with a live preview, in a popover on a computer or a sheet on a phone. LaTeX that cannot be rendered shows in red with a message, and saving an equation empty removes it.
 
 The `/` menu lists blocks under **Basic blocks**, **Lists** and **Advanced blocks**, and the `@` menu groups what you can mention by type, such as **People**, **Issues** or **Pages**. While a menu is open, the `/` or `@` and what you type after it show as a highlighted chip in the text, with **Type to search** until you type a letter. The arrow keys move through every section, and Enter or Tab chooses. Press Escape, type two spaces in a row or choose **Close menu**, at the bottom of the menu, to close it: what you typed stays as plain text. A space right after the `/` or `@` alone also closes the menu. Once you have typed a search, a single space stays part of it, so `/bullet list` or `@Camille Roy` searches as typed. The menu also closes when the search matches nothing, unless a search by meaning is still running.
 
@@ -382,7 +388,7 @@ Simultaneous edits merge automatically, character by character, including inside
 
 Compare the named block with the current document. Choose Restore mine only when replacing that block with your version is intended. If your conflicting action was a deletion, Delete it again applies that deletion explicitly. Dismiss keeps the adopted document and closes the warning; it does not restore your version. Preserve any wanted text before dismissing, and use history to inspect saved versions when a broader recovery is needed. These choices affect the identified block rather than blindly replacing the whole page.
 
-A missing thread anchor can follow document edits; read the discussion before moving or deleting the referenced block. Comments and activity are internal to the project unless content is explicitly published through a supported sharing path. Use a published-page test to determine the visitor's actual view rather than assuming that project collaboration controls become public.
+A missing thread anchor can follow document edits; read the discussion before moving or deleting the referenced block. Comments and activity stay internal to the project, with one exception: a password-protected share link set to **Can comment** or **Can edit** lets its guests read and write comments. Guests never see the page's activity or versions ([what guests can do](#page-guests)). Open the shared link to see what a visitor actually gets.
 
 ## Attach and retrieve page files {#page-files}
 
@@ -390,7 +396,7 @@ Open the page as a project member and use its attachment or upload controls. Sel
 
 Images can be inserted as image blocks, and other documents can be attached as file blocks. The server determines the stored media type from the bytes rather than trusting the filename or browser label. Upload acceptance does not guarantee that every format has an inline preview; use the file download when a preview is unavailable.
 
-In the project editor, click an image or the name of a supported file block to open the same full-window reader used by issue attachments. Markdown (`.md`), plain text (`.txt`, `.text`), CSV, PDF and supported audio or video open in dedicated containers. Use Close or Escape to return to the page. The File actions (`…`) menu offers Download. In an editable page, a file block also offers Rename, which changes the name shown in the page, and images and files offer Remove: it asks for confirmation, then removes the block from the document, and you can undo it in the editor. The file block also keeps its direct Download control. Unsupported formats, external file links and file blocks on published pages retain their download behavior. Published images use the reader without a removal action.
+In the project editor, click an image or the name of a supported file block to open the same full-window reader used by issue attachments. Markdown (`.md`), plain text (`.txt`, `.text`), CSV, PDF and supported audio or video open in dedicated containers. Use Close or Escape to return to the page. The File actions (`…`) menu offers Download. In an editable page, a file block also offers Rename, which changes the name shown in the page, and images and files offer Remove: it asks for confirmation, then removes the block from the document, and you can undo it in the editor. The file block also keeps its direct Download control. Unsupported formats, external file links and file blocks on shared pages retain their download behavior. Images on shared pages use the reader without a removal action.
 
 ![Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.](/documentation/en/file-preview.png)
 
@@ -398,9 +404,9 @@ Check that the file appears in the page and open or download it. File bytes live
 
 ### Shared files and failures {#file-access}
 
-A file referenced on a published page can be made available to that page's visitors. Files from pages outside the published branch are not made available merely because another page contains a reference. Review the page and children included in publication before sharing.
+A file referenced on a shared page can be made available to that page's visitors. Files from pages outside the shared branch are not made available merely because another page contains a reference. Review the page and the sub-pages included before sharing.
 
-If upload fails, check the size, quota and error message. A self-hosted operator should also verify Storage configuration and policies. For a missing file after restoration, recover the matching raw Storage bytes and metadata; a database-only restore cannot recreate the file. Published file URLs are signed for up to 24 hours when the page is rendered. Revoking a share stops new authorized page visits but does not immediately invalidate file URLs already delivered; those can remain usable until their expiry. Downloaded copies cannot be recalled.
+If upload fails, check the size, quota and error message. A self-hosted operator should also verify Storage configuration and policies. For a missing file after restoration, recover the matching raw Storage bytes and metadata; a database-only restore cannot recreate the file. The file URLs of a shared page are signed for up to 24 hours when the page is rendered. Revoking a share stops new authorized page visits but does not immediately invalidate file URLs already delivered; those can remain usable until their expiry. Downloaded copies cannot be recalled.
 
 
 ![Demo page with an unfinished upload and a saved 67-byte file offering Download.](/documentation/en/page-file-states.png)
@@ -409,7 +415,7 @@ If upload fails, check the size, quota and error message. A self-hosted operator
 
 Open the page's save/history indicator to view versions, or its comments/activity control to inspect actions. These tabs answer different questions: a saved version is a document state, while activity can include renaming, deletion or restoration without the same content snapshot.
 
-Select a version to preview it before restoring. The history identifies authors and agent activity, so compare the content with the change you intend to undo. The interface announces a 30-day history window; do not treat history as a permanent external backup.
+Select a version to preview it before restoring. The history identifies authors and agent activity, so compare the content with the change you intend to undo. The interface announces a 30-day history window; do not treat history as a permanent external backup. A change made by a guest of a share link carries the guest's name followed by “(guest)”.
 
 ### Restore and verify {#restore-page-version}
 
@@ -420,22 +426,50 @@ Reopen or refresh the page editor after restoration and check its actual body. A
 
 ![Versions tab with an expanded earlier state, its author, Restore and the 30-day retention notice.](/documentation/en/page-history-preview.png)
 
-## Publish a page and revoke its link {#publish-a-page}
+## Share a page and revoke its link {#publish-a-page}
 
-Open a project page as the owner or a Member and use its publication controls. Review the content and attachments first. Choose private, password-protected or public access. Password protection requires at least eight characters and is applied after submitting the password; selecting the mode alone does not create a protected link.
+Review the content and attachments of a project page first. Then, as the owner or a Member, choose **Share** in the page's header, or **Share…** in the page's menu. On a page that has no link yet, a wizard asks one question per step:
 
-Copy the generated /p/ link after publication succeeds. If the page has descendants, review the include-children option and count. Including children publishes the selected branch; excluding them keeps their content outside that publication. A database without published children does not expose all its entry bodies automatically.
+1. **Who can open the link?** Choose **Password** or **Anyone with the link**.
+2. **What can they do?** Choose **Can read**, **Can comment** or **Can edit**.
+3. **Choose a password**: enter at least eight characters.
+4. **What does the link show?** Check **Include sub-pages** to share the pages below this one as well; the step gives their number. Left unchecked, their content stays outside the link.
+5. **The link is ready** shows the /p/ link: choose **Copy link**, then **Close**. On a device that has a system share sheet, **Share** sends the link through it.
 
-Open the link in a separate browser session without your account. Test the password if enabled, page content, intended subpages and file downloads. A mention of a page in the published set shows its title and opens it under the same link; a mention of any other page shows **Sub-page not published** and does not open. This verifies the visitor's read-only access rather than your broader member permissions.
+A link open to **Anyone with the link** is always read-only, so it skips steps 2 and 3. Step 4 appears only when the page has sub-pages; for a database, it states that its entries are always shared with it. The button of the last question reads **Share page**: nothing is shared before you choose it, and closing the wizard earlier shares nothing.
+
+Once the link exists, **Share** and **Share…** open the link's settings instead, in a window with two panes. The left pane shows the link with **Copy link** and, where the device has a system share sheet, **Share**. Below come who can open the link, **Access**, the password and **Include sub-pages** with the count. A change of access applies at once. The right pane lists the link's **Guests**.
+
+Open the link in a separate browser session without your account. Test the password if enabled, page content, intended subpages and file downloads. A mention of a page in the shared set shows its title and opens it under the same link; a mention of any other page shows **Sub-page not published** and does not open. This verifies what a visitor gets rather than your broader member permissions. If the link allows comments or edits, also enter a name and try a comment or an edit.
 
 
-![Page publication dialog with Private selected and password or bearer-link alternatives.](/documentation/en/page-publish.png)
+![Share page dialog with Private selected and password or bearer-link alternatives.](/documentation/en/page-publish.png)
+
+### Let visitors comment or edit {#page-guests}
+
+Visitors never need a minddy account. To read, they need the link and, when it is protected, its password. On a link set to **Can comment** or **Can edit**, a bar above the page asks for a name once, after the password: **Add your name to comment.** or **Add your name to comment and edit.** The visitor enters a name of 60 characters at most and chooses **Continue**; until then, they only read. What a guest writes is signed with that name followed by “(guest)” in comments, activity and versions. One link accepts up to 200 guests.
+
+A guest reaches the shared page and, when **Include sub-pages** is on, the pages below it. They do not see the project's sidebar, issues, objectives or other pages. Of the project's members, they see names and avatars only, never email addresses or roles: on comments, edits, mentions and **People** columns. The header of a shared page shows the project's own icon when it has one. Guests are not project members and do not count toward the plan's guests-per-project limit.
+
+| Access | What the visitor can do |
+| --- | --- |
+| **Can read** | Read the page, the sub-pages shared with it and their files. |
+| **Can comment** | The same, plus read and write comments, mention a project member, edit or delete their own comments, and resolve a thread. |
+| **Can edit** | The same, plus edit the title, body and icon, and upload files. When sub-pages are included: add sub-pages and move pages below the shared page to the trash. |
+
+No guest can use Numo or search, export, duplicate, add to favorites or share a page, restore a page from the trash, or move the shared page itself to the trash. A guest never sees the page's version history or its activity, whatever the access level, and cannot restore a version: their panel shows the comments only, on pages and on databases. On a shared database, a guest on a **Can edit** link edits cell values, entries and columns as on a page; on **Can read** or **Can comment**, the table is read-only ([what read-only allows](/docs/databases#entry-actions)).
+
+On a shared page, the mention menu lists the link's guests among the people, next to the project's members, each shown as “Name (guest)”. A member who edits or comments on the page sees the guests of the project's page links there. A guest sees the members, the other guests of their own link and the pages of the shared branch. Mentioning a guest shows their name in the text but sends no notification, because a guest has no account or inbox. Mentioning a member in a comment notifies that member, and the member's inbox and push notification name the guest, as “Name (guest)”. A guest who edits sees the cursors and selections of the members and other guests editing the same page, and they see the guest's, labelled with the guest's name. The page a guest has open follows other people's edits within about two seconds.
+
+While the link allows comments or edits, the right pane of the link's settings lists its **Guests** with their name and last activity. On a link that only allows reading, the pane lists no one, because readers do not enter a name. **Remove** asks for confirmation, then ends that guest's session. Someone who still has the password can join again; change the password to keep them out. Changing the password or the access signs every guest out: they enter the password and their name again. A guest session left unused for 30 days ends on its own. The project owner follows every link of the project and its visits in the [**Shared items** tab](/docs/projects#shared-items) of the project settings.
 
 ### Revoke and check {#revoke-page}
 
-Return to publication controls, choose private and confirm with **Unpublish**: the old link stops working, and publishing again creates a new link. After successful revocation, open the old link anonymously and check that access is denied. Copies or screenshots already received cannot be recalled. File download URLs already delivered by a published page are signed for up to 24 hours. Revocation prevents new page visits but those previously issued file URLs can remain valid until they expire.
+Return to the link's settings, choose **Stop sharing** at the bottom of the left pane and confirm: the old link stops working, the window closes, and sharing again starts from the wizard and creates a new link. After successful revocation, open the old link anonymously and check that access is denied. Copies or screenshots already received cannot be recalled. File download URLs already delivered by a shared page are signed for up to 24 hours. Revocation prevents new page visits but those previously issued file URLs can remain valid until they expire.
 
-User page links remain `noindex` and are separate from the indexed official manual. Noindex is a discovery policy, not an access password. If a child or file is unexpectedly readable, revoke first, inspect the published branch and retest before forwarding a corrected link. Files belonging to unpublished pages do not gain access merely through an internal reference.
+Stopping the share also ends the sessions of the link's guests. The project owner can stop a link without opening its page: in the project settings, the [**Shared items** tab](/docs/projects#shared-items) offers **Disable link** in each row's **More actions** menu.
+
+User page links remain `noindex` and are separate from the indexed official manual. Noindex is a discovery policy, not an access password. If a child or file is unexpectedly readable, revoke first, inspect the shared branch and retest before forwarding a corrected link. Files belonging to pages that are not shared do not gain access merely through an internal reference.
 
 ## Export or print a page {#import-export-and-print-pages}
 

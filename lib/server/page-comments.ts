@@ -6,6 +6,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import { getProjectAccess } from "@/lib/server/project-access";
+import { actorUserId, authorColumns, currentPageGuest } from "@/lib/server/page-guest";
+import { pageReadAccess } from "@/lib/server/pages";
+import { recordShareGuestActivity } from "@/lib/server/share-guests";
 import {
   insertNotifications,
   projectMemberIds,
@@ -57,6 +60,26 @@ const MAX_COMMENT_LENGTH = 65_536;
 /** What a reading conveys: everything, the line is short and without secrets. */
 const COLUMNS = "*";
 
+/**
+ * What the actor may do with the threads of a page: nothing, read them, or
+ * write in them. A share guest (MIN-1065) writes with a link that grants
+ * commenting and a named session, inside the shared branch only.
+ */
+async function threadAccess(
+  actorId: string,
+  projectId: string,
+  pageId: string
+): Promise<"none" | "read" | "write"> {
+  const guest = currentPageGuest(actorId);
+  if (guest) {
+    if (!(await pageReadAccess(actorId, projectId, pageId))) return "none";
+    return guest.canComment ? "write" : "read";
+  }
+  const access = await getProjectAccess(actorId, projectId);
+  if (!access) return "none";
+  return access.canComment ? "write" : "read";
+}
+
 export async function addPageComment({
   pageId,
   actorId,
@@ -101,9 +124,11 @@ export async function addPageComment({
   if (!page) return { ok: false, status: 404, errorKey: "pageNotFound" };
 
   const projectId = page.project_id as string;
-  const access = await getProjectAccess(actorId, projectId);
-  if (!access) return { ok: false, status: 404, errorKey: "pageNotFound" };
-  if (!access.canComment) return { ok: false, status: 403, errorKey: "commentNotAllowed" };
+  const access = await threadAccess(actorId, projectId, pageId);
+  if (access === "none") return { ok: false, status: 404, errorKey: "pageNotFound" };
+  if (access !== "write") return { ok: false, status: 403, errorKey: "commentNotAllowed" };
+  const guest = currentPageGuest(actorId);
+  const author = authorColumns(actorId, "author_id", "guest_id");
 
   // Answers: the stored `parent_id` is ALWAYS the root of the thread, and this
   // root must belong to this page.
@@ -144,7 +169,7 @@ export async function addPageComment({
       block_id: anchor,
       quote: rootId ? null : normalizeQuote(quote),
       body: text,
-      author_id: actorId,
+      ...author,
       parent_id: rootId,
       via_assistant: viaAssistant,
       via_mcp: !!mcpKeyId,
@@ -162,7 +187,7 @@ export async function addPageComment({
       .select("*")
       .eq("id", commentId)
       .eq("page_id", pageId)
-      .eq("author_id", actorId)
+      .eq(guest ? "guest_id" : "author_id", guest ? guest.guestId : actorId)
       .maybeSingle();
     if (existing) return { ok: true, comment: existing, replayed: true };
     return { ok: false, status: 409, errorKey: "databaseError" };
@@ -183,9 +208,13 @@ export async function addPageComment({
   // - `page_comment`: someone commented on a page that I wrote, or a thread to which
   // I participated. The counterpart of `comment` on a ticket.
   // Never both for the same person: a quote already says it all.
+  // A guest's comment notifies like a member's, with the guest as its actor
+  // instead of an account: they may mention the project's members, whose
+  // names their link shows.
+  if (guest) recordShareGuestActivity(guest, "comment", pageId);
   const valid = await projectMemberIds(service, projectId);
   const mentionSet = new Set(
-    [...mentionedUserIds, ...mentionedIds(text, "member")].filter(
+    [...(guest ? [] : mentionedUserIds), ...mentionedIds(text, "member")].filter(
       (uid) => typeof uid === "string" && uid !== actorId && valid.has(uid)
     )
   );
@@ -198,6 +227,7 @@ export async function addPageComment({
 
   const actorSource = notificationActorSource({ viaAssistant, mcpKeyId });
   const target = { page_id: pageId, block_id: anchor };
+  const guestActor = guest?.guestId ? { guest_id: guest.guestId } : {};
   const rows: NotificationRow[] = [
     ...[...mentionSet].map((uid) => ({
       user_id: uid,
@@ -205,7 +235,8 @@ export async function addPageComment({
       type: "page_mention" as const,
       issue_id: null,
       ...target,
-      actor_id: actorId,
+      actor_id: actorUserId(actorId),
+      ...guestActor,
       ...actorSource,
     })),
     ...[...commentSet].map((uid) => ({
@@ -214,7 +245,8 @@ export async function addPageComment({
       type: "page_comment" as const,
       issue_id: null,
       ...target,
-      actor_id: actorId,
+      actor_id: actorUserId(actorId),
+      ...guestActor,
       ...actorSource,
     })),
   ];
@@ -251,9 +283,9 @@ export async function resolvePageThread({
     .maybeSingle();
   if (!page) return { ok: false, status: 404, errorKey: "pageNotFound" };
 
-  const access = await getProjectAccess(actorId, page.project_id as string);
-  if (!access) return { ok: false, status: 404, errorKey: "pageNotFound" };
-  if (!access.canComment) return { ok: false, status: 403, errorKey: "commentNotAllowed" };
+  const access = await threadAccess(actorId, page.project_id as string, pageId);
+  if (access === "none") return { ok: false, status: 404, errorKey: "pageNotFound" };
+  if (access !== "write") return { ok: false, status: 403, errorKey: "commentNotAllowed" };
 
   const { data: comment, error: readError } = await commentStore(service, "page_comments", actorId)
     .select("id, parent_id")
@@ -270,7 +302,8 @@ export async function resolvePageThread({
   const { data, error } = await commentStore(service, "page_comments", actorId)
     .update({
       resolved_at: resolved ? new Date().toISOString() : null,
-      resolved_by: resolved ? actorId : null,
+      // `resolved_by` names an account; a guest's resolution carries none.
+      resolved_by: resolved ? actorUserId(actorId) : null,
     })
     .eq("id", rootId)
     .eq("page_id", pageId)

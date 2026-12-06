@@ -1,12 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { getAuthedUser } from "@/lib/server/api-auth";
+import { requireMember } from "@/lib/server/page-actor";
+import { listShareGuests, revokeShareGuest } from "@/lib/server/share-guests";
 import {
   deletePageShare,
   getPageShare,
+  managedPageShare,
   upsertPageShare,
 } from "@/lib/server/view-shares";
+import { isShareAccess } from "@/lib/share-access";
+import type { ShareAccess } from "@/lib/types";
 
 type RouteContext = { params: Promise<{ id: string; pageId: string }> };
 
@@ -25,10 +29,11 @@ type RouteContext = { params: Promise<{ id: string; pageId: string }> };
 // scrypt hashes what it is given, and refusal is better than truncation
 // silent — a truncated password would never unlock anything.
 const MAX_PASSWORD_LENGTH = 256;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await requireMember(request);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
@@ -36,18 +41,37 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   if (!result.ok) {
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
   }
-  return NextResponse.json({ share: result.share });
+  // The guests who joined under the link's current settings, for the dialog
+  // that lists and removes them.
+  let guests: Awaited<ReturnType<typeof listShareGuests>> = [];
+  if (result.share && result.share.access !== "read") {
+    try {
+      const managed = await managedPageShare(pageId, auth.user.id);
+      if (managed && !managed.disabled) {
+        guests = await listShareGuests({
+          id: managed.shareId, generation: managed.generation, projectId: managed.projectId,
+        }, auth.user.id);
+      }
+    } catch {
+      console.error("[api/pages/:id/share] guest list failed");
+      return NextResponse.json({ error: t("databaseError") }, { status: 500 });
+    }
+  }
+  return NextResponse.json({ share: result.share, guests });
 }
 
 /**
- * PUT — publish (or re-set): { level, password?, include_children? }.
+ * PUT — publish (or re-set): { level, access?, password?, include_children? }.
+ *
+ * `access` is what the link lets a visitor do: read, comment or edit. Only a
+ * password-protected link grants more than reading (MIN-1065).
  *
  * No indexing settings: a published page always has `noindex`. THE
  * link IS the secret (see the `page_shares_no_indexing` migration).
  */
 export async function PUT(request: NextRequest, { params }: RouteContext) {
   const { pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await requireMember(request);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
@@ -57,13 +81,17 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   } catch {
     return NextResponse.json({ error: t("invalidJson") }, { status: 400 });
   }
-  const { level, password, include_children } = (body ?? {}) as {
+  const { level, access, password, include_children } = (body ?? {}) as {
     level?: unknown;
+    access?: unknown;
     password?: unknown;
     include_children?: unknown;
   };
   if (level !== "password" && level !== "public") {
     return NextResponse.json({ error: t("invalidShareLevel") }, { status: 400 });
+  }
+  if (access !== undefined && !isShareAccess(access)) {
+    return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
   }
   if (typeof password === "string" && password.length > MAX_PASSWORD_LENGTH) {
     return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
@@ -76,6 +104,7 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
     pageId,
     actorId: auth.user.id,
     level,
+    access: access as ShareAccess | undefined,
     password: typeof password === "string" ? password : undefined,
     includeChildren: include_children as boolean | undefined,
   });
@@ -85,12 +114,30 @@ export async function PUT(request: NextRequest, { params }: RouteContext) {
   return NextResponse.json({ share: result.share });
 }
 
-/** DELETE — stop posting: The link stops responding immediately. */
+/**
+ * DELETE — stop sharing: the link stops responding immediately.
+ *
+ * With `?guest=<id>`, remove that one guest instead: their session ends, the
+ * link and the other guests are untouched.
+ */
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
   const { pageId } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await requireMember(request);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
+
+  const guestId = request.nextUrl.searchParams.get("guest");
+  if (guestId !== null) {
+    if (!UUID.test(guestId)) {
+      return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
+    }
+    const managed = await managedPageShare(pageId, auth.user.id);
+    if (!managed) return NextResponse.json({ error: t("pageNotFound") }, { status: 404 });
+    if (!(await revokeShareGuest(managed.shareId, guestId, auth.user.id))) {
+      return NextResponse.json({ error: t("pageNotFound") }, { status: 404 });
+    }
+    return NextResponse.json({ ok: true });
+  }
 
   const result = await deletePageShare(pageId, auth.user.id);
   if (!result.ok) {

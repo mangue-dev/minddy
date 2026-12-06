@@ -1,5 +1,6 @@
 "use client";
 
+import { useShare } from "@/lib/share-context";
 import { primeMobileKeyboard } from "@/lib/mobile-sheet-focus";
 import { focusFieldIn } from "@/lib/focus-field";
 
@@ -142,6 +143,10 @@ export interface ThreadMessage {
   delivery?: Comment["delivery"];
   id: string;
   author_id: string | null;
+  /** Written by a share guest (MIN-1065). */
+  guest_id?: string | null;
+  guest_name?: string;
+  author_name?: string;
   body: string;
   created_at: string;
   updated_at: string;
@@ -203,10 +208,25 @@ function timeAgo(iso: string, now: Date, t: TimelineT): string {
   return t("yearsAgo", { y: Math.round(d / 365) });
 }
 
-function actorName(members: Member[], id: string | null, t: TimelineT): string {
+/** What a row says about its author beyond the account id (MIN-1065). */
+interface NamedAuthor {
+  guest_name?: string;
+  author_name?: string;
+}
+
+function actorName(
+  members: Member[],
+  id: string | null,
+  t: TimelineT,
+  row?: NamedAuthor,
+  guestLabel?: (name: string) => string,
+): string {
+  // A share guest: the name they gave, marked as a guest's.
+  if (row?.guest_name) return guestLabel ? guestLabel(row.guest_name) : row.guest_name;
   if (!id) return t("someone");
   const m = members.find((x) => x.user_id === id);
-  return displayName(m, t("someUser"));
+  // A share guest reads without the member list: the server named the account.
+  return displayName(m, row?.author_name || t("someUser"));
 }
 
 /** Display name for an action performed through the MCP endpoint (shared with
@@ -359,6 +379,7 @@ function EventRow({
   entity?: ActivityEntity;
 }) {
   const t = useTranslations("Timeline");
+  const tCommon = useTranslations("Common");
   const tr = useEventTranslators();
   const now = useLiveNow();
   const viaSmartAssign = !!item.event.via_smart_assign;
@@ -409,7 +430,8 @@ function EventRow({
   const boardAuthor = viaBoard ? ctx.feedbackAuthor ?? null : null;
   // via_mcp: the actor displayed is the AGENT (canonical name + logo), not
   // the user — the action can come from an automated workflow.
-  const actor = actorName(ctx.members, item.event.actor_id, t);
+  const actor = actorName(ctx.members, item.event.actor_id, t, item.event,
+    (guest) => tCommon("guestName", { name: guest }));
   const name = forgeSync
     ? forgeSync.displayName
     : viaSmartAssign
@@ -564,7 +586,10 @@ export function CommentBlock({
   const viaNumo = !!comment.via_assistant;
   const viaMcp = !viaNumo && !!comment.via_mcp;
   const github = comment.github ?? null;
-  const author = actorName(ctx.members, comment.author_id, t);
+  const author = actorName(ctx.members, comment.author_id, t, comment,
+    (guest) => tCommon("guestName", { name: guest }));
+  // A share guest's own comments are theirs to edit and delete (MIN-1065).
+  const guestId = useShare()?.guest?.id ?? null;
   // Public thread of a return (MIN-196). Two new features in this block, and one
   // only rule: here, in the TEAM view, we NAME the visitor. It is
   // exactly the opposite of the board, where he is just an avatar — and that's why
@@ -609,7 +634,8 @@ export function CommentBlock({
   const [editUploading, setEditUploading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const mine = !!currentUserId && comment.author_id === currentUserId;
+  const mine = (!!currentUserId && comment.author_id === currentUserId) ||
+    (!!guestId && comment.guest_id === guestId);
   // A mirrored GitHub comment is "edited" when GitHub says so: the local row is
   // rewritten by every sync, its own timestamps say nothing about the author.
   const edited = github
@@ -1028,7 +1054,7 @@ export function ReplyComposer({
   const uploads = useAttachmentUploads(() => `projects/${projectId}`);
   const drop = useFileDrop(uploads.addFiles);
   const [imagesUploading, setImagesUploading] = useState(false);
-  const meName = actorName(members, currentUserId, t);
+  const meName = useShare()?.guest?.name ?? actorName(members, currentUserId, t);
   // A reply cites the attachments added to it (MIN-742).
   const replyMentions = useResourceMentions(mentions, landedResources(uploads.pending));
 
@@ -1407,12 +1433,14 @@ export const IssueActivity = memo(function IssueActivity({
   // with the items themselves.
   // A person's run of saves to one text field reads as one entry.
   const rows = useMemo(() => groupRows(collapseTextEdits(items)), [items]);
+  const commentsOnly = !!useShare();
 
   return (
     <CommentPermissionsContext.Provider value={permissions}>
     <ActivityProject.Provider value={projectId}>
     <div className="flex flex-col">
-      <span className="py-1 text-sm font-medium">{t("activity")}</span>
+      {/* A share guest reads comments only, under a panel already titled so. */}
+      {!commentsOnly && <span className="py-1 text-sm font-medium">{t("activity")}</span>}
 
       <QueryReadBoundary phase={readState?.phase ?? "fresh"} keepContentWhileRefreshing className={readState && readState.phase !== "fresh" && readState.phase !== "refreshing" ? "min-h-24" : undefined} fallback={
         readState?.phase === "error" || readState?.phase === "paused" ? (

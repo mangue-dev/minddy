@@ -83,6 +83,24 @@ describe("page comment decorations", () => {
     expect(openPassages(first).map((passage) => passage.textContent)).toEqual(["in March"]);
   });
 
+  it("keeps a whole-block thread on its block when the document is replaced", () => {
+    const { editor, ids, blocks } = pageEditor();
+    setCommentedBlocks(editor, new Map([[ids[0], { count: 1, quotes: [], whole: true }]]));
+    expect(blocks()[0].querySelector(".page-commented-passage")?.textContent)
+      .toBe("We ship the public beta in March.");
+
+    // What a live session does when it catches up from a snapshot.
+    const json = editor.getJSON();
+    editor.view.dispatch(editor.state.tr.replaceWith(
+      0, editor.state.doc.content.size, editor.schema.nodeFromJSON(json).content));
+
+    const [first, second] = blocks();
+    expect(first.classList.contains("page-block-commented")).toBe(true);
+    expect(first.querySelector(".page-commented-passage")?.textContent)
+      .toBe("We ship the public beta in March.");
+    expect(second.querySelector(".page-commented-passage")).toBeNull();
+  });
+
   it("clears the open state when the thread closes", () => {
     const { editor, ids, blocks } = pageEditor();
     setCommentedBlocks(editor, new Map(), { blockId: ids[1], quote: "by email" });

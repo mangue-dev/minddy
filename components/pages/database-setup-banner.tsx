@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { NumoIcon } from "@/components/numo-icon";
+import { useShare } from "@/lib/share-context";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import {
   dismissDatabaseSetup,
@@ -26,6 +27,7 @@ export function DatabaseSetupBanner({
 }) {
   const t = useTranslations("PageDatabase");
   const assistant = useAssistantPanelActions();
+  const share = useShare();
   const [visible, setVisible] = useState(() => isDatabaseSetupPending(page.id));
   const [importing, setImporting] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -33,7 +35,8 @@ export function DatabaseSetupBanner({
     dismissDatabaseSetup(page.id);
     setVisible(false);
   };
-  if (!visible) return null;
+  // Setting a database up (import, Numo) is a member's (MIN-1065).
+  if (!visible || share) return null;
   const ask = async () => {
     setOpening(true);
     try {

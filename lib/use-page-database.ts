@@ -1,5 +1,6 @@
 "use client";
 
+import { pageFetch } from "@/lib/share-request";
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -37,7 +38,7 @@ export function usePageDatabase(projectId: string) {
   const request = useCallback(
     async (pageId: string, input: unknown) => {
       await waitForPageCreation(pageId);
-      const response = await fetch(
+      const response = await pageFetch(
         `/api/projects/${projectId}/pages/${pageId}/database`,
         {
           method: "PATCH",

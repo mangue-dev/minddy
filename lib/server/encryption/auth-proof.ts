@@ -5,7 +5,7 @@ import { requireSecret } from "@/lib/server/env-secrets";
 
 /** A database snapshot must not be sufficient to forge an authentication proof. */
 export function authenticationProof(
-  purpose: "share_unlock" | "feedback_otp",
+  purpose: "share_unlock" | "feedback_otp" | "share_visit" | "share_live",
   parts: readonly string[],
 ): string {
   return createHmac("sha256", requireSecret("SUPABASE_SERVICE_ROLE_KEY"))

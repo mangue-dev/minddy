@@ -28,7 +28,7 @@ vi.mock("@/lib/assistant-panel-context", () => ({
 vi.mock("@/lib/use-project-capabilities", () => ({
   useProjectCapabilities: () => ({ canWrite }),
 }));
-vi.mock("@/components/pages/page-publish-dialog", () => ({ PagePublishDialog: () => null }));
+vi.mock("@/components/pages/page-share-flow", () => ({ PageShareFlow: () => null }));
 vi.mock("@/components/numo-icon", () => ({ NumoIcon: () => null }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });

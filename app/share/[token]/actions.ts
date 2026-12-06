@@ -27,7 +27,6 @@ export async function unlockShare(
   const result = await unlockShareWithPassword({
     token,
     password: formData.get("password"),
-    cookiePath: `/share/${token}`,
   });
   if (!result.ok) return { error: result.error };
   redirect(base);

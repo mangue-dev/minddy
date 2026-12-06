@@ -1,3 +1,4 @@
+import { actorGuestId, actorUserId } from "@/lib/server/page-guest";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -44,6 +45,8 @@ export async function notifyAddedPeople(service: SupabaseClient, {
     issue_id: null,
     page_id: pageId,
     block_id: null,
-    actor_id: actorId,
+    // A share guest who adds a person is named as a guest (MIN-1065).
+    actor_id: actorUserId(actorId),
+    guest_id: actorGuestId(actorId),
   })));
 }

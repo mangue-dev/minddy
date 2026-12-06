@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Share01Icon } from "@hugeicons/core-free-icons";
+import { Share03Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -97,8 +97,8 @@ export function OnboardingJoinDialog({
                 onClick={() => void share()}
                 disabled={!email}
               >
-                <HugeiconsIcon icon={Share01Icon} />
-                {t("joinShareCta")}
+                <HugeiconsIcon icon={Share03Icon} />
+                {tc("share")}
               </Button>
             )}
           </div>

@@ -5,6 +5,7 @@ import { isMentionLinkType, mentionTargetKey, type MentionLinkType, type Mention
 import { isObjectiveStatus, type ObjectiveStatus } from "@/lib/objective-validation";
 import { isPullRequestState, type PullRequestState } from "@/lib/pull-request-contract";
 import { isIssueStatus, type IssueStatus } from "@/lib/issue-constants";
+import { pageFetch } from "@/lib/share-request";
 
 /**
  * What the signed-in reader may see of a typed mention (MIN-734), resolved by
@@ -106,7 +107,7 @@ async function flush() {
     const chunk = keys.slice(start, start + BATCH);
     for (const key of chunk) inFlight.add(key);
     try {
-      const response = await fetch("/api/mentions/resolve", {
+      const response = await pageFetch("/api/mentions/resolve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refs: chunk.map((key) => refs.get(key)) }),
