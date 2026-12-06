@@ -462,7 +462,7 @@ Enquanto o link permitir comentários ou edições, a caixa de diálogo **Compar
 
 Volte à caixa de diálogo **Compartilhar página**, escolha **Privado** e confirme com **Parar de compartilhar**: o link antigo para de funcionar, e compartilhar de novo cria um novo link. Depois da revogação bem-sucedida, abra o link antigo anonimamente e confira se o acesso é negado. Você não pode retirar cópias ou capturas já recebidas pelos visitantes. As URLs de download de arquivos já entregues por uma página compartilhada são assinadas por até 24 horas. A revogação impede novas visitas à página, mas essas URLs de arquivos já emitidas podem permanecer válidas até expirar.
 
-Parar de compartilhar também encerra as sessões dos convidados do link. O proprietário do projeto pode parar um link sem abrir a página dele: nas configurações do projeto, a [aba **Itens compartilhados**](/docs/projects#shared-items) oferece **Desativar link** em cada linha.
+Parar de compartilhar também encerra as sessões dos convidados do link. O proprietário do projeto pode parar um link sem abrir a página dele: nas configurações do projeto, a [aba **Itens compartilhados**](/docs/projects#shared-items) oferece **Desativar link** no menu **Mais ações** de cada linha.
 
 Links de páginas de usuários continuam `noindex` e são separados do manual oficial indexado. Noindex é uma política de descoberta, não uma senha de acesso. Se um descendente ou arquivo puder ser lido inesperadamente, revogue primeiro, inspecione a ramificação compartilhada e teste novamente antes de encaminhar um link corrigido. Arquivos de páginas não compartilhadas não ganham acesso por uma referência interna.
 

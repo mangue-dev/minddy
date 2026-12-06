@@ -461,7 +461,7 @@ While the link allows comments or edits, the **Share page** dialog lists its **G
 
 Return to the **Share page** dialog, choose **Private** and confirm with **Stop sharing**: the old link stops working, and sharing again creates a new link. After successful revocation, open the old link anonymously and check that access is denied. Copies or screenshots already received cannot be recalled. File download URLs already delivered by a shared page are signed for up to 24 hours. Revocation prevents new page visits but those previously issued file URLs can remain valid until they expire.
 
-Stopping the share also ends the sessions of the link's guests. The project owner can stop a link without opening its page: in the project settings, the [**Shared items** tab](/docs/projects#shared-items) offers **Disable link** on each row.
+Stopping the share also ends the sessions of the link's guests. The project owner can stop a link without opening its page: in the project settings, the [**Shared items** tab](/docs/projects#shared-items) offers **Disable link** in each row's **More actions** menu.
 
 User page links remain `noindex` and are separate from the indexed official manual. Noindex is a discovery policy, not an access password. If a child or file is unexpectedly readable, revoke first, inspect the shared branch and retest before forwarding a corrected link. Files belonging to pages that are not shared do not gain access merely through an internal reference.
 

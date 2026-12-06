@@ -460,7 +460,7 @@ Tant que le lien autorise les commentaires ou les modifications, la fenêtre **P
 
 Revenez à la fenêtre **Partager la page**, choisissez **Privée** et confirmez avec **Arrêter le partage** : l’ancien lien cesse de fonctionner, et partager à nouveau crée un nouveau lien. Après succès, ouvrez l’ancien lien anonymement pour vérifier le refus d’accès. Les copies ou captures déjà reçues ne peuvent pas être rappelées. Les adresses de téléchargement déjà transmises par une page partagée sont signées pour une durée allant jusqu’à 24 heures. La révocation bloque les nouvelles visites de la page, mais ces adresses peuvent rester valides jusqu’à leur expiration.
 
-Arrêter le partage met aussi fin aux sessions des invités du lien. Le propriétaire du projet peut arrêter un lien sans ouvrir sa page : dans les paramètres du projet, l’[onglet **Éléments partagés**](/docs/projects#shared-items) propose **Désactiver le lien** sur chaque ligne.
+Arrêter le partage met aussi fin aux sessions des invités du lien. Le propriétaire du projet peut arrêter un lien sans ouvrir sa page : dans les paramètres du projet, l’[onglet **Éléments partagés**](/docs/projects#shared-items) propose **Désactiver le lien** dans le menu **Plus d’actions** de chaque ligne.
 
 Les liens des utilisateurs restent `noindex` et distincts du manuel officiel indexé. Noindex limite la découverte, ce n’est pas un mot de passe. Si un enfant ou fichier est visible à tort, révoquez d’abord, inspectez la branche partagée et retestez avant d’envoyer un lien corrigé. Une référence interne ne donne pas accès aux fichiers d’une page non partagée.
 

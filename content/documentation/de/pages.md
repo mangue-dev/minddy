@@ -461,7 +461,7 @@ Solange der Link Kommentare oder Bearbeitungen erlaubt, listet der Dialog **Seit
 
 Kehre zum Dialog **Seite teilen** zurück, wähle **Privat** und bestätige mit **Freigabe beenden**: Der alte Link funktioniert nicht mehr, und erneutes Teilen erzeugt einen neuen Link. Öffne nach erfolgreichem Widerruf den alten Link anonym und prüfe die Zugriffsverweigerung. Bereits empfangene Kopien oder Bildschirmaufnahmen lassen sich nicht zurückholen. Dateidownload-URLs, die eine geteilte Seite bereits ausgegeben hat, werden für bis zu 24 Stunden signiert. Ein Widerruf verhindert neue Seitenbesuche, doch diese schon ausgegebenen Datei-URLs können bis zu ihrem Ablauf gültig bleiben.
 
-Das Beenden der Freigabe beendet auch die Sitzungen der Gäste des Links. Der Projekteigentümer kann einen Link stoppen, ohne dessen Seite zu öffnen: In den Projekteinstellungen bietet der [Tab **Geteilte Elemente**](/docs/projects#shared-items) in jeder Zeile **Link deaktivieren** an.
+Das Beenden der Freigabe beendet auch die Sitzungen der Gäste des Links. Der Projekteigentümer kann einen Link stoppen, ohne dessen Seite zu öffnen: In den Projekteinstellungen bietet der [Tab **Geteilte Elemente**](/docs/projects#shared-items) im Menü **Weitere Aktionen** jeder Zeile **Link deaktivieren** an.
 
 Benutzerseitenlinks bleiben auf `noindex` und sind von der indexierten offiziellen Anleitung getrennt. Noindex ist eine Auffindbarkeitsregel, kein Zugriffspasswort. Ist eine Unterseite oder Datei unerwartet lesbar, widerrufe zuerst, prüfe den geteilten Zweig und teste erneut, bevor du einen korrigierten Link weiterleitest. Dateien nicht geteilter Seiten erhalten durch einen internen Verweis keinen Zugriff.
 

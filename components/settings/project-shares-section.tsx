@@ -1,7 +1,14 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { DatabaseIcon, File02Icon, Link01Icon, ViewIcon } from "@hugeicons/core-free-icons";
+import {
+  DatabaseIcon,
+  File02Icon,
+  Link01Icon,
+  MoreHorizontalIcon,
+  Unlink01Icon,
+  ViewIcon,
+} from "@hugeicons/core-free-icons";
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +19,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { CopyStateIcon } from "@/components/ui/copy-state-icon";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { TruncatedText } from "@/components/ui/truncated-text";
+import { RowsSkeleton } from "@/components/loading-skeletons";
 import { SettingsEmpty, SettingsGroup, SettingsListRow } from "@/components/settings/settings-ui";
 import { pageShareKey } from "@/components/pages/page-publish-dialog";
 import { pagePath, projectHref, recordRef } from "@/lib/app-urls";
@@ -112,23 +126,30 @@ function ShareRow({
   const access = share.access === "edit"
     ? tPublish("accessEdit")
     : share.access === "comment" ? tPublish("accessComment") : tPublish("accessRead");
-  const usage = [
-    t("visits", { count: totals.views }),
-    t("visitors", { count: totals.visitors }),
-    ...(share.access === "read" ? [] : [
-      t("comments", { count: totals.comments }),
-      ...(share.access === "edit" ? [t("edits", { count: totals.edits })] : []),
-      t("guests", { count: share.guests_active }),
-    ]),
-    share.last_visit_at
-      ? t("lastVisit", { time: format.relativeTime(new Date(share.last_visit_at), new Date()) })
-      : t("neverVisited"),
-  ];
+  // Only what happened: a link nobody opened says so in three words, and a
+  // count of zero is left out.
+  const counted = (key: "comments" | "edits" | "guests", count: number) =>
+    count > 0 ? [t(key, { count })] : [];
+  const usage = totals.views === 0 && !share.last_visit_at
+    ? [t("neverVisited")]
+    : [
+        t("visits", { count: totals.views }),
+        t("visitors", { count: totals.visitors }),
+        ...counted("comments", totals.comments),
+        ...counted("edits", totals.edits),
+        ...counted("guests", share.guests_active),
+        ...(share.last_visit_at
+          ? [t("lastVisit", { time: format.relativeTime(new Date(share.last_visit_at), new Date()) })]
+          : []),
+      ];
+  const visited = totals.views > 0;
 
+  const kind = t(share.kind === "page" ? "kindPage" : share.kind === "database" ? "kindDatabase" : "kindView");
   return (
     <SettingsListRow
       stackOnPhone
       truncateSubtitle={false}
+      className={share.disabled ? "opacity-60" : undefined}
       avatar={
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
           {share.icon
@@ -138,39 +159,50 @@ function ShareRow({
       }
       title={
         <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate">{title}</span>
+          {/* The name opens the item, as it does in every list of the app. */}
+          <Link href={href} className="min-w-0 rounded-sm hover:underline">
+            <TruncatedText text={title} className="truncate" />
+          </Link>
           {share.disabled && <Badge variant="secondary">{t("disabled")}</Badge>}
         </span>
       }
       subtitle={
         <>
-          <span className="block">
-            {[
-              t(share.kind === "page" ? "kindPage" : share.kind === "database" ? "kindDatabase" : "kindView"),
-              share.level === "public" ? tPublish("levelPublic") : tPublish("levelPassword"),
-              access,
-            ].join(" · ")}
+          <span className="block truncate">
+            {[kind, share.level === "public" ? tPublish("levelPublic") : tPublish("levelPassword"), access].join(" · ")}
           </span>
-          <span className="block">{usage.join(" · ")}</span>
+          <span className="block text-tertiary">{usage.join(" · ")}</span>
         </>
       }
       action={
         <>
-          <VisitsSparkline days={share.days} label={t("sparklineLabel")} />
-          <Button asChild variant="ghost" size="sm">
-            <Link href={href}>{tc("open")}</Link>
-          </Button>
+          {visited && <VisitsSparkline days={share.days} label={t("sparklineLabel")} />}
           {!share.disabled && (
-            <>
-              <Button type="button" variant="outline" size="sm" onClick={copyLink}>
-                <CopyStateIcon copied={linkCopy.copied} checkClassName="text-success" />
-                {tPublish("copyLink")}
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => onDisable(share)}>
-                {t("disable")}
-              </Button>
-            </>
+            <Button type="button" variant="ghost" size="icon-sm" aria-label={tPublish("copyLink")} onClick={copyLink}>
+              <CopyStateIcon copied={linkCopy.copied} checkClassName="text-success" />
+            </Button>
           )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={tc("moreActions")}>
+                <HugeiconsIcon icon={MoreHorizontalIcon} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild>
+                <Link href={href}>
+                  <HugeiconsIcon icon={KIND_ICON[share.kind]} />
+                  {tc("open")}
+                </Link>
+              </DropdownMenuItem>
+              {!share.disabled && (
+                <DropdownMenuItem variant="destructive" onSelect={() => onDisable(share)}>
+                  <HugeiconsIcon icon={Unlink01Icon} />
+                  {t("disable")}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </>
       }
     />
@@ -216,10 +248,7 @@ export function ProjectSharesSection({ projectId }: { projectId: string }) {
         help={t("help")}
       >
         {isPending ? (
-          <div aria-busy className="flex flex-col gap-3 py-3.5">
-            <Skeleton className="h-8 w-full" />
-            <Skeleton className="h-8 w-2/3" />
-          </div>
+          <RowsSkeleton rows={2} leading="avatar" secondLine rowClassName="py-3" />
         ) : isError ? (
           <SettingsEmpty>{t("loadFailed")}</SettingsEmpty>
         ) : shares.length === 0 ? (

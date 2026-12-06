@@ -461,7 +461,7 @@ Mientras el enlace permita comentarios o ediciones, el diálogo **Compartir pág
 
 Vuelve al diálogo **Compartir página**, elige **Privado** y confirma con **Dejar de compartir**: el enlace antiguo deja de funcionar y volver a compartir crea un enlace nuevo. Tras revocar correctamente, abre el enlace antiguo de forma anónima y comprueba que se deniega el acceso. No se pueden recuperar copias o capturas ya recibidas. Las URL de descarga de archivos ya entregadas por una página compartida se firman por un máximo de 24 horas. La revocación impide nuevas visitas a la página, pero esas URL de archivos pueden seguir siendo válidas hasta que caduquen.
 
-Dejar de compartir también termina las sesiones de los invitados del enlace. El propietario del proyecto puede detener un enlace sin abrir su página: en los ajustes del proyecto, la [pestaña **Elementos compartidos**](/docs/projects#shared-items) ofrece **Desactivar enlace** en cada fila.
+Dejar de compartir también termina las sesiones de los invitados del enlace. El propietario del proyecto puede detener un enlace sin abrir su página: en los ajustes del proyecto, la [pestaña **Elementos compartidos**](/docs/projects#shared-items) ofrece **Desactivar enlace** en el menú **Más acciones** de cada fila.
 
 Los enlaces de páginas de usuarios mantienen `noindex` y son distintos del manual oficial indexado. Noindex es una política de descubrimiento, no una contraseña. Si un descendiente o archivo resulta legible inesperadamente, revoca primero, revisa la rama compartida y prueba de nuevo antes de reenviar un enlace corregido. Los archivos de páginas sin compartir no obtienen acceso por una referencia interna.
 

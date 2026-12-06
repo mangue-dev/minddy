@@ -218,9 +218,9 @@ The suggestion appears on **Home** and at the top of the **AI instructions** tab
 
 ### Follow the project's shared links {#shared-items}
 
-The **Shared items** tab lists every page, database and view of the project that has a link. Only the owner sees it. Each row names the item, its type, its protection (**Password** or **Anyone with the link**) and its access (**Can read**, **Can comment** or **Can edit**), then its use over the last 30 days: visits, visitors and the last visit, plus comments, edits and guests when the link allows them. On a computer, a small line shows the visits per day. Another member's personal view does not appear here.
+The **Shared items** tab lists every page, database and view of the project that has a link. Only the owner sees it. Each row names the item, its type, its protection (**Password** or **Anyone with the link**) and its access (**Can read**, **Can comment** or **Can edit**), then its use over the last 30 days: visits, visitors and the last visit, plus comments, edits and guests once there are any. A link nobody has opened yet shows only **No visit yet**. On a computer, a small line shows the visits per day once the link has visits. Another member's personal view does not appear here.
 
-**Open** opens the item in the project and **Copy link** copies its address. **Disable link** asks for confirmation, then stops the link immediately: its guests lose access, and sharing the item again creates a new link. A disabled link stays in the list with its figures, marked **Disabled**. Visits are counted per day, and no IP address or browser is stored. See [what a publication exposes](/docs/permissions-and-public-links#publication).
+An item's name opens it in the project, and **Copy link** copies its address. The **More actions** menu holds **Open** and **Disable link**. **Disable link** asks for confirmation, then stops the link immediately: its guests lose access, and sharing the item again creates a new link. A disabled link stays in the list with its figures, greyed and marked **Disabled**; its menu keeps only **Open**, and **Copy link** is gone. Visits are counted per day, and no IP address or browser is stored. See [what a publication exposes](/docs/permissions-and-public-links#publication).
 
 ### Hide a project for yourself {#hide-project}
 

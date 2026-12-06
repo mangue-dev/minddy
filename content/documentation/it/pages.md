@@ -463,7 +463,7 @@ Finché il collegamento consente commenti o modifiche, la finestra **Condividi p
 
 Torna alla finestra **Condividi pagina**, scegli **Privata** e conferma con **Interrompi condivisione**: il vecchio collegamento smette di funzionare e condividendo di nuovo si crea un nuovo collegamento. Dopo la revoca riuscita, apri il vecchio collegamento in modo anonimo e verifica che l’accesso sia negato. Copie o schermate già ricevute non possono essere ritirate. Gli URL di download dei file già forniti da una pagina condivisa vengono firmati per un massimo di 24 ore. La revoca impedisce nuove visite alla pagina, ma quegli URL già emessi possono restare validi fino alla scadenza.
 
-Interrompere la condivisione termina anche le sessioni degli ospiti del collegamento. Il proprietario del progetto può fermare un collegamento senza aprirne la pagina: nelle impostazioni del progetto, la [scheda **Elementi condivisi**](/docs/projects#shared-items) offre **Disattiva link** su ogni riga.
+Interrompere la condivisione termina anche le sessioni degli ospiti del collegamento. Il proprietario del progetto può fermare un collegamento senza aprirne la pagina: nelle impostazioni del progetto, la [scheda **Elementi condivisi**](/docs/projects#shared-items) offre **Disattiva link** nel menu **Altre azioni** di ogni riga.
 
 I collegamenti delle pagine degli utenti restano `noindex` e sono separati dal manuale ufficiale indicizzato. Noindex è una politica di scoperta, non una password. Se un discendente o file è leggibile inaspettatamente, revoca prima, controlla il ramo condiviso e riprova prima di inoltrare un collegamento corretto. I file di pagine non condivise non ottengono accesso tramite un riferimento interno.
 
