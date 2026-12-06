@@ -5043,6 +5043,7 @@
       "facetFeature": "Funktion",
       "facetModel": "Modell",
       "clearFilters": "Filter löschen",
+      "exportCsv": "Kosten als CSV exportieren",
       "kpiSpend": "Gesamtausgaben",
       "kpiRequests": "Anfragen",
       "kpiTokens": "Tokens",

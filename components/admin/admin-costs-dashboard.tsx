@@ -2,7 +2,7 @@
 
 import { PageHeading } from "@/components/page-heading";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon, FilterIcon, Globe02Icon, SparklesIcon, WorkHistoryIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon, Download01Icon, FilterIcon, Globe02Icon, SparklesIcon, WorkHistoryIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
@@ -26,7 +26,9 @@ import type { MessageKey } from "@/lib/i18n-keys";
 import { formatModelName } from "@/lib/model-display";
 import {
   ADMIN_COST_GROUPS,
+  buildCostsCsv,
   costGroupOf,
+  costsCsvFileName,
   costTotals,
   dailyValues,
   filterCostRows,
@@ -293,6 +295,22 @@ export function AdminCostsDashboard() {
   );
 
   const filtered = filters.group !== "all" || filters.model !== "all";
+
+  // Built from the rows on screen (MIN-1076): the file follows the period and
+  // the filters exactly, and only an administrator ever received the data
+  // (`/api/admin/finance` is gated like the rest of the console).
+  const exportCsv = useCallback(() => {
+    if (!view || !finance) return;
+    const csv = buildCostsCsv(view.current, view.dayList);
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = costsCsvFileName(finance.windowDays, view.dayList.at(-1) ?? finance.windowStartDay);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, [finance, view]);
   const kpiDays = useMemo(() => view?.dayList.map(dayLabel) ?? [], [view, dayLabel]);
 
   return (
@@ -337,6 +355,9 @@ export function AdminCostsDashboard() {
             { id: "clear", label: t("costs.clearFilters"), separatorBefore: true, disabled: !filtered, onSelect: () => setFilters(NO_FILTERS) },
           ]}
         />
+        <Button variant="ghost" size="icon-sm" aria-label={t("costs.exportCsv")} disabled={!view} onClick={exportCsv}>
+          <HugeiconsIcon icon={Download01Icon} className="size-4" />
+        </Button>
         <Select value={String(days)} onValueChange={(value) => setDays(Number(value))}>
           {/* A pill like every control of the content header, so its ends stay
               concentric with the pane's corner. */}
