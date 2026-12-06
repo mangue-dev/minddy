@@ -328,6 +328,8 @@ export const NUMO_TOOL_POLICY = {
   // A public reply signed by the team.
   respond_to_feedback: { scope: "project", capability: "write", sensitive: "public_reply" },
   link_pull_request: { scope: "project", capability: "write", sensitive: "pull_request" },
+  link_commit: { scope: "project", capability: "write", touches: ISSUE_ID, sensitive: "pull_request" },
+  unlink_commit: { scope: "project", capability: "write", touches: ISSUE_ID, sensitive: "pull_request" },
   merge_pull_request: { scope: "project", capability: "write", sensitive: "pull_request" },
   update_pull_request: { scope: "project", capability: "write", sensitive: "pull_request" },
   post_pull_request_comment: { scope: "project", capability: "write", sensitive: "pull_request" },

@@ -320,7 +320,7 @@ function isProjectNotFound(result: ToolResult): boolean {
 }
 
 /** A failure that carries data the caller acts on, such as candidate projects. */
-function failWith(code: string, message: string, details: Record<string, unknown>): ToolResult {
+export function failWith(code: string, message: string, details: Record<string, unknown>): ToolResult {
   return {
     content: [{ type: "text", text: JSON.stringify({ error: { code, message, ...details } }) }],
     isError: true,

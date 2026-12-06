@@ -2635,70 +2635,70 @@
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "views",
-    "line": 852,
+    "line": 854,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "views",
-    "line": 875,
+    "line": 877,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 928,
+    "line": 930,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 933,
+    "line": 935,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 951,
+    "line": 953,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 991,
+    "line": 993,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 2007,
+    "line": 2009,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 2056,
+    "line": 2058,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2562,
+    "line": 2564,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "numo_routine_occurrences",
-    "line": 2734,
+    "line": 2736,
     "storage": false
   },
   {
@@ -6674,133 +6674,175 @@
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 197,
+    "line": 198,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 220,
+    "line": 221,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 252,
+    "line": 253,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "rpc",
     "resource": "upsert_issue_commit",
-    "line": 326,
+    "line": 332,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "issue_branches",
-    "line": 357,
+    "line": 363,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "issue_branches",
-    "line": 370,
+    "line": 376,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "issue_branches",
-    "line": 384,
+    "line": 390,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "issue_branches",
-    "line": 392,
+    "line": 398,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "issue_branches",
-    "line": 402,
+    "line": 408,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "issue_commits",
-    "line": 431,
+    "line": 437,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "issue_commits",
-    "line": 568,
+    "line": 574,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "issue_commits",
-    "line": 671,
+    "line": 677,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 698,
-    "storage": false
-  },
-  {
-    "file": "lib/server/git/commit-ingest.ts",
-    "operation": "from",
-    "resource": "project_git_links",
     "line": 704,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
-    "resource": "issue_commits",
-    "line": 719,
+    "resource": "project_git_links",
+    "line": 710,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "issue_commits",
-    "line": 739,
+    "line": 725,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/commit-ingest.ts",
+    "operation": "from",
+    "resource": "issue_commits",
+    "line": 745,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 773,
+    "line": 779,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 798,
+    "line": 804,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 806,
+    "line": 812,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/commit-link.ts",
+    "operation": "from",
+    "resource": "pull_requests",
+    "line": 108,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/commit-link.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 148,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/commit-link.ts",
+    "operation": "from",
+    "resource": "issue_commits",
+    "line": 196,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/commit-link.ts",
+    "operation": "from",
+    "resource": "issue_commits",
+    "line": 252,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/commit-link.ts",
+    "operation": "from",
+    "resource": "issue_commits",
+    "line": 289,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/commit-link.ts",
+    "operation": "from",
+    "resource": "issue_commits",
+    "line": 309,
     "storage": false
   },
   {
@@ -8053,56 +8095,56 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 848,
+    "line": 858,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1311,
-    "storage": false
-  },
-  {
-    "file": "lib/server/mcp/tools.ts",
-    "operation": "from",
-    "resource": "projects",
     "line": 1321,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
+    "resource": "projects",
+    "line": 1331,
+    "storage": false
+  },
+  {
+    "file": "lib/server/mcp/tools.ts",
+    "operation": "from",
     "resource": "attachments",
-    "line": 1906,
+    "line": 2024,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 3098,
+    "line": 3216,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3337,
+    "line": 3455,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 5405,
+    "line": 5523,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 5419,
+    "line": 5537,
     "storage": false
   },
   {

@@ -150,6 +150,13 @@ export const MCP_FULL_USAGE_GUIDE =
       "unattached, minddy_link_pull_request attaches it after the fact, by PR number or " +
       "URL, and aligns the issue's status on the state of the PR. That link is " +
       "removable from the issue card menu or the PR page. " +
+      "An issue can also carry COMMITS pushed without a pull request, listed by " +
+      "minddy_get_issue: a commit whose message names the issue attaches on its own, and " +
+      "minddy_link_commit attaches one that did not (minddy_unlink_commit detaches it). " +
+      "Work that goes through a pull request is linked as the pull request, never as its " +
+      "commits; work pushed straight to a branch is linked as the commit, and a commit of a " +
+      "pull request linked to the issue is refused. After pushing without a pull request, " +
+      "check that the commit is attached and link it otherwise. " +
       "The key owner may have a " +
       "CYCLE: their personal, cross-project week/fortnight ('what am I working on " +
       "right now'). minddy_get_cycle reads it (pass the owner's IANA timezone), " +

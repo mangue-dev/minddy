@@ -158,6 +158,18 @@ describe("shared issue menu actions", () => {
     expect(build({ pr: null, onLinkPullRequest, readOnly: true }).actions.map((item) => item.id)).not.toContain("link-pr");
   });
 
+  it("offers linking a commit next to the pull request, never to a reader", () => {
+    const onLinkCommit = vi.fn();
+    const { actions, action } = build({ onLinkCommit });
+    const ids = actions.map((item) => item.id);
+    expect(ids.indexOf("link-commit")).toBe(ids.indexOf("pull-request") + 1);
+    action("link-commit").onSelect?.();
+    expect(onLinkCommit).toHaveBeenCalledOnce();
+    expect(action("link-commit").transfersFocus).toBe(true);
+    expect(build().actions.map((item) => item.id)).not.toContain("link-commit");
+    expect(build({ onLinkCommit, readOnly: true }).actions.map((item) => item.id)).not.toContain("link-commit");
+  });
+
   it("copies a branch name that carries the issue identifier, for readers too", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     vi.stubGlobal("navigator", { clipboard: { writeText } });

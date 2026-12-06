@@ -8,6 +8,7 @@ import {
 
 import { MCP_CLIENT_TOOLS, MCP_SETUP_TOOLS } from "@/lib/mcp-client-tools";
 import { NUMO_TOOL_POLICY, type NumoToolName } from "./tool-policy";
+import { COMMIT_OR_PULL_REQUEST_RULE } from "@/lib/server/git/commit-link-copy";
 
 import {
   ISSUE_STATUSES,
@@ -3187,6 +3188,61 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
         // BOTH are required: on a small model, an optional field is not
         // not filled, and a half-designated attachment makes no sense.
         required: ["issue_id", "pull_request"],
+      },
+    },
+  },
+  /**
+   * Manual commit links (MIN-1069), the commit form of link_pull_request. The
+   * rule and its refusals live in `commit-link.ts`, shared with the app and
+   * the MCP.
+   */
+  {
+    type: "function",
+    function: {
+      name: "link_commit",
+      description:
+        "Attach a commit of the project's linked repository to an issue, when its message did not name the issue (a commit naming 'MIND-42' attaches on its own). " +
+        COMMIT_OR_PULL_REQUEST_RULE +
+        " Identify it by SHA (7+ characters) or by the forge URL the user pasted. Like a pushed commit, the link starts the issue, and a closing commit on the default branch completes it: say the resulting status.",
+      parameters: {
+        type: "object",
+        properties: {
+          issue_id: {
+            type: "string",
+            description:
+              "id of the issue to attach the commit to (resolve via list_issues/search_issues, or use the issue in context).",
+          },
+          commit: {
+            type: "string",
+            description: "The commit: its SHA, full or abbreviated (7+ characters), or its URL on the forge.",
+          },
+          closes: {
+            type: "boolean",
+            description:
+              "true only when the user says this commit completes the issue although its message has no closing line; false otherwise.",
+          },
+        },
+        // All required: a small model leaves an optional field unanswered.
+        required: ["issue_id", "commit", "closes"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "unlink_commit",
+      description:
+        "Detach a commit from an issue, by SHA or forge URL. The issue keeps its status. A commit of a pull request is refused: unlink the pull request instead. Ask the user before unlinking.",
+      parameters: {
+        type: "object",
+        properties: {
+          issue_id: { type: "string", description: "id of the issue the commit is linked to." },
+          commit: {
+            type: "string",
+            description: "The linked commit: its SHA, full or abbreviated, or its URL on the forge.",
+          },
+        },
+        required: ["issue_id", "commit"],
       },
     },
   },

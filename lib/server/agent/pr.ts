@@ -556,6 +556,28 @@ export async function getBranchHeadSha(opts: {
 }
 
 /**
+ * One commit, by its full or abbreviated SHA (MIN-1069), or null when the
+ * repository has no such commit. GitHub answers 422 for a SHA it cannot
+ * resolve, and 404 for an unknown object.
+ */
+export async function getCommit(opts: {
+  token: string;
+  repoFullName: string;
+  sha: string;
+}): Promise<PullRequestCommit | null> {
+  const { owner, repo } = splitRepo(opts.repoFullName);
+  try {
+    return toCommit(await ghJson<RawCommit>(
+      `${GITHUB_API_BASE}/repos/${owner}/${repo}/commits/${encodeURIComponent(opts.sha)}`,
+      opts.token,
+    ));
+  } catch (error) {
+    if (error instanceof GithubApiError && (error.status === 404 || error.status === 422)) return null;
+    throw error;
+  }
+}
+
+/**
  * Numbers of the pull requests a commit belongs to (MIN-1037). GitHub answers
  * with the pull request that brought the commit to the default branch, for a
  * merge commit, a squash and a rebase alike.

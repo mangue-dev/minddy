@@ -80,6 +80,8 @@ export const MCP_TOOL_CAPABILITIES = {
 
   // Content writes.
   minddy_link_pull_request: "write",
+  minddy_link_commit: "write",
+  minddy_unlink_commit: "write",
   minddy_create_issue: "write",
   minddy_update_issues: "write",
   minddy_update_plan_task: "write",

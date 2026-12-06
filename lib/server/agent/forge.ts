@@ -175,6 +175,13 @@ export interface Forge {
     repoFullName: string;
     branch: string;
   }): Promise<string | null>;
+  /** One commit by its full or abbreviated SHA, or null when the repository
+      has none (MIN-1069): what a manual commit link reads. */
+  getCommit(opts: {
+    token: string;
+    repoFullName: string;
+    sha: string;
+  }): Promise<PullRequestCommit | null>;
   /** Numbers of the pull requests a commit belongs to (MIN-1037): the one
       whose merge brought it to the default branch, whatever the merge method. */
   listCommitPullRequestNumbers(opts: {
@@ -568,6 +575,7 @@ export const FORGE_METHOD_ACCESS = {
   listPullRequestCommits: "read",
   compareCommits: "read",
   getBranchHeadSha: "read",
+  getCommit: "read",
   listCommitPullRequestNumbers: "read",
   listPullRequestCommitExtras: "read",
   getCommitDiff: "read",
@@ -637,6 +645,7 @@ const githubForge: Forge = {
   listPullRequestCommits: github.listPullRequestCommits,
   compareCommits: github.compareCommits,
   getBranchHeadSha: github.getBranchHeadSha,
+  getCommit: github.getCommit,
   listCommitPullRequestNumbers: github.listCommitPullRequestNumbers,
   listPullRequestCommitExtras: github.listPullRequestCommitExtras,
   getCommitDiff: github.getCommitDiff,
@@ -746,6 +755,7 @@ const gitlabForge: Forge = {
   listPullRequestCommits: gitlab.listMergeRequestCommits,
   compareCommits: gitlab.compareCommits,
   getBranchHeadSha: gitlab.getBranchHeadSha,
+  getCommit: gitlab.getCommit,
   listCommitPullRequestNumbers: gitlab.listCommitPullRequestNumbers,
   listPullRequestCommitExtras: gitlab.listMergeRequestCommitExtras,
   getCommitDiff: gitlab.getCommitDiff,

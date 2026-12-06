@@ -245,6 +245,8 @@ import {
   resolveProjectPullRequest,
   type PrLinkRefusal,
 } from "@/lib/server/agent/pr-link";
+import { linkCommitToIssue, unlinkCommitFromIssue } from "@/lib/server/git/commit-link";
+import { COMMIT_REFUSAL_MESSAGES } from "@/lib/server/git/commit-link-copy";
 import {
   executePullRequestWriteTool,
   resolvePullRequest,
@@ -2888,6 +2890,54 @@ async function executeProjectTool(
         },
         success: true,
       };
+    }
+
+    /**
+     * Manual commit links (MIN-1069). The rule and its refusals live in
+     * `commit-link.ts`, shared with the app and the MCP.
+     */
+    case "link_commit":
+    case "unlink_commit": {
+      const issueId = typeof args.issue_id === "string" ? args.issue_id : "";
+      const scoped = await assertIssueInProject(ctx.supabase, issueId, projectId);
+      if (!scoped.ok) return toolError(scoped.error);
+      const issue = { id: issueId, projectId };
+      const origin = { viaAssistant: true };
+      const refusal = (code: keyof typeof COMMIT_REFUSAL_MESSAGES, pr?: { number: number }) =>
+        toolError(pr && code === "commit_in_pull_request"
+          ? `${COMMIT_REFUSAL_MESSAGES[code]} (pull request #${pr.number})`
+          : COMMIT_REFUSAL_MESSAGES[code]);
+      try {
+        if (toolName === "unlink_commit") {
+          const result = await unlinkCommitFromIssue({
+            issue, ref: args.commit, actorId: ctx.userId, origin,
+          });
+          if (!result.ok) return refusal(result.code, result.pullRequest);
+          return { result: { unlinked: true, sha: result.sha, issue_id: issueId }, success: true };
+        }
+        const result = await linkCommitToIssue({
+          issue, ref: args.commit, closes: args.closes === true, actorId: ctx.userId, origin,
+        });
+        if (!result.ok) return refusal(result.code, result.pullRequest);
+        return {
+          result: {
+            linked: true,
+            already: result.already,
+            commit: {
+              sha: result.commit.sha,
+              title: result.commit.title,
+              url: result.commit.url,
+              on_default_branch: result.commit.onDefaultBranch,
+              closes: result.commit.closes,
+            },
+            issue_id: issueId,
+            issue_status: result.status,
+          },
+          success: true,
+        };
+      } catch {
+        return toolError("Could not reach the repository to read that commit. Try again later.");
+      }
     }
 
     /**
