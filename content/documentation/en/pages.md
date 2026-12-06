@@ -428,11 +428,17 @@ Reopen or refresh the page editor after restoration and check its actual body. A
 
 ## Share a page and revoke its link {#publish-a-page}
 
-Review the content and attachments of a project page first. Then, as the owner or a Member, choose **Share…** in the page's menu: the **Share page** dialog opens. Choose private, password-protected or public access. Password protection requires at least eight characters and is applied after submitting the password; selecting the mode alone does not create a protected link.
+Review the content and attachments of a project page first. Then, as the owner or a Member, choose **Share…** in the page's menu. On a page that has no link yet, a wizard asks one question per step:
 
-On a password-protected link, **Access**, under the password field, sets what visitors can do: **Can read**, **Can comment** or **Can edit**. Before the link exists, your choice is saved with the password; afterwards, a change applies at once. A link open to **Anyone with the link** is always read-only.
+1. **Who can open the link?** Choose **Password** or **Anyone with the link**.
+2. **What can they do?** Choose **Can read**, **Can comment** or **Can edit**.
+3. **Choose a password**: enter at least eight characters.
+4. **What does the link show?** Check **Include sub-pages** to share the pages below this one as well; the step gives their number. Left unchecked, their content stays outside the link.
+5. **The link is ready** shows the /p/ link: choose **Copy link**, then **Close**.
 
-Copy the generated /p/ link once the page is shared. If the page has descendants, review the include-children option and count. Including children shares the selected branch; excluding them keeps their content outside that link. A database has no such option: its entries are always shared with it.
+A link open to **Anyone with the link** is always read-only, so it skips steps 2 and 3. Step 4 appears only when the page has sub-pages; for a database, it states that its entries are always shared with it. The button of the last question reads **Share page**: nothing is shared before you choose it, and closing the wizard earlier shares nothing.
+
+Once the link exists, **Share…** opens the **Share page** dialog instead. It shows the link and its settings: protection, password, **Access** under the password field, and **Include sub-pages** with the count. A change of access applies at once.
 
 Open the link in a separate browser session without your account. Test the password if enabled, page content, intended subpages and file downloads. A mention of a page in the shared set shows its title and opens it under the same link; a mention of any other page shows **Sub-page not published** and does not open. This verifies what a visitor gets rather than your broader member permissions. If the link allows comments or edits, also enter a name and try a comment or an edit.
 

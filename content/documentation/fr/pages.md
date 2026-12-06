@@ -427,11 +427,17 @@ Rouvrez ou actualisez l’éditeur et vérifiez le corps réel. Un éditeur rest
 
 ## Partager une page et révoquer son lien {#publish-a-page}
 
-Relisez d’abord le contenu et les pièces jointes de la page. Puis, en tant que propriétaire ou Membre, choisissez **Partager…** dans le menu de la page : la fenêtre **Partager la page** s’ouvre. Choisissez privé, protégé par mot de passe ou public. Le mot de passe exige au moins huit caractères et s’applique après envoi ; sélectionner le mode seul ne crée pas de lien protégé.
+Relisez d’abord le contenu et les pièces jointes de la page. Puis, en tant que propriétaire ou Membre, choisissez **Partager…** dans le menu de la page. Tant que la page n’a pas de lien, un assistant pose une question par étape :
 
-Sur un lien protégé par mot de passe, **Accès**, sous le champ du mot de passe, fixe ce que les visiteurs peuvent faire : **Peut lire**, **Peut commenter** ou **Peut modifier**. Tant que le lien n’existe pas, votre choix est enregistré avec le mot de passe ; ensuite, un changement s’applique aussitôt. Un lien ouvert à **Toute personne ayant le lien** reste toujours en lecture seule.
+1. **Qui peut ouvrir le lien ?** Choisissez **Mot de passe** ou **Toute personne ayant le lien**.
+2. **Que peuvent-elles faire ?** Choisissez **Peut lire**, **Peut commenter** ou **Peut modifier**.
+3. **Choisissez un mot de passe** : saisissez au moins huit caractères.
+4. **Que montre le lien ?** Cochez **Inclure les sous-pages** pour partager aussi les pages situées sous celle-ci ; l’étape indique leur nombre. Si la case reste décochée, leur contenu reste hors du lien.
+5. **Le lien est prêt** affiche le lien /p/ : choisissez **Copier le lien**, puis **Fermer**.
 
-Copiez le lien /p/ une fois la page partagée. Si la page a des descendants, examinez l’option d’inclusion des enfants et leur nombre. L’inclusion partage la branche choisie ; l’exclusion laisse leur contenu hors de ce lien. Une base de données n’a pas cette option : ses entrées sont toujours partagées avec elle.
+Un lien ouvert à **Toute personne ayant le lien** reste toujours en lecture seule ; il saute donc les étapes 2 et 3. L’étape 4 n’apparaît que si la page a des sous-pages ; pour une base de données, elle rappelle que ses entrées sont toujours partagées avec elle. Le bouton de la dernière question s’intitule **Partager la page** : rien n’est partagé avant que vous le choisissiez, et fermer l’assistant plus tôt ne partage rien.
+
+Une fois le lien créé, **Partager…** ouvre à la place la fenêtre **Partager la page**. Elle affiche le lien et ses réglages : protection, mot de passe, **Accès** sous le champ du mot de passe, et **Inclure les sous-pages** avec leur nombre. Un changement d’accès s’applique aussitôt.
 
 Ouvrez le lien dans une session sans votre compte. Testez mot de passe éventuel, contenu, sous-pages souhaitées et téléchargements. Une mention d’une page de l’ensemble partagé affiche son titre et l’ouvre sous le même lien ; une mention de toute autre page affiche **Sous-page non publiée** et ne s’ouvre pas. Vous vérifiez ainsi ce qu’obtient un visiteur plutôt que vos permissions de membre plus larges. Si le lien autorise les commentaires ou les modifications, saisissez aussi un nom, puis essayez de commenter ou de modifier.
 

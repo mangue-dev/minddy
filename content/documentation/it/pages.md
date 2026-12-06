@@ -430,11 +430,17 @@ Riapri o aggiorna l’editor dopo il ripristino e controlla il corpo effettivo d
 
 ## Condividere una pagina e revocarne il collegamento {#publish-a-page}
 
-Esamina prima il contenuto e gli allegati della pagina del progetto. Poi, come proprietario o come Membro, scegli **Condividi…** nel menu della pagina: si apre la finestra **Condividi pagina**. Scegli accesso privato, protetto da password o pubblico. La password richiede almeno otto caratteri e viene applicata dopo l’invio; selezionare la modalità non crea da solo un collegamento protetto.
+Esamina prima il contenuto e gli allegati della pagina del progetto. Poi, come proprietario o come Membro, scegli **Condividi…** nel menu della pagina. Se la pagina non ha ancora un collegamento, una procedura guidata pone una domanda per passaggio:
 
-In un collegamento protetto da password, **Accesso**, sotto il campo della password, stabilisce che cosa possono fare i visitatori: **Può leggere**, **Può commentare** o **Può modificare**. Finché il collegamento non esiste, la tua scelta viene salvata con la password; in seguito, una modifica si applica subito. Un collegamento aperto a **Chiunque abbia il link** è sempre in sola lettura.
+1. **Chi può aprire il link?** Scegli **Password** o **Chiunque abbia il link**.
+2. **Cosa possono fare?** Scegli **Può leggere**, **Può commentare** o **Può modificare**.
+3. **Scegli una password**: inserisci almeno otto caratteri.
+4. **Cosa mostra il link?** Seleziona **Includi le sottopagine** per condividere anche le pagine sotto questa; il passaggio ne indica il numero. Senza la spunta, il loro contenuto resta fuori dal collegamento.
+5. **Il link è pronto** mostra il collegamento /p/: scegli **Copia link**, poi **Chiudi**.
 
-Copia il collegamento /p/ generato quando la pagina è condivisa. Se la pagina ha discendenti, controlla l’opzione per includerli e il loro numero. Includerli condivide il ramo selezionato; escluderli lascia i contenuti fuori da quel collegamento. Un database non ha questa opzione: le sue voci vengono sempre condivise insieme a esso.
+Un collegamento aperto a **Chiunque abbia il link** è sempre in sola lettura, quindi salta i passaggi 2 e 3. Il passaggio 4 compare solo se la pagina ha sottopagine; per un database ricorda che le sue voci vengono sempre condivise insieme a esso. Il pulsante dell’ultima domanda si chiama **Condividi pagina**: prima di sceglierlo non viene condiviso nulla, e chiudere prima la procedura non condivide nulla.
+
+Quando il collegamento esiste già, **Condividi…** apre invece la finestra **Condividi pagina**. Mostra il collegamento e le sue impostazioni: protezione, password, **Accesso** sotto il campo della password e **Includi le sottopagine** con il loro numero. Una modifica dell’accesso si applica subito.
 
 Apri il collegamento in una sessione separata del browser senza il tuo account. Prova la password se attiva, il contenuto, le sottopagine previste e i download. Una menzione di una pagina dell’insieme condiviso mostra il suo titolo e la apre con lo stesso link; una menzione di qualsiasi altra pagina mostra **Sottopagina non pubblicata** e non si apre. Questo verifica che cosa ottiene un visitatore, non i tuoi permessi più ampi di membro. Se il collegamento consente commenti o modifiche, inserisci anche un nome e prova un commento o una modifica.
 

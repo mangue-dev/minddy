@@ -428,11 +428,17 @@ Stelle als berechtigtes Projektmitglied die gewählte Version erst wieder her, n
 
 ## Eine Seite teilen und ihren Link widerrufen {#publish-a-page}
 
-Prüfe zuerst Inhalte und Anhänge der Projektseite. Wähle dann als Eigentümer oder Mitglied im Menü der Seite **Teilen…**: Der Dialog **Seite teilen** öffnet sich. Wähle privaten, passwortgeschützten oder öffentlichen Zugriff. Der Passwortschutz benötigt mindestens acht Zeichen und wird erst nach Absenden des Passworts angewendet; die Modusauswahl allein erzeugt keinen geschützten Link.
+Prüfe zuerst Inhalte und Anhänge der Projektseite. Wähle dann als Eigentümer oder Mitglied im Menü der Seite **Teilen…**. Hat die Seite noch keinen Link, stellt ein Assistent pro Schritt eine Frage:
 
-Bei einem passwortgeschützten Link legt **Zugriff** unter dem Passwortfeld fest, was Besucher tun können: **Darf lesen**, **Darf kommentieren** oder **Darf bearbeiten**. Solange der Link noch nicht existiert, wird deine Wahl mit dem Passwort gespeichert; danach gilt eine Änderung sofort. Ein Link für **Jeder mit dem Link** ist immer schreibgeschützt.
+1. **Wer kann den Link öffnen?** Wähle **Passwort** oder **Jeder mit dem Link**.
+2. **Was können sie tun?** Wähle **Darf lesen**, **Darf kommentieren** oder **Darf bearbeiten**.
+3. **Wähle ein Passwort**: Gib mindestens acht Zeichen ein.
+4. **Was zeigt der Link?** Aktiviere **Unterseiten einschließen**, um auch die Seiten unter dieser Seite zu teilen; der Schritt nennt ihre Anzahl. Ohne das Häkchen bleiben ihre Inhalte außerhalb des Links.
+5. **Der Link ist bereit** zeigt den /p/-Link: Wähle **Link kopieren** und dann **Schließen**.
 
-Kopiere den erzeugten /p/-Link, sobald die Seite geteilt ist. Hat die Seite Unterseiten, prüfe die Option zum Einschließen und deren Anzahl. Das Einschließen teilt den gewählten Zweig; ohne Einschließen bleiben die Inhalte außerhalb dieses Links. Eine Datenbank hat diese Option nicht: Ihre Einträge werden immer mit ihr geteilt.
+Ein Link für **Jeder mit dem Link** ist immer schreibgeschützt und überspringt deshalb die Schritte 2 und 3. Schritt 4 erscheint nur, wenn die Seite Unterseiten hat; bei einer Datenbank weist er darauf hin, dass ihre Einträge immer mit ihr geteilt werden. Die Schaltfläche der letzten Frage heißt **Seite teilen**: Vorher wird nichts geteilt, und wer den Assistenten früher schließt, teilt nichts.
+
+Sobald der Link existiert, öffnet **Teilen…** stattdessen den Dialog **Seite teilen**. Er zeigt den Link und seine Einstellungen: Schutz, Passwort, **Zugriff** unter dem Passwortfeld und **Unterseiten einschließen** mit der Anzahl. Eine Änderung des Zugriffs gilt sofort.
 
 Öffne den Link in einer gesonderten Browsersitzung ohne dein Konto. Prüfe ein aktiviertes Passwort, Seiteninhalt, vorgesehene Unterseiten und Dateidownloads. Eine Erwähnung einer Seite aus dem geteilten Satz zeigt ihren Titel und öffnet sie unter demselben Link; eine Erwähnung jeder anderen Seite zeigt **Unterseite nicht veröffentlicht** und lässt sich nicht öffnen. So prüfst du, was ein Besucher erhält, statt deiner weitergehenden Mitgliedsrechte. Erlaubt der Link Kommentare oder Bearbeitungen, gib außerdem einen Namen ein und probiere einen Kommentar oder eine Bearbeitung aus.
 

@@ -1304,7 +1304,20 @@
     "hintGuestsReset": "Changing the password or the access signs every guest out.",
     "removeGuestTitle": "Remove {name}?",
     "removeGuestDescription": "Their session ends now. With the password they can join again: change it to keep them out.",
-    "guestRemoved": "Guest removed"
+    "guestRemoved": "Guest removed",
+    "wizardLevelTitle": "Who can open the link?",
+    "levelPasswordDescription": "People need the link and a password. You choose what they can do.",
+    "levelPublicDescription": "Anyone who has the link can read. Nobody can comment or edit.",
+    "wizardAccessTitle": "What can they do?",
+    "wizardAccessSubtitle": "Commenting and editing need no account: each person signs with a name they enter.",
+    "accessReadDescription": "They read the page and nothing else.",
+    "accessCommentDescription": "They read and comment.",
+    "accessEditDescription": "They read, comment and edit.",
+    "wizardPasswordTitle": "Choose a password",
+    "wizardPasswordSubtitle": "People enter it once to open the link. Send it apart from the link.",
+    "wizardScopeTitle": "What does the link show?",
+    "wizardDoneTitle": "The link is ready",
+    "wizardDonePassword": "People need this link and the password you chose."
   },
   "SharedItems": {
     "title": "Shared items",

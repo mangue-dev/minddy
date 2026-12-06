@@ -1304,7 +1304,20 @@
     "hintGuestsReset": "Changer le mot de passe ou l’accès déconnecte tous les invités.",
     "removeGuestTitle": "Retirer {name} ?",
     "removeGuestDescription": "Sa session se termine immédiatement. Avec le mot de passe, cette personne peut revenir : changez-le pour l’en empêcher.",
-    "guestRemoved": "Invité retiré"
+    "guestRemoved": "Invité retiré",
+    "wizardLevelTitle": "Qui peut ouvrir le lien ?",
+    "levelPasswordDescription": "Il faut le lien et un mot de passe. Vous choisissez ce que les personnes peuvent faire.",
+    "levelPublicDescription": "Toute personne qui a le lien peut lire. Personne ne peut commenter ni modifier.",
+    "wizardAccessTitle": "Que peuvent-elles faire ?",
+    "wizardAccessSubtitle": "Commenter et modifier ne demandent pas de compte : chaque personne signe avec le nom qu’elle saisit.",
+    "accessReadDescription": "Elles lisent la page, rien de plus.",
+    "accessCommentDescription": "Elles lisent et commentent.",
+    "accessEditDescription": "Elles lisent, commentent et modifient.",
+    "wizardPasswordTitle": "Choisissez un mot de passe",
+    "wizardPasswordSubtitle": "Il est demandé une fois, à l’ouverture du lien. Envoyez-le séparément du lien.",
+    "wizardScopeTitle": "Que montre le lien ?",
+    "wizardDoneTitle": "Le lien est prêt",
+    "wizardDonePassword": "Il faut ce lien et le mot de passe que vous avez choisi."
   },
   "SharedItems": {
     "title": "Éléments partagés",

@@ -1304,7 +1304,20 @@
     "hintGuestsReset": "Se cambi la password o l’accesso, tutti gli ospiti vengono disconnessi.",
     "removeGuestTitle": "Rimuovere {name}?",
     "removeGuestDescription": "La sua sessione termina subito. Con la password può unirsi di nuovo: cambiala per impedirlo.",
-    "guestRemoved": "Ospite rimosso"
+    "guestRemoved": "Ospite rimosso",
+    "wizardLevelTitle": "Chi può aprire il link?",
+    "levelPasswordDescription": "Servono il link e una password. Scegli tu cosa possono fare le persone.",
+    "levelPublicDescription": "Chiunque abbia il link può leggere. Nessuno può commentare o modificare.",
+    "wizardAccessTitle": "Cosa possono fare?",
+    "wizardAccessSubtitle": "Per commentare e modificare non serve un account: ogni persona firma con il nome che inserisce.",
+    "accessReadDescription": "Leggono la pagina e nient’altro.",
+    "accessCommentDescription": "Leggono e commentano.",
+    "accessEditDescription": "Leggono, commentano e modificano.",
+    "wizardPasswordTitle": "Scegli una password",
+    "wizardPasswordSubtitle": "Viene chiesta una volta, all’apertura del link. Inviala separatamente dal link.",
+    "wizardScopeTitle": "Cosa mostra il link?",
+    "wizardDoneTitle": "Il link è pronto",
+    "wizardDonePassword": "Servono questo link e la password che hai scelto."
   },
   "SharedItems": {
     "title": "Elementi condivisi",

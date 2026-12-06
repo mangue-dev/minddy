@@ -1304,7 +1304,20 @@
     "hintGuestsReset": "Alterar a senha ou o acesso desconecta todos os convidados.",
     "removeGuestTitle": "Remover {name}?",
     "removeGuestDescription": "A sessão termina agora. Com a senha, a pessoa pode entrar de novo: altere a senha para impedir.",
-    "guestRemoved": "Convidado removido"
+    "guestRemoved": "Convidado removido",
+    "wizardLevelTitle": "Quem pode abrir o link?",
+    "levelPasswordDescription": "É preciso ter o link e uma senha. Você escolhe o que as pessoas podem fazer.",
+    "levelPublicDescription": "Qualquer pessoa com o link pode ler. Ninguém pode comentar nem editar.",
+    "wizardAccessTitle": "O que elas podem fazer?",
+    "wizardAccessSubtitle": "Comentar e editar não exigem conta: cada pessoa assina com o nome que digita.",
+    "accessReadDescription": "Elas leem a página e nada mais.",
+    "accessCommentDescription": "Elas leem e comentam.",
+    "accessEditDescription": "Elas leem, comentam e editam.",
+    "wizardPasswordTitle": "Escolha uma senha",
+    "wizardPasswordSubtitle": "Ela é pedida uma vez, ao abrir o link. Envie-a separada do link.",
+    "wizardScopeTitle": "O que o link mostra?",
+    "wizardDoneTitle": "O link está pronto",
+    "wizardDonePassword": "É preciso ter este link e a senha que você escolheu."
   },
   "SharedItems": {
     "title": "Itens compartilhados",

@@ -428,11 +428,17 @@ Vuelve a abrir o actualiza el editor después de restaurar y comprueba el cuerpo
 
 ## Compartir una página y revocar su enlace {#publish-a-page}
 
-Revisa primero el contenido y los adjuntos de la página del proyecto. Después, como propietario o como Miembro, elige **Compartir…** en el menú de la página: se abre el diálogo **Compartir página**. Elige acceso privado, protegido por contraseña o público. La contraseña requiere al menos ocho caracteres y se aplica después de enviarla; seleccionar el modo no crea por sí solo un enlace protegido.
+Revisa primero el contenido y los adjuntos de la página del proyecto. Después, como propietario o como Miembro, elige **Compartir…** en el menú de la página. Si la página aún no tiene enlace, un asistente hace una pregunta por paso:
 
-En un enlace protegido por contraseña, **Acceso**, bajo el campo de la contraseña, define lo que pueden hacer los visitantes: **Puede leer**, **Puede comentar** o **Puede editar**. Mientras el enlace no existe, tu elección se guarda con la contraseña; después, un cambio se aplica al momento. Un enlace abierto a **Cualquiera con el enlace** es siempre de solo lectura.
+1. **¿Quién puede abrir el enlace?** Elige **Contraseña** o **Cualquiera con el enlace**.
+2. **¿Qué pueden hacer?** Elige **Puede leer**, **Puede comentar** o **Puede editar**.
+3. **Elige una contraseña**: escribe al menos ocho caracteres.
+4. **¿Qué muestra el enlace?** Marca **Incluir subpáginas** para compartir también las páginas que cuelgan de esta; el paso indica cuántas son. Si no la marcas, su contenido queda fuera del enlace.
+5. **El enlace está listo** muestra el enlace /p/: elige **Copiar enlace** y después **Cerrar**.
 
-Copia el enlace /p/ generado cuando la página esté compartida. Si la página tiene descendientes, revisa la opción de incluirlos y su número. Incluirlos comparte la rama seleccionada; excluirlos deja su contenido fuera de ese enlace. Una base de datos no tiene esa opción: sus entradas siempre se comparten con ella.
+Un enlace abierto a **Cualquiera con el enlace** es siempre de solo lectura, así que se salta los pasos 2 y 3. El paso 4 solo aparece si la página tiene subpáginas; en una base de datos, recuerda que sus entradas siempre se comparten con ella. El botón de la última pregunta se llama **Compartir página**: nada se comparte antes de que lo elijas, y cerrar el asistente antes no comparte nada.
+
+Cuando el enlace ya existe, **Compartir…** abre en su lugar el diálogo **Compartir página**. Muestra el enlace y sus ajustes: protección, contraseña, **Acceso** bajo el campo de la contraseña e **Incluir subpáginas** con su número. Un cambio de acceso se aplica al momento.
 
 Abre el enlace en una sesión separada del navegador sin tu cuenta. Prueba la contraseña si está activada, el contenido, las subpáginas previstas y las descargas. Una mención de una página del conjunto compartido muestra su título y la abre con el mismo enlace; una mención de cualquier otra página muestra **Subpágina no publicada** y no se abre. Esto verifica lo que obtiene un visitante, no tus permisos más amplios de miembro. Si el enlace permite comentarios o ediciones, escribe también un nombre y prueba un comentario o una edición.
 

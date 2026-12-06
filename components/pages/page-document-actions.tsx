@@ -7,7 +7,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
-import { PagePublishDialog } from "@/components/pages/page-publish-dialog";
+import { PageShareFlow } from "@/components/pages/page-share-flow";
 import { usePromotePage } from "@/components/pages/page-promotion-context";
 import { NumoIcon } from "@/components/numo-icon";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
@@ -343,7 +343,7 @@ export function usePageDocumentMenu({
     () => (
       <>
         {target ? (
-          <PagePublishDialog
+          <PageShareFlow
             projectId={projectId}
             pageId={target.id}
             title={target.title}

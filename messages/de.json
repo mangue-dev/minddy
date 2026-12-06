@@ -1304,7 +1304,20 @@
     "hintGuestsReset": "Wenn du das Passwort oder den Zugriff änderst, werden alle Gäste abgemeldet.",
     "removeGuestTitle": "{name} entfernen?",
     "removeGuestDescription": "Die Sitzung endet sofort. Mit dem Passwort kann die Person wieder beitreten: Ändere es, um das zu verhindern.",
-    "guestRemoved": "Gast entfernt"
+    "guestRemoved": "Gast entfernt",
+    "wizardLevelTitle": "Wer kann den Link öffnen?",
+    "levelPasswordDescription": "Man braucht den Link und ein Passwort. Du legst fest, was die Personen tun können.",
+    "levelPublicDescription": "Wer den Link hat, kann lesen. Niemand kann kommentieren oder bearbeiten.",
+    "wizardAccessTitle": "Was können sie tun?",
+    "wizardAccessSubtitle": "Kommentieren und Bearbeiten brauchen kein Konto: Jede Person unterschreibt mit einem Namen, den sie eingibt.",
+    "accessReadDescription": "Sie lesen die Seite, mehr nicht.",
+    "accessCommentDescription": "Sie lesen und kommentieren.",
+    "accessEditDescription": "Sie lesen, kommentieren und bearbeiten.",
+    "wizardPasswordTitle": "Wähle ein Passwort",
+    "wizardPasswordSubtitle": "Es wird einmal beim Öffnen des Links abgefragt. Schick es getrennt vom Link.",
+    "wizardScopeTitle": "Was zeigt der Link?",
+    "wizardDoneTitle": "Der Link ist bereit",
+    "wizardDonePassword": "Man braucht diesen Link und das Passwort, das du gewählt hast."
   },
   "SharedItems": {
     "title": "Geteilte Elemente",

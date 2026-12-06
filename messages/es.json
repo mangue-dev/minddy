@@ -1304,7 +1304,20 @@
     "hintGuestsReset": "Si cambias la contraseña o el acceso, se cierra la sesión de todos los invitados.",
     "removeGuestTitle": "¿Eliminar a {name}?",
     "removeGuestDescription": "Su sesión termina ahora. Con la contraseña puede volver a unirse: cámbiala para impedirlo.",
-    "guestRemoved": "Invitado eliminado"
+    "guestRemoved": "Invitado eliminado",
+    "wizardLevelTitle": "¿Quién puede abrir el enlace?",
+    "levelPasswordDescription": "Hacen falta el enlace y una contraseña. Tú eliges qué pueden hacer las personas.",
+    "levelPublicDescription": "Cualquiera que tenga el enlace puede leer. Nadie puede comentar ni editar.",
+    "wizardAccessTitle": "¿Qué pueden hacer?",
+    "wizardAccessSubtitle": "Comentar y editar no requieren cuenta: cada persona firma con el nombre que escribe.",
+    "accessReadDescription": "Leen la página y nada más.",
+    "accessCommentDescription": "Leen y comentan.",
+    "accessEditDescription": "Leen, comentan y editan.",
+    "wizardPasswordTitle": "Elige una contraseña",
+    "wizardPasswordSubtitle": "Se pide una vez, al abrir el enlace. Envíala aparte del enlace.",
+    "wizardScopeTitle": "¿Qué muestra el enlace?",
+    "wizardDoneTitle": "El enlace está listo",
+    "wizardDonePassword": "Hacen falta este enlace y la contraseña que elegiste."
   },
   "SharedItems": {
     "title": "Elementos compartidos",

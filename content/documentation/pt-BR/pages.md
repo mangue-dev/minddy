@@ -429,11 +429,17 @@ Reabra ou atualize o editor depois da restauração e confira o corpo real da p�
 
 ## Compartilhar uma página e revogar seu link {#publish-a-page}
 
-Revise primeiro o conteúdo e os anexos da página do projeto. Depois, como proprietário ou Membro, escolha **Compartilhar…** no menu da página: a caixa de diálogo **Compartilhar página** é aberta. Escolha acesso privado, protegido por senha ou público. A senha exige pelo menos oito caracteres e é aplicada depois do envio; selecionar o modo sozinho não cria um link protegido.
+Revise primeiro o conteúdo e os anexos da página do projeto. Depois, como proprietário ou Membro, escolha **Compartilhar…** no menu da página. Se a página ainda não tem link, um assistente faz uma pergunta por etapa:
 
-Em um link protegido por senha, **Acesso**, abaixo do campo da senha, define o que os visitantes podem fazer: **Pode ler**, **Pode comentar** ou **Pode editar**. Enquanto o link não existe, sua escolha é salva com a senha; depois, uma alteração se aplica na hora. Um link aberto a **Qualquer pessoa com o link** é sempre somente leitura.
+1. **Quem pode abrir o link?** Escolha **Senha** ou **Qualquer pessoa com o link**.
+2. **O que elas podem fazer?** Escolha **Pode ler**, **Pode comentar** ou **Pode editar**.
+3. **Escolha uma senha**: digite pelo menos oito caracteres.
+4. **O que o link mostra?** Marque **Incluir subpáginas** para compartilhar também as páginas abaixo desta; a etapa informa quantas são. Sem marcar, o conteúdo delas fica fora do link.
+5. **O link está pronto** mostra o link /p/: escolha **Copiar link** e depois **Fechar**.
 
-Copie o link /p/ gerado quando a página estiver compartilhada. Se a página tiver descendentes, revise a opção de incluí-los e a quantidade. Incluí-los compartilha a ramificação selecionada; excluí-los mantém o conteúdo fora desse link. Um banco de dados não tem essa opção: as entradas dele são sempre compartilhadas com ele.
+Um link aberto a **Qualquer pessoa com o link** é sempre somente leitura, por isso pula as etapas 2 e 3. A etapa 4 só aparece se a página tiver subpáginas; em um banco de dados, ela lembra que as entradas são sempre compartilhadas com ele. O botão da última pergunta se chama **Compartilhar página**: nada é compartilhado antes de você escolhê-lo, e fechar o assistente antes disso não compartilha nada.
+
+Quando o link já existe, **Compartilhar…** abre a caixa de diálogo **Compartilhar página**. Ela mostra o link e as configurações dele: proteção, senha, **Acesso** abaixo do campo da senha e **Incluir subpáginas** com a quantidade. Uma alteração de acesso se aplica na hora.
 
 Abra o link em uma sessão separada do navegador sem sua conta. Teste a senha se habilitada, conteúdo da página, subpáginas desejadas e downloads. Uma menção de uma página do conjunto compartilhado mostra o título dela e a abre pelo mesmo link; uma menção de qualquer outra página mostra **Subpágina não publicada** e não abre. Isso verifica o que um visitante recebe, não suas permissões mais amplas de membro. Se o link permitir comentários ou edições, digite também um nome e teste um comentário ou uma edição.
 

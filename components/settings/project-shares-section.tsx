@@ -7,6 +7,7 @@ import {
   File02Icon,
   Link01Icon,
   MoreHorizontalIcon,
+  PencilEdit02Icon,
   Unlink01Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
@@ -25,12 +26,15 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { SettingsEmpty, SettingsGroup, SettingsListRow } from "@/components/settings/settings-ui";
-import { pageShareKey } from "@/components/pages/page-publish-dialog";
+import { PagePublishDialog, pageShareKey } from "@/components/pages/page-publish-dialog";
+import { descendantIds } from "@/lib/pages";
+import { usePagesQuery } from "@/lib/use-pages-query";
 import { pagePath, projectHref, recordRef } from "@/lib/app-urls";
 import { fetchClientRead } from "@/lib/client-read";
 import { deletePageShareApi } from "@/lib/pages-api";
@@ -95,10 +99,13 @@ function ShareRow({
   projectId,
   share,
   onDisable,
+  onEdit,
 }: {
   projectId: string;
   share: ProjectShareSummary;
   onDisable: (share: ProjectShareSummary) => void;
+  /** Opens the link's own Share dialog: access, password, sub-pages, guests. */
+  onEdit: (share: ProjectShareSummary) => void;
 }) {
   const t = useTranslations("SharedItems");
   const tPublish = useTranslations("PublishPage");
@@ -193,11 +200,20 @@ function ShareRow({
                   {tc("open")}
                 </Link>
               </DropdownMenuItem>
-              {!share.disabled && (
-                <DropdownMenuItem variant="destructive" onSelect={() => onDisable(share)}>
-                  <HugeiconsIcon icon={Unlink01Icon} />
-                  {t("disable")}
+              {!share.disabled && share.kind !== "view" && (
+                <DropdownMenuItem onSelect={() => onEdit(share)}>
+                  <HugeiconsIcon icon={PencilEdit02Icon} />
+                  {tc("edit")}
                 </DropdownMenuItem>
+              )}
+              {!share.disabled && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onSelect={() => onDisable(share)}>
+                    <HugeiconsIcon icon={Unlink01Icon} />
+                    {t("disable")}
+                  </DropdownMenuItem>
+                </>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -230,6 +246,12 @@ export function ProjectSharesSection({ projectId }: { projectId: string }) {
     staleTime: 30_000,
   });
   const [target, setTarget] = useState<ProjectShareSummary | null>(null);
+  // The link being edited, kept while its dialog closes so the dialog does
+  // not lose its page under the closing animation.
+  const [editing, setEditing] = useState<ProjectShareSummary | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
+  // Only read once a link is edited: its dialog says how many sub-pages leave.
+  const { pages } = usePagesQuery(editing ? projectId : null);
 
   const disable = useMutation({
     mutationFn: (share: ProjectShareSummary) =>
@@ -265,10 +287,25 @@ export function ProjectSharesSection({ projectId }: { projectId: string }) {
           <EmptyScene size="compact" icon={Link01Icon} title={t("empty")} />
         ) : (
           shares.map((share) => (
-            <ShareRow key={share.id} projectId={projectId} share={share} onDisable={setTarget} />
+            <ShareRow key={share.id} projectId={projectId} share={share} onDisable={setTarget} onEdit={(share) => { setEditing(share); setEditOpen(true); }} />
           ))
         )}
       </SettingsGroup>
+      {editing && (
+        <PagePublishDialog
+          projectId={projectId}
+          pageId={editing.target_id}
+          title={editing.title.trim() || tPages("untitled")}
+          descendantCount={descendantIds(pages, editing.target_id).length}
+          database={editing.kind === "database"}
+          open={editOpen}
+          onOpenChange={(open) => {
+            setEditOpen(open);
+            // What the dialog changed shows in the list behind it.
+            if (!open) void queryClient.invalidateQueries({ queryKey: sharesKey(projectId) });
+          }}
+        />
+      )}
       <ConfirmDeleteDialog
         open={target !== null}
         onOpenChange={(open) => {
