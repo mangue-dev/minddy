@@ -527,6 +527,25 @@ export async function getBranchHeadSha(opts: {
   }
 }
 
+/** One commit, by its full or abbreviated SHA (MIN-1069), or null when the
+    project has no such commit. */
+export async function getCommit(opts: {
+  token: string;
+  repoFullName: string;
+  sha: string;
+}): Promise<PullRequestCommit | null> {
+  try {
+    return toCommit(await glJson<RawCommit>(
+      `${GITLAB_API_BASE}/projects/${projectPath(opts.repoFullName)}/repository/commits/` +
+        encodeURIComponent(opts.sha),
+      opts.token,
+    ), opts.repoFullName);
+  } catch (error) {
+    if (error instanceof GitlabApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
 /** Numbers (`iid`) of the merge requests a commit belongs to (MIN-1037). */
 export async function listCommitPullRequestNumbers(opts: {
   token: string;

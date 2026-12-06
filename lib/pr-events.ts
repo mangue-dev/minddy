@@ -34,6 +34,15 @@ export type PrActionEventType = (typeof PR_ACTION_EVENT_TYPES)[number];
 export const COMMITS_PUSHED_EVENT = "commits_pushed";
 
 /**
+ * A commit linked to the issue, or unlinked from it, by hand (MIN-1069): by a
+ * member in the app, by Numo or through the MCP. `to_value` is the full SHA,
+ * `from_value` the forge, encoded like a pull request action
+ * (`forgeActorValue` with no login).
+ */
+export const COMMIT_LINKED_EVENT = "commit_linked";
+export const COMMIT_UNLINKED_EVENT = "commit_unlinked";
+
+/**
  * Window for grouping REPEATABLE gestures (see `collapsesInBurst`): at
  * within this window, the same actor who repeats the same gesture on the same PR
  * only produces one line. Locked onto that of the anti-echo — the hook that returns

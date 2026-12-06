@@ -114,6 +114,36 @@ export async function fetchIssueCodeWorkApi(issueId: string): Promise<IssueCodeW
   return parseJson(await fetchClientRead(`/api/issues/${issueId}/code-work`));
 }
 
+/** Links a commit, by SHA or forge URL, to an issue (MIN-1069). */
+export async function linkIssueCommitApi(
+  issueId: string,
+  commit: string,
+  closes: boolean,
+): Promise<{
+  ok: true;
+  already: boolean;
+  commit: { sha: string; title: string | null; url: string; onDefaultBranch: boolean; closes: boolean };
+  status: string | null;
+}> {
+  return parseJson(await fetch(`/api/issues/${issueId}/commits`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ commit, closes }),
+  }));
+}
+
+/** Unlinks a commit from an issue (MIN-1069); the status stays. */
+export async function unlinkIssueCommitApi(
+  issueId: string,
+  sha: string,
+): Promise<{ ok: true; sha: string }> {
+  return parseJson(await fetch(`/api/issues/${issueId}/commits`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ commit: sha }),
+  }));
+}
+
 export async function fetchPullRequestApi(
   prId: string,
   signal?: AbortSignal,

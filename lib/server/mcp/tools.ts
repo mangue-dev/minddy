@@ -160,6 +160,15 @@ import {
   type PrLinkRefusal,
 } from "@/lib/server/agent/pr-link";
 import {
+  linkCommitToIssue,
+  unlinkCommitFromIssue,
+  type OwningPullRequest,
+} from "@/lib/server/git/commit-link";
+import {
+  COMMIT_OR_PULL_REQUEST_RULE,
+  COMMIT_REFUSAL_MESSAGES,
+} from "@/lib/server/git/commit-link-copy";
+import {
   ensureCycles,
   fillCycleForUser,
   getCycleOverview,
@@ -201,6 +210,7 @@ import {
 import {
   ok,
   fail,
+  failWith,
   getUserId,
   mentionsForReader,
   okWithImages,
@@ -1750,6 +1760,114 @@ export function registerMinddyTools(
         issue: { id: ref.issue.id, identifier: ref.issue.identifier },
         issue_status: result.status,
       });
+    },
+  );
+
+  /** The pull request a commit refusal sends the agent to. */
+  const owningPullRequest = (pr: OwningPullRequest | undefined) =>
+    pr ? { pull_request: { number: pr.number, url: pr.url } } : {};
+
+  server.registerTool(
+    "minddy_link_commit",
+    {
+      title: "Link commit to issue",
+      description:
+        "Attach a commit of the project's linked repository to an issue when its message " +
+        "did not name it (a commit naming 'MIND-42' attaches on its own). " +
+        COMMIT_OR_PULL_REQUEST_RULE + " Give its SHA (7+ characters) or forge URL. Like a " +
+        "pushed commit, the link starts the issue, and a closing commit on the default " +
+        "branch completes it. Re-linking reports 'already: true'.",
+      inputSchema: z.object({
+        project_id: ISSUE_PROJECT_ID,
+        issue: ISSUE_REF,
+        commit: z
+          .string()
+          .describe(
+            "The commit: its SHA, full or abbreviated (at least 7 characters), or the URL of " +
+              "its page on the forge.",
+          ),
+        closes: z
+          .boolean()
+          .optional()
+          .describe(
+            "True when this commit completes the issue although its message has no closing " +
+              "line. On the default branch, the issue then moves to done.",
+          ),
+      }),
+      annotations: WRITE_IDEMPOTENT,
+    },
+    async (args, extra) => {
+      const scope = await requireIssueScope(extra, args);
+      if ("error" in scope) return scope.error;
+      try {
+        const result = await linkCommitToIssue({
+          issue: { id: scope.issue.id, projectId: scope.access.project.id },
+          ref: args.commit,
+          closes: args.closes === true,
+          actorId: scope.userId,
+          origin: { viaMcp: true, apiKeyId: scope.keyId },
+        });
+        if (!result.ok) {
+          return failWith(result.code, COMMIT_REFUSAL_MESSAGES[result.code],
+            owningPullRequest(result.pullRequest));
+        }
+        return ok({
+          linked: true,
+          already: result.already,
+          commit: {
+            sha: result.commit.sha,
+            title: result.commit.title,
+            url: result.commit.url,
+            on_default_branch: result.commit.onDefaultBranch,
+            closes: result.commit.closes,
+          },
+          issue: { id: scope.issue.id, identifier: scope.issue.identifier },
+          issue_status: result.status,
+        });
+      } catch (e) {
+        return fail("forge_error", (e as Error).message);
+      }
+    },
+  );
+
+  server.registerTool(
+    "minddy_unlink_commit",
+    {
+      title: "Unlink commit from issue",
+      description:
+        "Detach a commit from an issue, by SHA or forge URL. The status stays. A commit " +
+        "of a pull request is refused: unlink the pull request.",
+      inputSchema: z.object({
+        project_id: ISSUE_PROJECT_ID,
+        issue: ISSUE_REF,
+        commit: z
+          .string()
+          .describe("The linked commit: its SHA, full or abbreviated, or its forge URL."),
+      }),
+      annotations: WRITE,
+    },
+    async (args, extra) => {
+      const scope = await requireIssueScope(extra, args);
+      if ("error" in scope) return scope.error;
+      try {
+        const result = await unlinkCommitFromIssue({
+          issue: { id: scope.issue.id, projectId: scope.access.project.id },
+          ref: args.commit,
+          actorId: scope.userId,
+          origin: { viaMcp: true, apiKeyId: scope.keyId },
+        });
+        if (!result.ok) {
+          return failWith(result.code, COMMIT_REFUSAL_MESSAGES[result.code],
+            owningPullRequest(result.pullRequest));
+        }
+        return ok({
+          unlinked: true,
+          commit: { sha: result.sha },
+          issue: { id: scope.issue.id, identifier: scope.issue.identifier },
+        });
+      } catch {
+        return fail("database_error", "Could not unlink the commit.");
+      }
     },
   );
 

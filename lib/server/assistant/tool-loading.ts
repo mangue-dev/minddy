@@ -81,6 +81,8 @@ export const TOOL_FAMILIES: readonly ToolFamily[] = [
       "link_feedback_to_objective", "link_feedback_to_issue", "unlink_feedback", "respond_to_feedback", "configure_feedback_board"] },
   { name: "Integrations", summary: "API integrations and webhooks of a project",
     tools: ["list_integrations", "create_integration", "update_integration_objective", "update_integration_webhook", "revoke_integration"] },
+  { name: "Commits", summary: "link a commit pushed without a pull request to an issue, or unlink it",
+    tools: ["link_commit", "unlink_commit"] },
   { name: "Pull request actions", summary: "merge, edit, comment on and resolve threads of a pull request",
     tools: ["merge_pull_request", "update_pull_request", "post_pull_request_comment", "edit_own_pull_request_comment",
       "resolve_pull_request_threads"] },

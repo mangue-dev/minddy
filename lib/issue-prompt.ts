@@ -420,6 +420,7 @@ function implementFraming(input: IssuePromptInput): IssueFraming {
       hasPlan
         ? `Read the issue, its plan and its comments with \`minddy_get_issue\`, and ${TRACK_TASKS}.`
         : `Read the issue and its comments with \`minddy_get_issue\`, save your plan to the issue's \`plan\` field with \`minddy_update_issues\` before changing code, then ${TRACK_TASKS}.`,
+      `If you push without a pull request, check with \`minddy_get_issue\` that your commit is attached to the issue, and attach it with \`minddy_link_commit\` otherwise. Work that goes through a pull request is linked as the pull request, never as its commits.`,
       `When you are done, report the outcome with \`minddy_add_comment\` and update the issue status with \`minddy_update_issues\`. If a commit you pushed already closed the issue (\`Fixes ${issueIdentifier(input.projectKey, input.issue.number)}\` on the default branch), it is done: leave its status.`,
     ],
   };
