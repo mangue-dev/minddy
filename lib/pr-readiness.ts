@@ -32,6 +32,13 @@ export interface RepositoryMergePolicy {
   branchMustBeUpToDate: boolean | null;
   linearHistoryRequired: boolean | null;
   mergeQueueRequired: boolean | null;
+  /**
+   * A repository rule whose verdict comes from workflow runs rather than from
+   * a named status check: GitHub code scanning (CodeQL waits for every
+   * analysis to upload) or required workflows. Their run names do not match
+   * the rule, so the policy only records that such a rule applies.
+   */
+  rulesWaitOnChecks?: boolean | null;
   autoMergeAllowed: boolean | null;
   commitMessages: RepositoryCommitMessagePolicy;
   unavailableReason?: "forbidden" | "unknown";
@@ -328,12 +335,22 @@ export function reducePullRequestReadiness(
     // once its dependencies finish, for example) is what GitHub waits for
     // when it reports the pull request as blocked. Counting it as pending
     // names the real reason instead of a generic repository-rule refusal.
+    // A code scanning or required-workflow rule also keeps GitHub on
+    // `blocked` until its analyses finish, and those runs are never required
+    // status checks. While they run, the running checks are the likely reason
+    // for the refusal; if GitHub still refuses once they finish, the generic
+    // repository-rule row comes back.
+    const rulesWaitOnPending =
+      input.mergeabilityReason === "policy" &&
+      input.policy?.rulesWaitOnChecks === true &&
+      pending.length > 0;
     if (expectedChecks.length > 0 || pending.length > 0) {
       add({
         id: "checks-pending",
         kind: "checks",
         required:
           expectedChecks.length > 0 ||
+          rulesWaitOnPending ||
           pending.some((check) => check.required !== false),
         status: "pending",
         source: "checks",
@@ -716,6 +733,9 @@ export function mapGithubMergePolicy(
       branch?.required_linear_history?.enabled ??
       rules.some((rule) => rule.type === "required_linear_history"),
     mergeQueueRequired: !!mergeQueue,
+    rulesWaitOnChecks: rules.some(
+      (rule) => rule.type === "code_scanning" || rule.type === "workflows",
+    ),
     autoMergeAllowed: repository.allow_auto_merge ?? false,
     commitMessages: {
       github: {
@@ -780,6 +800,7 @@ export function mapGitlabMergePolicy(
     // repository requirement; older instances omit this field and therefore
     // retain their bypass behavior.
     mergeQueueRequired: mergeTrainRequired,
+    rulesWaitOnChecks: false,
     autoMergeAllowed: true,
     commitMessages: {
       github: null,
@@ -809,6 +830,7 @@ export function unavailableMergePolicy(
     branchMustBeUpToDate: null,
     linearHistoryRequired: null,
     mergeQueueRequired: null,
+    rulesWaitOnChecks: null,
     autoMergeAllowed: null,
     commitMessages: { github: null, gitlab: null },
     unavailableReason: reason,
