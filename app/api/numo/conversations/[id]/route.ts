@@ -10,6 +10,8 @@ import {
   resolveNumoTurnConfiguration,
 } from "@/lib/server/assistant/conversation-config";
 import { isPlanLimitError, planLimitResponse } from "@/lib/server/plan-limit-error";
+import { numoConversationConfigErrorResponse } from "@/lib/server/assistant/conversation-config-response";
+import { getTranslations } from "next-intl/server";
 
 type Context = { params: Promise<{ id: string }> };
 export async function GET(request: NextRequest, { params }: Context) {
@@ -63,9 +65,10 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     } catch (error) {
       if (isPlanLimitError(error)) return planLimitResponse(error);
       if (isNumoConversationConfigError(error)) {
-        return Response.json({ error: error.message, code: error.code }, { status: error.status });
+        return numoConversationConfigErrorResponse(error);
       }
-      return Response.json({ error: "Unable to validate conversation configuration" }, { status: 503 });
+      const t = await getTranslations("ApiErrors");
+      return Response.json({ error: t("numoConfigCheckFailed") }, { status: 503 });
     }
   }
   const service = getServiceClient();

@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import { PriorityIndicator, EffortIndicator } from "@/components/issue-indicators";
+import { EffortIndicator } from "@/components/issue-indicators";
+import { IssueCardPriority } from "@/components/issue-card-face";
 import type { IssueEffort, IssuePriority } from "@/lib/issue-constants";
 import type { SeedIssue, SeedProposal } from "@/lib/seed/types";
 
@@ -221,7 +222,7 @@ function IssueRow({
         aria-label={t("titleLabel")}
         className="min-w-0 flex-1 truncate rounded-md border border-transparent bg-transparent px-1.5 py-1 text-sm outline-none transition-colors hover:border-border focus:border-ring focus:ring-3 focus:ring-ring/50 disabled:cursor-default disabled:hover:border-transparent"
       />
-      <PriorityIndicator priority={issue.priority as IssuePriority} className="shrink-0" />
+      <IssueCardPriority value={issue.priority as IssuePriority} tooltip />
       {issue.effort ? (
         <EffortIndicator effort={issue.effort as IssueEffort} className="shrink-0" />
       ) : (

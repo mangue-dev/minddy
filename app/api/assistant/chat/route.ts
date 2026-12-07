@@ -10,6 +10,7 @@ import {
   isPlanLimitError,
   planLimitResponse,
 } from "@/lib/server/plan-limit-error";
+import { numoConversationConfigErrorResponse } from "@/lib/server/assistant/conversation-config-response";
 import type {
   AssistantChatRequest,
   AssistantMention,
@@ -598,7 +599,7 @@ export async function POST(request: NextRequest) {
       );
     }
     if (isNumoConversationConfigError(error)) {
-      return Response.json({ error: error.message, code: error.code }, { status: error.status });
+      return numoConversationConfigErrorResponse(error, locale);
     }
     throw error;
   }

@@ -136,6 +136,10 @@ looked too plain without it" is not a reason to keep anything.
    together with their catalog strings.
 2. Go through the grid for every element you added or changed. A problem you
    find in untouched code nearby goes in your report, not in this change.
+   A pattern the product already uses on purpose is not a finding, and new
+   code may follow it: the grid catches decoration a change adds, it does not
+   reopen settled design. On existing screens, report only real defects
+   (wrong or stale copy, untranslated text, a control or glyph with no name).
 3. For each finding, remove first. Replace an element only when it carries
    information the user needs.
 4. Finish the text with the Verify checklist of no-slop-writing, and the

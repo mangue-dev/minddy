@@ -13,7 +13,7 @@ import {
   resolveAiRuntime,
   type ResolvedAiRuntime,
 } from "@/lib/server/ai-runtime";
-import { isKnownAgentProvider } from "@/lib/agent-providers";
+import { getAgentProvider, isKnownAgentProvider } from "@/lib/agent-providers";
 import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
 import { catalogModelReasoning } from "@/lib/model-reasoning-rules";
 import { getAssistantReasoningLevel } from "@/lib/server/assistant/reasoning";
@@ -33,12 +33,17 @@ export type NumoConversationConfigErrorCode =
   | "reasoning_unsupported"
   | "model_locked";
 
-/** A user-facing validation failure for a conversation choice. */
+/**
+ * A user-facing validation failure for a conversation choice. `message` is
+ * the English text for logs; routes answer with the localized text of `code`
+ * through `numoConversationConfigErrorResponse`, filled with `params`.
+ */
 export class NumoConversationConfigError extends Error {
   constructor(
     public readonly code: NumoConversationConfigErrorCode,
     message: string,
     public readonly status = 422,
+    public readonly params: Record<string, string> = {},
   ) {
     super(message);
     this.name = "NumoConversationConfigError";
@@ -163,7 +168,9 @@ export async function resolveNumoTurnConfiguration(input: {
     }
   } catch (error) {
     if (error instanceof ChosenProviderUnavailableError) {
-      throw new NumoConversationConfigError("provider_unavailable", error.message);
+      throw new NumoConversationConfigError("provider_unavailable", error.message, 422, {
+        provider: getAgentProvider(error.provider)?.label ?? error.provider,
+      });
     }
     throw error;
   }
@@ -196,6 +203,8 @@ export async function resolveNumoTurnConfiguration(input: {
       throw new NumoConversationConfigError(
         "model_unavailable",
         `The model “${runtime.model}” is unavailable for the active provider. Choose another model.`,
+        422,
+        { model: runtime.model },
       );
     }
   }
@@ -206,6 +215,8 @@ export async function resolveNumoTurnConfiguration(input: {
     throw new NumoConversationConfigError(
       "reasoning_unsupported",
       `The reasoning level “${persistedReasoningLevel}” is not supported by “${runtime.model}”. Choose another level.`,
+      422,
+      { model: runtime.model },
     );
   }
 

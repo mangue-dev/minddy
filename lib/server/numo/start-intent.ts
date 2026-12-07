@@ -29,6 +29,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { encodeConversationTitle, shouldProtectConversationTitle } from
   "./conversation-title-content";
 import { ManagedAiUnavailableError } from "@/lib/server/ai-runtime";
+import { numoConversationConfigErrorResponse } from "@/lib/server/assistant/conversation-config-response";
 import {
   isPlanLimitError,
   planLimitResponse,
@@ -106,10 +107,7 @@ export async function numoIntentErrorResponse(
     );
   }
   if (isNumoConversationConfigError(error)) {
-    return NextResponse.json(
-      { error: error.message, code: error.code },
-      { status: error.status },
-    );
+    return numoConversationConfigErrorResponse(error);
   }
   return NextResponse.json(
     {
