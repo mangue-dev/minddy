@@ -62,6 +62,11 @@ updates:
     commit-message:
       prefix: deps-mobile
     groups:
+      # Capacitor's packages only work together at one major version, so a
+      # major update arrives as one pull request instead of three that fail.
+      capacitor:
+        patterns:
+          - "@capacitor/*"
       minor-and-patch:
         patterns:
           - "*"
