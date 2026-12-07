@@ -216,6 +216,9 @@ export function allPullRequestsQueryOptions(state: PullRequestStateFilter = "ope
   };
 }
 
+/** One reference for "no linked project": the page memoizes on it. */
+const EMPTY_PROJECT_IDS: string[] = [];
+
 /**
  * Global list of PRs of linked repositories (Pull Requests page). A light
  * one-minute backstop (MIN-595): the list endpoint triggers the out-of-band
@@ -261,6 +264,7 @@ export function useAllPullRequestsQuery(
     truncated: data?.truncated ?? false,
     loadingMore: isFetching && isPlaceholderData && state === settledPage.current.state && limit > settledPage.current.limit,
     repoCount: data?.repoCount ?? 0,
+    linkedProjectIds: data?.linkedProjectIds ?? EMPTY_PROJECT_IDS,
     anyPr: data?.anyPr ?? false,
     /** A failed read with nothing to show: not the same as "no linked repository". */
     readFailed: isError && !data,

@@ -1,6 +1,5 @@
 "use client";
 
-import { projectPath } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
 import { GitBranchIcon, LinkOffIcon as Link2Off } from "@hugeicons/core-free-icons";
@@ -18,19 +17,14 @@ import { toast } from "sonner";
 import { Github, Gitlab } from "@/components/git/provider-icons";
 import { ProviderConnectButtons } from "@/components/git/provider-connect-buttons";
 import { SearchSelect } from "@/components/search-select";
-import {
-  bindGitRepoApi,
-  fetchGitCandidatesApi,
-  setGitIssueSyncApi,
-  startGitConnectApi,
-  unlinkGitRepoApi,
-} from "@/lib/git-integration-api";
+import { setGitIssueSyncApi, unlinkGitRepoApi } from "@/lib/git-integration-api";
+import { useGitRepoLinking } from "@/lib/use-git-repo-linking";
 import {
   GIT_LINKED_PROJECTS_KEY,
   projectGitLinkQueryKey,
   useProjectGitLinkQuery,
 } from "@/lib/use-project-git-link-query";
-import { getRepoProvider, type RepoProviderId } from "@/lib/repo-providers";
+import { getRepoProvider } from "@/lib/repo-providers";
 import {
   SettingsEmpty,
   SettingsGroup,
@@ -39,7 +33,6 @@ import {
 } from "@/components/settings/settings-ui";
 import { EmptyScene } from "@/components/empty-scene";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
-import type { CandidateRepo } from "@/lib/types";
 
 const GitBranchSceneIcon = ({
   className,
@@ -83,11 +76,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
     loading,
   } = useProjectGitLinkQuery(projectId);
 
-  const [connecting, setConnecting] = useState<RepoProviderId | null>(null);
-  const [activeConnectionId, setActiveConnectionId] = useState<string | null>(null);
-  const [candidates, setCandidates] = useState<CandidateRepo[] | null>(null);
-  const [candidatesLoading, setCandidatesLoading] = useState(false);
-  const [binding, setBinding] = useState(false);
+  const linking = useGitRepoLinking(projectId);
   const [confirmUnlink, setConfirmUnlink] = useState(false);
 
   // Local mirror of the sync toggle: it switches immediately, then
@@ -116,7 +105,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
     handledCallback.current = true;
     if (status === "connected") {
       const connection = searchParams.get("connection");
-      if (connection) setActiveConnectionId(connection);
+      if (connection) linking.pickFrom(connection);
       toast.success(t("gitConnectedToast"));
     } else if (status === "error") {
       toast.error(t("gitConnectError"));
@@ -127,7 +116,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
     next.delete("connection");
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [searchParams, pathname, router, t]);
+  }, [searchParams, pathname, router, t, linking.pickFrom]);
 
   const invalidate = useCallback(() => {
     void queryClient.invalidateQueries({
@@ -138,73 +127,6 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
     // just linked would only appear after the cache expires.
     void queryClient.invalidateQueries({ queryKey: GIT_LINKED_PROJECTS_KEY });
   }, [queryClient, projectId]);
-
-  // Load candidate repositories when a connection is active.
-  useEffect(() => {
-    if (!activeConnectionId) {
-      setCandidates(null);
-      return;
-    }
-    let cancelled = false;
-    setCandidatesLoading(true);
-    setCandidates(null);
-    fetchGitCandidatesApi(projectId, activeConnectionId)
-      .then((res) => {
-        if (!cancelled) setCandidates(res.candidates);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          toast.error((err as Error).message);
-          setActiveConnectionId(null);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setCandidatesLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeConnectionId, projectId]);
-
-  const handleConnect = async (provider: RepoProviderId) => {
-    setConnecting(provider);
-    try {
-      const res = await startGitConnectApi(projectId, provider);
-      if (res.mode === "reuse") {
-        setActiveConnectionId(res.connectionId);
-      } else if (res.mode === "claim") {
-        // Relay-only instance: the official App is claimed through the relay.
-        // The interstitial polls until the claim resolves; it gets the claim
-        // URL from its own poll, never from the query string.
-        const params = new URLSearchParams({
-          code: res.code,
-          return: `${projectPath(projectId)}/settings?tab=git`,
-        });
-        window.location.href = `/connect/github?${params.toString()}`;
-      } else {
-        window.location.href = res.url; // redirection to the provider
-      }
-    } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setConnecting(null);
-    }
-  };
-
-  const handleBind = async (externalRepoId: string) => {
-    if (!activeConnectionId) return;
-    setBinding(true);
-    try {
-      await bindGitRepoApi(projectId, activeConnectionId, externalRepoId);
-      toast.success(t("gitRepoLinkedToast"));
-      setActiveConnectionId(null);
-      invalidate();
-    } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setBinding(false);
-    }
-  };
 
   const handleIssueSync = async (next: boolean) => {
     if (!link || !isOwner || savingIssueSync) return;
@@ -258,8 +180,8 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
   }
 
   // ── Repository selector (active connection) ─────────────────────────────────
-  if (activeConnectionId) {
-    const options = (candidates ?? []).map((c) => ({
+  if (linking.picking) {
+    const options = (linking.candidates ?? []).map((c) => ({
       value: c.external_repo_id,
       label: c.full_name,
     }));
@@ -267,7 +189,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
       "block",
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">{t("gitPickRepoDesc")}</p>
-        {candidatesLoading ? (
+        {linking.candidatesLoading ? (
           <LoadingRegion label={t("gitLoadingRepos")}>
             <Skeleton className="h-9 w-44" />
           </LoadingRegion>
@@ -276,14 +198,14 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
         ) : (
           <SearchSelect
             value={null}
-            onChange={(v) => v && handleBind(v)}
+            onChange={(v) => v && void linking.bind(v)}
             options={options}
             searchPlaceholder={t("gitSearchRepo")}
             emptyText={t("gitNoRepos")}
             align="start"
             trigger={
-              <Button variant="outline" disabled={binding} className="justify-start">
-                {binding ? <Spinner /> : null}
+              <Button variant="outline" disabled={linking.binding} className="justify-start">
+                {linking.binding ? <Spinner /> : null}
                 {t("gitChooseRepo")}
               </Button>
             }
@@ -293,8 +215,8 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setActiveConnectionId(null)}
-            disabled={binding}
+            onClick={linking.cancel}
+            disabled={linking.binding}
           >
             {tc("cancel")}
           </Button>
@@ -448,8 +370,8 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
     <EmptyScene size="compact" icon={GitBranchSceneIcon} title={t("gitEmptyOwner")}>
       <ProviderConnectButtons
         inline
-        onConnect={handleConnect}
-        connecting={connecting}
+        onConnect={(provider) => void linking.connect(provider)}
+        connecting={linking.connecting}
         only={configuredIds}
       />
     </EmptyScene>,

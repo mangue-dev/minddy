@@ -49,6 +49,7 @@ vi.mock("./use-agent-runs", async () => {
 });
 vi.mock("./app-tab-navigation-context", () => ({ useOptionalAppTabNavigation: () => null }));
 vi.mock("./projects-context", () => ({ useProjects: () => ({ projects: [{ id: "project" }], loading: false }) }));
+vi.mock("./auth-context", () => ({ useAuth: () => ({ user: { id: "me" } }) }));
 vi.mock("./assistant-panel-context", () => ({ useAssistantContext: () => {}, useAssistantPanelActions: () => ({ openIntent: () => {} }) }));
 vi.mock("./current-view-context", () => ({ usePublishCurrentView: () => {} }));
 vi.mock("./use-mobile-layout", () => ({ useMobileLayout: () => false }));
@@ -95,7 +96,7 @@ function item(state: PullRequestListItem["pr_state"] = "open", prId = "pr"): Pul
   };
 }
 function response(pullRequests: PullRequestListItem[]): PullRequestListResponse {
-  return { pullRequests, hasMore: false, truncated: false, repoCount: 1, anyPr: true };
+  return { pullRequests, hasMore: false, truncated: false, repoCount: 1, linkedProjectIds: ["project"], anyPr: true };
 }
 let root: Root;
 let container: HTMLDivElement;
@@ -440,7 +441,7 @@ describe("Pull Requests sections follow the filter (MIN-817)", () => {
     await until(() => expect(shown()).toEqual([]));
     expect(headers()).toEqual(activeHeaders);
     expect(headers()).not.toContain(en.PullRequests.sectionCompleted);
-    expect(container.textContent).toContain(en.PullRequests.noSelection);
+    expect(container.querySelector('[data-testid="pull-requests-home"]')?.textContent).toContain(en.PullRequests.emptySections);
 
     // The next pull request entering the filter is picked, not the merged one.
     rows = [item("merged"), item("open", "next")];

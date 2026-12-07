@@ -47,6 +47,7 @@ const page = (pullRequests: PullRequestListItem[]): PullRequestListResponse => (
   hasMore: false,
   truncated: false,
   repoCount: 1,
+  linkedProjectIds: [],
   anyPr: true,
 });
 

@@ -8,7 +8,7 @@ import { useMobileCollectionState } from "@/lib/mobile-collection-state";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, FilterIcon, GitPullRequestIcon, Link02Icon, UserGroupIcon, TaskDone01Icon } from "@hugeicons/core-free-icons";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { loadPullRequestDetailSurface, preparedPullRequestDetailSurface } from "@/lib/app-tab-surfaces";
 import { useOptionalAppTabNavigation } from "@/lib/app-tab-navigation-context";
@@ -84,6 +84,7 @@ import {
 } from "@/lib/sidebar-deep-link";
 import { commentTarget } from "@/lib/comment-focus";
 import { PageScroll } from "@/components/page-scroll";
+import { HOME_QUEUES, PullRequestsHome, type PullRequestQueue } from "@/components/pull-requests/pull-requests-home";
 
 const PrDetail = dynamic(
   loadPullRequestDetailSurface,
@@ -499,7 +500,7 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     [searching, sections],
   );
   const completed = useCompletedPullRequestsQuery(lensSections.has("completed"));
-  const { hasMore, repoCount, anyPr, loading, readFailed } = active;
+  const { hasMore, repoCount, linkedProjectIds, anyPr, loading, readFailed } = active;
   const fetching = active.fetching || completed.isFetching;
   const completedTruncated = completed.data?.pages.some((page) => page.truncated) ?? false;
   /**
@@ -1048,34 +1049,55 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
     );
   }
 
+  // Open pull requests per review queue, whatever the checked sections: the
+  // home counts what a section change would bring back.
+  const queueCounts = Object.fromEntries(HOME_QUEUES.map((queue) => [
+    queue,
+    active.pullRequests.filter((pr) => pullRequestSection(pr) === queue).length,
+  ])) as Record<PullRequestQueue, number>;
+  const home = (description: string, action?: ReactNode) => (
+    <PullRequestsHome
+      description={description}
+      action={action}
+      queueCounts={queueCounts}
+      countsPartial={hasMore}
+      linkedProjectIds={linkedProjectIds}
+      onShowQueue={(queue) => {
+        // A manual lens pick, like the filter menu: the deep link yields.
+        consumeDeepLink();
+        settledDeepLinkRef.current = deepLink;
+        changeSections((previous) => new Set([...previous, queue]));
+        setLimit(PULL_REQUESTS_PAGE);
+      }}
+    />
+  );
+
   // Nothing to list yet: the column stays, with its search and filters and a
   // compact scene, next to the pane that says where pull requests come from.
   if (!loading && !projectsLoading && (projects.length === 0 || repoCount === 0 || !anyPr)) {
     return (
       <div className="flex h-full min-h-0">
         {sidebar}
-        <PageScroll className="min-w-0 px-6 py-8">
-          <div className="mx-auto max-w-content">
-            {projects.length === 0 ? (
+        {projects.length === 0 ? (
+          <PageScroll className="min-w-0 px-6 py-8">
+            <div className="mx-auto max-w-content">
               <EmptyScene icon={GitPullRequestIcon} title={t("emptyNoProject")}>
                 <Button onClick={openCreateProject}>
                   <HugeiconsIcon icon={Add01Icon} />
                   {tProjects("firstProject")}
                 </Button>
               </EmptyScene>
-            ) : (
-              /* Without a linked deposit, there is no button to offer: the deposit is linked
-                 in the settings OF ONE project, and we don't know which one. */
-              <EmptyScene
-                icon={GitPullRequestIcon}
-                title={repoCount === 0 ? t("emptyNoRepo") : t("emptyNone")}
-              />
-            )}
-          </div>
-        </PageScroll>
+            </div>
+          </PageScroll>
+        ) : home(repoCount === 0 ? t("emptyNoRepo") : t("emptyNone"))}
       </div>
     );
   }
+
+  // The checked sections may still be loading their first page: an empty
+  // lens is not known to be empty until then.
+  const lensPending = lensSections.has("completed") && completed.isPending;
+  const everySectionChecked = PULL_REQUEST_SECTIONS.every((section) => sections.has(section));
 
   return (
     <div className="flex h-full min-h-0">
@@ -1097,13 +1119,22 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
             mergeIntent={mergeIntentPrId === selected.prId}
             onMergeIntentConsumed={() => setMergeIntentPrId(null)}
           />
-        ) : loading || linkTargetPending ? (
+        ) : loading || linkTargetPending || lensPending ? (
           <PrDetailSkeleton />
-        ) : (
-          <div className="flex flex-1 items-center justify-center p-6">
-            <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
-          </div>
-        )}
+        ) : home(t("emptySections"), everySectionChecked ? undefined : (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              consumeDeepLink();
+              settledDeepLinkRef.current = deepLink;
+              changeSections(() => new Set(PULL_REQUEST_SECTIONS));
+              setLimit(PULL_REQUESTS_PAGE);
+            }}
+          >
+            {t("emptyShowAll")}
+          </Button>
+        ))}
       </div>
 
       {prContext.dialog}
