@@ -12,6 +12,11 @@ mock-ups for the core surfaces are in `assets/figma/`; follow them closely
 when redesigning those surfaces. The logo, the brand colors and the voice
 outside the interface are in [the brand guide](docs/brand.md).
 
+Before you deliver a screen, run the final review in
+[`.claude/skills/ui-review/SKILL.md`](.claude/skills/ui-review/SKILL.md): it
+checks that every element serves the user, against this guide and the writing
+rules.
+
 ## Direction
 
 - **Simplicity is the product.** Fewer controls, fewer words, one obvious way
@@ -326,7 +331,9 @@ Exceptions, which need no dialog:
   `de`, `es`, `it`, `pt-BR`); see the i18n section of `AGENTS.md`.
 - Sentence case, short, in the user's words. Name the object, not the
   implementation. Use typographic quotes around names: “{name}”.
-- In English an item of work is an "issue"; in French a "ticket".
+- Product terms ("issue" in English, "ticket" in French), the register of each
+  locale and the glossary are in
+  [docs/localization-and-copy.md](docs/localization-and-copy.md).
 - Show people by their display name (`lib/display-name.ts`), never a raw
   email.
 - Never show prices in dollars inside the app: AI usage is a percentage of the
