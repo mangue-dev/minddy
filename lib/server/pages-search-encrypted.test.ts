@@ -101,6 +101,24 @@ describe("mixed encrypted page search", () => {
     expect(h.project).toHaveBeenCalledTimes(2);
   });
 
+  it("reads uncached documents in small requests and still finds every match", async () => {
+    // MIN-1086: one read of 200 whole documents ran past the request deadline.
+    h.protected = true;
+    h.rows = Array.from({ length: 60 }, (_, index) => ({
+      id: `p${String(index).padStart(2, "0")}`, project_id: "allowed", parent_id: null,
+      title: `alpha ${index}`, content: "body", icon: null,
+      encrypted_content: `sealed-${h.generation}-${index}`, encryption_version: 1,
+      deleted_at: null, updated_at: "2026-01-03T00:00:00Z",
+    }));
+    const result = await runPageSearch(client(new Set(["allowed"])) as never,
+      { query: "alpha", limit: 100 });
+    expect(result).toMatchObject({ ok: true });
+    expect((result as { hits: unknown[] }).hits).toHaveLength(50);
+    const sizes = h.documents.mock.calls.map(([ids]) => (ids as string[]).length);
+    expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(60);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(25);
+  });
+
   it("rechecks plaintext consistency and authenticated decryption after ciphertext cache hits", async () => {
     h.protected = true;
     h.rows = [h.rows[0]];

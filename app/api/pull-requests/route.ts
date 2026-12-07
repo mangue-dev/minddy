@@ -21,6 +21,7 @@ import type { PullRequestListItem, PullRequestState } from "@/lib/pull-request-c
 import { sweepRepo } from "@/lib/server/agent/pull-requests-sweep";
 import { listUserIdentities } from "@/lib/server/git/user-identities";
 import { readReviewQueue } from "@/lib/server/agent/pull-request-review-queue";
+import { logForgeFailure } from "@/lib/server/agent/forge-error";
 import { COMPLETED_PULL_REQUESTS_PAGE } from "@/lib/pull-request-sections";
 
 /**
@@ -155,9 +156,9 @@ export async function GET(request: NextRequest) {
         reviewQueueAttempts.add(repoSyncKey(repo.provider, repo.repoFullName));
         try {
           reviewQueues.set(repoSyncKey(repo.provider, repo.repoFullName), await readReviewQueue(auth.user.id, repo));
-        } catch {
+        } catch (err) {
           // A forge outage must not hide the cached list or its team queue.
-          console.error("[pull-requests] review queue unavailable");
+          logForgeFailure("[pull-requests] review queue unavailable", err);
         }
       }
     }));

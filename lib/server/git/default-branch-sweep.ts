@@ -1,5 +1,6 @@
 import "server-only";
 
+import { logForgeFailure } from "@/lib/server/agent/forge-error";
 import { listLinkedRepositories } from "@/lib/server/agent/repo-access";
 import { syncDefaultBranchCommits } from "./commit-ingest";
 
@@ -51,9 +52,10 @@ export async function sweepDefaultBranches(opts: { deadline: number }): Promise<
         }
         await syncDefaultBranchCommits(target);
         result.swept += 1;
-      } catch {
-        // Neither the repository nor the forge's answer goes to the logs.
-        console.error("[default-branch-sweep] repository sweep failed");
+      } catch (err) {
+        // Neither the repository nor the forge's answer goes to the logs,
+        // only a fixed reason code.
+        logForgeFailure("[default-branch-sweep] repository sweep failed", err);
         result.failed += 1;
       }
     }

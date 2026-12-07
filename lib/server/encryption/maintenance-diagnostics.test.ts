@@ -23,4 +23,13 @@ describe("maintenanceDiagnostics", () => {
     }, signal);
     expect(diagnostics).toEqual({ aborted: false, failed_domains: ["github_comment_urls"], interrupted_domains: [] });
   });
+
+  it("names the domains deferred to a later run apart from failures", () => {
+    expect(maintenanceDiagnostics({
+      issues: null,
+      pages: { failed: true },
+    }, signal)).toEqual({
+      aborted: false, failed_domains: ["pages"], interrupted_domains: [], deferred_domains: ["issues"],
+    });
+  });
 });

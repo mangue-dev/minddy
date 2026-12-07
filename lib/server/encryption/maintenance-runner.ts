@@ -8,20 +8,30 @@ type Pass = {
   reject: (error: unknown) => void;
 };
 
-/** Bound repository load and keep passes sharing parent-row locks apart. */
+/**
+ * Bound repository load and keep passes sharing parent-row locks apart.
+ *
+ * `startBy` is the last moment a pass may start. A pass still queued then is
+ * deferred: it settles as `null`, like a domain that had nothing to do, and
+ * the hourly rotation gives it priority on a later run. A large backlog thus
+ * spreads over several runs instead of being cut by the hard deadline and
+ * reported as a failure (MIN-1085).
+ */
 export class MaintenanceRunner {
   private readonly passes: Pass[] = [];
   private readonly results: Promise<unknown>[] = [];
 
-  constructor(private readonly signal: AbortSignal, private readonly concurrency = 3) {
+  constructor(private readonly signal: AbortSignal, private readonly concurrency = 3,
+    private readonly startBy = Number.POSITIVE_INFINITY,
+    private readonly now: () => number = Date.now) {
     if (!Number.isSafeInteger(concurrency) || concurrency < 1) {
       throw new Error("Invalid maintenance concurrency");
     }
   }
 
-  schedule<T>(work: () => Promise<T>, sharedBundle = false): Promise<T> {
-    const result = new Promise<T>((resolve, reject) => {
-      this.passes.push({ work, sharedBundle, resolve: (value) => resolve(value as T), reject });
+  schedule<T>(work: () => Promise<T>, sharedBundle = false): Promise<T | null> {
+    const result = new Promise<T | null>((resolve, reject) => {
+      this.passes.push({ work, sharedBundle, resolve: (value) => resolve(value as T | null), reject });
     });
     this.results.push(result);
     return result;
@@ -39,6 +49,10 @@ export class MaintenanceRunner {
     };
     const drain = () => {
       if (this.signal.aborted) return;
+      if (this.now() >= this.startBy) {
+        for (const pass of queue.splice(0)) pass.resolve(null);
+        return;
+      }
       while (active < this.concurrency) {
         const index = queue.findIndex((pass) => !pass.sharedBundle || !bundleActive);
         if (index < 0) break;

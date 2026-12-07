@@ -177,6 +177,19 @@ async function liveAuthorizationState(
   return pending;
 }
 
+/** Why the live lookup failed, as a fixed code that is safe to log. */
+class LiveAuthorizationError extends Error {
+  constructor(readonly reason: "timeout" | "network" | "rpc_error" | "invalid_response") {
+    super(`live_authorization_${reason}`);
+    this.name = "LiveAuthorizationError";
+  }
+}
+
+function isTimeout(error: { message?: unknown; name?: unknown }): boolean {
+  return error.name === "TimeoutError" || error.name === "AbortError" ||
+    (typeof error.message === "string" && /TimeoutError|AbortError|timed? out/i.test(error.message));
+}
+
 async function readLiveAuthorizationState(
   userId: string,
   sessionId: string,
@@ -184,7 +197,7 @@ async function readLiveAuthorizationState(
   amr: unknown,
   skipMfa: boolean,
 ): Promise<LiveAuthorizationState> {
-  const { data, error } = await getServiceClient()
+  const lookup = () => getServiceClient()
     .rpc("auth_authorization_state", {
       p_user: userId,
       p_session: sessionId,
@@ -192,7 +205,17 @@ async function readLiveAuthorizationState(
       p_amr: Array.isArray(amr) ? amr : [],
     })
     .abortSignal(AbortSignal.timeout(BACKEND_REQUEST_TIMEOUT_MS));
-  if (error) throw new Error("live_authorization_lookup_failed");
+  let { data, error } = await lookup();
+  // A connection the runtime kept open can drop without the database ever
+  // seeing the call: one fresh try turns that into a normal answer instead of
+  // a 503 (MIN-1087). A timeout is not retried: it already used the budget.
+  if (error && isBackendUnavailableError(error) && !isTimeout(error)) {
+    ({ data, error } = await lookup());
+  }
+  if (error) {
+    throw new LiveAuthorizationError(isTimeout(error) ? "timeout"
+      : isBackendUnavailableError(error) ? "network" : "rpc_error");
+  }
   if (
     !data ||
     typeof data !== "object" ||
@@ -200,7 +223,7 @@ async function readLiveAuthorizationState(
     typeof data.sessionActive !== "boolean" ||
     typeof data.mfaAllowed !== "boolean"
   ) {
-    throw new Error("live authorization returned an invalid response");
+    throw new LiveAuthorizationError("invalid_response");
   }
   return {
     sessionActive: data.sessionActive,
@@ -328,8 +351,10 @@ async function authorizeVerifiedSession(
       claims.amr,
       options?.allowAal1 === true,
     );
-  } catch {
-    console.error("[api-auth] live_authorization_check_failed");
+  } catch (err) {
+    console.error("[api-auth] live_authorization_check_failed", {
+      reason: err instanceof LiveAuthorizationError ? err.reason : "internal",
+    });
     return serviceUnavailableResult();
   }
   if (!liveState.sessionActive) {

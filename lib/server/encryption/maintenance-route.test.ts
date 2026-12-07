@@ -213,6 +213,35 @@ describe("application-wide encryption maintenance", () => {
       expect(started).toHaveLength(3);
     } finally { log.mockRestore(); }
   });
+  it("defers the domains it has no time to start instead of failing the run", async () => {
+    enable();
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now);
+    const started: string[] = [];
+    const release: Array<() => void> = [];
+    for (const [name, callback] of callbacks) {
+      if (name === "rotateDueContentKeys") continue;
+      callback.mockImplementation(() => {
+        started.push(name);
+        return new Promise((resolve) => release.push(() => resolve(emptyBatch)));
+      });
+    }
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const pending = GET(request());
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(started).toHaveLength(3);
+      now += 36_000;
+      release.splice(0).forEach((finish) => finish());
+      const response = await pending;
+      expect(response.status).toBe(200);
+      expect(started).toHaveLength(3);
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+      clock.mockRestore();
+    }
+  });
   it("reports interrupted content batches as incomplete", async () => {
     enable();
     callbacks.get("backfillStatEventsBatch")!.mockResolvedValue({ ...emptyBatch, interrupted: true });

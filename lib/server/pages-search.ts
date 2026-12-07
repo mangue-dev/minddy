@@ -410,6 +410,10 @@ export function protectedPageExcerpt(body: string, clauses: SearchClause[]): str
   return cleanExcerpt(body.slice(words[from].start, words[to].end));
 }
 
+/** Pages per document read, and document reads in flight at once. */
+const DOCUMENT_READ_CHUNK = 25;
+const DOCUMENT_READ_CONCURRENCY = 4;
+
 /** Read every RLS-visible batch before ranking, so page limits never bias search. */
 async function searchProtectedPages(client: SupabaseClient, {
   query, projectId, limit,
@@ -451,16 +455,25 @@ async function searchProtectedPages(client: SupabaseClient, {
     type SearchRow = Record<string, unknown> & { id: string; project_id: string;
       parent_id: string | null; updated_at: string; encryption_version: number;
       encrypted_content: string | null; icon?: string | null };
-    let fetched = new Map<string, SearchRow>();
-    if (missing.length) {
-      const loaded = await client.from("pages")
-        .select("id,project_id,parent_id,title,icon,content,updated_at,encrypted_content,encryption_version")
-        .is("deleted_at", null).in("id", missing.map(row => row.id));
-      if (loaded.error) {
-        console.error("[pages] protected search document read failed:", loaded.error.message);
-        return { ok: false };
+    const fetched = new Map<string, SearchRow>();
+    // Whole documents are heavy: read them in small requests, a few at a
+    // time, so each stays well inside the backend request deadline (MIN-1086).
+    const chunks: string[][] = [];
+    for (let start = 0; start < missing.length; start += DOCUMENT_READ_CHUNK) {
+      chunks.push(missing.slice(start, start + DOCUMENT_READ_CHUNK).map(row => row.id));
+    }
+    for (let start = 0; start < chunks.length; start += DOCUMENT_READ_CONCURRENCY) {
+      const reads = await Promise.all(chunks.slice(start, start + DOCUMENT_READ_CONCURRENCY)
+        .map(ids => client.from("pages")
+          .select("id,project_id,parent_id,title,icon,content,updated_at,encrypted_content,encryption_version")
+          .is("deleted_at", null).in("id", ids)));
+      for (const loaded of reads) {
+        if (loaded.error) {
+          console.error("[pages] protected search document read failed:", loaded.error.message);
+          return { ok: false };
+        }
+        for (const row of (loaded.data ?? []) as SearchRow[]) fetched.set(row.id, row);
       }
-      fetched = new Map((loaded.data ?? []).map((row): [string, SearchRow] => [row.id, row]));
     }
     for (const identity of identities) {
       const cached = available.get(identity.id);

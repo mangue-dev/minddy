@@ -23,6 +23,7 @@ data protected like other tenant rows.
 | Boundary | Required control |
 | --- | --- |
 | Browser or direct Supabase client to tenant data | RLS, column grants, and immutable tenant keys protect every public table and Storage prefix. |
+| Browser or direct Supabase client to a server-only table | A table with RLS and no policy belongs to the service role alone and grants nothing to `anon` or `authenticated`; revoke the default grants when creating one. The Supabase advisor `rls_enabled_no_policy` lists these tables by design. |
 | Route handler to service-role client | The service role is server-only and bypasses RLS; each use must establish the caller and project access before its query. |
 | Authenticated user to privileged actions | Server-side membership, ownership, reauthentication, and admin checks decide authority; UI visibility and TypeScript types are never authorization. |
 | Untrusted callback to webhook or cron work | Authenticate the sender with a scoped secret or signature, reject invalid or missing credentials, and make delivery processing replay-safe. |
