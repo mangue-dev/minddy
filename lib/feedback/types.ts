@@ -290,11 +290,17 @@ export interface PublicProject {
   orbSeed: string | null;
 }
 
-/** Public site navigation tab (board + shared views of the project). */
+/** A tab of the collaboration board: "Feedback", or a share link placed on it. */
 export interface PublicSiteTab {
+  /** What the tab opens; it picks the tab's icon. */
+  kind: "feedback" | "view" | "page" | "database";
+  /** A page's or a database's own icon, when it has one. */
+  icon?: string | null;
   label: string;
   href: string;
   active: boolean;
+  /** The link asks for a password when opened. */
+  protected?: boolean;
 }
 
 /** Suggestion “this post may already exist” from the public composer. */

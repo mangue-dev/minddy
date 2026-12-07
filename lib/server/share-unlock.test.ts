@@ -136,7 +136,7 @@ describe("unlockShareWithPassword", () => {
       token: "tok",
       password: "ouvre-toi",
     });
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, kind: "view" });
     expect(setCookie).toHaveBeenCalledWith(COOKIE, unlockCookieValue("tok", hash));
     expect(await isShareUnlocked(passwordShare())).toBe(true);
     // Making mistakes before finding leaves no debt.
@@ -154,7 +154,7 @@ describe("unlockShareWithPassword", () => {
     };
     expect(
       await unlockShareWithPassword({ token: "tok", password: "" })
-    ).toEqual({ ok: true });
+    ).toEqual({ ok: true, kind: "view" });
     expect(setCookie).not.toHaveBeenCalled();
   });
 });

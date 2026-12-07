@@ -15,10 +15,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 14,
-  "sourceRevision": 13,
+  "revision": 15,
+  "sourceRevision": 14,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-17",
+  "updatedAt": "2026-12-07",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -38,18 +38,20 @@
       "app/share/[token]/page.tsx",
       "content/knowledge/feedback.md",
       "lib/server/view-shares.ts",
-      "lib/public-board-projection.ts",
+      "lib/server/view-share-board.ts",
+      "components/share-board-shell.tsx",
       "docs/security/project-roles.md",
       "lib/project-roles.ts",
-      "components/share-view-dialog.tsx",
+      "components/view-share-flow.tsx",
+      "components/settings/project-shares-section.tsx",
       "components/filter-menu.tsx"
     ]
   },
   "review": {
-    "revision": 14,
-    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (it/es catalog language review: quoted labels aligned on the corrected es catalog; no behavior change, no new captures); agent:claude-code (it/es catalog review recapture of views-and-filters-steps on 2026-10-22 from a local candidate of this branch against the preview demo account; images inspected; no form submitted); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude (searchable filter menus: views-and-filters-steps recaptured on 2026-11-01 from the local candidate against the preview demo account (Aurora) with documentation-work, API writes blocked, image inspected for labels, margins and clipping; filter-menu paragraph checked against components/board-toolbar.tsx and components/filter-menu.tsx; no browser walkthrough of the procedures); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 2 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:/root/min747 (es translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (es label alignment after the full catalog review; self-reviewed; agent review, not human acceptance); agent:claude-code (es manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude (es figure alt text and caption with catalog UI labels; agent self-review, not human acceptance); agent:claude-code (es MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 15,
+    "fact": "agent:claude-code (MIN-1060 read-only scope: the share procedure, the visitor paragraph, the revocation step and the share figure; checked against components/view-share-flow.tsx (creation steps, link settings, Stop sharing), components/settings/project-shares-section.tsx (Edit on a view), lib/server/view-share-board.ts (issues kept by the view filters, never triage, assignee and author served, plan and internal fields withheld, the closed list of activity events) and components/share-board-shell.tsx (15-second refresh); exercised by this agent on a local candidate against the preview database, signed in for the share flow and signed out for the link; labels checked against the catalog; figure share-a-view-steps recaptured with captures/shots/documentation-work); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/view-share-flow.tsx, components/share-board-switch.tsx and messages/*.json; the view switch itself was not exercised in a browser, the resulting board tab was; no figure affected)",
+    "language": "agent:claude-code (es MIN-1060 share procedure, visitor paragraph, revocation step, figure alt and caption; self-reviewed key by key against the English source and the catalog labels; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: es changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-07"
   },
   "related": [
     "navigation",
@@ -71,7 +73,7 @@
       "src": "/documentation/es/work-view-filters.png",
       "alt": "Menú Filtros con su campo de búsqueda, Crear con Numo, los submenús de propiedades y Ordenar.",
       "caption": "Busca cualquier valor de filtro, abre el submenú de una propiedad o elige un orden. Con Crear con Numo describes en su lugar los filtros que quieres.",
-      "revision": 14,
+      "revision": 15,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -86,14 +88,14 @@
       "id": "share-a-view-steps",
       "kind": "screenshot",
       "src": "/documentation/es/work-share-view.png",
-      "alt": "Diálogo para compartir una vista con acceso privado seleccionado.",
-      "caption": "El acceso privado, protegido por contraseña y público son opciones distintas. La vista permanece privada en esta captura.",
-      "revision": 14,
+      "alt": "Primer paso para compartir una vista: la elección entre Contraseña y Cualquiera con el enlace.",
+      "caption": "Compartir una vista empieza por elegir quién puede abrir el enlace. Las vistas compartidas son siempre de solo lectura.",
+      "revision": 15,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
-        496,
-        234
+        1156,
+        1048
       ],
       "theme": "light",
       "padding": 24,
@@ -131,17 +133,19 @@ Una vista guardada no es una copia de sus incidencias. Eliminarla retira su conf
 
 ## Compartir y revocar una vista de solo lectura {#share-a-view}
 
-Abre el menú de una vista compatible en un tablero del proyecto y elige la acción para compartirla. Debes ser el propietario o un Miembro; los lectores conservan sus vistas personales, pero no pueden compartir vistas. Una vista personal dentro del proyecto solo puede compartirla su propio usuario. Las vistas globales entre proyectos no se pueden compartir. Revisa los filtros y el contenido visible antes de publicar. Elige un enlace público secreto o protección por contraseña cuando se ofrezcan; la contraseña debe tener al menos ocho caracteres. Copia el enlace generado solo después de que el cambio se guarde correctamente.
+Abre el menú de una vista compatible en un tablero del proyecto y elige la acción para compartirla. Debes ser el propietario o un Miembro; los lectores conservan sus vistas personales, pero no pueden compartir vistas. Una vista personal dentro del proyecto solo puede compartirla su propio usuario. Las vistas globales entre proyectos no se pueden compartir. Revisa los filtros y el contenido visible antes de publicar. Elige un enlace público secreto o protección por contraseña cuando se ofrezcan; la contraseña debe tener al menos ocho caracteres. Copia el enlace generado solo después de que el cambio se guarde correctamente. Cuando el enlace ya existe, Compartir vista abre sus ajustes: quién puede abrirlo, el propio enlace y sus visitas de los últimos 30 días.
 
 Abre el enlace en una sesión de navegador aparte sin tu cuenta. Comprueba el subconjunto de incidencias, los campos y el contenido enlazado que puede ver un visitante. El enlace público concede acceso de solo lectura a la vista, no pertenencia ni permisos de edición en el proyecto.
 
-Las tarjetas compartidas muestran sus títulos y propiedades visibles, incluidos nombres de responsables, categorías, nombres de objetivos, fechas límite, recurrencia y enlaces a plataformas Git remotas. La proyección pública excluye las descripciones de las incidencias, el contenido de los planes de implementación y los correos de los miembros. Las etiquetas de incidencias principales y relaciones pueden mostrar identificadores de incidencias del proyecto que quedan fuera del filtro de la vista. Revisa esos nombres e identificadores además de las columnas visibles; ocultar una propiedad de tarjeta no es una herramienta general para censurar contenido sensible.
+Quien visita el enlace obtiene el tablero del proyecto en modo de solo lectura, limitado a las incidencias que conservan los filtros de la vista. Las incidencias en **Clasificación** nunca aparecen. Puede abrir una incidencia y leer su descripción junto con las propiedades de su tarjeta: categorías, nombres de objetivos, fechas límite, recurrencia y enlaces a plataformas Git remotas. También ve quién creó una incidencia, a quién está asignada y su actividad: quién cambió el estado, la prioridad, el esfuerzo, la asignación, las categorías, la fecha límite o la recurrencia, y cuándo. Un cambio de título o de descripción aparece sin el texto. Los planes de implementación, los comentarios, los recursos, las pull requests y los correos de los miembros se quedan en el proyecto. Un enlace abierto sigue el tablero: recarga las incidencias, las columnas y el orden de la vista cada 15 segundos. Una incidencia principal o una relación solo aparece cuando ambas incidencias están en la vista. Lee las descripciones de las incidencias que conserva la vista antes de compartirla; ocultar una propiedad de tarjeta no retira ese contenido del enlace.
 
-![Diálogo para compartir una vista con acceso privado seleccionado.](/documentation/es/work-share-view.png)
+![Primer paso para compartir una vista: la elección entre Contraseña y Cualquiera con el enlace.](/documentation/es/work-share-view.png)
 
 ### Revocar y comprobar {#revoke-view}
 
-Vuelve a los controles de uso compartido y cambia la vista a privada para revocar la publicación; luego confirma con **Dejar de compartir**. Volver a compartir crea un enlace nuevo. Abre otra vez el enlace antiguo sin identificarte y comprueba que se deniega el acceso. La revocación no puede recuperar copias o capturas ya guardadas por un visitante.
+Mientras el tablero de colaboración del proyecto está activado, **Incluir en el tablero de colaboración** da al enlace una pestaña en el tablero. El interruptor está en el último paso del asistente y en los ajustes del enlace. [Añadir páginas, bases de datos y vistas al tablero de colaboración](/docs/feedback#feedback-pages-and-views) describe lo que ven los visitantes.
+
+Elige de nuevo Compartir vista, selecciona **Dejar de compartir** y confirma. En los Ajustes del proyecto, la pestaña **Compartir** muestra todos los enlaces del proyecto; el menú de una vista abre ahí los mismos ajustes del enlace con **Editar** y permite desactivar el enlace. Volver a compartir crea un enlace nuevo. Abre otra vez el enlace antiguo sin identificarte y comprueba que se deniega el acceso. La revocación no puede recuperar copias o capturas ya guardadas por un visitante.
 
 Los enlaces secretos de vistas utilizan la ruta de publicación de enlaces privados y mantienen `noindex`. Esta política limita su aparición en buscadores, pero no es una contraseña. Mantén el enlace privado si contiene información sensible y utiliza protección por contraseña cuando corresponda. No confundas una vista compartida de un usuario con la documentación oficial indexada.
 

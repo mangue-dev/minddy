@@ -7,12 +7,20 @@ import {
   listIssueRelations,
 } from "@/lib/server/issue-relations";
 import { isRelationType, endpointType } from "@/lib/relation-constants";
+import { viewShareGuestOfRequest } from "@/lib/server/view-share-actor";
+import { listGuestRelations } from "@/lib/server/view-share-board";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 /** GET /api/projects/[id]/issue-relations — every relation of the project. */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
+  // The guest of a shared view (MIN-1060): relations between issues it shows.
+  const shared = await viewShareGuestOfRequest(request, id);
+  if (shared) {
+    if ("response" in shared) return shared.response;
+    return NextResponse.json(await listGuestRelations(shared.guest), { headers: { "Cache-Control": "no-store" } });
+  }
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");

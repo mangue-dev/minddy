@@ -747,6 +747,7 @@
         "allow_comments",
         "enabled",
         "show_categories",
+        "show_feedback",
         "show_pages",
         "show_views"
       ],
@@ -760,6 +761,7 @@
       "routing_identity": [
         "id",
         "project_id",
+        "tab_order",
         "visible_page_ids",
         "visible_view_ids"
       ],
@@ -3735,7 +3737,8 @@
         "password_salt"
       ],
       "operational_configuration": [
-        "level"
+        "level",
+        "on_board"
       ],
       "routing_identity": [
         "created_by",

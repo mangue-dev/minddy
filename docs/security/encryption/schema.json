@@ -2033,6 +2033,11 @@
         "type": "bigint",
         "nullable": false,
         "generated": false
+      },
+      "on_board": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
       }
     },
     "primaryKey": [
@@ -4335,6 +4340,16 @@
       },
       "show_categories": {
         "type": "boolean",
+        "nullable": false,
+        "generated": false
+      },
+      "show_feedback": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
+      },
+      "tab_order": {
+        "type": "jsonb",
         "nullable": false,
         "generated": false
       },

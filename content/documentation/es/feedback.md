@@ -20,10 +20,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 16,
-  "sourceRevision": 15,
+  "revision": 17,
+  "sourceRevision": 16,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-10-22",
+  "updatedAt": "2026-12-07",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -67,10 +67,10 @@
     ]
   },
   "review": {
-    "revision": 16,
-    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; 2 screenshot(s) without a current capture script keep their earlier capture and evidence; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (it/es catalog language review: quoted labels aligned on the corrected es catalog; no behavior change, no new captures); agent:claude-code (it/es catalog review recapture of publish-a-feedback-board-workflow on 2026-10-22 from a local candidate of this branch against the preview demo account; images inspected; no form submitted); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:/root/min747 (es translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (es label alignment after the full catalog review; self-reviewed; agent review, not human acceptance); agent:claude-code (es manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 17,
+    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; 2 screenshot(s) without a current capture script keep their earlier capture and evidence; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (it/es catalog language review: quoted labels aligned on the corrected es catalog; no behavior change, no new captures); agent:claude-code (it/es catalog review recapture of publish-a-feedback-board-workflow on 2026-10-22 from a local candidate of this branch against the preview demo account; images inspected; no form submitted); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1060 follow-up: the settings checklist now greys out a password-protected share with its note and leaves out a disabled link, checked against app/api/projects/[id]/feedback/settings/route.ts, components/feedback/feedback-settings-shared.tsx, lib/server/feedback/public-nav.ts and messages/*.json; the privacy footer left the public pages (components/public-page-shell.tsx), so feedback-pages-and-views-workflow was recaptured on 2026-12-07 from a local candidate against the preview demo account and inspected; the settings checklist was not exercised in a browser); agent:claude-code (MIN-1060 collaboration board: board publication, tabs and visibility sections rewritten against components/settings/collaboration-board-group.tsx, components/settings/project-shares-section.tsx, components/share-board-switch.tsx, lib/server/share-board.ts, lib/server/feedback/public-nav.ts and messages/*.json; the Sharing tab, the row and dialog switches, the anonymous board tabs and a protected tab's password prompt were exercised in a browser on a local candidate against the preview database with disposable data; publish-a-feedback-board-workflow recaptured on 2026-12-07 from the Sharing tab with the demo account and inspected in en and fr; SSO and accent color not exercised); agent:claude-code (MIN-1060 optional Feedback tab: the Feedback tab switch, the Feedback on the board switch, visitor identity moved to the Feedback settings, the Copy link button and the single-tab rule, checked against components/settings/collaboration-board-group.tsx, components/project-feedback-settings.tsx, lib/server/feedback/public-nav.ts and messages/*.json, and exercised in a browser on a local candidate against the preview database with disposable data; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales and inspected in en and de); agent:claude-code (MIN-1060: the Feedback tab row of the board card now links to the Feedback settings instead of carrying a switch, checked against components/settings/collaboration-board-group.tsx and messages/*.json; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales and inspected in fr); agent:claude-code (MIN-1060 tab order: the Tab order row of the board card, checked against components/settings/board-tab-order.tsx and lib/server/feedback/public-nav.ts and exercised with mouse and keyboard on a local candidate against the preview database; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales); agent:claude-code (MIN-1060 board chrome: tabs carry an icon and the application's tab style, the content sits in a framed pane on desktop, a tab change shows the target's skeleton, and the email confirmation dialog verifies the code once typed, with Resend code and Change email, checked against components/public-board-tabs.tsx, components/public-page-shell.tsx, components/public-board-content.tsx, app/f/[token]/feedback-auth.tsx and messages/*.json; the email step was exercised in a browser on a local candidate and the code step only with its screen forced, since the candidate sends no email; publish-a-feedback-board-workflow, submit-and-follow-feedback-workflow and feedback-pages-and-views-workflow recaptured on 2026-12-07 in the six locales; no prose correction needed)",
+    "language": "agent:/root/min747 (es translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (es label alignment after the full catalog review; self-reviewed; agent review, not human acceptance); agent:claude-code (es manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (MIN-1060 follow-up: es paragraph on protected shares in the tab checklist rewritten with the catalog note; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: es changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (es MIN-1060 optional Feedback tab passages with catalog UI labels; reviewed against the English source; agent review, not human acceptance)",
+    "date": "2026-12-07"
   },
   "related": [
     "api-and-webhooks"
@@ -94,14 +94,14 @@
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
       "src": "/documentation/es/publish-a-feedback-board-workflow.png",
-      "alt": "Tablero público de feedback activado, con identidad por código de correo, la acción Activar SSO y URL oculta.",
-      "caption": "El propietario activa el tablero y elige cómo se identifican los visitantes. Este tablero de demostración usa la verificación por correo; su URL está oculta.",
-      "revision": 16,
+      "alt": "Tarjeta Tablero de colaboración activada, con la URL pública oculta y su botón Copiar enlace, la fila Pestaña Sugerencias con su botón Ajustes de sugerencias, el orden de las pestañas y el interruptor del color de acento.",
+      "caption": "En la pestaña Compartir, el propietario activa el tablero de colaboración. La fila Pestaña Sugerencias lleva a los ajustes de sugerencias. La URL de este tablero de demostración está oculta.",
+      "revision": 17,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
-        816,
-        596
+        948,
+        470
       ],
       "theme": "light",
       "padding": 24,
@@ -113,7 +113,7 @@
       "src": "/documentation/es/submit-and-follow-feedback-workflow.png",
       "alt": "Formulario de una solicitud de feedback con título, descripción y visibilidad pública activada.",
       "caption": "Un visitante identificado envía una solicitud y elige su visibilidad. El ejemplo se envió realmente con la revisión automática desactivada.",
-      "revision": 16,
+      "revision": 17,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -130,7 +130,7 @@
       "src": "/documentation/es/feedback-objective-selection.png",
       "alt": "Vista previa de los componentes de selección de objetivo para un comentario y una integración, ambos con Docs.",
       "caption": "Selectores de objetivo con datos de demostración. Los nuevos comentarios heredan el ajuste de la integración.",
-      "revision": 16,
+      "revision": 17,
       "reviewed": true,
       "capturedAt": "2026-10-10",
       "viewport": [
@@ -146,10 +146,10 @@
       "kind": "screenshot",
       "src": "/documentation/es/feedback-pages-and-views-workflow.png",
       "alt": "Guía de feedback publicada y seleccionada en la navegación del tablero, legible sin iniciar sesión.",
-      "caption": "Publica una página, activa las pestañas de páginas y selecciónala para el tablero. Esta página de demostración se abrió de forma anónima; su URL opaca conserva `noindex`.",
-      "revision": 16,
+      "caption": "Comparte una página y activa después Incluir en el tablero de colaboración en su enlace. Esta página de demostración se abrió de forma anónima; su URL opaca conserva `noindex`.",
+      "revision": 17,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1328,
         668
@@ -172,17 +172,17 @@ Las sugerencias conectan las solicitudes de los visitantes con la revisión y el
 
 ## Publicar un tablero de feedback {#publish-a-feedback-board}
 
-Como propietario, abre Feedback en los ajustes del proyecto. Completa la preparación si todavía no existe un tablero y activa el canal del tablero público. Copia su URL pública y ábrela en un navegador sin sesión para comprobar la vista de los visitantes. Los miembros pueden consultar la configuración, pero no cambiar la publicación, renovar tokens ni gestionar el secreto SSO.
+Como propietario, abre **Sugerencias** en los ajustes del proyecto y completa la configuración si el proyecto no tiene ninguna. Con ella se activa el tablero de colaboración del proyecto con su pestaña **Sugerencias**, donde los visitantes publican y votan. El tablero en sí se gestiona en la [pestaña **Compartir**](/docs/projects#shared-items): su interruptor, su **URL pública**, la fila **Pestaña Sugerencias** y el color de acento. Elige **Copiar enlace** junto a la URL pública y ábrela en un navegador sin sesión iniciada para comprobar lo que ve un visitante. Solo el propietario puede cambiar la publicación, renovar los tokens o gestionar el secreto de SSO.
 
-Elige si los visitantes se identifican mediante un código por email o el SSO configurado. Configura los comentarios públicos, la visualización de categorías y las pestañas de páginas o vistas públicas seleccionadas. Revisa los datos visibles antes de distribuir la URL. Los visitantes pueden leer sin identificarse; enviar solicitudes, votar y comentar requiere una identidad del tablero. La representación pública no muestra el email ni el nombre real del visitante, aunque el equipo puede gestionar en privado sus solicitudes identificadas.
+Las sugerencias son opcionales en el tablero. El interruptor de la tarjeta **Sugerencias en el tablero**, en **Sugerencias**, las activa o las desactiva. En **Compartir**, la fila **Pestaña Sugerencias** muestra el estado, y **Ajustes de sugerencias** abre esa tarjeta. Si lo desactivas, el tablero conserva sus otras pestañas, su dirección abre la primera de ellas y las páginas de sugerencias dejan de estar disponibles. La tarjeta **Sugerencias en el tablero** también define los comentarios públicos, si se muestran las categorías y si los visitantes se identifican con un código por correo o mediante el SSO configurado. Revisa los datos visibles antes de difundir la URL. Los visitantes pueden leer sin identificarse; para publicar, votar y comentar necesitan una identidad en el tablero. Las vistas públicas no muestran el correo ni el nombre real de los visitantes, pero el equipo puede tratar en privado las sugerencias identificadas.
 
 ### Separar publicación e ingestión {#channels}
 
-Desactivar el tablero deja sus páginas fuera del alcance de los visitantes. La recepción de servidor a servidor utiliza una clave de integración de feedback independiente y puede continuar sin tablero público. La elección de visibilidad de una solicitud, su estado de revisión y su estado de spam también determinan si aparece: activar el tablero no publica por sí solo todas las solicitudes.
+Desactivar el tablero, o su pestaña **Sugerencias**, deja las páginas de sugerencias fuera del alcance de los visitantes. La recepción de servidor a servidor utiliza una clave de integración de feedback independiente y puede continuar sin ellos. La elección de visibilidad de una solicitud, su estado de revisión y su estado de spam también determinan si aparece: activar el tablero no publica por sí solo todas las solicitudes.
 
 El propietario activa o desactiva la **Revisión de Numo** en los ajustes de Sugerencias del proyecto; no hay un interruptor aparte para la instancia. Con la revisión activada, los envíos del tablero público y de las integraciones esperan la revisión antes de publicarse, mientras que el feedback creado por el equipo no queda retenido. Lo que se marca como sensible, como una vulnerabilidad o datos personales, pasa a privado y espera en **Por revisar**. La revisión usa el proveedor de IA de la instancia y el presupuesto de IA del propietario del proyecto: cuando el presupuesto se agota, el feedback espera, visible solo para el equipo, salvo que el propietario active **Publicar sin revisión cuando se agote el presupuesto de IA**. Con la revisión desactivada, el feedback se publica tal como se envió, sin categorías automáticas, filtro de bromas ni control de privacidad. Comprueba la cola después de enviar una solicitud de demostración. Numo solo envía respuestas públicas cuando se le solicita expresamente.
 
-![Tablero público de feedback activado, con identidad por código de correo, la acción Activar SSO y URL oculta.](/documentation/es/publish-a-feedback-board-workflow.png)
+![Tarjeta Tablero de colaboración activada, con la URL pública oculta y su botón Copiar enlace, la fila Pestaña Sugerencias con su botón Ajustes de sugerencias, el orden de las pestañas y el interruptor del color de acento.](/documentation/es/publish-a-feedback-board-workflow.png)
 
 ## Enviar, votar y seguir feedback {#submit-and-follow-feedback}
 
@@ -245,16 +245,18 @@ El estado vinculado sigue a la incidencia: `triage`/`backlog`/`duplicate` → `o
 Las notificaciones al equipo por nuevo feedback dependen de su origen y de la transición de revisión. No prometas al votante un email automático por cada unión o actualización de incidencia; puede consultar el estado público y las respuestas en Mis sugerencias. El vínculo muestra el avance sin exponer la incidencia privada.
 
 
-## Añadir páginas y vistas públicas al tablero {#feedback-pages-and-views}
+## Añadir páginas, bases de datos y vistas al tablero de colaboración {#feedback-pages-and-views}
 
-Como propietario del proyecto, publica primero la página prevista o comparte la vista prevista con visibilidad pública. Comprueba que no contenga información privada. Abre la configuración de Feedback, activa la familia de páginas o vistas y selecciona cada elemento que deba aparecer. Tanto el control de la familia como la selección individual son necesarios.
+El tablero de colaboración reúne los enlaces compartidos que coloques en él y, cuando su pestaña **Sugerencias** está activada, las sugerencias, cada uno en una pestaña. Un enlace que no está en el tablero sigue siendo un enlace directo: se abre desde su propia dirección y no muestra pestañas.
 
-La lista de configuración puede incluir elementos protegidos, pero la navegación pública solo incluye los compartidos con nivel público. Seleccionar una página protegida no evita su protección ni muestra su nombre en una pestaña del tablero. Un elemento publicado de otro proyecto no forma parte de las pestañas de este proyecto.
+Comparte primero la página, la base de datos o la vista. Después activa **Incluir en el tablero de colaboración** en el último paso del asistente para compartir o en los ajustes del enlace. El propietario también puede usar el interruptor **En el tablero** de cada fila de la [pestaña **Compartir**](/docs/projects#shared-items). El interruptor solo aparece mientras el tablero está activado. Las pestañas siguen la fila **Orden de las pestañas** de esa pestaña, y un enlace colocado después en el tablero queda al final.
+
+Un enlace protegido con contraseña puede estar en el tablero: su pestaña muestra su nombre con un candado y, al abrirla, se pide la contraseña. Deja un enlace fuera del tablero cuando incluso su nombre deba seguir siendo privado. Un enlace desactivado no tiene pestaña.
 
 ### Verificar y retirar acceso {#visibility}
 
-Abre el tablero sin sesión. Sigue las pestañas hacia las páginas y vistas seleccionadas y comprueba sus títulos y contenidos. Cuando está configurada, la navegación se comparte entre el tablero, las vistas públicas y las páginas públicas; una pestaña aislada no se muestra como navegación.
+Abre el tablero sin iniciar sesión. Recorre las pestañas y comprueba sus títulos y contenidos; una pestaña protegida debe pedir su contraseña. El tablero y los enlaces colocados en él muestran la misma cabecera y las mismas pestañas. Con una sola pestaña, no se muestra ninguna navegación.
 
-Para retirar una pestaña, deselecciona el elemento o desactiva su familia. Eso retira la navegación, no el recurso compartido subyacente. Revoca o cambia el propio recurso compartido para eliminar el acceso por enlace directo. Desactivar el tablero también desactiva su navegación asociada, pero no revoca de forma independiente todos los recursos compartidos de páginas o vistas. Después de cambiar la publicación, comprueba la pestaña del tablero y la URL original del recurso compartido.
+Para quitar una pestaña, desactiva **Incluir en el tablero de colaboración** en ese enlace. Eso quita la pestaña, no el enlace: deja de compartir para retirar el acceso directo. Al desactivar el tablero desaparecen todas las pestañas y las páginas de sugerencias; cada enlace sigue abriéndose desde su propia dirección. Tras un cambio, comprueba tanto el tablero como la dirección del enlace.
 
 ![Guía de feedback publicada y seleccionada en la navegación del tablero, legible sin iniciar sesión.](/documentation/es/feedback-pages-and-views-workflow.png)

@@ -1,10 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { getServiceClient } from "@/lib/supabase-service";
 import { requireProjectMember } from "@/lib/server/feedback/team-guard";
-import { decodeView } from "@/lib/server/view-content";
-import { decodePageProjection } from "@/lib/server/page-content";
 import { isAccentColor } from "@/lib/feedback/accent";
+import { FEEDBACK_TAB_KEY, MAX_BOARD_TAB_ORDER } from "@/lib/feedback/board-state";
+import { isUuid } from "@/lib/app-urls";
 import {
   clearSsoSecret,
   disableBoardForProject,
@@ -15,18 +14,19 @@ import {
   setBoardAccent,
   setBoardAllowComments,
   setBoardShowCategories,
-  setBoardShowPages,
-  setBoardShowViews,
-  setBoardVisiblePages,
-  setBoardVisibleViews,
+  setBoardShowFeedback,
+  setBoardTabOrder,
 } from "@/lib/server/feedback/boards";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 /**
- * Feedback board settings (MIN-37). GET for any member; the mutations
+ * Collaboration board settings (MIN-37). GET for any member; the mutations
  * (publication, token rotation, SSO secret) are owner-only, like
  * integrations. The SSO secret is only returned to the owner.
+ *
+ * Which shared views and pages have a tab on the board is not set here: each
+ * link says so itself (MIN-1060, `PATCH /api/projects/[id]/shares`).
  */
 
 function boardPayload(
@@ -38,10 +38,8 @@ function boardPayload(
   if (!board) return null;
   return {
     enabled: board.enabled,
-    show_views: board.show_views,
-    visible_view_ids: board.visible_view_ids,
-    show_pages: board.show_pages,
-    visible_page_ids: board.visible_page_ids,
+    show_feedback: board.show_feedback,
+    tab_order: board.tab_order ?? [],
     show_categories: board.show_categories,
     allow_comments: board.allow_comments,
     accent_light: board.accent_light,
@@ -52,57 +50,14 @@ function boardPayload(
   };
 }
 
-/** Shared project views — tab checklist material. */
-async function listSharedViews(projectId: string): Promise<{ id: string; name: string }[]> {
-  const service = getServiceClient();
-  const { data } = await service
-    .from("view_shares")
-    .select("views!inner (*)")
-    .eq("views.project_id", projectId)
-    .order("created_at", { ascending: true });
-  return Promise.all((data ?? [])
-    .map((row) => row.views as unknown as Record<string, unknown> | null)
-    .filter((v): v is Record<string, unknown> => v !== null)
-    .map(async (row) => {
-      const view = await decodeView(row);
-      return { id: view.id as string, name: view.name as string };
-    }));
-}
-
-/** Published project pages — tab checklist material. Any share level goes
- (the owner may check a protected page; like the views, it only surfaces
- publicly when its level is `public`). */
-async function listPublishedPages(projectId: string): Promise<{ id: string; title: string }[]> {
-  const service = getServiceClient();
-  const { data } = await service
-    .from("view_shares")
-    .select("pages!inner (id, title, project_id, encrypted_content, encryption_version)")
-    .eq("pages.project_id", projectId)
-    .is("pages.deleted_at", null)
-    .order("created_at", { ascending: true });
-  const rows = (data ?? [])
-    .map((row) => row.pages as unknown as Record<string, unknown> | null)
-    .filter((page): page is Record<string, unknown> => page !== null);
-  return Promise.all(rows.map(async (row) => {
-    const page = await decodePageProjection(row);
-    return { id: page.id as string, title: page.title as string };
-  }));
-}
-
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
   const guard = await requireProjectMember(request, id);
   if (!guard.ok) return guard.response;
 
-  const [board, sharedViews, publishedPages] = await Promise.all([
-    getBoardForProject(id),
-    listSharedViews(id),
-    listPublishedPages(id),
-  ]);
+  const board = await getBoardForProject(id);
   return NextResponse.json({
     board: boardPayload(board, guard.access.isOwner, guard.access.canWrite),
-    shared_views: sharedViews,
-    published_pages: publishedPages,
   });
 }
 
@@ -127,7 +82,9 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   }
   if (typeof body.enabled === "boolean") {
     if (body.enabled) {
-      const board = await enableBoardForProject(id);
+      // Turning the board on may say at once whether it carries "Feedback".
+      const board = await enableBoardForProject(
+        id, typeof body.show_feedback === "boolean" ? body.show_feedback : undefined);
       if (!board) {
         return NextResponse.json({ error: t("databaseError") }, { status: 500 });
       }
@@ -138,14 +95,25 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       }
     }
   }
-  if (typeof body.show_views === "boolean") {
-    const ok = await setBoardShowViews(id, body.show_views);
+  if (typeof body.show_feedback === "boolean" && body.enabled !== true) {
+    const ok = await setBoardShowFeedback(id, body.show_feedback);
     if (!ok) {
       return NextResponse.json({ error: t("databaseError") }, { status: 500 });
     }
   }
-  if (typeof body.show_pages === "boolean") {
-    const ok = await setBoardShowPages(id, body.show_pages);
+  // The order of the tabs: "feedback" and share ids. It only orders, so an
+  // id that is not on the board is harmless and never becomes a tab.
+  if ("tab_order" in body) {
+    const order = body.tab_order;
+    if (
+      !Array.isArray(order) ||
+      order.length > MAX_BOARD_TAB_ORDER ||
+      !order.every((key) => typeof key === "string" && (key === FEEDBACK_TAB_KEY || isUuid(key))) ||
+      new Set(order).size !== order.length
+    ) {
+      return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
+    }
+    const ok = await setBoardTabOrder(id, order as string[]);
     if (!ok) {
       return NextResponse.json({ error: t("databaseError") }, { status: 500 });
     }
@@ -180,61 +148,18 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
       return NextResponse.json({ error: t("databaseError") }, { status: 500 });
     }
   }
-  if (body.visible_view_ids !== undefined) {
-    if (
-      !Array.isArray(body.visible_view_ids) ||
-      body.visible_view_ids.length > 50 ||
-      body.visible_view_ids.some((v) => typeof v !== "string")
-    ) {
-      return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
-    }
-    // Only truly shared views of the project are retained.
-    const known = new Set((await listSharedViews(id)).map((v) => v.id));
-    const ids = (body.visible_view_ids as string[]).filter((v) => known.has(v));
-    const ok = await setBoardVisibleViews(id, ids);
-    if (!ok) {
-      return NextResponse.json({ error: t("databaseError") }, { status: 500 });
-    }
-  }
-  if (body.visible_page_ids !== undefined) {
-    if (
-      !Array.isArray(body.visible_page_ids) ||
-      body.visible_page_ids.length > 50 ||
-      body.visible_page_ids.some((v) => typeof v !== "string")
-    ) {
-      return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
-    }
-    // Only published pages of the project are retained.
-    const known = new Set((await listPublishedPages(id)).map((p) => p.id));
-    const ids = (body.visible_page_ids as string[]).filter((v) => known.has(v));
-    const ok = await setBoardVisiblePages(id, ids);
-    if (!ok) {
-      return NextResponse.json({ error: t("databaseError") }, { status: 500 });
-    }
-  }
   if (
     typeof body.enabled !== "boolean" &&
-    typeof body.show_views !== "boolean" &&
-    typeof body.show_pages !== "boolean" &&
+    typeof body.show_feedback !== "boolean" &&
+    !("tab_order" in body) &&
     typeof body.show_categories !== "boolean" &&
     typeof body.allow_comments !== "boolean" &&
-    Object.keys(accentPatch).length === 0 &&
-    body.visible_view_ids === undefined &&
-    body.visible_page_ids === undefined
+    Object.keys(accentPatch).length === 0
   ) {
     return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
   }
 
-  const [board, sharedViews, publishedPages] = await Promise.all([
-    getBoardForProject(id),
-    listSharedViews(id),
-    listPublishedPages(id),
-  ]);
-  return NextResponse.json({
-    board: boardPayload(board, true, true),
-    shared_views: sharedViews,
-    published_pages: publishedPages,
-  });
+  return NextResponse.json({ board: boardPayload(await getBoardForProject(id), true, true) });
 }
 
 export async function POST(request: NextRequest, { params }: RouteContext) {

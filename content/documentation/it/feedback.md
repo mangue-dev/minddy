@@ -20,10 +20,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 17,
-  "sourceRevision": 15,
+  "revision": 18,
+  "sourceRevision": 16,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-10-22",
+  "updatedAt": "2026-12-07",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -67,10 +67,10 @@
     ]
   },
   "review": {
-    "revision": 17,
-    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; 2 screenshot(s) without a current capture script keep their earlier capture and evidence; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (MIN-762 UI label correction: quoted labels aligned on the corrected it catalog; no behavior change, no new captures); agent:claude-code (it/es catalog language review: quoted labels aligned on the corrected it catalog; no behavior change, no new captures); agent:claude-code (it/es catalog review recapture of publish-a-feedback-board-workflow on 2026-10-22 from a local candidate of this branch against the preview demo account; images inspected; no form submitted); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:/root/min747 (it translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-762 label edit; self-reviewed; agent review, not human acceptance); agent:claude-code (it label alignment after the full catalog review; self-reviewed; agent review, not human acceptance); agent:claude-code (it manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 18,
+    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; 2 screenshot(s) without a current capture script keep their earlier capture and evidence; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (MIN-762 UI label correction: quoted labels aligned on the corrected it catalog; no behavior change, no new captures); agent:claude-code (it/es catalog language review: quoted labels aligned on the corrected it catalog; no behavior change, no new captures); agent:claude-code (it/es catalog review recapture of publish-a-feedback-board-workflow on 2026-10-22 from a local candidate of this branch against the preview demo account; images inspected; no form submitted); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1060 follow-up: the settings checklist now greys out a password-protected share with its note and leaves out a disabled link, checked against app/api/projects/[id]/feedback/settings/route.ts, components/feedback/feedback-settings-shared.tsx, lib/server/feedback/public-nav.ts and messages/*.json; the privacy footer left the public pages (components/public-page-shell.tsx), so feedback-pages-and-views-workflow was recaptured on 2026-12-07 from a local candidate against the preview demo account and inspected; the settings checklist was not exercised in a browser); agent:claude-code (MIN-1060 collaboration board: board publication, tabs and visibility sections rewritten against components/settings/collaboration-board-group.tsx, components/settings/project-shares-section.tsx, components/share-board-switch.tsx, lib/server/share-board.ts, lib/server/feedback/public-nav.ts and messages/*.json; the Sharing tab, the row and dialog switches, the anonymous board tabs and a protected tab's password prompt were exercised in a browser on a local candidate against the preview database with disposable data; publish-a-feedback-board-workflow recaptured on 2026-12-07 from the Sharing tab with the demo account and inspected in en and fr; SSO and accent color not exercised); agent:claude-code (MIN-1060 optional Feedback tab: the Feedback tab switch, the Feedback on the board switch, visitor identity moved to the Feedback settings, the Copy link button and the single-tab rule, checked against components/settings/collaboration-board-group.tsx, components/project-feedback-settings.tsx, lib/server/feedback/public-nav.ts and messages/*.json, and exercised in a browser on a local candidate against the preview database with disposable data; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales and inspected in en and de); agent:claude-code (MIN-1060: the Feedback tab row of the board card now links to the Feedback settings instead of carrying a switch, checked against components/settings/collaboration-board-group.tsx and messages/*.json; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales and inspected in fr); agent:claude-code (MIN-1060 tab order: the Tab order row of the board card, checked against components/settings/board-tab-order.tsx and lib/server/feedback/public-nav.ts and exercised with mouse and keyboard on a local candidate against the preview database; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales); agent:claude-code (MIN-1060 board chrome: tabs carry an icon and the application's tab style, the content sits in a framed pane on desktop, a tab change shows the target's skeleton, and the email confirmation dialog verifies the code once typed, with Resend code and Change email, checked against components/public-board-tabs.tsx, components/public-page-shell.tsx, components/public-board-content.tsx, app/f/[token]/feedback-auth.tsx and messages/*.json; the email step was exercised in a browser on a local candidate and the code step only with its screen forced, since the candidate sends no email; publish-a-feedback-board-workflow, submit-and-follow-feedback-workflow and feedback-pages-and-views-workflow recaptured on 2026-12-07 in the six locales; no prose correction needed)",
+    "language": "agent:/root/min747 (it translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-762 label edit; self-reviewed; agent review, not human acceptance); agent:claude-code (it label alignment after the full catalog review; self-reviewed; agent review, not human acceptance); agent:claude-code (it manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (MIN-1060 follow-up: it paragraph on protected shares in the tab checklist rewritten with the catalog note; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: it changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-1060 optional Feedback tab passages with catalog UI labels; reviewed against the English source; agent review, not human acceptance)",
+    "date": "2026-12-07"
   },
   "related": [
     "api-and-webhooks"
@@ -94,14 +94,14 @@
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
       "src": "/documentation/it/publish-a-feedback-board-workflow.png",
-      "alt": "Bacheca pubblica dei feedback attiva, con identità dei visitatori tramite codice email, l’azione Abilita SSO e URL nascosto.",
-      "caption": "Il proprietario attiva la bacheca e sceglie l’identità dei visitatori. Questa bacheca dimostrativa usa la verifica email; il suo URL è nascosto.",
-      "revision": 17,
+      "alt": "Riquadro Bacheca di collaborazione attivo, con l’URL pubblico nascosto e il suo pulsante Copia link, la riga Scheda Feedback con il pulsante Impostazioni dei feedback, l’ordine delle schede e l’interruttore del colore d’accento.",
+      "caption": "Nella scheda Condivisione, il proprietario attiva la bacheca di collaborazione. La riga Scheda Feedback porta alle impostazioni dei feedback. L’URL di questa bacheca dimostrativa è nascosto.",
+      "revision": 18,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
-        816,
-        596
+        948,
+        470
       ],
       "theme": "light",
       "padding": 24,
@@ -113,7 +113,7 @@
       "src": "/documentation/it/submit-and-follow-feedback-workflow.png",
       "alt": "Modulo di feedback del visitatore con titolo, descrizione e visibilità pubblica attivata.",
       "caption": "Un visitatore identificato invia un’esigenza e ne sceglie la visibilità. L’esempio è stato realmente inviato con la revisione automatica disattivata.",
-      "revision": 17,
+      "revision": 18,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -130,7 +130,7 @@
       "src": "/documentation/it/feedback-objective-selection.png",
       "alt": "Anteprima dei componenti di selezione dell’obiettivo per un feedback e un’integrazione, entrambi impostati su Docs.",
       "caption": "Selettori dell’obiettivo con dati dimostrativi. I nuovi feedback ereditano l’impostazione dell’integrazione.",
-      "revision": 17,
+      "revision": 18,
       "reviewed": true,
       "capturedAt": "2026-10-10",
       "viewport": [
@@ -146,10 +146,10 @@
       "kind": "screenshot",
       "src": "/documentation/it/feedback-pages-and-views-workflow.png",
       "alt": "Guida ai feedback pubblicata e selezionata nella navigazione della bacheca, leggibile senza accesso.",
-      "caption": "Pubblica una pagina, attiva le schede delle pagine e selezionala per la bacheca. Questa pagina dimostrativa è stata aperta anonimamente; il suo URL opaco mantiene `noindex`.",
-      "revision": 17,
+      "caption": "Condividi una pagina, poi attiva Includi nella bacheca di collaborazione per il suo link. Questa pagina dimostrativa è stata aperta anonimamente; il suo URL opaco mantiene `noindex`.",
+      "revision": 18,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1328,
         668
@@ -172,17 +172,17 @@ Il feedback collega le richieste dei visitatori al lavoro di revisione e consegn
 
 ## Pubblicare una bacheca feedback {#publish-a-feedback-board}
 
-Come proprietario, apri Feedback nelle impostazioni del progetto. Completa la configurazione se non esiste ancora una bacheca, quindi attiva il canale della bacheca pubblica. Copia l’URL pubblico e aprilo in un browser senza sessione per controllare la vista dei visitatori. I membri possono consultare le impostazioni, ma non modificare la pubblicazione, rinnovare i token o gestire il segreto SSO.
+Come proprietario, apri **Feedback** nelle impostazioni del progetto e completa la configurazione se il progetto non ne ha una. La configurazione attiva la bacheca di collaborazione del progetto con la sua scheda **Feedback**, in cui i visitatori pubblicano e votano. La bacheca si gestisce nella [scheda **Condivisione**](/docs/projects#shared-items): il suo interruttore, il suo **URL pubblico**, la riga **Scheda Feedback** e il colore d’accento. Scegli **Copia link** accanto all’URL pubblico e aprilo in un browser senza accesso per controllare ciò che vede un visitatore. Solo il proprietario può modificare la pubblicazione, rinnovare i token o gestire il segreto SSO.
 
-Scegli se i visitatori si identificano con un codice email o tramite il SSO configurato. Configura commenti pubblici, visualizzazione delle categorie e schede delle pagine o viste pubbliche selezionate. Controlla i dati visibili prima di distribuire l’URL. I visitatori possono leggere senza identificarsi; inviare feedback, votare e commentare richiede un’identità sulla bacheca. Le rappresentazioni pubbliche non espongono email o nome reale dei visitatori, ma il team può gestire privatamente il feedback identificato.
+I feedback sono facoltativi sulla bacheca. L’interruttore del riquadro **Feedback sulla bacheca**, in **Feedback**, li attiva o li disattiva. In **Condivisione**, la riga **Scheda Feedback** mostra lo stato, e **Impostazioni dei feedback** apre quel riquadro. Se lo disattivi, la bacheca conserva le altre schede, il suo indirizzo apre la prima e le pagine dei feedback non sono più disponibili. Il riquadro **Feedback sulla bacheca** regola anche i commenti pubblici, la visualizzazione delle categorie e il modo in cui i visitatori si identificano: con un codice via email o tramite l’SSO configurato. Controlla i dati visibili prima di diffondere l’URL. I visitatori possono leggere senza identificarsi; per pubblicare, votare e commentare serve un’identità sulla bacheca. Le rappresentazioni pubbliche non mostrano né l’email né il vero nome dei visitatori, ma il team può gestire in privato i feedback identificati.
 
 ### Separare pubblicazione e acquisizione {#channels}
 
-Disattivare la bacheca rende le sue pagine inaccessibili ai visitatori. L’acquisizione da server a server usa una chiave di integrazione feedback separata e può continuare senza una bacheca pubblica. La scelta di visibilità di un feedback, lo stato di revisione e lo stato di spam ne determinano anche la visibilità: attivare la bacheca da solo non pubblica ogni feedback.
+Disattivare la bacheca, o la sua scheda **Feedback**, rende le pagine dei feedback inaccessibili ai visitatori. L’acquisizione da server a server usa una chiave di integrazione feedback separata e può continuare senza di esse. La scelta di visibilità di un feedback, lo stato di revisione e lo stato di spam ne determinano anche la visibilità: attivare la bacheca da solo non pubblica ogni feedback.
 
 Il proprietario attiva o disattiva la **Revisione di Numo** nelle impostazioni Feedback del progetto; non esiste un interruttore separato a livello di istanza. Con la revisione attiva, gli invii dalla bacheca pubblica e dalle integrazioni attendono la revisione prima della pubblicazione, mentre il feedback creato dal team non viene trattenuto. Ciò che viene segnalato come sensibile, come una vulnerabilità o dati personali, diventa privato e attende in **Da revisionare**. La revisione usa il provider IA dell’istanza e il budget IA del proprietario del progetto: quando il budget si esaurisce, il feedback resta in attesa, visibile solo al team, a meno che il proprietario non attivi **Pubblica senza revisione quando il budget IA è esaurito**. Con la revisione disattivata, il feedback viene pubblicato così come è stato inviato, senza categorie automatiche, filtro degli scherzi né controllo della riservatezza. Controlla la coda dopo un invio dimostrativo. Numo invia risposte pubbliche solo su richiesta esplicita.
 
-![Bacheca pubblica dei feedback attiva, con identità dei visitatori tramite codice email, l’azione Abilita SSO e URL nascosto.](/documentation/it/publish-a-feedback-board-workflow.png)
+![Riquadro Bacheca di collaborazione attivo, con l’URL pubblico nascosto e il suo pulsante Copia link, la riga Scheda Feedback con il pulsante Impostazioni dei feedback, l’ordine delle schede e l’interruttore del colore d’accento.](/documentation/it/publish-a-feedback-board-workflow.png)
 
 ## Inviare, votare e seguire feedback {#submit-and-follow-feedback}
 
@@ -245,16 +245,18 @@ Lo stato collegato segue quello del ticket: `triage`/`backlog`/`duplicate` → `
 Le notifiche al team per nuovo feedback dipendono dalla fonte e dal passaggio di revisione. Non promettere a chi vota un’email automatica per ogni unione o aggiornamento del ticket; può consultare stato pubblico e risposte in Il mio feedback. Il collegamento mostra l’avanzamento senza esporre il ticket privato.
 
 
-## Aggiungere pagine e viste pubbliche alla bacheca {#feedback-pages-and-views}
+## Aggiungere pagine, database e viste alla bacheca di collaborazione {#feedback-pages-and-views}
 
-Come proprietario, pubblica prima la pagina del progetto desiderata o condividi la vista desiderata con visibilità pubblica. Controlla che non contenga informazioni private. Apri le impostazioni Feedback, abilita la famiglia di pagine o viste e seleziona ogni elemento da mostrare. Sono necessari sia l’interruttore della famiglia sia la selezione dei singoli elementi.
+La bacheca di collaborazione riunisce i link di condivisione che ci metti e, quando la sua scheda **Feedback** è attiva, i feedback, ciascuno in una scheda. Un link lasciato fuori dalla bacheca resta un link diretto: si apre dal proprio indirizzo e non mostra schede.
 
-L’elenco delle impostazioni può contenere condivisioni protette, ma la navigazione pubblica include solo quelle di livello pubblico. Selezionare una pagina protetta non supera la protezione e non mostra il suo nome in una scheda della bacheca. Un elemento pubblicato in un altro progetto non fa parte delle schede di questo progetto.
+Condividi prima la pagina, il database o la vista. Poi attiva **Includi nella bacheca di collaborazione** nell’ultimo passaggio della procedura di condivisione o nelle impostazioni del link. Il proprietario può usare anche l’interruttore **Sulla bacheca** in ogni riga della [scheda **Condivisione**](/docs/projects#shared-items). L’interruttore compare solo quando la bacheca è attiva. Le schede seguono la riga **Ordine delle schede** di quella scheda, e un link messo in seguito sulla bacheca finisce in fondo.
+
+Un link protetto da password può stare sulla bacheca: la sua scheda mostra il nome con un lucchetto e, all’apertura, viene chiesta la password. Lascia un link fuori dalla bacheca quando anche il suo nome deve restare privato. Un link disattivato non ha una scheda.
 
 ### Verificare e rimuovere accesso {#visibility}
 
-Apri la bacheca senza sessione. Segui le schede verso pagine e viste selezionate e controlla titoli e contenuti. Quando configurata, la navigazione è condivisa tra bacheca, viste pubbliche e pagine pubbliche; una scheda isolata non viene mostrata come navigazione.
+Apri la bacheca senza accedere. Scorri le schede e controllane titoli e contenuti; una scheda protetta deve chiedere la password. La bacheca e i link che vi sono inseriti mostrano la stessa intestazione e le stesse schede. Con una sola scheda, non viene mostrata alcuna navigazione.
 
-Per rimuovere una scheda, deseleziona l’elemento o disattiva la sua famiglia. Questo rimuove la navigazione, non la condivisione sottostante. Revoca o modifica la condivisione stessa per togliere l’accesso dal link diretto. Disattivare la bacheca disattiva anche la navigazione associata, ma non revoca autonomamente ogni condivisione di pagina o vista. Dopo una modifica della pubblicazione, verifica sia la scheda della bacheca sia l’URL originale della condivisione.
+Per rimuovere una scheda, disattiva **Includi nella bacheca di collaborazione** per quel link. Così rimuovi la scheda, non il link: interrompi la condivisione per rimuovere l’accesso diretto. Disattivando la bacheca spariscono tutte le schede e le pagine di feedback; ogni link resta raggiungibile dal proprio indirizzo. Dopo una modifica, controlla sia la bacheca sia l’indirizzo del link.
 
 ![Guida ai feedback pubblicata e selezionata nella navigazione della bacheca, leggibile senza accesso.](/documentation/it/feedback-pages-and-views-workflow.png)

@@ -38,6 +38,8 @@ import { boardBlockingContext } from "@/lib/cycle";
 import { isIssueStatus } from "@/lib/issue-constants";
 import { ProjectRolesContext } from "@/lib/projects-context-store";
 import { projectCapabilities } from "@/lib/project-roles";
+import { useShare } from "@/lib/share-context";
+import { unlistedProjectRole } from "@/lib/use-project-capabilities";
 import {
   boardObjectives,
   boardPromptInput,
@@ -190,10 +192,11 @@ export const KanbanBoard = memo(function KanbanBoard({
   // Project readers (MIN-693) browse their cards but never select them, so
   // the selection's bulk actions only ever edit writable issues.
   const roles = useContext(ProjectRolesContext);
+  const unlistedRole = unlistedProjectRole(!!useShare());
   const canWriteIn = useCallback(
     (projectId: string) =>
-      projectCapabilities(roles?.get(projectId)?.role ?? "member").canWrite,
-    [roles],
+      projectCapabilities(roles?.get(projectId)?.role ?? unlistedRole).canWrite,
+    [roles, unlistedRole],
   );
 
   // The relation picker lists the card's own project only. Its reader is read

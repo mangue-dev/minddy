@@ -545,7 +545,7 @@
       "visitor"
     ],
     "type": "guide",
-    "source": "`components/public-board.tsx`; `app/f/[token]/me/page.tsx`; K/feedback",
+    "source": "`app/f/[token]/feedback-board-client.tsx`; `app/f/[token]/me/page.tsx`; K/feedback",
     "gaps": "Anonymous/identified permissions, email-code or SSO journey, My feedback and response visibility",
     "illustration": "Reuse feedbackBoard; new visitor identification",
     "requiresFigures": true,

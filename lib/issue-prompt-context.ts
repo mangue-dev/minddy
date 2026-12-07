@@ -1,4 +1,5 @@
 import { fetchClientRead } from "./client-read";
+import { shareRequestToken } from "./share-request";
 import type { PromptPullRequest, PromptRepository } from "./issue-prompt";
 
 /**
@@ -68,6 +69,8 @@ function liveEntry(id: string): CacheEntry | undefined {
 async function requestContext(
   ids: readonly string[],
 ): Promise<Map<string, IssuePromptForgeContext>> {
+  // The forge context is a member's read: a share guest's copy goes without.
+  if (shareRequestToken()) return new Map();
   try {
     const response = await fetchClientRead(
       `/api/issues/prompt-context?ids=${ids.join(",")}`,

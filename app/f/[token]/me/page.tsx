@@ -3,13 +3,12 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ProjectOrb } from "@/components/project-orb";
-import { projectOrbSeed } from "@/lib/project-orb-colors";
-import { PublicPageShell } from "@/components/public-page-shell";
+import { PublicPageShell, PublicProjectHeading } from "@/components/public-page-shell";
 import type { Locale } from "@/i18n/config";
 import { appPageMetadata } from "@/lib/app-metadata";
 import { publicTokenMetadata } from "@/lib/seo";
 import { publicCanonicalUrl } from "@/lib/public-url";
+import { boardServesFeedback } from "@/lib/feedback/board-state";
 import { getBoardByToken } from "@/lib/server/feedback/boards";
 import {
   FEEDBACK_SESSION_COOKIE,
@@ -40,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   );
   // Board absent or deactivated → the page goes to 404: it bears the title,
   // and especially not a canonical to an unresponsive URL.
-  if (!ctx?.board.enabled) {
+  if (!ctx || !boardServesFeedback(ctx.board)) {
     return { ...(await appPageMetadata("notFound")), robots: { index: false, follow: false } };
   }
   const project = ctx.project.name;
@@ -55,7 +54,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function MyFeedbackPage({ params }: PageProps) {
   const { token } = await params;
   const ctx = await getBoardContext(token);
-  if (!ctx || !ctx.board.enabled) notFound();
+  if (!ctx || !boardServesFeedback(ctx.board)) notFound();
   const t = await getTranslations("PublicFeedback");
   const base = `/f/${token}`;
 
@@ -78,16 +77,14 @@ export default async function MyFeedbackPage({ params }: PageProps) {
 
   return (
     <PublicPageShell
-      contained
       tabs={tabs}
+      // On the board the tab says where the visitor is; alone, the heading does.
       heading={
-        <div className="flex min-w-0 items-center gap-2">
-          <ProjectOrb seed={projectOrbSeed(ctx.project)} iconUrl={ctx.project.icon_url} className="size-5 rounded-[6px]" />
-          <h1 className="min-w-0 truncate text-sm font-semibold">{ctx.project.name}</h1>
-          {tabs.length === 0 && (
-            <span className="shrink-0 text-sm text-muted-foreground">· {t("title")}</span>
-          )}
-        </div>
+        <PublicProjectHeading
+          as="h1"
+          project={ctx.project}
+          trail={tabs.length === 0 ? t("title") : undefined}
+        />
       }
       actions={<HeaderIdentity token={token} basePath={base} identity={identity} />}
     >

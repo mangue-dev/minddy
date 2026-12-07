@@ -37,6 +37,7 @@ import { useObjectivesQuery } from "@/lib/use-objectives-query";
 import { usePagesQuery } from "@/lib/use-pages-query";
 import { useSearchIndex } from "@/lib/use-search-index";
 import { shareRequestToken } from "@/lib/share-request";
+import { useShare } from "@/lib/share-context";
 import { PageMentionScope } from "@/lib/page-mention-scope";
 import { useShareGuestPeople } from "@/lib/use-share-guest-people";
 import { useCollaboratorsQuery } from "@/lib/use-collaborators-query";
@@ -122,13 +123,16 @@ export function useMentionSources(
   const exactProjectId = loadExactProjectData ? (projectId ?? null) : null;
   // A share guest (MIN-1065) mentions the pages they reach, nothing else of
   // the project: its issues and objectives are not theirs to list.
-  const memberProjectId = shareRequestToken() ? null : exactProjectId;
+  // The guest of a shared board view (MIN-1060) is the reverse: the issues
+  // and objectives their view shows, and no page.
+  const viewGuest = !!useShare()?.viewId;
+  const memberProjectId = shareRequestToken() && !viewGuest ? null : exactProjectId;
   const { issues: freshIssues, loading: issuesLoading } =
     useIssuesQuery(memberProjectId);
   const { objectives: freshObjectives, loading: objectivesLoading } =
     useObjectivesQuery(memberProjectId);
   const { pages: projectPages, loading: pagesLoading } =
-    usePagesQuery(exactProjectId);
+    usePagesQuery(viewGuest ? null : exactProjectId);
 
   const keyByProject = useMemo(
     () => new Map(projects.map((p) => [p.id, p.key])),
@@ -389,7 +393,8 @@ export function useDescriptionMentions(
   // On a page, the guests of its share links are people like the others
   // (MIN-1065). They load with the page, not at the first "@": the menu
   // that opens must already list them.
-  const guest = !!shareRequestToken();
+  const share = useShare();
+  const guest = !!shareRequestToken() && !share?.viewId;
   const onPage = useContext(PageMentionScope) || guest;
   const guestPeople = useShareGuestPeople(projectId, onPage);
   const people = useMemo(

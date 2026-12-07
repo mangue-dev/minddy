@@ -1762,14 +1762,14 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
     function: {
       name: "configure_feedback_board",
       description:
-        "Publish or unpublish the project's public feedback board, set its display options (categories shown on posts, shared views and published pages shown as tabs), and/or get its SSO secret. OWNER ONLY. Read the current values with get_feedback_board first. enabled true creates the board if the project has none (collection through the API keeps working when it is off — only the public page 404s). generate_sso_secret true returns the HS256 secret used to pre-identify signed-in users on the board: it NEVER rotates an existing secret (that would break a live integration), it returns the current one or creates the first. The secret is a credential — surface it once, tell the user to put it in an env var (MINDDY_SSO_SECRET), never client-side.",
+        "Publish or unpublish the project's public feedback board, set its display options (categories shown on posts, shared views and published pages shown as tabs), and/or get its SSO secret. OWNER ONLY. Read the current values with get_feedback_board first. enabled true creates the board if the project has none (collection through the API keeps working when it is off — only the public feedback pages 404, and the links placed on the collaboration board keep their tabs). generate_sso_secret true returns the HS256 secret used to pre-identify signed-in users on the board: it NEVER rotates an existing secret (that would break a live integration), it returns the current one or creates the first. The secret is a credential — surface it once, tell the user to put it in an env var (MINDDY_SSO_SECRET), never client-side.",
       parameters: {
         type: "object",
         properties: {
           enabled: {
             type: "boolean",
             description:
-              "true publishes the board, false takes the public page down.",
+              "true publishes the board, false takes the public feedback pages down.",
           },
           generate_sso_secret: {
             type: "boolean",
@@ -1784,7 +1784,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
           show_views: {
             type: "boolean",
             description:
-              "Show the project's shared views as tabs on the public site, next to the board.",
+              "false takes every shared view off the collaboration board. true alone changes nothing: pass visible_view_ids to choose the tabs.",
           },
           allow_comments: {
             type: "boolean",
@@ -1795,18 +1795,18 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
             type: "array",
             items: { type: "string" },
             description:
-              "Which shared views appear as tabs (view ids from list_views — a view must be shared to show up). REPLACES the whole list.",
+              "Which shared views have a tab on the collaboration board (view ids from list_views — a view must be shared to show up). REPLACES the whole list. A password-protected link shows its name and asks for its password when opened.",
           },
           show_pages: {
             type: "boolean",
             description:
-              "Show the project's published wiki pages as tabs on the public site, next to the board.",
+              "false takes every shared page and database off the collaboration board. true alone changes nothing: pass visible_page_ids.",
           },
           visible_page_ids: {
             type: "array",
             items: { type: "string" },
             description:
-              "Which published pages appear as tabs (page ids from list_pages — a page must be published to show up). REPLACES the whole list.",
+              "Which shared pages and databases have a tab on the collaboration board (page ids from list_pages — a page must be shared to show up). REPLACES the whole list. A password-protected link shows its name and asks for its password when opened.",
           },
         },
       },

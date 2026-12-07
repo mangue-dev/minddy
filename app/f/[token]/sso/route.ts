@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyFeedbackSsoJwt } from "@/lib/feedback/sso-jwt";
+import { boardServesFeedback } from "@/lib/feedback/board-state";
 import { getBoardWithSsoSecretByToken } from "@/lib/server/feedback/boards";
 import {
   FEEDBACK_SESSION_COOKIE,
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   if (!rate.allowed) return NextResponse.redirect(failureUrl);
 
   const ctx = await getBoardWithSsoSecretByToken(token);
-  if (!ctx || !ctx.board.enabled || !ctx.board.sso_secret) {
+  if (!ctx || !boardServesFeedback(ctx.board) || !ctx.board.sso_secret) {
     return NextResponse.redirect(failureUrl);
   }
 

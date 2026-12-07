@@ -16,6 +16,7 @@ import { TruncatedText } from "@/components/ui/truncated-text";
 import { toast } from "sonner";
 import { MentionChip } from "@/components/mention-chip";
 import { ShareAccessChoice, ShareLevelChoice, ShareLinkField } from "@/components/pages/share-choices";
+import { ShareBoardSwitch } from "@/components/share-board-switch";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -320,6 +321,7 @@ export function PagePublishDialog({
               <div className="flex flex-col gap-3 pb-3">
                 <h3 className="text-sm font-medium">{t("linkTitle")}</h3>
                 <ShareLinkField url={shareUrl} title={title} />
+                <ShareBoardSwitch projectId={projectId} kind="page" targetId={pageId} enabled={open} />
               </div>
             )}
             <h3 id={guestsId} className="text-sm font-medium">{t("guestsTitle")}</h3>

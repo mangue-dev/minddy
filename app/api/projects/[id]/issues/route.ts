@@ -7,6 +7,8 @@ import { createIssueForProject } from "@/lib/server/create-issue";
 import { MAX_DESCRIPTION_LENGTH } from "@/lib/server/update-issue";
 import { takeRichDocumentInput } from "@/lib/server/rich-documents";
 import { seedDescriptionDocument } from "@/lib/server/description-collaboration";
+import { viewShareGuestOfRequest } from "@/lib/server/view-share-actor";
+import { listGuestIssues } from "@/lib/server/view-share-board";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -19,6 +21,12 @@ export const maxDuration = 60;
 /** GET /api/projects/[id]/issues — all issues of an accessible project. */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
+  // The guest of a shared view (MIN-1060) reads the issues the view shows.
+  const shared = await viewShareGuestOfRequest(request, id);
+  if (shared) {
+    if ("response" in shared) return shared.response;
+    return NextResponse.json(await listGuestIssues(shared.guest), { headers: { "Cache-Control": "no-store" } });
+  }
   // The RLS reads overlap the live session check. Their responses, and so
   // every decryption and the response body, still wait for it.
   const auth = await getAuthedUserWithRlsReads(request, ({ user, supabase }) => loadProjectIssues({ supabase, user }, id));

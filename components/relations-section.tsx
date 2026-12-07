@@ -55,6 +55,7 @@ import { useRelationPalettePicker } from "@/components/palette-picker-rows";
 import { SearchMenu } from "@/components/search-menu";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import type { ChipRelation } from "@/components/relation-chips";
+import { useShare } from "@/lib/share-context";
 import { RelationGroupHeader, RelationRemoveButton, RelationRow } from "@/components/relation-rows";
 import type {
   Issue,
@@ -121,6 +122,7 @@ export const RelationsSection = memo(function RelationsSection({
   // times, and moving these zeros down to three lines from the page would require
   // each screen that displays a panel (table, list, cycle, global view) to
   // load them for all his tickets first.
+  const guest = !!useShare();
   const { data: feedbackData } = useQuery({
     queryKey: ["issue-feedback", issue.id],
     queryFn: async (): Promise<{ feedback: IssueLinkedFeedback[] }> => {
@@ -128,6 +130,8 @@ export const RelationsSection = memo(function RelationsSection({
       if (!res.ok) throw new Error("failed");
       return res.json();
     },
+    // Linked feedback is the team's: a share guest does not read it (MIN-1060).
+    enabled: !guest,
   });
   const feedback = feedbackData?.feedback ?? [];
   // The type chosen in the dropdown: the palette then lists its targets.

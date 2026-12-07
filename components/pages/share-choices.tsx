@@ -5,6 +5,7 @@ import {
   Copy01Icon,
   GlobeIcon,
   Key02Icon,
+  LinkSquare01Icon,
   PencilEdit02Icon,
   Share03Icon,
   ViewIcon,
@@ -14,7 +15,6 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { type SceneIcon } from "@/components/illustrations/iso-icon";
-import { Button } from "@/components/ui/button";
 import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -44,11 +44,14 @@ export function ShareLevelChoice({
   level,
   onChange,
   detailed = false,
+  descriptions,
 }: {
   level: "password" | "public";
   onChange: (level: "password" | "public") => void;
   /** The wizard explains each option; the settings only name them. */
   detailed?: boolean;
+  /** What each option means for something else than a page (a board view). */
+  descriptions?: { password: string; public: string };
 }) {
   const t = useTranslations("PublishPage");
   return (
@@ -57,7 +60,7 @@ export function ShareLevelChoice({
         selected={level === "password"}
         icon={KeySceneIcon}
         label={t("levelPassword")}
-        description={detailed ? t("levelPasswordDescription") : undefined}
+        description={detailed ? (descriptions?.password ?? t("levelPasswordDescription")) : undefined}
         compact={!detailed}
         onSelect={() => onChange("password")}
       />
@@ -65,7 +68,7 @@ export function ShareLevelChoice({
         selected={level === "public"}
         icon={GlobeSceneIcon}
         label={t("levelPublic")}
-        description={detailed ? t("levelPublicDescription") : undefined}
+        description={detailed ? (descriptions?.public ?? t("levelPublicDescription")) : undefined}
         compact={!detailed}
         onSelect={() => onChange("public")}
       />
@@ -131,20 +134,80 @@ export function ShareAccessChoice({
 }
 
 /**
- * The link and the way to hand it over. Where the device has a share sheet,
- * sending is the button and copying its option; elsewhere copying is the
- * button.
+ * Handing a link over, the same button wherever a link is shown (MIN-1060):
+ * the share wizards, the link settings and the collaboration board's address.
+ * Where the device has a share sheet, sending is the button and copying its
+ * option; elsewhere copying is the button. Opening the link is always in the
+ * menu.
  */
-export function ShareLinkField({ url, title }: { url: string; title: string }) {
+export function ShareLinkButton({
+  url,
+  title,
+  size = "default",
+  className,
+}: {
+  url: string;
+  /** What the share sheet names. */
+  title: string;
+  size?: "sm" | "default";
+  className?: string;
+}) {
   const t = useTranslations("PublishPage");
   const tc = useTranslations("Common");
   const linkCopy = useCopyFeedback();
   const nativeShare = useNativeShare();
-  const copy = async () => {
-    // The confirmation is the live region below: a modal hides the toaster
-    // from screen readers.
-    if (!(await linkCopy.copy(url))) toast.error(tc("copyFailed"));
-  };
+  const canShare = nativeShare.canShare;
+  return (
+    <>
+      <SplitButton
+        type="button"
+        size={size}
+        className={className}
+        menuLabel={t("shareOptions")}
+        onClick={() => {
+          if (canShare) void nativeShare.share({ title, url });
+          // The confirmation is the live region below: a modal hides the
+          // toaster from screen readers.
+          else void linkCopy.copy(url).then((copied) => { if (!copied) toast.error(tc("copyFailed")); });
+        }}
+        menu={
+          <>
+            {canShare && (
+              <DropdownMenuItem
+                onSelect={() => {
+                  // The menu closes on the choice: nothing on screen says it worked.
+                  void linkCopy.copy(url).then((copied) => {
+                    if (copied) toast.success(t("linkCopied"));
+                    else toast.error(tc("copyFailed"));
+                  });
+                }}
+              >
+                <HugeiconsIcon icon={Copy01Icon} />
+                {t("copyLink")}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem asChild>
+              <a href={url} target="_blank" rel="noreferrer">
+                <HugeiconsIcon icon={LinkSquare01Icon} />
+                {tc("open")}
+              </a>
+            </DropdownMenuItem>
+          </>
+        }
+      >
+        {canShare
+          ? <HugeiconsIcon icon={Share03Icon} />
+          : <CopyStateIcon copied={linkCopy.copied} checkClassName="text-primary-foreground" />}
+        {canShare ? tc("share") : t("copyLink")}
+      </SplitButton>
+      <CopyStatus state={linkCopy.state} copiedLabel={t("linkCopied")} failedLabel={tc("copyFailed")} />
+    </>
+  );
+}
+
+/** The link, readable and selectable, next to the button that hands it over. */
+export function ShareLinkField({ url, title }: { url: string; title: string }) {
+  const t = useTranslations("PublishPage");
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Input
@@ -154,38 +217,7 @@ export function ShareLinkField({ url, title }: { url: string; title: string }) {
         onFocus={(event) => event.currentTarget.select()}
         className="min-w-40 flex-1 font-mono text-xs"
       />
-      {nativeShare.canShare ? (
-        <SplitButton
-          type="button"
-          variant="outline"
-          className="shrink-0"
-          menuLabel={t("shareOptions")}
-          onClick={() => void nativeShare.share({ title, url })}
-          menu={
-            <DropdownMenuItem
-              onSelect={() => {
-                // The menu closes on the choice: nothing on screen says it worked.
-                void linkCopy.copy(url).then((copied) => {
-                  if (copied) toast.success(t("linkCopied"));
-                  else toast.error(tc("copyFailed"));
-                });
-              }}
-            >
-              <HugeiconsIcon icon={Copy01Icon} />
-              {t("copyLink")}
-            </DropdownMenuItem>
-          }
-        >
-          <HugeiconsIcon icon={Share03Icon} />
-          {tc("share")}
-        </SplitButton>
-      ) : (
-        <Button type="button" variant="outline" className="shrink-0" onClick={() => void copy()}>
-          <CopyStateIcon copied={linkCopy.copied} checkClassName="text-success" />
-          {t("copyLink")}
-        </Button>
-      )}
-      <CopyStatus state={linkCopy.state} copiedLabel={t("linkCopied")} failedLabel={tc("copyFailed")} />
+      <ShareLinkButton url={url} title={title} className="shrink-0" />
     </div>
   );
 }

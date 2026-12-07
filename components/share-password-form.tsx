@@ -7,36 +7,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { IsoIcon } from "@/components/illustrations/iso-icon";
-
-/** PublicShare namespace key rendered under the field. */
-export type ShareUnlockState = {
-  error: "wrongPassword" | "tooManyAttempts";
-} | null;
+import { unlockShareLink, type ShareUnlockState } from "@/lib/share-unlock-action";
 
 /**
- * The door to a password-protected share — only one, for the shared view
- * (MIN-26) as well as for the published page (MIN-283).
+ * The door to a password-protected link: one form and one action, whether
+ * the link opens a view, a page or a database (MIN-26, MIN-283, MIN-1060).
  *
- * The form knows NOTHING about what it is protecting: that's half the point.
- * A share locked should not reveal the view name, the page title, or the project title — only that it is locked, which the visitor already sees. The action comes from the road: each person knows their return path and the path of their cookie.
+ * The form knows NOTHING about what it protects, and that is half the point:
+ * a locked link reveals neither the view's name nor the page's title, only
+ * that it is locked, which the visitor already sees.
  *
- * The padlock is an illustration (`IsoIcon`), like the empty states of the application
- * (components/illustrations/iso-icon.tsx): this screen is often the first
- * thing a customer sees from minddy, and a gray dot with a
- * 16 px icon there looks like an error. The drawing is the same language as the rest of the
- * product, without a stroke of SVG to write.
+ * The padlock is an illustration (`IsoIcon`), like the empty states of the
+ * application: this screen is often the first thing a customer sees of
+ * minddy, and a grey dot with a 16 px icon reads as an error.
  */
-export function SharePasswordForm({
-  action,
-  title,
-}: {
-  action: (prev: ShareUnlockState, formData: FormData) => Promise<ShareUnlockState>;
-  /** The label above the field. By default, that of the shared view. */
-  title?: string;
-}) {
+export function SharePasswordForm({ token }: { token: string }) {
   const t = useTranslations("PublicShare");
   const [state, formAction, pending] = useActionState<ShareUnlockState, FormData>(
-    action,
+    unlockShareLink.bind(null, token),
     null
   );
 
@@ -47,7 +35,7 @@ export function SharePasswordForm({
     >
       <IsoIcon icon={LockIcon} className="w-28" />
       <p className="text-center text-sm font-medium">
-        {title ?? t("protectedTitle")}
+        {t("protectedTitle")}
       </p>
       <Input
         type="password"

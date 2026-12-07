@@ -5447,7 +5447,8 @@ export function registerMinddyTools(
         "Publish or unpublish the project's public feedback board, configure its " +
         "display options, and/or get its SSO secret. OWNER ONLY. enabled=true creates " +
         "the board if the project has " +
-        "none; enabled=false only takes the public page down — collection through " +
+        "none; enabled=false only takes the public feedback pages down — the links " +
+        "placed on the collaboration board keep their tabs, and collection through " +
         "the feedback API keeps working. generate_sso_secret=true returns the HS256 " +
         "secret used to pre-identify signed-in users: it NEVER rotates an existing " +
         "secret (that would break a live integration), it returns the current one or " +
@@ -5481,30 +5482,35 @@ export function registerMinddyTools(
           .boolean()
           .optional()
           .describe(
-            "Show the project's shared views as tabs on the public site.",
+            "false takes every shared view off the collaboration board. true alone " +
+              "changes nothing: pass visible_view_ids to choose the tabs.",
           ),
         visible_view_ids: z
           .array(z.string().uuid())
           .max(50)
           .optional()
           .describe(
-            "Which shared view ids appear as tabs. The list replaces the current " +
-              "selection; non-shared or foreign-project views are ignored.",
+            "Which shared view ids have a tab on the collaboration board. The list " +
+              "replaces the current selection; non-shared or foreign-project views " +
+              "are ignored. A password-protected link shows its name and asks for " +
+              "its password when opened.",
           ),
         show_pages: z
           .boolean()
           .optional()
           .describe(
-            "Show the project's published wiki pages as tabs on the public site.",
+            "false takes every shared page and database off the collaboration " +
+              "board. true alone changes nothing: pass visible_page_ids.",
           ),
         visible_page_ids: z
           .array(z.string().uuid())
           .max(50)
           .optional()
           .describe(
-            "Which published page ids (from list_pages) appear as tabs. A page " +
-              "must be published to show up. The list replaces the current " +
-              "selection; unpublished or foreign-project pages are ignored.",
+            "Which published page ids (pages and databases, from list_pages) have a tab on " +
+              "the collaboration board. The list replaces the current selection; " +
+              "pages without a link or from another project are ignored. A " +
+              "password-protected link shows its name and asks for its password.",
           ),
       }),
       annotations: WRITE_IDEMPOTENT,
@@ -5518,36 +5524,6 @@ export function registerMinddyTools(
           "Only the project owner can configure the feedback board.",
         );
       }
-      let visibleViewIds = args.visible_view_ids;
-      if (visibleViewIds !== undefined) {
-        const { data: sharedViews, error } = await getServiceClient()
-          .from("view_shares")
-          .select("views!inner (id, project_id)")
-          .eq("views.project_id", scope.access.project.id);
-        if (error) return fail("database_error", error.message);
-        const known = new Set(
-          (sharedViews ?? [])
-            .map((row) => (row.views as { id?: string } | null)?.id)
-            .filter((id): id is string => typeof id === "string"),
-        );
-        visibleViewIds = visibleViewIds.filter((id) => known.has(id));
-      }
-      let visiblePageIds = args.visible_page_ids;
-      if (visiblePageIds !== undefined) {
-        const { data: publishedPages, error } = await getServiceClient()
-          .from("view_shares")
-          .select("pages!inner (id, project_id)")
-          .eq("pages.project_id", scope.access.project.id)
-          .is("pages.deleted_at", null);
-        if (error) return fail("database_error", error.message);
-        const known = new Set(
-          (publishedPages ?? [])
-            .map((row) => (row.pages as { id?: string } | null)?.id)
-            .filter((id): id is string => typeof id === "string"),
-        );
-        visiblePageIds = visiblePageIds.filter((id) => known.has(id));
-      }
-
       const result = await configureFeedbackBoard({
         projectId: scope.access.project.id,
         enabled: args.enabled,
@@ -5555,9 +5531,9 @@ export function registerMinddyTools(
         allowComments: args.allow_comments,
         showCategories: args.show_categories,
         showViews: args.show_views,
-        visibleViewIds,
+        visibleViewIds: args.visible_view_ids,
         showPages: args.show_pages,
-        visiblePageIds,
+        visiblePageIds: args.visible_page_ids,
       });
       if (!result.ok) {
         switch (result.errorKey) {

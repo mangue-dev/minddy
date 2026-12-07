@@ -9,13 +9,12 @@
  *   published read-only and shown as a tab of Aurora's public feedback board.
  *
  * Writes go through the shared guards only. The published page is a public
- * read-only share of a demo page, anchored by that page; the board change
- * only arms its page tabs. Nothing is sent, billed or attached to a real
+ * read-only share of a demo page, anchored by that page and placed on the
+ * board by its own flag. Nothing is sent, billed or attached to a real
  * account or project.
  *
  * Idempotent: a ticket or page that already exists by title is left as is,
- * an existing share is reused, and the board is only updated when its page
- * tabs differ.
+ * an existing share is reused and only updated when it is off the board.
  *
  *   node captures/world/seed/019-manuel-captures.mjs          (describes)
  *   node captures/world/seed/019-manuel-captures.mjs --apply  (writes, after approval)
@@ -173,46 +172,39 @@ async function main() {
     await pagePlan.apply({ confirmed: true });
   }
 
+  const { data: board, error: boardError } = await world.admin
+    .from("feedback_boards")
+    .select("id")
+    .eq("project_id", project.id)
+    .maybeSingle();
+  if (boardError) throw new Error(`captures: reading the board — ${boardError.message}`);
+  if (!board) throw new Error("captures: Aurora has no feedback board (replay 007).");
+
+  // The link itself says whether it sits on the board (`on_board`).
   const { data: shares, error: shareError } = await world.admin
     .from("view_shares")
-    .select("id")
+    .select("id, on_board")
     .eq("page_id", pageId);
-  if (shareError) throw new Error(`captures: lecture des publications — ${shareError.message}`);
+  if (shareError) throw new Error(`captures: reading the share links — ${shareError.message}`);
+  const sharePlan = createPlan(world);
   if (!shares?.length) {
-    const sharePlan = createPlan(world);
     sharePlan.insert("view_shares", [{
       page_id: pageId,
       view_id: null,
       level: "public",
       token: randomBytes(16).toString("base64url"),
       include_children: false,
+      on_board: true,
       created_by: people.camille,
-    }], "publication en lecture seule de la page");
-    console.log(sharePlan.describe());
-    await sharePlan.apply({ confirmed: true });
-  }
-
-  const { data: board, error: boardError } = await world.admin
-    .from("feedback_boards")
-    .select("id, show_pages, visible_page_ids")
-    .eq("project_id", project.id)
-    .maybeSingle();
-  if (boardError) throw new Error(`captures: lecture du board — ${boardError.message}`);
-  if (!board) throw new Error("captures: Aurora n'a pas de board de retours (rejouer 007).");
-  const visible = board.visible_page_ids ?? [];
-  if (!board.show_pages || !visible.includes(pageId)) {
-    const boardPlan = createPlan(world);
-    boardPlan.update(
-      "feedback_boards",
-      { id: board.id },
-      { show_pages: true, visible_page_ids: [...new Set([...visible, pageId])] },
-      "onglet de page du board public",
-    );
-    console.log(boardPlan.describe());
-    await boardPlan.apply({ confirmed: true });
+    }], "read-only share of the page, placed on the board");
+  } else if (!shares[0].on_board) {
+    sharePlan.update("view_shares", { id: shares[0].id }, { on_board: true }, "page tab on the collaboration board");
   } else {
-    console.log("  → onglet de page déjà affiché");
+    console.log("  → page tab already shown");
+    return;
   }
+  console.log(sharePlan.describe());
+  await sharePlan.apply({ confirmed: true });
 }
 
 await main();

@@ -18,6 +18,7 @@ import {
   type IssuePrStore,
 } from "@/lib/issue-pr-store";
 import { usePullRequestReadinessBatchQuery } from "@/lib/use-agent-runs";
+import { useShare } from "@/lib/share-context";
 
 /** The readiness endpoint's batch limit. */
 const READINESS_BATCH_MAX = 100;
@@ -81,9 +82,13 @@ export function IssuePrProvider({
   projectIds?: readonly string[];
   children: ReactNode;
 }) {
+  // The guest of a shared view (MIN-1060) has no pull request to read: the
+  // route is the project members' own.
+  const guest = !!useShare();
   const { data } = useQuery({
     queryKey: issuePrQueryKey(projectId, projectIds),
     queryFn: () => fetchIssuePrs(projectId, projectIds),
+    enabled: !guest,
   });
 
   const scope = JSON.stringify(issuePrQueryKey(projectId, projectIds));

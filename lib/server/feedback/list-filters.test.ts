@@ -11,7 +11,7 @@ vi.mock("./team-guard", () => {
   const guard = async () => state.member ? { ok: true } : { ok: false, response: NextResponse.json({}, { status: 403 }) };
   return { requireProjectMember: guard, requireFeedbackMember: guard };
 });
-vi.mock("./boards", () => ({ getBoardForProject: async () => ({ enabled: true }) }));
+vi.mock("./boards", () => ({ getBoardForProject: async () => ({ enabled: true, show_feedback: true }) }));
 vi.mock("./identity-content", () => ({ decodeFeedbackIdentityRow: async (row: unknown) => row }));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 const goal = "11111111-1111-4111-8111-111111111111";

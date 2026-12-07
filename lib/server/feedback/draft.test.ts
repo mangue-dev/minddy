@@ -6,7 +6,7 @@ const fixture = vi.hoisted(() => ({ enabled: true, boardId: "board-a", projectId
 vi.mock("../encryption/registry", () => ({ getEncryptedStore: () => { if (!fixture.store) throw new Error("PRIVATE_ROOT_ERROR_SENTINEL"); return fixture.store; } }));
 vi.mock("@/lib/server/feedback/boards", () => ({ getBoardByToken: async () => {
   if (fixture.lookupError) throw new Error("PRIVATE_BOARD_LOOKUP_SENTINEL");
-  return { board: { id: fixture.boardId, project_id: fixture.projectId, enabled: fixture.enabled } };
+  return { board: { id: fixture.boardId, project_id: fixture.projectId, enabled: fixture.enabled, show_feedback: true } };
 } }));
 vi.mock("@/lib/server/request-ip", () => ({ getClientIp: () => "synthetic-ip" }));
 const { POST } = await import("@/app/f/[token]/draft/route");

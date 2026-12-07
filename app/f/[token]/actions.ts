@@ -1,5 +1,6 @@
 "use server";
 
+import { boardServesFeedback } from "@/lib/feedback/board-state";
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -57,7 +58,7 @@ async function clientIp(): Promise<string> {
 
 async function resolveBoard(token: string) {
   const ctx = await getBoardByToken(token);
-  if (!ctx || !ctx.board.enabled) return null;
+  if (!ctx || !boardServesFeedback(ctx.board)) return null;
   return ctx;
 }
 

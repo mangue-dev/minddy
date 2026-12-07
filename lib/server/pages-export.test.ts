@@ -44,6 +44,14 @@ vi.mock("@/lib/server/pages", () => ({
   materializePendingProjectPages: materialized.projects,
 }));
 
+/** The pages a share guest reaches (MIN-1060): the link's own branch. */
+let guestReach = new Set<string>();
+vi.mock("@/lib/server/page-guest", () => ({ guestBranch: async () => guestReach }));
+vi.mock("@/lib/server/share-mentions", () => ({
+  resolvedMentionsForGuest: async (_guest: unknown, refs: { type: string; id: string }[]) =>
+    refs.map((ref) => ({ ...ref, label: ref.id === "kid" ? "Intro" : null })),
+}));
+
 vi.mock("@/lib/server/project-access", () => ({
   getProjectAccess: async () => access,
 }));
@@ -205,6 +213,33 @@ describe("exportPage", () => {
       status: 404,
       errorKey: "pageNotFound",
     });
+  });
+});
+
+describe("exportPage for the guest of a share link (MIN-1060)", () => {
+  const guest = { kind: "guest", id: "share:s1", projectId: "proj", rootPageId: "root", token: "tok" } as never;
+
+  it("exports the pages of the link and nothing else, without project access", async () => {
+    access = null;
+    rows.list = branchRows();
+    guestReach = new Set(["root"]);
+    const alone = await exportPage({ pageId: "root", actorId: "share:s1", branch: true, guest });
+    expect(alone.ok && Object.keys(unzipSync(alone.body))).toEqual(["Guide.md"]);
+
+    guestReach = new Set(["root", "kid"]);
+    const branch = await exportPage({ pageId: "root", actorId: "share:s1", branch: true, guest });
+    expect(branch.ok && Object.keys(unzipSync(branch.body)).sort()).toEqual(["Guide/Intro.md", "Guide/index.md"]);
+  });
+
+  it("answers 404 for a page the link does not reach, or of another project", async () => {
+    access = { isOwner: true };
+    guestReach = new Set(["kid"]);
+    expect(await exportPage({ pageId: "root", actorId: "share:s1", branch: false, guest }))
+      .toEqual({ ok: false, status: 404, errorKey: "pageNotFound" });
+    guestReach = new Set(["root"]);
+    const elsewhere = { ...(guest as object), projectId: "another" } as never;
+    expect(await exportPage({ pageId: "root", actorId: "share:s1", branch: false, guest: elsewhere }))
+      .toMatchObject({ ok: false, status: 404 });
   });
 });
 

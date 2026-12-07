@@ -15,10 +15,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 13,
-  "sourceRevision": 13,
+  "revision": 14,
+  "sourceRevision": 14,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-17",
+  "updatedAt": "2026-12-07",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -38,18 +38,20 @@
       "app/share/[token]/page.tsx",
       "content/knowledge/feedback.md",
       "lib/server/view-shares.ts",
-      "lib/public-board-projection.ts",
+      "lib/server/view-share-board.ts",
+      "components/share-board-shell.tsx",
       "docs/security/project-roles.md",
       "lib/project-roles.ts",
-      "components/share-view-dialog.tsx",
+      "components/view-share-flow.tsx",
+      "components/settings/project-shares-section.tsx",
       "components/filter-menu.tsx"
     ]
   },
   "review": {
-    "revision": 13,
-    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude (searchable filter menus: views-and-filters-steps recaptured on 2026-11-01 from the local candidate against the preview demo account (Aurora) with documentation-work, API writes blocked, image inspected for labels, margins and clipping; filter-menu paragraph checked against components/board-toolbar.tsx and components/filter-menu.tsx; no browser walkthrough of the procedures); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 2 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:/root/min747 (en changed passages with catalog UI labels; retained-meaning self-review; agent review, not human acceptance); agent:claude-code (en manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude (en figure alt text and caption with catalog UI labels; agent self-review, not human acceptance); agent:claude-code (en MIN-673 summary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 14,
+    "fact": "agent:claude-code (MIN-1060 read-only scope: the share procedure, the visitor paragraph, the revocation step and the share figure; checked against components/view-share-flow.tsx (creation steps, link settings, Stop sharing), components/settings/project-shares-section.tsx (Edit on a view), lib/server/view-share-board.ts (issues kept by the view filters, never triage, assignee and author served, plan and internal fields withheld, the closed list of activity events) and components/share-board-shell.tsx (15-second refresh); exercised by this agent on a local candidate against the preview database, signed in for the share flow and signed out for the link; labels checked against the catalog; figure share-a-view-steps recaptured with captures/shots/documentation-work); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/view-share-flow.tsx, components/share-board-switch.tsx and messages/*.json; the view switch itself was not exercised in a browser, the resulting board tab was; no figure affected)",
+    "language": "agent:claude-code (en MIN-1060 share procedure, visitor paragraph, revocation step, figure alt and caption; self-reviewed key by key against the English source and the catalog labels; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: en changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-07"
   },
   "related": [
     "navigation",
@@ -71,7 +73,7 @@
       "src": "/documentation/en/work-view-filters.png",
       "alt": "Filters menu with its search field, Create with Numo, the property submenus and Sort.",
       "caption": "Search any filter value, open a property's submenu or choose a sort order. Create with Numo lets you describe the filters you want instead.",
-      "revision": 13,
+      "revision": 14,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -86,14 +88,14 @@
       "id": "share-a-view-steps",
       "kind": "screenshot",
       "src": "/documentation/en/work-share-view.png",
-      "alt": "View-sharing dialog with private access selected.",
-      "caption": "Private, password-protected and public access are distinct choices. This capture keeps the view private.",
-      "revision": 13,
+      "alt": "First step of sharing a view: a choice between Password and Anyone with the link.",
+      "caption": "Sharing a view starts by choosing who can open the link. Shared views are always read-only.",
+      "revision": 14,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
-        496,
-        234
+        1156,
+        1048
       ],
       "theme": "light",
       "padding": 24,
@@ -131,17 +133,19 @@ A saved view is not a copy of its issues. Deleting the view removes that view co
 
 ## Share and revoke a read-only view {#share-a-view}
 
-Open the view menu on an eligible project board and choose Share view. You need to be the owner or a Member; readers keep their personal views but cannot share views. A personal view within the project can be shared only by its own user. Global cross-project views cannot be shared. Review its filters and visible content before publication. Choose a public secret link or password protection where offered; passwords require at least eight characters. Copy the generated link only after the sharing change succeeds.
+Open the view menu on an eligible project board and choose Share view. You need to be the owner or a Member; readers keep their personal views but cannot share views. A personal view within the project can be shared only by its own user. Global cross-project views cannot be shared. Review its filters and visible content before publication. Choose a public secret link or password protection where offered; passwords require at least eight characters. Copy the generated link only after the sharing change succeeds. Once a link exists, Share view opens its settings: who can open it, the link itself and its visits over the last 30 days.
 
 Open the link in a separate browser session without your account. Inspect the issue subset, fields and any linked content a visitor can see. A public link grants the view's read-only access rather than membership or edit permission in the project.
 
-Shared cards expose their titles and displayed properties, including assignee names, categories, objective names, due dates, recurrence and any remote forge links. The projection excludes issue descriptions, implementation-plan bodies and member email addresses. Parent and relation chips can show identifiers of project issues outside the view filter. Review those names and identifiers as well as the visible columns; hiding a card property is not a general content-redaction tool.
+A visitor gets the project board in read-only mode, limited to the issues the view's filters keep. Issues in **Triage** never appear. They can open an issue and read its description along with the properties on its card: categories, objective names, due dates, recurrence and any remote forge links. They also see who created an issue, who it is assigned to and its activity: who changed its status, priority, effort, assignee, categories, due date or recurrence, and when. A title or description edit is listed without the text. Implementation plans, comments, resources, pull requests and member email addresses stay inside the project. An open link follows the board: it reloads the issues and the view's columns and order every 15 seconds. A parent or a relation appears only when both issues are in the view. Read the descriptions of the issues the view keeps before you share it; hiding a card property does not remove that content from the link.
 
-![View-sharing dialog with private access selected.](/documentation/en/work-share-view.png)
+![First step of sharing a view: a choice between Password and Anyone with the link.](/documentation/en/work-share-view.png)
 
 ### Revoke and verify {#revoke-view}
 
-Return to the view's share controls and make it private to revoke publication, then confirm with **Stop sharing**. Sharing again creates a new link. Open the old link anonymously again to check that access is denied. Revocation cannot recall copies or screenshots a visitor already saved.
+While the project's collaboration board is on, **Include on the collaboration board** gives the link a tab on the board. The switch is on the last step of the wizard and in the link's settings. [Add pages, databases and views to the collaboration board](/docs/feedback#feedback-pages-and-views) describes what visitors see.
+
+Choose Share view again, select **Stop sharing** and confirm. In Project settings, the **Sharing** tab lists every link of the project; a view's menu there opens the same link settings with **Edit** and can turn the link off. Sharing again creates a new link. Open the old link anonymously again to check that access is denied. Revocation cannot recall copies or screenshots a visitor already saved.
 
 Secret view links use the private-link publication path and remain `noindex`. That indexing policy limits search-engine discovery but is not a password. Keep the link private if its contents are sensitive, and use password protection when appropriate. Do not confuse a user's shared view with the indexed official documentation.
 

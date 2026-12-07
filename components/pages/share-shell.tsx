@@ -3,7 +3,7 @@
 // The guest's side of a share link (MIN-1065): the page surface a member
 // uses, without the project around it.
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
@@ -25,8 +25,8 @@ import {
   type ViewerProjectRole,
 } from "@/lib/projects-context-store";
 import { shareViewerRole } from "@/lib/share-access";
-import { ShareContext, sharePageHref, type ShareViewer } from "@/lib/share-context";
-import { onShareLocked, setShareRequestToken, shareRequestToken } from "@/lib/share-request";
+import { ShareContext, guestRefreshMs, sharePageHref, type ShareViewer } from "@/lib/share-context";
+import { useShareRequestScope } from "@/lib/use-share-request-scope";
 
 const MAX_GUEST_NAME_LENGTH = 60;
 
@@ -75,36 +75,8 @@ function pageOfPath(share: Pick<ShareViewer, "token" | "rootPageId">, pathname: 
  * asks for the name the link's access needs.
  */
 export function ShareShell({ share, pageId }: { share: ShareViewer; pageId: string }) {
-  // During render, before any child asks the page API: effects of children
-  // run before this component's own.
-  if (shareRequestToken() !== share.token) setShareRequestToken(share.token);
+  useShareRequestScope(share.token);
   const router = useRouter();
-  const mounts = useRef(0);
-  useEffect(() => {
-    const token = share.token;
-    const live = mounts;
-    live.current += 1;
-    setShareRequestToken(token);
-    // The link changed under an open tab: back to the server, which shows
-    // the password form or the page as it now stands.
-    let reloading = false;
-    const reload = () => {
-      if (reloading) return;
-      reloading = true;
-      window.location.reload();
-    };
-    onShareLocked(reload);
-    return () => {
-      live.current -= 1;
-      // Not during the teardown itself: the children of a shell that is
-      // mounted again at once (a remount) would ask without their share.
-      window.setTimeout(() => {
-        if (live.current > 0 || shareRequestToken() !== token) return;
-        setShareRequestToken(null);
-        onShareLocked(null);
-      }, 0);
-    };
-  }, [share.token]);
 
   const [client] = useState(() => new QueryClient({
     defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: true, retry: 1 } },
@@ -155,7 +127,7 @@ export function ShareShell({ share, pageId }: { share: ShareViewer; pageId: stri
               />
             </div>
             <GuestPagePanelHost hrefFor={hrefFor} onExpand={navigate} />
-            <GuestLiveUpdates projectId={share.projectId} />
+            <GuestLiveUpdates projectId={share.projectId} everyMs={guestRefreshMs(share)} />
           </PagePanelProvider>
           </IssuePanelProvider>
           </AssistantPanelProvider>
@@ -191,20 +163,17 @@ function GuestPage({ projectId, pageId, canPreview, onNavigate }: {
   );
 }
 
-/** How often a guest's tab asks for what the others changed around the page. */
-const GUEST_REFRESH_MS = 2_000;
-
 /**
  * What changes outside the page's text, for a guest: database cells and
  * columns, titles, new and removed entries, saved views.
  *
  * A member receives those through the project's private Realtime channel
  * (lib/realtime-provider.tsx), which takes an account. A guest has none, so
- * their tab asks again on the short timer the body's journal already uses
- * (lib/use-page-collaboration.ts), while it is visible. The queries merge the
+ * their tab asks again on the timer the body's journal already uses
+ * (`guestRefreshMs`), while it is visible. The queries merge the
  * answer with the guest's own pending writes, as they do after a broadcast.
  */
-function GuestLiveUpdates({ projectId }: { projectId: string }) {
+function GuestLiveUpdates({ projectId, everyMs }: { projectId: string; everyMs: number }) {
   const client = useQueryClient();
   useEffect(() => {
     const refresh = () => {
@@ -213,13 +182,13 @@ function GuestLiveUpdates({ projectId }: { projectId: string }) {
         void client.invalidateQueries({ queryKey, refetchType: "active" }, { cancelRefetch: false });
       }
     };
-    const timer = window.setInterval(refresh, GUEST_REFRESH_MS);
+    const timer = window.setInterval(refresh, everyMs);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [client, projectId]);
+  }, [client, projectId, everyMs]);
   return null;
 }
 

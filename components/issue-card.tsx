@@ -133,6 +133,7 @@ import {
   pullRequestChip,
 } from "@/components/issue-card-face";
 import { useIssueCardRichSlots } from "@/components/issue-card-rich-slots";
+import { useShare } from "@/lib/share-context";
 
 import {
   Tooltip,
@@ -691,7 +692,9 @@ const IssueCardContent = memo(function IssueCardContent({
   const prReadiness = useIssuePrReadiness(issue.id);
   // One project-scoped request flags the tickets whose MCP agent has new
   // comments to answer (MIN-801); each card selects its own entry.
-  const commentFollowUp = useCommentFollowUp(issue.project_id, issue.id);
+  // A share guest has no agent follow-ups to read (MIN-1060).
+  const guest = !!useShare();
+  const commentFollowUp = useCommentFollowUp(issue.project_id, issue.id, !guest);
 
   // Card bindings are made HERE rather than by the column (MIN-316).
   // The received props take the ticket as an argument and are therefore stable
@@ -1143,7 +1146,7 @@ const IssueCardContent = memo(function IssueCardContent({
       }}
       onFocus={() => prefetchIssuePromptContext([issue.id])}
       // A click opens the issue: its live description starts loading now.
-      onMouseDown={() => prefetchDescriptionSnapshot("issue", issue.id)}
+      onMouseDown={guest ? undefined : () => prefetchDescriptionSnapshot("issue", issue.id)}
       onClick={(e) => {
         if (e.shiftKey && onSelect) {
           e.preventDefault();

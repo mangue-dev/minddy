@@ -15,6 +15,8 @@ import {
   runCommentMention,
 } from "@/lib/server/assistant/comment-agent";
 import { aiBlockedForAppRequest } from "@/lib/server/ai-consent";
+import { viewGuestNotFound, viewShareGuestOfRequest } from "@/lib/server/view-share-actor";
+import { guestSeesIssue } from "@/lib/server/view-share-board";
 
 // @Numo replies run in after() once the response is sent — give them the same
 // window as the assistant chat route so the agent loop isn't cut mid-flight.
@@ -29,6 +31,15 @@ const MAX_MENTIONS = 50;
 /** GET /api/issues/[id]/comments — the issue's comment thread (RLS: project access). */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
+  // The guest of a shared view (MIN-1060). The team's comments stay inside
+  // the project and a guest cannot comment yet, so the thread they read is
+  // empty; an issue the view does not show has no thread at all.
+  const shared = await viewShareGuestOfRequest(request, null);
+  if (shared) {
+    if ("response" in shared) return shared.response;
+    if (!(await guestSeesIssue(shared.guest, id))) return viewGuestNotFound();
+    return NextResponse.json([], { headers: { "Cache-Control": "no-store" } });
+  }
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");

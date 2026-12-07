@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 29,
-  "sourceRevision": 27,
+  "revision": 30,
+  "sourceRevision": 28,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-06",
+  "updatedAt": "2026-12-07",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -80,7 +80,6 @@
       "lib/server/pages.ts",
       "lib/pages-subpage.ts",
       "lib/pages-export.ts",
-      "components/public-page-body.tsx",
       "components/pages/page-comment-thread.tsx",
       "components/pages/page-comment-margin.tsx",
       "lib/server/assistant/execute-tool.ts",
@@ -123,10 +122,10 @@
     ]
   },
   "review": {
-    "revision": 29,
-    "fact": "agent:claude-code (MIN-1065 second follow-up: corrects two statements of the earlier pass; a guest on a Can edit link editing a shared database, and the link's guests listed among the people of the mention menu for members and guests and mentioned without a notification, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/it.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share…, Share page and Stop sharing labels of the page sharing dialog, formerly Publish…, Publish page and Unpublish, checked against messages/it.json; what a guest sees (comments only, never the activity or the versions), member names and avatars, the guest mention menu, the guest's name in notifications, live cursors and the project icon in the shared header written from the ticket's change description, with the two-second catch-up checked against lib/use-page-collaboration.ts; not exercised in a browser for this review; no screenshot recaptured: figure publish-a-page-steps (page-publish.png) still shows the former dialog title and needs recapturing, and its alt text now names the Share page dialog); agent:claude-code (MIN-1065: access levels of a publication link, share guests, the guest list of the publication dialog, the always-included entries of a published database and the pointer to the Shared items tab, checked against docs/security/project-roles.md section 8, components/pages/page-publish-dialog.tsx, components/pages/share-shell.tsx, lib/server/page-actor.ts, lib/server/share-guests.ts and lib/server/view-shares.ts; labels checked against messages/it.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no screenshot recaptured: figure publish-a-page-steps (page-publish.png) is stale, it still shows the dialog's previous description sentence and needs recapturing, while its alt text and caption stay accurate; other figures unaffected and kept); agent:claude-code (Aligned quoted UI labels with the MIN-885 copy audit, checked against messages/*.json; not checked in the running app; rest of the article unchanged since the previous review; no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 5 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude (MIN-1002: block comment thread rewritten against components/pages/page-comment-thread.tsx, components/pages/block-comments.ts and components/pages/page-comment-layer.tsx, and walked through in a browser on a local build: popover under the passage, badge and passage clicks, unsent text, phone sheet; thread resolution and margin threads then documented against components/pages/page-comment-margin.tsx and components/pages/page-activity.tsx, walked through at a wide and a narrow window; existing figures unaffected and kept); agent:claude (MIN-1031: Numo answering and resolving page threads documented against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/tool-policy.ts; covered by tests, no browser walkthrough; no figure affected); agent:claude (MIN-1036: the mention sentence on MCP logos extended to the site icon of a server added by hand, against lib/mcp-catalog.ts and components/mcp-service-logo.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: the `@` menu of descriptions, comments, pages and routine instructions now lists the people and pages of every project, documented against lib/use-mention-sources.ts and lib/use-mention-sources.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: backlinks from issues, objectives and pages of other projects, written from typed mentions and filtered by the reader's project access, documented against lib/server/page-links.ts, lib/server/page-backlinks.ts, lib/server/page-tools.ts and their tests; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (it MIN-1065 second follow-up passages on guests editing a database and the mention menu, translated from the English revision, in the locale's register and glossary, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-1065 follow-up passages on the sharing labels and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-1065 publication access, guest and guest-list paragraphs, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (it changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude (it comment-thread sentences translated from en revision 25 with catalog UI labels, glossary and register; agent self-review, not human acceptance); agent:claude (it Numo thread sentence translated from en revision 26 with glossary and register; agent self-review, not human acceptance)",
-    "date": "2026-12-06"
+    "revision": 30,
+    "fact": "agent:claude-code (MIN-1065 second follow-up: corrects two statements of the earlier pass; a guest on a Can edit link editing a shared database, and the link's guests listed among the people of the mention menu for members and guests and mentioned without a notification, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/it.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share…, Share page and Stop sharing labels of the page sharing dialog, formerly Publish…, Publish page and Unpublish, checked against messages/it.json; what a guest sees (comments only, never the activity or the versions), member names and avatars, the guest mention menu, the guest's name in notifications, live cursors and the project icon in the shared header written from the ticket's change description, with the two-second catch-up checked against lib/use-page-collaboration.ts; not exercised in a browser for this review; no screenshot recaptured: figure publish-a-page-steps (page-publish.png) still shows the former dialog title and needs recapturing, and its alt text now names the Share page dialog); agent:claude-code (MIN-1065: access levels of a publication link, share guests, the guest list of the publication dialog, the always-included entries of a published database and the pointer to the Shared items tab, checked against docs/security/project-roles.md section 8, components/pages/page-publish-dialog.tsx, components/pages/share-shell.tsx, lib/server/page-actor.ts, lib/server/share-guests.ts and lib/server/view-shares.ts; labels checked against messages/it.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no screenshot recaptured: figure publish-a-page-steps (page-publish.png) is stale, it still shows the dialog's previous description sentence and needs recapturing, while its alt text and caption stay accurate; other figures unaffected and kept); agent:claude-code (Aligned quoted UI labels with the MIN-885 copy audit, checked against messages/*.json; not checked in the running app; rest of the article unchanged since the previous review; no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 5 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude (MIN-1002: block comment thread rewritten against components/pages/page-comment-thread.tsx, components/pages/block-comments.ts and components/pages/page-comment-layer.tsx, and walked through in a browser on a local build: popover under the passage, badge and passage clicks, unsent text, phone sheet; thread resolution and margin threads then documented against components/pages/page-comment-margin.tsx and components/pages/page-activity.tsx, walked through at a wide and a narrow window; existing figures unaffected and kept); agent:claude (MIN-1031: Numo answering and resolving page threads documented against lib/server/assistant/tools.ts, lib/server/assistant/execute-tool.ts and lib/server/assistant/tool-policy.ts; covered by tests, no browser walkthrough; no figure affected); agent:claude (MIN-1036: the mention sentence on MCP logos extended to the site icon of a server added by hand, against lib/mcp-catalog.ts and components/mcp-service-logo.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: the `@` menu of descriptions, comments, pages and routine instructions now lists the people and pages of every project, documented against lib/use-mention-sources.ts and lib/use-mention-sources.test.tsx; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (MIN-1041: backlinks from issues, objectives and pages of other projects, written from typed mentions and filtered by the reader's project access, documented against lib/server/page-links.ts, lib/server/page-backlinks.ts, lib/server/page-tools.ts and their tests; covered by tests, no browser walkthrough; no figure affected); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1060 follow-up: a link that only reads now opens the page surface of the application like the other links, so a database shows its table; a mention of a page outside the shared set reads as the Common mentionUnavailable label instead of the retired Sub-page not published one, checked against app/p/[token]/published-page.tsx, components/pages/share-shell.tsx, lib/server/share-mentions.ts and messages/*.json; a public page, a public database and an entry panel were opened signed out on a local candidate against the preview database; the mention label was not exercised in a browser; no figure shows these pages, existing figures kept); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/pages/page-share-wizard.tsx, components/pages/page-publish-dialog.tsx, components/share-board-switch.tsx and messages/*.json; the switch was seen in the link settings of a database in a browser on a local candidate, not on the wizard's last step; rest of the article unchanged; no figure affected); agent:claude-code (MIN-1060: Open in the menu of the Copy link button on the wizard's last step, checked against components/pages/share-choices.tsx and messages/*.json and seen in the link settings in a browser on a local candidate; no figure affected)",
+    "language": "agent:claude-code (it MIN-1065 second follow-up passages on guests editing a database and the mention menu, translated from the English revision, in the locale's register and glossary, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-1065 follow-up passages on the sharing labels and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-1065 publication access, guest and guest-list paragraphs, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (it changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude (it comment-thread sentences translated from en revision 25 with catalog UI labels, glossary and register; agent self-review, not human acceptance); agent:claude (it Numo thread sentence translated from en revision 26 with glossary and register; agent self-review, not human acceptance); agent:claude-code (MIN-1060 follow-up: it label of a mention outside the shared set replaced by the catalog value; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: it changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-1060 optional Feedback tab passages with catalog UI labels; reviewed against the English source; agent review, not human acceptance)",
+    "date": "2026-12-07"
   },
   "related": [
     "notifications-and-inbox",
@@ -163,7 +162,7 @@
       "src": "/documentation/it/page-create-menu.png",
       "alt": "Menu di creazione con Nuova pagina e Nuovo database.",
       "caption": "Usa i controlli delle pagine del progetto per scegliere un documento o un database.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-10-20",
       "viewport": [
@@ -179,7 +178,7 @@
       "src": "/documentation/it/page-editor.png",
       "alt": "Pagina dimostrativa con titoli, paragrafi, caselle delle attività e una menzione a un ticket.",
       "caption": "Titoli, blocchi di attività e la menzione AUR-2 organizzano la pagina. Il contenuto è un esempio dimostrativo.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -196,7 +195,7 @@
       "src": "/documentation/it/page-comments.png",
       "alt": "Attività della pagina ancora senza eventi e campo del commento vuoto.",
       "caption": "Leggi l’attività e scrivi un commento nel campo. In questo esempio non è stato inviato alcun commento.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-10-22",
       "viewport": [
@@ -213,7 +212,7 @@
       "src": "/documentation/it/page-file-states.png",
       "alt": "Pagina dimostrativa con un caricamento incompleto e un file salvato di 67 byte con il comando Scarica.",
       "caption": "Controlla lo stato effettivo del file: il secondo allegato è disponibile, il primo caricamento incompleto no.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -229,7 +228,7 @@
       "src": "/documentation/it/page-history-preview.png",
       "alt": "Scheda Versioni con uno stato precedente espanso, autore, Ripristina e avviso di conservazione per 30 giorni.",
       "caption": "Esamina l’anteprima di uno stato salvato e confrontalo con la pagina attuale prima di ripristinarlo.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -245,7 +244,7 @@
       "src": "/documentation/it/page-publish.png",
       "alt": "Finestra Condividi pagina con Privato selezionato e opzioni con password o link.",
       "caption": "Privato mantiene la pagina nel progetto. Controlla chi deve leggerla prima di condividere la pagina.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -262,7 +261,7 @@
       "src": "/documentation/it/page-export.png",
       "alt": "Menu di esportazione del documento con Markdown (.md) e Stampa / PDF.",
       "caption": "Scegli Markdown per scaricare il documento oppure Stampa / PDF per aprire la vista di stampa.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -279,7 +278,7 @@
       "src": "/documentation/it/file-preview.png",
       "alt": "Visualizzatore CSV a tutta finestra con attività di esempio, un grande pulsante Chiudi e il menu Azioni del file con Scarica, Rinomina e Rimuovi.",
       "caption": "Il visualizzatore condiviso colloca Chiudi sotto l’anteprima. Il menu Azioni del file offre Scarica e, con i permessi necessari, Rinomina e Rimuovi.",
-      "revision": 29,
+      "revision": 30,
       "reviewed": true,
       "capturedAt": "2026-10-12",
       "viewport": [
@@ -436,14 +435,15 @@ Esamina prima il contenuto e gli allegati della pagina del progetto. Poi, come p
 2. **Cosa possono fare?** Scegli **Può leggere** o **Può modificare**. Con **Può leggere**, attiva **Può commentare** per consentire ai visitatori anche di commentare.
 3. **Scegli una password**: inserisci almeno otto caratteri.
 4. **Cosa mostra il link?** Seleziona **Includi le sottopagine** per condividere anche le pagine sotto questa; il passaggio ne indica il numero. Senza la spunta, il loro contenuto resta fuori dal collegamento.
-5. **Il link è pronto** mostra il collegamento /p/ con **Copia link**. Su un dispositivo con un menu di condivisione di sistema, il pulsante si chiama **Condividi** e invia il collegamento da lì, mentre **Copia link** si trova nel menu accanto. Poi scegli **Chiudi**.
+5. **Il link è pronto** mostra il collegamento /p/ con **Copia link**; **Apri** si trova nel menu accanto al pulsante. Su un dispositivo con un menu di condivisione di sistema, il pulsante si chiama **Condividi** e invia il collegamento da lì, mentre **Copia link** raggiunge **Apri** nel menu. Poi scegli **Chiudi**.
 
 Un collegamento aperto a **Chiunque abbia il link** è sempre in sola lettura, quindi salta i passaggi 2 e 3. Il passaggio 4 compare solo se la pagina ha sottopagine. Un database non ha questo passaggio, perché le sue voci vengono sempre condivise insieme a esso. Il pulsante dell’ultima domanda si chiama **Condividi pagina**: prima di sceglierlo non viene condiviso nulla, e chiudere prima la procedura non condivide nulla.
 
 Quando il collegamento esiste già, **Condividi** e **Condividi…** aprono invece le impostazioni del collegamento, in una finestra con due pannelli. Il pannello di sinistra contiene le impostazioni: chi può aprire il collegamento, **Accesso** con **Può commentare** sotto **Può leggere**, la password e **Includi le sottopagine** con il loro numero. Nulla viene applicato finché non scegli **Salva e chiudi**; se chiudi la finestra in un altro modo, con Esc o con un clic all’esterno, il collegamento resta com’era. Il pannello di destra mostra il collegamento, con lo stesso pulsante **Copia link** o **Condividi** della procedura guidata, sopra gli **Ospiti** del collegamento.
 
-Apri il collegamento in una sessione separata del browser senza il tuo account. Prova la password se attiva, il contenuto, le sottopagine previste e i download. Una menzione di una pagina dell’insieme condiviso mostra il suo titolo e la apre con lo stesso link; una menzione di qualsiasi altra pagina mostra **Sottopagina non pubblicata** e non si apre. Questo verifica che cosa ottiene un visitatore, non i tuoi permessi più ampi di membro. Se il collegamento consente commenti o modifiche, inserisci anche un nome e prova un commento o una modifica.
+Quando la bacheca di collaborazione del progetto è attiva, **Includi nella bacheca di collaborazione** dà al link una scheda sulla bacheca. L’interruttore si trova nell’ultimo passaggio della procedura e nelle impostazioni del link. [Aggiungere pagine, database e viste alla bacheca di collaborazione](/docs/feedback#feedback-pages-and-views) descrive ciò che vedono i visitatori.
 
+Apri il collegamento in una sessione separata del browser senza il tuo account. Prova la password se attiva, il contenuto, le sottopagine previste e i download. Una menzione di una pagina dell’insieme condiviso mostra il suo titolo e la apre con lo stesso link; una menzione di qualsiasi altra pagina mostra **Non disponibile** e non si apre. Questo verifica che cosa ottiene un visitatore, non i tuoi permessi più ampi di membro. Se il collegamento consente commenti o modifiche, inserisci anche un nome e prova un commento o una modifica.
 
 ![Finestra Condividi pagina con Privato selezionato e opzioni con password o link.](/documentation/it/page-publish.png)
 
@@ -463,13 +463,13 @@ Nessun ospite può usare Numo o la ricerca, esportare, duplicare, aggiungere ai 
 
 In una pagina condivisa, il menu delle menzioni elenca gli ospiti del link tra le persone, accanto ai membri del progetto, ciascuno come “Nome (ospite)”. Un membro che modifica o commenta la pagina vi trova gli ospiti dei link alle pagine del progetto. Un ospite vede i membri, gli altri ospiti del proprio link e le pagine del ramo condiviso. Menzionare un ospite ne mostra il nome nel testo ma non gli invia alcuna notifica, perché un ospite non ha né account né Posta in arrivo. Menzionare un membro in un commento gli invia una notifica; la Posta in arrivo e la notifica push di quel membro indicano l’ospite come “Nome (ospite)”. Un ospite che modifica vede i cursori e le selezioni dei membri e degli altri ospiti che modificano la stessa pagina, e loro vedono i suoi, con il suo nome. La pagina che un ospite ha aperta segue le modifiche degli altri entro circa due secondi.
 
-Il pannello di destra delle impostazioni del collegamento elenca i suoi **Ospiti**: tutti coloro che si sono uniti al collegamento con un nome, con la loro ultima attività, a partire dalla più recente. L’elenco è una cronologia. Conserva gli ospiti la cui sessione è terminata, anche dopo un cambio di password o di accesso. Per un collegamento che non ha mai consentito commenti o modifiche, non elenca nessuno, perché chi legge non inserisce un nome. Un ospite la cui sessione funziona ancora ha un pulsante **Rimuovi**. **Rimuovi** chiede conferma, poi termina la sessione di quell’ospite. Chi conosce ancora la password può unirsi di nuovo; cambiala per impedirlo. Se cambi la password o l’accesso, tutti gli ospiti vengono disconnessi: inseriscono di nuovo la password e il loro nome. Una sessione di ospite inutilizzata per 30 giorni termina da sola. Il proprietario del progetto segue tutti i collegamenti del progetto e le loro visite nella [scheda **Elementi condivisi**](/docs/projects#shared-items) delle impostazioni del progetto.
+Il pannello di destra delle impostazioni del collegamento elenca i suoi **Ospiti**: tutti coloro che si sono uniti al collegamento con un nome, con la loro ultima attività, a partire dalla più recente. L’elenco è una cronologia. Conserva gli ospiti la cui sessione è terminata, anche dopo un cambio di password o di accesso. Per un collegamento che non ha mai consentito commenti o modifiche, non elenca nessuno, perché chi legge non inserisce un nome. Un ospite la cui sessione funziona ancora ha un pulsante **Rimuovi**. **Rimuovi** chiede conferma, poi termina la sessione di quell’ospite. Chi conosce ancora la password può unirsi di nuovo; cambiala per impedirlo. Se cambi la password o l’accesso, tutti gli ospiti vengono disconnessi: inseriscono di nuovo la password e il loro nome. Una sessione di ospite inutilizzata per 30 giorni termina da sola. Il proprietario del progetto segue tutti i collegamenti del progetto e le loro visite nella [scheda **Condivisione**](/docs/projects#shared-items) delle impostazioni del progetto.
 
 ### Revocare e controllare {#revoke-page}
 
 Torna alle impostazioni del collegamento, scegli **Interrompi condivisione** in fondo al pannello di sinistra e conferma: il vecchio collegamento smette di funzionare, la finestra si chiude e, condividendo di nuovo, si riparte dalla procedura guidata e si crea un nuovo collegamento. Dopo la revoca riuscita, apri il vecchio collegamento in modo anonimo e verifica che l’accesso sia negato. Copie o schermate già ricevute non possono essere ritirate. Gli URL di download dei file già forniti da una pagina condivisa vengono firmati per un massimo di 24 ore. La revoca impedisce nuove visite alla pagina, ma quegli URL già emessi possono restare validi fino alla scadenza.
 
-Interrompere la condivisione termina anche le sessioni degli ospiti del collegamento. Il proprietario del progetto può fermare un collegamento senza aprirne la pagina: nelle impostazioni del progetto, la [scheda **Elementi condivisi**](/docs/projects#shared-items) offre **Disattiva link** nel menu **Altre azioni** di ogni riga.
+Interrompere la condivisione termina anche le sessioni degli ospiti del collegamento. Il proprietario del progetto può fermare un collegamento senza aprirne la pagina: nelle impostazioni del progetto, la [scheda **Condivisione**](/docs/projects#shared-items) offre **Disattiva link** nel menu **Altre azioni** di ogni riga.
 
 I collegamenti delle pagine degli utenti restano `noindex` e sono separati dal manuale ufficiale indicizzato. Noindex è una politica di scoperta, non una password. Se un discendente o file è leggibile inaspettatamente, revoca prima, controlla il ramo condiviso e riprova prima di inoltrare un collegamento corretto. I file di pagine non condivise non ottengono accesso tramite un riferimento interno.
 

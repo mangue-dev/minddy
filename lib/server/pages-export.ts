@@ -14,6 +14,10 @@ import { zipSync, strToU8 } from "fflate";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import { getProjectAccess } from "@/lib/server/project-access";
+import { guestBranch, type GuestPageActor } from "@/lib/server/page-guest";
+import { resolvedMentionsForGuest } from "@/lib/server/share-mentions";
+import { UNAVAILABLE_MENTION_LABEL, mentionKey } from "@/lib/server/mention-access";
+import { mentionLinks, relabelMentions } from "@/lib/mention-link";
 import { decodePageProjection } from "@/lib/server/page-content";
 import { materializePendingPages, materializePendingProjectPages } from "@/lib/server/pages";
 import { pageToMarkdownServer } from "@/lib/server/pages-projection";
@@ -71,10 +75,17 @@ export async function exportPage({
   pageId,
   actorId,
   branch,
+  guest = null,
 }: {
   pageId: string;
   actorId: string;
   branch: boolean;
+  /**
+   * The guest of a share link (MIN-1060), resolved by the route. Their export
+   * holds the pages of the link and nothing else: no page above the shared
+   * one, no sibling, and mentions named as the guest reads them on screen.
+   */
+  guest?: GuestPageActor | null;
 }): Promise<PageExportResult> {
   const service = getServiceClient();
   const readRoot = () => service
@@ -87,9 +98,20 @@ export async function exportPage({
     .maybeSingle();
   let { data: root } = await readRoot();
   if (!root) return { ok: false, status: 404, errorKey: "pageNotFound" };
-  if (!(await getProjectAccess(actorId, root.project_id as string))) {
-    return { ok: false, status: 404, errorKey: "pageNotFound" };
-  }
+  // What the guest reaches: the shared page, and the pages below it when the
+  // link includes them. Null for a member, who reaches the whole project.
+  const reach = guest ? await guestBranch(service, guest) : null;
+  const allowed = guest
+    ? guest.projectId === root.project_id && reach!.has(pageId)
+    : !!(await getProjectAccess(actorId, root.project_id as string));
+  if (!allowed) return { ok: false, status: 404, errorKey: "pageNotFound" };
+  const reached = (id: string) => !reach || reach.has(id);
+  // A guest's own rows are read as the other guest reads do: without an account.
+  const decodeAs = guest ? null : actorId;
+  // Inside a guest's file a page is addressed under the link, never in the application.
+  const guestHref = (id: string) => (id === guest?.rootPageId ? `/p/${guest.token}` : `/p/${guest?.token}/${id}`);
+  const forReader = (markdown: string) => guest
+    ? markdownForGuest(guest, markdown) : markdownForReader(actorId, markdown, service);
   // The export reads rows: typing still pending in the collaboration journal
   // is written into them first (MIN-688) — the page, or the whole project
   // whose titles a branch outline shows.
@@ -101,26 +123,29 @@ export async function exportPage({
     if (!root) return { ok: false, status: 404, errorKey: "pageNotFound" };
   }
 
-  const rootRow = await decodePageProjection(root, actorId) as PageRow;
+  const rootRow = await decodePageProjection(root, decodeAs) as PageRow;
   if (!branch && rootRow.database_schema == null) {
     const context: DatabaseDocumentPage[] = [rootRow];
-    if (rootRow.parent_id) {
+    if (rootRow.parent_id && reached(rootRow.parent_id)) {
       const { data: parent } = await service
         .from("pages")
         .select("id, project_id, parent_id, title, database_schema, encrypted_content, encryption_version")
         .eq("id", rootRow.parent_id)
         .eq("project_id", root.project_id)
         .maybeSingle();
-      if (parent) context.push(await decodePageProjection(parent, actorId) as DatabaseDocumentPage);
+      if (parent) context.push(await decodePageProjection(parent, decodeAs) as DatabaseDocumentPage);
     }
     const names = await databaseDocumentNames(context);
-    const markdown = await pageToMarkdownServer({
+    const written = await pageToMarkdownServer({
       title: rootRow.title,
       icon: rootRow.icon,
       content: pageDatabaseDocument(rootRow, context, names, (id) =>
-        pageHref(root.project_id, id),
+        guest ? guestHref(id) : pageHref(root.project_id, id),
       ) as never,
     });
+    // A member's single page keeps its text as stored; a guest's is relabeled,
+    // so a mention never names a page outside the link.
+    const markdown = guest ? await forReader(written) : written;
     return {
       ok: true,
       fileName: `${pageFileSlug(rootRow.title)}.md`,
@@ -148,10 +173,10 @@ export async function exportPage({
       return { ok: false, status: 500, errorKey: "databaseError" };
     }
     all.push(...await Promise.all((skeleton ?? []).map(async (row) =>
-      await decodePageProjection(row, actorId) as Omit<PageRow, "content">)));
+      await decodePageProjection(row, decodeAs) as Omit<PageRow, "content">)));
     if (!skeleton || skeleton.length < LIST_BATCH) break;
   }
-  const inBranch = new Set([rootRow.id, ...descendantIds(all, rootRow.id)]);
+  const inBranch = new Set([rootRow.id, ...descendantIds(all, rootRow.id)].filter(reached));
   const branchPages = all.filter((p) => inBranch.has(p.id));
 
   const bodies = new Map<string, unknown>([[rootRow.id, rootRow.content]]);
@@ -170,13 +195,13 @@ export async function exportPage({
       return { ok: false, status: 500, errorKey: "databaseError" };
     }
     for (const stored of rows ?? []) {
-      const row = await decodePageProjection(stored, actorId);
+      const row = await decodePageProjection(stored, decodeAs);
       bodies.set(row.id, row.content);
     }
   }
 
   const context = all.filter(
-    (page) => inBranch.has(page.id) || page.id === rootRow.parent_id,
+    (page) => inBranch.has(page.id) || (page.id === rootRow.parent_id && reached(page.id)),
   );
   const names = await databaseDocumentNames(context);
   const archivePaths = exportPagePaths(branchPages);
@@ -191,7 +216,7 @@ export async function exportPage({
       icon: page.icon,
       // Mentions carry the current titles the exporter may see (pages cite
       // their subpages with mentions whose stored label is empty).
-      markdown: await markdownForReader(actorId, await pageToMarkdownServer({
+      markdown: await forReader(await pageToMarkdownServer({
         title: page.title,
         icon: page.icon,
         content: pageDatabaseDocument(
@@ -201,7 +226,7 @@ export async function exportPage({
           (id) =>
             encodeLinkPath(relativePath(archivePaths.get(page.id)!, archivePaths.get(id)!)),
         ) as never,
-      }), service),
+      })),
     });
   }
 
@@ -244,6 +269,18 @@ export async function exportPage({
     contentType: "application/zip",
     body,
   };
+}
+
+/** A Markdown text with each mention named as the link's guest reads it. */
+async function markdownForGuest(guest: GuestPageActor, markdown: string): Promise<string> {
+  const links = mentionLinks(markdown);
+  if (links.length === 0) return markdown;
+  const resolved = await resolvedMentionsForGuest(guest,
+    links.map((link) => ({ type: link.type, id: link.id, ...(link.meta ? { meta: link.meta } : {}) })),
+    // The file is plain text for anyone: a guest is named without a suffix.
+    (name) => name);
+  const labels = new Map(links.map((link, index) => [mentionKey(link), resolved[index]?.label ?? null]));
+  return relabelMentions(markdown, (link) => labels.get(mentionKey(link)) ?? UNAVAILABLE_MENTION_LABEL);
 }
 
 /** The files, packaged. Isolated so that the test reads the produced archive. */

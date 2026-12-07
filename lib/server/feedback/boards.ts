@@ -26,15 +26,13 @@ export interface FeedbackBoardRow {
   id: string;
   project_id: string;
   token: string;
+  /** The project's public address is on. */
   enabled: boolean;
-  /** Opt-in coupling with shared views (public site tabs). */
-  show_views: boolean;
-  /** Views (views.id) displayed in tabs — each view is opt-in. */
-  visible_view_ids: string[];
-  /** Opt-in coupling with published pages as public site tabs. */
-  show_pages: boolean;
-  /** Published pages (pages.id) displayed in tabs — each page is opt-in. */
-  visible_page_ids: string[];
+  /** The address carries the "Feedback" tab (MIN-1060). A board can gather
+      share links alone. */
+  show_feedback: boolean;
+  /** Tab keys in display order (MIN-1060): "feedback" or a share id. */
+  tab_order: string[];
   /** Opt-in: display the post categories on the public board (MIN-52). */
   show_categories: boolean;
   /** Public Comments on Returns (MIN-196). False = read only:
@@ -49,7 +47,7 @@ export interface FeedbackBoardRow {
 }
 
 const PUBLIC_BOARD_SELECT =
-  "id, project_id, token, enabled, show_views, visible_view_ids, show_pages, visible_page_ids, show_categories, allow_comments, accent_light, accent_dark, created_at, updated_at";
+  "id, project_id, token, enabled, show_feedback, tab_order, show_categories, allow_comments, accent_light, accent_dark, created_at, updated_at";
 const BOARD_SELECT = `${PUBLIC_BOARD_SELECT}, sso_secret`;
 
 export type PublicFeedbackBoardRow = Omit<FeedbackBoardRow, "sso_secret">;
@@ -168,15 +166,25 @@ function generateBoardToken(): string {
   return randomBytes(16).toString("base64url");
 }
 
-/** Creates the board (enabled) if it does not exist, otherwise reactivates it. */
-export async function enableBoardForProject(projectId: string): Promise<FeedbackBoardRow | null> {
+/**
+ * Creates the board (enabled) if it does not exist, otherwise reactivates it.
+ * `showFeedback` also sets whether it carries the "Feedback" tab; left out,
+ * an existing board keeps its choice and a new one carries the tab.
+ */
+export async function enableBoardForProject(
+  projectId: string,
+  showFeedback?: boolean
+): Promise<FeedbackBoardRow | null> {
   const service = getServiceClient();
   const existing = await getBoardForProject(projectId);
+  const feedback = showFeedback === undefined ? {} : { show_feedback: showFeedback };
   if (existing) {
-    if (existing.enabled) return existing;
+    if (existing.enabled && (showFeedback === undefined || existing.show_feedback === showFeedback)) {
+      return existing;
+    }
     const { data } = await service
       .from("feedback_boards")
-      .update({ enabled: true })
+      .update({ enabled: true, ...feedback })
       .eq("id", existing.id)
       .select(BOARD_SELECT)
       .maybeSingle();
@@ -184,7 +192,7 @@ export async function enableBoardForProject(projectId: string): Promise<Feedback
   }
   const { data, error } = await service
     .from("feedback_boards")
-    .insert({ project_id: projectId, token: generateBoardToken(), enabled: true })
+    .insert({ project_id: projectId, token: generateBoardToken(), enabled: true, ...feedback })
     .select(BOARD_SELECT)
     .maybeSingle();
   if (error) {
@@ -194,54 +202,26 @@ export async function enableBoardForProject(projectId: string): Promise<Feedback
   return hydrateBoard((data as FeedbackBoardRow | null) ?? null);
 }
 
-/** Coupling board ⇄ shared views (public site tabs), opt-in. */
-export async function setBoardShowViews(
+/** Whether the board carries the "Feedback" tab (MIN-1060). */
+export async function setBoardShowFeedback(
   projectId: string,
-  showViews: boolean
+  showFeedback: boolean
 ): Promise<boolean> {
-  const service = getServiceClient();
-  const { error } = await service
+  const { error } = await getServiceClient()
     .from("feedback_boards")
-    .update({ show_views: showViews })
+    .update({ show_feedback: showFeedback })
     .eq("project_id", projectId);
   return !error;
 }
 
-/** Selection of shared views displayed in tabs (replaces the list). */
-export async function setBoardVisibleViews(
+/** The display order of the board's tabs (MIN-1060). */
+export async function setBoardTabOrder(
   projectId: string,
-  viewIds: string[]
+  tabOrder: string[]
 ): Promise<boolean> {
-  const service = getServiceClient();
-  const { error } = await service
+  const { error } = await getServiceClient()
     .from("feedback_boards")
-    .update({ visible_view_ids: viewIds })
-    .eq("project_id", projectId);
-  return !error;
-}
-
-/** Coupling board ⇄ published pages (public site tabs), opt-in. */
-export async function setBoardShowPages(
-  projectId: string,
-  showPages: boolean
-): Promise<boolean> {
-  const service = getServiceClient();
-  const { error } = await service
-    .from("feedback_boards")
-    .update({ show_pages: showPages })
-    .eq("project_id", projectId);
-  return !error;
-}
-
-/** Selection of published pages displayed in tabs (replaces the list). */
-export async function setBoardVisiblePages(
-  projectId: string,
-  pageIds: string[]
-): Promise<boolean> {
-  const service = getServiceClient();
-  const { error } = await service
-    .from("feedback_boards")
-    .update({ visible_page_ids: pageIds })
+    .update({ tab_order: tabOrder })
     .eq("project_id", projectId);
   return !error;
 }

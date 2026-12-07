@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { ShareAccessChoice, ShareLevelChoice, ShareLinkField } from "@/components/pages/share-choices";
+import { ShareBoardSwitch } from "@/components/share-board-switch";
 import { WizardDialog, type WizardStep } from "@/components/wizard/wizard-dialog";
 import { updatePageShareApi, type PageShareState } from "@/lib/pages-api";
 import { MIN_SHARE_PASSWORD_LENGTH } from "@/lib/share-password";
@@ -172,7 +173,10 @@ export function PageShareWizard({
       lockBack: true,
       submitLabel: tc("close"),
       content: (
-        <ShareLinkField url={shareUrl} title={title} />
+        <div className="flex flex-col gap-5">
+          <ShareLinkField url={shareUrl} title={title} />
+          <ShareBoardSwitch projectId={projectId} kind="page" targetId={pageId} enabled={shareUrl !== ""} />
+        </div>
       ),
     },
   };

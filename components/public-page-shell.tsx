@@ -1,114 +1,135 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { cn } from "@/lib/utils";
+import { ChevronRight } from "lucide-react";
 import { MinddyLogo } from "@/components/minddy-logo";
+import { ProjectOrb } from "@/components/project-orb";
+import { PublicBoardContent } from "@/components/public-board-content";
+import { PublicBoardTabs } from "@/components/public-board-tabs";
+import { TruncatedText } from "@/components/ui/truncated-text";
+import { projectOrbSeed } from "@/lib/project-orb-colors";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { cn } from "@/lib/utils";
 import type { PublicSiteTab } from "@/lib/feedback/types";
 
 /**
  * Common chrome for anonymous public pages (shared view /share/[token],
- * feedback board /f/[token]): header with a slot on the left, tabs of
- * optional navigation (Feedback + shared views — the “public site” of the
- * project), an actions slot on the right and the mention “made with minddy”.
+ * shared page /p/[token], feedback board /f/[token]): one header, the same
+ * on every surface, with the project on the left, the tabs of the project's
+ * collaboration board next to it when the surface is on the board, an
+ * actions slot and the mention “made with minddy” on the right.
+ *
+ * The header never depends on the surface: same width, same height, same
+ * places. Going from one tab of the board to another changes the content
+ * under it and nothing else.
+ *
  * Two height modes: fullHeight (h-dvh, the content manages its overflow —
  * kanban) or natural scrollable page (min-h-dvh — feedback board).
  *
- * The shared legal footer links to privacy information for public visitors.
- * The email verification dialog also shows a notice at the point of collection.
+ * No legal footer: privacy information is given where a visitor hands over
+ * personal data (the email verification dialog of the board).
  */
 export async function PublicPageShell({
   heading,
   tabs = [],
   actions,
   fullHeight = false,
-  contained = false,
   children,
 }: {
-  /** Left slot of the header (title, orb + project name, etc.). */
+  /** Left slot of the header: `PublicProjectHeading`, or nothing. */
   heading?: ReactNode;
-  /** Tabs under the header (board + shared views). */
+  /** The collaboration board's tabs; empty for a direct link. */
   tabs?: PublicSiteTab[];
   /** Right slot of the header (identity, connection, etc.). */
   actions?: ReactNode;
   fullHeight?: boolean;
-  /** Constrain header and tabs to the same max width as the content. */
-  contained?: boolean;
   children: ReactNode;
 }) {
   const t = await getTranslations("PublicShare");
   const tNav = await getTranslations("Nav");
-  const containerClass = contained ? "mx-auto w-full max-w-5xl" : "w-full";
+  const onBoard = tabs.length > 0;
 
   return (
-    <div className={fullHeight ? "flex h-dvh flex-col" : "flex min-h-dvh flex-col"}>
-      <header className="shrink-0 border-b border-border/60">
-        <div
-          className={cn(
-            containerClass,
-            "flex items-center justify-between gap-3 px-4 py-3 desktop:px-6"
-          )}
-        >
-          {/* min-w-0 to make the title truncate instead of pushing actions
- (on mobile everything overlapped). */}
-          <div className="min-w-0 flex-1">{heading ?? <span />}</div>
-          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-            {actions}
-            <a
-              href={SITE_URL}
-              className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <MinddyLogo className="size-3.5" />
-              {/* On mobile, the logo is enough — the wording would take the place of the title. */}
-              <span className="hidden sm:inline">
-                {t("madeWith")} <span className="font-semibold">{SITE_NAME}</span>
-              </span>
-            </a>
-          </div>
-        </div>
+    <div className={cn(
+      fullHeight ? "flex h-dvh flex-col" : "flex min-h-dvh flex-col",
+      // A board is laid out as the application is on a computer: the chrome
+      // behind, the content on a rounded pane.
+      onBoard && "desktop:bg-sidebar",
+    )}>
+      {/* One row on a wide screen: project, tabs, actions. On a narrow one the
+          tabs take a second row of their own, under the project. */}
+      <header className={cn(
+        "flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border/60 px-4 py-2 desktop:px-6",
+        // With tabs, the header is the chrome they sit on in the application.
+        onBoard && "bg-sidebar text-sidebar-foreground desktop:border-b-0",
+      )}>
+        {/* min-w-0 so the title truncates instead of pushing the actions. */}
+        <div className="flex min-h-9 min-w-0 flex-1 items-center sm:flex-none">{heading ?? <span />}</div>
         {tabs.length > 0 && (
-          <nav
-            aria-label={tNav("mainNavigation")}
-            className={cn(
-              containerClass,
-              "-mb-px flex gap-5 overflow-x-auto px-4 desktop:px-6"
-            )}
-          >
-            {tabs.map((tab) => (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                className={cn(
-                  "whitespace-nowrap border-b-2 pb-2 pt-1 text-sm font-medium transition-colors",
-                  tab.active
-                    ? "border-foreground text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {tab.label}
-              </Link>
-            ))}
-          </nav>
+          <PublicBoardTabs
+            tabs={tabs}
+            label={tNav("mainNavigation")}
+            protectedLabel={t("protectedTab")}
+            className="order-last w-full sm:order-none sm:w-auto sm:flex-1"
+          />
         )}
-      </header>
-      {children}
-      <footer className="shrink-0 border-t border-border/60">
-        <div
-          className={cn(
-            containerClass,
-            "flex items-center justify-end px-4 py-3 desktop:px-6"
-          )}
-        >
+        <div className="ml-auto flex min-h-9 shrink-0 items-center gap-3 sm:gap-4">
+          {actions}
           <a
-            href={`${SITE_URL}/privacy`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
+            href={SITE_URL}
+            className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
-            {t("privacyLink")}
+            <MinddyLogo className="size-3.5" />
+            {/* On mobile, the logo is enough — the wording would take the place of the title. */}
+            <span className="hidden sm:inline">
+              {t("madeWith")} <span className="font-semibold">{SITE_NAME}</span>
+            </span>
           </a>
         </div>
-      </footer>
+      </header>
+      <div className={cn(
+        "flex min-h-0 flex-1 flex-col",
+        // The pane of the application (`--app-pane-radius`, app/globals.css).
+        onBoard && "bg-background desktop:mx-3 desktop:mb-3 desktop:overflow-hidden desktop:rounded-[var(--app-pane-radius)] desktop:border desktop:border-border",
+      )}>
+        <PublicBoardContent>{children}</PublicBoardContent>
+      </div>
     </div>
+  );
+}
+
+/**
+ * The project a public surface belongs to: its mark and its name.
+ *
+ * `trail` names what a direct link opens (a view, "Feedback") after a
+ * chevron. A surface on the collaboration board passes none: its tab already
+ * says where the visitor is.
+ */
+export function PublicProjectHeading({
+  project,
+  trail,
+  as: Tag = "div",
+}: {
+  project: { id: string; name: string; icon_url: string | null; orb_seed: string | null };
+  trail?: string;
+  /** `h1` where the page has no other title. */
+  as?: "div" | "h1";
+}) {
+  return (
+    <Tag className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+      <ProjectOrb
+        seed={projectOrbSeed(project)}
+        iconUrl={project.icon_url}
+        className="size-5 shrink-0 rounded-[6px]"
+      />
+      <span className={trail ? "min-w-0 shrink text-muted-foreground" : "min-w-0 shrink"}>
+        <TruncatedText text={project.name} />
+      </span>
+      {trail && (
+        <>
+          <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 shrink"><TruncatedText text={trail} /></span>
+        </>
+      )}
+    </Tag>
   );
 }

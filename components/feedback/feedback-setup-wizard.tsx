@@ -32,7 +32,7 @@ const KeySceneIcon = sceneIcon(Key02Icon);
 const MailSceneIcon = sceneIcon(Mail01Icon);
 import {
   BoardAccentRow,
-  BoardVisibilityRows,
+  BoardFeedbackRows,
   FeedbackTranslationGroup,
   NumoReviewGroup,
   SettingsRows,
@@ -125,7 +125,9 @@ export function FeedbackSetupWizard({
   const [copied, setCopied] = useState(false);
   const envCopy = useCopyFeedback();
   /** Did this journey light up the board itself? Only this case falls apart. */
-  const [provisionedBoard, setProvisionedBoard] = useState(false);
+  // What this run turned on, to put back if the owner goes for the API
+  // instead: the whole board, or only its "Feedback" tab.
+  const [provisionedBoard, setProvisionedBoard] = useState<false | "board" | "feedback">(false);
   /** One number per opening of the wizard, bumped by `reset()`. The close
       button stays live while a request runs: a result that comes back after
       the wizard was closed must not write into the fresh one. */
@@ -133,8 +135,6 @@ export function FeedbackSetupWizard({
 
   const {
     board,
-    sharedViews,
-    publishedPages,
     isPending,
     patchBoard,
     patchBoardDebounced,
@@ -161,7 +161,7 @@ export function FeedbackSetupWizard({
     }
     if (seeded.current || isPending) return;
     seeded.current = true;
-    setMode(!board?.enabled && hasFeedbackKey ? "api" : "board");
+    setMode(!(board?.enabled && board.show_feedback) && hasFeedbackKey ? "api" : "board");
     setSso(board?.sso_configured ?? true);
   }, [open, isPending, board, hasFeedbackKey]);
 
@@ -224,18 +224,20 @@ export function FeedbackSetupWizard({
    * returned to the condition in which it was found.
    */
   const applyType = async () => {
-    const alreadyOn = board?.enabled === true;
+    const alreadyOn = board?.enabled === true && board.show_feedback;
     const session = sessionRef.current;
     const stale = () => session !== sessionRef.current;
     setWorking(true);
     try {
       if (mode === "board") {
         if (!alreadyOn) {
-          if (!(await patchBoard({ enabled: true })) || stale()) return;
-          setProvisionedBoard(true);
+          const undo = board?.enabled ? "feedback" : "board";
+          if (!(await patchBoard({ enabled: true, show_feedback: true })) || stale()) return;
+          setProvisionedBoard(undo);
         }
       } else if (provisionedBoard) {
-        if (!(await patchBoard({ enabled: false })) || stale()) return;
+        const back = provisionedBoard === "board" ? { enabled: false } : { show_feedback: false };
+        if (!(await patchBoard(back)) || stale()) return;
         setProvisionedBoard(false);
       }
       setStepIndex((i) => i + 1);
@@ -411,10 +413,8 @@ export function FeedbackSetupWizard({
       wide: true,
       content: board ? (
         <SettingsRows>
-          <BoardVisibilityRows
+          <BoardFeedbackRows
             board={board}
-            sharedViews={sharedViews}
-            publishedPages={publishedPages}
             isOwner={isOwner}
             onPatch={patchBoard}
           />

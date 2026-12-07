@@ -10,7 +10,7 @@ import type { ProjectShareSummary, ShareAccess, ShareDayStats } from "@/lib/type
 
 /**
  * What a project shares by link, and how much those links are used
- * (MIN-1065): the "Shared items" settings page.
+ * (MIN-1065): the "Sharing" settings page.
  *
  * The counters are aggregated per share and per day. Nothing about a visitor
  * is kept: no address, no browser, no account. A visitor is told apart from
@@ -55,10 +55,11 @@ type ShareListRow = {
   id: string; token: string; level: "password" | "public"; access: string | null;
   include_children: boolean; disabled_at: string | null; created_by: string | null;
   created_at: string; generation: number | null; page_id: string | null; view_id: string | null;
+  on_board: boolean | null;
 };
 
 const SHARE_COLUMNS =
-  "id, token, level, access, include_children, disabled_at, created_by, created_at, generation, page_id, view_id";
+  "id, token, level, access, include_children, disabled_at, created_by, created_at, generation, page_id, view_id, on_board";
 
 /**
  * Every share of a project: its pages, its databases and its views, disabled
@@ -146,6 +147,7 @@ export async function listProjectShares(
     access: (row.access === "comment" || row.access === "edit" ? row.access : "read") as ShareAccess,
     include_children: row.include_children,
     disabled: !!row.disabled_at,
+    on_board: row.on_board === true,
     token: await decodeShareToken(row.id, row.token),
     created_by: row.created_by,
     created_at: row.created_at,

@@ -21,6 +21,7 @@ const BOARD_TOKEN = "brd_public_token";
 const board = {
   id: "board-1",
   enabled: true,
+  show_feedback: true,
   sso_secret: SECRET as string | null,
 };
 

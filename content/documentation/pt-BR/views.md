@@ -15,10 +15,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 14,
-  "sourceRevision": 13,
+  "revision": 15,
+  "sourceRevision": 14,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-17",
+  "updatedAt": "2026-12-07",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -38,18 +38,20 @@
       "app/share/[token]/page.tsx",
       "content/knowledge/feedback.md",
       "lib/server/view-shares.ts",
-      "lib/public-board-projection.ts",
+      "lib/server/view-share-board.ts",
+      "components/share-board-shell.tsx",
       "docs/security/project-roles.md",
       "lib/project-roles.ts",
-      "components/share-view-dialog.tsx",
+      "components/view-share-flow.tsx",
+      "components/settings/project-shares-section.tsx",
       "components/filter-menu.tsx"
     ]
   },
   "review": {
-    "revision": 14,
-    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (MIN-762 UI label and terminology correction: pt-BR labels aligned on the corrected catalog and the ticket term; no behavior change, no new captures); agent:claude-code (MIN-762 recapture of views-and-filters-steps on 2026-10-22 from a local candidate of this branch against the preview demo account; images inspected; no form submitted); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude (searchable filter menus: views-and-filters-steps recaptured on 2026-11-01 from the local candidate against the preview demo account (Aurora) with documentation-work, API writes blocked, image inspected for labels, margins and clipping; filter-menu paragraph checked against components/board-toolbar.tsx and components/filter-menu.tsx; no browser walkthrough of the procedures); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 2 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:/root/min747 (pt-BR translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-762 terminology edit; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude (pt-BR figure alt text and caption with catalog UI labels; agent self-review, not human acceptance); agent:claude-code (pt-BR MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 15,
+    "fact": "agent:claude-code (MIN-1060 read-only scope: the share procedure, the visitor paragraph, the revocation step and the share figure; checked against components/view-share-flow.tsx (creation steps, link settings, Stop sharing), components/settings/project-shares-section.tsx (Edit on a view), lib/server/view-share-board.ts (issues kept by the view filters, never triage, assignee and author served, plan and internal fields withheld, the closed list of activity events) and components/share-board-shell.tsx (15-second refresh); exercised by this agent on a local candidate against the preview database, signed in for the share flow and signed out for the link; labels checked against the catalog; figure share-a-view-steps recaptured with captures/shots/documentation-work); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/view-share-flow.tsx, components/share-board-switch.tsx and messages/*.json; the view switch itself was not exercised in a browser, the resulting board tab was; no figure affected)",
+    "language": "agent:claude-code (pt-BR MIN-1060 share procedure, visitor paragraph, revocation step, figure alt and caption; self-reviewed key by key against the English source and the catalog labels; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: pt-BR changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-07"
   },
   "related": [
     "navigation",
@@ -72,7 +74,7 @@
       "src": "/documentation/pt-BR/work-view-filters.png",
       "alt": "Menu Filtros com o campo de pesquisa, Criar com o Numo, os submenus das propriedades e Classificar.",
       "caption": "Pesquise qualquer valor de filtro, abra o submenu de uma propriedade ou escolha uma ordem. Com Criar com o Numo, você descreve os filtros que quer.",
-      "revision": 14,
+      "revision": 15,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -87,14 +89,14 @@
       "id": "share-a-view-steps",
       "kind": "screenshot",
       "src": "/documentation/pt-BR/work-share-view.png",
-      "alt": "Janela de compartilhamento de visualização com acesso privado selecionado.",
-      "caption": "Acesso privado, protegido por senha e público são escolhas distintas. A visualização continua privada nesta captura.",
-      "revision": 14,
+      "alt": "Primeira etapa do compartilhamento de uma visualização: a escolha entre Senha e Qualquer pessoa com o link.",
+      "caption": "O compartilhamento de uma visualização começa pela escolha de quem pode abrir o link. Visualizações compartilhadas são sempre somente leitura.",
+      "revision": 15,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
-        496,
-        234
+        1156,
+        1048
       ],
       "theme": "light",
       "padding": 24,
@@ -132,17 +134,19 @@ Uma visualização salva não é uma cópia de seus tickets. Excluir a visualiza
 
 ## Compartilhar e revogar uma visualização em modo somente leitura {#share-a-view}
 
-Abra o menu de uma visualização elegível em um quadro do projeto e escolha a ação de compartilhamento. Você precisa ser o proprietário ou um Membro; os leitores mantêm suas visualizações pessoais, mas não podem compartilhar visualizações. Uma visualização pessoal dentro do projeto só pode ser compartilhada pelo próprio usuário. Visualizações globais entre projetos não podem ser compartilhadas. Confira filtros e conteúdo visível antes de publicar. Escolha um link público secreto ou proteção por senha, quando disponíveis; a senha exige pelo menos oito caracteres. Copie o link gerado somente depois que a alteração for salva com sucesso.
+Abra o menu de uma visualização elegível em um quadro do projeto e escolha a ação de compartilhamento. Você precisa ser o proprietário ou um Membro; os leitores mantêm suas visualizações pessoais, mas não podem compartilhar visualizações. Uma visualização pessoal dentro do projeto só pode ser compartilhada pelo próprio usuário. Visualizações globais entre projetos não podem ser compartilhadas. Confira filtros e conteúdo visível antes de publicar. Escolha um link público secreto ou proteção por senha, quando disponíveis; a senha exige pelo menos oito caracteres. Copie o link gerado somente depois que a alteração for salva com sucesso. Quando o link já existe, Compartilhar visualização abre as configurações dele: quem pode abrir, o próprio link e as visitas dos últimos 30 dias.
 
 Abra o link em outra sessão do navegador, sem sua conta. Confira o subconjunto de tickets, os campos e os conteúdos vinculados que um visitante pode ver. O link público concede acesso somente leitura à visualização, não participação nem permissão de edição no projeto.
 
-Os cartões compartilhados expõem títulos e propriedades exibidas, incluindo nomes dos responsáveis, categorias, nomes dos objetivos, prazos, recorrência e eventuais links para plataformas Git remotas. A projeção pública exclui as descrições dos tickets, o conteúdo dos planos de implementação e os e-mails dos membros. As etiquetas do ticket pai e das relações podem mostrar identificadores de tickets do projeto fora do filtro da visualização. Confira esses nomes e identificadores, além das colunas visíveis; ocultar uma propriedade do cartão não é uma ferramenta geral para censurar conteúdo sensível.
+Quem visita o link recebe o quadro do projeto em modo somente leitura, limitado aos tickets que os filtros da visualização mantêm. Tickets em **Triagem** nunca aparecem. A pessoa pode abrir um ticket e ler a descrição junto com as propriedades do cartão: categorias, nomes dos objetivos, prazos, recorrência e eventuais links para plataformas Git remotas. Ela também vê quem criou um ticket, a quem ele está atribuído e a atividade dele: quem mudou o status, a prioridade, o esforço, o responsável, as categorias, o prazo ou a recorrência, e quando. Uma alteração de título ou de descrição aparece sem o texto. Planos de implementação, comentários, recursos, pull requests e e-mails dos membros ficam no projeto. Um link aberto acompanha o quadro: recarrega os tickets, as colunas e a ordem da visualização a cada 15 segundos. Um ticket pai ou uma relação só aparece quando os dois tickets estão na visualização. Leia as descrições dos tickets mantidos pela visualização antes de compartilhá-la; ocultar uma propriedade do cartão não remove esse conteúdo do link.
 
-![Janela de compartilhamento de visualização com acesso privado selecionado.](/documentation/pt-BR/work-share-view.png)
+![Primeira etapa do compartilhamento de uma visualização: a escolha entre Senha e Qualquer pessoa com o link.](/documentation/pt-BR/work-share-view.png)
 
 ### Revogar e conferir {#revoke-view}
 
-Volte aos controles de compartilhamento e torne a visualização privada para revogar a publicação, depois confirme com **Parar de compartilhar**. Compartilhar de novo cria um novo link. Abra o link antigo novamente sem autenticação e confira se o acesso foi negado. A revogação não recupera cópias nem capturas já salvas pelo visitante.
+Enquanto o quadro de colaboração do projeto está ativado, **Incluir no quadro de colaboração** dá ao link uma aba no quadro. O interruptor fica na última etapa do assistente e nas configurações do link. [Adicionar páginas, bancos de dados e visualizações ao quadro de colaboração](/docs/feedback#feedback-pages-and-views) descreve o que os visitantes veem.
+
+Escolha de novo Compartilhar visualização, selecione **Parar de compartilhar** e confirme. Nas Configurações do projeto, a aba **Compartilhamento** lista todos os links do projeto; o menu de uma visualização abre ali as mesmas configurações do link com **Editar** e permite desativar o link. Compartilhar de novo cria um novo link. Abra o link antigo novamente sem autenticação e confira se o acesso foi negado. A revogação não recupera cópias nem capturas já salvas pelo visitante.
 
 Links secretos de visualizações usam o caminho de publicação de links privados e mantêm `noindex`. Essa política limita a descoberta por mecanismos de busca, mas não equivale a uma senha. Mantenha o link privado se houver conteúdo sensível e use proteção por senha quando apropriado. Não confunda a visualização compartilhada de um usuário com a documentação oficial indexada.
 

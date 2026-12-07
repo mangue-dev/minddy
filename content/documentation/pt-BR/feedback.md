@@ -20,10 +20,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 17,
-  "sourceRevision": 15,
+  "revision": 18,
+  "sourceRevision": 16,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-04",
+  "updatedAt": "2026-12-07",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -67,10 +67,10 @@
     ]
   },
   "review": {
-    "revision": 17,
-    "fact": "agent:claude-code (Aligned quoted UI labels with the MIN-885 copy audit, checked against messages/*.json; not checked in the running app; rest of the article unchanged since the previous review; no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (pt-BR changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 18,
+    "fact": "agent:claude-code (Aligned quoted UI labels with the MIN-885 copy audit, checked against messages/*.json; not checked in the running app; rest of the article unchanged since the previous review; no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1060 follow-up: the settings checklist now greys out a password-protected share with its note and leaves out a disabled link, checked against app/api/projects/[id]/feedback/settings/route.ts, components/feedback/feedback-settings-shared.tsx, lib/server/feedback/public-nav.ts and messages/*.json; the privacy footer left the public pages (components/public-page-shell.tsx), so feedback-pages-and-views-workflow was recaptured on 2026-12-07 from a local candidate against the preview demo account and inspected; the settings checklist was not exercised in a browser); agent:claude-code (MIN-1060 collaboration board: board publication, tabs and visibility sections rewritten against components/settings/collaboration-board-group.tsx, components/settings/project-shares-section.tsx, components/share-board-switch.tsx, lib/server/share-board.ts, lib/server/feedback/public-nav.ts and messages/*.json; the Sharing tab, the row and dialog switches, the anonymous board tabs and a protected tab's password prompt were exercised in a browser on a local candidate against the preview database with disposable data; publish-a-feedback-board-workflow recaptured on 2026-12-07 from the Sharing tab with the demo account and inspected in en and fr; SSO and accent color not exercised); agent:claude-code (MIN-1060 optional Feedback tab: the Feedback tab switch, the Feedback on the board switch, visitor identity moved to the Feedback settings, the Copy link button and the single-tab rule, checked against components/settings/collaboration-board-group.tsx, components/project-feedback-settings.tsx, lib/server/feedback/public-nav.ts and messages/*.json, and exercised in a browser on a local candidate against the preview database with disposable data; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales and inspected in en and de); agent:claude-code (MIN-1060: the Feedback tab row of the board card now links to the Feedback settings instead of carrying a switch, checked against components/settings/collaboration-board-group.tsx and messages/*.json; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales and inspected in fr); agent:claude-code (MIN-1060 tab order: the Tab order row of the board card, checked against components/settings/board-tab-order.tsx and lib/server/feedback/public-nav.ts and exercised with mouse and keyboard on a local candidate against the preview database; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales); agent:claude-code (MIN-1060 board chrome: tabs carry an icon and the application's tab style, the content sits in a framed pane on desktop, a tab change shows the target's skeleton, and the email confirmation dialog verifies the code once typed, with Resend code and Change email, checked against components/public-board-tabs.tsx, components/public-page-shell.tsx, components/public-board-content.tsx, app/f/[token]/feedback-auth.tsx and messages/*.json; the email step was exercised in a browser on a local candidate and the code step only with its screen forced, since the candidate sends no email; publish-a-feedback-board-workflow, submit-and-follow-feedback-workflow and feedback-pages-and-views-workflow recaptured on 2026-12-07 in the six locales; no prose correction needed)",
+    "language": "agent:claude-code (pt-BR changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (MIN-1060 follow-up: pt-BR paragraph on protected shares in the tab checklist rewritten with the catalog note; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: pt-BR changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1060 optional Feedback tab passages with catalog UI labels; reviewed against the English source; agent review, not human acceptance)",
+    "date": "2026-12-07"
   },
   "related": [
     "api-and-webhooks"
@@ -94,14 +94,14 @@
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
       "src": "/documentation/pt-BR/publish-a-feedback-board-workflow.png",
-      "alt": "Mural público de feedback ativado, com identidade dos visitantes por código de e-mail, a ação Ativar SSO e URL oculta.",
-      "caption": "O proprietário ativa o mural e escolhe a identidade dos visitantes. Este mural de demonstração usa a verificação por e-mail; sua URL está oculta.",
-      "revision": 17,
+      "alt": "Cartão Quadro de colaboração ativado, com a URL pública oculta e o botão Copiar link, a linha Aba Feedback com o botão Configurações de feedback, a ordem das abas e o interruptor da cor de destaque.",
+      "caption": "Na aba Compartilhamento, o proprietário ativa o quadro de colaboração. A linha Aba Feedback leva às configurações de feedback. A URL deste quadro de demonstração está oculta.",
+      "revision": 18,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
-        816,
-        596
+        948,
+        470
       ],
       "theme": "light",
       "padding": 24,
@@ -113,7 +113,7 @@
       "src": "/documentation/pt-BR/submit-and-follow-feedback-workflow.png",
       "alt": "Formulário de feedback do visitante com título, descrição e visibilidade pública ativada.",
       "caption": "Um visitante identificado envia uma necessidade e escolhe sua visibilidade. O exemplo foi realmente enviado com a revisão automática desativada.",
-      "revision": 17,
+      "revision": 18,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -130,7 +130,7 @@
       "src": "/documentation/pt-BR/feedback-objective-selection.png",
       "alt": "Prévia dos componentes de seleção de objetivo para um feedback e uma integração, ambos definidos como Docs.",
       "caption": "Seletores de objetivo com dados de demonstração. Novos feedbacks herdam a configuração da integração.",
-      "revision": 17,
+      "revision": 18,
       "reviewed": true,
       "capturedAt": "2026-10-10",
       "viewport": [
@@ -146,10 +146,10 @@
       "kind": "screenshot",
       "src": "/documentation/pt-BR/feedback-pages-and-views-workflow.png",
       "alt": "Guia de feedback publicado e selecionado na navegação do mural, legível sem entrar na conta.",
-      "caption": "Publique uma página, ative as guias de páginas e selecione-a para o mural. Esta página de demonstração foi aberta anonimamente; seu URL opaco mantém `noindex`.",
-      "revision": 17,
+      "caption": "Compartilhe uma página e depois ative Incluir no quadro de colaboração no link dela. Esta página de demonstração foi aberta anonimamente; a URL opaca mantém `noindex`.",
+      "revision": 18,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1328,
         668
@@ -172,17 +172,17 @@ O feedback conecta as solicitações dos visitantes ao trabalho de revisão e en
 
 ## Publicar um quadro de feedback {#publish-a-feedback-board}
 
-Como proprietário, abra Feedback nas configurações do projeto. Conclua a configuração caso ainda não exista um mural e ative o canal do mural público. Copie a URL pública e abra-a em um navegador sem sessão para conferir a visão dos visitantes. Os membros podem consultar as configurações, mas não alterar a publicação, renovar tokens ou gerenciar o segredo SSO.
+Como proprietário, abra **Feedback** nas configurações do projeto e conclua a configuração se o projeto ainda não tiver uma. Ela ativa o quadro de colaboração do projeto com a aba **Feedback**, onde os visitantes postam e votam. O quadro em si é gerenciado na [aba **Compartilhamento**](/docs/projects#shared-items): o interruptor, a **URL pública**, a linha **Aba Feedback** e a cor de destaque. Escolha **Copiar link** ao lado da URL pública e abra-a em um navegador sem login para conferir o que um visitante vê. Só o proprietário pode alterar a publicação, renovar os tokens ou gerenciar o segredo de SSO.
 
-Escolha se os visitantes se identificam por código de email ou pelo SSO configurado. Configure comentários públicos, exibição de categorias e as guias de páginas ou visualizações públicas selecionadas. Confira os dados visíveis antes de divulgar a URL. Os visitantes podem ler sem identificação; enviar feedback, votar e comentar exige uma identidade no mural. A representação pública não expõe email nem nome real dos visitantes, mas a equipe pode tratar os feedbacks identificados de forma privada.
+O feedback é opcional no quadro. O interruptor do cartão **Feedback no quadro**, em **Feedback**, ativa ou desativa o feedback. Em **Compartilhamento**, a linha **Aba Feedback** mostra o estado, e **Configurações de feedback** abre esse cartão. Com ele desativado, o quadro mantém as outras abas, o endereço abre a primeira delas e as páginas de feedback ficam indisponíveis. O cartão **Feedback no quadro** também define os comentários públicos, a exibição das categorias e se os visitantes se identificam por código enviado por e-mail ou pelo SSO configurado. Revise os dados visíveis antes de divulgar a URL. Os visitantes podem ler sem se identificar; para postar, votar e comentar, precisam de uma identidade no quadro. As representações públicas não mostram o e-mail nem o nome real dos visitantes, mas a equipe pode tratar em particular o feedback identificado.
 
 ### Separar publicação e ingestão {#channels}
 
-Desativar o mural torna suas páginas indisponíveis para os visitantes. A recepção entre servidores usa uma chave de integração de feedback separada e pode continuar sem mural público. A escolha de visibilidade de um feedback, seu estado de revisão e seu status de spam também controlam sua exibição; ativar o mural não publica, por si só, todos os feedbacks.
+Desativar o quadro, ou a aba **Feedback** dele, torna as páginas de feedback indisponíveis para os visitantes. A recepção entre servidores usa uma chave de integração de feedback separada e pode continuar sem eles. A escolha de visibilidade de um feedback, seu estado de revisão e seu status de spam também controlam sua exibição; ativar o quadro não publica, por si só, todos os feedbacks.
 
 O proprietário ativa ou desativa a **Revisão do Numo** nas configurações de Feedback do projeto; não existe um interruptor separado na instância. Com a revisão ativa, os envios do quadro público e das integrações aguardam revisão antes da publicação, enquanto os feedbacks criados pela equipe não ficam retidos. O que é marcado como sensível, como uma vulnerabilidade ou dados pessoais, passa a ser privado e aguarda em **Para revisar**. A revisão usa o provedor de IA da instância e o orçamento de IA do proprietário do projeto: quando o orçamento acaba, os feedbacks aguardam, visíveis apenas para a equipe, a menos que o proprietário ative **Publicar sem revisão quando o orçamento de IA acabar**. Com a revisão desativada, os feedbacks são publicados como enviados, sem categorias automáticas, filtro de brincadeiras nem verificação de privacidade. Confira a fila depois de enviar um exemplo de demonstração. O Numo só envia respostas públicas quando solicitado explicitamente.
 
-![Mural público de feedback ativado, com identidade dos visitantes por código de e-mail, a ação Ativar SSO e URL oculta.](/documentation/pt-BR/publish-a-feedback-board-workflow.png)
+![Cartão Quadro de colaboração ativado, com a URL pública oculta e o botão Copiar link, a linha Aba Feedback com o botão Configurações de feedback, a ordem das abas e o interruptor da cor de destaque.](/documentation/pt-BR/publish-a-feedback-board-workflow.png)
 
 ## Enviar, votar e acompanhar feedback {#submit-and-follow-feedback}
 
@@ -245,16 +245,18 @@ O status vinculado acompanha o ticket: `triage`/`backlog`/`duplicate` → `open`
 As notificações à equipe por novo feedback dependem da origem e da transição de revisão. Não prometa ao votante um email automático a cada união ou atualização de ticket; ele pode consultar o status público e as respostas em Meus comentários. O vínculo mostra o progresso sem expor o ticket privado.
 
 
-## Adicionar páginas e visualizações públicas ao quadro {#feedback-pages-and-views}
+## Adicionar páginas, bancos de dados e visualizações ao quadro de colaboração {#feedback-pages-and-views}
 
-Como proprietário do projeto, publique primeiro a página desejada ou compartilhe a visualização desejada com visibilidade pública. Confira se o conteúdo contém informações privadas. Abra as configurações de Feedback, habilite a família de páginas ou visualizações e selecione cada item que deve aparecer. Tanto o controle da família quanto a seleção individual são necessários.
+O quadro de colaboração reúne os links de compartilhamento que você coloca nele e, quando a aba **Feedback** está ativada, o feedback, cada um em uma aba. Um link deixado fora do quadro continua sendo um link direto: abre pelo próprio endereço e não mostra abas.
 
-A lista de configurações pode conter compartilhamentos protegidos, mas a navegação pública inclui apenas os de nível público. Selecionar uma página protegida não contorna sua proteção nem expõe seu nome em uma guia do mural. Um item publicado de outro projeto não faz parte das guias deste projeto.
+Compartilhe primeiro a página, o banco de dados ou a visualização. Depois ative **Incluir no quadro de colaboração** na última etapa do assistente de compartilhamento ou nas configurações do link. O proprietário também pode usar o interruptor **No quadro** em cada linha da [aba **Compartilhamento**](/docs/projects#shared-items). O interruptor só aparece enquanto o quadro está ativado. As abas seguem a linha **Ordem das abas** dessa aba, e um link colocado depois no quadro fica por último.
+
+Um link protegido por senha pode ficar no quadro: a aba mostra o nome dele com um cadeado e, ao abrir, a senha é pedida. Deixe um link fora do quadro quando até o nome dele precisar continuar privado. Um link desativado não tem aba.
 
 ### Conferir e remover acesso {#visibility}
 
-Abra o mural sem sessão. Siga as guias até as páginas e visualizações selecionadas e confira os títulos e os conteúdos. Quando configurada, a navegação é compartilhada pelo mural, pelas visualizações públicas e pelas páginas públicas; uma guia isolada não é exibida como navegação.
+Abra o quadro sem fazer login. Percorra as abas e confira os títulos e o conteúdo; uma aba protegida deve pedir a senha. O quadro e os links colocados nele mostram o mesmo cabeçalho e as mesmas abas. Com uma única aba, nenhuma navegação é exibida.
 
-Para remover uma guia, desmarque o item ou desative sua família. Isso remove a navegação, não o compartilhamento subjacente. Revogue ou altere o próprio compartilhamento para remover o acesso pelo link direto. Desativar o mural também desativa a navegação associada, mas não revoga de forma independente todos os compartilhamentos de páginas ou visualizações. Depois de alterar a publicação, confira a guia do mural e a URL original do compartilhamento.
+Para remover uma aba, desative **Incluir no quadro de colaboração** nesse link. Isso remove a aba, não o link: pare de compartilhar para remover o acesso direto. Desativar o quadro remove todas as abas e as páginas de feedback; cada link continua abrindo pelo próprio endereço. Depois de uma alteração, confira tanto o quadro quanto o endereço do link.
 
 ![Guia de feedback publicado e selecionado na navegação do mural, legível sem entrar na conta.](/documentation/pt-BR/feedback-pages-and-views-workflow.png)

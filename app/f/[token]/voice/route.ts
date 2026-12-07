@@ -1,6 +1,7 @@
 import { NextResponse, after, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { getLocale } from "next-intl/server";
+import { boardServesFeedback } from "@/lib/feedback/board-state";
 import { getBoardByToken } from "@/lib/server/feedback/boards";
 import {
   FEEDBACK_SESSION_COOKIE,
@@ -52,7 +53,7 @@ export async function POST(
 ) {
   const { token } = await params;
   const ctx = await getBoardByToken(token);
-  if (!ctx || !ctx.board.enabled) {
+  if (!ctx || !boardServesFeedback(ctx.board)) {
     return NextResponse.json({ error: "notFound" }, { status: 404 });
   }
 

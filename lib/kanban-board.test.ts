@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import type { IssueCard } from "@/components/issue-card";
 import type { BulkIssueActions } from "@/components/bulk-issue-actions";
 import { ProjectRolesContext, type ViewerProjectRole } from "./projects-context-store";
+import { ShareContext, type ShareViewer } from "./share-context";
 import { multiProjectBoard, singleProjectBoard, type BoardProjects } from "./board-projects";
 import { statusColumns } from "./view-filter";
 import type { Issue, Member, Objective, Project } from "./types";
@@ -76,6 +77,7 @@ async function renderBoard(
   projects: BoardProjects,
   roles: Record<string, ViewerProjectRole["role"]>,
   extra: Partial<ComponentProps<typeof KanbanBoard>> = {},
+  share: ShareViewer | null = null,
 ) {
   const noop = () => {};
   const board = createElement(KanbanBoard, {
@@ -87,7 +89,10 @@ async function renderBoard(
   });
   const roleMap = new Map(Object.entries(roles).map(([id, role]) => [id, { role, canComment: false }]));
   root = createRoot(container);
-  await act(() => root!.render(createElement(ProjectRolesContext.Provider, { value: roleMap }, board)));
+  const withRoles = createElement(ProjectRolesContext.Provider, { value: roleMap }, board);
+  await act(() => root!.render(share
+    ? createElement(ShareContext.Provider, { value: share }, withRoles)
+    : withRoles));
 }
 
 describe("kanban board", () => {
@@ -132,5 +137,15 @@ describe("kanban board", () => {
     expect(state.bulk!.members.map((m) => m.user_id)).toEqual(["ana", "bo"]);
     expect(state.bulk!.objectives).toEqual([goal]);
     expect(state.bulk!.onLink).toBeTypeOf("function");
+  });
+
+  it("offers a share guest no selection when their roles name no project", async () => {
+    const share: ShareViewer = {
+      token: "t", projectId: "p", rootPageId: "", viewId: "v", includeChildren: false,
+      access: "read", guest: null,
+    };
+    await renderBoard([issue("one", "p", 1)],
+      singleProjectBoard(project("p", "MIN"), [member("ana")], [], []), {}, {}, share);
+    expect(state.cards.get("one")!.onSelect).toBeUndefined();
   });
 });
