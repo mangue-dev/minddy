@@ -82,4 +82,27 @@ describe("bounded encryption maintenance", () => {
     expect((await cancelled.run())[0].status).toBe("rejected");
     expect(next).not.toHaveBeenCalled();
   });
+
+  it("defers the passes it has no time to start without failing them", async () => {
+    let now = 0;
+    const runner = new MaintenanceRunner(new AbortController().signal, 1, 100, () => now);
+    const started: number[] = [];
+    let finish: () => void = () => {};
+    runner.schedule(() => new Promise<string>((resolve) => {
+      started.push(0);
+      finish = () => resolve("first");
+    }));
+    runner.schedule(async () => { started.push(1); return "second"; });
+    runner.schedule(async () => { started.push(2); return "third"; });
+    const pending = runner.run(0);
+    await tick();
+    now = 100;
+    finish();
+    expect(await pending).toEqual([
+      { status: "fulfilled", value: "first" },
+      { status: "fulfilled", value: null },
+      { status: "fulfilled", value: null },
+    ]);
+    expect(started).toEqual([0]);
+  });
 });

@@ -121,6 +121,8 @@ import {
 
 export const maxDuration = 60;
 
+const START_BY_MS = 35_000;
+
 /**
  * A bounded pass; the next hourly run resumes any remaining legacy rows.
  * Re-sealing rewrites rows without changing what they say, so its journal
@@ -142,12 +144,16 @@ async function runMaintenance(request: NextRequest) {
     return NextResponse.json({ error: "encryption_not_configured" }, { status: 503 });
   }
   try {
+    // No domain starts after START_BY_MS: the rest of the 50 s budget lets the
+    // passes already running finish, and the next hourly run takes the others.
+    const startBy = Date.now() + START_BY_MS;
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(50_000)]);
     const rotationRunner = new MaintenanceRunner(signal, 1);
     const rotationPass = rotationRunner.schedule(() => rotateDueContentKeys(20, Date.now(), signal));
     await rotationRunner.run();
-    const rotation = await rotationPass;
-    const runner = new MaintenanceRunner(signal);
+    // Key rotation runs first and has no start deadline: it always settles.
+    const rotation = (await rotationPass) ?? { scanned: 0, advanced: 0, failed: 0 };
+    const runner = new MaintenanceRunner(signal, 3, startBy);
     const maintenancePass = <T,>(work: () => Promise<T>) => runner.schedule(work);
     const bundlePass = <T,>(work: () => Promise<T>) => runner.schedule(work, true);
     const passes = [

@@ -36,6 +36,19 @@ describe("history guard and guest attribution", () => {
     }
   });
 
+  it("keeps ignoring the backfill retry column", () => {
+    // MIN-1080: rewriting the guard from an old body dropped this exemption,
+    // and every backfill attempt on the history tables raised
+    // history_revision_must_advance.
+    const exemptions = [...latestGuard().matchAll(/to_jsonb\((?:NEW|OLD)\) - ARRAY\[([^\]]+)\]/g)]
+      .map((match) => match[1]);
+    expect(exemptions).toHaveLength(2);
+    for (const list of exemptions) {
+      expect(list).toContain("'encryption_attempted_at'");
+      expect(list).toContain("'encryption_checked_at'");
+    }
+  });
+
   it("covers the guarded tables that reference a share guest", () => {
     const sql = files.map((file) => readFileSync(path.join(dir, file), "utf8")).join("\n");
     for (const table of ["issue_events", "page_versions"]) {

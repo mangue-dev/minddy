@@ -5,6 +5,7 @@ import type { RepoSyncState, VisibleRepo } from "./pull-requests";
 import { resolveLinkedRepositoryForRepo } from "./repo-access";
 import { stampRepoSync, syncRepoPullRequests } from "./pull-requests";
 import { syncDefaultBranchCommits } from "@/lib/server/git/commit-ingest";
+import { logForgeFailure } from "./forge-error";
 
 /** What a sweep needs of a repository: the forge and its name. */
 type SweptRepo = Pick<VisibleRepo, "provider" | "repoFullName">;
@@ -64,12 +65,12 @@ async function performSweep(userId: string, repo: SweptRepo, previous?: RepoSync
     // (MIN-1037). Best effort: the pull request sweep stands without it.
     try {
       await syncDefaultBranchCommits(target);
-    } catch {
-      console.error("[pull-requests] default branch sweep failed");
+    } catch (err) {
+      logForgeFailure("[pull-requests] default branch sweep failed", err);
     }
     return truncated;
-  } catch {
-    console.error("[pull-requests] repository sweep failed");
+  } catch (err) {
+    logForgeFailure("[pull-requests] repository sweep failed", err);
     // We stamp all the same: a broken forge must not make the user retry the
     // scan on EACH view. The list stays as before, and the next window retries.
     await stampRepoSync(repo.provider, repo.repoFullName);

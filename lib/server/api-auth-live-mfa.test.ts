@@ -87,6 +87,34 @@ describe("getAuthedUser live authorization enforcement", () => {
     } finally { log.mockRestore(); vi.unstubAllEnvs(); }
   });
 
+  it("retries the live lookup once when the connection drops before the database answers", async () => {
+    // MIN-1087: the database answered every call of the burst; the failed
+    // calls never reached it.
+    authorizationAbortSignal
+      .mockResolvedValueOnce({ data: null, error: { message: "TypeError: fetch failed" } })
+      .mockResolvedValueOnce({ data: { sessionActive: true, mfaAllowed: true }, error: null });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const result = await getAuthedUser(request());
+      expect(result.ok).toBe(true);
+      expect(authorizationAbortSignal).toHaveBeenCalledTimes(2);
+      expect(log).not.toHaveBeenCalled();
+    } finally { log.mockRestore(); }
+  });
+
+  it("does not retry a timed-out lookup and logs a fixed reason", async () => {
+    authorizationAbortSignal.mockResolvedValue({ data: null,
+      error: { message: "AbortError: The operation was aborted due to timeout" } });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const result = await getAuthedUser(request());
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.response.status).toBe(503);
+      expect(authorizationAbortSignal).toHaveBeenCalledTimes(1);
+      expect(log).toHaveBeenCalledWith("[api-auth] live_authorization_check_failed", { reason: "timeout" });
+    } finally { log.mockRestore(); }
+  });
+
   it("returns a controlled failure instead of propagating private authentication exceptions in production", async () => {
     const sentinel = "MIN591_PRIVATE_CLAIMS_SENTINEL";
     vi.stubEnv("NODE_ENV", "production");
