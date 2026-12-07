@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 14,
-  "sourceRevision": 14,
+  "revision": 15,
+  "sourceRevision": 15,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-07",
   "compatibility": {
@@ -44,13 +44,15 @@
       "lib/project-roles.ts",
       "components/view-share-flow.tsx",
       "components/settings/project-shares-section.tsx",
-      "components/filter-menu.tsx"
+      "components/filter-menu.tsx",
+      "components/project-share-panel.tsx",
+      "components/project-share-button.tsx"
     ]
   },
   "review": {
-    "revision": 14,
-    "fact": "agent:claude-code (MIN-1060 read-only scope: the share procedure, the visitor paragraph, the revocation step and the share figure; checked against components/view-share-flow.tsx (creation steps, link settings, Stop sharing), components/settings/project-shares-section.tsx (Edit on a view), lib/server/view-share-board.ts (issues kept by the view filters, never triage, assignee and author served, plan and internal fields withheld, the closed list of activity events) and components/share-board-shell.tsx (15-second refresh); exercised by this agent on a local candidate against the preview database, signed in for the share flow and signed out for the link; labels checked against the catalog; figure share-a-view-steps recaptured with captures/shots/documentation-work); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/view-share-flow.tsx, components/share-board-switch.tsx and messages/*.json; the view switch itself was not exercised in a browser, the resulting board tab was; no figure affected)",
-    "language": "agent:claude-code (en MIN-1060 share procedure, visitor paragraph, revocation step, figure alt and caption; self-reviewed key by key against the English source and the catalog labels; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: en changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "revision": 15,
+    "fact": "agent:claude-code (MIN-1089: Share view left the active view's menu on a project board; the share procedure and the revocation step now go through the header's Share panel, in the tab named after the view, or through a right-click on a view's tab; written from the implementing agent's change description and the source files components/board-toolbar.tsx, components/project-share-panel.tsx and components/project-share-button.tsx; labels checked against messages/en.json; not exercised by this reviewer; figures not recaptured, share-a-view-steps still shows the unchanged first step of the wizard); agent:claude-code (MIN-1060 read-only scope: the share procedure, the visitor paragraph, the revocation step and the share figure; checked against components/view-share-flow.tsx (creation steps, link settings, Stop sharing), components/settings/project-shares-section.tsx (Edit on a view), lib/server/view-share-board.ts (issues kept by the view filters, never triage, assignee and author served, plan and internal fields withheld, the closed list of activity events) and components/share-board-shell.tsx (15-second refresh); exercised by this agent on a local candidate against the preview database, signed in for the share flow and signed out for the link; labels checked against the catalog; figure share-a-view-steps recaptured with captures/shots/documentation-work); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/view-share-flow.tsx, components/share-board-switch.tsx and messages/*.json; the view switch itself was not exercised in a browser, the resulting board tab was; no figure affected)",
+    "language": "agent:claude-code (en MIN-1089 share path and revocation sentences, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1060 share procedure, visitor paragraph, revocation step, figure alt and caption; self-reviewed key by key against the English source and the catalog labels; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: en changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-07"
   },
   "related": [
@@ -73,7 +75,7 @@
       "src": "/documentation/en/work-view-filters.png",
       "alt": "Filters menu with its search field, Create with Numo, the property submenus and Sort.",
       "caption": "Search any filter value, open a property's submenu or choose a sort order. Create with Numo lets you describe the filters you want instead.",
-      "revision": 14,
+      "revision": 15,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -90,7 +92,7 @@
       "src": "/documentation/en/work-share-view.png",
       "alt": "First step of sharing a view: a choice between Password and Anyone with the link.",
       "caption": "Sharing a view starts by choosing who can open the link. Shared views are always read-only.",
-      "revision": 14,
+      "revision": 15,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -133,7 +135,7 @@ A saved view is not a copy of its issues. Deleting the view removes that view co
 
 ## Share and revoke a read-only view {#share-a-view}
 
-Open the view menu on an eligible project board and choose Share view. You need to be the owner or a Member; readers keep their personal views but cannot share views. A personal view within the project can be shared only by its own user. Global cross-project views cannot be shared. Review its filters and visible content before publication. Choose a public secret link or password protection where offered; passwords require at least eight characters. Copy the generated link only after the sharing change succeeds. Once a link exists, Share view opens its settings: who can open it, the link itself and its visits over the last 30 days.
+To share the view on screen, choose **Share** in the header of an eligible project board, open the tab that carries the view's name and choose **Share view**; [the project's share panel](/docs/projects#share-panel) describes that panel. You can also right-click the tab of any view in the view bar and choose **Share view**. You need to be the owner or a Member; readers keep their personal views but cannot share views. A personal view within the project can be shared only by its own user. Global cross-project views cannot be shared. Review its filters and visible content before publication. Choose a public secret link or password protection where offered; passwords require at least eight characters. Copy the generated link only after the sharing change succeeds. Once a link exists, Share view opens its settings: who can open it, the link itself and its visits over the last 30 days.
 
 Open the link in a separate browser session without your account. Inspect the issue subset, fields and any linked content a visitor can see. A public link grants the view's read-only access rather than membership or edit permission in the project.
 
@@ -145,7 +147,7 @@ A visitor gets the project board in read-only mode, limited to the issues the vi
 
 While the project's collaboration board is on, **Include on the collaboration board** gives the link a tab on the board. The switch is on the last step of the wizard and in the link's settings. [Add pages, databases and views to the collaboration board](/docs/feedback#feedback-pages-and-views) describes what visitors see.
 
-Choose Share view again, select **Stop sharing** and confirm. In Project settings, the **Sharing** tab lists every link of the project; a view's menu there opens the same link settings with **Edit** and can turn the link off. Sharing again creates a new link. Open the old link anonymously again to check that access is denied. Revocation cannot recall copies or screenshots a visitor already saved.
+Open **Share view** again, from the **Share** panel or by right-clicking the view's tab, select **Stop sharing** and confirm. In Project settings, the **Sharing** tab lists every link of the project; a view's menu there opens the same link settings with **Edit** and can turn the link off. Sharing again creates a new link. Open the old link anonymously again to check that access is denied. Revocation cannot recall copies or screenshots a visitor already saved.
 
 Secret view links use the private-link publication path and remain `noindex`. That indexing policy limits search-engine discovery but is not a password. Keep the link private if its contents are sensitive, and use password protection when appropriate. Do not confuse a user's shared view with the indexed official documentation.
 

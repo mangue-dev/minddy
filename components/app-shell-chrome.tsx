@@ -78,6 +78,7 @@ import { useAppTabChange } from "@/lib/use-app-tab-change";
 import { HeaderWindowButtonsSlot } from "@/components/desktop-window-buttons";
 import { projectOrbIcon } from "@/components/project-orb";
 import { ProjectContextActionsProvider, useCreateProjectPage, useProjectContextActions } from "@/components/project-context-actions";
+import { ProjectSharePanel } from "@/components/project-share-panel";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import {
   AppSidebar,
@@ -1234,6 +1235,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         />
       )}
       {projectContext.dialog}
+      <ProjectSharePanel />
       <ConfirmDeleteDialog
         open={draftToDelete !== null}
         onOpenChange={(open) => {

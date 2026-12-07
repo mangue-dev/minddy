@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({ reset: vi.fn(), toast: vi.fn(), push: vi.fn(),
   runs: [] as { id: string; kind: string; numo_conversation_id?: string; created_at: string; status: string }[] }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key, useLocale: () => "en", useNow: () => new Date("2026-10-13T00:00:00Z"), useFormatter: () => ({ dateTime: () => "October 13", number: (value: number) => String(value) }) }));
 vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
+// The header's Share button reads members and presence: not this suite's subject.
+vi.mock("@/components/project-share-button", () => ({ ProjectShareButton: () => null }));
 // Stubs for the UI primitives the component under test renders.
 const uiStubs = vi.hoisted(() => {
   let value: Promise<Record<string, unknown>> | undefined;

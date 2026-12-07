@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyScene } from "@/components/empty-scene";
 import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components/app-content-header";
+import { ProjectShareButton } from "@/components/project-share-button";
 import { CollectionSidebar, type SidebarBrowseTarget } from "@/components/secondary-sidebar";
 import { matchesFilter } from "@/components/sidebar-filter-field";
 import { IntegrationIndicator } from "@/components/integration-indicator";
@@ -617,7 +618,7 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
  it caps (same part as the pull request and the
  agent conversation). */}
             <AppContentHeader contentClassName="gap-2">
-              <span className={`shrink-0 whitespace-nowrap font-mono text-sm text-muted-foreground ${APP_CONTENT_HEADER_LEADING_INSET}`}>
+              <span className={`min-w-0 truncate font-mono text-sm text-muted-foreground ${APP_CONTENT_HEADER_LEADING_INSET}`}>
                 {issueIdentifier(project.key, selected.number)}
               </span>
               {/* Same order as the actions of a pull request (pr-detail):
@@ -669,6 +670,7 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
                 </Button>
               </div>
               )}
+              <ProjectShareButton projectId={project.id} className={readOnly ? "ml-auto" : undefined} />
             </AppContentHeader>
 
             <PageScroll className={PAGE_SCROLL}>

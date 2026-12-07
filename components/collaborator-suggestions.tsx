@@ -26,11 +26,11 @@ export function CollaboratorSuggestions({
 }) {
   if (suggestions.length === 0) return null;
   return (
-    <div className="flex flex-col gap-1 text-left">
+    <div className="flex min-w-0 flex-col gap-1 text-left">
       <p className="px-1 text-xs font-medium text-muted-foreground">{label}</p>
-      <ul id={id} role="listbox" aria-label={label} className="flex flex-col">
+      <ul id={id} role="listbox" aria-label={label} className="flex min-w-0 flex-col">
         {suggestions.map((c) => (
-          <li key={c.user_id} role="option" aria-selected={false}>
+          <li key={c.user_id} role="option" aria-selected={false} className="min-w-0">
             <button
               type="button"
               onClick={() => {
@@ -38,11 +38,14 @@ export function CollaboratorSuggestions({
                 haptic("selection");
                 onPick(c);
               }}
-              className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent"
+              // The name and address take every pixel the avatar and the
+              // icon leave, and are cut only there; the icon keeps its
+              // distance from the row's rounded edge.
+              className="flex w-full min-w-0 items-center gap-3 rounded-xl py-1.5 pr-3.5 pl-2 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent"
             >
-              <UserAvatar seed={c.avatar_seed} className="size-7" />
+              <UserAvatar seed={c.avatar_seed} className="size-7 shrink-0" />
               <CollaboratorName collaborator={c} />
-              <HugeiconsIcon icon={UserAdd01Icon} className="size-4 text-muted-foreground" aria-hidden />
+              <HugeiconsIcon icon={UserAdd01Icon} className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             </button>
           </li>
         ))}

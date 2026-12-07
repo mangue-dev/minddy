@@ -56,10 +56,10 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
 describe("useProjectContextActions", () => {
-  it("offers New, Settings, Hide and, for the owner, Move to trash last", async () => {
+  it("offers New, Invite, Settings, Hide and, for the owner, Move to trash last", async () => {
     await render();
     const menu = actions.projectActions(project("b"));
-    expect(menu.map((entry) => entry.id)).toEqual(["project-new", "project-settings", "project-hide", "project-trash"]);
+    expect(menu.map((entry) => entry.id)).toEqual(["project-new", "project-invite", "project-settings", "project-hide", "project-trash"]);
     expect(menu.at(-1)?.variant).toBe("destructive");
     expect(menu[0].children?.map((entry) => entry.id)).toEqual(["project-new-issue", "project-new-objective", "project-new-page"]);
   });
@@ -69,6 +69,7 @@ describe("useProjectContextActions", () => {
     await render();
     const ids = actions.projectActions(project("b", "owner")).map((entry) => entry.id);
     expect(ids).not.toContain("project-trash");
+    expect(ids).not.toContain("project-invite");
     expect(ids).toContain("project-hide");
   });
 

@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 15,
-  "sourceRevision": 14,
+  "revision": 16,
+  "sourceRevision": 15,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-07",
   "compatibility": {
@@ -44,13 +44,15 @@
       "lib/project-roles.ts",
       "components/view-share-flow.tsx",
       "components/settings/project-shares-section.tsx",
-      "components/filter-menu.tsx"
+      "components/filter-menu.tsx",
+      "components/project-share-panel.tsx",
+      "components/project-share-button.tsx"
     ]
   },
   "review": {
-    "revision": 15,
-    "fact": "agent:claude-code (MIN-1060 read-only scope: the share procedure, the visitor paragraph, the revocation step and the share figure; checked against components/view-share-flow.tsx (creation steps, link settings, Stop sharing), components/settings/project-shares-section.tsx (Edit on a view), lib/server/view-share-board.ts (issues kept by the view filters, never triage, assignee and author served, plan and internal fields withheld, the closed list of activity events) and components/share-board-shell.tsx (15-second refresh); exercised by this agent on a local candidate against the preview database, signed in for the share flow and signed out for the link; labels checked against the catalog; figure share-a-view-steps recaptured with captures/shots/documentation-work); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/view-share-flow.tsx, components/share-board-switch.tsx and messages/*.json; the view switch itself was not exercised in a browser, the resulting board tab was; no figure affected)",
-    "language": "agent:claude-code (it MIN-1060 share procedure, visitor paragraph, revocation step, figure alt and caption; self-reviewed key by key against the English source and the catalog labels; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: it changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "revision": 16,
+    "fact": "agent:claude-code (MIN-1089: Share view left the active view's menu on a project board; the share procedure and the revocation step now go through the header's Share panel, in the tab named after the view, or through a right-click on a view's tab; written from the implementing agent's change description and the source files components/board-toolbar.tsx, components/project-share-panel.tsx and components/project-share-button.tsx; labels checked against messages/it.json; not exercised by this reviewer; figures not recaptured, share-a-view-steps still shows the unchanged first step of the wizard); agent:claude-code (MIN-1060 read-only scope: the share procedure, the visitor paragraph, the revocation step and the share figure; checked against components/view-share-flow.tsx (creation steps, link settings, Stop sharing), components/settings/project-shares-section.tsx (Edit on a view), lib/server/view-share-board.ts (issues kept by the view filters, never triage, assignee and author served, plan and internal fields withheld, the closed list of activity events) and components/share-board-shell.tsx (15-second refresh); exercised by this agent on a local candidate against the preview database, signed in for the share flow and signed out for the link; labels checked against the catalog; figure share-a-view-steps recaptured with captures/shots/documentation-work); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/view-share-flow.tsx, components/share-board-switch.tsx and messages/*.json; the view switch itself was not exercised in a browser, the resulting board tab was; no figure affected)",
+    "language": "agent:claude-code (it MIN-1089 share path and revocation sentences, translated from the English revision 15 with catalog UI labels, in the locale's register and glossary; reviewed sentence by sentence against the English; agent review, not human acceptance); agent:claude-code (it MIN-1060 share procedure, visitor paragraph, revocation step, figure alt and caption; self-reviewed key by key against the English source and the catalog labels; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: it changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-07"
   },
   "related": [
@@ -73,7 +75,7 @@
       "src": "/documentation/it/work-view-filters.png",
       "alt": "Menu Filtri con il campo di ricerca, Crea con Numo, i sottomenu delle proprietà e Ordina.",
       "caption": "Cerca un valore di filtro, apri il sottomenu di una proprietà o scegli un ordine. Con Crea con Numo descrivi invece i filtri che vuoi.",
-      "revision": 15,
+      "revision": 16,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -90,7 +92,7 @@
       "src": "/documentation/it/work-share-view.png",
       "alt": "Primo passaggio della condivisione di una vista: la scelta tra Password e Chiunque abbia il link.",
       "caption": "La condivisione di una vista inizia dalla scelta di chi può aprire il link. Le viste condivise sono sempre in sola lettura.",
-      "revision": 15,
+      "revision": 16,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -133,7 +135,7 @@ Una vista salvata non è una copia dei ticket. Eliminare la vista rimuove quella
 
 ## Condividere e revocare una vista in sola lettura {#share-a-view}
 
-Apri il menu di una vista idonea sul tabellone del progetto e scegli l’azione per condividerla. Devi essere il proprietario o un Membro; i lettori mantengono le proprie viste personali ma non possono condividere viste. Una vista personale all’interno del progetto può essere condivisa solo dal proprio utente. Le viste globali tra progetti non possono essere condivise. Controlla filtri e contenuti visibili prima di pubblicare. Scegli un link pubblico segreto oppure la protezione con password, quando disponibili; la password deve avere almeno otto caratteri. Copia il link generato solo dopo che la modifica è stata salvata correttamente. Quando il link esiste già, Condividi vista ne apre le impostazioni: chi può aprirlo, il link stesso e le visite degli ultimi 30 giorni.
+Per condividere la vista sullo schermo, scegli **Condividi** nell’intestazione di un tabellone di progetto idoneo, apri la scheda che porta il nome della vista e scegli **Condividi vista**; [il pannello di condivisione del progetto](/docs/projects#share-panel) descrive quel pannello. Puoi anche fare clic con il tasto destro sulla scheda di qualsiasi vista nella barra delle viste e scegliere **Condividi vista**. Devi essere il proprietario o un Membro; i lettori mantengono le proprie viste personali ma non possono condividere viste. Una vista personale all’interno del progetto può essere condivisa solo dal proprio utente. Le viste globali tra progetti non possono essere condivise. Controlla filtri e contenuti visibili prima di pubblicare. Scegli un link pubblico segreto oppure la protezione con password, quando disponibili; la password deve avere almeno otto caratteri. Copia il link generato solo dopo che la modifica è stata salvata correttamente. Quando il link esiste già, Condividi vista ne apre le impostazioni: chi può aprirlo, il link stesso e le visite degli ultimi 30 giorni.
 
 Apri il link in una sessione del browser separata, senza il tuo account. Controlla il sottoinsieme di ticket, i campi e i contenuti collegati che un visitatore può vedere. Il link pubblico concede accesso in sola lettura alla vista, non appartenenza o permessi di modifica nel progetto.
 
@@ -145,7 +147,7 @@ Chi visita il link ottiene il tabellone del progetto in sola lettura, limitato a
 
 Quando la bacheca di collaborazione del progetto è attiva, **Includi nella bacheca di collaborazione** dà al link una scheda sulla bacheca. L’interruttore si trova nell’ultimo passaggio della procedura e nelle impostazioni del link. [Aggiungere pagine, database e viste alla bacheca di collaborazione](/docs/feedback#feedback-pages-and-views) descrive ciò che vedono i visitatori.
 
-Scegli di nuovo Condividi vista, seleziona **Interrompi condivisione** e conferma. Nelle Impostazioni del progetto, la scheda **Condivisione** elenca tutti i link del progetto; il menu di una vista apre lì le stesse impostazioni del link con **Modifica** e permette di disattivare il link. Condividendo di nuovo si crea un nuovo link. Apri di nuovo il vecchio link senza autenticarti e controlla che l’accesso sia negato. La revoca non recupera copie o screenshot già salvati dal visitatore.
+Apri di nuovo **Condividi vista**, dal pannello **Condividi** o con un clic destro sulla scheda della vista, seleziona **Interrompi condivisione** e conferma. Nelle Impostazioni del progetto, la scheda **Condivisione** elenca tutti i link del progetto; il menu di una vista apre lì le stesse impostazioni del link con **Modifica** e permette di disattivare il link. Condividendo di nuovo si crea un nuovo link. Apri di nuovo il vecchio link senza autenticarti e controlla che l’accesso sia negato. La revoca non recupera copie o screenshot già salvati dal visitatore.
 
 I link segreti delle viste usano il percorso di pubblicazione dei link privati e mantengono `noindex`. Questa regola limita la ricerca tramite motori di ricerca, ma non è una password. Mantieni privato il link se contiene informazioni sensibili e usa la protezione con password quando opportuno. Non confondere una vista condivisa dell’utente con la documentazione ufficiale indicizzata.
 

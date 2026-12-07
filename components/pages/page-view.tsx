@@ -4,7 +4,7 @@ import { PageMentionScope } from "@/lib/page-mention-scope";
 import { PAGE_COLUMN } from "@/components/pages/page-column";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert01Icon, Message01Icon, MoreHorizontalIcon, CheckIcon, Share03Icon } from "@hugeicons/core-free-icons";
+import { Alert01Icon, Message01Icon, MoreHorizontalIcon, CheckIcon } from "@hugeicons/core-free-icons";
 import { hasVisibleOpenDialog } from "@/lib/visible-overlays";
 
 // An open PAGE (MIN-270): its header, its body, and what links them to the
@@ -113,6 +113,7 @@ import type { PageCommentAnchor } from "@/components/pages/page-comment-bubble";
 import { PageConflictBanner } from "@/components/pages/page-conflict-banner";
 import { PageToc } from "@/components/pages/page-toc";
 import { PagePresence, usePresentOn } from "@/components/pages/page-presence";
+import { ProjectShareButton } from "@/components/project-share-button";
 import { usePageActivityWarmup } from "@/lib/page-activity-cache";
 import {
   pageHref,
@@ -346,6 +347,7 @@ function PageSurface({
 }) {
   const t = useTranslations("Pages");
   const tCommon = useTranslations("Common");
+  const tPublish = useTranslations("PublishPage");
   const queryClient = useQueryClient();
   const { siteName } = useRuntimeConfig();
   const { user } = useAuth();
@@ -1176,22 +1178,24 @@ function PageSurface({
             </TooltipTrigger>
             <TooltipContent side="bottom">{t("comments")}</TooltipContent>
           </Tooltip>}
-          {/* Sharing hands out a link: members who can write only, as in the menu. */}
-          {canWrite && !shareGuestMode && (
-            <Tooltip disableHoverableContent>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={tCommon("share")}
-                  className="text-muted-foreground hover:text-foreground"
-                  onClick={() => documentMenu.openPublish(pageRef)}
-                >
-                  <HugeiconsIcon icon={Share03Icon} className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">{tCommon("share")}</TooltipContent>
-            </Tooltip>
+          {/* The one "Share" of a page (MIN-1089): inviting into the project,
+              and this page's link for members who can write, as in the menu.
+              The faces stay those of this page, on the left of the group. */}
+          {!shareGuestMode && (
+            <ProjectShareButton
+              projectId={projectId}
+              faces={false}
+              linkShare={
+                canWrite
+                  ? {
+                      kind: isDatabase ? "database" : "page",
+                      name: title || t("untitled"),
+                      label: tPublish("title"),
+                      onOpen: () => documentMenu.openPublish(pageRef),
+                    }
+                  : undefined
+              }
+            />
           )}
           {pageMenu}
         </div>
