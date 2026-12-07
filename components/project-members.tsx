@@ -32,6 +32,8 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAuth } from "@/lib/auth-context";
+import { parseInviteEmails } from "@/lib/invite-emails";
 import { useMembersQuery } from "@/lib/use-members-query";
 import { usePurchasesHidden } from "@/lib/native-app";
 import { usePlanGates } from "@/lib/use-billing-query";
@@ -223,6 +225,7 @@ export function ProjectMembers({
   const tc = useTranslations("Common");
   const tb = useTranslations("Billing");
   const purchasesHidden = usePurchasesHidden();
+  const { user } = useAuth();
   const {
     members,
     invitations,
@@ -316,11 +319,26 @@ export function ProjectMembers({
         await inviteCollaborator(selected.user_id, access);
         toast.success(t("invitationSent", { email: displayName(selected) }));
         setSelected(null);
-      } else {
-        await invite(value, access);
-        toast.success(t("invitationSent", { email: value }));
+        setEmail("");
+        return;
       }
-      setEmail("");
+      // Several addresses go out one after the other: one that is refused
+      // (the guest limit, an address already invited) does not hold the others.
+      const refused: string[] = [];
+      const sent: string[] = [];
+      for (const address of parseInviteEmails(value)) {
+        try {
+          await invite(address, access);
+          sent.push(address);
+        } catch (err) {
+          refused.push(address);
+          toast.error(`${address}: ${(err as Error).message}`);
+        }
+      }
+      if (sent.length === 1) toast.success(t("invitationSent", { email: sent[0] }));
+      else if (sent.length > 1) toast.success(t("invitationsSent", { count: sent.length }));
+      // The refused addresses stay in the field, ready to be corrected.
+      setEmail(refused.join(", "));
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -528,8 +546,8 @@ export function ProjectMembers({
                         )}
                       </span>
                     }
-                    title={displayName(m)}
-                    subtitle={m.email && m.full_name ? m.email : undefined}
+                    title={m.user_id === user?.id ? t("you") : displayName(m)}
+                    subtitle={m.email && (m.full_name || m.user_id === user?.id) ? m.email : undefined}
                     action={
                       manageable ? (
                         <>

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   collaborators: [] as Collaborator[], members: [] as Member[], invitations: [] as Invitation[],
   isOwner: true,
   maxMembers: null as number | null,
+  userId: "u-other",
 }));
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: keyof typeof en) => (key: string, values: Record<string, unknown> = {}) =>
@@ -26,6 +27,7 @@ vi.mock("@/lib/use-members-query", () => ({
     updateInvitationRole: vi.fn(), transferOwnership: vi.fn(),
   }),
 }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
 vi.mock("@/lib/use-billing-query", () => ({ usePlanGates: () => ({ maxMembersPerProject: mocks.maxMembers }) }));
 vi.mock("@/lib/use-collaborators-query", () => ({ useCollaboratorsQuery: () => mocks.collaborators }));
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }));
@@ -61,6 +63,7 @@ beforeEach(async () => {
   }));
   mocks.isOwner = true;
   mocks.maxMembers = null;
+  mocks.userId = "u-other";
   mocks.collaborators = [ana, bo, cy];
   mocks.members = [owner, { ...owner, user_id: "u-bo", email: "bo@example.com", full_name: "Bo Lind", role: "member", is_owner: false, can_comment: false }];
   mocks.invitations = [{ id: "i1", project_id: "p", invited_email: "cy@example.com", status: "pending", created_at: "", role: "member", can_comment: false }];
@@ -121,6 +124,28 @@ describe("project settings — inviting people from other projects (MIN-689)", (
     await type("new@example.com");
     await submit();
     expect(mocks.invite).toHaveBeenCalledExactlyOnceWith("new@example.com", { role: "member", can_comment: false });
+  });
+
+  it("invites every address of a comma-separated list, and keeps the refused ones in the field", async () => {
+    mocks.invite.mockImplementation(async (email: string) => {
+      if (email === "taken@example.com") throw new Error("Already invited");
+    });
+    await type("new@example.com, taken@example.com,other@example.com, new@example.com");
+    await submit();
+
+    expect(mocks.invite.mock.calls.map(([email]) => email)).toEqual(["new@example.com", "taken@example.com", "other@example.com"]);
+    expect(mocks.toastSuccess).toHaveBeenCalledExactlyOnceWith("2 invitations sent.");
+    expect(mocks.toastError).toHaveBeenCalledExactlyOnceWith("taken@example.com: Already invited");
+    expect(host.querySelector<HTMLInputElement>("#invite-email")!.value).toBe("taken@example.com");
+  });
+
+  it("names the viewer's own row \"You\" and keeps the address under it", async () => {
+    mocks.userId = "u-bo";
+    await act(() => root.render(<TooltipProvider><ProjectMembers projectId="p" enabled /></TooltipProvider>));
+    expect(host.textContent).toContain(en.Members.you);
+    expect(host.textContent).not.toContain("Bo Lind");
+    expect(host.textContent).toContain("bo@example.com");
+    expect(host.textContent).toContain("Owner");
   });
 });
 

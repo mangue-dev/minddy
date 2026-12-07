@@ -50,6 +50,7 @@ import { matchesModShiftCombo } from "@/lib/keyboard/mod-combo";
 
 import {
   discardPageOnUnload,
+  fetchPageShareApi,
   updatePageOnUnload,
 } from "@/lib/pages-api";
 import {
@@ -114,6 +115,8 @@ import { PageConflictBanner } from "@/components/pages/page-conflict-banner";
 import { PageToc } from "@/components/pages/page-toc";
 import { PagePresence, usePresentOn } from "@/components/pages/page-presence";
 import { ProjectShareButton } from "@/components/project-share-button";
+import { pageShareKey } from "@/components/pages/page-publish-dialog";
+import { projectLinkQuery } from "@/lib/project-share-panel";
 import { usePageActivityWarmup } from "@/lib/page-activity-cache";
 import {
   pageHref,
@@ -1192,6 +1195,11 @@ function PageSurface({
                       name: title || t("untitled"),
                       label: tPublish("title"),
                       onOpen: () => documentMenu.openPublish(pageRef),
+                      link: projectLinkQuery(
+                        pageShareKey(pageId),
+                        () => fetchPageShareApi(projectId, pageId),
+                        ({ share }) => share && { url: `${window.location.origin}/p/${share.token}`, level: share.level },
+                      ),
                     }
                   : undefined
               }

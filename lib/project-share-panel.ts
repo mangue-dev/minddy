@@ -9,6 +9,32 @@
 
 import { useSyncExternalStore } from "react";
 
+/** A share link that exists: its address and who may open it. */
+export interface ProjectLink {
+  url: string;
+  level: "password" | "public";
+}
+
+/**
+ * How the panel reads whether the element on screen already has a link. It
+ * goes through the query its own sharing flow keeps, key and fetcher included,
+ * so both read one cache entry and the panel follows what the flow changes.
+ */
+export interface ProjectLinkQuery {
+  queryKey: readonly unknown[];
+  queryFn: () => Promise<unknown>;
+  select: (data: unknown) => ProjectLink | null;
+}
+
+/** Types `select` against what `queryFn` returns, then forgets that type. */
+export function projectLinkQuery<T>(
+  queryKey: readonly unknown[],
+  queryFn: () => Promise<T>,
+  select: (data: T) => ProjectLink | null,
+): ProjectLinkQuery {
+  return { queryKey, queryFn, select: (data) => select(data as T) };
+}
+
 /** The link-sharing gesture of whatever the calling screen shows. */
 export interface ProjectLinkShare {
   /** What the link would open, so the panel can say it: nothing else is shared. */
@@ -19,6 +45,8 @@ export interface ProjectLinkShare {
   label: string;
   /** Opens that element's own sharing flow. */
   onOpen: () => void;
+  /** The link's current state, so the panel shows it without opening the flow. */
+  link?: ProjectLinkQuery;
 }
 
 export interface ProjectSharePanelRequest {
@@ -27,17 +55,24 @@ export interface ProjectSharePanelRequest {
   linkShare?: ProjectLinkShare;
 }
 
-let current: ProjectSharePanelRequest | null = null;
+/** A request as the panel receives it: each opening has its own number. */
+export interface OpenProjectSharePanelRequest extends ProjectSharePanelRequest {
+  opening: number;
+}
+
+let current: OpenProjectSharePanelRequest | null = null;
+let openings = 0;
 const listeners = new Set<() => void>();
 
-function set(next: ProjectSharePanelRequest | null) {
+function set(next: OpenProjectSharePanelRequest | null) {
   if (current === next) return;
   current = next;
   for (const listener of listeners) listener();
 }
 
 export function openProjectSharePanel(request: ProjectSharePanelRequest): void {
-  set(request);
+  openings += 1;
+  set({ ...request, opening: openings });
 }
 
 export function closeProjectSharePanel(): void {
@@ -52,6 +87,6 @@ const snapshot = () => current;
 const serverSnapshot = () => null;
 
 /** The panel to show, or null while it is closed. */
-export function useProjectSharePanelRequest(): ProjectSharePanelRequest | null {
+export function useProjectSharePanelRequest(): OpenProjectSharePanelRequest | null {
   return useSyncExternalStore(subscribe, snapshot, serverSnapshot);
 }

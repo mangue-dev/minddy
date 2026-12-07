@@ -54,8 +54,10 @@ import { AppContentHeader } from "@/components/app-content-header";
 import { ProjectOrb } from "@/components/project-orb";
 import { ProgressRing } from "@/components/progress-ring";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
-import { ViewShareFlow, prefetchViewShare } from "@/components/view-share-flow";
+import { ViewShareFlow, prefetchViewShare, viewShareKey } from "@/components/view-share-flow";
 import { ProjectShareButton } from "@/components/project-share-button";
+import { projectLinkQuery } from "@/lib/project-share-panel";
+import { fetchViewShareApi } from "@/lib/views-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormDialog } from "@/components/form-dialog";
 import { useDragAnnouncements, useStripInstructions } from "@/lib/use-drag-announcements";
@@ -871,6 +873,11 @@ export function BoardToolbar({
           name: isSystem ? t("myView") : activeView.name,
           label: t("shareView"),
           onOpen: () => setShareTarget(activeView),
+          link: projectLinkQuery(
+            viewShareKey(activeView.id),
+            () => fetchViewShareApi(activeView.id),
+            (share) => share && { url: `${window.location.origin}/share/${share.token}`, level: share.level },
+          ),
         }
       : undefined;
   const shareButton = shareProjectId ? (

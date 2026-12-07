@@ -114,7 +114,7 @@ const readyObjectives = (page, m) => page.getByRole('button', { name: new RegExp
 const run = async (...args) => { if (!requested || requested.includes(args[1])) await captureControl(...args); };
 for (const locale of (process.env.CAPTURE_LOCALES?.split(',') ?? CAPTURE_LOCALES)) {
  await run(locale, 'project-general', `${base}/settings`, null, (p,m)=>p.getByRole('heading',{name:m.Settings.generalTab,exact:true}).waitFor());
- await run(locale, 'project-members', `${base}/settings?tab=members`, null, (p,m)=>p.getByRole('heading',{name:m.Settings.membersTab,exact:true}).waitFor());
+ await run(locale, 'project-members', `${base}/settings?tab=members`, null, (p,m)=>p.getByRole('heading',{name:m.Settings.membersTab}).first().waitFor(), p=>p.locator('#invite-email').locator('xpath=ancestor::div[contains(@class,"gap-8")][1]'));
  await run(locale, 'project-recurrences', `${base}/settings?tab=recurrences`, null, (p,m)=>p.locator('main').getByText(m.Recurrence.title,{exact:true}).waitFor());
  await run(locale, 'page-editor', pagePath, null, readyPage);
  await run(locale, 'page-export', pagePath, async(p,m)=>{await p.locator('main').getByRole('button',{name:m.Pages.pageOptions,exact:true}).click();await p.getByRole('menuitem',{name:m.Pages.export,exact:true}).click();await p.getByText(m.Pages.exportMarkdown,{exact:true}).waitFor();}, readyPage, p=>p.locator('[data-slot=dropdown-menu-sub-content]').last());

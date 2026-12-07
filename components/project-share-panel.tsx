@@ -1,13 +1,17 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link01Icon } from "@hugeicons/core-free-icons";
+import { ShareLinkField } from "@/components/pages/share-choices";
 import { ProjectMembers } from "@/components/project-members";
 import { TAB_LIST_DENSE, TAB_TRIGGER_DENSE } from "@/components/tab-bar";
 import { TypedMentionChip } from "@/components/typed-mention-chip";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   SidePanel,
   SidePanelBody,
@@ -22,6 +26,8 @@ import type { MessageKey } from "@/lib/i18n-keys";
 import {
   closeProjectSharePanel,
   useProjectSharePanelRequest,
+  type ProjectLink,
+  type ProjectLinkShare,
   type ProjectSharePanelRequest,
 } from "@/lib/project-share-panel";
 import { useProjects } from "@/lib/projects-context";
@@ -39,6 +45,12 @@ const LINK_TITLE = {
   database: "shareOnlyDatabase",
 } as const satisfies Record<LinkKind, MessageKey<"Members">>;
 
+const LINK_SHARED_TITLE = {
+  view: "linkSharedView",
+  page: "linkSharedPage",
+  database: "linkSharedDatabase",
+} as const satisfies Record<LinkKind, MessageKey<"Members">>;
+
 /**
  * The project's share panel (MIN-1089).
  *
@@ -54,12 +66,12 @@ const LINK_TITLE = {
 export function ProjectSharePanel() {
   const request = useProjectSharePanelRequest();
   // The closing panel keeps showing the project it was opened for.
-  const last = useRef<ProjectSharePanelRequest | null>(null);
-  // A new opening starts on the project tab again.
-  const opening = useRef(0);
-  if (request && request !== last.current) opening.current += 1;
-  if (request) last.current = request;
-  const shown = request ?? last.current;
+  const [shown, setShown] = useState(request);
+  if (request && request !== shown) setShown(request);
+  // The panel belongs to the screen it was opened from: leaving that screen
+  // (Back, a link, a shortcut) closes it instead of carrying it along.
+  const pathname = usePathname();
+  useEffect(() => closeProjectSharePanel, [pathname]);
 
   return (
     <SidePanel
@@ -69,7 +81,7 @@ export function ProjectSharePanel() {
       }}
     >
       <SidePanelContent>
-        {shown && <PanelBody key={opening.current} request={shown} open={request !== null} />}
+        {shown && <PanelBody key={shown.opening} request={shown} open={request !== null} />}
       </SidePanelContent>
     </SidePanel>
   );
@@ -122,24 +134,8 @@ function PanelBody({ request, open }: { request: ProjectSharePanelRequest; open:
             <TabsContent value="project" className="mt-4">{members}</TabsContent>
             {/* The tab, the title and the sentence all name the one element
                 the link opens: inviting shares the project, this does not. */}
-            <TabsContent value="link" className="mt-4 flex flex-col items-start gap-3">
-              <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">{t(LINK_TITLE[linkShare.kind])}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {t("shareByLinkHint", { name: linkShare.name })}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  closeProjectSharePanel();
-                  linkShare.onOpen();
-                }}
-              >
-                <HugeiconsIcon icon={Link01Icon} />
-                {linkShare.label}
-              </Button>
+            <TabsContent value="link" className="mt-4">
+              <LinkShare linkShare={linkShare} enabled={open} />
             </TabsContent>
           </Tabs>
         ) : (
@@ -147,5 +143,70 @@ function PanelBody({ request, open }: { request: ProjectSharePanelRequest; open:
         )}
       </SidePanelBody>
     </>
+  );
+}
+
+/**
+ * The second tab: the link of the one element on screen. It says whether a
+ * link exists; when one does, who can open it and the address to copy are
+ * right here, and the element's own sharing flow keeps everything else.
+ */
+function LinkShare({ linkShare, enabled }: { linkShare: ProjectLinkShare; enabled: boolean }) {
+  const t = useTranslations("Members");
+  const tView = useTranslations("ShareView");
+  const tPage = useTranslations("PublishPage");
+  const { link } = linkShare;
+  const { data, isPending } = useQuery({
+    queryKey: link?.queryKey ?? ["project-link", "none"],
+    queryFn: link?.queryFn ?? (() => null),
+    select: link?.select,
+    enabled: enabled && !!link,
+    staleTime: 30_000,
+  });
+  const shared = (link && data) || null;
+  const hint = (level: ProjectLink["level"]) =>
+    linkShare.kind === "view"
+      ? tView(level === "password" ? "hintPassword" : "hintPublic")
+      : tPage(level === "password" ? "hintPassword" : "hintPublic");
+  const open = () => {
+    closeProjectSharePanel();
+    linkShare.onOpen();
+  };
+
+  if (link && isPending) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-9 w-full" />
+      </div>
+    );
+  }
+  if (shared) {
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <div className="flex flex-col gap-1">
+          <h3 className="text-sm font-medium">{t(LINK_SHARED_TITLE[linkShare.kind])}</h3>
+          <p className="text-sm text-muted-foreground">{hint(shared.level)}</p>
+        </div>
+        <div className="w-full">
+          <ShareLinkField url={shared.url} title={linkShare.name} />
+        </div>
+        <Button type="button" variant="outline" onClick={open}>
+          {t("manageLink")}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <div className="flex flex-col gap-1">
+        <h3 className="text-sm font-medium">{t(LINK_TITLE[linkShare.kind])}</h3>
+        <p className="text-sm text-muted-foreground">{t("shareByLinkHint", { name: linkShare.name })}</p>
+      </div>
+      <Button type="button" variant="outline" onClick={open}>
+        <HugeiconsIcon icon={Link01Icon} />
+        {linkShare.label}
+      </Button>
+    </div>
   );
 }
