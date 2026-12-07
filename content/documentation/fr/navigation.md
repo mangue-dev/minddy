@@ -104,7 +104,7 @@
       "caption": "La barre du projet donne accès aux tickets, objectifs, pages et arrivées en triage.",
       "revision": 26,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1440,
         1080

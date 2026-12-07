@@ -180,7 +180,7 @@
       "caption": "Los títulos, las tareas y la mención AUR-2 estructuran la página. El contenido es un ejemplo de demostración.",
       "revision": 30,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1154,
         1046

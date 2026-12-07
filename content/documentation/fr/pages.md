@@ -180,7 +180,7 @@
       "caption": "Les titres, blocs de tâches et la mention AUR-2 structurent la page. Ce contenu est un exemple de démonstration.",
       "revision": 29,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1154,
         1046

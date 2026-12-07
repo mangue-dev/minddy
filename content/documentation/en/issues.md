@@ -209,7 +209,7 @@
       "caption": "Read the incoming report before accepting it, declining it or linking a duplicate.",
       "revision": 55,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1154,
         786

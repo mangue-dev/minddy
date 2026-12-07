@@ -104,7 +104,7 @@
       "caption": "Use the project sidebar to switch between issues, objectives, pages and triage.",
       "revision": 26,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1440,
         1080

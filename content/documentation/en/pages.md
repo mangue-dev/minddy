@@ -180,7 +180,7 @@
       "caption": "Headings, task blocks and the AUR-2 mention keep the page structured. This is demonstration content.",
       "revision": 29,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1154,
         1046

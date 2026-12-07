@@ -104,7 +104,7 @@
       "caption": "La barra del proyecto da acceso a incidencias, objetivos, páginas y clasificación de entradas.",
       "revision": 27,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1440,
         1080

@@ -104,7 +104,7 @@
       "caption": "La barra del progetto permette di aprire ticket, obiettivi, pagine e triage.",
       "revision": 28,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1440,
         1080
