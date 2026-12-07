@@ -48,6 +48,17 @@ const buttonVariants = cva(
         "icon-lg": `${PHONE_ICON_BUTTON} size-10 p-0`,
       },
     },
+    compoundVariants: [
+      // In a content header, every ghost icon button is quiet at rest and
+      // takes the text color once pointed at or open, so the row of icons
+      // reads as one set whatever screen it is on.
+      {
+        variant: "ghost",
+        size: ["icon", "icon-sm", "icon-lg"],
+        class:
+          "in-[.app-content-header]:text-muted-foreground in-[.app-content-header]:hover:text-foreground in-[.app-content-header]:data-pressed:text-foreground in-[.app-content-header]:aria-expanded:text-foreground",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

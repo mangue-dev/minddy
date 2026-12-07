@@ -10,6 +10,9 @@ import type { Collaborator, Invitation, Member } from "@/lib/types";
 const mocks = vi.hoisted(() => ({
   invite: vi.fn(), inviteCollaborator: vi.fn(), toastError: vi.fn(), toastSuccess: vi.fn(),
   collaborators: [] as Collaborator[], members: [] as Member[], invitations: [] as Invitation[],
+  isOwner: true,
+  maxMembers: null as number | null,
+  userId: "u-other",
 }));
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: keyof typeof en) => (key: string, values: Record<string, unknown> = {}) =>
@@ -18,13 +21,14 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("@/lib/use-members-query", () => ({
   useMembersQuery: () => ({
-    members: mocks.members, invitations: mocks.invitations, isOwner: true, loading: false,
+    members: mocks.members, invitations: mocks.invitations, isOwner: mocks.isOwner, loading: false,
     invite: mocks.invite, inviteCollaborator: mocks.inviteCollaborator,
     cancelInvitation: vi.fn(), removeMember: vi.fn(), updateMemberRole: vi.fn(),
     updateInvitationRole: vi.fn(), transferOwnership: vi.fn(),
   }),
 }));
-vi.mock("@/lib/use-billing-query", () => ({ usePlanGates: () => ({ maxMembersPerProject: null }) }));
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
+vi.mock("@/lib/use-billing-query", () => ({ usePlanGates: () => ({ maxMembersPerProject: mocks.maxMembers }) }));
 vi.mock("@/lib/use-collaborators-query", () => ({ useCollaboratorsQuery: () => mocks.collaborators }));
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }));
 vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
@@ -57,6 +61,9 @@ beforeEach(async () => {
     matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {},
     addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false,
   }));
+  mocks.isOwner = true;
+  mocks.maxMembers = null;
+  mocks.userId = "u-other";
   mocks.collaborators = [ana, bo, cy];
   mocks.members = [owner, { ...owner, user_id: "u-bo", email: "bo@example.com", full_name: "Bo Lind", role: "member", is_owner: false, can_comment: false }];
   mocks.invitations = [{ id: "i1", project_id: "p", invited_email: "cy@example.com", status: "pending", created_at: "", role: "member", can_comment: false }];
@@ -75,8 +82,8 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function type(value: string) {
-  const input = host.querySelector<HTMLInputElement>("#invite-email")!;
+async function type(value: string, field = "#invite-email") {
+  const input = host.querySelector<HTMLInputElement>(field)!;
   await act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -117,5 +124,84 @@ describe("project settings — inviting people from other projects (MIN-689)", (
     await type("new@example.com");
     await submit();
     expect(mocks.invite).toHaveBeenCalledExactlyOnceWith("new@example.com", { role: "member", can_comment: false });
+  });
+
+  it("invites every address of a comma-separated list, and keeps the refused ones in the field", async () => {
+    mocks.invite.mockImplementation(async (email: string) => {
+      if (email === "taken@example.com") throw new Error("Already invited");
+    });
+    await type("new@example.com, taken@example.com,other@example.com, new@example.com");
+    await submit();
+
+    expect(mocks.invite.mock.calls.map(([email]) => email)).toEqual(["new@example.com", "taken@example.com", "other@example.com"]);
+    expect(mocks.toastSuccess).toHaveBeenCalledExactlyOnceWith("2 invitations sent.");
+    expect(mocks.toastError).toHaveBeenCalledExactlyOnceWith("taken@example.com: Already invited");
+    expect(host.querySelector<HTMLInputElement>("#invite-email")!.value).toBe("taken@example.com");
+  });
+
+  it("names the viewer's own row \"You\" and keeps the address under it", async () => {
+    mocks.userId = "u-bo";
+    await act(() => root.render(<TooltipProvider><ProjectMembers projectId="p" enabled /></TooltipProvider>));
+    expect(host.textContent).toContain(en.Members.you);
+    expect(host.textContent).not.toContain("Bo Lind");
+    expect(host.textContent).toContain("bo@example.com");
+    expect(host.textContent).toContain("Owner");
+  });
+});
+
+describe("share panel — the same member management in a narrow column (MIN-1089)", () => {
+  const renderPanel = (props: Partial<React.ComponentProps<typeof ProjectMembers>> = {}) =>
+    act(() => root.render(
+      <TooltipProvider><ProjectMembers projectId="p" enabled layout="panel" {...props} /></TooltipProvider>,
+    ));
+  const memberNames = () => [...host.querySelectorAll("section")]
+    .find((section) => section.querySelector("h3")?.textContent?.startsWith(en.Members.membersLabel))!
+    .querySelectorAll(".truncate.text-sm.font-medium");
+  const dots = (label: string) => host.querySelectorAll(`[role="img"][aria-label="${label}"]`);
+
+  it("invites from the panel as the settings do, without the settings' explanations", async () => {
+    await renderPanel();
+    expect(host.querySelector("#invite-email")).toBeNull();
+    expect(host.textContent).not.toContain(en.Members.rolesHint);
+    await type("new@example.com", "#invite-email-panel");
+    await submit();
+    expect(mocks.invite).toHaveBeenCalledExactlyOnceWith("new@example.com", { role: "member", can_comment: false });
+  });
+
+  it("keeps roles, removal and pending invitations", async () => {
+    await renderPanel();
+    const headings = [...host.querySelectorAll("h3")].map((heading) => heading.textContent);
+    expect(headings).toEqual([en.Members.inviteToProject, `${en.Members.membersLabel} · 2`, en.Members.pendingInvitations]);
+    expect(host.textContent).toContain("cy@example.com");
+    expect(host.querySelector(`[aria-label="${en.Members.cancelInvitationAria}"]`)).toBeTruthy();
+  });
+
+  it("lists the members who are in the project first, and says of each whether they are there", async () => {
+    await renderPanel({ presentIds: new Set(["u-bo"]) });
+    expect([...memberNames()].map((name) => name.textContent)).toEqual(["Bo Lind", "Owner"]);
+    expect(dots(en.Members.online)).toHaveLength(1);
+    expect(dots(en.Members.offline)).toHaveLength(1);
+  });
+
+  it("shows a member who cannot manage the list without the invitation", async () => {
+    mocks.isOwner = false;
+    await renderPanel();
+    expect(host.querySelector("form")).toBeNull();
+    expect(host.textContent).not.toContain(en.Members.pendingInvitations);
+    expect([...memberNames()].map((name) => name.textContent)).toEqual(["Owner", "Bo Lind"]);
+  });
+
+  it("counts a capped project's guests beside the member title instead of a sentence", async () => {
+    mocks.maxMembers = 3;
+    await renderPanel();
+    const headings = [...host.querySelectorAll("h3")].map((heading) => heading.textContent);
+    expect(headings).toContain(en.Members.membersLabel);
+    expect(host.textContent).toContain("2 of 3");
+    expect(host.textContent).not.toContain("pending invitations included");
+  });
+
+  it("marks nobody in the settings, which do not follow presence", async () => {
+    expect(dots(en.Members.online)).toHaveLength(0);
+    expect(dots(en.Members.offline)).toHaveLength(0);
   });
 });

@@ -24,6 +24,8 @@ vi.mock("next-intl", () => ({ useLocale: () => "en", useNow: () => new Date("202
   useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}`,
   useFormatter: () => ({ relativeTime: () => "Today", dateTime: () => "October 14" }) }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "owner" } }) }));
+// The header's Share button reads members and presence: not this suite's subject.
+vi.mock("@/components/project-share-button", () => ({ ProjectShareButton: () => null }));
 vi.mock("@/lib/use-mobile-layout", () => ({ useMobileLayout: () => false }));
 vi.mock("@/lib/projects-context", () => ({ useProjects: () => ({ projects: [{ id: "00000000-0000-4000-8000-000000000001",
   owner_id: "owner", name: "Test project", key: "TEST", feedback_team_language: "en" }] }) }));

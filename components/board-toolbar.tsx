@@ -54,7 +54,10 @@ import { AppContentHeader } from "@/components/app-content-header";
 import { ProjectOrb } from "@/components/project-orb";
 import { ProgressRing } from "@/components/progress-ring";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
-import { ViewShareFlow, prefetchViewShare } from "@/components/view-share-flow";
+import { ViewShareFlow, prefetchViewShare, viewShareKey } from "@/components/view-share-flow";
+import { ProjectShareButton } from "@/components/project-share-button";
+import { projectLinkQuery } from "@/lib/project-share-panel";
+import { fetchViewShareApi } from "@/lib/views-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormDialog } from "@/components/form-dialog";
 import { useDragAnnouncements, useStripInstructions } from "@/lib/use-drag-announcements";
@@ -640,6 +643,7 @@ export function BoardToolbar({
   onDeleteView,
   withNumo = true,
   withShare = true,
+  shareProjectId,
   onAskAI,
   cycleTab,
   rightControls,
@@ -671,6 +675,12 @@ export function BoardToolbar({
   withNumo?: boolean;
   /** Global views are not shareable (v1) — the global board hides Share. */
   withShare?: boolean;
+  /**
+   * The project this board belongs to: its header then ends with "Share" and
+   * the members who are in the project (MIN-1089). Absent on a board that
+   * spans projects, which has no members of its own.
+   */
+  shareProjectId?: string;
   /** The filters menu's AI input hands the typed wish here (MIN-592) — the
       board opens its AI conversation with the active view as context. */
   onAskAI?: (wish: string) => void;
@@ -855,6 +865,28 @@ export function BoardToolbar({
     return actions;
   }, [viewMenu, withShare, customCount, t, tActions, openViewInNewTab, mobile]);
 
+  // "Share" sits just before the view's menu, as it does before a page's.
+  const viewLinkShare =
+    shareProjectId && withShare && activeView?.project_id
+      ? {
+          kind: "view" as const,
+          name: isSystem ? t("myView") : activeView.name,
+          label: t("shareView"),
+          onOpen: () => setShareTarget(activeView),
+          link: projectLinkQuery(
+            viewShareKey(activeView.id),
+            () => fetchViewShareApi(activeView.id),
+            (share) => share && { url: `${window.location.origin}/share/${share.token}`, level: share.level },
+          ),
+        }
+      : undefined;
+  const shareButton = shareProjectId ? (
+    <ProjectShareButton projectId={shareProjectId} linkShare={viewLinkShare} />
+  ) : null;
+  // The button beside the menu already shares the active view: the menu does
+  // not repeat it. A view's own right-click menu keeps it, for any view.
+  const menuShare = withShare && !viewLinkShare;
+
   return (
     <>
       {/* The view pills are 28px tall, not the header's 32px controls: 2px
@@ -1034,6 +1066,8 @@ export function BoardToolbar({
             onAskAI={(wish) => onAskAI?.(wish)}
           />
 
+          {shareButton}
+
           {/* Active view actions — rename / share / delete (the system view
               only shares; without Share the menu would be empty → disabled) */}
           <DropdownMenu
@@ -1047,7 +1081,8 @@ export function BoardToolbar({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    disabled={!activeView}
+                    // The system view on a phone has nothing left to offer here.
+                    disabled={!activeView || (isSystem && mobile && !menuShare)}
                     aria-label={t("viewOptions", { name: activeView?.name ?? "" })}
                   >
                     <HugeiconsIcon icon={MoreHorizontalIcon} />
@@ -1065,7 +1100,7 @@ export function BoardToolbar({
                   {tActions("openInNewTab")}
                 </DropdownMenuItem>
               )}
-              {activeView && !mobile && (!isSystem || withShare) && <DropdownMenuSeparator />}
+              {activeView && !mobile && (!isSystem || menuShare) && <DropdownMenuSeparator />}
               {!isSystem && (
                 <DropdownMenuItem
                   onSelect={() => activeView && setRenameTarget(activeView)}
@@ -1074,7 +1109,7 @@ export function BoardToolbar({
                   {t("renameView")}
                 </DropdownMenuItem>
               )}
-              {withShare && (
+              {menuShare && (
                 <DropdownMenuItem
                   onSelect={() => activeView && setShareTarget(activeView)}
                 >
@@ -1099,6 +1134,8 @@ export function BoardToolbar({
           </DropdownMenu>
             </>
           )}
+          {/* A caller's own controls have no menu to precede. */}
+          {rightControls ? shareButton : null}
         </div>
       </AppContentHeader>
 

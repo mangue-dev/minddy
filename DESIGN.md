@@ -159,7 +159,7 @@ one; a variant with different behavior gets its own name.
 | Need | Component |
 | --- | --- |
 | Action | `Button` (`default`, `outline`, `ghost`, `destructive`, `link`; sizes `sm`, `default`, `lg`, `icon-sm`, `icon`, `icon-lg`) |
-| Icon-only action | `IconButton` (ghost, requires `aria-label`) or `Button` with an icon size |
+| Icon-only action | `IconButton` (ghost, requires `aria-label`) or `Button` with an icon size. In an `AppContentHeader`, a ghost icon button is muted at rest and takes the text color on hover or while open; the `Button` primitive applies it, so never set that color per screen |
 | Primary action with options | `SplitButton` |
 | Exclusive choice of two to four | `SegmentedControl` |
 | Field picker (status, assignee, category…) | `SearchSelect` / `SearchMultiSelect` (`components/search-select.tsx`) |

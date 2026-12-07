@@ -15,8 +15,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 15,
-  "sourceRevision": 14,
+  "revision": 16,
+  "sourceRevision": 15,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-07",
   "compatibility": {
@@ -44,13 +44,15 @@
       "lib/project-roles.ts",
       "components/view-share-flow.tsx",
       "components/settings/project-shares-section.tsx",
-      "components/filter-menu.tsx"
+      "components/filter-menu.tsx",
+      "components/project-share-panel.tsx",
+      "components/project-share-button.tsx"
     ]
   },
   "review": {
-    "revision": 15,
-    "fact": "agent:claude-code (MIN-1060 read-only scope: the share procedure, the visitor paragraph, the revocation step and the share figure; checked against components/view-share-flow.tsx (creation steps, link settings, Stop sharing), components/settings/project-shares-section.tsx (Edit on a view), lib/server/view-share-board.ts (issues kept by the view filters, never triage, assignee and author served, plan and internal fields withheld, the closed list of activity events) and components/share-board-shell.tsx (15-second refresh); exercised by this agent on a local candidate against the preview database, signed in for the share flow and signed out for the link; labels checked against the catalog; figure share-a-view-steps recaptured with captures/shots/documentation-work); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/view-share-flow.tsx, components/share-board-switch.tsx and messages/*.json; the view switch itself was not exercised in a browser, the resulting board tab was; no figure affected)",
-    "language": "agent:claude-code (de MIN-1060 share procedure, visitor paragraph, revocation step, figure alt and caption; self-reviewed key by key against the English source and the catalog labels; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: de changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "revision": 16,
+    "fact": "agent:claude-code (MIN-1089: Share view left the active view's menu on a project board; the share procedure and the revocation step now go through the header's Share panel, in the tab named after the view, or through a right-click on a view's tab; written from the implementing agent's change description and the source files components/board-toolbar.tsx, components/project-share-panel.tsx and components/project-share-button.tsx; labels checked against messages/de.json; not exercised by this reviewer; figures not recaptured, share-a-view-steps still shows the unchanged first step of the wizard); agent:claude-code (MIN-1060 read-only scope: the share procedure, the visitor paragraph, the revocation step and the share figure; checked against components/view-share-flow.tsx (creation steps, link settings, Stop sharing), components/settings/project-shares-section.tsx (Edit on a view), lib/server/view-share-board.ts (issues kept by the view filters, never triage, assignee and author served, plan and internal fields withheld, the closed list of activity events) and components/share-board-shell.tsx (15-second refresh); exercised by this agent on a local candidate against the preview database, signed in for the share flow and signed out for the link; labels checked against the catalog; figure share-a-view-steps recaptured with captures/shots/documentation-work); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/view-share-flow.tsx, components/share-board-switch.tsx and messages/*.json; the view switch itself was not exercised in a browser, the resulting board tab was; no figure affected)",
+    "language": "agent:claude-code (de MIN-1089 share path and revocation sentences, translated from the English revision 15 with catalog UI labels, in the locale's register and glossary; reviewed sentence by sentence against the English; agent review, not human acceptance); agent:claude-code (de MIN-1060 share procedure, visitor paragraph, revocation step, figure alt and caption; self-reviewed key by key against the English source and the catalog labels; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: de changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-07"
   },
   "related": [
@@ -73,7 +75,7 @@
       "src": "/documentation/de/work-view-filters.png",
       "alt": "Menü Filter mit Suchfeld, Mit Numo erstellen, den Untermenüs der Eigenschaften und Reihenfolge.",
       "caption": "Suche einen Filterwert, öffne das Untermenü einer Eigenschaft oder wähle eine Reihenfolge. Mit „Mit Numo erstellen“ beschreibst du stattdessen die gewünschten Filter.",
-      "revision": 15,
+      "revision": 16,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -90,7 +92,7 @@
       "src": "/documentation/de/work-share-view.png",
       "alt": "Erster Schritt beim Teilen einer Ansicht: die Wahl zwischen Passwort und Jeder mit dem Link.",
       "caption": "Das Teilen einer Ansicht beginnt mit der Wahl, wer den Link öffnen kann. Geteilte Ansichten sind immer schreibgeschützt.",
-      "revision": 15,
+      "revision": 16,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -133,7 +135,7 @@ Eine gespeicherte Ansicht ist keine Kopie ihrer Tickets. Das Löschen der Ansich
 
 ## Eine schreibgeschützte Ansicht teilen und widerrufen {#share-a-view}
 
-Öffne das Ansichtsmenü auf einem geeigneten Projektboard und wähle die Aktion zum Teilen der Ansicht. Du musst Eigentümer oder Mitglied sein; Leser behalten ihre persönlichen Ansichten, können aber keine Ansichten teilen. Eine persönliche Ansicht innerhalb des Projekts kann nur ihr eigener Benutzer teilen. Globale projektübergreifende Ansichten lassen sich nicht teilen. Prüfe Filter und sichtbare Inhalte vor der Veröffentlichung. Wähle einen öffentlichen geheimen Link oder einen Passwortschutz, sofern angeboten. Passwörter benötigen mindestens acht Zeichen. Kopiere den erzeugten Link erst, wenn die Änderung erfolgreich gespeichert wurde. Sobald ein Link besteht, öffnet Ansicht teilen seine Einstellungen: wer ihn öffnen kann, den Link selbst und seine Besuche der letzten 30 Tage.
+Um die angezeigte Ansicht zu teilen, wähle **Teilen** in der Kopfzeile eines geeigneten Projektboards, öffne den Tab, der den Namen der Ansicht trägt, und wähle **Ansicht teilen**; [das Teilen-Panel des Projekts](/docs/projects#share-panel) beschreibt dieses Panel. Du kannst auch den Tab einer beliebigen Ansicht in der Ansichtsleiste mit der rechten Maustaste anklicken und **Ansicht teilen** wählen. Du musst Eigentümer oder Mitglied sein; Leser behalten ihre persönlichen Ansichten, können aber keine Ansichten teilen. Eine persönliche Ansicht innerhalb des Projekts kann nur ihr eigener Benutzer teilen. Globale projektübergreifende Ansichten lassen sich nicht teilen. Prüfe Filter und sichtbare Inhalte vor der Veröffentlichung. Wähle einen öffentlichen geheimen Link oder einen Passwortschutz, sofern angeboten. Passwörter benötigen mindestens acht Zeichen. Kopiere den erzeugten Link erst, wenn die Änderung erfolgreich gespeichert wurde. Sobald ein Link besteht, öffnet Ansicht teilen seine Einstellungen: wer ihn öffnen kann, den Link selbst und seine Besuche der letzten 30 Tage.
 
 Öffne den Link in einer separaten Browsersitzung ohne dein Konto. Prüfe die Ticketauswahl, Felder und verknüpften Inhalte, die Besucher sehen können. Der öffentliche Link gewährt schreibgeschützten Zugriff auf die Ansicht, keine Mitgliedschaft oder Bearbeitungsrechte im Projekt.
 
@@ -145,7 +147,7 @@ Besucher erhalten das Board des Projekts im Lesemodus, beschränkt auf die Ticke
 
 Solange das Kollaborations-Board des Projekts aktiviert ist, gibt **Auf dem Kollaborations-Board anzeigen** dem Link einen Tab auf dem Board. Der Schalter steht im letzten Schritt des Assistenten und in den Link-Einstellungen. [Seiten, Datenbanken und Ansichten zum Kollaborations-Board hinzufügen](/docs/feedback#feedback-pages-and-views) beschreibt, was Besucher sehen.
 
-Wähle erneut Ansicht teilen, dann **Freigabe beenden**, und bestätige. In den Projekteinstellungen listet der Tab **Teilen** alle Links des Projekts auf; das Menü einer Ansicht öffnet dort mit **Bearbeiten** dieselben Link-Einstellungen und kann den Link deaktivieren. Erneutes Teilen erzeugt einen neuen Link. Öffne den alten Link erneut anonym und prüfe, ob der Zugriff verweigert wird. Der Widerruf kann gespeicherte Kopien oder Screenshots der Besucher nicht zurückholen.
+Öffne erneut **Ansicht teilen**, über das Panel **Teilen** oder per Rechtsklick auf den Tab der Ansicht, wähle **Freigabe beenden** und bestätige. In den Projekteinstellungen listet der Tab **Teilen** alle Links des Projekts auf; das Menü einer Ansicht öffnet dort mit **Bearbeiten** dieselben Link-Einstellungen und kann den Link deaktivieren. Erneutes Teilen erzeugt einen neuen Link. Öffne den alten Link erneut anonym und prüfe, ob der Zugriff verweigert wird. Der Widerruf kann gespeicherte Kopien oder Screenshots der Besucher nicht zurückholen.
 
 Geheime Ansichtslinks verwenden den Veröffentlichungsweg für private Links und bleiben `noindex`. Diese Indexierungsregel begrenzt die Auffindbarkeit durch Suchmaschinen, ersetzt aber kein Passwort. Halte den Link bei sensiblen Inhalten privat und verwende gegebenenfalls Passwortschutz. Verwechsle die geteilte Ansicht eines Benutzers nicht mit der indexierten offiziellen Dokumentation.
 

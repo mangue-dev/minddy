@@ -11,6 +11,7 @@ import {
   MessageMultiple01Icon,
   Settings01Icon,
   Target01Icon,
+  UserAdd01Icon,
   ViewIcon,
   ViewOffIcon,
 } from "@hugeicons/core-free-icons";
@@ -27,6 +28,7 @@ import { forgetDraftPage, markDraftPage } from "@/lib/pages-draft";
 import { useAppRouter } from "@/lib/use-app-router";
 import { useCreatePage } from "@/lib/use-pages-query";
 import { useHiddenProjects } from "@/lib/use-hidden-projects";
+import { openProjectSharePanel } from "@/lib/project-share-panel";
 import type { Project } from "@/lib/types";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
 
@@ -111,6 +113,7 @@ export function useProjectContextActions({
   const tc = useTranslations("Common");
   const tPages = useTranslations("Pages");
   const tFeedback = useTranslations("FeedbackBoard");
+  const tMembers = useTranslations("Members");
   const { user } = useAuth();
   const { openCreateIssue, openCreateObjective } = useCreate();
   const router = useAppRouter();
@@ -170,6 +173,17 @@ export function useProjectContextActions({
             children: [create.tickets, create.objectives, create.pages],
           }]
           : []),
+        // Only the owner invites; the share panel holds the whole of member
+        // management (MIN-1089), for the project under the pointer.
+        ...(user && project.owner_id === user.id
+          ? [{
+            id: "project-invite",
+            label: tMembers("inviteToProject"),
+            icon: icon(UserAdd01Icon),
+            transfersFocus: true,
+            onSelect: () => openProjectSharePanel({ projectId: project.id }),
+          }]
+          : []),
         {
           id: "project-settings",
           label: t("projectSettings"),
@@ -209,7 +223,7 @@ export function useProjectContextActions({
       }
       return actions;
     },
-    [createActions, isHidden, router, setProjectHidden, t, tc, user],
+    [createActions, isHidden, router, setProjectHidden, t, tc, tMembers, user],
   );
 
   const tabActions = useCallback(

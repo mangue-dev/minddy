@@ -101,6 +101,7 @@ import {
   loadIssueSidePanel,
   preloadSurface,
 } from "@/lib/lazy-app-surfaces";
+import { ProjectShareButton } from "@/components/project-share-button";
 import type { Issue } from "@/lib/types";
 
 function ProjectBoard() {
@@ -353,6 +354,13 @@ function ProjectBoard() {
       status={scopedStatusFilter}
       onChange={(next) => setScopedStatusFilter(next ?? null)}
     />
+  );
+  // A scoped board is still a project screen: it ends with "Share" too.
+  const scopedActions = (
+    <>
+      {scopedStatusMenu}
+      <ProjectShareButton projectId={projectId} />
+    </>
   );
   const boardIssues = useMemo(() => {
     if (!activeFamily && !activeObjective) return normalIssues;
@@ -609,7 +617,7 @@ function ProjectBoard() {
                 ) ?? 0
               }
               exitHref={issueFamilyBoardExitHref(projectId, searchParams)}
-              actions={scopedStatusMenu}
+              actions={scopedActions}
             />
           ) : activeObjective ? (
             <ObjectiveBoardHeader
@@ -626,7 +634,7 @@ function ProjectBoard() {
                     null
                   : null
               }
-              actions={scopedStatusMenu}
+              actions={scopedActions}
             />
           ) : (
             <BoardToolbar
@@ -654,6 +662,7 @@ function ProjectBoard() {
               onAskAI={handleAskAI}
               // Readers (MIN-693) cannot publish or revoke view links.
               withShare={canWrite}
+              shareProjectId={project.id}
               // The cycle is personal & cross-project: the tab exists on every
               // board but is canonical on /all only — here it just links out
               // (↗), it never scopes the cycle to this project (MIN-32).

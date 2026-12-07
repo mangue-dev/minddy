@@ -38,6 +38,7 @@ import { toast } from "sonner";
 import { AutoTextarea } from "@/components/auto-textarea";
 import { useTitleBodyLink } from "@/lib/use-title-body-link";
 import { AppContentHeader } from "@/components/app-content-header";
+import { ProjectShareButton } from "@/components/project-share-button";
 // Deferred editor: keeps tiptap (~1.5 MB) out of the objectives route —
 // see components/editor/document-editor-lazy.tsx. Warmed from idle time in ObjectiveDetail.
 import {
@@ -559,6 +560,7 @@ export function ObjectiveDetail({
             onProcessingChange={setTranscribing}
           />
 
+          <ProjectShareButton projectId={projectId} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label={tCommon("manage")}>
@@ -587,6 +589,7 @@ export function ObjectiveDetail({
             </DropdownMenuContent>
           </DropdownMenu>
           </>)}
+          {readOnly && <ProjectShareButton projectId={projectId} />}
         </div>
       </AppContentHeader>
 

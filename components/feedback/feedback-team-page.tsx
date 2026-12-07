@@ -25,7 +25,7 @@ import {
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { Add01Icon, Alert01Icon, ArrowRight01Icon, ArrowUp01Icon, Cancel01Icon, CancelCircleIcon as Ban, Clock01Icon, CircleIcon, Delete02Icon, GitMergeIcon, GlobeIcon, LanguageCircleIcon, Link02Icon, LockIcon, MessageMultiple01Icon, MoreHorizontalIcon, SentIcon, Shield01Icon, SparklesIcon, Tag01Icon, Target01Icon, Undo02Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Alert01Icon, ArrowRight01Icon, ArrowUp01Icon, Cancel01Icon, CancelCircleIcon as Ban, Clock01Icon, CircleIcon, Delete02Icon, GitMergeIcon, GlobeIcon, LanguageCircleIcon, Link02Icon, LockIcon, MessageMultiple01Icon, MoreHorizontalIcon, SentIcon, Share03Icon, Shield01Icon, SparklesIcon, Tag01Icon, Target01Icon, Undo02Icon } from "@hugeicons/core-free-icons";
 import { useFeedbackCategories } from "@/lib/use-feedback-categories";
 import { feedbackFiltersForRequestedPost, feedbackQueryOptions } from "@/lib/feedback-query";
 import { DEFAULT_FEEDBACK_SORT, DEFAULT_FEEDBACK_STATE, type FeedbackSelectionHint } from "@/lib/feedback-selection-hint";
@@ -59,6 +59,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 // ChevronUp renders the post vote count.
 import { EmptyScene } from "@/components/empty-scene";
 import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components/app-content-header";
+import { ProjectShareButton } from "@/components/project-share-button";
+import { openProjectSharePanel } from "@/lib/project-share-panel";
 import { DeferredFeedbackSetupWizard } from "@/components/feedback/deferred-feedback-setup-wizard";
 import { feedbackDetailOptions } from "@/lib/secondary-view-queries";
 import { feedbackNeedsHumanReview, feedbackSelectionItems, matchesFeedbackState, secondarySelectionId } from "@/lib/secondary-view-selection";
@@ -1833,7 +1835,9 @@ function FeedbackDetail({
           />
         </span>
         {!readOnly && (
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div className="ml-auto flex min-w-0 items-center gap-1.5">
+          {/* The longest label gives way on a narrow phone, so the menu at the
+              end of the row stays on screen. */}
           {/* The linked ticket is no longer ANNOUNCED here: it has its row in the
               file, with its status, title and detachment. Only remains
               the gesture that only exists before it — making one. */}
@@ -1843,6 +1847,8 @@ function FeedbackDetail({
               size="sm"
               disabled={action.isPending}
               onClick={() => setPromoteOpen(true)}
+              className="min-w-0"
+              actionClassName="min-w-0"
               menuLabel={t("linkToIssue")}
               menu={
                 <DropdownMenuItem onSelect={() => setLinkOpen(true)}>
@@ -1851,7 +1857,7 @@ function FeedbackDetail({
                 </DropdownMenuItem>
               }
             >
-              {t("promote")}
+              <span className="truncate">{t("promote")}</span>
             </SplitButton>
           )}
           {/* Both results from a still open return: we take it, or we
@@ -1877,6 +1883,9 @@ function FeedbackDetail({
               {t("decline")}
             </SplitButton>
           ) : null}
+          {/* A phone's header is already full of the two verdicts: there the
+              share panel opens from the menu. */}
+          <ProjectShareButton projectId={projectId} className="app-mobile:hidden" />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label={tCommon("moreActions")}>
@@ -1884,6 +1893,10 @@ function FeedbackDetail({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem className="app-desktop:hidden" onSelect={() => openProjectSharePanel({ projectId })}>
+                <HugeiconsIcon icon={Share03Icon} className="size-4" />
+                {tCommon("share")}
+              </DropdownMenuItem>
               {/* IA Review (MIN-54): the team can publish feedback that the
                   review hasn't let it go yet. To dismiss it is
                   become a status — it arises in the key/value table. */}
@@ -1912,6 +1925,7 @@ function FeedbackDetail({
           </DropdownMenu>
         </div>
         )}
+        {readOnly && <ProjectShareButton projectId={projectId} className="ml-auto" />}
       </AppContentHeader>
 
       {/* Scrolling body, centered like the yard. */}

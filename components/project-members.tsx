@@ -8,7 +8,7 @@ import {
   UserAdd01Icon,
   UserRemove01Icon,
 } from "@hugeicons/core-free-icons";
-import { useId, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import Link from "@/components/app-link";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +32,8 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useAuth } from "@/lib/auth-context";
+import { parseInviteEmails } from "@/lib/invite-emails";
 import { useMembersQuery } from "@/lib/use-members-query";
 import { usePurchasesHidden } from "@/lib/native-app";
 import { usePlanGates } from "@/lib/use-billing-query";
@@ -39,7 +41,8 @@ import {
   SettingsGroup,
   SettingsListRow,
 } from "@/components/settings/settings-ui";
-import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
+import { HelpHint } from "@/components/settings/help-hint";
+import { SETTINGS_SECTIONS, type SettingsSectionId } from "@/lib/settings-sections";
 import { UserAvatar } from "@/components/user-avatar";
 import { displayName as resolveDisplayName } from "@/lib/display-name";
 import { isMemberRole, type MemberRole, type ProjectRole } from "@/lib/project-roles";
@@ -51,6 +54,7 @@ import { matchCollaborators } from "@/lib/collaborator-search";
 import { CollaboratorSuggestions } from "@/components/collaborator-suggestions";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { TruncatedText } from "@/components/ui/truncated-text";
+import { AppTooltip } from "@/components/ui/app-tooltip";
 
 function displayName(m: Pick<Member, "email" | "full_name">): string {
   return resolveDisplayName(m);
@@ -71,7 +75,7 @@ function roleLabel(t: MembersT, role: ProjectRole): string {
  */
 const ROLE_TRIGGER_CLASS = {
   badge:
-    "w-auto gap-1 rounded-full px-2 py-1.5 text-xs app-desktop:text-xs font-medium leading-tight data-[size=sm]:h-7 data-[size=sm]:app-desktop:h-7 data-[size=sm]:rounded-full [&_svg]:size-3.5",
+    "w-auto gap-1 rounded-full px-2 py-1.5 text-xs app-desktop:text-xs font-medium leading-tight data-[size=sm]:h-7 data-[size=sm]:app-desktop:h-7 data-[size=sm]:rounded-full [&_svg]:size-3.5 [&_svg]:text-current",
   field:
     "w-auto gap-1.5 rounded-full px-3 font-medium data-[size=default]:h-9 data-[size=default]:app-desktop:h-9",
 } as const;
@@ -151,17 +155,77 @@ function CanCommentToggle({
   );
 }
 
+/** Where member management is shown: the settings page, or the share panel. */
+type MembersLayout = "settings" | "panel";
+
+/**
+ * One block of member management. In the settings it is a card under its
+ * title; in the share panel, a narrow column, it is the title and its content,
+ * without a card inside the sheet.
+ */
+function MembersSection({
+  layout,
+  title,
+  aside,
+  help,
+  anchor,
+  variant,
+  children,
+}: {
+  layout: MembersLayout;
+  title: string;
+  /** Panel only: a short figure at the end of the title's row. */
+  aside?: ReactNode;
+  help?: ReactNode;
+  anchor?: SettingsSectionId;
+  variant?: "rows" | "block";
+  children: ReactNode;
+}) {
+  if (layout === "settings") {
+    return (
+      <SettingsGroup anchor={anchor} title={title} help={help} variant={variant}>
+        {children}
+      </SettingsGroup>
+    );
+  }
+  return (
+    <section className="flex min-w-0 flex-col gap-2">
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-sm font-medium">{title}</h3>
+        {help && <HelpHint>{help}</HelpHint>}
+        {aside && <div className="ml-auto">{aside}</div>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * Everything a project's members need: inviting, roles, removal and pending
+ * invitations. The settings page and the share panel (MIN-1089) show this one
+ * component, so neither can do less than the other.
+ */
 export function ProjectMembers({
   projectId,
   enabled,
+  layout = "settings",
+  presentIds,
 }: {
   projectId: string;
   enabled: boolean;
+  layout?: MembersLayout;
+  /**
+   * Members in the project right now. When given, every member carries a dot,
+   * green when present and gray otherwise, and the present ones come first.
+   */
+  presentIds?: ReadonlySet<string>;
 }) {
+  const panel = layout === "panel";
   const t = useTranslations("Members");
   const tc = useTranslations("Common");
   const tb = useTranslations("Billing");
   const purchasesHidden = usePurchasesHidden();
+  const { user } = useAuth();
   const {
     members,
     invitations,
@@ -182,10 +246,30 @@ export function ProjectMembers({
   const { maxMembersPerProject } = usePlanGates();
   const guestsUsed =
     members.filter((m) => !m.is_owner).length + invitations.length;
+  // The panel answers "who is here": present members lead, in their usual order.
+  const listedMembers = useMemo(
+    () =>
+      panel && presentIds
+        ? [...members].sort(
+            (a, b) => Number(presentIds.has(b.user_id)) - Number(presentIds.has(a.user_id)),
+          )
+        : members,
+    [members, panel, presentIds],
+  );
+  // The settings page and the panel can be open together: one id each.
+  const inviteFieldId = panel ? "invite-email-panel" : "invite-email";
+  const suggestionsId = panel ? "invite-suggestions-panel" : "invite-suggestions";
   // A project can exceed its ceiling (expired subscription): we cannot withdraw
   // person, we only refuse the next one — hence the `>=`.
   const limitReached =
     maxMembersPerProject != null && guestsUsed >= maxMembersPerProject;
+
+  // In the panel a capped project shows "2 of 3" beside "Members" instead of
+  // a sentence under the form.
+  const guestQuota =
+    panel && !loading && maxMembersPerProject != null
+      ? { used: guestsUsed, limit: maxMembersPerProject }
+      : null;
 
   const [email, setEmail] = useState("");
   // Someone from my other projects, picked by name (MIN-689): invited by
@@ -235,11 +319,26 @@ export function ProjectMembers({
         await inviteCollaborator(selected.user_id, access);
         toast.success(t("invitationSent", { email: displayName(selected) }));
         setSelected(null);
-      } else {
-        await invite(value, access);
-        toast.success(t("invitationSent", { email: value }));
+        setEmail("");
+        return;
       }
-      setEmail("");
+      // Several addresses go out one after the other: one that is refused
+      // (the guest limit, an address already invited) does not hold the others.
+      const refused: string[] = [];
+      const sent: string[] = [];
+      for (const address of parseInviteEmails(value)) {
+        try {
+          await invite(address, access);
+          sent.push(address);
+        } catch (err) {
+          refused.push(address);
+          toast.error(`${address}: ${(err as Error).message}`);
+        }
+      }
+      if (sent.length === 1) toast.success(t("invitationSent", { email: sent[0] }));
+      else if (sent.length > 1) toast.success(t("invitationsSent", { count: sent.length }));
+      // The refused addresses stay in the field, ready to be corrected.
+      setEmail(refused.join(", "));
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
@@ -277,15 +376,19 @@ export function ProjectMembers({
   return (
     <>
       {isOwner && (
-        <SettingsGroup title={t("inviteCardTitle")} variant="block">
+        <MembersSection
+          layout={layout}
+          title={panel ? t("inviteToProject") : t("inviteCardTitle")}
+          variant="block"
+        >
           <form onSubmit={handleInvite} className="flex flex-col gap-2">
-            {/* On a phone the address takes its own line; role and Invite
-                follow beneath it. */}
-            <div className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
-              <div className="flex min-w-0 basis-full flex-col gap-1.5 sm:flex-1 sm:basis-0">
+            {/* On a phone, and in the panel's narrow column, the address
+                takes its own line; role and Invite follow beneath it. */}
+            <div className={cn("flex flex-wrap items-end gap-2", panel ? "justify-end" : "sm:flex-nowrap")}>
+              <div className={cn("flex min-w-0 basis-full flex-col gap-1.5", !panel && "sm:flex-1 sm:basis-0")}>
                 {/* The card title already says it; the label stays for
                     screen readers. */}
-                <label htmlFor="invite-email" className="sr-only">
+                <label htmlFor={inviteFieldId} className="sr-only">
                   {t("inviteFieldLabel")}
                 </label>
                 {selected ? (
@@ -304,7 +407,7 @@ export function ProjectMembers({
                   </div>
                 ) : (
                   <Input
-                    id="invite-email"
+                    id={inviteFieldId}
                     type="text"
                     autoComplete="off"
                     value={email}
@@ -313,7 +416,7 @@ export function ProjectMembers({
                     disabled={limitReached}
                     role="combobox"
                     aria-expanded={suggestions.length > 0}
-                    aria-controls="invite-suggestions"
+                    aria-controls={suggestionsId}
                     aria-autocomplete="list"
                   />
                 )}
@@ -344,7 +447,7 @@ export function ProjectMembers({
           {suggestions.length > 0 && (
             <div className="mt-2">
               <CollaboratorSuggestions
-                id="invite-suggestions"
+                id={suggestionsId}
                 label={t("inviteSuggestionsLabel")}
                 suggestions={suggestions}
                 onPick={(c) => {
@@ -354,13 +457,19 @@ export function ProjectMembers({
               />
             </div>
           )}
-          <p className="mt-2 text-xs text-muted-foreground">
-            {t("inviteHint")} {t("rolesHint")}
-          </p>
+          {/* The panel is a narrow column opened to act: the settings keep the explanation. */}
+          {!panel && (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {t("inviteHint")} {t("rolesHint")}
+            </p>
+          )}
           {/* As long as the list loads, `guestsUsed` is 0 because we haven't received ANYTHING yet — not because the project is empty. Showing the
  counter there would announce "0 guests of 2" to a full project, a half second, each time the tab is opened. */}
-          {!loading && maxMembersPerProject != null && (
-            <p className="mt-1 text-xs text-muted-foreground">
+          {/* The panel says the count in two numbers beside "Members"; only a
+              full project gets a sentence there, because it explains the
+              disabled form. */}
+          {!loading && maxMembersPerProject != null && (!panel || limitReached) && (
+            <p className={cn("text-xs text-muted-foreground", panel ? "mt-2" : "mt-1")}>
               {limitReached ? (
                 <>
                   {t("inviteLimitReached", { limit: maxMembersPerProject })}
@@ -386,26 +495,59 @@ export function ProjectMembers({
               )}
             </p>
           )}
-        </SettingsGroup>
+        </MembersSection>
       )}
 
-      <SettingsGroup
+      <MembersSection
+        layout={layout}
         anchor={SETTINGS_SECTIONS.projectMembers}
-        title={loading ? t("membersLabel") : `${t("membersLabel")} · ${members.length}`}
+        title={
+          loading || guestQuota ? t("membersLabel") : `${t("membersLabel")} · ${members.length}`
+        }
+        aside={
+          guestQuota && (
+            <AppTooltip label={t("guestCount", guestQuota)}>
+              <span
+                tabIndex={0}
+                aria-label={t("guestCount", guestQuota)}
+                className="rounded-sm text-xs tabular-nums text-muted-foreground"
+              >
+                {t("guestCountShort", guestQuota)}
+              </span>
+            </AppTooltip>
+          )
+        }
       >
         {loading ? (
           <RowsSkeleton rows={3} leading="avatar" secondLine rowClassName="py-3" />
         ) : (
           <div className="flex flex-col divide-y divide-border">
-            {members.map((m) => {
+            {listedMembers.map((m) => {
               const manageable = isOwner && !m.is_owner;
+              const presence = presentIds ? (presentIds.has(m.user_id) ? "online" : "offline") : null;
               const busy = isBusy(m.user_id);
               return (
                 <div key={m.user_id} className="flex flex-col">
                   <SettingsListRow
-                    avatar={<UserAvatar seed={m.avatar_seed} className="size-8" />}
-                    title={displayName(m)}
-                    subtitle={m.email && m.full_name ? m.email : undefined}
+                    avatar={
+                      <span className="relative shrink-0">
+                        <UserAvatar seed={m.avatar_seed} className="size-8" />
+                        {presence && (
+                          <AppTooltip label={t(presence)}>
+                            <span
+                              role="img"
+                              aria-label={t(presence)}
+                              className={cn(
+                                "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-card",
+                                presence === "online" ? "bg-success" : "bg-muted-foreground",
+                              )}
+                            />
+                          </AppTooltip>
+                        )}
+                      </span>
+                    }
+                    title={m.user_id === user?.id ? t("you") : displayName(m)}
+                    subtitle={m.email && (m.full_name || m.user_id === user?.id) ? m.email : undefined}
                     action={
                       manageable ? (
                         <>
@@ -473,10 +615,11 @@ export function ProjectMembers({
             })}
           </div>
         )}
-      </SettingsGroup>
+      </MembersSection>
 
       {isOwner && invitations.length > 0 && (
-        <SettingsGroup
+        <MembersSection
+          layout={layout}
           title={t("pendingInvitations")}
           help={t("pendingInvitationsHint")}
         >
@@ -492,11 +635,14 @@ export function ProjectMembers({
               return (
                 <div key={inv.id} className="flex flex-col">
                   <SettingsListRow
-                    stackOnPhone
+                    // The panel is one narrow column on every screen: the
+                    // address, its role and the cancel button share one line.
+                    stackOnPhone={!panel}
                     title={inv.invited_email}
                     action={
                       <>
-                        <Badge variant="outline">{t("pending")}</Badge>
+                        {/* The section's title already says these are pending. */}
+                        {!panel && <Badge variant="outline">{t("pending")}</Badge>}
                         <RoleSelect
                           value={role}
                           disabled={busy}
@@ -535,7 +681,7 @@ export function ProjectMembers({
               );
             })}
           </div>
-        </SettingsGroup>
+        </MembersSection>
       )}
 
       <ConfirmDeleteDialog

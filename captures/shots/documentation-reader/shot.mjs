@@ -124,6 +124,8 @@ async function run(authed, resolved = null) {
       const t = text => mapping[text] ?? text;
       await capture("triage-incoming", `/projects/${demo.projectId}/triage`, "main", async () => {
         await page.locator("main").getByText(t("Review an incoming keyboard report"), { exact: true }).first().waitFor();
+        // The activity feed loads after the issue: wait for its first entry.
+        await page.locator("main").getByText("Alice Fontaine", { exact: true }).first().waitFor();
       }, { width: 1440, height: 820 });
       await capture("reader-trash", "/trash", "main", async () => {
         // The trash is not served by a translated read API: localize what it renders.

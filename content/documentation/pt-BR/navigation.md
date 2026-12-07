@@ -104,7 +104,7 @@
       "caption": "A barra do projeto dá acesso aos tickets, objetivos, páginas e triagem.",
       "revision": 27,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1440,
         1080

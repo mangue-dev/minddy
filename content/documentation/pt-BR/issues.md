@@ -211,7 +211,7 @@
       "caption": "Leia o relato recebido antes de aceitar, recusar ou vincular um duplicado.",
       "revision": 55,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1154,
         786

@@ -22,12 +22,14 @@ import {
   StickyNote02Icon,
   Target01Icon,
   TaskEdit01Icon,
+  UserAdd01Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/components/icon";
 import type { PaletteGroup, PaletteItem } from "@/components/header-search-pill";
 import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
 import { NumoIcon } from "@/components/numo-icon";
+import { openProjectSharePanel } from "@/lib/project-share-panel";
 import { ProjectOrb, projectOrbIcon } from "@/components/project-orb";
 import { ADMIN_SECTION_PARAM, useAdminSections } from "@/lib/admin-sections";
 import { visibleAdminTabs, type AdminTabId } from "@/lib/admin-tabs";
@@ -101,6 +103,7 @@ export function useShellCommandGroups({
   const tProjects = useTranslations("Projects");
   const tPages = useTranslations("Pages");
   const tCommon = useTranslations("Common");
+  const tMembers = useTranslations("Members");
   const router = useAppRouter();
   const { user } = useAuth();
   const { projects, openCreateProject, projectDrafts, openProjectDraft } = useProjects();
@@ -167,6 +170,20 @@ export function useShellCommandGroups({
         onSelect: () => createPageFromPalette(currentProject.id),
         onSelectInNewTab: () => createPageInNewTab(currentProject.id),
       });
+      // Inviting is the owner's; the share panel holds the whole of member
+      // management, so the palette opens it rather than the settings (MIN-1089).
+      if (currentProject.owner_id === user?.id) {
+        createItems.push({
+          key: "invite-to-project",
+          label: tMembers("inviteToProject"),
+          icon: UserAdd01Icon,
+          keywords: ["invite", "inviter", "member", "membre", "share", "partager", currentProject.name, currentProject.key],
+          meta: projectChip(currentProject),
+          metaText: currentProject.name,
+          contextId: currentProject.id,
+          onSelect: () => openProjectSharePanel({ projectId: currentProject.id }),
+        });
+      }
     } else {
       // Outside a project, creation is GENERIC: one "New issue" line and one
       // "New objective", not a line per project — the dialogs pick the
@@ -484,7 +501,7 @@ export function useShellCommandGroups({
     }
 
     return groups;
-  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, agentsAllowed, projectLimitReached, openExport, locale, t, ti, tk, tPages, tScratch, tExport, tProjects, setCheatsheetOpen]);
+  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, agentsAllowed, projectLimitReached, openExport, locale, t, ti, tk, tPages, tScratch, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
 
   // ── Settings: one line per CARD, not per tab ───────────────────────
   // A settings tab is a column of cards, and people type the card's words
