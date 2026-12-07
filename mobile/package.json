@@ -14,11 +14,11 @@
     "build:ios": "npm run sync && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/DerivedData CODE_SIGNING_ALLOWED=NO build"
   },
   "dependencies": {
-    "@capacitor/core": "^8.6.3",
-    "@capacitor/ios": "^9.0.0"
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/ios": "^9.1.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.3",
+    "@capacitor/cli": "^9.1.0",
     "typescript": "^7.0.2"
   },
   "overrides": {

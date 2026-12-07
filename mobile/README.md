@@ -548,7 +548,7 @@ These live in App Store Connect, not in this folder:
 
 ## Develop
 
-Requirements: macOS, Xcode with an iOS simulator, Node.js 24.
+Requirements: macOS, Xcode 27 or later with an iOS simulator, Node.js 24.
 
 ```bash
 npm --prefix mobile install     # once
