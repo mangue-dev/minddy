@@ -32,6 +32,7 @@ UI.
 | permettre de, favoriser, optimiser | the concrete verb: « crée », « envoie », « met à jour » |
 | offrir, garantir, assurer (brochure verbs) | state the fact |
 | révolutionnaire, puissant, intuitif, fluide, sans effort, en toute simplicité | the number, step or time |
+| booster, propulser, libérer, sublimer, révolutionner, décupler | the concrete verb and its object |
 | un levier puissant, la pierre angulaire, au cœur de | what it is, plainly |
 | mettre en lumière | montrer |
 | il convient de noter que, à cet égard, dans cette optique | delete |

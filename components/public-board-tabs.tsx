@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Lock } from "lucide-react";
+import { AppTooltip } from "@/components/ui/app-tooltip";
 
 import { BoardTabIcon } from "@/components/board-tab-icon";
 import { APP_TAB_CONTENT_GAP, APP_TAB_SHAPE, appTabTone } from "@/lib/app-tab-style";
@@ -86,10 +87,11 @@ export function PublicBoardTabs({
           >
             <BoardTabIcon kind={tab.kind} icon={tab.icon} />
             {tab.protected && (
-              <>
-                <Lock aria-hidden className="size-3 shrink-0" />
-                <span className="sr-only">{protectedLabel}</span>
-              </>
+              <AppTooltip label={protectedLabel}>
+                <span role="img" aria-label={protectedLabel} className="inline-flex shrink-0">
+                  <Lock aria-hidden className="size-3 shrink-0" />
+                </span>
+              </AppTooltip>
             )}
             <span className="truncate">{tab.label}</span>
           </Link>

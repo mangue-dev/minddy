@@ -51,7 +51,8 @@ Verb + object, describing the outcome, not the gesture: "Save changes", "Delete 
 The confirm button repeats the action named in the dialog.
 
 ### Forms
-Persistent visible labels (noun phrases). Placeholders are examples, never labels. Say format
+Persistent visible labels (noun phrases). A placeholder never replaces the label; what it holds
+follows the project's design guide. Say format
 and eligibility requirements before submission. Explain why you ask for data only when it is not
 obvious. Validation says what needs fixing and how, without blame: "Use at least 8 characters",
 not "Invalid password".
@@ -77,7 +78,8 @@ only when it changes what the user should do next. No celebration for routine ac
 
 ### Destructive actions and confirmations
 Name the object and the consequence: "Delete 'Q3 roadmap'? Its 12 issues will be deleted too.
-This can't be undone." Prefer undo over a confirmation dialog when recovery is safe.
+This can't be undone." Whether a gesture asks for confirmation or offers undo follows the
+project's design guide.
 
 ### Settings
 Label = the setting. Description = what changes when it's on, in one sentence. No stakes, no

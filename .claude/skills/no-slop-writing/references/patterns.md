@@ -201,7 +201,8 @@ state that says "There's nothing here" with no next step.
 
 ### F3. Several ideas in one element [1x]
 A button with an explanation inside it; a label that is a full sentence; a toast that confirms
-and also upsells. One idea per element.
+and also upsells; a disabled button whose label is an instruction ("Select items to import").
+One idea per element: the button keeps its action, and the reason it is disabled goes next to it.
 
 ---
 

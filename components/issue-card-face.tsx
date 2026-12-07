@@ -26,6 +26,7 @@ import { ObjectiveBadge } from "@/components/objective-label";
 import { ProjectOrb } from "@/components/project-orb";
 import { RelationChips, type ChipRelation } from "@/components/relation-chips";
 import { RemoteIssueIndicator } from "@/components/remote-issue-indicator";
+import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { UserAvatar } from "@/components/user-avatar";
@@ -84,13 +85,23 @@ export function IssueCardStatus({ value }: { value: IssueStatus }) {
   );
 }
 
-export function IssueCardPriority({ value }: { value: IssuePriority }) {
+export function IssueCardPriority({
+  value,
+  className,
+  tooltip = false,
+}: {
+  value: IssuePriority;
+  className?: string;
+  /** Name the priority on hover too, where no column header or label says it. */
+  tooltip?: boolean;
+}) {
   const tPriority = useTranslations("Priority");
-  return (
+  const glyph = (
     <span role="img" aria-label={tPriority(value)} className="inline-flex shrink-0">
-      <PriorityIndicator priority={value} />
+      <PriorityIndicator priority={value} className={className} />
     </span>
   );
+  return tooltip ? <AppTooltip label={tPriority(value)}>{glyph}</AppTooltip> : glyph;
 }
 
 /** The effort, or a faded triangle and a dash while it is unset. */

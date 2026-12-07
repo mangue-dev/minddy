@@ -4,7 +4,7 @@ import { getAuthedUser } from "@/lib/server/api-auth";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import { getProjectAccess } from "@/lib/server/project-access";
 import { mapCsvToIssues } from "@/lib/import/parse";
-import { MAX_IMPORT_CSV_BYTES } from "@/lib/import/types";
+import { MAX_IMPORT_CSV_BYTES, MAX_IMPORT_ISSUES } from "@/lib/import/types";
 import { loadImportContext } from "@/lib/server/import-context";
 import { importIssuesIntoProject } from "@/lib/server/import-issues";
 
@@ -70,13 +70,11 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const context = await loadImportContext(id, auth.user.id);
   const parsed = mapCsvToIssues(csv, (body as { mapping?: unknown }).mapping, context);
   if (!parsed.ok) {
-    const key =
+    const error =
       parsed.error === "tooManyIssues"
-        ? "importTooManyIssues"
-        : parsed.error === "empty"
-          ? "importNoIssues"
-          : "importInvalidCsv";
-    return NextResponse.json({ error: t(key) }, { status: 400 });
+        ? t("importTooManyIssues", { max: MAX_IMPORT_ISSUES })
+        : t(parsed.error === "empty" ? "importNoIssues" : "importInvalidCsv");
+    return NextResponse.json({ error }, { status: 400 });
   }
   if (parsed.issues.length === 0) {
     return NextResponse.json({ error: t("importNoIssues") }, { status: 400 });

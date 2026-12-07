@@ -16,6 +16,8 @@ import {
   assertNumoChoiceAllowed,
 } from "@/lib/server/assistant/conversation-config";
 import { isPlanLimitError, planLimitResponse } from "@/lib/server/plan-limit-error";
+import { numoConversationConfigErrorResponse } from "@/lib/server/assistant/conversation-config-response";
+import { getTranslations } from "next-intl/server";
 import { encodeConversationTitle, shouldProtectConversationTitle } from
   "@/lib/server/numo/conversation-title-content";
 import { aiConsentRefusal } from "@/lib/server/ai-consent";
@@ -70,9 +72,10 @@ export async function POST(request: NextRequest) {
     } catch (error) {
       if (isPlanLimitError(error)) return planLimitResponse(error);
       if (isNumoConversationConfigError(error)) {
-        return Response.json({ error: error.message, code: error.code }, { status: error.status });
+        return numoConversationConfigErrorResponse(error);
       }
-      return Response.json({ error: "Unable to validate conversation configuration" }, { status: 503 });
+      const t = await getTranslations("ApiErrors");
+      return Response.json({ error: t("numoConfigCheckFailed") }, { status: 503 });
     }
   }
   if (body.projectId) {

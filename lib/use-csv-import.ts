@@ -9,6 +9,7 @@ import { buildCsvDigest } from "@/lib/import/digest";
 import { mappingHasGaps, mergeMapping } from "@/lib/import/mapping";
 import {
   MAX_IMPORT_CSV_BYTES,
+  MAX_IMPORT_ISSUES,
   type ImportContext,
   type ImportMapping,
   type ImportSource,
@@ -133,7 +134,7 @@ export function useCsvImport({
       if (!result.ok) {
         toast.error(
           result.error === "tooManyIssues"
-            ? t("importErrorTooMany")
+            ? t("importErrorTooMany", { max: MAX_IMPORT_ISSUES })
             : t("importErrorEmpty")
         );
         return;

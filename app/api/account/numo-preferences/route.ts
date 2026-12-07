@@ -8,6 +8,7 @@ import {
 } from "@/lib/server/assistant/model-preferences";
 import { resolveNumoTurnConfiguration, isNumoConversationConfigError } from "@/lib/server/assistant/conversation-config";
 import { isPlanLimitError, planLimitResponse } from "@/lib/server/plan-limit-error";
+import { numoConversationConfigErrorResponse } from "@/lib/server/assistant/conversation-config-response";
 import { captureServerException } from "@/lib/server/error-tracking";
 import { AiRouteError, setAiRoute } from "@/lib/server/ai-routes";
 import { isKnownAgentProvider } from "@/lib/agent-providers";
@@ -78,7 +79,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json(await getNumoPreferences(auth.user.id));
   } catch (error) {
     if (isPlanLimitError(error)) return planLimitResponse(error);
-    if (isNumoConversationConfigError(error)) return NextResponse.json({ error: error.message, code: error.code }, { status: error.status });
+    if (isNumoConversationConfigError(error)) return numoConversationConfigErrorResponse(error);
     if (error instanceof AiRouteError) return NextResponse.json({ error: error.message }, { status: error.status });
     // Same as GET: a handled 503 never reaches `onRequestError`.
     await captureServerException(error, request.headers.get("cookie"), {

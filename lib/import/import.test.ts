@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
+import { locales } from "@/i18n/config";
 import { issuesFromMapping, mapCsvToIssues, prepareImport } from "@/lib/import/parse";
 import {
   fieldsAvailableForColumn,
@@ -707,5 +709,18 @@ describe("a mapping travels to the server and back", () => {
       ok: false,
       error: "noTitleColumn",
     });
+  });
+});
+
+describe("import limit messages", () => {
+  // The server and the browser once stated different limits (1,000 and
+  // 5,000) while the parser enforced 5,000: both now take the constant.
+  it.each(locales)("states MAX_IMPORT_ISSUES in %s", async (locale) => {
+    const messages = (await import(`@/messages/${locale}.json`)).default;
+    const expected = new Intl.NumberFormat(locale).format(MAX_IMPORT_ISSUES);
+    const server = createTranslator({ locale, messages, namespace: "ApiErrors" });
+    const client = createTranslator({ locale, messages, namespace: "Settings" });
+    expect(server("importTooManyIssues", { max: MAX_IMPORT_ISSUES })).toContain(expected);
+    expect(client("importErrorTooMany", { max: MAX_IMPORT_ISSUES })).toContain(expected);
   });
 });

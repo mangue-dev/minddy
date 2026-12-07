@@ -19,6 +19,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Lock } from "lucide-react";
+import { AppTooltip } from "@/components/ui/app-tooltip";
 import { DRAG_ACTIVATION_DISTANCE } from "@/lib/drag-feel";
 import { useDragAnnouncements } from "@/lib/use-drag-announcements";
 import { APP_TAB_CONTENT_GAP, APP_TAB_SHAPE, appTabTone } from "@/lib/app-tab-style";
@@ -91,6 +92,7 @@ export function BoardTabOrder({
 }
 
 function TabChip({ tab, disabled }: { tab: BoardTabChip; disabled: boolean }) {
+  const tShare = useTranslations("PublicShare");
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } =
     useSortable({ id: tab.key, disabled });
   // The chip is a list item that can be moved: dnd-kit's English role
@@ -111,7 +113,13 @@ function TabChip({ tab, disabled }: { tab: BoardTabChip; disabled: boolean }) {
       )}
     >
       <BoardTabIcon kind={tab.kind} icon={tab.icon} />
-      {tab.protected && <Lock aria-hidden className="size-3 shrink-0 text-muted-foreground" />}
+      {tab.protected && (
+        <AppTooltip label={tShare("protectedTab")}>
+          <span role="img" aria-label={tShare("protectedTab")} className="inline-flex shrink-0">
+            <Lock aria-hidden className="size-3 shrink-0 text-muted-foreground" />
+          </span>
+        </AppTooltip>
+      )}
       <span className="truncate">{tab.label}</span>
     </li>
   );

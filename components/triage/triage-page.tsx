@@ -44,7 +44,7 @@ import {
   PropertyRow,
   StatusValue,
 } from "@/components/issue-property-fields";
-import { PriorityIndicator } from "@/components/issue-indicators";
+import { IssueCardPriority } from "@/components/issue-card-face";
 import { IssueActivity, CommentComposer } from "@/components/issue-timeline";
 import { commentTarget, useCommentSurface } from "@/lib/comment-focus";
 import { BulkIssueActions, BulkIssueActionsPresence } from "@/components/bulk-issue-actions";
@@ -1035,7 +1035,7 @@ function TriageRow({
 
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {issue.priority !== "none" && (
-            <PriorityIndicator priority={issue.priority} className="size-3.5" />
+            <IssueCardPriority value={issue.priority} className="size-3.5" tooltip />
           )}
           <span className="text-xs text-muted-foreground">{createdLabel}</span>
         </span>

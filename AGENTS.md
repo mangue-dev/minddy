@@ -176,7 +176,10 @@ key `mangue-ui-theme` is kept for existing preferences.
 
 [DESIGN.md](DESIGN.md) holds the interface rules every UI change follows,
 starting with the rule that destructive actions always ask for confirmation
-through `ConfirmDeleteDialog`.
+through `ConfirmDeleteDialog`. Before you deliver a screen, run the final
+review in [`.claude/skills/ui-review/SKILL.md`](.claude/skills/ui-review/SKILL.md)
+(the `ui-review` skill in Claude Code). It checks the change against DESIGN.md
+and the writing rules below without restating them.
 
 ## Web platform and browser support
 
