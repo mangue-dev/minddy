@@ -2,6 +2,7 @@ import "server-only";
 
 import { cookies, headers } from "next/headers";
 
+import type { ShareLinkKind } from "@/lib/share-link-path";
 import { SESSION_COOKIE_OPTIONS } from "@/lib/session-cookies";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import { clientIpFromHeaders } from "@/lib/server/request-ip";
@@ -22,16 +23,13 @@ import {
  * UNLOCK a password-protected share — just once,
  * for all its targets (MIN-283).
  *
- * Two surfaces trigger it: a shared view's form
- * (`/share/[token]`) and of a published page (`/p/[token]`). They don't
- * share their rendering, but they share everything related to the
- * secret — the limit of attempts, the bound before scrypt, the comparison in
- * constant time, the value of the cookie. This is exactly what you should not
- * write twice: the second copy is the one that misses the next
- * correction.
+ * One form and one action reach it (lib/share-unlock-action.ts), whether the
+ * link opens a view (`/share/[token]`) or a page (`/p/[token]`). Everything
+ * related to the secret is here: the limit of attempts, the bound before
+ * scrypt, the comparison in constant time, the value of the cookie.
  *
- * What is left for the caller: the redirection. It depends on the route, and
- * `redirect()` raises — calling it here would hide the result of this function.
+ * What is left for the caller: the redirection. `redirect()` raises, and
+ * calling it here would hide the result of this function.
  *
  * ── Two counters, not one (MIN-347) ─────────────────────────── ───────────
  *
@@ -46,8 +44,9 @@ import {
 export type ShareUnlockError = "wrongPassword" | "tooManyAttempts";
 
 export type ShareUnlockResult =
-  /** Unlocked (cookie set), or already public: there is nothing to unlock. */
-  | { ok: true }
+  /** Unlocked (cookie set), or already public: there is nothing to unlock.
+      `kind` says what the link opens, so the caller knows where it lives. */
+  | { ok: true; kind: ShareLinkKind }
   | { ok: false; error: ShareUnlockError };
 
 /** Bound before scrypt: beyond that, there's no point in deriving — it's wrong. Aligned with
@@ -73,8 +72,9 @@ export async function unlockShareWithPassword({
   if (!share) return { ok: false, error: "wrongPassword" };
 
   // If the share became public in the meantime, there is nothing left to unlock.
+  const kind: ShareLinkKind = share.page_id ? "page" : "view";
   if (share.level !== "password" || !share.password_salt || !share.password_hash) {
-    return { ok: true };
+    return { ok: true, kind };
   }
 
   // Reserve the attempt in shared storage before scrypt. The reservation RPC
@@ -103,7 +103,7 @@ export async function unlockShareWithPassword({
       maxAge: 7 * 24 * 3600,
     }
   );
-  return { ok: true };
+  return { ok: true, kind };
 }
 
 /** What deciding an unlock needs from a share row. */

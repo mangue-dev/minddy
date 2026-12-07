@@ -16,6 +16,7 @@ import type { Locale } from "@/i18n/config";
 import { resolvePageActor } from "@/lib/server/page-actor";
 import { projectMembersForGuest } from "@/lib/server/share-members";
 import { SHARE_HEADER } from "@/lib/share-access";
+import { viewShareGuestOfRequest } from "@/lib/server/view-share-actor";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -26,6 +27,14 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   // who opens a share link of their own project falls through to the list
   // their role reads below.
   if (request.headers.get(SHARE_HEADER)) {
+    // The link of a board view (MIN-1060) shows the same names and faces.
+    const shared = await viewShareGuestOfRequest(request, id);
+    if (shared && "guest" in shared) {
+      const guestView = await projectMembersForGuest(id);
+      if (!guestView) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return NextResponse.json(guestView, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (shared && !shared.otherTarget) return shared.response;
     const resolved = await resolvePageActor(request, id, null);
     if (!resolved.ok) return resolved.response;
     if (resolved.actor.kind === "guest") {

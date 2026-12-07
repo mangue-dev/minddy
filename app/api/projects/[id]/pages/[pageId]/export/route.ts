@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { requireMember } from "@/lib/server/page-actor";
+import { resolvePageActor } from "@/lib/server/page-actor";
+import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import { exportPage } from "@/lib/server/pages-export";
 
 type RouteContext = { params: Promise<{ id: string; pageId: string }> };
@@ -19,16 +20,30 @@ type RouteContext = { params: Promise<{ id: string; pageId: string }> };
  * cold start time and a second definition of the layout to
  * hold — to produce what the browser already produces, from the document
  * which is right on screen.
+ *
+ * The guest of a share link exports too (MIN-1060): what they read on screen,
+ * in a file. Their archive holds the pages of the link and nothing else.
  */
 export async function GET(request: NextRequest, { params }: RouteContext) {
-  const { pageId } = await params;
-  const auth = await requireMember(request);
+  const { id, pageId } = await params;
+  const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
+  const { actor } = auth;
+  // A guest has no account to answer for the cost of building archives: their
+  // exports are counted per link and address.
+  if (actor.kind === "guest") {
+    const rl = checkSessionRateLimit(actor.rateKey, "page-export-guest", { limit: 20 });
+    if (!rl.allowed) {
+      return NextResponse.json({ error: "Too many requests" },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfter) } });
+    }
+  }
   const t = await getTranslations("ApiErrors");
 
   const result = await exportPage({
     pageId,
-    actorId: auth.user.id,
+    actorId: actor.id,
+    guest: actor.kind === "guest" ? actor : null,
     branch: request.nextUrl.searchParams.get("scope") === "branch",
   });
   if (!result.ok) {

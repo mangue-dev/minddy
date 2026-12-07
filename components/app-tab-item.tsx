@@ -4,6 +4,7 @@ import { Cancel01Icon, Edit04Icon, PinIcon, PinOffIcon } from "@hugeicons/core-f
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { APP_TAB_SHAPE, appTabTone } from "@/lib/app-tab-style";
 import { MIN_HIT_AREA } from "@/components/ui/touch-target";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { IssueContextMenu } from "@/components/issue-context-menu";
@@ -38,11 +39,9 @@ export function AppTabItem({ tab, label, icon, active, focusable, busy, last, co
   }, [label, tab.pinned]);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   return <div role="presentation" data-active={active || undefined} className={cn(
-    "app-tab group relative flex h-[34px] shrink-0 items-center rounded-md text-sm",
+    "app-tab group relative", APP_TAB_SHAPE,
     tab.pinned ? (compositeIcon ? "w-[52px]" : "w-[34px]") : "w-[200px]",
-    active
-      ? "bg-[var(--app-tab-active-background)] text-sidebar-foreground"
-      : "bg-[var(--app-tab-background)] text-muted-foreground hover:brightness-95 dark:hover:brightness-110",
+    appTabTone(active),
   )}
     style={width != null ? { width } : undefined}
     // Anchor the menu to the tab itself (left edge, bottom): a cursor-positioned

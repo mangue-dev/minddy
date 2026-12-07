@@ -20,10 +20,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 16,
-  "sourceRevision": 15,
+  "revision": 17,
+  "sourceRevision": 16,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-10-22",
+  "updatedAt": "2026-12-07",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -67,10 +67,10 @@
     ]
   },
   "review": {
-    "revision": 16,
-    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; 2 screenshot(s) without a current capture script keep their earlier capture and evidence; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (MIN-762 UI label and terminology correction: de labels aligned on the corrected catalog and the Ticket term; no behavior change, no new captures); agent:claude-code (MIN-762 recapture of publish-a-feedback-board-workflow on 2026-10-22 from a local candidate of this branch against the preview demo account; images inspected; no form submitted); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:/root/min747 (de translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-762 terminology edit; self-reviewed; agent review, not human acceptance); agent:claude-code (de manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 17,
+    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; 2 screenshot(s) without a current capture script keep their earlier capture and evidence; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (MIN-762 UI label and terminology correction: de labels aligned on the corrected catalog and the Ticket term; no behavior change, no new captures); agent:claude-code (MIN-762 recapture of publish-a-feedback-board-workflow on 2026-10-22 from a local candidate of this branch against the preview demo account; images inspected; no form submitted); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1060 follow-up: the settings checklist now greys out a password-protected share with its note and leaves out a disabled link, checked against app/api/projects/[id]/feedback/settings/route.ts, components/feedback/feedback-settings-shared.tsx, lib/server/feedback/public-nav.ts and messages/*.json; the privacy footer left the public pages (components/public-page-shell.tsx), so feedback-pages-and-views-workflow was recaptured on 2026-12-07 from a local candidate against the preview demo account and inspected; the settings checklist was not exercised in a browser); agent:claude-code (MIN-1060 collaboration board: board publication, tabs and visibility sections rewritten against components/settings/collaboration-board-group.tsx, components/settings/project-shares-section.tsx, components/share-board-switch.tsx, lib/server/share-board.ts, lib/server/feedback/public-nav.ts and messages/*.json; the Sharing tab, the row and dialog switches, the anonymous board tabs and a protected tab's password prompt were exercised in a browser on a local candidate against the preview database with disposable data; publish-a-feedback-board-workflow recaptured on 2026-12-07 from the Sharing tab with the demo account and inspected in en and fr; SSO and accent color not exercised); agent:claude-code (MIN-1060 optional Feedback tab: the Feedback tab switch, the Feedback on the board switch, visitor identity moved to the Feedback settings, the Copy link button and the single-tab rule, checked against components/settings/collaboration-board-group.tsx, components/project-feedback-settings.tsx, lib/server/feedback/public-nav.ts and messages/*.json, and exercised in a browser on a local candidate against the preview database with disposable data; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales and inspected in en and de); agent:claude-code (MIN-1060: the Feedback tab row of the board card now links to the Feedback settings instead of carrying a switch, checked against components/settings/collaboration-board-group.tsx and messages/*.json; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales and inspected in fr); agent:claude-code (MIN-1060 tab order: the Tab order row of the board card, checked against components/settings/board-tab-order.tsx and lib/server/feedback/public-nav.ts and exercised with mouse and keyboard on a local candidate against the preview database; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales); agent:claude-code (MIN-1060 board chrome: tabs carry an icon and the application's tab style, the content sits in a framed pane on desktop, a tab change shows the target's skeleton, and the email confirmation dialog verifies the code once typed, with Resend code and Change email, checked against components/public-board-tabs.tsx, components/public-page-shell.tsx, components/public-board-content.tsx, app/f/[token]/feedback-auth.tsx and messages/*.json; the email step was exercised in a browser on a local candidate and the code step only with its screen forced, since the candidate sends no email; publish-a-feedback-board-workflow, submit-and-follow-feedback-workflow and feedback-pages-and-views-workflow recaptured on 2026-12-07 in the six locales; no prose correction needed)",
+    "language": "agent:/root/min747 (de translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-762 terminology edit; self-reviewed; agent review, not human acceptance); agent:claude-code (de manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (MIN-1060 follow-up: de paragraph on protected shares in the tab checklist rewritten with the catalog note; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: de changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1060 optional Feedback tab passages with catalog UI labels; reviewed against the English source; agent review, not human acceptance)",
+    "date": "2026-12-07"
   },
   "related": [
     "api-and-webhooks"
@@ -94,14 +94,14 @@
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
       "src": "/documentation/de/publish-a-feedback-board-workflow.png",
-      "alt": "Aktiviertes öffentliches Feedback-Board mit Besucheridentität per E-Mail-Code, der Aktion SSO aktivieren und ausgeblendeter URL.",
-      "caption": "Der Eigentümer aktiviert das Board und wählt die Besucheridentität. Dieses Demo-Board nutzt die E-Mail-Bestätigung; seine URL ist ausgeblendet.",
-      "revision": 16,
+      "alt": "Aktivierte Karte Kollaborations-Board mit ausgeblendeter öffentlicher URL und ihrer Schaltfläche Link kopieren, der Zeile Tab Feedback mit ihrer Schaltfläche Feedback-Einstellungen, der Reihenfolge der Tabs und dem Schalter für die Akzentfarbe.",
+      "caption": "Im Tab Teilen aktiviert der Eigentümer das Kollaborations-Board. Die Zeile Tab Feedback führt zu den Feedback-Einstellungen. Die URL dieses Demo-Boards ist ausgeblendet.",
+      "revision": 17,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
-        816,
-        596
+        948,
+        470
       ],
       "theme": "light",
       "padding": 24,
@@ -113,7 +113,7 @@
       "src": "/documentation/de/submit-and-follow-feedback-workflow.png",
       "alt": "Feedback-Formular für Besucher mit Titel, Beschreibung und aktivierter öffentlicher Sichtbarkeit.",
       "caption": "Ein angemeldeter Besucher reicht einen Bedarf ein und bestimmt die Sichtbarkeit. Das Beispiel wurde tatsächlich bei deaktivierter automatischer Prüfung eingereicht.",
-      "revision": 16,
+      "revision": 17,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -130,7 +130,7 @@
       "src": "/documentation/de/feedback-objective-selection.png",
       "alt": "Komponentenvorschau der Zielauswahl für Feedback und einer Feedback-Integration, beide auf Docs eingestellt.",
       "caption": "Zielauswahl mit Demonstrationsdaten. Neues Feedback übernimmt die Integrationsvorgabe.",
-      "revision": 16,
+      "revision": 17,
       "reviewed": true,
       "capturedAt": "2026-10-10",
       "viewport": [
@@ -146,10 +146,10 @@
       "kind": "screenshot",
       "src": "/documentation/de/feedback-pages-and-views-workflow.png",
       "alt": "Veröffentlichter Feedback-Leitfaden als ausgewählter Board-Tab, ohne Anmeldung lesbar.",
-      "caption": "Veröffentliche eine Seite, aktiviere Seitentabs und wähle die Seite für das Board aus. Die Demoseite wurde anonym geöffnet; ihre undurchsichtige URL behält `noindex`.",
-      "revision": 16,
+      "caption": "Teile eine Seite und aktiviere dann für ihren Link Auf dem Kollaborations-Board anzeigen. Die Demoseite wurde anonym geöffnet; ihre undurchsichtige URL behält `noindex`.",
+      "revision": 17,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1328,
         668
@@ -172,17 +172,17 @@ Feedback verbindet Besucheranfragen mit der Prüfung und Umsetzung durch das Pro
 
 ## Ein Feedback-Board veröffentlichen {#publish-a-feedback-board}
 
-Öffne als Projektinhaber Feedback in den Projekteinstellungen. Schließe die Einrichtung ab, falls noch kein Board existiert, und aktiviere dann den öffentlichen Board-Kanal. Kopiere die öffentliche URL und öffne sie in einem abgemeldeten Browser, um die Besucheransicht zu prüfen. Mitglieder können die Einstellungen einsehen, aber weder die Veröffentlichung ändern noch Tokens erneuern oder das SSO-Geheimnis verwalten.
+Öffne als Eigentümer **Feedback** in den Projekteinstellungen und schließe die Einrichtung ab, falls das Projekt noch keine hat. Sie aktiviert das Kollaborations-Board des Projekts mit seinem Tab **Feedback**, in dem Besucher Beiträge einreichen und abstimmen. Das Board selbst verwaltest du im [Tab **Teilen**](/docs/projects#shared-items): seinen Schalter, seine **Öffentliche URL**, die Zeile **Tab Feedback** und die Akzentfarbe. Wähle neben der öffentlichen URL **Link kopieren** und öffne sie in einem abgemeldeten Browser, um die Besucheransicht zu prüfen. Nur der Eigentümer kann die Veröffentlichung ändern, Tokens erneuern oder das SSO-Secret verwalten.
 
-Wähle, ob Besucher sich mit einem E-Mail-Code oder über das konfigurierte SSO identifizieren. Konfiguriere öffentliche Kommentare, die Kategorienanzeige und ausgewählte öffentliche Seiten- oder Ansichtstabs. Prüfe die sichtbaren Daten, bevor du die URL weitergibst. Besucher können ohne Identifikation lesen; Beiträge, Stimmen und Kommentare erfordern eine Board-Identität. Öffentliche Darstellungen zeigen weder E-Mail-Adresse noch echten Namen der Besucher. Das Team kann identifizierte Rückmeldungen dennoch intern bearbeiten.
+Feedback ist auf dem Board optional. Der Schalter der Karte **Feedback auf dem Board** unter **Feedback** schaltet es ein oder aus. Unter **Teilen** zeigt die Zeile **Tab Feedback** den Stand, und **Feedback-Einstellungen** öffnet diese Karte. Ist er ausgeschaltet, behält das Board seine anderen Tabs, seine Adresse öffnet den ersten davon, und die Feedback-Seiten sind nicht erreichbar. Auf der Karte **Feedback auf dem Board** legst du außerdem öffentliche Kommentare und die Anzeige der Kategorien fest und ob sich Besucher per E-Mail-Code oder über das konfigurierte SSO identifizieren. Prüfe die sichtbaren Daten, bevor du die URL weitergibst. Besucher können ohne Identifizierung lesen; zum Einreichen, Abstimmen und Kommentieren brauchen sie eine Board-Identität. Öffentliche Darstellungen zeigen weder E-Mail-Adresse noch echten Namen der Besucher, das Team kann identifiziertes Feedback aber privat bearbeiten.
 
 ### Veröffentlichung und Eingang trennen {#channels}
 
-Wenn du das Board deaktivierst, sind seine Besucherseiten nicht mehr erreichbar. Die Server-zu-Server-Erfassung verwendet einen separaten Feedback-Integrationsschlüssel und kann ohne öffentliches Board weiterlaufen. Auch die gewählte Sichtbarkeit eines Beitrags, sein Prüfstatus und sein Spamstatus bestimmen, ob er sichtbar ist. Ein aktiviertes Board veröffentlicht allein noch nicht jeden Beitrag.
+Wenn du das Board oder seinen Tab **Feedback** deaktivierst, sind die Feedback-Seiten für Besucher nicht mehr erreichbar. Die Server-zu-Server-Erfassung verwendet einen separaten Feedback-Integrationsschlüssel und kann ohne sie weiterlaufen. Auch die gewählte Sichtbarkeit eines Beitrags, sein Prüfstatus und sein Spamstatus bestimmen, ob er sichtbar ist. Ein aktiviertes Board veröffentlicht allein noch nicht jeden Beitrag.
 
 Der Eigentümer schaltet die **Numo-Überprüfung** in den Feedback-Einstellungen des Projekts ein oder aus; einen eigenen Schalter auf Instanzebene gibt es nicht. Bei aktiver Überprüfung warten Einreichungen über das öffentliche Board und über Integrationen vor der Veröffentlichung auf die Prüfung, während vom Team erstelltes Feedback nicht zurückgehalten wird. Als sensibel Erkanntes, etwa eine Sicherheitslücke oder personenbezogene Daten, wird privat und wartet unter **Zu prüfen**. Die Überprüfung nutzt den KI-Anbieter der Instanz und das KI-Budget des Projektinhabers: Ist das Budget aufgebraucht, wartet Feedback, nur für das Team sichtbar, sofern der Eigentümer nicht **Ohne Überprüfung veröffentlichen, wenn das KI-Budget aufgebraucht ist** aktiviert. Ohne Überprüfung wird Feedback so veröffentlicht, wie es eingereicht wurde, ohne automatische Kategorien, Scherzfilter oder Datenschutzprüfung. Prüfe die Warteschlange nach einer Demoeinreichung. Numo sendet öffentliche Antworten nur nach ausdrücklicher Aufforderung.
 
-![Aktiviertes öffentliches Feedback-Board mit Besucheridentität per E-Mail-Code, der Aktion SSO aktivieren und ausgeblendeter URL.](/documentation/de/publish-a-feedback-board-workflow.png)
+![Aktivierte Karte Kollaborations-Board mit ausgeblendeter öffentlicher URL und ihrer Schaltfläche Link kopieren, der Zeile Tab Feedback mit ihrer Schaltfläche Feedback-Einstellungen, der Reihenfolge der Tabs und dem Schalter für die Akzentfarbe.](/documentation/de/publish-a-feedback-board-workflow.png)
 
 ## Feedback einreichen, abstimmen und verfolgen {#submit-and-follow-feedback}
 
@@ -245,16 +245,18 @@ Der verknüpfte Status folgt dem Ticket: `triage`/`backlog`/`duplicate` → `ope
 Teambenachrichtigungen bei neuem Feedback hängen von dessen Quelle und Prüfstatuswechsel ab. Versprich einem Abstimmenden keine automatische E-Mail zu jeder Zusammenführung oder Ticketaktualisierung. Öffentlicher Status und Antworten stehen in Mein Feedback. Eine Verknüpfung macht den Fortschritt sichtbar, ohne das private Ticket selbst offenzulegen.
 
 
-## Öffentliche Seiten und Ansichten zum Board hinzufügen {#feedback-pages-and-views}
+## Seiten, Datenbanken und Ansichten zum Kollaborations-Board hinzufügen {#feedback-pages-and-views}
 
-Veröffentliche als Projektinhaber zunächst die gewünschte Projektseite oder teile die gewünschte Ansicht mit öffentlicher Sichtbarkeit. Prüfe den Inhalt auf private Informationen. Öffne die Feedback-Einstellungen, aktiviere die Seiten- oder Ansichtsfamilie und wähle jedes anzuzeigende Element aus. Sowohl der Familienschalter als auch die Auswahl jedes Elements sind erforderlich.
+Das Kollaborations-Board vereint die Freigabelinks, die du dort ablegst, und, wenn sein Tab **Feedback** aktiviert ist, das Feedback, jeweils in einem eigenen Tab. Ein Link, der nicht auf dem Board liegt, bleibt ein direkter Link: Er öffnet sich über seine eigene Adresse und zeigt keine Tabs.
 
-Die Einstellungsliste kann geschützte Freigaben enthalten; die öffentliche Navigation zeigt jedoch nur Freigaben auf öffentlicher Ebene. Die Auswahl einer geschützten Seite umgeht weder deren Schutz noch zeigt sie deren Namen in einem Board-Tab. Ein veröffentlichtes Element aus einem anderen Projekt gehört nicht zur Tabliste dieses Projekts.
+Teile zuerst die Seite, die Datenbank oder die Ansicht. Aktiviere dann **Auf dem Kollaborations-Board anzeigen** im letzten Schritt des Freigabe-Assistenten oder in den Link-Einstellungen. Der Eigentümer kann außerdem den Schalter **Auf dem Board** in jeder Zeile des [Tabs **Teilen**](/docs/projects#shared-items) nutzen. Der Schalter erscheint nur, solange das Board aktiviert ist. Die Tabs folgen der Zeile **Reihenfolge der Tabs** in diesem Tab, und ein später abgelegter Link kommt ans Ende.
+
+Ein passwortgeschützter Link kann auf dem Board liegen: Sein Tab zeigt seinen Namen mit einem Schloss, und beim Öffnen wird das Passwort verlangt. Lass einen Link vom Board weg, wenn selbst sein Name privat bleiben soll. Ein deaktivierter Link hat keinen Tab.
 
 ### Prüfen und Zugriff entfernen {#visibility}
 
-Öffne das Board abgemeldet. Folge den Tabs zu den ausgewählten Ansichten und Seiten und prüfe Titel und Inhalte. Wenn sie konfiguriert ist, wird die Navigation gemeinsam für Board, öffentliche Ansichten und öffentliche Seiten verwendet. Ein einzelner Tab erscheint nicht als Navigation.
+Öffne das Board abgemeldet. Gehe die Tabs durch und prüfe ihre Titel und Inhalte; ein geschützter Tab muss sein Passwort verlangen. Das Board und die dort abgelegten Links zeigen dieselbe Kopfzeile und dieselben Tabs. Bei einem einzigen Tab wird keine Navigation angezeigt.
 
-Entferne einen Tab, indem du das Element abwählst oder seine Familie deaktivierst. Dadurch verschwindet die Navigation, nicht die eigentliche Freigabe. Widerrufe oder ändere die Freigabe selbst, um den Zugriff über den direkten Link zu beenden. Die Deaktivierung des Boards deaktiviert auch seine gekoppelte Navigation, widerruft aber nicht jede Seiten- oder Ansichtsfreigabe einzeln. Prüfe nach einer Veröffentlichungsänderung sowohl den Board-Tab als auch die ursprüngliche Freigabe-URL.
+Um einen Tab zu entfernen, deaktiviere **Auf dem Kollaborations-Board anzeigen** für diesen Link. Das entfernt den Tab, nicht den Link: Beende die Freigabe, um den direkten Zugriff zu entfernen. Wenn du das Board deaktivierst, verschwinden alle Tabs und die Feedback-Seiten; jeder Link bleibt über seine eigene Adresse erreichbar. Prüfe nach einer Änderung sowohl das Board als auch die Adresse des Links.
 
 ![Veröffentlichter Feedback-Leitfaden als ausgewählter Board-Tab, ohne Anmeldung lesbar.](/documentation/de/feedback-pages-and-views-workflow.png)

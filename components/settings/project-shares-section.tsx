@@ -3,6 +3,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowDown01Icon,
+  Copy01Icon,
   DatabaseIcon,
   File02Icon,
   Link01Icon,
@@ -21,7 +22,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
-import { CopyStateIcon } from "@/components/ui/copy-state-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,34 +33,32 @@ import { TruncatedText } from "@/components/ui/truncated-text";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { SettingsEmpty, SettingsGroup, SettingsListRow } from "@/components/settings/settings-ui";
 import { PagePublishDialog, pageShareKey } from "@/components/pages/page-publish-dialog";
+import { ViewShareDialog, viewShareKey } from "@/components/view-share-flow";
 import { descendantIds } from "@/lib/pages";
 import { usePagesQuery } from "@/lib/use-pages-query";
 import { pagePath, projectHref, recordRef } from "@/lib/app-urls";
-import { fetchClientRead } from "@/lib/client-read";
+import { fetchProjectShares, projectSharesKey, type ProjectShares } from "@/lib/project-shares";
+import { CollaborationBoardGroup } from "@/components/settings/collaboration-board-group";
+import { useShareOnBoard } from "@/components/share-board-switch";
+import { Switch } from "@/components/ui/switch";
 import { deletePageShareApi } from "@/lib/pages-api";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
+import { shareLinkPath } from "@/lib/share-link-path";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { deleteViewShareApi } from "@/lib/views-api";
 import type { ProjectShareSummary, ShareDayStats } from "@/lib/types";
 
 /**
- * Project settings → Shared items (MIN-1065): every page, database and view
- * of the project that has a link, what the link grants, and how much it is
- * used. A link is disabled from here without opening the item it shares.
+ * Project settings → Sharing (MIN-1065, MIN-1060): the one place that says
+ * what the project shows outside. The collaboration board on top, then every
+ * page, database and view that has a link: what the link grants, how much it
+ * is used, and whether it sits on the board. A link is disabled from here
+ * without opening the item it shares.
  *
  * The statistics are counts per day. Nothing identifies a visitor.
  */
 
-const sharesKey = (projectId: string) => ["project-shares", projectId] as const;
-
-async function fetchProjectShares(projectId: string): Promise<ProjectShareSummary[]> {
-  const response = await fetchClientRead(`/api/projects/${projectId}/shares`);
-  const data = (await response.json().catch(() => null)) as
-    | { shares?: ProjectShareSummary[]; error?: string }
-    | null;
-  if (!response.ok || !data?.shares) throw new Error(data?.error || "Request failed");
-  return data.shares;
-}
+const sharesKey = projectSharesKey;
 
 const KIND_ICON = { page: File02Icon, database: DatabaseIcon, view: ViewIcon } as const;
 
@@ -98,13 +96,17 @@ function VisitsSparkline({ days, label }: { days: ShareDayStats[]; label: string
 function ShareRow({
   projectId,
   share,
+  boardEnabled,
   onDisable,
   onEdit,
 }: {
   projectId: string;
   share: ProjectShareSummary;
+  /** The board is on: each live link says whether it sits on it. */
+  boardEnabled: boolean;
   onDisable: (share: ProjectShareSummary) => void;
-  /** Opens the link's own Share dialog: access, password, sub-pages, guests. */
+  /** Opens the link's own settings: who opens it, its password and, for a
+      page, access, sub-pages and guests. */
   onEdit: (share: ProjectShareSummary) => void;
 }) {
   const t = useTranslations("SharedItems");
@@ -113,6 +115,7 @@ function ShareRow({
   const tc = useTranslations("Common");
   const format = useFormatter();
   const linkCopy = useCopyFeedback();
+  const board = useShareOnBoard(projectId);
 
   const title = share.title.trim() || tPages("untitled");
   const totals = share.days.reduce(
@@ -128,8 +131,10 @@ function ShareRow({
     ? projectHref(projectId, undefined, { view: recordRef(share.target_id) })
     : pagePath(projectId, share.target_id);
   const copyLink = async () => {
-    const url = `${window.location.origin}/${share.kind === "view" ? "share" : "p"}/${share.token}`;
-    if (!(await linkCopy.copy(url))) toast.error(tc("copyFailed"));
+    const url = window.location.origin + shareLinkPath(share.kind === "view" ? "view" : "page", share.token);
+    // The menu closes on the choice: the toast is what says it worked.
+    if (await linkCopy.copy(url)) toast.success(tPublish("linkCopied"));
+    else toast.error(tc("copyFailed"));
   };
 
   const access = share.access === "edit"
@@ -174,10 +179,16 @@ function ShareRow({
       action={
         <>
           {visited && <VisitsSparkline days={share.days} label={t("sparklineLabel")} />}
-          {!share.disabled && (
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={tPublish("copyLink")} onClick={copyLink}>
-              <CopyStateIcon copied={linkCopy.copied} checkClassName="text-success" />
-            </Button>
+          {boardEnabled && !share.disabled && (
+            // The switch says in words what it decides.
+            <label className="flex shrink-0 cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              {t("onBoardShort")}
+              <Switch
+                checked={share.on_board}
+                onCheckedChange={(onBoard) => board.mutate({ share, onBoard })}
+                aria-label={t("onBoard")}
+              />
+            </label>
           )}
           <CollapsibleTrigger asChild>
             <Button type="button" variant="ghost" size="icon-sm" aria-label={t("stats")} className="group">
@@ -200,7 +211,13 @@ function ShareRow({
                   {tc("open")}
                 </Link>
               </DropdownMenuItem>
-              {!share.disabled && share.kind !== "view" && (
+              {!share.disabled && (
+                <DropdownMenuItem onSelect={() => void copyLink()}>
+                  <HugeiconsIcon icon={Copy01Icon} />
+                  {tPublish("copyLink")}
+                </DropdownMenuItem>
+              )}
+              {!share.disabled && (
                 <DropdownMenuItem onSelect={() => onEdit(share)}>
                   <HugeiconsIcon icon={PencilEdit02Icon} />
                   {tc("edit")}
@@ -235,23 +252,25 @@ function ShareRow({
   );
 }
 
-export function ProjectSharesSection({ projectId }: { projectId: string }) {
+export function ProjectSharesSection({ projectId, isOwner }: { projectId: string; isOwner: boolean }) {
   const t = useTranslations("SharedItems");
   const tPages = useTranslations("Pages");
   const tc = useTranslations("Common");
   const queryClient = useQueryClient();
-  const { data: shares, isPending, isError } = useQuery({
+  const { data, isPending, isError } = useQuery({
     queryKey: sharesKey(projectId),
     queryFn: () => fetchProjectShares(projectId),
     staleTime: 30_000,
   });
+  const shares = data?.shares ?? [];
+  const boardEnabled = data?.boardEnabled ?? false;
   const [target, setTarget] = useState<ProjectShareSummary | null>(null);
   // The link being edited, kept while its dialog closes so the dialog does
   // not lose its page under the closing animation.
   const [editing, setEditing] = useState<ProjectShareSummary | null>(null);
   const [editOpen, setEditOpen] = useState(false);
   // Only read once a link is edited: its dialog says how many sub-pages leave.
-  const { pages } = usePagesQuery(editing ? projectId : null);
+  const { pages } = usePagesQuery(editing && editing.kind !== "view" ? projectId : null);
 
   const disable = useMutation({
     mutationFn: (share: ProjectShareSummary) =>
@@ -259,13 +278,15 @@ export function ProjectSharesSection({ projectId }: { projectId: string }) {
         ? deleteViewShareApi(share.target_id)
         : deletePageShareApi(projectId, share.target_id),
     onSuccess: (_result, share) => {
-      queryClient.setQueryData<ProjectShareSummary[]>(sharesKey(projectId), (current) =>
-        current?.map((item) =>
-          item.id === share.id ? { ...item, disabled: true, guests_active: 0 } : item));
+      queryClient.setQueryData<ProjectShares>(sharesKey(projectId), (current) => current && {
+        ...current,
+        shares: current.shares.map((item) =>
+          item.id === share.id ? { ...item, disabled: true, guests_active: 0 } : item),
+      });
       // The item's own Share dialog reads the same link.
-      if (share.kind !== "view") {
-        void queryClient.invalidateQueries({ queryKey: pageShareKey(share.target_id) });
-      }
+      void queryClient.invalidateQueries({
+        queryKey: share.kind === "view" ? viewShareKey(share.target_id) : pageShareKey(share.target_id),
+      });
       void queryClient.invalidateQueries({ queryKey: sharesKey(projectId) });
       toast.success(t("disabledToast"));
     },
@@ -273,7 +294,8 @@ export function ProjectSharesSection({ projectId }: { projectId: string }) {
   });
 
   return (
-    <>
+    <div className="flex flex-col gap-8">
+      <CollaborationBoardGroup projectId={projectId} isOwner={isOwner} />
       <SettingsGroup
         anchor={SETTINGS_SECTIONS.projectShares}
         title={t("title")}
@@ -287,17 +309,34 @@ export function ProjectSharesSection({ projectId }: { projectId: string }) {
           <EmptyScene size="compact" icon={Link01Icon} title={t("empty")} />
         ) : (
           shares.map((share) => (
-            <ShareRow key={share.id} projectId={projectId} share={share} onDisable={setTarget} onEdit={(share) => { setEditing(share); setEditOpen(true); }} />
+            <ShareRow
+              key={share.id}
+              projectId={projectId}
+              share={share}
+              boardEnabled={boardEnabled}
+              onDisable={setTarget}
+              onEdit={(share) => { setEditing(share); setEditOpen(true); }}
+            />
           ))
         )}
       </SettingsGroup>
-      {editing && (
+      {editing?.kind === "view" && (
+        <ViewShareDialog
+          projectId={projectId}
+          viewId={editing.target_id}
+          name={editing.title}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+        />
+      )}
+      {editing && editing.kind !== "view" && (
         <PagePublishDialog
           projectId={projectId}
           pageId={editing.target_id}
           title={editing.title.trim() || tPages("untitled")}
           descendantCount={descendantIds(pages, editing.target_id).length}
           database={editing.kind === "database"}
+          icon={editing.icon}
           open={editOpen}
           onOpenChange={(open) => {
             setEditOpen(open);
@@ -317,6 +356,6 @@ export function ProjectSharesSection({ projectId }: { projectId: string }) {
         cancelLabel={tc("cancel")}
         onConfirm={() => (target ? disable.mutateAsync(target).catch(() => undefined) : undefined)}
       />
-    </>
+    </div>
   );
 }

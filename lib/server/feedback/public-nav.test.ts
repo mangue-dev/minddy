@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * MIN-342 — the public site navigation once listed password-PROTECTED shared
- * views, name and token included. Their page says nothing about itself until
- * unlocked (not even its name): the tab voided that discretion and handed out
- * the URL on top. Published pages get the same discretion.
+ * MIN-1060: a share link is a tab of the collaboration board because the
+ * link says so (`on_board`). A protected link placed there shows its name
+ * and a lock; a link off the board is announced nowhere.
  */
 
 interface ShareRow {
   id: string;
   token: string;
   level: "public" | "password";
+  on_board: boolean;
   views?: { id: string; name: string; project_id: string; filters: object; display: object } | null;
-  pages?: { id: string; title: string; project_id: string } | null;
+  pages?: { id: string; title: string; project_id: string; icon?: string | null; page_is_database?: boolean } | null;
 }
 
 let shares: ShareRow[] = [];
@@ -43,7 +43,7 @@ vi.mock("@/lib/supabase-service", () => ({
             resolve({
               data: shares.filter((s) =>
                 filters.every(([col, value]) =>
-                  col === "level" ? s.level === value : true
+                  col === "on_board" ? s.on_board === value : true
                 )
               ),
               error: null,
@@ -55,165 +55,112 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
-const { getPublicSiteTabs } = await import("@/lib/server/feedback/public-nav");
+const { boardLandingPath, getPublicSiteTabs } = await import("@/lib/server/feedback/public-nav");
+
+const ask = (current: Parameters<typeof getPublicSiteTabs>[0]["current"] = { kind: "feedback" }) =>
+  getPublicSiteTabs({
+    projectId: "proj", feedbackLabel: "Feedback", untitledLabel: "Untitled page", current,
+  });
 
 beforeEach(() => {
   filters = [];
-  board = {
-    enabled: true,
-    show_views: true,
-    show_pages: false,
-    token: "board-token",
-    visible_view_ids: ["view-open", "view-locked"],
-    visible_page_ids: [],
-  };
+  board = { enabled: true, show_feedback: true, token: "board-token" };
   shares = [
     {
-      id: "share-open",
-      token: "tok-open",
-      level: "public",
+      id: "share-open", token: "tok-open", level: "public", on_board: true,
       views: { id: "view-open", name: "Roadmap", project_id: "proj", filters: {}, display: {} },
     },
     {
-      id: "share-locked",
-      token: "tok-locked",
-      level: "password",
-      views: { id: "view-locked", name: "Interne", project_id: "proj", filters: {}, display: {} },
+      id: "share-locked", token: "tok-locked", level: "password", on_board: true,
+      views: { id: "view-locked", name: "Partners", project_id: "proj", filters: {}, display: {} },
+    },
+    {
+      id: "share-direct", token: "tok-direct", level: "public", on_board: false,
+      views: { id: "view-direct", name: "Internal", project_id: "proj", filters: {}, display: {} },
     },
   ];
 });
 
 describe("getPublicSiteTabs", () => {
-  it("does not list locked views, even when checked in the settings", async () => {
-    const tabs = await getPublicSiteTabs({
-      projectId: "proj",
-      feedbackLabel: "Feedback",
-      untitledLabel: "Untitled page",
-      current: { kind: "feedback" },
-    });
-    expect(tabs.map((t) => t.href)).toEqual(["/f/board-token", "/share/tok-open"]);
-    // Neither the name nor the token: the query discards them at the source
-    // rather than read them and then throw them away.
-    expect(filters).toContainEqual(["level", "public"]);
-    expect(JSON.stringify(tabs)).not.toContain("tok-locked");
-    expect(JSON.stringify(tabs)).not.toContain("Interne");
-  });
-
-  it("renders an empty navigation when the only shared view is locked", async () => {
-    shares = shares.filter((s) => s.level === "password");
-    // Only one tab remaining (the board) = nothing to show.
-    expect(
-      await getPublicSiteTabs({
-        projectId: "proj",
-        feedbackLabel: "Feedback",
-        untitledLabel: "Untitled page",
-        current: { kind: "feedback" },
-      })
-    ).toEqual([]);
-  });
-
-  it("lists checked public pages as tabs, after the shared views", async () => {
-    board = { ...board, show_pages: true, visible_page_ids: ["page-doc"] };
-    shares.push({
-      id: "share-page",
-      token: "tok-page",
-      level: "public",
-      pages: { id: "page-doc", title: "Guide", project_id: "proj" },
-    });
-    const tabs = await getPublicSiteTabs({
-      projectId: "proj",
-      feedbackLabel: "Feedback",
-      untitledLabel: "Untitled page",
-      current: { kind: "page", shareToken: "tok-page" },
-    });
-    expect(tabs.map((t) => t.href)).toEqual([
-      "/f/board-token",
-      "/share/tok-open",
-      "/p/tok-page",
+  it("lists the links placed on the board, protected ones marked", async () => {
+    const tabs = await ask();
+    expect(tabs).toEqual([
+      { kind: "feedback", label: "Feedback", href: "/f/board-token", active: true },
+      { kind: "view", label: "Roadmap", href: "/share/tok-open", active: false, protected: false },
+      { kind: "view", label: "Partners", href: "/share/tok-locked", active: false, protected: true },
     ]);
-    // The published page itself is the current surface → its tab is active.
-    expect(tabs[2]).toEqual({ label: "Guide", href: "/p/tok-page", active: true });
+    // The guard is the query: a link off the board and a disabled link are
+    // never read.
+    expect(filters).toContainEqual(["on_board", true]);
+    expect(filters).toContainEqual(["disabled_at", null]);
   });
 
-  it("does not list protected pages, even when checked in the settings", async () => {
-    board = { ...board, show_pages: true, visible_page_ids: ["page-secret"] };
-    shares.push({
-      id: "share-secret",
-      token: "tok-secret",
-      level: "password",
-      pages: { id: "page-secret", title: "Confidentiel", project_id: "proj" },
-    });
-    const tabs = await getPublicSiteTabs({
-      projectId: "proj",
-      feedbackLabel: "Feedback",
-      untitledLabel: "Untitled page",
-      current: { kind: "feedback" },
-    });
-    // Same MIN-342 discretion as views: no name, no token in the payload.
-    expect(JSON.stringify(tabs)).not.toContain("tok-secret");
-    expect(JSON.stringify(tabs)).not.toContain("Confidentiel");
+  it("says nothing of a link that is off the board", async () => {
+    const payload = JSON.stringify(await ask());
+    expect(payload).not.toContain("tok-direct");
+    expect(payload).not.toContain("Internal");
   });
 
-  it("keeps pages opt-in: unchecked pages stay out, the switch silences all of them", async () => {
+  it("shows no navigation on a link that is off the board", async () => {
+    expect(await ask({ kind: "view", shareToken: "tok-direct" })).toEqual([]);
+  });
+
+  it("shows no navigation when the board is off or holds feedback alone", async () => {
+    shares = shares.filter((share) => !share.on_board);
+    expect(await ask()).toEqual([]);
+    board = { enabled: false, show_feedback: true, token: "board-token" };
+    expect(await ask()).toEqual([]);
+    board = null;
+    expect(await ask()).toEqual([]);
+  });
+
+  it("leaves Feedback out of a board that does not carry it", async () => {
+    board = { enabled: true, show_feedback: false, token: "board-token" };
+    const tabs = await ask({ kind: "view", shareToken: "tok-open" });
+    expect(tabs.map((tab) => tab.label)).toEqual(["Roadmap", "Partners"]);
+    // The board's own address then opens its first link.
+    expect(await boardLandingPath("proj")).toBe("/share/tok-open");
+    shares = [];
+    expect(await boardLandingPath("proj")).toBeNull();
+  });
+
+  it("follows the owner's order, with unnamed tabs after it", async () => {
     board = {
-      ...board,
-      show_pages: false,
-      visible_page_ids: ["page-doc"],
+      enabled: true, show_feedback: true, token: "board-token",
+      tab_order: ["share-locked", "feedback", "share-gone"],
     };
+    expect((await ask()).map((tab) => tab.label)).toEqual(["Partners", "Feedback", "Roadmap"]);
+    // With Feedback first no longer, the board's address still opens Feedback
+    // while it carries it; without it, the first tab of the order.
+    board = { ...board, show_feedback: false };
+    expect(await boardLandingPath("proj")).toBe("/share/tok-locked");
+  });
+
+  it("lists pages after the views and marks the current one", async () => {
     shares.push({
-      id: "share-page",
-      token: "tok-page",
-      level: "public",
+      id: "share-page", token: "tok-page", level: "password", on_board: true,
       pages: { id: "page-doc", title: "Guide", project_id: "proj" },
     });
-    const tabs = await getPublicSiteTabs({
-      projectId: "proj",
-      feedbackLabel: "Feedback",
-      untitledLabel: "Untitled page",
-      current: { kind: "feedback" },
-    });
-    // The switch is off: a stale selection must not resurrect the tabs.
-    expect(tabs.map((t) => t.href)).toEqual(["/f/board-token", "/share/tok-open"]);
-
-    board = { ...board, show_pages: true, visible_page_ids: [] };
-    const withoutPage = await getPublicSiteTabs({
-      projectId: "proj",
-      feedbackLabel: "Feedback",
-      untitledLabel: "Untitled page",
-      current: { kind: "feedback" },
-    });
-    expect(withoutPage.map((t) => t.href)).toEqual([
-      "/f/board-token",
-      "/share/tok-open",
+    const tabs = await ask({ kind: "page", shareToken: "tok-page" });
+    expect(tabs.map((tab) => tab.href)).toEqual([
+      "/f/board-token", "/share/tok-open", "/share/tok-locked", "/p/tok-page",
     ]);
+    expect(tabs[3]).toEqual({ kind: "page", icon: null, label: "Guide", href: "/p/tok-page", active: true, protected: true });
   });
 
   it("falls back to the untitled label for a page without a title", async () => {
-    board = { ...board, show_pages: true, visible_page_ids: ["page-doc"] };
     shares.push({
-      id: "share-page",
-      token: "tok-page",
-      level: "public",
+      id: "share-page", token: "tok-page", level: "public", on_board: true,
       pages: { id: "page-doc", title: "", project_id: "proj" },
     });
-    const tabs = await getPublicSiteTabs({
-      projectId: "proj",
-      feedbackLabel: "Feedback",
-      untitledLabel: "Untitled page",
-      current: { kind: "feedback" },
-    });
-    expect(tabs.at(-1)).toMatchObject({ label: "Untitled page", href: "/p/tok-page" });
+    expect((await ask()).at(-1)?.label).toBe("Untitled page");
   });
 
-  it("renders an empty navigation when neither family is armed", async () => {
-    board = { ...board, show_views: false };
-    expect(
-      await getPublicSiteTabs({
-        projectId: "proj",
-        feedbackLabel: "Feedback",
-        untitledLabel: "Untitled page",
-        current: { kind: "feedback" },
-      })
-    ).toEqual([]);
+  it("gives a database its kind and a page its own icon", async () => {
+    shares.push({
+      id: "share-db", token: "tok-db", level: "public", on_board: true,
+      pages: { id: "page-db", title: "Suppliers", project_id: "proj", icon: "📦", page_is_database: true },
+    });
+    expect((await ask()).at(-1)).toMatchObject({ kind: "database", icon: "📦" });
   });
 });

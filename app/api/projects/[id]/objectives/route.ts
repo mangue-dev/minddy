@@ -5,6 +5,8 @@ import { getAuthedUser, getAuthedUserWithRlsReads } from "@/lib/server/api-auth"
 import { MAX_OBJECTIVE_DESCRIPTION_LENGTH, createObjective } from "@/lib/server/objectives";
 import { takeRichDocumentInput } from "@/lib/server/rich-documents";
 import { seedDescriptionDocument } from "@/lib/server/description-collaboration";
+import { viewShareGuestOfRequest } from "@/lib/server/view-share-actor";
+import { listGuestObjectives } from "@/lib/server/view-share-board";
 import { parseTimeZoneCookie, TIME_ZONE_COOKIE } from "@/lib/time-zone-cookie";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -12,6 +14,12 @@ type RouteContext = { params: Promise<{ id: string }> };
 /** GET /api/projects/[id]/objectives — the project's objectives. */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
+  // The guest of a shared view (MIN-1060): the objectives its issues belong to.
+  const shared = await viewShareGuestOfRequest(request, id);
+  if (shared) {
+    if ("response" in shared) return shared.response;
+    return NextResponse.json(await listGuestObjectives(shared.guest), { headers: { "Cache-Control": "no-store" } });
+  }
   // The RLS read overlaps the live session check, which still gates the response.
   const auth = await getAuthedUserWithRlsReads(request, ({ user, supabase }) => loadProjectObjectives({ supabase, user }, id));
   if (!auth.ok) return auth.response;

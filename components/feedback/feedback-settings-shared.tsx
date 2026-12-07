@@ -6,7 +6,6 @@ import {useEffect, useRef, useState} from "react";
 import type {ReactNode} from "react";
 import {useLocale, useTranslations} from "next-intl";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ColorInput } from "@/components/ui/color-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -33,7 +32,7 @@ import type { SettingsSectionId } from "@/lib/settings-sections";
  *
  * What is shared is divided into two forms, depending on what the page does with it:
  *
- * - **rows** (`BoardVisibilityRows`, `BoardAccentRow`) for what, in
+ * - **rows** (`BoardFeedbackRows`, `BoardAccentRow`) for what, in
  * the page, lives inside a larger card (that of the board, which
  * also carries the public URL and SSO);
  * - **entire cards** (`NumoReviewGroup`, `FeedbackTranslationGroup`)
@@ -46,11 +45,12 @@ import type { SettingsSectionId } from "@/lib/settings-sections";
  */
 
 export interface BoardSettings {
+  /** The project's public address is on. */
   enabled: boolean;
-  show_views: boolean;
-  visible_view_ids: string[];
-  show_pages: boolean;
-  visible_page_ids: string[];
+  /** The address carries the "Feedback" tab. */
+  show_feedback: boolean;
+  /** Tab keys in display order: "feedback" or a share id. */
+  tab_order: string[];
   show_categories: boolean;
   allow_comments: boolean;
   accent_light: string | null;
@@ -60,20 +60,8 @@ export interface BoardSettings {
   sso_configured: boolean;
 }
 
-export interface SharedView {
-  id: string;
-  name: string;
-}
-
-export interface PublishedPageItem {
-  id: string;
-  title: string;
-}
-
 export interface FeedbackSettingsData {
   board: BoardSettings | null;
-  shared_views: SharedView[];
-  published_pages: PublishedPageItem[];
 }
 
 export const feedbackSettingsKey = (projectId: string) =>
@@ -130,6 +118,10 @@ export function useFeedbackBoardSettings(projectId: string) {
         body: JSON.stringify(body),
       });
       queryClient.setQueryData(key, fresh);
+      // The feedback list carries `board_enabled`, which decides whether a
+      // post can be made public: a list read before the switch would keep
+      // refusing it until its cache expires.
+      if ("enabled" in body || "show_feedback" in body) void queryClient.invalidateQueries({ queryKey: ["feedback", projectId] });
       return true;
     } catch (e) {
       queryClient.setQueryData(key, previous);
@@ -178,8 +170,6 @@ export function useFeedbackBoardSettings(projectId: string) {
 
   return {
     board: data?.board ?? null,
-    sharedViews: data?.shared_views ?? [],
-    publishedPages: data?.published_pages ?? [],
     isPending,
     busy,
     patchBoard,
@@ -203,55 +193,19 @@ export function SettingsRows({ children }: { children: ReactNode }) {
 }
 
 /**
- * One tab-family checklist (shared views or published pages): each entry is
- * opt-in, and every click sends the WHOLE selection — same semantics as the
- * API behind it.
+ * What the feedback tab of the collaboration board lets the public do and
+ * see: comments first (a word, not a display), then the categories. Two rows,
+ * placed in a settings card (page) or in `SettingsRows` (wizard).
+ *
+ * Which shared views and pages sit next to "Feedback" is not decided here:
+ * each link says so itself, in the Sharing settings and in its own dialog.
  */
-function TabPickList({
-  items,
-  selectedIds,
-  disabled,
-  onToggle,
-}: {
-  items: { id: string; label: string }[];
-  selectedIds: string[];
-  disabled: boolean;
-  onToggle: (id: string, next: boolean) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      {items.map((item) => {
-        const checked = selectedIds.includes(item.id);
-        return (
-          <label key={item.id} className="flex items-center gap-2.5 text-sm">
-            <Checkbox
-              checked={checked}
-              disabled={disabled}
-              onCheckedChange={(next) => onToggle(item.id, Boolean(next))}
-            />
-            {item.label}
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
-/**
- * What the board shows to the public: the word first (comments), then
- * displays. Four rows, to be placed in the board card (page) or in
- * `SettingsRows` (wizard).
- */
-export function BoardVisibilityRows({
+export function BoardFeedbackRows({
   board,
-  sharedViews,
-  publishedPages,
   isOwner,
   onPatch,
 }: {
   board: BoardSettings;
-  sharedViews: SharedView[];
-  publishedPages: PublishedPageItem[];
   isOwner: boolean;
   onPatch: (body: Partial<BoardSettings>) => void | Promise<unknown>;
 }) {
@@ -274,81 +228,6 @@ export function BoardVisibilityRows({
           />
         }
       />
-
-      {/* Shared Views Tabs */}
-      <SettingsRow
-        label={t("feedbackShowViews")}
-        hint={t("feedbackShowViewsDesc")}
-        control={
-          <Switch
-            checked={board.show_views}
-            disabled={!isOwner}
-            onCheckedChange={(v) => void onPatch({ show_views: v })}
-            aria-label={t("feedbackShowViews")}
-          />
-        }
-      >
-        {board.show_views &&
-          (sharedViews.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              {t("feedbackNoSharedViews")}
-            </p>
-          ) : (
-            <TabPickList
-              items={sharedViews.map((view) => ({
-                id: view.id,
-                label: view.name,
-              }))}
-              selectedIds={board.visible_view_ids}
-              disabled={!isOwner}
-              onToggle={(id, next) =>
-                void onPatch({
-                  visible_view_ids: next
-                    ? [...board.visible_view_ids, id]
-                    : board.visible_view_ids.filter((v) => v !== id),
-                })
-              }
-            />
-          ))}
-      </SettingsRow>
-
-      {/* Published Pages Tabs — same coupling as the views, its own switch:
-          the views switch only speaks of views and must not lie. */}
-      <SettingsRow
-        label={t("feedbackShowPages")}
-        hint={t("feedbackShowPagesDesc")}
-        control={
-          <Switch
-            checked={board.show_pages}
-            disabled={!isOwner}
-            onCheckedChange={(v) => void onPatch({ show_pages: v })}
-            aria-label={t("feedbackShowPages")}
-          />
-        }
-      >
-        {board.show_pages &&
-          (publishedPages.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              {t("feedbackNoPublishedPages")}
-            </p>
-          ) : (
-            <TabPickList
-              items={publishedPages.map((page) => ({
-                id: page.id,
-                label: page.title || t("feedbackUntitledPage"),
-              }))}
-              selectedIds={board.visible_page_ids}
-              disabled={!isOwner}
-              onToggle={(id, next) =>
-                void onPatch({
-                  visible_page_ids: next
-                    ? [...board.visible_page_ids, id]
-                    : board.visible_page_ids.filter((p) => p !== id),
-                })
-              }
-            />
-          ))}
-      </SettingsRow>
 
       {/* Categories of posts on the public board (MIN-52) — off by default:
           the categories remain internal to the team dashboard. */}

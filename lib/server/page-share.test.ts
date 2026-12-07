@@ -178,9 +178,6 @@ describe("upsertPageShare", () => {
       expect(messages.ApiErrors.passwordTooShort).toContain(
         String(MIN_SHARE_PASSWORD_LENGTH)
       );
-      expect(messages.ShareView.passwordMinHint).toContain(
-        String(MIN_SHARE_PASSWORD_LENGTH)
-      );
       expect(messages.PublishPage.passwordMinHint).toContain(
         String(MIN_SHARE_PASSWORD_LENGTH)
       );

@@ -6,6 +6,7 @@ import { countTeamFeedback, listTeamFeedback } from "@/lib/server/feedback/team-
 import { prepareFeedbackPost } from "@/lib/server/feedback/post-reads";
 import { readFeedbackSelectionHint } from "@/lib/feedback-selection-hint";
 import { createFeedbackPost } from "@/lib/server/feedback/posts";
+import { boardServesFeedback } from "@/lib/feedback/board-state";
 import { getBoardForProject } from "@/lib/server/feedback/boards";
 import { upsertFeedbackUser } from "@/lib/server/feedback/identity";
 
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   // The post the page opens on this list, read along (MIN-875).
   const hint = readFeedbackSelectionHint(request.nextUrl.searchParams);
   const prepared = hint ? await prepareFeedbackPost(id, guard.userId, posts, hint) : null;
-  return NextResponse.json({ posts, total, board_enabled: board?.enabled ?? false, ...(prepared ? { prepared } : {}) });
+  return NextResponse.json({ posts, total, board_enabled: boardServesFeedback(board), ...(prepared ? { prepared } : {}) });
 }
 
 export async function POST(request: NextRequest, { params }: RouteContext) {

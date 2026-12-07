@@ -181,8 +181,9 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
       value: "shares",
       label: t("sharesTab"),
       icon: Link01Icon,
-      // The section renders its own card: one row per shared item.
-      content: <ProjectSharesSection projectId={project.id} />,
+      // The section renders its own cards: the collaboration board, then
+      // one row per link.
+      content: <ProjectSharesSection projectId={project.id} isOwner={isOwner} />,
     },
   ];
   const tabs = allTabs.filter((tab) => canOpenProjectSettingsTab(tab.value, isOwner));

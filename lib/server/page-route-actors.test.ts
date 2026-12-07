@@ -16,6 +16,7 @@ const ROOT = join(process.cwd(), "app/api/projects/[id]/pages");
 
 /** Routes a share guest may reach, when their link grants the gesture. */
 const GUEST_ROUTES = [
+  "[pageId]/export/route.ts",
   "route.ts",
   "[pageId]/route.ts",
   "[pageId]/backlinks/route.ts",
@@ -35,7 +36,6 @@ const GUEST_ROUTES = [
 /** Routes of the project as a whole: sharing, copying out, importing, searching, history. */
 const MEMBER_ROUTES = [
   "[pageId]/duplicate/route.ts",
-  "[pageId]/export/route.ts",
   "[pageId]/import/route.ts",
   "[pageId]/share/route.ts",
   "[pageId]/share-live/route.ts",

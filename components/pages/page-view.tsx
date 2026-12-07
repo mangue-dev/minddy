@@ -840,6 +840,9 @@ function PageSurface({
     source?.updated_guest_id === lastGuestId)?.updated_guest_name ?? null;
   const shareViewer = useShare();
   const shareGuestMode = !!shareViewer;
+  // A link that only reads has no thread to open and no one to follow: its
+  // reader gets neither the comments nor who edited last.
+  const readOnlyLink = shareViewer?.access === "read";
   const shareGuest = shareViewer?.guest ?? null;
   const lastEditName = useMemo(() => {
     // An agent entry carries the id of the account that authorized it; we don't
@@ -1121,7 +1124,7 @@ function PageSurface({
         {/* Desktop-sized icon buttons grow to a finger's size on touch screens. */}
         <div className="ml-auto flex shrink-0 items-center gap-1.5 pointer-coarse:gap-1">
           <PagePresence userIds={present} members={members} />
-          <PageStatus
+          {!readOnlyLink && <PageStatus
             state={saveState}
             updatedAt={autosave.savedAt ?? summary?.updated_at ?? page.updated_at}
             lastEdit={
@@ -1130,10 +1133,10 @@ function PageSurface({
                 : null
             }
             onOpenHistory={() => openHistory(shareGuestMode ? "activity" : "versions")}
-          />
+          />}
           {/* Where this page could show its threads beside the text, the
               button also offers that choice (lib/page-comment-margin-pref.ts). */}
-          <Tooltip disableHoverableContent>
+          {!readOnlyLink && <Tooltip disableHoverableContent>
             <TooltipTrigger asChild>
               {marginAvailable ? (
                 <SplitButton
@@ -1172,7 +1175,7 @@ function PageSurface({
               )}
             </TooltipTrigger>
             <TooltipContent side="bottom">{t("comments")}</TooltipContent>
-          </Tooltip>
+          </Tooltip>}
           {/* Sharing hands out a link: members who can write only, as in the menu. */}
           {canWrite && !shareGuestMode && (
             <Tooltip disableHoverableContent>

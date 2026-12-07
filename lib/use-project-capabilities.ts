@@ -4,8 +4,10 @@ import { useContext, useMemo } from "react";
 import { ProjectRolesContext } from "./projects-context-store";
 import {
   projectCapabilities,
+  type MemberRole,
   type ProjectCapabilities,
 } from "./project-roles";
+import { useShare } from "./share-context";
 import type { Project } from "./types";
 
 /**
@@ -30,10 +32,23 @@ export function capabilitiesForProject(
 }
 
 /**
+ * The role of a viewer in a project their roles do not list.
+ *
+ * In the signed-in application that is a member: the list may not have
+ * loaded yet, and write access is never withheld before the data says so.
+ * In a share guest's tab (MIN-1060, MIN-1065) it is a reader: the guest
+ * shell names every capability its link grants, so a project it does not
+ * name grants nothing.
+ */
+export function unlistedProjectRole(guest: boolean): MemberRole {
+  return guest ? "reader" : "member";
+}
+
+/**
  * Capabilities in `projectId`, for gating writes in the UI.
  *
  * Without `my_role` (or outside the projects provider) the viewer is treated
- * as a member: write access is never withheld before the data says so. Only
+ * as a member, except in a share guest's tab (`unlistedProjectRole`). Only
  * `canWrite` and `canComment` are meant for gating here; administration keeps
  * its existing owner checks (`owner_id`, `MembersResponse.isOwner`).
  */
@@ -44,8 +59,9 @@ export function useProjectCapabilities(
   const entry = projectId ? roles?.get(projectId) : undefined;
   const myRole = entry?.role;
   const myCanComment = entry?.canComment === true;
+  const fallback = unlistedProjectRole(!!useShare());
   return useMemo(
-    () => projectCapabilities(myRole ?? "member", myCanComment),
-    [myRole, myCanComment]
+    () => projectCapabilities(myRole ?? fallback, myCanComment),
+    [myRole, fallback, myCanComment]
   );
 }

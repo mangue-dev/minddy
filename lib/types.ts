@@ -1117,8 +1117,8 @@ export interface Issue {
  *
  * Hence this type: the card declares what it reads, a complete `Issue` remains assigned to it
  * (internal surfaces do not change by one character), and the
- * public surface constructs an explicit PROJECTION — `toPublicIssue` in
- * [lib/public-board-projection.ts](lib/public-board-projection.ts).
+ * shared view serves a guest an explicit PROJECTION — `toGuestIssue` in
+ * [lib/server/view-share-board.ts](lib/server/view-share-board.ts).
  */
 export interface IssueCardIssue {
   id: string;
@@ -1470,6 +1470,8 @@ export interface ShareGuestSummary {
   name: string;
   created_at: string;
   last_seen_at: string;
+  /** Their session still works: not removed, not idle, opened under the link's current settings. */
+  active: boolean;
 }
 
 /** One day of a share's statistics. */
@@ -1494,6 +1496,8 @@ export interface ProjectShareSummary {
   access: ShareAccess;
   include_children: boolean;
   disabled: boolean;
+  /** The link has a tab on the project's collaboration board (MIN-1060). */
+  on_board: boolean;
   token: string;
   created_by: string | null;
   created_at: string;

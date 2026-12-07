@@ -300,7 +300,8 @@ added without being classified.
 | Mention a member, another guest of the link or a page of the branch | No | Yes | Yes |
 | Publish and read carets, and the database cell being edited, on the link's channel | No | No | Yes |
 | Read the page's activity or versions, restore a version | No | No | No |
-| Trash the shared page itself, restore a page, duplicate, import, export, search, favorite | No | No | No |
+| Export the page as Markdown, a branch or a database as an archive, limited to the pages of the link, and open its print view (`/p/[token]/print/[pageId]`) | Yes | Yes | Yes |
+| Trash the shared page itself, restore a page, duplicate, import, search, favorite | No | No | No |
 | Change a database's entries, cells and columns | No | No | Yes |
 | Share or change a link, see issues, objectives, other pages, member emails or roles | No | No | No |
 | Start Numo, arm a routine | No | No | No |
@@ -340,7 +341,7 @@ reader, a visitor, a guest who may only comment.
 ### Enforcement
 
 - `lib/server/page-actor.ts` (`resolvePageActor`) is the only module that
-  knows shares exist. A signed-in member acts as a member whatever header the
+  knows page shares exist. A signed-in member acts as a member whatever header the
   request carries. Otherwise the request must name a live share of the
   project in the `x-minddy-share` header, hold its unlock cookie at the
   current generation, and target a page of the branch. Mutating guest
@@ -358,6 +359,45 @@ reader, a visitor, a guest who may only comment.
   `components/pages/share-shell.tsx`, which supplies the guest's capabilities
   through `ProjectRolesContext` and an empty project list. It is a
   convenience: the server refuses what the list above does not grant.
+
+### Guests of a shared board view
+
+The link of a board view opens the project's board, read-only, to whoever
+holds it. This guest has no session, no name and no write of any kind.
+
+| Topic | Decision |
+| --- | --- |
+| Actor | `viewShareGuestOfRequest` (`lib/server/view-share-actor.ts`): the `x-minddy-share` header must name a live share of a view of the project the route names, unlocked in this browser when it has a password. |
+| Members on the link | Served as guests too. A shared board is read-only for everyone, and what its owner checks by opening the link is what a visitor gets. This differs from a page link, where a member keeps their role. |
+| Which issues | The ones the view's filters keep, evaluated on the server against the whole project, without the trash and without `triage`, whatever the filters say (`lib/server/view-share-board.ts`). An "assigned to me" filter reads as the view's owner. Each column is ordered on the server with the board's own comparator and the whole project as context, because the smart sort reads blockers a guest never receives; the guest's board keeps the served order. |
+| Which fields | `toGuestIssue`, a closed list: title, description, status, priority, effort, assignee, author, objective, categories, due date, recurrence, the remote issue it mirrors, dates. The plan, the personal cycle, the integration, the duplicate link, the recurrence series and the resource count are withheld. A parent link survives only when the parent is in the view. |
+| Around the issues | Relations between two visible issues, the categories and objectives a visible issue carries (name, color and status only), and members as a page guest reads them (name and portrait). |
+| Activity | `GET /api/issues/[id]/events` answers through `toGuestEvent`, a closed list: the creation, category changes and the changes of status, priority, effort, assignee, due date and recurrence, with who made them. A change of title or description is told without the text. Events about the plan, the cycle, the objective, parents and relations, pull requests, commits and Numo's work are dropped, like any type the list does not name. 404 for an issue the view does not show. |
+| Comments | The route answers a guest with an empty list for a visible issue and 404 for any other. |
+| The view itself | `GET /api/shares/[token]/board` returns the view's status columns (never triage), sort and display options. The other filters name records of the project and stay on the server. |
+| Mentions | `POST /api/mentions/resolve` names the view's issues, their objectives and the members; every other target reads as unavailable. |
+| Everything else | Member-only. Pull requests, resources, code work, the description's live collaboration, views, cycles and every write answer 401. `lib/server/view-share-route-actors.test.ts` lists the issue routes that accept a guest and fails when another one starts to. |
+
+The guest reads through the member's own routes and components
+(`components/share-board-shell.tsx`), which supply a reader's capabilities
+with no entry for writing. Changes reach an open tab by polling (the issues,
+the open issue and the view's columns and order, every 15 seconds while the
+tab is visible); a guest does not join the project's realtime channel.
+
+### Links on the collaboration board
+
+A project's collaboration board (`feedback_boards`, `/f/<token>`) lists
+the share links placed on it and, when the owner keeps it, **Feedback**, as tabs.
+
+| Topic | Decision |
+| --- | --- |
+| Source of truth | `view_shares.on_board`, on the link itself. `lib/server/share-board.ts` is its only writer; `lib/server/feedback/public-nav.ts` is the only reader that builds tabs. The board row stores no list of tabs. |
+| Who places a link | A member who may write in the project, through `PATCH /api/projects/[id]/shares`. A personal view's link moves only for the view's owner. Numo and the MCP `configure_feedback_board` tools write the same flag. |
+| What a tab reveals | The name of the page, database or view, to anyone who has the board's address, including when the link has a password. Placing a link on the board is the decision to publish that name. A link off the board has no tab and its own page shows no navigation. |
+| What a tab does not grant | Access. The tab is the link's own URL: a protected link asks for its password there, and a disabled link or a board turned off has no tab. Changing `on_board` does not move `view_shares.generation`, so it ends no session. |
+| Tab order | `feedback_boards.tab_order` lists tab keys (`feedback` or a `view_shares.id`) in display order. It only orders: a key that is not a live link on the board is ignored, and a tab it does not name comes last. Owner only, through `PATCH /api/projects/[id]/feedback/settings`. |
+| Feedback is optional | `feedback_boards.enabled` turns the public address on; `feedback_boards.show_feedback` says whether it carries the **Feedback** tab. Every public feedback route (board, post, My feedback, drafts, voice, SSO, server actions) answers only when both are true, through `boardServesFeedback` (`lib/feedback/board-state.ts`). With Feedback off, `/f/<token>` redirects to the first link on the board and answers 404 when there is none. For Numo and the MCP `configure_feedback_board` tools, `enabled: false` clears `show_feedback` only, and the `enabled` they report is `boardServesFeedback`. |
+| One code path | Every share page opens through `openShareLink` (`lib/server/share-link.ts`) and unlocks through `unlockShareLink` (`lib/share-unlock-action.ts`), whether the visitor came from a tab or from the link. |
 
 ### Statistics
 

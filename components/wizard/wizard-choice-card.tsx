@@ -24,6 +24,7 @@ export function WizardChoiceCard({
   label,
   description,
   selected,
+  compact = false,
   onSelect,
 }: {
   icon: SceneIcon;
@@ -31,6 +32,8 @@ export function WizardChoiceCard({
   /** What the option implies, when the wording is not enough. */
   description?: string;
   selected: boolean;
+  /** A smaller card, for a choice that sits among other controls. */
+  compact?: boolean;
   onSelect: () => void;
 }) {
   return (
@@ -51,7 +54,7 @@ export function WizardChoiceCard({
     >
       {/* A single column, two explicit gaps: as much air above the
  drawing as below the text, and a clear gap between the two. */}
-      <span className="flex flex-col gap-4 px-5 py-6">
+      <span className={cn("flex flex-col", compact ? "gap-2 px-3 py-4" : "gap-4 px-5 py-6")}>
         <IsoIcon
           icon={icon}
           // 200 ms, not 500: beyond ~300 ms, interaction feedback ceases
@@ -60,7 +63,7 @@ export function WizardChoiceCard({
           // Really. It is the CHILD who moves and not the card: a parent
           // that grows under the cursor pulls out from underneath and flashes
           // its own hover state.
-          className="w-full max-w-36 self-center transition-transform duration-200 ease-out group-hover:scale-[1.04]"
+          className={cn("w-full self-center transition-transform", compact ? "max-w-20" : "max-w-36", "duration-200 ease-out group-hover:scale-[1.04]")}
         />
         <span
           className={cn(
@@ -68,7 +71,7 @@ export function WizardChoiceCard({
             description ? "text-left" : "items-center text-center",
           )}
         >
-          <span className="text-base font-medium">{label}</span>
+          <span className={cn("font-medium", compact ? "text-sm" : "text-base")}>{label}</span>
           {description && (
             <span className="text-sm leading-relaxed text-muted-foreground">
               {description}

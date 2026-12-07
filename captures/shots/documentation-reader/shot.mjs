@@ -160,7 +160,13 @@ async function run(authed, resolved = null) {
       const board = `/f/${demo.boardToken}`;
       await capture("feedback-pages-and-views-workflow", board, "body", async () => {
         await page.getByRole("link", { name: "Feedback guide" }).or(page.getByRole("tab", { name: "Feedback guide" })).first().click();
-        await page.getByText("Read requests, vote for useful changes and follow their progress.").first().waitFor();
+        // The tab is a client navigation: the page keeps the display-only
+        // translation of the demo strings, so the sentence may already be in
+        // the captured locale when it appears.
+        const intro = "Read requests, vote for useful changes and follow their progress.";
+        const localizedIntro = new Map(documentPairs).get(intro);
+        const introText = page.getByText(intro);
+        await (localizedIntro ? introText.or(page.getByText(localizedIntro)) : introText).first().waitFor();
         await localizeRenderedText();
       }, { width: 1280, height: 620 });
       await capture("submit-and-follow-feedback-workflow", board, () => page.getByRole("dialog").first(), async () => {

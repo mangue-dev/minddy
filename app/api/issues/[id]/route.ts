@@ -6,6 +6,8 @@ import { decodeIssue } from "@/lib/server/issue-store";
 import { MAX_DESCRIPTION_LENGTH, updateIssueFields } from "@/lib/server/update-issue";
 import { softDeleteItem } from "@/lib/server/trash";
 import { takeRichDocumentInput } from "@/lib/server/rich-documents";
+import { viewGuestNotFound, viewShareGuestOfRequest } from "@/lib/server/view-share-actor";
+import { getGuestIssue } from "@/lib/server/view-share-board";
 import { decodeGithubIssueMetadata, legacyGithubIssueMetadataSchema } from
   "@/lib/server/git/issue-sync-content";
 
@@ -17,6 +19,14 @@ export const maxDuration = 60;
 /** GET /api/issues/[id] — a single issue (RLS: caller can access its project). */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
+  // The guest of a shared view (MIN-1060): the issue, when the view shows it.
+  const shared = await viewShareGuestOfRequest(request, null);
+  if (shared) {
+    if ("response" in shared) return shared.response;
+    const issue = await getGuestIssue(shared.guest, id);
+    if (!issue) return viewGuestNotFound();
+    return NextResponse.json({ ...issue, github_metadata: null }, { headers: { "Cache-Control": "no-store" } });
+  }
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");

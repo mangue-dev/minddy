@@ -528,21 +528,21 @@
     "file": "app/api/issues/[id]/comments/route.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 42,
+    "line": 53,
     "storage": false
   },
   {
     "file": "app/api/issues/[id]/comments/route.ts",
     "operation": "from",
     "resource": "github_issue_comment_syncs",
-    "line": 61,
+    "line": 72,
     "storage": false
   },
   {
     "file": "app/api/issues/[id]/comments/route.ts",
     "operation": "from",
     "resource": "github_issue_comment_syncs",
-    "line": 67,
+    "line": 78,
     "storage": false
   },
   {
@@ -556,21 +556,21 @@
     "file": "app/api/issues/[id]/route.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 26,
+    "line": 36,
     "storage": false
   },
   {
     "file": "app/api/issues/[id]/route.ts",
     "operation": "from",
     "resource": "github_issue_sync_metadata",
-    "line": 31,
+    "line": 41,
     "storage": false
   },
   {
     "file": "app/api/issues/[id]/route.ts",
     "operation": "from",
     "resource": "github_issue_sync_metadata",
-    "line": 47,
+    "line": 57,
     "storage": false
   },
   {
@@ -788,20 +788,6 @@
     "operation": "from",
     "resource": "feedback_merge_events",
     "line": 19,
-    "storage": false
-  },
-  {
-    "file": "app/api/projects/[id]/feedback/settings/route.ts",
-    "operation": "from",
-    "resource": "view_shares",
-    "line": 58,
-    "storage": false
-  },
-  {
-    "file": "app/api/projects/[id]/feedback/settings/route.ts",
-    "operation": "from",
-    "resource": "view_shares",
-    "line": 77,
     "storage": false
   },
   {
@@ -1075,20 +1061,6 @@
     "operation": "from",
     "resource": "project_git_links",
     "line": 238,
-    "storage": false
-  },
-  {
-    "file": "app/share/[token]/page.tsx",
-    "operation": "from",
-    "resource": "issue_relations",
-    "line": 125,
-    "storage": false
-  },
-  {
-    "file": "app/share/[token]/page.tsx",
-    "operation": "from",
-    "resource": "project_members",
-    "line": 131,
     "storage": false
   },
   {
@@ -1424,28 +1396,28 @@
     "file": "captures/world/seed/019-manuel-captures.mjs",
     "operation": "from",
     "resource": "issues",
-    "line": 91,
+    "line": 90,
     "storage": false
   },
   {
     "file": "captures/world/seed/019-manuel-captures.mjs",
     "operation": "from",
     "resource": "pages",
-    "line": 147,
-    "storage": false
-  },
-  {
-    "file": "captures/world/seed/019-manuel-captures.mjs",
-    "operation": "from",
-    "resource": "view_shares",
-    "line": 176,
+    "line": 146,
     "storage": false
   },
   {
     "file": "captures/world/seed/019-manuel-captures.mjs",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 195,
+    "line": 175,
+    "storage": false
+  },
+  {
+    "file": "captures/world/seed/019-manuel-captures.mjs",
+    "operation": "from",
+    "resource": "view_shares",
+    "line": 184,
     "storage": false
   },
   {
@@ -5533,49 +5505,42 @@
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 86,
+    "line": 84,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 93,
+    "line": 91,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 122,
+    "line": 120,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 129,
+    "line": 127,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 149,
+    "line": 147,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 159,
-    "storage": false
-  },
-  {
-    "file": "lib/server/feedback/boards.ts",
-    "operation": "from",
-    "resource": "feedback_boards",
-    "line": 177,
+    "line": 157,
     "storage": false
   },
   {
@@ -5589,91 +5554,84 @@
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 203,
+    "line": 193,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 216,
+    "line": 210,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 229,
+    "line": 222,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 242,
+    "line": 235,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 255,
+    "line": 248,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 268,
+    "line": 266,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 286,
+    "line": 275,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 295,
+    "line": 285,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 305,
-    "storage": false
-  },
-  {
-    "file": "lib/server/feedback/boards.ts",
-    "operation": "from",
-    "resource": "feedback_boards",
-    "line": 337,
+    "line": 317,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "rpc",
     "resource": "write_feedback_sso_secret_protected",
-    "line": 349,
+    "line": 329,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "rpc",
     "resource": "write_feedback_sso_secret",
-    "line": 353,
+    "line": 333,
     "storage": false
   },
   {
     "file": "lib/server/feedback/boards.ts",
     "operation": "rpc",
     "resource": "write_feedback_sso_secret",
-    "line": 380,
+    "line": 360,
     "storage": false
   },
   {
@@ -5918,14 +5876,14 @@
     "file": "lib/server/feedback/public-nav.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 44,
+    "line": 67,
     "storage": false
   },
   {
     "file": "lib/server/feedback/public-nav.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 50,
+    "line": 74,
     "storage": false
   },
   {
@@ -8148,20 +8106,6 @@
     "storage": false
   },
   {
-    "file": "lib/server/mcp/tools.ts",
-    "operation": "from",
-    "resource": "view_shares",
-    "line": 5523,
-    "storage": false
-  },
-  {
-    "file": "lib/server/mcp/tools.ts",
-    "operation": "from",
-    "resource": "view_shares",
-    "line": 5537,
-    "storage": false
-  },
-  {
     "file": "lib/server/mcp/trash-tools.ts",
     "operation": "from",
     "resource": "pages",
@@ -10356,28 +10300,28 @@
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 80,
+    "line": 91,
     "storage": false
   },
   {
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 108,
+    "line": 130,
     "storage": false
   },
   {
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 136,
+    "line": 161,
     "storage": false
   },
   {
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 164,
+    "line": 189,
     "storage": false
   },
   {
@@ -11732,6 +11676,27 @@
     "storage": false
   },
   {
+    "file": "lib/server/share-board.ts",
+    "operation": "from",
+    "resource": "view_shares",
+    "line": 32,
+    "storage": false
+  },
+  {
+    "file": "lib/server/share-board.ts",
+    "operation": "from",
+    "resource": "view_shares",
+    "line": 35,
+    "storage": false
+  },
+  {
+    "file": "lib/server/share-board.ts",
+    "operation": "from",
+    "resource": "view_shares",
+    "line": 56,
+    "storage": false
+  },
+  {
     "file": "lib/server/share-guests.ts",
     "operation": "rpc",
     "resource": "create_share_guest_guarded",
@@ -11763,28 +11728,28 @@
     "file": "lib/server/share-guests.ts",
     "operation": "from",
     "resource": "share_guests",
-    "line": 211,
+    "line": 214,
     "storage": false
   },
   {
     "file": "lib/server/share-guests.ts",
     "operation": "from",
     "resource": "share_guests",
-    "line": 239,
+    "line": 245,
     "storage": false
   },
   {
     "file": "lib/server/share-guests.ts",
     "operation": "from",
     "resource": "share_guests",
-    "line": 273,
+    "line": 279,
     "storage": false
   },
   {
     "file": "lib/server/share-guests.ts",
     "operation": "rpc",
     "resource": "record_share_guest_activity",
-    "line": 390,
+    "line": 396,
     "storage": false
   },
   {
@@ -11847,28 +11812,28 @@
     "file": "lib/server/share-stats.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 77,
+    "line": 78,
     "storage": false
   },
   {
     "file": "lib/server/share-stats.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 79,
+    "line": 80,
     "storage": false
   },
   {
     "file": "lib/server/share-stats.ts",
     "operation": "from",
     "resource": "share_daily_stats",
-    "line": 111,
+    "line": 112,
     "storage": false
   },
   {
     "file": "lib/server/share-stats.ts",
     "operation": "from",
     "resource": "share_guests",
-    "line": 114,
+    "line": 115,
     "storage": false
   },
   {
@@ -12436,6 +12401,13 @@
     "operation": "from",
     "resource": "view_content_encryption_scope",
     "line": 33,
+    "storage": false
+  },
+  {
+    "file": "lib/server/view-share-board.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 328,
     "storage": false
   },
   {

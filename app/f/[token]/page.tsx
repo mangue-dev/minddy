@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ProjectOrb } from "@/components/project-orb";
-import { projectOrbSeed } from "@/lib/project-orb-colors";
-import { PublicPageShell } from "@/components/public-page-shell";
+import { PublicPageShell, PublicProjectHeading } from "@/components/public-page-shell";
 import type { Locale } from "@/i18n/config";
 import { appPageMetadata } from "@/lib/app-metadata";
 import { publicTokenMetadata } from "@/lib/seo";
@@ -15,7 +13,8 @@ import {
   getFeedbackSession,
   toPublicIdentity,
 } from "@/lib/server/feedback/identity";
-import { getPublicSiteTabs } from "@/lib/server/feedback/public-nav";
+import { boardServesFeedback } from "@/lib/feedback/board-state";
+import { boardLandingPath, getPublicSiteTabs } from "@/lib/server/feedback/public-nav";
 import {
   hasAnyPublicPost,
   listPublicPosts,
@@ -29,7 +28,6 @@ import {
 } from "@/lib/feedback/types";
 import { FeedbackBoardClient } from "./feedback-board-client";
 import { HeaderIdentity } from "./header-identity";
-import { TruncatedText } from "@/components/ui/truncated-text";
 
 /**
  * Public feedback board (MIN-37) — anonymous for reading, the EST token
@@ -64,7 +62,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   );
   // Board absent or deactivated → the page goes to 404: it bears the title,
   // and especially not a canonical to an unresponsive URL.
-  if (!ctx?.board.enabled) {
+  if (!ctx || !boardServesFeedback(ctx.board)) {
     return { ...(await appPageMetadata("notFound")), robots: { index: false, follow: false } };
   }
   const project = ctx.project.name;
@@ -89,6 +87,13 @@ export default async function PublicFeedbackPage({ params, searchParams }: PageP
 
   const ctx = await getBoardContext(token);
   if (!ctx || !ctx.board.enabled) notFound();
+  // A board without "Feedback" gathers share links alone: its address opens
+  // the first of them.
+  if (!ctx.board.show_feedback) {
+    const landing = await boardLandingPath(ctx.project.id);
+    if (!landing) notFound();
+    redirect(landing);
+  }
   const t = await getTranslations("PublicFeedback");
 
   const cookie = (await cookies()).get(FEEDBACK_SESSION_COOKIE)?.value;
@@ -128,16 +133,14 @@ export default async function PublicFeedbackPage({ params, searchParams }: PageP
 
   return (
     <PublicPageShell
-      contained
       tabs={tabs}
+      // On the board the tab says where the visitor is; alone, the heading does.
       heading={
-        <div className="flex min-w-0 items-center gap-2">
-          <ProjectOrb seed={projectOrbSeed(ctx.project)} iconUrl={ctx.project.icon_url} className="size-5 rounded-[6px]" />
-          <h1 className="min-w-0 text-sm font-semibold"><TruncatedText text={ctx.project.name} /></h1>
-          {tabs.length === 0 && (
-            <span className="shrink-0 text-sm text-muted-foreground">· {t("title")}</span>
-          )}
-        </div>
+        <PublicProjectHeading
+          as="h1"
+          project={ctx.project}
+          trail={tabs.length === 0 ? t("title") : undefined}
+        />
       }
       actions={<HeaderIdentity token={token} basePath={base} identity={identity} />}
     >

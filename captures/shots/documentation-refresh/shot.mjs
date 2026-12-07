@@ -123,10 +123,10 @@ for (const locale of locales) {
     await capture("project-members", `/projects/${fixture.projectId}/settings?tab=members`, () => page.locator("#settings-section-project-members").locator("../.."), async () => {
       await page.locator("#settings-section-project-members").getByRole("img").first().waitFor();
     }, { width: 1440, height: 1100 });
-    // The Public board card of the Feedback tab (MIN-737). The board's public
+    // The Collaboration board card of the Sharing tab (MIN-1060). The board's public
     // address is concealed with a neutral bar, as in the previous capture;
     // nothing is toggled.
-    await capture("publish-a-feedback-board-workflow", `/projects/${fixture.projectId}/settings?tab=feedback`, () => page.locator("#settings-section-project-feedback-board").locator(".."), async () => {
+    await capture("publish-a-feedback-board-workflow", `/projects/${fixture.projectId}/settings?tab=shares`, () => page.locator("#settings-section-project-feedback-board").locator(".."), async () => {
       await page.locator("#settings-section-project-feedback-board").waitFor();
       await page.locator("#settings-section-project-feedback-board .font-mono").first().evaluate((node) => {
         Object.assign(node.style, { color: "transparent", background: "rgb(148 163 184)", borderRadius: "4px" });

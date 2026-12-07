@@ -45,13 +45,11 @@ import type {
 } from "./page-collaboration";
 import { onPageStreamHeads } from "./page-collaboration-signals";
 import { shareRequestToken } from "./share-request";
-import { useShare } from "./share-context";
+import { guestRefreshMs, useShare } from "./share-context";
 import { fetchPageShareLiveTopicsApi } from "./pages-api";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
-/** How often a share guest asks the journal for the steps of others. */
-const GUEST_POLL_MS = 2_000;
 import {
   GUEST_CARET_PREFIX,
   openPageCollaborationPresence,
@@ -300,6 +298,9 @@ export function usePageCollaboration({
   onRefusedRef.current = onRefused;
   const onFatalRef = useRef(onFatal);
   onFatalRef.current = onFatal;
+  const share = useShare();
+  const guestPollMs = useRef(0);
+  guestPollMs.current = share ? guestRefreshMs(share) : 0;
   const membersRef = useRef(members);
   membersRef.current = members;
 
@@ -459,7 +460,7 @@ export function usePageCollaboration({
     // carries them the wake-ups above: they ask the journal on a short timer
     // instead. Their own steps reach members through the usual broadcast.
     const guestPoll = shareRequestToken()
-      ? window.setInterval(catchUp, GUEST_POLL_MS) : null;
+      ? window.setInterval(catchUp, guestPollMs.current) : null;
 
     return () => {
       if (guestPoll !== null) window.clearInterval(guestPoll);
@@ -477,7 +478,6 @@ export function usePageCollaboration({
   // Carets: only while this surface is shown. A member publishes on the
   // project's private channel and on the channel of each share link that
   // covers the page; a share guest (MIN-1065) only on their link's.
-  const share = useShare();
   const guestCaretId = share?.guest ? `${GUEST_CARET_PREFIX}${share.guest.id}` : null;
   const guestCaretName = share?.guest?.name;
   const caretId = share ? guestCaretId : userId;

@@ -906,12 +906,12 @@ export function useSettingsSections(): SettingsSection[] {
       }),
       project({
         id: SETTINGS_SECTIONS.projectFeedbackBoard,
-        tab: "feedback",
+        tab: "shares",
         icon: MessagesSquare,
-        title: tSettings("feedbackChannelBoardTitle"),
+        title: tSettings("boardTitle"),
         keywords: [
-          "feedback", "board", "public", "votes", "retours",
-          "sso", "canal", "channel",
+          "feedback", "board", "public", "votes", "retours", "collaboration",
+          "sso", "canal", "channel", "onglets", "tabs",
         ],
       }),
       project({

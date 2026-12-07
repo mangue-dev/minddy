@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { capabilitiesForProject } from "./use-project-capabilities";
+import { projectCapabilities } from "./project-roles";
+import { capabilitiesForProject, unlistedProjectRole } from "./use-project-capabilities";
 
 const project = (fields: Partial<{ my_role: "owner" | "member" | "reader"; my_can_comment: boolean }>) => ({
   owner_id: "owner-id",
@@ -40,5 +41,14 @@ describe("capabilitiesForProject", () => {
       canWrite: true,
     });
     expect(capabilitiesForProject(null, null).canWrite).toBe(true);
+  });
+
+  it("grants a share guest nothing in a project their link does not name", () => {
+    expect(projectCapabilities(unlistedProjectRole(true))).toMatchObject({
+      canWrite: false,
+      canComment: false,
+      canAdmin: false,
+    });
+    expect(projectCapabilities(unlistedProjectRole(false)).canWrite).toBe(true);
   });
 });

@@ -15,10 +15,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 13,
-  "sourceRevision": 13,
+  "revision": 14,
+  "sourceRevision": 14,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-17",
+  "updatedAt": "2026-12-07",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -38,18 +38,20 @@
       "app/share/[token]/page.tsx",
       "content/knowledge/feedback.md",
       "lib/server/view-shares.ts",
-      "lib/public-board-projection.ts",
+      "lib/server/view-share-board.ts",
+      "components/share-board-shell.tsx",
       "docs/security/project-roles.md",
       "lib/project-roles.ts",
-      "components/share-view-dialog.tsx",
+      "components/view-share-flow.tsx",
+      "components/settings/project-shares-section.tsx",
       "components/filter-menu.tsx"
     ]
   },
   "review": {
-    "revision": 13,
-    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude (searchable filter menus: views-and-filters-steps recaptured on 2026-11-01 from the local candidate against the preview demo account (Aurora) with documentation-work, API writes blocked, image inspected for labels, margins and clipping; filter-menu paragraph checked against components/board-toolbar.tsx and components/filter-menu.tsx; no browser walkthrough of the procedures); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 2 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:/root/min747 (fr translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (fr manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude (fr figure alt text and caption with catalog UI labels; agent self-review, not human acceptance); agent:claude-code (fr MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 14,
+    "fact": "agent:claude-code (MIN-1060 read-only scope: the share procedure, the visitor paragraph, the revocation step and the share figure; checked against components/view-share-flow.tsx (creation steps, link settings, Stop sharing), components/settings/project-shares-section.tsx (Edit on a view), lib/server/view-share-board.ts (issues kept by the view filters, never triage, assignee and author served, plan and internal fields withheld, the closed list of activity events) and components/share-board-shell.tsx (15-second refresh); exercised by this agent on a local candidate against the preview database, signed in for the share flow and signed out for the link; labels checked against the catalog; figure share-a-view-steps recaptured with captures/shots/documentation-work); agent:claude-code (MIN-1060 collaboration board: Sharing tab label and the Include on the collaboration board paragraph checked against components/view-share-flow.tsx, components/share-board-switch.tsx and messages/*.json; the view switch itself was not exercised in a browser, the resulting board tab was; no figure affected)",
+    "language": "agent:claude-code (fr MIN-1060 share procedure, visitor paragraph, revocation step, figure alt and caption; self-reviewed key by key against the English source and the catalog labels; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: fr changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-07"
   },
   "related": [
     "navigation",
@@ -71,7 +73,7 @@
       "src": "/documentation/fr/work-view-filters.png",
       "alt": "Menu Filtres avec son champ de recherche, Créer avec Numo, les sous-menus des propriétés et Trier.",
       "caption": "Recherchez une valeur de filtre, ouvrez le sous-menu d’une propriété ou choisissez un ordre. Créer avec Numo vous permet plutôt de décrire les filtres voulus.",
-      "revision": 13,
+      "revision": 14,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -86,14 +88,14 @@
       "id": "share-a-view-steps",
       "kind": "screenshot",
       "src": "/documentation/fr/work-share-view.png",
-      "alt": "Dialogue de partage d’une vue avec l’accès privé sélectionné.",
-      "caption": "Les accès privé, protégé par mot de passe et public correspondent à trois choix distincts. Cette vue reste privée sur la capture.",
-      "revision": 13,
+      "alt": "Première étape du partage d’une vue : le choix entre Mot de passe et Toute personne ayant le lien.",
+      "caption": "Le partage d’une vue commence par le choix de qui peut ouvrir le lien. Les vues partagées sont toujours en lecture seule.",
+      "revision": 14,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
-        496,
-        234
+        1156,
+        1048
       ],
       "theme": "light",
       "padding": 24,
@@ -131,17 +133,19 @@ Une vue enregistrée n’est pas une copie des tickets. Supprimer la vue retire 
 
 ## Partager une vue et révoquer son lien {#share-a-view}
 
-Ouvrez le menu de la vue dans un tableau de projet éligible et choisissez Partager la vue. Vous devez être propriétaire ou Membre ; les lecteurs conservent leurs vues personnelles, mais ne peuvent pas partager de vues. Une vue personnelle de ce projet peut être partagée seulement par son utilisateur. Les vues globales couvrant plusieurs projets ne peuvent pas être partagées. Examinez filtres et contenu visible avant publication. Choisissez un lien public secret ou la protection par mot de passe si elle est proposée ; le mot de passe exige au moins huit caractères. Copiez le lien après le succès du changement.
+Ouvrez le menu de la vue dans un tableau de projet éligible et choisissez Partager la vue. Vous devez être propriétaire ou Membre ; les lecteurs conservent leurs vues personnelles, mais ne peuvent pas partager de vues. Une vue personnelle de ce projet peut être partagée seulement par son utilisateur. Les vues globales couvrant plusieurs projets ne peuvent pas être partagées. Examinez filtres et contenu visible avant publication. Choisissez un lien public secret ou la protection par mot de passe si elle est proposée ; le mot de passe exige au moins huit caractères. Copiez le lien après le succès du changement. Une fois le lien créé, Partager la vue ouvre ses réglages : qui peut l’ouvrir, le lien lui-même et ses visites sur les 30 derniers jours.
 
 Ouvrez-le dans une session de navigateur sans votre compte. Inspectez tickets, champs et contenus liés accessibles au visiteur. Le lien donne un accès en lecture à la vue, pas une adhésion ni des droits de modification au projet.
 
-Les cartes partagées exposent leurs titres et propriétés affichées : noms des responsables, catégories, noms des objectifs, échéances, récurrences et éventuels liens de forge. La projection exclut les descriptions des tickets, le corps des plans d’implémentation et les e-mails des membres. Les indicateurs de parent et de relation peuvent montrer les identifiants de tickets du projet hors des filtres de la vue. Examinez noms et identifiants autant que les colonnes visibles ; masquer une propriété de carte n’est pas un outil général de suppression de contenu sensible.
+Un visiteur obtient le tableau du projet en lecture seule, limité aux tickets que les filtres de la vue retiennent. Les tickets en **Triage** n’apparaissent jamais. Il peut ouvrir un ticket et lire sa description ainsi que les propriétés de sa carte : catégories, noms des objectifs, échéances, récurrences et éventuels liens de forge. Il voit aussi qui a créé un ticket, à qui il est assigné et son activité : qui a changé le statut, la priorité, l’effort, l’assigné, les catégories, l’échéance ou la récurrence, et quand. Une modification du titre ou de la description est listée sans le texte. Les plans d’implémentation, les commentaires, les ressources, les pull requests et les e-mails des membres restent dans le projet. Un lien ouvert suit le tableau : il recharge les tickets, les colonnes et l’ordre de la vue toutes les 15 secondes. Un parent ou une relation n’apparaît que si les deux tickets sont dans la vue. Relisez les descriptions des tickets retenus par la vue avant de la partager ; masquer une propriété de carte ne retire pas ce contenu du lien.
 
-![Dialogue de partage d’une vue avec l’accès privé sélectionné.](/documentation/fr/work-share-view.png)
+![Première étape du partage d’une vue : le choix entre Mot de passe et Toute personne ayant le lien.](/documentation/fr/work-share-view.png)
 
 ### Révoquer et vérifier {#revoke-view}
 
-Rendez la vue privée depuis le partage pour révoquer sa publication, puis confirmez avec **Arrêter le partage**. Partager à nouveau crée un nouveau lien. Ouvrez de nouveau l’ancien lien anonymement et vérifiez le refus d’accès. La révocation ne rappelle pas les copies ou captures déjà conservées.
+Quand le tableau de collaboration du projet est activé, **Inclure sur le tableau de collaboration** donne au lien un onglet sur le tableau. L’interrupteur se trouve à la dernière étape de l’assistant et dans les réglages du lien. [Ajouter des pages, des bases de données et des vues au tableau de collaboration](/docs/feedback#feedback-pages-and-views) décrit ce que voient les visiteurs.
+
+Choisissez de nouveau Partager la vue, sélectionnez **Arrêter le partage** et confirmez. Dans les Paramètres du projet, l’onglet **Partage** liste tous les liens du projet ; le menu d’une vue y ouvre les mêmes réglages du lien avec **Modifier** et permet de désactiver le lien. Partager à nouveau crée un nouveau lien. Ouvrez de nouveau l’ancien lien anonymement et vérifiez le refus d’accès. La révocation ne rappelle pas les copies ou captures déjà conservées.
 
 Les liens secrets de vues utilisent le circuit de publication privé et restent `noindex`. Cette politique limite la découverte par les moteurs ; ce n’est pas un mot de passe. Gardez le lien confidentiel si le contenu est sensible et utilisez la protection par mot de passe lorsque nécessaire. Distinguez la vue d’un utilisateur de la documentation officielle indexée.
 

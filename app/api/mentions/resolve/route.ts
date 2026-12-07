@@ -10,6 +10,8 @@ import {
   resolvedMentionsForReader,
   type MentionRef,
 } from "@/lib/server/mention-access";
+import { viewShareGuestOfRequest } from "@/lib/server/view-share-actor";
+import { resolvedMentionsForViewGuest } from "@/lib/server/view-share-board";
 import { mentionGuestOfRequest, nameGuestMentions, resolvedMentionsForGuest } from "@/lib/server/share-mentions";
 
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -34,10 +36,15 @@ export async function POST(request: NextRequest) {
   // A share guest (MIN-1065) resolves what their link shows: members, the
   // link's other guests and the pages of the shared branch. A member on a
   // share link resolves as a member.
-  const guest = await mentionGuestOfRequest(request);
-  const auth = guest ? null : await getAuthedUser(request);
+  // The guest of a shared board view (MIN-1060) resolves what the view shows,
+  // whoever they are: the link reads the same for a member and a visitor.
+  const shared = await viewShareGuestOfRequest(request, null);
+  if (shared && !("guest" in shared) && !shared.otherTarget) return shared.response;
+  const viewGuest = shared && "guest" in shared ? shared.guest : null;
+  const guest = viewGuest ? null : await mentionGuestOfRequest(request);
+  const auth = viewGuest || guest ? null : await getAuthedUser(request);
   if (auth && !auth.ok) return auth.response;
-  const limited = rateLimitRefusal(guest ? guest.rateKey : auth!.user.id, "mention-resolve",
+  const limited = rateLimitRefusal((viewGuest ?? guest)?.rateKey ?? auth!.user.id, "mention-resolve",
     { limit: RESOLVES_PER_MINUTE });
   if (limited) return limited;
 
@@ -65,7 +72,9 @@ export async function POST(request: NextRequest) {
   const tCommon = await getTranslations("Common");
   const guestLabel = (name: string) => tCommon("guestName", { name });
   return NextResponse.json({
-    mentions: guest
+    mentions: viewGuest
+      ? await resolvedMentionsForViewGuest(viewGuest, refs)
+      : guest
       ? await resolvedMentionsForGuest(guest, refs, guestLabel)
       : await nameGuestMentions(auth!.user.id,
           await resolvedMentionsForReader(auth!.user.id, refs), guestLabel),

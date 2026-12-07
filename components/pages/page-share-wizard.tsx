@@ -1,43 +1,18 @@
 "use client";
 
-import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
-import {
-  Comment01Icon,
-  GlobeIcon,
-  Key02Icon,
-  PencilEdit02Icon,
-  Share03Icon,
-  ViewIcon,
-} from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { type SceneIcon } from "@/components/illustrations/iso-icon";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { Input } from "@/components/ui/input";
-import { WizardChoiceCard } from "@/components/wizard/wizard-choice-card";
+import { ShareAccessChoice, ShareLevelChoice, ShareLinkField } from "@/components/pages/share-choices";
+import { ShareBoardSwitch } from "@/components/share-board-switch";
 import { WizardDialog, type WizardStep } from "@/components/wizard/wizard-dialog";
 import { updatePageShareApi, type PageShareState } from "@/lib/pages-api";
 import { MIN_SHARE_PASSWORD_LENGTH } from "@/lib/share-password";
 import type { PageShare, ShareAccess } from "@/lib/types";
-import { useCopyFeedback } from "@/lib/use-copy-feedback";
-import { useNativeShare } from "@/lib/use-native-share";
-
-function sceneIcon(icon: IconSvgElement): SceneIcon {
-  return function HugeiconsSceneIcon({ className, style }) {
-    return <HugeiconsIcon icon={icon} className={className} style={style} />;
-  };
-}
-
-const KeySceneIcon = sceneIcon(Key02Icon);
-const GlobeSceneIcon = sceneIcon(GlobeIcon);
-const ReadSceneIcon = sceneIcon(ViewIcon);
-const CommentSceneIcon = sceneIcon(Comment01Icon);
-const EditSceneIcon = sceneIcon(PencilEdit02Icon);
 
 type StepId = "level" | "access" | "password" | "scope" | "done";
 
@@ -76,8 +51,6 @@ export function PageShareWizard({
   const t = useTranslations("PublishPage");
   const tc = useTranslations("Common");
   const queryClient = useQueryClient();
-  const linkCopy = useCopyFeedback();
-  const nativeShare = useNativeShare();
 
   const [level, setLevel] = useState<"password" | "public">("password");
   const [access, setAccess] = useState<ShareAccess>("read");
@@ -102,7 +75,7 @@ export function PageShareWizard({
   const steps: StepId[] = [
     "level",
     ...(level === "password" ? (["access", "password"] as const) : []),
-    ...(database || descendantCount > 0 ? (["scope"] as const) : []),
+    ...(!database && descendantCount > 0 ? (["scope"] as const) : []),
     "done",
   ];
   const lastQuestion = steps[steps.length - 2];
@@ -128,9 +101,6 @@ export function PageShareWizard({
   };
 
   const shareUrl = share ? `${window.location.origin}/p/${share.token}` : "";
-  const copyLink = async () => {
-    if (shareUrl && !(await linkCopy.copy(shareUrl))) toast.error(tc("copyFailed"));
-  };
 
   const submitLabel = (id: StepId) => (id === lastQuestion ? t("title") : undefined);
   const stepDefs: Record<StepId, WizardStep<StepId>> = {
@@ -141,22 +111,7 @@ export function PageShareWizard({
       wide: true,
       submitLabel: submitLabel("level"),
       content: (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" role="radiogroup" aria-label={t("wizardLevelTitle")}>
-          <WizardChoiceCard
-            selected={level === "password"}
-            icon={KeySceneIcon}
-            label={t("levelPassword")}
-            description={t("levelPasswordDescription")}
-            onSelect={() => setLevel("password")}
-          />
-          <WizardChoiceCard
-            selected={level === "public"}
-            icon={GlobeSceneIcon}
-            label={t("levelPublic")}
-            description={t("levelPublicDescription")}
-            onSelect={() => setLevel("public")}
-          />
-        </div>
+        <ShareLevelChoice level={level} onChange={setLevel} detailed />
       ),
     },
     access: {
@@ -164,31 +119,7 @@ export function PageShareWizard({
       title: t("wizardAccessTitle"),
       subtitle: t("wizardAccessSubtitle"),
       wide: true,
-      content: (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3" role="radiogroup" aria-label={t("wizardAccessTitle")}>
-          <WizardChoiceCard
-            selected={access === "read"}
-            icon={ReadSceneIcon}
-            label={t("accessRead")}
-            description={t("accessReadDescription")}
-            onSelect={() => setAccess("read")}
-          />
-          <WizardChoiceCard
-            selected={access === "comment"}
-            icon={CommentSceneIcon}
-            label={t("accessComment")}
-            description={t("accessCommentDescription")}
-            onSelect={() => setAccess("comment")}
-          />
-          <WizardChoiceCard
-            selected={access === "edit"}
-            icon={EditSceneIcon}
-            label={t("accessEdit")}
-            description={t("accessEditDescription")}
-            onSelect={() => setAccess("edit")}
-          />
-        </div>
-      ),
+      content: <ShareAccessChoice access={access} onChange={setAccess} detailed />,
     },
     password: {
       id: "password",
@@ -216,9 +147,7 @@ export function PageShareWizard({
       id: "scope",
       title: t("wizardScopeTitle"),
       submitLabel: submitLabel("scope"),
-      content: database ? (
-        <p className="text-sm text-muted-foreground">{t("databaseChildren")}</p>
-      ) : (
+      content: (
         <label className="flex items-start gap-2.5">
           <Checkbox
             checked={includeChildren}
@@ -244,30 +173,9 @@ export function PageShareWizard({
       lockBack: true,
       submitLabel: tc("close"),
       content: (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            readOnly
-            aria-label={t("copyLink")}
-            value={shareUrl}
-            onFocus={(event) => event.currentTarget.select()}
-            className="min-w-40 flex-1 font-mono text-xs"
-          />
-          <Button type="button" variant="outline" className="shrink-0" onClick={copyLink}>
-            <CopyStateIcon copied={linkCopy.copied} checkClassName="text-success" />
-            {t("copyLink")}
-          </Button>
-          {nativeShare.canShare && (
-            <Button
-              type="button"
-              variant="outline"
-              className="shrink-0"
-              onClick={() => void nativeShare.share({ title, url: shareUrl })}
-            >
-              <HugeiconsIcon icon={Share03Icon} />
-              {tc("share")}
-            </Button>
-          )}
-          <CopyStatus state={linkCopy.state} copiedLabel={t("linkCopied")} failedLabel={tc("copyFailed")} />
+        <div className="flex flex-col gap-5">
+          <ShareLinkField url={shareUrl} title={title} />
+          <ShareBoardSwitch projectId={projectId} kind="page" targetId={pageId} enabled={shareUrl !== ""} />
         </div>
       ),
     },

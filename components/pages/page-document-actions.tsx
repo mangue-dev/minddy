@@ -41,7 +41,7 @@ export function usePageDocumentMenu({
 }: {
   projectId: string;
   /** The flat project tree determines whether branch export actions are useful. */
-  pages: readonly { id: string; parent_id: string | null; database_schema?: unknown[] | null }[];
+  pages: readonly { id: string; parent_id: string | null; icon?: string | null; database_schema?: unknown[] | null }[];
   onCreateChild: (parentId: string) => void;
   onToggleFavorite: (page: PageMenuTarget) => void;
   onTrash: (page: PageMenuTarget) => void;
@@ -107,13 +107,15 @@ export function usePageDocumentMenu({
       // carries the layout of the secondary bar, of which the print view does not have
       // what to do (see the route header). The path is his, and
       // the other never existed — he opened a 404.
+      // A share guest prints under the link they hold: the application's
+      // print view sits behind the sign-in.
       window.open(
-        `${projectPath(projectId)}/pages-print/${pageId}${branch ? "?scope=branch" : ""}`,
+        `${share ? `/p/${share.token}/print` : `${projectPath(projectId)}/pages-print`}/${pageId}${branch ? "?scope=branch" : ""}`,
         "_blank",
         "noopener"
       );
     },
-    [projectId]
+    [projectId, share]
   );
 
   /**
@@ -246,8 +248,9 @@ export function usePageDocumentMenu({
       };
       if (share) {
         // A share guest (MIN-1065) keeps the gestures that stay inside the
-        // link: the page's text, and with edit access its sub-pages. The
-        // project's own (favorites, issues, sharing, export) are a member's.
+        // link: the page's text, its export, and with edit access its
+        // sub-pages. The project's own (favorites, issues, sharing) are a
+        // member's.
         const guestActions: ContextMenuAction[] = [];
         if (canWrite && share.includeChildren) {
           guestActions.push({
@@ -260,6 +263,14 @@ export function usePageDocumentMenu({
         if (!isDatabase) {
           guestActions.push({ ...copyChildren[copyChildren.length - 1], separatorBefore: false });
         }
+        // What the guest reads, in a file. A link that shares one page has no
+        // branch to export.
+        guestActions.push({
+          ...exportAction,
+          children: share.includeChildren
+            ? exportChildren
+            : exportChildren.filter((action) => !action.id.endsWith("-branch")),
+        });
         // The shared page itself is not the guest's to remove.
         if (canWrite && page.id !== share.rootPageId) {
           guestActions.push({
@@ -349,6 +360,7 @@ export function usePageDocumentMenu({
             title={target.title}
             descendantCount={countOf(target.id)}
             database={pages.find((candidate) => candidate.id === target.id)?.database_schema != null}
+            icon={pages.find((candidate) => candidate.id === target.id)?.icon ?? null}
             open={publishOpen}
             onOpenChange={setPublishOpen}
           />

@@ -2,18 +2,16 @@ import "server-only";
 
 import { SITE_URL } from "@/lib/site";
 import { feedbackBoardUrl } from "@/lib/feedback/board-url";
+import { boardServesFeedback } from "@/lib/feedback/board-state";
 import {
-  disableBoardForProject,
   enableBoardForProject,
   getBoardForProject,
   getOrCreateSsoSecret,
   setBoardAllowComments,
   setBoardShowCategories,
-  setBoardShowPages,
-  setBoardShowViews,
-  setBoardVisiblePages,
-  setBoardVisibleViews,
+  setBoardShowFeedback,
 } from "@/lib/server/feedback/boards";
+import { boardTargets, setBoardFamily } from "@/lib/server/share-board";
 
 /**
  * The feedback board as an AGENT sees it (MIN-106).
@@ -35,13 +33,15 @@ export interface FeedbackBoardConfig {
   public_url: string | null;
   sso_configured: boolean;
   show_categories: boolean;
+  /** True when a shared view has a tab on the board. */
   show_views: boolean;
   /** Public Comments on Returns (MIN-196). False = read only. */
   allow_comments: boolean;
-  /** Shared views shown in tabs when `show_views` is true. */
+  /** The views whose link has a tab on the board. */
   visible_view_ids: string[];
+  /** True when a shared page or database has a tab on the board. */
   show_pages: boolean;
-  /** Published pages shown in tabs when `show_pages` is true. */
+  /** The pages and databases whose link has a tab on the board. */
   visible_page_ids: string[];
 }
 
@@ -65,19 +65,21 @@ export async function getFeedbackBoardConfig(
 ): Promise<FeedbackBoardConfig> {
   const board = await getBoardForProject(projectId);
   if (!board) return NO_BOARD;
+  // The tabs are a property of the links (MIN-1060): the board holds no list.
+  const { viewIds, pageIds } = await boardTargets(projectId);
 
   return {
     exists: true,
-    enabled: board.enabled,
+    enabled: boardServesFeedback(board),
     token: board.token,
     public_url: feedbackBoardUrl({ token: board.token, origin }),
     sso_configured: board.sso_secret !== null,
     show_categories: board.show_categories,
-    show_views: board.show_views,
+    show_views: viewIds.length > 0,
     allow_comments: board.allow_comments,
-    visible_view_ids: board.visible_view_ids ?? [],
-    show_pages: board.show_pages,
-    visible_page_ids: board.visible_page_ids ?? [],
+    visible_view_ids: viewIds,
+    show_pages: pageIds.length > 0,
+    visible_page_ids: pageIds,
   };
 }
 
@@ -131,11 +133,14 @@ export async function configureFeedbackBoard(input: {
     return { ok: false, errorKey: "noFieldsToUpdate" };
   }
 
+  // For an agent the board is the feedback board: turning it on puts the
+  // "Feedback" tab on the project's public address, turning it off takes the
+  // tab away. The address and the share links placed on it stay as they are.
   if (enabled === true) {
-    const board = await enableBoardForProject(projectId);
+    const board = await enableBoardForProject(projectId, true);
     if (!board) return { ok: false, errorKey: "databaseError" };
   } else if (enabled === false) {
-    const done = await disableBoardForProject(projectId);
+    const done = await setBoardShowFeedback(projectId, false);
     if (!done) return { ok: false, errorKey: "databaseError" };
   }
 
@@ -148,22 +153,24 @@ export async function configureFeedbackBoard(input: {
     if (showCategories !== undefined && !(await setBoardShowCategories(projectId, showCategories))) {
       return { ok: false, errorKey: "databaseError" };
     }
-    if (showViews !== undefined && !(await setBoardShowViews(projectId, showViews))) {
-      return { ok: false, errorKey: "databaseError" };
-    }
     if (
       allowComments !== undefined &&
       !(await setBoardAllowComments(projectId, allowComments))
     ) {
       return { ok: false, errorKey: "databaseError" };
     }
-    if (visibleViewIds !== undefined && !(await setBoardVisibleViews(projectId, visibleViewIds))) {
-      return { ok: false, errorKey: "databaseError" };
-    }
-    if (showPages !== undefined && !(await setBoardShowPages(projectId, showPages))) {
-      return { ok: false, errorKey: "databaseError" };
-    }
-    if (visiblePageIds !== undefined && !(await setBoardVisiblePages(projectId, visiblePageIds))) {
+    // A family's tabs are its links' `on_board` flag. The list replaces the
+    // family's selection; turning a family off takes all its links off the
+    // board, and turning it on alone changes nothing: there is no family
+    // switch any more, only links that are on the board or not.
+    try {
+      if (visibleViewIds !== undefined || showViews === false) {
+        await setBoardFamily(projectId, "view", showViews === false ? [] : visibleViewIds ?? []);
+      }
+      if (visiblePageIds !== undefined || showPages === false) {
+        await setBoardFamily(projectId, "page", showPages === false ? [] : visiblePageIds ?? []);
+      }
+    } catch {
       return { ok: false, errorKey: "databaseError" };
     }
   }

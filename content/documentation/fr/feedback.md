@@ -20,10 +20,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 16,
-  "sourceRevision": 15,
+  "revision": 17,
+  "sourceRevision": 16,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-04",
+  "updatedAt": "2026-12-07",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -67,10 +67,10 @@
     ]
   },
   "review": {
-    "revision": 16,
-    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; 2 screenshot(s) without a current capture script keep their earlier capture and evidence; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (MIN-885: email written e-mail as in the fr catalog; wording only, no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:/root/min747 (fr translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (fr manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 17,
+    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 2 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; 2 screenshot(s) without a current capture script keep their earlier capture and evidence; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (MIN-885: email written e-mail as in the fr catalog; wording only, no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 3 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1060 follow-up: the settings checklist now greys out a password-protected share with its note and leaves out a disabled link, checked against app/api/projects/[id]/feedback/settings/route.ts, components/feedback/feedback-settings-shared.tsx, lib/server/feedback/public-nav.ts and messages/*.json; the privacy footer left the public pages (components/public-page-shell.tsx), so feedback-pages-and-views-workflow was recaptured on 2026-12-07 from a local candidate against the preview demo account and inspected; the settings checklist was not exercised in a browser); agent:claude-code (MIN-1060 collaboration board: board publication, tabs and visibility sections rewritten against components/settings/collaboration-board-group.tsx, components/settings/project-shares-section.tsx, components/share-board-switch.tsx, lib/server/share-board.ts, lib/server/feedback/public-nav.ts and messages/*.json; the Sharing tab, the row and dialog switches, the anonymous board tabs and a protected tab's password prompt were exercised in a browser on a local candidate against the preview database with disposable data; publish-a-feedback-board-workflow recaptured on 2026-12-07 from the Sharing tab with the demo account and inspected in en and fr; SSO and accent color not exercised); agent:claude-code (MIN-1060 optional Feedback tab: the Feedback tab switch, the Feedback on the board switch, visitor identity moved to the Feedback settings, the Copy link button and the single-tab rule, checked against components/settings/collaboration-board-group.tsx, components/project-feedback-settings.tsx, lib/server/feedback/public-nav.ts and messages/*.json, and exercised in a browser on a local candidate against the preview database with disposable data; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales and inspected in en and de); agent:claude-code (MIN-1060: the Feedback tab row of the board card now links to the Feedback settings instead of carrying a switch, checked against components/settings/collaboration-board-group.tsx and messages/*.json; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales and inspected in fr); agent:claude-code (MIN-1060 tab order: the Tab order row of the board card, checked against components/settings/board-tab-order.tsx and lib/server/feedback/public-nav.ts and exercised with mouse and keyboard on a local candidate against the preview database; publish-a-feedback-board-workflow recaptured on 2026-12-07 in the six locales); agent:claude-code (MIN-1060 board chrome: tabs carry an icon and the application's tab style, the content sits in a framed pane on desktop, a tab change shows the target's skeleton, and the email confirmation dialog verifies the code once typed, with Resend code and Change email, checked against components/public-board-tabs.tsx, components/public-page-shell.tsx, components/public-board-content.tsx, app/f/[token]/feedback-auth.tsx and messages/*.json; the email step was exercised in a browser on a local candidate and the code step only with its screen forced, since the candidate sends no email; publish-a-feedback-board-workflow, submit-and-follow-feedback-workflow and feedback-pages-and-views-workflow recaptured on 2026-12-07 in the six locales; no prose correction needed)",
+    "language": "agent:/root/min747 (fr translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (fr manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (MIN-1060 follow-up: fr paragraph on protected shares in the tab checklist rewritten with the catalog note; agent review, not human acceptance); agent:claude-code (MIN-1060 collaboration board: fr changed passages, alt text and captions written with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1060 optional Feedback tab passages with catalog UI labels; reviewed against the English source; agent review, not human acceptance)",
+    "date": "2026-12-07"
   },
   "related": [
     "api-and-webhooks"
@@ -94,14 +94,14 @@
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
       "src": "/documentation/fr/publish-a-feedback-board-workflow.png",
-      "alt": "Board public de retours activé, avec identité des visiteurs par code e-mail, l’action Activer le SSO et URL masquée.",
-      "caption": "Le propriétaire active le board et choisit l’identité des visiteurs. Ce board de démonstration utilise la vérification par e-mail ; son URL est masquée.",
-      "revision": 16,
+      "alt": "Carte Tableau de collaboration activée, avec l’URL publique masquée et son bouton Copier le lien, la ligne Onglet Retours avec son bouton Paramètres des retours, l’ordre des onglets et l’interrupteur de la couleur d’accent.",
+      "caption": "Dans l’onglet Partage, le propriétaire active le tableau de collaboration. La ligne Onglet Retours mène aux paramètres des retours. L’URL de ce tableau de démonstration est masquée.",
+      "revision": 17,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
-        816,
-        596
+        948,
+        470
       ],
       "theme": "light",
       "padding": 24,
@@ -113,7 +113,7 @@
       "src": "/documentation/fr/submit-and-follow-feedback-workflow.png",
       "alt": "Formulaire visiteur avec titre, description et visibilité publique activée.",
       "caption": "Un visiteur identifié soumet un besoin et choisit sa visibilité. L’exemple a été réellement envoyé avec la revue automatique désactivée.",
-      "revision": 16,
+      "revision": 17,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -130,7 +130,7 @@
       "src": "/documentation/fr/feedback-objective-selection.png",
       "alt": "Aperçu des composants de sélection d’objectif pour un retour et une intégration, tous deux réglés sur Docs.",
       "caption": "Sélecteurs d’objectif avec des données de démonstration. Les nouveaux retours héritent du réglage de l’intégration.",
-      "revision": 16,
+      "revision": 17,
       "reviewed": true,
       "capturedAt": "2026-10-10",
       "viewport": [
@@ -146,10 +146,10 @@
       "kind": "screenshot",
       "src": "/documentation/fr/feedback-pages-and-views-workflow.png",
       "alt": "Guide des retours publié, sélectionné dans la navigation du board et lisible sans connexion.",
-      "caption": "Publiez une page, activez les onglets de pages et sélectionnez-la pour le board. Cette page de démonstration a été ouverte anonymement ; son URL opaque conserve `noindex`.",
-      "revision": 16,
+      "caption": "Partagez une page, puis activez Inclure sur le tableau de collaboration pour son lien. Cette page de démonstration a été ouverte anonymement ; son URL opaque conserve `noindex`.",
+      "revision": 17,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-07",
       "viewport": [
         1328,
         668
@@ -172,17 +172,17 @@ Les retours relient les demandes des visiteurs au travail de revue et de réalis
 
 ## Publier un tableau de retours {#publish-a-feedback-board}
 
-En tant que propriétaire, ouvrez Retours dans les réglages du projet. Terminez la configuration si aucun board n’existe, puis activez le canal du board public. Copiez son URL publique et ouvrez-la dans un navigateur déconnecté pour vérifier la vue des visiteurs. Les membres peuvent consulter les réglages, mais ne peuvent ni modifier la publication, ni renouveler les tokens, ni gérer le secret SSO.
+En tant que propriétaire, ouvrez **Retours** dans les paramètres du projet et terminez la configuration si le projet n’en a pas. Elle active le tableau de collaboration du projet avec son onglet **Retours**, où les visiteurs publient et votent. Le tableau lui-même se gère dans l’[onglet **Partage**](/docs/projects#shared-items) : son interrupteur, son **URL publique**, la ligne **Onglet Retours** et la couleur d’accent. Choisissez **Copier le lien** à côté de l’URL publique et ouvrez-la dans un navigateur déconnecté pour contrôler ce que voit un visiteur. Seul le propriétaire peut modifier la publication, renouveler les jetons ou gérer le secret SSO.
 
-Choisissez l’identification des visiteurs par code e-mail ou par SSO configuré. Réglez les commentaires publics, l’affichage des catégories et les onglets des pages ou vues publiques sélectionnées. Examinez les données visibles avant de diffuser l’URL. Les visiteurs peuvent lire sans s’identifier ; publier un retour, voter et commenter exigent une identité sur le board. Les représentations publiques n’exposent ni l’e-mail ni le vrai nom des visiteurs, tandis que l’équipe peut traiter leurs retours identifiés en privé.
+Les retours sont facultatifs sur le tableau. L’interrupteur de la carte **Retours sur le tableau**, dans **Retours**, les active ou les désactive. Dans **Partage**, la ligne **Onglet Retours** indique l’état, et **Paramètres des retours** ouvre cette carte. Une fois désactivé, le tableau garde ses autres onglets, son adresse ouvre le premier d’entre eux et les pages de retours sont indisponibles. La carte **Retours sur le tableau** règle aussi les commentaires publics, l’affichage des catégories et l’identification des visiteurs, par un code reçu par e-mail ou par le SSO configuré. Vérifiez les données visibles avant de diffuser l’URL. Les visiteurs lisent sans s’identifier ; publier, voter et commenter demandent une identité sur le tableau. Les représentations publiques n’exposent ni l’e-mail ni le vrai nom des visiteurs, mais l’équipe peut traiter en privé les retours identifiés.
 
 ### Publication et ingestion sont distinctes {#channels}
 
-Désactiver le board rend ses pages inaccessibles aux visiteurs. L’ingestion de serveur à serveur utilise une clé d’intégration feedback distincte et peut continuer sans board public. Le choix de visibilité d’un retour, son état de revue et son statut spam contrôlent aussi son affichage : activer le board ne publie pas à lui seul tous les retours.
+Désactiver le tableau, ou son onglet **Retours**, rend les pages de retours indisponibles pour les visiteurs. L’ingestion de serveur à serveur utilise une clé d’intégration feedback distincte et peut continuer sans eux. Le choix de visibilité d’un retour, son état de revue et son statut spam contrôlent aussi son affichage : activer le tableau ne publie pas à lui seul tous les retours.
 
 Le propriétaire active ou désactive la **Revue par Numo** dans les réglages Retours du projet ; il n’y a pas de réglage distinct au niveau de l’instance. Revue activée, les soumissions du tableau public et des intégrations attendent leur revue avant publication, tandis que les retours créés par l’équipe ne sont pas retenus. Tout ce qui est signalé comme sensible, par exemple une vulnérabilité ou des données personnelles, devient privé et attend sous **À revoir**. La revue s’appuie sur le fournisseur IA de l’instance et sur le budget IA du propriétaire du projet : quand ce budget est épuisé, les retours attendent, visibles de l’équipe seulement, sauf si le propriétaire active **Publier sans revue si le budget IA est épuisé**. Revue désactivée, les retours sont publiés tels quels, sans catégories automatiques, filtrage des canulars ni contrôle de confidentialité. Vérifiez la file de revue après une soumission de démonstration. Numo n’envoie une réponse publique que sur demande explicite.
 
-![Board public de retours activé, avec identité des visiteurs par code e-mail, l’action Activer le SSO et URL masquée.](/documentation/fr/publish-a-feedback-board-workflow.png)
+![Carte Tableau de collaboration activée, avec l’URL publique masquée et son bouton Copier le lien, la ligne Onglet Retours avec son bouton Paramètres des retours, l’ordre des onglets et l’interrupteur de la couleur d’accent.](/documentation/fr/publish-a-feedback-board-workflow.png)
 
 ## Soumettre, voter et suivre un retour {#submit-and-follow-feedback}
 
@@ -245,16 +245,18 @@ Le statut lié suit celui du ticket : `triage`/`backlog`/`duplicate` → `open` 
 Les notifications de l’équipe à l’arrivée d’un retour dépendent de sa source et de sa transition de revue. Ne promettez pas à un votant un e-mail automatique pour chaque fusion ou mise à jour de ticket ; il peut consulter le statut public et les réponses dans Mes retours. La liaison rend l’avancement visible sans exposer le ticket privé lui-même.
 
 
-## Ajouter pages et vues publiques au tableau {#feedback-pages-and-views}
+## Ajouter des pages, des bases de données et des vues au tableau de collaboration {#feedback-pages-and-views}
 
-En tant que propriétaire du projet, publiez d’abord la page souhaitée ou partagez la vue souhaitée avec une visibilité publique. Vérifiez l’absence d’informations privées. Ouvrez les réglages Retours, activez la famille des pages ou des vues et sélectionnez chaque élément à afficher. L’interrupteur de la famille et la sélection de chaque élément sont tous deux nécessaires.
+Le tableau de collaboration réunit les liens de partage que vous y placez et, quand son onglet **Retours** est activé, les retours, chacun dans un onglet. Un lien laissé hors du tableau reste un lien direct : il s’ouvre par sa propre adresse et n’affiche aucun onglet.
 
-La liste des réglages peut contenir des partages protégés, mais la navigation publique n’inclut que les partages de niveau public. Sélectionner une page protégée ne contourne pas sa protection et n’expose pas son nom dans un onglet du board. Un élément publié dans un autre projet ne fait pas partie des onglets de ce projet.
+Partagez d’abord la page, la base de données ou la vue. Activez ensuite **Inclure sur le tableau de collaboration** à la dernière étape de l’assistant de partage ou dans les réglages du lien. Le propriétaire dispose aussi de l’interrupteur **Sur le tableau** sur chaque ligne de l’[onglet **Partage**](/docs/projects#shared-items). L’interrupteur n’apparaît que si le tableau est activé. Les onglets suivent la ligne **Ordre des onglets** de cet onglet, et un lien placé ensuite sur le tableau arrive en dernier.
+
+Un lien protégé par mot de passe peut figurer sur le tableau : son onglet affiche son nom avec un cadenas, et son ouverture demande le mot de passe. Laissez un lien hors du tableau si même son nom doit rester privé. Un lien désactivé n’a pas d’onglet.
 
 ### Vérifier et retirer l’accès {#visibility}
 
-Ouvrez le board déconnecté. Suivez ses onglets vers les vues et pages sélectionnées et vérifiez leurs titres et leurs contenus. Lorsqu’elle est configurée, la navigation est commune au board, aux vues publiques et aux pages publiques ; un onglet isolé n’est pas affiché comme navigation.
+Ouvrez le tableau sans être connecté. Parcourez les onglets et vérifiez leurs titres et leur contenu ; un onglet protégé doit demander son mot de passe. Le tableau et les liens qui y sont placés affichent le même en-tête et les mêmes onglets. Avec un seul onglet, aucune navigation n’est affichée.
 
-Pour retirer un onglet, désélectionnez l’élément ou désactivez sa famille. Cela retire la navigation, pas le partage sous-jacent. Révoquez ou modifiez le partage lui-même pour supprimer l’accès par lien direct. Désactiver le board désactive aussi sa navigation associée, sans révoquer indépendamment tous les partages de pages et de vues. Après une modification de publication, vérifiez l’onglet du board et l’URL du partage d’origine.
+Pour retirer un onglet, désactivez **Inclure sur le tableau de collaboration** pour ce lien. Cela retire l’onglet, pas le lien : arrêtez le partage pour retirer l’accès direct. Désactiver le tableau retire tous les onglets et les pages de retours ; chaque lien reste accessible par sa propre adresse. Après un changement, vérifiez à la fois le tableau et l’adresse du lien.
 
 ![Guide des retours publié, sélectionné dans la navigation du board et lisible sans connexion.](/documentation/fr/feedback-pages-and-views-workflow.png)

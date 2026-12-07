@@ -54,7 +54,7 @@ import { AppContentHeader } from "@/components/app-content-header";
 import { ProjectOrb } from "@/components/project-orb";
 import { ProgressRing } from "@/components/progress-ring";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
-import { ShareViewDialog, prefetchViewShare } from "@/components/share-view-dialog";
+import { ViewShareFlow, prefetchViewShare } from "@/components/view-share-flow";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormDialog } from "@/components/form-dialog";
 import { useDragAnnouncements, useStripInstructions } from "@/lib/use-drag-announcements";
@@ -1156,13 +1156,17 @@ export function BoardToolbar({
         actions={viewMenuActions}
         searchable={false}
       />
-      <ShareViewDialog
-        view={shareTarget}
-        open={shareTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setShareTarget(null);
-        }}
-      />
+      {shareTarget?.project_id && (
+        <ViewShareFlow
+          projectId={shareTarget.project_id}
+          viewId={shareTarget.id}
+          name={shareTarget.name}
+          open
+          onOpenChange={(open) => {
+            if (!open) setShareTarget(null);
+          }}
+        />
+      )}
     </>
   );
 }

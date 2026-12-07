@@ -118,6 +118,7 @@ import { IntegrationIndicator } from "@/components/integration-indicator";
 import { RemoteIssueIndicator } from "@/components/remote-issue-indicator";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 import { useIssuePanelActions } from "@/lib/issue-panel-context";
+import { useShare } from "@/lib/share-context";
 import { commentTarget, useCommentSurface } from "@/lib/comment-focus";
 import type {
   Issue,
@@ -162,7 +163,12 @@ export function IssueSidePanel({
   const tPr = useTranslations("PullRequests");
   const tTutorials = useTranslations("Tutorials");
   const promptLabel = usePromptActionLabel();
-  const gitLink = useProjectGitLinkQuery(issue?.project_id ?? null);
+  // The guest of a shared view (MIN-1060) reads the ticket as the view shows
+  // it. What only the project's members read is not asked for: the git link,
+  // the pull request, the resources, the live editing session.
+  const guest = !!useShare();
+  const memberIssueId = guest ? null : issue?.id ?? null;
+  const gitLink = useProjectGitLinkQuery(guest ? null : issue?.project_id ?? null);
   const { openIssue: openGlobalIssue } = useIssuePanelActions();
   // Project readers (MIN-693) see the ticket without editing controls; the
   // server rejects their writes regardless.
@@ -216,7 +222,7 @@ export function IssueSidePanel({
     kind: "issue",
     id: issue?.id ?? null,
     userId: user?.id ?? null,
-    enabled: open && !!issue,
+    enabled: open && !!issue && !guest,
     members,
     onRefused: () => toast.error(tPages("liveEditRefused")),
     onFatal: () => toast.error(tPages("saveFailed")),
@@ -227,7 +233,7 @@ export function IssueSidePanel({
     kind: "plan",
     id: issue?.id ?? null,
     userId: user?.id ?? null,
-    enabled: open && !!issue && tab === "plan",
+    enabled: open && !!issue && !guest && tab === "plan",
     members,
     onRefused: () => toast.error(tPages("liveEditRefused")),
     onFatal: () => toast.error(tPages("saveFailed")),
@@ -239,7 +245,7 @@ export function IssueSidePanel({
     document: descriptionDocument,
     remember: rememberDescriptionDocument,
   } = useRichDocument("issue", issue?.id, {
-    enabled: open && liveDescription.status === "unavailable",
+    enabled: open && !guest && liveDescription.status === "unavailable",
   });
   const { data: githubIssueData } = useQuery<{ github_metadata?: Record<string, unknown> | null }>({
     queryKey: ["github-issue-metadata", issue?.id ?? ""],
@@ -248,7 +254,7 @@ export function IssueSidePanel({
       if (!response.ok) throw new Error("Failed to load GitHub issue metadata");
       return response.json();
     },
-    enabled: !!issue && issue.remote_provider === "github",
+    enabled: !!issue && !guest && issue.remote_provider === "github",
   });
   const githubMetadata = githubIssueData?.github_metadata ?? null;
 
@@ -316,7 +322,7 @@ export function IssueSidePanel({
   // The PR of this ticket, served on its own route: the panel also opens where
   // the board's PR provider does not exist (Pull requests page, feedback
   // board). A ticket can carry one opened by anyone.
-  const pullRequest = useIssuePullRequestQuery(issue?.id ?? null);
+  const pullRequest = useIssuePullRequestQuery(memberIssueId);
   // Over a board, the readiness it already read; elsewhere the card reads it.
   const prReadiness = useIssuePrReadiness(issue?.id ?? "");
 
@@ -628,7 +634,7 @@ export function IssueSidePanel({
   );
   // The description and the plan can cite the ticket's own resources, and
   // only those (MIN-742). Comments cite their own (components/issue-timeline).
-  const { resources: issueResources } = useIssueResources(issue?.id ?? null);
+  const { resources: issueResources } = useIssueResources(memberIssueId);
   const baseMentions = useResourceMentions(
     useDescriptionMentions(
       issue?.project_id ?? null,
@@ -990,7 +996,7 @@ export function IssueSidePanel({
               )}
             </div>
             <div data-mobile-sheet-header-actions className="-mr-1.5 flex items-center gap-0.5">
-              {menuActions.length > 0 && (
+              {menuActions.length > 0 && !guest && (
               <FeatureTutorial
                 id="git-link"
                 enabled={open && canWrite && gitTutorialAction !== undefined}
@@ -1077,6 +1083,8 @@ export function IssueSidePanel({
                 <TabsTrigger value="description" className={TAB_TRIGGER_DENSE}>
                   {tPlan("tabDescription")}
                 </TabsTrigger>
+                {/* The plan stays inside the project (MIN-1060). */}
+                {!guest && (
                 <FeatureTutorial
                   id="issue-plan"
                   enabled={open && canWrite}
@@ -1097,6 +1105,7 @@ export function IssueSidePanel({
                     )}
                   </TabsTrigger>
                 </FeatureTutorial>
+                )}
               </TabsList>
 
               <TabsContent value="plan" className="mt-4">
@@ -1283,18 +1292,24 @@ export function IssueSidePanel({
                     onAddOpenChange={setRelationsOpen}
                   />
 
+                  {/* Resources and code work are the project's own: the guest
+                      of a shared view (MIN-1060) is shown neither. */}
+                  {!guest && (
                   <IssueResourcesSection
                     issueId={issue.id}
                     projectId={issue.project_id}
                     readOnly={readOnly}
                   />
+                  )}
 
+                  {!guest && (
                   <IssueCodeWorkSection
                     issueId={issue.id}
                     projectId={issue.project_id}
                     members={members}
                     readOnly={readOnly}
                   />
+                  )}
 
                   {githubMetadata && (
                     <div className="border-t border-border/60 px-3 py-3 text-sm">

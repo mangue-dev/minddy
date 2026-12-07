@@ -201,27 +201,33 @@ export async function revokeShareGuest(
 }
 
 /**
- * The guests who can still act on a share: not removed, and joined under its
- * current generation. Newest first. The caller has authorized the read.
+ * Everyone who joined a share with a name, most recently active first: the
+ * link's history, kept when its settings change. `active` tells the guests
+ * whose session still works (not removed, not idle, opened under the current
+ * generation) from those who would have to join again. The caller has
+ * authorized the read.
  */
 export async function listShareGuests(
-  share: { id: string; generation: number; projectId: string },
+  share: { id: string; generation: number; projectId: string; disabled?: boolean },
   actorId: string | null = null
 ): Promise<ShareGuestSummary[]> {
   const { data, error } = await getServiceClient().from("share_guests")
-    .select("id, project_id, display_name, created_at, last_seen_at")
-    .eq("share_id", share.id).eq("generation", share.generation)
-    .is("revoked_at", null)
-    .gte("last_seen_at", new Date(Date.now() - SESSION_IDLE_MS).toISOString())
-    .order("created_at", { ascending: false })
+    .select("id, project_id, display_name, created_at, last_seen_at, generation, revoked_at")
+    .eq("share_id", share.id)
+    .order("last_seen_at", { ascending: false })
     .limit(MAX_SHARE_GUESTS);
   if (error) throw new Error("Unable to list the share's guests");
+  const idleBefore = Date.now() - SESSION_IDLE_MS;
   return Promise.all((data ?? []).map(async (row) => ({
     id: row.id as string,
     name: await decodeGuestName(share.projectId, row.id as string,
       row.display_name as string, actorId),
     created_at: row.created_at as string,
     last_seen_at: row.last_seen_at as string,
+    active: !share.disabled
+      && row.revoked_at == null
+      && Number(row.generation) === share.generation
+      && new Date(row.last_seen_at as string).getTime() >= idleBefore,
   })));
 }
 

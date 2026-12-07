@@ -3,12 +3,20 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { getAuthedUser, getAuthedUserWithRlsReads } from "@/lib/server/api-auth";
 import { createCategory } from "@/lib/server/categories";
+import { viewShareGuestOfRequest } from "@/lib/server/view-share-actor";
+import { listGuestCategories } from "@/lib/server/view-share-board";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
 /** GET /api/projects/[id]/categories — the project's categories, in display order. */
 export async function GET(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
+  // The guest of a shared view (MIN-1060): the categories its issues carry.
+  const shared = await viewShareGuestOfRequest(request, id);
+  if (shared) {
+    if ("response" in shared) return shared.response;
+    return NextResponse.json(await listGuestCategories(shared.guest), { headers: { "Cache-Control": "no-store" } });
+  }
   // The RLS read overlaps the live session check, which still gates the response.
   const auth = await getAuthedUserWithRlsReads(request, async ({ user, supabase }) =>
     categoryStore(supabase, user.id).select("*").eq("project_id", id).order("position", { ascending: true }));
