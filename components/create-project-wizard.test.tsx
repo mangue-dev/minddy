@@ -40,7 +40,6 @@ vi.mock("@/lib/projects-context", () => ({ useProjects: () => ({
   projects: mocks.projects, createProject: mocks.createProject, updateProject: mocks.updateProject,
   saveProjectDraft: mocks.saveDraft, deleteProjectDraft: mocks.deleteDraft,
 }) }));
-vi.mock("@/lib/use-git-connections-query", () => ({ useGitConnectionsQuery: () => ({ connections: [], providers: [] }) }));
 vi.mock("@/lib/pages-api", () => ({ createPageApi: mocks.createPage }));
 vi.mock("@/lib/use-analytics", () => ({ useAnalytics: () => ({ track: mocks.track }) }));
 vi.mock("@/lib/use-track-view", () => ({ useTrackView: vi.fn() }));
@@ -77,8 +76,7 @@ vi.mock("@/components/ui/tooltip", () => ({
 }));
 vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
 vi.mock("@/components/project-icon-picker", () => ({ ProjectIconPicker: () => null }));
-vi.mock("@/components/git/provider-connect-buttons", () => ({ ProviderConnectButtons: () => null }));
-vi.mock("@/components/search-select", () => ({ SearchSelect: () => null }));
+vi.mock("@/components/git/git-connect-wizard", () => ({ GitConnectWizard: () => null }));
 vi.mock("@/components/import/import-guide", () => ({ ImportGuideBlock: () => null }));
 vi.mock("@/components/close-project-draft-dialog", () => ({
   CloseProjectDraftDialog: (props: { onSave: () => void; onDiscard: () => void }) => {

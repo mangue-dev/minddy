@@ -12,18 +12,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
 import {
   ACTIVE_PROVIDERS,
   type RepoProviderIconName,
   type RepoProviderId,
 } from "@/lib/repo-providers";
 
-/**
- * Depot connection surface (MIN-47), AutoKap scope: an action
- * “Connect {provider}” by provider ACTIF. Read the catalog since
- * `@/lib/repo-providers` — a new provider appears automatically.
- */
 const ICONS: Record<RepoProviderIconName, ComponentType<Omit<React.ComponentProps<typeof HugeiconsIcon>, "icon">>> = {
   github: Github,
   gitlab: Gitlab,
@@ -35,77 +29,13 @@ interface ProviderConnectButtonsProps {
   connecting?: RepoProviderId | null;
   /** Restricted to these providers (those configured on the server side). */
   only?: RepoProviderId[];
-  /**
-   * Side by side, each at HIS width, instead of a full width stack. There
-   * stack is the correct shape in a wizard column, where the button is the
-   * only thing to aim for; under an empty state of settings, two full bars
-   * width weigh more than the section that contains them.
-   */
-  inline?: boolean;
   disabled?: boolean;
-  className?: string;
-}
-
-export function ProviderConnectButtons({
-  onConnect,
-  connecting,
-  only,
-  inline,
-  disabled,
-  className,
-}: ProviderConnectButtonsProps) {
-  const t = useTranslations("Settings");
-  const providers = only
-    ? ACTIVE_PROVIDERS.filter((p) => (only as string[]).includes(p.id))
-    : ACTIVE_PROVIDERS;
-
-  return (
-    <div
-      className={cn(
-        inline ? "flex flex-wrap justify-center gap-2" : "space-y-2",
-        className
-      )}
-    >
-      {providers.map((provider) => {
-        const Icon = ICONS[provider.iconName];
-        const isConnecting = connecting === provider.id;
-        return (
-          <Button
-            key={provider.id}
-            type="button"
-            variant="outline"
-            className={cn(
-              "h-auto justify-start gap-2.5 px-3 py-2.5 text-sm font-normal",
-              inline ? "w-auto" : "w-full"
-            )}
-            disabled={disabled || connecting != null}
-            onClick={() => onConnect(provider.id)}
-          >
-            {isConnecting ? (
-              <HugeiconsIcon icon={LoaderCircleIcon} className="h-4 w-4 shrink-0 animate-spin" />
-            ) : (
-              <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-            )}
-            <span
-              className={cn(
-                "truncate text-left font-medium",
-                !inline && "flex-1"
-              )}
-            >
-              {t("gitConnectWith", { provider: provider.displayName })}
-            </span>
-          </Button>
-        );
-      })}
-    </div>
-  );
 }
 
 /**
- * The SAME gesture, folded into a single “Connect” button. Two forge buttons
- * side by side fit in a wizard column; at the end of a card title
- * adjustments, they weigh more than the section. The menu says once you
- * connects, and only unfolds the brands when choosing.
+ * One “Connect” button for every active forge (the catalog is
+ * `@/lib/repo-providers`), at the end of a settings card title. The menu says
+ * once that you connect, and only unfolds the brands when choosing.
  *
  * A single forge deployed → no menu: a button that only opens one choice
  * charges a click for nothing.
@@ -116,7 +46,7 @@ export function ProviderConnectMenu({
   only,
   disabled,
   align = "end",
-}: Omit<ProviderConnectButtonsProps, "inline" | "className"> & {
+}: ProviderConnectButtonsProps & {
   align?: "start" | "end";
 }) {
   const t = useTranslations("Settings");

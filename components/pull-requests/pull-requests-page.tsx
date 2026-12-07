@@ -1057,7 +1057,7 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   ])) as Record<PullRequestQueue, number>;
   const home = (description: string, action?: ReactNode) => (
     <PullRequestsHome
-      description={description}
+      title={description}
       action={action}
       queueCounts={queueCounts}
       countsPartial={hasMore}
