@@ -688,9 +688,16 @@ const TEMPLATES: Record<DemoTemplateId, (ctx: BuildContext) => TemplateSpec> = {
   },
 };
 
+// A Map, not a property lookup: the template name comes from a request, and
+// an inherited key such as `constructor` must never resolve to a function.
+const TEMPLATE_BUILDERS = new Map(Object.entries(TEMPLATES)) as ReadonlyMap<
+  string, (ctx: BuildContext) => TemplateSpec>;
+
 /** One pull request made from a template, numbered `number`. */
 export function buildDemoPull(template: DemoTemplateId, ctx: BuildContext): DemoPull {
-  return buildPull(template, TEMPLATES[template](ctx), ctx);
+  const build = TEMPLATE_BUILDERS.get(template);
+  if (!build) throw new Error("Unknown demo pull request template");
+  return buildPull(template, build(ctx), ctx);
 }
 
 /** A demo repository as it starts: one pull request per template. */

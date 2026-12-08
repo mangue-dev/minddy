@@ -185,3 +185,8 @@ describe("demo forge contract", () => {
     expect(h.state().pulls).toHaveLength(before + 1);
   });
 });
+
+it("refuses a template name that is not one of the templates", () => {
+  const state = seedDemoRepository({ provider: "github", repoFullName: REPO, now: START });
+  expect(() => addDemoPull(state, "constructor" as never, START)).toThrow(/Unknown demo pull request template/);
+});
