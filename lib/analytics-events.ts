@@ -357,7 +357,7 @@ export interface AnalyticsEventProps {
   // ── Published and exported pages (MIN-283) ──
   page_published: { has_password: boolean; with_children: boolean };
   page_unpublished: NoProps;
-  page_exported: { format: "md" | "zip" | "pdf" };
+  page_exported: { format: "md" | "zip" | "pdf" | "csv" };
   /** A page's link or Markdown content copied from its Copy menu: `source`
       says whether the link came from the menu or from ⌘⇧L, which tells if the
       shortcut found its audience. */

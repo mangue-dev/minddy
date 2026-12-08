@@ -7401,6 +7401,7 @@
     "importStorageFull": "Der Projektspeicher ist voll. Gib Speicherplatz frei und versuche es erneut.",
     "importFailed": "Der Import konnte nicht abgeschlossen werden. Versuche es erneut; derselbe Import wird nicht zweimal hinzugefügt.",
     "exportArchive": "Datenbankarchiv (.zip)",
+    "exportCsv": "CSV (.csv)",
     "addOption": "Option hinzufügen",
     "duplicateEntries": "{count, plural, one {Diesen Eintrag duplizieren?} other {# Einträge duplizieren?}}",
     "duplicateEntriesBody": "Eine Kopie jedes ausgewählten Eintrags und seiner Unterseiten erstellen.",

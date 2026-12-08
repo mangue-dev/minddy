@@ -49,7 +49,7 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
-const { databaseArchiveFiles } = await import("./database-export");
+const { databaseArchiveFiles, databaseCsv } = await import("./database-export");
 const page: ImportPage = {
   id: "db",
   parent_id: null,
@@ -163,4 +163,35 @@ it("fails the export if an attachment cannot be downloaded instead of producing 
   await expect(
     databaseArchiveFiles([page], paths, new Map(), {}, "proj"),
   ).rejects.toThrow("Could not export database file");
+});
+
+it("writes the standalone CSV exactly as the archive's, with people named and options labeled", async () => {
+  fixtures.files = [];
+  const database: ImportPage = {
+    ...page,
+    database_schema: [
+      { id: "owner", name: "Owner", type: "people" },
+      {
+        id: "stage",
+        name: "Stage",
+        type: "select",
+        options: [{ id: "opt-1", name: "Draft", color: "gray" }],
+      },
+    ],
+  };
+  const rows: ImportPage[] = [
+    { ...page, id: "a", parent_id: "db", title: "Café", database_schema: null,
+      property_values: { owner: ["user-1"], stage: "opt-1" } },
+    { ...page, id: "b", parent_id: "db", title: "=HYPERLINK()", database_schema: null,
+      property_values: {} },
+  ];
+  const names = new Map([["user-1", "Camille Roy"]]);
+  const csv = databaseCsv(database, rows, names);
+  expect(Papa.parse<string[]>(csv).data).toEqual([
+    ["Entry", "Owner", "Stage"],
+    ["Café", "Camille Roy", "Draft"],
+    ["'=HYPERLINK()", "", ""],
+  ]);
+  const entries = await databaseArchiveFiles([database, ...rows], paths, names, {}, "proj");
+  expect(strFromU8(entries["Journal/index.csv"])).toBe(csv);
 });

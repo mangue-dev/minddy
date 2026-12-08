@@ -7401,6 +7401,7 @@
     "importStorageFull": "O armazenamento do projeto está cheio. Libere espaço e tente novamente.",
     "importFailed": "Não foi possível concluir a importação. Tente novamente; a mesma importação não será adicionada duas vezes.",
     "exportArchive": "Arquivo do banco de dados (.zip)",
+    "exportCsv": "CSV (.csv)",
     "addOption": "Adicionar uma opção",
     "duplicateEntries": "{count, plural, =0 {Duplicar # entradas?} one {Duplicar esta entrada?} other {Duplicar # entradas?}}",
     "duplicateEntriesBody": "Criar uma cópia de cada entrada selecionada e de suas subpáginas.",
