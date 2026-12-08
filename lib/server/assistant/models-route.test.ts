@@ -84,7 +84,10 @@ vi.mock("@/lib/server/ai-provider-request", () => ({
 }));
 vi.mock("@/lib/server/app-config", () => ({ getAppConfigValue: async () => null }));
 vi.mock("@/lib/server/ai-runtime", () => ({ resolveByokFeatureDefaultModel: async () => "app-model" }));
-vi.mock("@/lib/server/assistant/reasoning", () => ({ getAssistantReasoningLevel: async () => "off" }));
+vi.mock("@/lib/server/assistant/reasoning", () => ({
+  getAssistantReasoningLevel: async () => "off",
+  getByokDefaultReasoningLevel: async () => null,
+}));
 vi.mock("@/lib/server/error-tracking", () => ({ captureServerException: h.capture }));
 vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => true }));
 

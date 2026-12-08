@@ -5,7 +5,10 @@ import {
   AI_MODEL_CONFIG_GROUPS,
   aiModelFallback,
   roleModelKey,
+  legacyKeysOf,
 } from "@/lib/ai-model-config";
+import { AI_TIER_MODEL_KEYS } from "@/lib/ai-router";
+import { ROLE_USAGE_KEYS } from "@/lib/ai-surfaces";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
@@ -48,7 +51,8 @@ describe("AI settings registry and i18n catalogs", () => {
     });
 
     it(`has no orphan field label (${locale})`, () => {
-      const known = new Set(AI_MODEL_CONFIG_FIELDS.map((f) => f.key));
+      // Personal-key rows are labelled by their role's call type.
+      const known = new Set([...AI_MODEL_CONFIG_FIELDS.map((f) => f.key), ...Object.values(ROLE_USAGE_KEYS)]);
       expect(Object.keys(fields).filter((k) => !known.has(k))).toEqual([]);
     });
   }
@@ -66,30 +70,56 @@ describe("AI settings registry and i18n catalogs", () => {
     const byKey = new Map(AI_MODEL_CONFIG_FIELDS.map((field) => [field.key, field]));
     expect(byKey.get("transcription_model")?.catalogCapability).toBe("transcription");
     expect(byKey.get("issue_embedding_model")?.catalogCapability).toBe("embedding");
-    expect(byKey.get("assistant_model")?.catalogCapability).toBeUndefined();
+    expect(byKey.get(AI_TIER_MODEL_KEYS.standard)?.catalogCapability).toBeUndefined();
     expect(byKey.get("byok_default_openai_transcription_model")?.catalogCapability).toBe("transcription");
     expect(byKey.get("byok_default_google_issue_embedding_model")?.catalogCapability).toBe("embedding");
   });
 
-  it("keeps one model field per role, never one per task (MIN-954)", () => {
+  it("keeps one model per task tier and per other role, never one per task (MIN-954, MIN-1097)", () => {
     const models = AI_MODEL_CONFIG_FIELDS.filter((field) => field.kind === "model").map((field) => field.key);
-    expect(models).toEqual(["assistant_model", "issue_embedding_model", "transcription_model", "jev_model"]);
+    expect(models).toEqual([
+      "llm_model_light",
+      "llm_model_standard",
+      "llm_model_complex",
+      "issue_embedding_model",
+      "transcription_model",
+      "jev_model",
+    ]);
     expect(AI_MODEL_CONFIG_FIELDS.some((field) => field.key.startsWith("category_"))).toBe(false);
+    expect(AI_MODEL_CONFIG_FIELDS.some((field) => field.key === "assistant_model")).toBe(false);
   });
 
-  it("maps every former task key to its role and its role's default", () => {
-    for (const key of ["smart_fill_model", "conversation_title_model", "dictate_model", "faq_ask_model", "merge_message_model", "feedback_analysis_model"]) {
-      expect(roleModelKey(key)).toBe("assistant_model");
-      expect(aiModelFallback(key)).toBe(aiModelFallback("assistant_model"));
+  it("maps every text call type to its task tier's model (MIN-1097)", () => {
+    for (const key of ["smart_fill_model", "conversation_title_model", "dictate_model", "merge_message_model"]) {
+      expect(roleModelKey(key)).toBe("llm_model_light");
+      expect(aiModelFallback(key)).toBe(aiModelFallback("llm_model_light"));
     }
+    for (const key of ["faq_ask_model", "feedback_analysis_model", "web_search_model"]) {
+      expect(roleModelKey(key)).toBe("llm_model_standard");
+    }
+    expect(roleModelKey("brief_model")).toBe("llm_model_complex");
+    // Numo's turns are classified; unclassified, they run the standard tier.
+    expect(roleModelKey("assistant_model")).toBe("llm_model_standard");
+    expect(roleModelKey("assistant_model", "complex")).toBe("llm_model_complex");
+    expect(roleModelKey("smart_fill_model", "complex")).toBe("llm_model_complex");
     expect(roleModelKey("feedback_embedding_model")).toBe("issue_embedding_model");
     expect(roleModelKey("transcription_model")).toBe("transcription_model");
     expect(roleModelKey("jev_model")).toBe("jev_model");
   });
 
-  it("gives personal keys one default per provider and role", () => {
+  it("gives personal keys one default per provider and role, and per tier for text (MIN-1097)", () => {
     const keys = new Set(AI_MODEL_CONFIG_FIELDS.map((field) => field.key));
-    expect(keys.has("byok_default_anthropic_assistant_model")).toBe(true);
+    expect(keys.has("byok_default_anthropic_assistant_model")).toBe(false);
+    for (const tier of ["light", "standard", "complex"]) {
+      expect(keys.has(`byok_default_anthropic_llm_model_${tier}`)).toBe(true);
+      expect(legacyKeysOf(`byok_default_anthropic_llm_model_${tier}`)).toEqual(["byok_default_anthropic_assistant_model"]);
+      expect(legacyKeysOf(`llm_reasoning_level_${tier}`)).toEqual(["assistant_reasoning_level"]);
+    }
+    // A reasoning level per tier only where the provider's levels are known.
+    for (const tier of ["light", "standard", "complex"]) {
+      expect(keys.has(`byok_default_anthropic_llm_reasoning_level_${tier}`)).toBe(true);
+      expect(keys.has(`byok_default_generic_llm_reasoning_level_${tier}`)).toBe(false);
+    }
     expect(keys.has("byok_default_anthropic_smart_fill_model")).toBe(false);
     expect(keys.has("byok_default_anthropic_transcription_model")).toBe(false);
     expect(keys.has("byok_default_google_feedback_embedding_model")).toBe(false);

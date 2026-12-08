@@ -523,6 +523,7 @@
     "historyFeatureNumoWake": "Numo · tri des événements",
     "historyFeatureNumoHomeBrief": "Numo · mot de l'accueil",
     "historyFeatureMergeMessage": "Pull request · message de fusion",
+    "historyFeatureAiRouting": "Numo · classement de la demande",
     "agentsGateTitle": "Le travail avec Numo n’est pas disponible",
     "agentsGateDescription": "Le travail avec Numo n’est pas activé sur ce compte.",
     "notOnPlan": "Votre offre n’inclut pas cette fonctionnalité.",
@@ -544,6 +545,11 @@
     "budgetMeterLabel": "{used} consommés, {remaining} restants",
     "segmentTitle": "Qu’est-ce qui consomme ?",
     "segmentBudgetHint": "Part du budget inclus, par type d’usage.",
+    "tierTitle": "Par type de tâche",
+    "tierHint": "Les tâches difficiles passent par un modèle plus puissant. Part du budget inclus.",
+    "tierLight": "Tâches simples",
+    "tierStandard": "Tâches standard",
+    "tierComplex": "Tâches complexes",
     "trendTitle": "Évolution du budget",
     "trendCumulativeHint": "Consommation cumulée · % du budget inclus",
     "trendDailyHint": "Consommation quotidienne · % du budget inclus",
@@ -3372,6 +3378,12 @@
     "numoMemoriesTitle": "Souvenirs",
     "aiRole_llm": "Modèle de langage",
     "aiRoleHint_llm": "Numo et toutes les fonctions IA qui lisent ou écrivent du texte",
+    "aiTier_light": "Tâches simples",
+    "aiTierHint_light": "Titres, Smart Fill, Smart Assign, décisions et demandes rapides à Numo",
+    "aiTier_standard": "Tâches standard",
+    "aiTierHint_standard": "Recherche web, imports et la plupart des demandes à Numo",
+    "aiTier_complex": "Tâches complexes",
+    "aiTierHint_complex": "Découpage des briefs et demandes à Numo qui exigent un travail long",
     "aiRole_embedding": "Embeddings",
     "aiRoleHint_embedding": "Recherche par le sens, tickets et retours liés",
     "aiRole_transcription": "Transcription",
@@ -5030,14 +5042,15 @@
       "saved": "Plan mis à jour."
     },
     "title": "Modèles IA",
-    "subtitle": "Chaque carte fixe le modèle d’un rôle, pour toute l’instance. Chaque choix s’applique tout de suite.",
+    "subtitle": "Chaque carte fixe les modèles d’un type de travail, pour toute l’instance. Chaque choix s’applique tout de suite.",
     "loadError": "Impossible de charger la configuration.",
     "saved": "Réglage enregistré",
     "fieldDefault": "Modèle par défaut",
+    "byokReasoningInstance": "Niveau de l’instance",
     "groups": {
       "assistant": {
-        "title": "Modèle de langage",
-        "desc": "Numo et toutes les tâches de texte : titres de conversation, recherche web, tri des événements, mot de l'accueil, Smart Fill, Smart Assign, relations, imports, briefs, messages de fusion, nettoyage des dictées, relecture des retours et questions de la FAQ."
+        "title": "Modèles de langage",
+        "desc": "Chaque tâche de texte s’exécute sur l’un de ces trois modèles. La plupart des tâches utilisent toujours le même ; chaque demande à Numo est classée par le modèle de décision et s’exécute au niveau de raisonnement réglé avec son modèle."
       },
       "byok": {
         "title": "Clés personnelles",
@@ -5057,12 +5070,28 @@
     },
     "fields": {
       "assistant_model": {
-        "label": "Modèle",
-        "desc": "Le seul modèle de langage que minddy utilise, partout."
+        "label": "Modèle"
       },
-      "assistant_reasoning_level": {
-        "label": "Niveau de raisonnement",
-        "desc": "Un niveau élevé peut améliorer les demandes complexes, mais prend plus de temps et utilise plus de tokens. S'applique au chat et aux commentaires de Numo."
+      "llm_model_light": {
+        "label": "Tâches simples",
+        "desc": "Titres de conversation, Smart Fill, Smart Assign, relations, tri des événements, mot de l'accueil, messages de fusion, nettoyage des dictées et demandes rapides à Numo. Vide : l’ancien modèle unique s’il était défini, sinon le modèle par défaut."
+      },
+      "llm_reasoning_level_light": {
+        "label": "Raisonnement des tâches simples"
+      },
+      "llm_model_standard": {
+        "label": "Tâches standard",
+        "desc": "Recherche web, imports, relecture des retours, questions de la FAQ et la plupart des demandes à Numo."
+      },
+      "llm_reasoning_level_standard": {
+        "label": "Raisonnement des tâches standard"
+      },
+      "llm_model_complex": {
+        "label": "Tâches complexes",
+        "desc": "Découpage des briefs, et demandes à Numo qui exigent un travail long ou minutieux."
+      },
+      "llm_reasoning_level_complex": {
+        "label": "Raisonnement des tâches complexes"
       },
       "issue_embedding_model": {
         "label": "Modèle d'embeddings",
@@ -5074,11 +5103,11 @@
       },
       "transcription_model": {
         "label": "Transcription vocale",
-        "desc": "Convertit l'audio de la dictée en texte. Le nettoyage qui suit passe par le modèle de langage."
+        "desc": "Convertit l'audio de la dictée en texte. Le nettoyage qui suit passe par le modèle des tâches simples."
       },
       "decision_engine": {
         "label": "Utiliser un modèle de langage pour les décisions",
-        "desc": "Les décisions passent alors par le modèle de langage plutôt que par le modèle de décision. Chaque membre peut en décider autrement dans ses réglages IA."
+        "desc": "Les décisions passent alors par le modèle des tâches simples plutôt que par le modèle de décision. Chaque membre peut en décider autrement dans ses réglages IA."
       },
       "jev_model": {
         "label": "Modèle de décision",
@@ -5163,6 +5192,7 @@
         "numo_wake": "Tri des événements de Numo",
         "numo_home_brief": "Mot de Numo sur l'accueil",
         "merge_message": "Messages de commit de fusion",
+        "ai_routing": "Classement des tâches",
         "faq_ask": "Boîte à questions de la FAQ"
       },
       "loadingCalls": "Chargement des appels…",
@@ -5206,6 +5236,23 @@
         "feedback": "Retours",
         "site": "Site public",
         "other": "Autres"
+      },
+      "routing": {
+        "title": "Répartition entre modèles",
+        "subtitle": "Le niveau de tâche de chaque appel de texte, et les modèles derrière chaque niveau.",
+        "tiers": {
+          "light": "Simple",
+          "standard": "Standard",
+          "complex": "Complexe"
+        },
+        "chosenBy": "Niveau choisi par",
+        "methods": {
+          "task": "type de tâche {share}",
+          "model": "modèle de décision {share}",
+          "heuristic": "règles de secours {share}"
+        },
+        "classified": "{count, plural, one {# demande à Numo classée} other {# demandes à Numo classées}}",
+        "classifierCost": "Appels de classement"
       }
     },
     "accounts": {

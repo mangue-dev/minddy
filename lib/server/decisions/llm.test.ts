@@ -5,7 +5,10 @@ import type { DecisionSpec } from "./types";
 
 const { forcedToolCallMock } = vi.hoisted(() => ({ forcedToolCallMock: vi.fn() }));
 vi.mock("@/lib/server/feedback/forced-tool-call", () => ({ forcedToolCall: forcedToolCallMock }));
-vi.mock("@/lib/server/model-config", () => ({ resolveConfiguredModel: async () => ({ model: "reasoning-model" }) }));
+const { resolveConfiguredModelMock } = vi.hoisted(() => ({
+  resolveConfiguredModelMock: vi.fn(async (_key: string, _tier?: string) => ({ model: "reasoning-model" })),
+}));
+vi.mock("@/lib/server/model-config", () => ({ resolveConfiguredModel: resolveConfiguredModelMock }));
 afterEach(() => { vi.clearAllMocks(); });
 
 /**
@@ -165,6 +168,15 @@ describe("runLlmDecision — Smart Fill generation", () => {
       expect(call[5]).not.toHaveProperty("provider");
       expect(call[5]).not.toHaveProperty("modelOverride");
     }
+  });
+
+  it("answers on the simple tasks tier, whatever the use case's own tier (MIN-1097)", async () => {
+    forcedToolCallMock.mockResolvedValue({ priority: "high" });
+    await runLlmDecision(SPEC, { runId: "r", billTo: { userId: "creator" } });
+    expect(resolveConfiguredModelMock).toHaveBeenLastCalledWith("smart_fill_model", "light");
+    expect(forcedToolCallMock.mock.calls.at(-1)?.[5]).toMatchObject({
+      routing: { tier: "light", routedBy: "task" },
+    });
   });
 
   it("keeps a failed generation non-fatal without retrying", async () => {

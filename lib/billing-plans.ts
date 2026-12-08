@@ -237,6 +237,8 @@ export const BILLABLE_FEATURES = [
   "numo_home_brief",
   // The merge commit message of a pull request merged from minddy (MIN-1001).
   "merge_message",
+  // The Auto router's classification of a Numo request (MIN-1097).
+  "ai_routing",
 ] as const;
 
 export type BillableFeature = (typeof BILLABLE_FEATURES)[number];
@@ -276,7 +278,9 @@ export const USAGE_SEGMENTS: UsageSegment[] = [
   // look alone, not a few pennies drowned.)
   {
     id: "numo",
-    features: ["numo_chat", "numo_comment", "web_search", "numo_wake", "numo_home_brief"],
+    // The Auto router only classifies Numo's requests (MIN-1097): its cost
+    // is part of talking to Numo.
+    features: ["numo_chat", "numo_comment", "web_search", "numo_wake", "numo_home_brief", "ai_routing"],
     barClass: "bg-blue-500",
   },
   { id: "dictation", features: ["dictation", "transcription"], barClass: "bg-amber-500" },

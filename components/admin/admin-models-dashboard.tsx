@@ -21,7 +21,10 @@ import {SettingsGroup, SettingsRow} from "@/components/settings/settings-ui";
 import {HelpHint} from "@/components/settings/help-hint";
 import {ModelCombobox} from "@/components/agent/model-combobox";
 import {ByokModelCombobox} from "@/components/admin/byok-model-combobox";
-import {LlmModelPicker, type LlmChoice} from "@/components/settings/llm-model-picker";
+import {LlmModelPicker, REASONING_LABEL_KEYS, type LlmChoice} from "@/components/settings/llm-model-picker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {conversationReasoningLevels} from "@/lib/conversation-settings";
+import {catalogModelReasoning} from "@/lib/model-reasoning-rules";
 
 import {formatModelName} from "@/lib/model-display";
 import {getAgentProvider} from "@/lib/agent-providers";
@@ -29,9 +32,15 @@ import {byokProviderFromConfigKey, modelKeyFromByokConfigKey} from "@/lib/byok-m
 import {isModelCatalogCapability} from "@/lib/model-catalog-capability";
 import type {ByokCatalogProvider} from "@/lib/byok-model-catalog";
 import {
+  AI_TIER_MODEL_KEYS,
+  AI_TIER_REASONING_KEYS,
+  byokTierReasoningKey,
+  tierOfByokConfigKey,
+  tierOfModelKey,
+} from "@/lib/ai-router";
+import {
   AI_MODEL_CONFIG_FIELDS,
   AI_MODEL_CONFIG_GROUPS,
-  ASSISTANT_REASONING_CONFIG_KEY,
   getAiConfigField,
 } from "@/lib/ai-model-config";
 import type {AiConfigField, AiConfigGroup} from "@/lib/ai-model-config";
@@ -40,7 +49,7 @@ import {
   type ModelConfigChange,
   type ModelConfigFileError,
 } from "@/lib/ai-model-config-file";
-import {isReasoningLevel, toReasoningLevel} from "@/lib/agent-reasoning";
+import {isReasoningLevel, nearestReasoningLevel, reasoningLevelsFor, toReasoningLevel, type ReasoningLevel} from "@/lib/agent-reasoning";
 import {DECISION_ENGINE_CONFIG_KEY, toDecisionEngine} from "@/lib/decision-engine";
 import {ADMIN_SECTIONS, adminSectionAnchor} from "@/lib/admin-sections";
 import type {AdminSectionId} from "@/lib/admin-sections";
@@ -246,10 +255,10 @@ function ModelGroupCard({
     >
       {visibleFields(fields, values).map((field) => {
         if (values === null) return <RowSkeleton key={field.key} />;
-        // The language model and its reasoning level share one picker, as
-        // in the account's settings.
-        const reasoningField = field.key === "assistant_model"
-          ? fields.find((candidate) => candidate.key === ASSISTANT_REASONING_CONFIG_KEY)
+        // Each tier's reasoning level shares its model's picker (MIN-1097).
+        const tier = tierOfModelKey(field.key);
+        const reasoningField = tier
+          ? fields.find((candidate) => candidate.key === AI_TIER_REASONING_KEYS[tier])
           : undefined;
         if (reasoningField) {
           return (
@@ -554,7 +563,8 @@ function ByokProviderSection({
 }) {
   const t = useTranslations("Admin");
   const tAgent = useTranslations("Agent");
-  const ordered = useMemo(() => [...fields], [fields]);
+  // A tier's reasoning level is set in its model's row (MIN-1097).
+  const ordered = useMemo(() => fields.filter((field) => field.kind !== "reasoning"), [fields]);
 
   return (
     <SettingsGroup
@@ -564,14 +574,23 @@ function ByokProviderSection({
         // Feature rows speak the label of THEIR call type ("Assistant",
         // "Voice dictation"…); inside a provider-titled section that reads
         // better than the generated "Provider · key" label of the flat list.
-        const modelKey = modelKeyFromByokConfigKey(field.key);
+        // A language model row is one task tier's (MIN-1097).
+        const tier = tierOfByokConfigKey(field.key);
+        const modelKey = tier ? AI_TIER_MODEL_KEYS[tier] : modelKeyFromByokConfigKey(field.key);
         const label = modelKey
           ? t(`fields.${modelKey}.label` as AdminKey)
           : (field.adminLabel ?? t(`fields.${field.key}.label` as AdminKey));
+        const reasoningKey = tier ? byokTierReasoningKey(provider, tier) : null;
+        const reasoningField = reasoningKey ? fields.find((candidate) => candidate.key === reasoningKey) : undefined;
         return (
           <ByokModelRow
             key={field.key}
             field={field}
+            reasoning={reasoningField && tier ? {
+              field: reasoningField,
+              value: values?.[reasoningField.key] ?? null,
+              label: t(`fields.${AI_TIER_REASONING_KEYS[tier]}.label` as AdminKey),
+            } : undefined}
             provider={provider}
             isBorderDefault={false}
             label={label}
@@ -597,6 +616,7 @@ function ByokProviderSection({
  */
 function ByokModelRow({
   field,
+  reasoning,
   provider,
   isBorderDefault,
   label,
@@ -609,6 +629,8 @@ function ByokModelRow({
   loadingLabel,
 }: {
   field: AiConfigField;
+  /** A language model tier's reasoning level, set beside its model. */
+  reasoning?: { field: AiConfigField; value: string | null; label: string };
   provider: ByokCatalogProvider;
   /** The account-wide border default — labeled differently from call-type rows. */
   isBorderDefault: boolean;
@@ -655,23 +677,93 @@ function ByokModelRow({
         isBorderDefault || saved ? undefined : `${t("fieldDefault")} · ${formatModelName(field.fallback) || field.fallback}`
       }
       control={
-        <div className="flex min-w-0 items-center gap-2 sm:w-72">
-          <ByokModelCombobox
-            provider={provider}
-            // BYOK rows only carry account capabilities; `decision` is platform-only.
-            capability={isModelCatalogCapability(field.catalogCapability) ? field.catalogCapability : "text"}
-            value={saved}
-            defaultLabel={defaultLabel}
-            onChange={(next) => void select(next)}
-            disabled={busy}
-            placeholder={placeholder}
-            useCustomLabel={useCustomLabel}
-            loadingLabel={loadingLabel}
-          />
+        <div className={cn("flex min-w-0 items-center gap-2", reasoning ? "sm:w-108" : "sm:w-72")}>
+          <div className="min-w-0 flex-1">
+            <ByokModelCombobox
+              provider={provider}
+              // BYOK rows only carry account capabilities; `decision` is platform-only.
+              capability={isModelCatalogCapability(field.catalogCapability) ? field.catalogCapability : "text"}
+              value={saved}
+              defaultLabel={defaultLabel}
+              onChange={(next) => void select(next)}
+              disabled={busy}
+              placeholder={placeholder}
+              useCustomLabel={useCustomLabel}
+              loadingLabel={loadingLabel}
+            />
+          </div>
+          {reasoning ? (
+            <ByokReasoningSelect
+              provider={provider}
+              model={saved || field.fallback}
+              field={reasoning.field}
+              value={reasoning.value}
+              label={reasoning.label}
+              onSaved={onSaved}
+            />
+          ) : null}
           {busy ? <Spinner className="shrink-0" /> : null}
         </div>
       }
     />
+  );
+}
+
+const INSTANCE_REASONING = "instance";
+
+/**
+ * A personal-key tier's default reasoning level (MIN-1097): the levels the
+ * provider's model offers, or the instance's level for the tier. A member's
+ * own level still wins.
+ */
+function ByokReasoningSelect({
+  provider,
+  model,
+  field,
+  value,
+  label,
+  onSaved,
+}: {
+  provider: ByokCatalogProvider;
+  model: string;
+  field: AiConfigField;
+  value: string | null;
+  label: string;
+  onSaved: OnSaved;
+}) {
+  const t = useTranslations("Admin");
+  const tAgent = useTranslations("Agent");
+  const levels = conversationReasoningLevels(reasoningLevelsFor(catalogModelReasoning(provider, model)));
+  const saved = isReasoningLevel(value) ? nearestReasoningLevel(value, levels) : null;
+  const [busy, setBusy] = useState(false);
+
+  const select = async (next: string) => {
+    const level = next === INSTANCE_REASONING ? "" : next;
+    if (busy || level === (saved ?? "")) return;
+    setBusy(true);
+    try {
+      await patchConfig(field.key, level);
+      onSaved(field.key, level);
+      toast.success(t("saved"));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Select value={saved ?? INSTANCE_REASONING} onValueChange={(next) => void select(next)} disabled={busy}>
+      <SelectTrigger size="sm" className="w-36 shrink-0" aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={INSTANCE_REASONING}>{t("byokReasoningInstance")}</SelectItem>
+        {levels.map((level: ReasoningLevel) => (
+          <SelectItem key={level} value={level}>{tAgent(REASONING_LABEL_KEYS[level])}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -792,11 +884,8 @@ function LlmRow({
   const t = useTranslations("Admin");
   const tAccount = useTranslations("Account");
   const label = useFieldLabel()(modelField);
-  const hint = [modelField, reasoningField]
-    .map((field) => `fields.${field.key}.desc` as AdminKey)
-    .filter((key) => t.has(key))
-    .map((key) => t(key))
-    .join(" ");
+  const descKey = `fields.${modelField.key}.desc` as AdminKey;
+  const hint = t.has(descKey) ? t(descKey) : "";
   const savedModel = values[modelField.key]?.trim() || null;
   const storedLevel = values[reasoningField.key];
   const savedLevel = isReasoningLevel(storedLevel) ? storedLevel : null;

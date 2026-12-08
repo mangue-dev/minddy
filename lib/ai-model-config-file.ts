@@ -13,19 +13,26 @@
  * returns to its default. Applying a file therefore gives the instance
  * exactly what the exporting one had, never a mix of both.
  */
-import {
-  AI_MODEL_CONFIG_FIELDS,
-  ASSISTANT_REASONING_CONFIG_KEY,
-} from "@/lib/ai-model-config";
+import { AI_MODEL_CONFIG_FIELDS } from "@/lib/ai-model-config";
 import { isReasoningLevel } from "@/lib/agent-reasoning";
+import {
+  AI_TASK_TIERS,
+  AI_TIER_MODEL_KEYS,
+  AI_TIER_REASONING_KEYS,
+  byokTierModelKey,
+  isAiTaskTier,
+  type AiTaskTier,
+} from "@/lib/ai-router";
 import { DECISION_ENGINE_CONFIG_KEY, isDecisionEngine } from "@/lib/decision-engine";
 
 export const MODEL_CONFIG_FILE_FORMAT = "minddy.instance-models";
 /**
  * 2 (MIN-954): one model per role, with no categories, per-task models,
  * routing shortcuts or recommended models.
+ * 3 (MIN-1097): the single language model becomes three task tiers, each
+ * with its reasoning level and, per personal-key provider, its default.
  */
-export const MODEL_CONFIG_FILE_VERSION = 2;
+export const MODEL_CONFIG_FILE_VERSION = 3;
 
 /** A model choice. */
 export interface ModelChoice {
@@ -38,13 +45,17 @@ export interface ModelConfigFile {
   exportedAt: string;
   /** The role models that are set, by `app_config` key. */
   tasks: Record<string, ModelChoice>;
-  reasoningLevel: string | null;
+  /** The reasoning level of each tier that sets one. */
+  reasoningLevels: Partial<Record<AiTaskTier, string>>;
   /**
    * What answers decisions, `model` or `llm` (MIN-980); absent or null is the
    * default. Optional: a version 2 file written before it still imports.
    */
   decisionEngine?: string | null;
-  /** Per-provider defaults for personal keys, by `app_config` key. */
+  /**
+   * Per-provider defaults for personal keys, by `app_config` key: models,
+   * and the reasoning level of each language model tier.
+   */
   providerDefaults: Record<string, string>;
 }
 
@@ -61,6 +72,9 @@ export const MODEL_CONFIG_FILE_KEYS: string[] = AI_MODEL_CONFIG_FIELDS
 
 const TASK_FIELDS = AI_MODEL_CONFIG_FIELDS.filter((field) => field.kind === "model");
 const PROVIDER_FIELDS = AI_MODEL_CONFIG_FIELDS.filter((field) => field.kind === "modelId");
+/** A personal-key provider's reasoning level per tier, beside its models. */
+const PROVIDER_REASONING_FIELDS = AI_MODEL_CONFIG_FIELDS.filter((field) =>
+  field.kind === "reasoning" && field.group === "byok");
 
 /** The file for the stored values. Only what is set is written. */
 export function buildModelConfigFile(
@@ -73,16 +87,21 @@ export function buildModelConfigFile(
     if (model) tasks[field.key] = { model };
   }
   const providerDefaults: ModelConfigFile["providerDefaults"] = {};
-  for (const field of PROVIDER_FIELDS) {
-    const model = values[field.key]?.trim();
-    if (model) providerDefaults[field.key] = model;
+  for (const field of [...PROVIDER_FIELDS, ...PROVIDER_REASONING_FIELDS]) {
+    const value = values[field.key]?.trim();
+    if (value) providerDefaults[field.key] = value;
+  }
+  const reasoningLevels: ModelConfigFile["reasoningLevels"] = {};
+  for (const tier of AI_TASK_TIERS) {
+    const level = values[AI_TIER_REASONING_KEYS[tier]]?.trim();
+    if (level) reasoningLevels[tier] = level;
   }
   return {
     format: MODEL_CONFIG_FILE_FORMAT,
     version: MODEL_CONFIG_FILE_VERSION,
     exportedAt: now.toISOString(),
     tasks,
-    reasoningLevel: values[ASSISTANT_REASONING_CONFIG_KEY]?.trim() || null,
+    reasoningLevels,
     decisionEngine: values[DECISION_ENGINE_CONFIG_KEY]?.trim() || null,
     providerDefaults,
   };
@@ -136,6 +155,32 @@ const UPGRADES: Record<number, (file: Record<string, unknown>) => Record<string,
       }
     }
     return { ...file, tasks, categories };
+  },
+  // 2 → 3 (MIN-1097): the single language model runs the light tier, as the
+  // runtime reads it on an instance whose tiers were never set. The single
+  // reasoning level, and each provider's single language model default,
+  // apply to all three tiers, as the runtime reads them too.
+  2: (file) => {
+    const tasks = isRecord(file.tasks) ? { ...file.tasks } : {};
+    const light = AI_TIER_MODEL_KEYS.light;
+    if (tasks.assistant_model !== undefined && tasks[light] === undefined) {
+      tasks[light] = tasks.assistant_model;
+      delete tasks.assistant_model;
+    }
+    const { reasoningLevel, ...rest } = file;
+    const reasoningLevels = reasoningLevel === undefined || reasoningLevel === null
+      ? {}
+      : Object.fromEntries(AI_TASK_TIERS.map((tier) => [tier, reasoningLevel]));
+    const providerDefaults = isRecord(file.providerDefaults) ? { ...file.providerDefaults } : file.providerDefaults;
+    if (isRecord(providerDefaults)) {
+      for (const [key, model] of Object.entries(providerDefaults)) {
+        const match = /^byok_default_(.+)_assistant_model$/.exec(key);
+        if (!match) continue;
+        for (const tier of AI_TASK_TIERS) providerDefaults[byokTierModelKey(match[1]!, tier)] ??= model;
+        delete providerDefaults[key];
+      }
+    }
+    return { ...rest, tasks, reasoningLevels, providerDefaults };
   },
 };
 
@@ -194,6 +239,12 @@ export function parseModelConfigFile(input: string | unknown): ParsedModelConfig
   const providers = file.providerDefaults ?? {};
   if (!isRecord(providers)) return fail("providerDefaults must be an object");
   for (const [key, model] of Object.entries(providers)) {
+    if (PROVIDER_REASONING_FIELDS.some((field) => field.key === key)) {
+      if (model === null) continue;
+      if (!isReasoningLevel(model)) return fail(`providerDefaults.${key} is not a reasoning level`);
+      values[key] = model;
+      continue;
+    }
     if (!PROVIDER_FIELDS.some((field) => field.key === key)) {
       ignored.push(`providerDefaults.${key}`);
       continue;
@@ -202,10 +253,16 @@ export function parseModelConfigFile(input: string | unknown): ParsedModelConfig
     values[key] = model.trim();
   }
 
-  const reasoning = file.reasoningLevel ?? null;
-  if (reasoning !== null) {
-    if (!isReasoningLevel(reasoning)) return fail("reasoningLevel is not a reasoning level");
-    values[ASSISTANT_REASONING_CONFIG_KEY] = reasoning;
+  const levels = file.reasoningLevels ?? {};
+  if (!isRecord(levels)) return fail("reasoningLevels must be an object");
+  for (const [tier, level] of Object.entries(levels)) {
+    if (!isAiTaskTier(tier)) {
+      ignored.push(`reasoningLevels.${tier}`);
+      continue;
+    }
+    if (level === null) continue;
+    if (!isReasoningLevel(level)) return fail(`reasoningLevels.${tier} is not a reasoning level`);
+    values[AI_TIER_REASONING_KEYS[tier]] = level;
   }
 
   const engine = file.decisionEngine ?? null;

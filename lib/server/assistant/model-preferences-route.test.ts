@@ -55,7 +55,10 @@ vi.mock("@/lib/server/ai-runtime", () => ({
 const MODELS = [{ id: "allowed" }, { id: "app-model", reasoning: { efforts: ["low", "high"], mandatory: false } }];
 vi.mock("@/lib/server/agent/models-catalog", () => ({ getOpenRouterConversationModels: async () => MODELS,
   getAssistantModelsForUser: async () => ({ models: h.provider === "generic" ? [] : MODELS }) }));
-vi.mock("@/lib/server/assistant/reasoning", () => ({ getAssistantReasoningLevel: async () => "off" }));
+vi.mock("@/lib/server/assistant/reasoning", () => ({
+  getAssistantReasoningLevel: async () => "off",
+  getByokDefaultReasoningLevel: async () => null,
+}));
 vi.mock("@/lib/server/error-tracking", () => ({ captureServerException: h.capture }));
 const { GET, PUT } = await import("@/app/api/account/numo-preferences/route");
 const { getNumoPreferences } = await import("./model-preferences");
@@ -75,6 +78,16 @@ describe("personal Numo preferences", () => {
     expect(h.writes[0]).toMatchObject({ user_id: "owner", provider: "openrouter", model: "allowed" });
     h.user = "other";
     expect(await (await GET(request())).json()).toMatchObject({ default_model: null });
+  });
+  it("saves one tier alone, and restarts every tier on a provider change (MIN-1097)", async () => {
+    h.routes.set("owner", "openrouter");
+    expect((await PUT(request({ provider: "openrouter", tier: "complex", default_model: "allowed" }))).status).toBe(200);
+    expect(h.writes.at(-1)).toMatchObject({ complex_model: "allowed", complex_reasoning_level: null });
+    expect(h.writes.at(-1)).not.toHaveProperty("model");
+    expect(h.writes.at(-1)).not.toHaveProperty("light_model");
+    expect((await PUT(request({ provider: "anthropic", tier: "complex", default_model: null }))).status).toBe(200);
+    expect(h.writes.at(-1)).toMatchObject({ provider: "anthropic", model: null, light_model: null, complex_model: null });
+    expect((await PUT(request({ provider: "openrouter", tier: "extreme", default_model: null }))).status).toBe(400);
   });
   it("keeps separate provider namespaces and restores their previous defaults", async () => {
     h.rows.set("owner:openrouter", "allowed"); h.rows.set("owner:anthropic", "claude-choice");

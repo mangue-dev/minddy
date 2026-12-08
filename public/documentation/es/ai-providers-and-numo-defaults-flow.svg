@@ -10,5 +10,5 @@
 <text x="42" y="212" font-family="Arial,sans-serif" font-size="14" fill="#475569">El modelo de lenguaje, los embeddings y la voz a texto eligen cada uno el suyo.</text>
 <rect x="24" y="266" width="768" height="94" rx="12" fill="#fff" stroke="#cbd5e1"/>
 <text x="42" y="293" font-family="Arial,sans-serif" font-size="17" font-weight="bold" fill="#0f172a">3. Proveedor y modelo de Numo</text>
-<text x="42" y="317" font-family="Arial,sans-serif" font-size="14" fill="#475569">minddy Cloud usa el modelo de la instancia. Una clave personal elige el suyo.</text>
+<text x="42" y="317" font-family="Arial,sans-serif" font-size="14" fill="#475569">minddy Cloud usa los modelos de la instancia. Una clave personal elige los suyos.</text>
 </svg>

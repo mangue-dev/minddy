@@ -446,7 +446,11 @@ export interface DecisionModelResult {
 export async function callDecisionModel(
   spec: DecisionSpec,
   ctx: DecisionCallContext,
-  options: { model?: string } = {}
+  options: {
+    model?: string;
+    /** A tighter budget than `DECISION_MODEL_TIMEOUT_MS`, for a caller someone waits on. */
+    timeoutMs?: number;
+  } = {}
 ): Promise<DecisionModelCall> {
   const key = await resolveDecisionApiKey(ctx.billTo, ctx.route);
   if (!key) return { ok: false, reason: "no_key" };
@@ -463,7 +467,7 @@ export async function callDecisionModel(
         state: spec.state,
         questions: expandDecisionQuestions(spec),
       }),
-      signal: AbortSignal.timeout(DECISION_MODEL_TIMEOUT_MS),
+      signal: AbortSignal.timeout(options.timeoutMs ?? DECISION_MODEL_TIMEOUT_MS),
     });
     if (!response.ok) {
       const detail = await response.text();
@@ -491,7 +495,8 @@ export async function callDecisionModel(
       seq: ctx.seq ?? 0,
       // Historical ledger id of every decision-model call, whatever the model:
       // finance and usage history keep reading the rows written before MIN-694.
-      feature: "jev_decision",
+      // The Auto router's calls read apart, under their own feature (MIN-1097).
+      feature: ctx.feature ?? "jev_decision",
       provider: "openrouter",
       keyMode: key.keyMode,
       model: answeredBy,

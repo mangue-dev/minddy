@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/server/assistant/model-preferences", () => ({
   getNumoProvider: vi.fn(async () => "openrouter"),
-  getNumoProviderPreference: vi.fn(async () => ({ model: null, reasoningLevel: null })),
+  getNumoProviderTiers: vi.fn(async () => {
+    const preference = { model: null, reasoningLevel: null };
+    return { light: preference, standard: preference, complex: preference };
+  }),
   numoModelIsInstanceDefined: (provider: string | null | undefined) => provider === "minddy",
 }));
 
@@ -30,7 +33,10 @@ vi.mock("@/lib/server/assistant/prompt-context", () => ({ gatherProjectPromptCon
 vi.mock("@/lib/server/short-title", () => ({ fallbackShortTitle: () => "Conversation", generateShortTitle: async () => null }));
 vi.mock("@/lib/server/ai-usage", () => ({ newRunId: () => "run", recordAiUsage: async () => {} }));
 vi.mock("@/lib/server/web-search", () => ({ withoutWebSearch: (tools: unknown) => tools }));
-vi.mock("@/lib/server/assistant/reasoning", () => ({ getAssistantReasoningLevel: async () => "off" }));
+vi.mock("@/lib/server/assistant/reasoning", () => ({
+  getAssistantReasoningLevel: async () => "off",
+  getByokDefaultReasoningLevel: async () => null,
+}));
 vi.mock("@/lib/server/assistant/loop", () => ({ processChat: h.process, modelSupportsCaching: async () => false, getModelInputModalities: async () => new Set(["text"]) }));
 vi.mock("@/lib/server/repository-skills", () => ({ loadProjectRepositorySkills: h.loadSkills }));
 

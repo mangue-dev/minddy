@@ -18,6 +18,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // by a double which serves the owners and captures the inserted lines.
 const inserted: Record<string, unknown>[] = [];
 const upsertOptions: Record<string, unknown>[] = [];
+/** Errors the next upserts return, in order; an empty queue means success. */
+const upsertErrors: Array<{ code: string; message: string }> = [];
 let projects: { id: string; owner_id: string | null }[] = [];
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -37,9 +39,10 @@ vi.mock("@/lib/supabase-service", () => ({
           rows: Record<string, unknown>[],
           options: Record<string, unknown>,
         ) => {
-          inserted.push(...rows);
           upsertOptions.push(options);
-          return { error: null };
+          const error = upsertErrors.shift() ?? null;
+          if (!error) inserted.push(...rows);
+          return { error };
         },
       };
     },
@@ -56,6 +59,7 @@ let errorSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   inserted.length = 0;
   upsertOptions.length = 0;
+  upsertErrors.length = 0;
   projects = [];
   errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -242,5 +246,33 @@ describe("personal key usage", () => {
     ]);
 
     expect(inserted.map((row) => [row.seq, row.key_mode])).toEqual([[1, "platform"]]);
+  });
+});
+
+describe("task tier of each row (MIN-1097)", () => {
+  it("writes the tier the router chose, and how it chose it", async () => {
+    await recordAiUsage({ runId: newRunId(), feature: "numo_chat", keyMode: "platform",
+      billTo: { userId: MEMBER }, routing: { tier: "complex", routedBy: "model" } });
+    expect(inserted[0]).toMatchObject({ model_tier: "complex", routed_by: "model" });
+  });
+
+  it("files a fixed-tier feature under its tier without being told", async () => {
+    await recordAiUsage({ runId: newRunId(), feature: "smart_fill", keyMode: "platform", billTo: { userId: MEMBER } });
+    expect(inserted[0]).toMatchObject({ model_tier: "light", routed_by: "task" });
+  });
+
+  it("leaves rows that run no language model without a tier", async () => {
+    await recordAiUsage({ runId: newRunId(), feature: "embedding", keyMode: "platform", billTo: { userId: MEMBER } });
+    expect(inserted[0]).not.toHaveProperty("model_tier");
+    expect(inserted[0]).not.toHaveProperty("routed_by");
+  });
+
+  it("still writes the row on a database without the tier columns", async () => {
+    upsertErrors.push({ code: "PGRST204", message: "Could not find the 'model_tier' column" });
+    await recordAiUsage({ runId: newRunId(), feature: "smart_fill", keyMode: "platform", billTo: { userId: MEMBER } });
+    expect(upsertOptions).toHaveLength(2);
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0]).not.toHaveProperty("model_tier");
+    expect(errorSpy).not.toHaveBeenCalled();
   });
 });

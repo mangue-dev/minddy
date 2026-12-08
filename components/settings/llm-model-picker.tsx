@@ -24,7 +24,8 @@ import { catalogModelReasoning } from "@/lib/model-reasoning-rules";
 import { useAgentModelsQuery, useReasoningLevelsFor, type AgentModelsScope } from "@/lib/use-agent-models-query";
 import type { MessageKey } from "@/lib/i18n-keys";
 
-const REASONING_LABEL_KEYS: Record<ReasoningLevel, MessageKey<"Agent">> = {
+/** The catalog label of each reasoning level. */
+export const REASONING_LABEL_KEYS: Record<ReasoningLevel, MessageKey<"Agent">> = {
   off: "reasoningOff",
   minimal: "reasoningMinimal",
   low: "reasoningLow",

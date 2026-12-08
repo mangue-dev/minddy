@@ -523,6 +523,7 @@
     "historyFeatureNumoWake": "Numo · Ereignisprüfung",
     "historyFeatureNumoHomeBrief": "Numo · Zusammenfassung der Startseite",
     "historyFeatureMergeMessage": "Pull Request · Merge-Nachricht",
+    "historyFeatureAiRouting": "Numo · Einordnung der Anfrage",
     "agentsGateTitle": "Numo-Arbeit ist nicht verfügbar",
     "agentsGateDescription": "Numo-Arbeit ist für dieses Konto nicht aktiviert.",
     "notOnPlan": "Dein Plan enthält diese Funktion nicht.",
@@ -544,6 +545,11 @@
     "budgetMeterLabel": "{used} verbraucht, {remaining} verbleibend",
     "segmentTitle": "Was verbraucht dein Budget?",
     "segmentBudgetHint": "Anteil am enthaltenen Budget nach Nutzungsart.",
+    "tierTitle": "Nach Aufgabentyp",
+    "tierHint": "Schwierigere Aufgaben laufen auf einem stärkeren Modell. Anteil am enthaltenen Budget.",
+    "tierLight": "Einfache Aufgaben",
+    "tierStandard": "Standardaufgaben",
+    "tierComplex": "Komplexe Aufgaben",
     "trendTitle": "Budget im Zeitverlauf",
     "trendCumulativeHint": "Kumulierter Verbrauch · % des enthaltenen Budgets",
     "trendDailyHint": "Täglicher Verbrauch · % des enthaltenen Budgets",
@@ -3372,6 +3378,12 @@
     "numoMemoriesTitle": "Erinnerungen",
     "aiRole_llm": "Sprachmodell",
     "aiRoleHint_llm": "Numo und jede KI-Funktion, die Text liest oder schreibt",
+    "aiTier_light": "Einfache Aufgaben",
+    "aiTierHint_light": "Titel, Smart Fill, Smart Assign, Entscheidungen und kurze Anfragen an Numo",
+    "aiTier_standard": "Standardaufgaben",
+    "aiTierHint_standard": "Websuche, Importe und die meisten Anfragen an Numo",
+    "aiTier_complex": "Komplexe Aufgaben",
+    "aiTierHint_complex": "Aufteilen von Briefings und Anfragen an Numo, die lange Arbeit brauchen",
     "aiRole_embedding": "Embeddings",
     "aiRoleHint_embedding": "Suche nach Bedeutung, verwandte Tickets und verwandtes Feedback",
     "aiRole_transcription": "Sprache zu Text",
@@ -5030,14 +5042,15 @@
       "saved": "Plan aktualisiert."
     },
     "title": "KI-Modelle",
-    "subtitle": "Jede Karte legt das Modell für eine Rolle fest, für die ganze Instanz. Jede Auswahl gilt sofort.",
+    "subtitle": "Jede Karte legt die Modelle für eine Art von Arbeit fest, für die ganze Instanz. Jede Auswahl gilt sofort.",
     "loadError": "Die Konfiguration konnte nicht geladen werden.",
     "saved": "Einstellung gespeichert",
     "fieldDefault": "Standardmodell",
+    "byokReasoningInstance": "Stufe der Instanz",
     "groups": {
       "assistant": {
-        "title": "Sprachmodell",
-        "desc": "Numo und jede Textaufgabe: Unterhaltungstitel, Websuche, Ereignisprüfung, Zusammenfassung der Startseite, Smart Fill, Smart Assign, Beziehungen, Importe, Briefings, Merge-Nachrichten, Bereinigung von Diktaten, Prüfung von Feedback und FAQ-Fragen."
+        "title": "Sprachmodelle",
+        "desc": "Jede Textaufgabe läuft auf einem dieser drei Modelle. Die meisten Aufgaben nutzen immer dasselbe; jede Anfrage an Numo ordnet das Entscheidungsmodell ein, und sie läuft mit der Reasoning-Stufe, die bei ihrem Modell eingestellt ist."
       },
       "byok": {
         "title": "Persönliche Schlüssel",
@@ -5057,12 +5070,28 @@
     },
     "fields": {
       "assistant_model": {
-        "label": "Modell",
-        "desc": "Das eine Sprachmodell, das minddy überall nutzt."
+        "label": "Modell"
       },
-      "assistant_reasoning_level": {
-        "label": "Reasoning-Stufe",
-        "desc": "Höhere Stufen können komplexe Aufgaben verbessern, brauchen aber mehr Zeit und Tokens. Gilt für Numo-Chats und -Kommentare."
+      "llm_model_light": {
+        "label": "Einfache Aufgaben",
+        "desc": "Unterhaltungstitel, Smart Fill, Smart Assign, Beziehungen, Ereignisprüfung, Zusammenfassung der Startseite, Merge-Nachrichten, Bereinigung von Diktaten und kurze Anfragen an Numo. Leer nutzt das frühere einzelne Modell, falls eines gesetzt war, sonst den Standard."
+      },
+      "llm_reasoning_level_light": {
+        "label": "Reasoning-Stufe für einfache Aufgaben"
+      },
+      "llm_model_standard": {
+        "label": "Standardaufgaben",
+        "desc": "Websuche, Importe, Prüfung von Feedback, FAQ-Fragen und die meisten Anfragen an Numo."
+      },
+      "llm_reasoning_level_standard": {
+        "label": "Reasoning-Stufe für Standardaufgaben"
+      },
+      "llm_model_complex": {
+        "label": "Komplexe Aufgaben",
+        "desc": "Aufteilen von Briefings und Anfragen an Numo, die lange oder sorgfältige Arbeit brauchen."
+      },
+      "llm_reasoning_level_complex": {
+        "label": "Reasoning-Stufe für komplexe Aufgaben"
       },
       "issue_embedding_model": {
         "label": "Embedding-Modell",
@@ -5074,11 +5103,11 @@
       },
       "transcription_model": {
         "label": "Speech-to-Text",
-        "desc": "Konvertiert Diktat-Audio in Text. Die anschließende Bereinigung läuft über das Sprachmodell."
+        "desc": "Konvertiert Diktat-Audio in Text. Die anschließende Bereinigung läuft über das Modell für einfache Aufgaben."
       },
       "decision_engine": {
         "label": "Sprachmodell für Entscheidungen verwenden",
-        "desc": "Entscheidungen laufen dann über das Sprachmodell statt über das Entscheidungsmodell. Mitglieder können in ihren KI-Einstellungen etwas anderes wählen."
+        "desc": "Entscheidungen laufen dann über das Modell für einfache Aufgaben statt über das Entscheidungsmodell. Mitglieder können in ihren KI-Einstellungen etwas anderes wählen."
       },
       "jev_model": {
         "label": "Entscheidungsmodell",
@@ -5163,6 +5192,7 @@
         "numo_wake": "Ereignisprüfung von Numo",
         "numo_home_brief": "Numos Zusammenfassung der Startseite",
         "merge_message": "Merge-Commit-Nachrichten",
+        "ai_routing": "Einordnung von Aufgaben",
         "faq_ask": "FAQ-Fragefeld"
       },
       "loadingCalls": "Aufrufe werden geladen…",
@@ -5206,6 +5236,23 @@
         "feedback": "Feedback",
         "site": "Öffentliche Website",
         "other": "Andere"
+      },
+      "routing": {
+        "title": "Modellverteilung",
+        "subtitle": "Auf welcher Stufe jeder Textaufruf lief, und die Modelle hinter jeder Stufe.",
+        "tiers": {
+          "light": "Einfach",
+          "standard": "Standard",
+          "complex": "Komplex"
+        },
+        "chosenBy": "Stufe gewählt durch",
+        "methods": {
+          "task": "Aufgabentyp {share}",
+          "model": "Entscheidungsmodell {share}",
+          "heuristic": "Ersatzregeln {share}"
+        },
+        "classified": "{count, plural, one {# Numo-Anfrage eingeordnet} other {# Numo-Anfragen eingeordnet}}",
+        "classifierCost": "Einordnungsaufrufe"
       }
     },
     "accounts": {

@@ -366,5 +366,7 @@
   "20270109200205_admin_account_acquisition.sql": "181b9a503b99b3a28dfdccbcafd0cbf1fb26d579c6ca4c1325cf599fcf8dee6e",
   "20270109200206_issue_recurrence_interval.sql": "f6f6b9a30ca923fa5c38dcbbe7c0f50bc67a2bf9e1f9f35a5998b5bbcf5c7fd8",
   "20270109200207_page_database_date_intervals.sql": "07d7259083201dae1ed15f611b82cfe953f48eeb9c0e36f6a7046f872b31723b",
-  "20270109200208_demo_forge_repositories.sql": "aedfceb01e27e3f6e5138c749d4aaddf753111a8f31f350b94704c538f34b7d2"
+  "20270109200208_demo_forge_repositories.sql": "aedfceb01e27e3f6e5138c749d4aaddf753111a8f31f350b94704c538f34b7d2",
+  "20270109200209_ai_router_usage.sql": "3e61d5f3c0ca54fbd3495720f4dca98a4a400c278c4ebaf27f6b943544f89eac",
+  "20270109200210_numo_preference_tiers.sql": "9405e20d8c484bc624498520ae89b54d8e365818b9ec8545e2cdd5caf1330df2"
 }

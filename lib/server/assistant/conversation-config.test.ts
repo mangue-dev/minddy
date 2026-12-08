@@ -8,16 +8,21 @@ const h = vi.hoisted(() => ({
   catalog: vi.fn(),
   conversationModels: vi.fn(),
   defaultReasoning: vi.fn(),
+  providerReasoning: vi.fn(async (_provider: string, _tier: string): Promise<string | null> => null),
   defaultModel: vi.fn(async (_user: string, _provider: string): Promise<string | null> => null),
   accountReasoning: null as string | null,
+  tiers: null as null | Record<string, { model: string | null; reasoningLevel: string | null }>,
+  route_: vi.fn(),
 }));
 
 vi.mock("@/lib/server/assistant/model-preferences", () => ({
   getNumoProvider: vi.fn(async () => h.route),
-  getNumoProviderPreference: vi.fn(async (user: string, provider: string) => ({
-    model: await h.defaultModel(user, provider),
-    reasoningLevel: h.accountReasoning,
-  })),
+  // The account's choice, the same on every tier (MIN-1097).
+  getNumoProviderTiers: vi.fn(async (user: string, provider: string) => {
+    if (h.tiers) return h.tiers;
+    const preference = { model: await h.defaultModel(user, provider), reasoningLevel: h.accountReasoning };
+    return { light: preference, standard: preference, complex: preference };
+  }),
   numoModelIsInstanceDefined: (provider: string | null | undefined) => provider === "minddy",
 }));
 vi.mock("@/lib/server/ai-runtime", () => ({
@@ -28,8 +33,10 @@ vi.mock("@/lib/server/agent/models-catalog", () => ({
   getAssistantModelsForUser: h.catalog,
   getOpenRouterConversationModels: h.conversationModels,
 }));
+vi.mock("@/lib/server/ai-router", () => ({ routeAutoTask: h.route_ }));
 vi.mock("@/lib/server/assistant/reasoning", () => ({
   getAssistantReasoningLevel: h.defaultReasoning,
+  getByokDefaultReasoningLevel: h.providerReasoning,
 }));
 
 const { ChosenProviderUnavailableError } = await import("@/lib/server/ai-provider-errors");
@@ -42,6 +49,7 @@ beforeEach(() => {
   h.route = "minddy";
   h.defaultModel.mockResolvedValue(null);
   h.accountReasoning = null;
+  h.tiers = null;
   // Minddy Cloud runs on the platform key; a personal provider on its own key.
   h.runtime.mockImplementation(async (input: { modelOverride?: string | null; provider?: string | null; managedOnly?: boolean }) => {
     const provider = input.managedOnly ? "minddy" : input.provider ?? h.route;
@@ -60,6 +68,7 @@ beforeEach(() => {
   ]);
   h.catalog.mockImplementation(async () => ({ models: await h.conversationModels() }));
   h.defaultReasoning.mockResolvedValue("medium");
+  h.providerReasoning.mockResolvedValue(null);
 });
 
 describe("Numo on the instance's provider (MIN-954)", () => {
@@ -158,6 +167,28 @@ describe("Numo on a personal key", () => {
       .resolves.toMatchObject({ model: ADMIN_MODEL, reasoningLevel: "low", persistedReasoningLevel: null });
   });
 
+  it("runs the administrator's level for a native key's tier before the instance's (MIN-1097)", async () => {
+    h.route = "anthropic";
+    const native = h.runtime.getMockImplementation()!;
+    h.runtime.mockImplementation(async (input) => ({ ...(await native(input)), provider: "anthropic" as const }));
+    h.providerReasoning.mockResolvedValue("low");
+    await expect(resolveNumoTurnConfiguration({ userId: "user" }))
+      .resolves.toMatchObject({ reasoningLevel: "low", persistedReasoningLevel: null });
+    expect(h.providerReasoning).toHaveBeenCalledWith("anthropic", "standard");
+
+    // The member's own level still wins.
+    h.accountReasoning = "medium";
+    await expect(resolveNumoTurnConfiguration({ userId: "user" }))
+      .resolves.toMatchObject({ reasoningLevel: "medium" });
+  });
+
+  it("keeps the instance's level on an OpenRouter key, whatever a provider default says", async () => {
+    h.providerReasoning.mockResolvedValue("low");
+    await expect(resolveNumoTurnConfiguration({ userId: "user" }))
+      .resolves.toMatchObject({ reasoningLevel: "medium" });
+    expect(h.providerReasoning).not.toHaveBeenCalled();
+  });
+
   it("places the account's level on the nearest one the model offers", async () => {
     // The default model offers low and medium, not high.
     h.accountReasoning = "high";
@@ -193,6 +224,39 @@ describe("Numo on a personal key", () => {
     h.runtime.mockRejectedValue(new ChosenProviderUnavailableError("anthropic"));
     await expect(resolveNumoTurnConfiguration({ userId: "user", provider: "anthropic", model: "chosen-model" }))
       .rejects.toMatchObject({ code: "provider_unavailable" });
+  });
+
+  it("sorts the request and runs the account's model and level for its tier (MIN-1097)", async () => {
+    h.route_.mockResolvedValue({ tier: "complex", routedBy: "model" });
+    h.tiers = {
+      light: { model: ADMIN_MODEL, reasoningLevel: "low" },
+      standard: { model: ADMIN_MODEL, reasoningLevel: "medium" },
+      complex: { model: "chosen-model", reasoningLevel: "high" },
+    };
+    h.runtime.mockImplementation(async (input: { modelOverride?: string | null; routing?: unknown }) => ({
+      apiKey: "key", mode: "byok", provider: "openrouter", baseUrl: "",
+      model: input.modelOverride || ADMIN_MODEL, requestProfile: { outputTokenField: "max_tokens" },
+      routing: input.routing,
+    }));
+    const resolved = await resolveNumoTurnConfiguration({
+      userId: "user", routing: { signals: { text: "Plan the next release", surface: "chat" } },
+    });
+    expect(h.route_).toHaveBeenCalled();
+    expect(h.runtime).toHaveBeenCalledWith(expect.objectContaining({
+      modelOverride: "chosen-model", routing: { tier: "complex", routedBy: "model" },
+    }));
+    expect(h.defaultReasoning).toHaveBeenCalledWith("complex");
+    expect(resolved).toMatchObject({
+      model: "chosen-model", reasoningLevel: "high", routing: { tier: "complex", routedBy: "model" },
+    });
+  });
+
+  it("does not sort a request whose conversation pins a model", async () => {
+    const resolved = await resolveNumoTurnConfiguration({
+      userId: "user", model: "chosen-model", routing: { signals: { text: "Plan the next release", surface: "chat" } },
+    });
+    expect(h.route_).not.toHaveBeenCalled();
+    expect(resolved.routing).toBeNull();
   });
 
   it("rejects an unknown provider", async () => {

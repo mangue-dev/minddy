@@ -8,7 +8,7 @@ import {
 import {
   AI_MODEL_CONFIG_FIELDS,
   AI_MODEL_CONFIG_KEYS,
-  categoryKeyOf,
+  legacyKeysOf,
   getAiConfigField,
 } from "@/lib/ai-model-config";
 import {
@@ -53,24 +53,22 @@ export type AiConfigCheck = { ok: true; value: string } | AiConfigRefusal;
  * Every stored value of the registry and its suffixes, counts included: the
  * models file leaves counts out, the dashboard and the admin tools do not.
  *
- * A role still running on its retired category default (MIN-829) reads as
+ * A role still running on a retired row (its MIN-829 category default, or
+ * for the light tier the single language model of MIN-954) reads as
  * that value (MIN-954): the dashboard, an export and an import's preview show
  * the model the role really runs, and the next save of the role clears the
- * category row.
+ * retired rows.
  */
 export async function readAiConfigValues(): Promise<Record<string, string | null>> {
   const counts = AI_MODEL_CONFIG_FIELDS.filter((field) => field.kind === "count").map((field) => field.key);
-  const legacy = MODEL_CONFIG_FILE_KEYS.flatMap((key) => {
-    const category = categoryKeyOf(key);
-    return category ? [category] : [];
-  });
+  const legacy = MODEL_CONFIG_FILE_KEYS.flatMap((key) => legacyKeysOf(key));
   const stored = await getAppConfigValues([...MODEL_CONFIG_FILE_KEYS, ...counts, ...legacy]);
   const values: Record<string, string | null> = {};
   for (const key of [...MODEL_CONFIG_FILE_KEYS, ...counts]) values[key] = stored[key] ?? null;
   for (const key of MODEL_CONFIG_FILE_KEYS) {
-    const category = categoryKeyOf(key);
-    if (!category || values[key]?.trim() || !stored[category]?.trim()) continue;
-    values[key] = stored[category] ?? null;
+    if (values[key]?.trim()) continue;
+    const inherited = legacyKeysOf(key).find((row) => stored[row]?.trim());
+    if (inherited) values[key] = stored[inherited] ?? null;
   }
   return values;
 }
@@ -152,19 +150,40 @@ export async function checkAiConfigValue(key: string, value: unknown): Promise<A
 /**
  * Model emptied = back to the default: delete the row instead of writing the
  * default id, so that the setting follows later product changes. A role's
- * retired category row (MIN-829) and any routing shortcut are cleared with
+ * retired rows (`legacyKeysOf`) and any routing shortcut are cleared with
  * it, so the role runs exactly what the administrator set, default included
  * (MIN-954).
  */
 async function store(key: string, value: string): Promise<void> {
+  const legacy = legacyKeysOf(key);
+  await keepSharedLegacyValue(key, legacy);
   if (!value) await clearAppConfigValue(key);
   else await setAppConfigValue(key, value);
   // Rows the dashboard no longer sets, so they never linger unseen: the
-  // retired category default and the routing shortcuts (MIN-954).
-  if (getAiConfigField(key)?.kind !== "model") return;
-  const legacy = categoryKeyOf(key);
-  for (const row of [`${key}_suffix`, ...(legacy ? [legacy, `${legacy}_suffix`] : [])]) {
-    await clearAppConfigValue(row);
+  // retired rows and, for a model, the routing shortcuts (MIN-954).
+  const isModel = getAiConfigField(key)?.kind === "model";
+  const rows = isModel
+    ? [`${key}_suffix`, ...legacy.flatMap((row) => [row, `${row}_suffix`])]
+    : legacy;
+  for (const row of rows) await clearAppConfigValue(row);
+}
+
+/**
+ * A retired row several keys read (the single reasoning level, a provider's
+ * single language model default: MIN-1097) is cleared when one of them is
+ * saved. Each other key still reading it first gets the value as its own
+ * row, so saving one tier never changes another.
+ */
+async function keepSharedLegacyValue(key: string, legacy: readonly string[]): Promise<void> {
+  if (legacy.length === 0) return;
+  const siblings = MODEL_CONFIG_FILE_KEYS.filter((candidate) =>
+    candidate !== key && legacyKeysOf(candidate).some((row) => legacy.includes(row)));
+  if (siblings.length === 0) return;
+  const stored = await getAppConfigValues([...siblings, ...legacy]);
+  const inherited = legacy.map((row) => stored[row]?.trim()).find(Boolean);
+  if (!inherited) return;
+  for (const sibling of siblings) {
+    if (!stored[sibling]?.trim()) await setAppConfigValue(sibling, inherited);
   }
 }
 

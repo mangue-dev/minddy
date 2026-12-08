@@ -21,6 +21,7 @@ import { ModelLogo } from "@/components/model-logo";
 import { EmptyState } from "@/components/empty-state";
 import { SEGMENT_UI } from "@/components/billing/usage-segment-ui";
 import { ChangeBadge, Sparkline, StackedBarChart, type SeriesStyle } from "@/components/admin/cost-charts";
+import { AI_ROUTING_METHODS, AI_TASK_TIERS, type AiRoutingMethod, type AiTaskTier } from "@/lib/ai-router";
 import type { AdminFinance } from "@/lib/types";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { formatModelName } from "@/lib/model-display";
@@ -121,6 +122,9 @@ const FEATURES = [
   "numo_home_brief",
   // The merge commit message of a pull request merged from minddy (MIN-1001).
   "merge_message",
+  // The Auto router (MIN-1097): the decision-model call that picks the task
+  // tier of a Numo request. The line answers "what does routing cost?".
+  "ai_routing",
   // FAQ question box (MIN-590): a visitor's question, paid by the instance.
   "faq_ask",
   // Landing Dictation Demo (MIN-150): the ONLY line that no one
@@ -169,8 +173,16 @@ interface RunRow {
   first_at: string;
   model: string | null;
 }
+interface RoutingStats {
+  by_tier: Array<{ tier: string; calls: number; cost: number | string }>;
+  by_model: Array<{ tier: string; model: string; calls: number; cost: number | string }>;
+  by_method: Array<{ routed_by: string; tier: string; calls: number }>;
+  classifier: { calls: number; cost: number | string } | null;
+}
 interface Stats {
   recent_runs: RunRow[];
+  /** The Auto router's view (MIN-1097); absent before its migration. */
+  routing?: RoutingStats;
 }
 interface RunCall {
   id: string;
@@ -508,6 +520,8 @@ export function AdminCostsDashboard() {
             </ChartCard>
           </div>
 
+          {stats.routing ? <RoutingCard routing={stats.routing} modelLabel={modelLabel} t={t} /> : null}
+
           <RecentRuns
             runs={stats.recent_runs}
             featureLabel={featureLabel}
@@ -621,6 +635,111 @@ function RankCard({
             </li>
           ))}
         </ol>
+      )}
+    </section>
+  );
+}
+
+// ── the Auto router ──────────────────────────────────────────────────────
+
+/**
+ * Where the Auto router sent the text calls of the period (MIN-1097): the
+ * share of calls and the spend of each task tier, the models each tier ran,
+ * and how the tier was chosen. Unfiltered: it reads the whole period.
+ */
+function RoutingCard({
+  routing,
+  modelLabel,
+  t,
+}: {
+  routing: RoutingStats;
+  modelLabel: (model: string) => string;
+  t: AdminT;
+}) {
+  const format = useFormatter();
+  const percent = (value: number) => format.number(value, { style: "percent", maximumFractionDigits: 0 });
+  const totalCalls = routing.by_tier.reduce((sum, row) => sum + Number(row.calls), 0);
+  const methodCalls = (method: AiRoutingMethod) =>
+    routing.by_method.filter((row) => row.routed_by === method).reduce((sum, row) => sum + Number(row.calls), 0);
+  const classified = methodCalls("model") + methodCalls("heuristic");
+  const classifiedTier = (tier: AiTaskTier) =>
+    routing.by_method
+      .filter((row) => row.routed_by !== "task" && row.tier === tier)
+      .reduce((sum, row) => sum + Number(row.calls), 0);
+
+  return (
+    <section
+      id={adminSectionAnchor(ADMIN_SECTIONS.costsRouting)}
+      className="flex scroll-mt-20 flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:p-5"
+    >
+      <div className="flex flex-col gap-0.5">
+        <h3 className="text-sm font-semibold">{t("costs.routing.title")}</h3>
+        <p className="text-xs text-muted-foreground">{t("costs.routing.subtitle")}</p>
+      </div>
+      {totalCalls === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">{t("costs.noData")}</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {AI_TASK_TIERS.map((tier) => {
+              const row = routing.by_tier.find((entry) => entry.tier === tier);
+              const calls = Number(row?.calls ?? 0);
+              const models = routing.by_model.filter((entry) => entry.tier === tier).slice(0, 4);
+              return (
+                <div key={tier} className="flex min-w-0 flex-col gap-3">
+                  <div className="flex flex-col gap-1">
+                    <span className="text-sm text-muted-foreground">{t(`costs.routing.tiers.${tier}`)}</span>
+                    <span className="text-2xl font-semibold tabular-nums tracking-tight">
+                      {percent(calls / totalCalls)}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {t("costs.callCount", { count: calls })} · {fmtCost(Number(row?.cost ?? 0))}
+                    </span>
+                  </div>
+                  {models.length > 0 ? (
+                    <ul className="flex flex-col gap-1.5">
+                      {models.map((entry) => (
+                        <li key={entry.model || "none"} className="flex items-center gap-2 text-sm">
+                          {entry.model ? <ModelLogo model={entry.model} size={14} /> : <span className={cn("size-2 rounded-full", OTHER_COLOR)} />}
+                          <span className="min-w-0 flex-1 truncate">{modelLabel(entry.model)}</span>
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                            {percent(calls > 0 ? Number(entry.calls) / calls : 0)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+          <dl className="grid grid-cols-1 gap-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <dt className="text-xs text-muted-foreground">{t("costs.routing.chosenBy")}</dt>
+              <dd className="tabular-nums">
+                {AI_ROUTING_METHODS.map((method) => t(`costs.routing.methods.${method}`, {
+                  share: percent(methodCalls(method) / totalCalls),
+                })).join(" · ")}
+              </dd>
+            </div>
+            <div className="flex flex-col gap-1">
+              <dt className="text-xs text-muted-foreground">{t("costs.routing.classified", { count: classified })}</dt>
+              <dd className="tabular-nums">
+                {classified === 0
+                  ? "—"
+                  : AI_TASK_TIERS.map((tier) => `${t(`costs.routing.tiers.${tier}`)} ${percent(classifiedTier(tier) / classified)}`).join(" · ")}
+              </dd>
+            </div>
+            {routing.classifier && Number(routing.classifier.calls) > 0 ? (
+              <div className="flex flex-col gap-1 sm:col-span-2">
+                <dt className="text-xs text-muted-foreground">{t("costs.routing.classifierCost")}</dt>
+                <dd className="tabular-nums">
+                  {t("costs.callCount", { count: Number(routing.classifier.calls) })} · {fmtCost(Number(routing.classifier.cost))}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        </>
       )}
     </section>
   );

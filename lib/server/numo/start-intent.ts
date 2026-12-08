@@ -165,6 +165,19 @@ export async function startNumoIntent(
   const configuration = await resolveNumoTurnConfiguration({
     userId: input.userId,
     ...pinned,
+    // The Auto router reads the request (MIN-1097).
+    routing: {
+      signals: {
+        text: prompt,
+        surface: input.routine
+          ? "routine"
+          : input.wake || input.reminder
+            ? "background"
+            : input.triggerSource === "mention" ? "comment" : "chat",
+        attachments: validated.mentions.length + (input.attachments?.length ?? 0),
+      },
+      projectId,
+    },
   });
   const service = getServiceClient();
   let createdConversation = false;
@@ -221,6 +234,7 @@ export async function startNumoIntent(
           : {}),
         ...(input.wake ? { wake: { batchId: input.wake.batchId } } : {}),
         ...(input.reminder ? { reminder: input.reminder } : {}),
+        ...(configuration.routing ? { routing: configuration.routing } : {}),
       },
       model: configuration.model,
       reasoningLevel: configuration.reasoningLevel,

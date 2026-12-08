@@ -63,6 +63,7 @@ export const FEATURE_LABEL_KEYS: Record<UsageHistoryFeature, MessageKey<"Billing
   numo_wake: "historyFeatureNumoWake",
   numo_home_brief: "historyFeatureNumoHomeBrief",
   merge_message: "historyFeatureMergeMessage",
+  ai_routing: "historyFeatureAiRouting",
 };
 
 /**

@@ -4782,7 +4782,7 @@
       "functionReferences": []
     },
     "get_ai_usage_stats(timestamp with time zone)": {
-      "sha256": "573580eef17c6ed8b0a5c38250564e3b844a40eca20f83e24ff8cf627e273b3e",
+      "sha256": "d36d73b00e69426388607d48387b23a03d991054222435c868b0667fea016c0f",
       "securityDefiner": true,
       "configuration": [
         "search_path=public"
@@ -6803,6 +6803,19 @@
       "protectedRelations": [
         "project_drafts"
       ],
+      "functionReferences": []
+    },
+    "get_user_usage_by_tier(uuid,timestamp with time zone,timestamp with time zone)": {
+      "sha256": "cc34b612c2574251ac8c80768c2db74fe6943c03c069a20d4316384c374139d3",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=public"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "ai_usage"
+      ],
+      "protectedRelations": [],
       "functionReferences": []
     },
     "get_user_usage_daily(uuid,timestamp with time zone,timestamp with time zone)": {

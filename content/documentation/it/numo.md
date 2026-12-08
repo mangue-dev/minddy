@@ -21,8 +21,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 46,
-  "sourceRevision": 46,
+  "revision": 47,
+  "sourceRevision": 47,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-08",
   "compatibility": {
@@ -105,9 +105,9 @@
     ]
   },
   "review": {
-    "revision": 46,
-    "fact": "agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance)",
-    "language": "agent:claude-code (it MIN-1092 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "revision": 47,
+    "fact": "agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1097 Auto router: Numo's model on minddy Cloud follows the sorted difficulty of each request, source audit against lib/server/assistant/conversation-config.ts and lib/server/ai-router.ts; no figure shows this; existing figures kept, not recaptured); agent:claude-code (MIN-1097 tiers: personal-key requests are sorted and run the model and reasoning level of their difficulty, source audit against lib/server/assistant/conversation-config.ts and lib/server/assistant/model-preferences.ts; no figure shows this)",
+    "language": "agent:claude-code (it MIN-1092 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-1097 Auto router passages with catalog UI labels, translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-08"
   },
   "related": [
@@ -139,7 +139,7 @@
       "src": "/documentation/it/work-with-numo-workflow.png",
       "alt": "Conversazione dimostrativa Numo con contesto, cambio di priorità e risposta salvata.",
       "caption": "Conversazione dimostrativa esistente, tradotta per la visualizzazione. La risposta salvata cita AUR-11 e AUR-7; la cattura non attesta una nuova esecuzione.",
-      "revision": 46,
+      "revision": 47,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -156,7 +156,7 @@
       "src": "/documentation/it/numo-permissions-and-approvals-workflow.svg",
       "alt": "Matrice dei permessi Numo per azioni del progetto, connessioni personali e routine.",
       "caption": "Accesso al progetto e richieste esplicite limitano le azioni di Numo; i contenuti esterni non concedono permessi.",
-      "revision": 46,
+      "revision": 47,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -217,7 +217,7 @@
       "src": "/documentation/it/numo-execution-model-flow.svg",
       "alt": "Schema: Persistire intento, messaggio e UUID. Acquisire turno, salvare tool e risultati. Attendere la tua risposta se serve un input. Riprodurre eventi e riconciliare scritture incerte.",
       "caption": "Segui le fasi in questo ordine. Persistire intento, messaggio e UUID. Acquisire turno, salvare tool e risultati. Attendere la tua risposta se serve un input. Riprodurre eventi e riconciliare scritture incerte.",
-      "revision": 46,
+      "revision": 47,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -249,7 +249,7 @@
       "src": "/documentation/it/numo-mcp-connections-workflow.png",
       "alt": "Impostazioni MCP personali, elenco vuoto e pulsante per aggiungere un server.",
       "caption": "Le connessioni di Numo sono personali; le routine usano quelle del proprietario del progetto.",
-      "revision": 46,
+      "revision": 47,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -266,7 +266,7 @@
       "src": "/documentation/it/numo-mcp-connections-config-workflow.png",
       "alt": "Procedura di collegamento a Notion con il metodo di accesso noto dal catalogo.",
       "caption": "Passaggio di accesso di un servizio del catalogo. Non sono state inserite credenziali né contattati server.",
-      "revision": 46,
+      "revision": 47,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -295,7 +295,7 @@ Numo usa il contesto della conversazione e i permessi del tuo account. Inizia co
 Apri il ticket o il progetto interessato e usa il pulsante flottante di Numo. La pagina corrente diventa il contesto. Le azioni contestuali che affidano lavoro a Numo aprono lo stesso pannello. Servono accesso al progetto e budget IA disponibile oppure una chiave personale compatibile.
 
 1. Controlla il contesto nell’area di scrittura. Specifica il ticket quando sono coinvolti più elementi. Per aggiungere un ticket come contesto, digita `@` nell’area di scrittura o usa **Aggiungi contesto**, che raggruppa il contesto nelle stesse sezioni del menu `@`, i ticket sotto **Ticket** e i tuoi server MCP collegati sotto **Server MCP**; una descrizione mostra anche ticket trovati [per significato](/docs/navigation#search-by-meaning) sotto **Correlati per significato**.
-2. Su minddy Cloud, Numo usa il modello e il livello di ragionamento scelti dall’amministrazione della tua istanza, come Smart Fill e Smart Assign. Con una chiave personale, Numo usa il modello e il livello di ragionamento scelti in **Modello linguistico** nelle [impostazioni IA](/docs/ai-settings-and-usage#ai-keys-and-models). In entrambi i casi il composer non mostra alcun controllo del modello.
+2. Su minddy Cloud, Numo usa i modelli e i livelli di ragionamento scelti dall’amministrazione della tua istanza, come Smart Fill e Smart Assign: ogni richiesta viene classificata come semplice, standard o complessa e gira sul modello e al livello di ragionamento impostati per quella difficoltà. Con una chiave personale, la richiesta viene classificata allo stesso modo e gira sul modello e al livello di ragionamento scelti per quella difficoltà in **Modello linguistico** nelle [impostazioni IA](/docs/ai-settings-and-usage#ai-keys-and-models). In entrambi i casi il composer non mostra alcun controllo del modello.
 3. Invia una richiesta circoscritta, per esempio: «Leggi questo ticket e proponi criteri di accettazione. Non modificarne lo stato».
 4. Leggi la risposta e apri i collegamenti ai ticket o alle fonti. Se hai chiesto una modifica, verifica l’oggetto aggiornato. Ticket, obiettivi, progetti, pagine e membri trovati da Numo compaiono nella risposta come menzioni a pillola: ognuna apre il proprio elemento, e una che non puoi vedere appare come **Non disponibile**. Numo scrive queste menzioni anche in ciò che redige, come descrizioni e piani dei ticket, descrizioni degli obiettivi, commenti, pagine e taccuino, solo per gli elementi che ha identificato; un membro menzionato lì riceve una notifica come per qualsiasi menzione. Quando digiti `@` nell’area di scrittura, ciò che Numo ha menzionato in questa conversazione o nel suo [riepilogo nella **Home**](#home-word) compare per primo sotto **Menzionato da Numo**, a partire dal suo ultimo messaggio, fino a otto elementi. Il menu propone anche le pagine di tutti i tuoi progetti tranne quelli nascosti: in un progetto le sue pagine vengono prima, le altre mostrano il nome del loro progetto.
 
@@ -313,7 +313,7 @@ Se incolli nel composer un testo di oltre 12.000 caratteri, ad esempio dei log, 
 
 Quando chiedi qualcosa da tenere sotto controllo, o un elenco di elementi con campi in comune, come candidature con azienda, stato e data, Numo crea un [database](/docs/databases) con quelle colonne e le prime voci invece di una pagina.
 
-Con una chiave personale, Numo usa il modello e il livello di ragionamento scelti in **Modello linguistico** nelle impostazioni IA dell’account, salvati per quel fornitore: il modello predefinito dell’app o un modello a tua scelta, e il livello di ragionamento dell’istanza finché non ne scegli uno. Le conversazioni seguono questa impostazione, e il composer non ha alcun controllo del modello. Su minddy Cloud non ci sono modello né livello di ragionamento da scegliere. Consulta [le impostazioni IA e l’utilizzo](/docs/ai-settings-and-usage#ai-keys-and-models).
+Con una chiave personale, Numo usa i tre modelli di **Modello linguistico** nelle impostazioni IA dell’account, salvati per quel fornitore: ogni richiesta gira sul modello della sua difficoltà, il predefinito dell’app o uno a tua scelta, al livello di ragionamento che hai impostato; finché non ne scegli uno, vale quello dell’amministrazione per quel fornitore e quella difficoltà, poi quello dell’istanza. Le conversazioni seguono questa impostazione, e il composer non ha alcun controllo del modello. Su minddy Cloud non ci sono modello né livello di ragionamento da scegliere. Consulta [le impostazioni IA e l’utilizzo](/docs/ai-settings-and-usage#ai-keys-and-models).
 
 ![Conversazione dimostrativa Numo con contesto, cambio di priorità e risposta salvata.](/documentation/it/work-with-numo-workflow.png)
 

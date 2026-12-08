@@ -319,6 +319,23 @@ describe("account import tenant isolation", () => {
       expect.objectContaining({ provider: "anthropic", reasoning_level: null }),
     ]);
   });
+  it("imports each task tier's choice, and spreads an older single choice over every tier (MIN-1097)", async () => {
+    await importAccountTransfer(transfer({ numo_preferences: [
+      { user_id: SOURCE_USER, provider: "openrouter", model: "std/model", reasoning_level: "medium",
+        light_model: "light/model", light_reasoning_level: "low", complex_model: null, complex_reasoning_level: "high" },
+      { user_id: SOURCE_USER, provider: "anthropic", model: "claude-one", reasoning_level: "high" },
+    ] }), USER);
+    expect(database.writes.filter((write) => write.table === "user_numo_preferences").flatMap((write) => write.rows)).toEqual([
+      expect.objectContaining({
+        provider: "openrouter", model: "std/model", light_model: "light/model", light_reasoning_level: "low",
+        complex_model: null, complex_reasoning_level: "high",
+      }),
+      expect.objectContaining({
+        provider: "anthropic", model: "claude-one", light_model: "claude-one", complex_model: "claude-one",
+        light_reasoning_level: "high", complex_reasoning_level: "high",
+      }),
+    ]);
+  });
   it("refuses an imported reasoning level that does not exist", async () => {
     await expect(importAccountTransfer(transfer({ numo_preferences: [
       { user_id: SOURCE_USER, provider: "openrouter", model: null, reasoning_level: "extreme" },

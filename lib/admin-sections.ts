@@ -20,6 +20,7 @@ export const ADMIN_SECTIONS = {
   costsChart: "costs-chart",
   costsByFeature: "costs-by-feature",
   costsLogs: "costs-logs",
+  costsRouting: "costs-routing",
   modelsFile: "models-file",
   modelsAssistant: "models-assistant",
   modelsEmbeddings: "models-embeddings",
@@ -145,6 +146,13 @@ export function useAdminSections(): AdminSection[] {
         icon: PieChart,
         title: t("costs.topFeaturesTitle"),
         keywords: [t("costs.spendByGroupTitle"), "feature", "cost", "usage"],
+      }),
+      section({
+        id: ADMIN_SECTIONS.costsRouting,
+        tab: "costs",
+        icon: Workflow,
+        title: t("costs.routing.title"),
+        keywords: [t("costs.routing.chosenBy"), "router", "routing", "auto router", "tier", "model"],
       }),
       section({
         id: ADMIN_SECTIONS.costsLogs,

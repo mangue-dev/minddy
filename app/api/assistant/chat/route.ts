@@ -588,6 +588,16 @@ export async function POST(request: NextRequest) {
       reasoningLevel: pageContext?.documentation ? null : body.reasoningLevel !== undefined
         ? body.reasoningLevel
         : existingConversation?.reasoning_level,
+      // The Auto router reads the request, never the conversation (MIN-1097).
+      routing: {
+        signals: {
+          text: sanitizedUserMessage,
+          surface: routineContinuation ? "routine" : "chat",
+          attachments: attachments.length + mentions.length + (pageContext ? 1 : 0),
+          skills: selectedSkills.length,
+        },
+        projectId: effectiveProjectId ?? null,
+      },
     });
     timing("configured");
   } catch (error) {
@@ -672,6 +682,7 @@ export async function POST(request: NextRequest) {
         memoryEnabled: resolveNumoMemoryEnabled(user.user_metadata),
         ...(adminSession ? { adminSession } : {}),
         ...(configuration.persistedProvider ? { provider: configuration.persistedProvider } : {}),
+        ...(configuration.routing ? { routing: configuration.routing } : {}),
         ...(pageContext?.documentation ? { documentation: { articleId: pageContext.documentation.articleId,
           ...(pageContext.documentation.selfHosting ? { selfHosting: pageContext.documentation.selfHosting } : {}) } } : {}),
         ...(routineContinuation

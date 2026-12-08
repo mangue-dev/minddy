@@ -32,6 +32,8 @@ import {
   type ByokModelKey,
 } from "@/lib/ai-surfaces";
 import type { AiProviderOption } from "@/lib/ai-provider-options";
+import { AI_TASK_TIERS, type AiTaskTier } from "@/lib/ai-router";
+import type { MessageKey } from "@/lib/i18n-keys";
 import { modelCatalogCapabilityForKey } from "@/lib/model-catalog-capability";
 
 /**
@@ -54,7 +56,7 @@ export function AccountAiKeysSection() {
         <ByokConnectPanel mode="settings" />
       </SettingsGroup>
       <SettingsGroup anchor={SETTINGS_SECTIONS.accountAiUsages} title={t("aiUsagesTitle")}>
-        <LanguageModelRow />
+        <LanguageModelRows />
         <RoleRow role="embedding" />
         <RoleRow role="transcription" />
         <DecisionRow />
@@ -109,13 +111,20 @@ function useModelCopy() {
   };
 }
 
+const TIER_LABEL_KEYS: Record<AiTaskTier, { label: MessageKey<"Account">; hint: MessageKey<"Account"> }> = {
+  light: { label: "aiTier_light", hint: "aiTierHint_light" },
+  standard: { label: "aiTier_standard", hint: "aiTierHint_standard" },
+  complex: { label: "aiTier_complex", hint: "aiTierHint_complex" },
+};
+
 /**
- * The language model (MIN-954): its provider, then that provider's model,
- * which Numo and every text feature run, and the reasoning level Numo runs it
- * at. The instance's provider runs the administrator's model and level, so
- * only a personal key offers them.
+ * The language model (MIN-954): its provider, which Numo and every text
+ * feature run. On a personal key, one row per task tier of the Auto router
+ * (MIN-1097) then sets that tier's model and the reasoning level it runs
+ * at. The instance's provider runs the administrator's models and levels,
+ * so only a personal key offers them.
  */
-function LanguageModelRow() {
+function LanguageModelRows() {
   const t = useTranslations("Account");
   const preferences = useNumoPreferencesQuery();
   const save = useSaveNumoPreferences(() => toast.error(t("numoModelSaveError")));
@@ -123,31 +132,49 @@ function LanguageModelRow() {
   const provider = data?.provider ?? MINDDY_CLOUD_PROVIDER;
   const label = t("aiRole_llm");
   return (
-    <SettingsRow
-      label={label}
-      hint={t("aiRoleHint_llm")}
-      control={
-        <UsageControls
-          provider={<ProviderSelect value={provider} options={data?.providers ?? []}
-            ariaLabel={t("aiUsageProvider", { usage: label })} disabled={!data}
-            onChange={(next) => save.mutate({ provider: next, default_model: null, reasoning_level: null })} />}
-          // The reasoning level is the language model's alone: embeddings,
-          // speech to text and decisions have none to choose.
-          model={data?.model_locked ? undefined : <LlmModelPicker provider={provider}
-            value={{ model: data?.default_model ?? null, reasoningLevel: data?.reasoning_level ?? null }}
-            applicationModel={data?.application_model ?? null}
-            onChange={(next) => data && save.mutate({
-              provider, default_model: next.model, reasoning_level: next.reasoningLevel,
-            })}
-            disabled={!data}
-            ariaLabel={t("numoDefaultModel")} />}
-        />
-      }
-    >
-      {/* A failed background refresh keeps the loaded preference usable, as
-          every other read does; only a preference that never loaded is an error. */}
-      {preferences.error && !data && <p role="alert" className="py-2 text-sm text-destructive">{t("numoModelLoadError")}</p>}
-    </SettingsRow>
+    <>
+      <SettingsRow
+        label={label}
+        hint={t("aiRoleHint_llm")}
+        control={
+          <UsageControls
+            provider={<ProviderSelect value={provider} options={data?.providers ?? []}
+              ariaLabel={t("aiUsageProvider", { usage: label })} disabled={!data}
+              onChange={(next) => save.mutate({ provider: next, default_model: null, reasoning_level: null })} />}
+          />
+        }
+      >
+        {/* A failed background refresh keeps the loaded preference usable, as
+            every other read does; only a preference that never loaded is an error. */}
+        {preferences.error && !data && <p role="alert" className="py-2 text-sm text-destructive">{t("numoModelLoadError")}</p>}
+      </SettingsRow>
+      {data && !data.model_locked && AI_TASK_TIERS.map((tier) => {
+        const tierLabel = t(TIER_LABEL_KEYS[tier].label);
+        const choice = data.tiers[tier];
+        return (
+          <SettingsRow
+            key={tier}
+            label={tierLabel}
+            hint={t(TIER_LABEL_KEYS[tier].hint)}
+            control={
+              <div className="w-full sm:w-72">
+                {/* The reasoning level is the language model's alone: embeddings,
+                    speech to text and decisions have none to choose. */}
+                <LlmModelPicker provider={provider}
+                  value={{ model: choice.model, reasoningLevel: choice.reasoning_level }}
+                  applicationModel={choice.application_model}
+                  defaultReasoning={choice.application_reasoning_level ?? undefined}
+                  onChange={(next) => save.mutate({
+                    provider, tier, default_model: next.model, reasoning_level: next.reasoningLevel,
+                  })}
+                  ariaLabel={tierLabel}
+                  labels={{ model: tierLabel }} />
+              </div>
+            }
+          />
+        );
+      })}
+    </>
   );
 }
 
