@@ -50,6 +50,11 @@ import { resolveLinkedRepository } from "@/lib/server/agent/repo-access";
 import { syncRepoPullRequests } from "@/lib/server/agent/pull-requests";
 import { syncDefaultBranchCommits } from "@/lib/server/git/commit-ingest";
 import type { ProjectGitLink } from "@/lib/types";
+import { isDemoConnectionSource, isDemoForgeEnabled } from "@/lib/server/git/demo-forge-flag";
+import { updateDemoRepository } from "@/lib/server/agent/demo-forge/state";
+import { addDemoPull } from "@/lib/server/agent/demo-forge/fixtures";
+import { isDemoTemplateId } from "@/lib/server/agent/demo-forge/model";
+import { findOrCreateDemoConnection } from "@/lib/server/git/demo-connections";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
 import {
   releaseProviderOperation,
@@ -79,6 +84,7 @@ async function backfillRepoPullRequests(projectId: string): Promise<void> {
       provider: target.provider,
       repoFullName: target.repoFullName,
       token: target.token,
+      connectionSource: target.connectionSource,
     });
     if (truncated) {
       console.warn(
@@ -260,7 +266,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
           access.isOwner && configured
             ? await findReusableConnection(auth.user.id, p.id)
             : null;
-        return { id: p.id, configured, connection };
+        return { id: p.id, configured, connection, demo: isDemoForgeEnabled() };
       }),
     ),
     writeMissing,
@@ -281,6 +287,11 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
  *  - { action:'start', provider } → { mode:'reuse'|'install'|'oauth', url?, connectionId? }
  *  - { action:'bind', connection_id, external_repo_id } → { link }
  * - { action:'issue_sync', enabled } → { link } (sync issues depot → minddy)
+ * - { action:'start_demo', provider } → { mode:'reuse', connectionId } (MIN-1094)
+ * - { action:'add_demo_pull', template } → { number }: a new sample pull
+ *   request on the linked demo repository (MIN-1094)
+ *
+ * The two demo actions answer 404 wherever the demo forge is disabled.
  */
 export async function POST(request: NextRequest, { params }: RouteContext) {
   const { id } = await params;
@@ -303,6 +314,48 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: t("invalidJson") }, { status: 400 });
   }
   const action = (body as { action?: unknown })?.action;
+
+  // The owner's demo connection (MIN-1094), created without leaving the app.
+  if (action === "start_demo") {
+    if (!isDemoForgeEnabled()) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    const provider = (body as { provider?: unknown }).provider;
+    if (!isRepoProviderId(provider)) {
+      return NextResponse.json({ error: t("gitInvalidProvider") }, { status: 400 });
+    }
+    const connection = await findOrCreateDemoConnection(auth.user.id, provider);
+    return NextResponse.json({ mode: "reuse", connectionId: connection.id });
+  }
+
+  // Another sample pull request, made from one of the templates.
+  if (action === "add_demo_pull") {
+    if (!isDemoForgeEnabled()) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    const template = (body as { template?: unknown }).template;
+    if (!isDemoTemplateId(template)) {
+      return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
+    }
+    const target = await resolveLinkedRepository(id);
+    if (!target || !isDemoConnectionSource(target.connectionSource)) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    const number = await updateDemoRepository({
+      connectionId: target.connectionId,
+      provider: target.provider,
+      repoFullName: target.repoFullName,
+      mutate: (state) => addDemoPull(state, template, Date.now()).number,
+    });
+    // In the critical path: the pull request is listed once the answer lands.
+    await syncRepoPullRequests({
+      provider: target.provider,
+      repoFullName: target.repoFullName,
+      token: target.token,
+      connectionSource: target.connectionSource,
+    });
+    return NextResponse.json({ number });
+  }
 
   if (action === "start") {
     const provider = (body as { provider?: unknown }).provider;
@@ -484,6 +537,10 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     const link = await getIssueSyncLink(id);
     if (!link) {
       return NextResponse.json({ error: t("gitRepoNotFound") }, { status: 404 });
+    }
+    // A demo repository has no issues to import (MIN-1094).
+    if (link.connectionSource === "demo") {
+      return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
     }
 
     let hookId: string | null | undefined;

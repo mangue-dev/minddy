@@ -144,6 +144,42 @@ See [the Auth configuration record](auth-supabase-config.md).
   production, and the team opens preview in a development shell with
   `MINDDY_DESKTOP_ORIGIN=https://preview.minddy.app`.
 
+## Demo forge
+
+Forge webhooks do not reach preview, and a real repository brings real pull
+requests into a shared database. To test the pull request screens there,
+preview and local development offer a demo forge (MIN-1094): a GitHub or
+GitLab connection recorded like a real one, whose repositories and pull
+requests live in minddy's database.
+
+- **Where it exists.** `MINDDY_DEMO_FORGE=true` turns it on, and a Vercel
+  production deployment (`VERCEL_ENV=production`) ignores the variable. Set it
+  on the Vercel Preview environment and in a local `.env`, never on
+  production. Off, the wizard offers no demo connection, the demo actions of
+  the Git routes answer 404, and a demo connection already in the database is
+  refused rather than served by the real forge
+  (`lib/server/git/demo-forge-flag.ts`).
+- **What it is.** A `git_connections` row with `source = 'demo'` and no token
+  or installation. Its account is `demo-<first 8 characters of the user id>`,
+  with three repositories (`storefront`, `billing-api`, `design-system`).
+  `forgeFor()` serves a demo connection from `lib/server/agent/demo-forge/`
+  instead of the GitHub or GitLab API; everything above the `Forge` interface
+  runs unchanged.
+- **What it holds.** One `demo_forge_repositories` row per repository, sealed
+  under the owner's key and created when the repository is first read. The
+  seed has one pull request of each kind: ready to merge, draft, failing
+  checks, merge conflict, review requested on a branch behind `main`, open and
+  resolved review threads, merged, and a large diff. The repository's Git
+  settings add more from the same templates.
+- **What works.** Comments, line comments and replies, reviews, resolving a
+  thread, reactions, merge, close and reopen, draft and ready, updating the
+  branch, and rerunning a check, which settles after 20 seconds. Issue sync,
+  webhooks, OAuth and the forge relay are out of scope.
+- **Removing it.** Disconnecting the demo account in the account settings
+  unlinks its projects and deletes its pull requests and repository state.
+  Unlinking a demo repository from its last project deletes that repository's
+  pull requests and state.
+
 ## Scheduled jobs on preview
 
 Vercel runs the `crons` of `vercel.json` on production deployments only. On

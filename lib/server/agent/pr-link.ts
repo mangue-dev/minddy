@@ -132,7 +132,8 @@ export async function resolveProjectPullRequest(opts: {
       repoFullName: repo.repoFullName,
     });
     if (target) {
-      await syncRepoPullRequests({ ...repo, token: target.token });
+      await syncRepoPullRequests({ ...repo, token: target.token,
+        connectionSource: target.connectionSource });
     }
   } catch {
     console.error("[pr-link] sweep_failed");

@@ -1,5 +1,6 @@
 "use client";
 
+import type { DemoTemplateId } from "./demo-forge-templates";
 import type { RepoProviderId } from "./repo-providers";
 import type {
   CandidateRepo,
@@ -31,6 +32,8 @@ export interface ProviderConnectInfo {
   id: RepoProviderId;
   /** The provider is configured on the server side (env present). */
   configured: boolean;
+  /** This deployment offers a demo connection for the provider (MIN-1094). */
+  demo?: boolean;
   /** Reusable connection of the owner for this provider (or null). */
   connection: { id: string; account_login: string | null } | null;
 }
@@ -95,6 +98,38 @@ export async function startGitConnectApi(
   );
 }
 
+/**
+ * The user's demo connection for a provider (MIN-1094), created without
+ * leaving the app: always `mode: "reuse"`. Only where the demo forge is
+ * enabled; elsewhere the route answers 404.
+ */
+export async function startDemoGitConnectApi(
+  provider: RepoProviderId,
+  projectId: string | null,
+): Promise<StartConnectResponse> {
+  return parseJson(
+    await fetch(projectId ? `/api/projects/${projectId}/git-link` : "/api/account/git-connections", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "start_demo", provider }),
+    }),
+  );
+}
+
+/** A new sample pull request on the project's demo repository (MIN-1094). */
+export async function addDemoPullRequestApi(
+  projectId: string,
+  template: DemoTemplateId,
+): Promise<{ number: number }> {
+  return parseJson(
+    await fetch(`/api/projects/${projectId}/git-link`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "add_demo_pull", template }),
+    }),
+  );
+}
+
 export async function bindGitRepoApi(
   projectId: string,
   connectionId: string,
@@ -149,7 +184,7 @@ export async function unlinkGitRepoApi(projectId: string): Promise<void> {
 
 export interface GitConnectionsResponse {
   connections: GitConnection[];
-  providers: { id: RepoProviderId; configured: boolean }[];
+  providers: { id: RepoProviderId; configured: boolean; demo?: boolean }[];
 }
 
 export async function fetchGitConnectionsApi(): Promise<GitConnectionsResponse> {

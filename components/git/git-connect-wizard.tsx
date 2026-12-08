@@ -16,6 +16,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WizardChoiceCard } from "@/components/wizard/wizard-choice-card";
@@ -27,6 +28,7 @@ import {
   fetchAccountGitCandidatesApi,
   fetchGitCandidatesApi,
   startAccountGitConnectApi,
+  startDemoGitConnectApi,
   startGitConnectApi,
 } from "@/lib/git-integration-api";
 import type { DraftRepo } from "@/lib/project-draft";
@@ -37,7 +39,7 @@ import { cn } from "@/lib/utils";
 import { ALL_PULL_REQUESTS_QUERY_KEY } from "@/lib/pull-request-list-cache";
 import { ACTIVE_PROVIDERS, type RepoProviderId } from "@/lib/repo-providers";
 import type { CandidateRepo } from "@/lib/types";
-import { useGitConnectionsQuery } from "@/lib/use-git-connections-query";
+import { gitConnectionsQueryKey, useGitConnectionsQuery } from "@/lib/use-git-connections-query";
 import {
   GIT_LINKED_PROJECTS_KEY,
   projectGitLinkQueryKey,
@@ -187,11 +189,21 @@ export function GitConnectWizard({
     };
   }, [connectionId, isDraft, projectId]);
 
-  const connect = async (provider: RepoProviderId) => {
+  /** `demo`: the demo connection (MIN-1094), which never leaves the app. */
+  const connect = async (provider: RepoProviderId, demo = false) => {
     if (connecting || (!isDraft && !projectId)) return;
     setConnecting(provider);
     try {
       if (target.kind === "draft") target.onConnectStart?.(provider);
+      if (demo) {
+        const res = await startDemoGitConnectApi(provider, isDraft ? null : projectId);
+        if (res.mode !== "reuse") return;
+        // The repository step reads the provider from the connection list.
+        await queryClient.invalidateQueries({ queryKey: gitConnectionsQueryKey });
+        setConnectionId(res.connectionId);
+        setStepId("repository");
+        return;
+      }
       const res = target.kind === "draft"
         ? await startAccountGitConnectApi(provider, "wizard")
         : await startGitConnectApi(projectId as string, provider);
@@ -256,8 +268,11 @@ export function GitConnectWizard({
     }
   };
 
+  // A forge is offered when it is configured, or when this deployment has a
+  // demo connection for it (local development and preview only).
   const configured = ACTIVE_PROVIDERS.filter((provider) =>
-    providers.some((info) => info.id === provider.id && info.configured));
+    providers.some((info) => info.id === provider.id && (info.configured || info.demo)));
+  const infoOf = (id: RepoProviderId) => providers.find((info) => info.id === id);
 
   const projectStep: WizardStep<StepId> = {
     id: "project",
@@ -301,19 +316,38 @@ export function GitConnectWizard({
         className={configured.length > 1 ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "grid grid-cols-1"}
       >
         {configured.map((provider) => {
-          const login = connections.find((connection) => connection.provider === provider.id)?.account_login;
+          const info = infoOf(provider.id);
+          // Only the forge's demo is available here: the card starts it.
+          const demoOnly = !info?.configured;
+          const login = connections.find((connection) =>
+            connection.provider === provider.id && !connection.demo)?.account_login;
           return (
-            <WizardChoiceCard
-              key={provider.id}
-              icon={PROVIDER_SCENE[provider.id].icon}
-              tone={PROVIDER_SCENE[provider.id].tone}
-              label={provider.displayName}
-              description={login
-                ? t("gitWizardProviderConnected", { login })
-                : t("gitWizardProviderNew", { provider: provider.displayName })}
-              selected={connecting === provider.id}
-              onSelect={() => void connect(provider.id)}
-            />
+            <div key={provider.id} className="flex flex-col gap-2">
+              <WizardChoiceCard
+                icon={PROVIDER_SCENE[provider.id].icon}
+                tone={PROVIDER_SCENE[provider.id].tone}
+                label={provider.displayName}
+                description={demoOnly
+                  ? t("gitWizardProviderDemoOnly")
+                  : login
+                    ? t("gitWizardProviderConnected", { login })
+                    : t("gitWizardProviderNew", { provider: provider.displayName })}
+                selected={connecting === provider.id}
+                onSelect={() => void connect(provider.id, demoOnly)}
+              />
+              {info?.demo && !demoOnly ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="self-center"
+                  disabled={connecting !== null}
+                  aria-label={t("gitWizardDemoConnectFor", { provider: provider.displayName })}
+                  onClick={() => void connect(provider.id, true)}
+                >
+                  {t("gitWizardDemoConnect")}
+                </Button>
+              ) : null}
+            </div>
           );
         })}
       </div>

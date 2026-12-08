@@ -36,6 +36,8 @@ import { listCandidateRepos } from "@/lib/server/git/repo-links";
 import { refreshForgeAccountNames } from "@/lib/server/git/account-refresh";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
 import { reserveProviderOperation } from "@/lib/server/provider-operation-guard";
+import { isDemoForgeEnabled } from "@/lib/server/git/demo-forge-flag";
+import { findOrCreateDemoConnection } from "@/lib/server/git/demo-connections";
 
 function isProviderConfigured(provider: RepoProviderId): boolean {
   return provider === "github" ? isGithubAppConfigured() : isGitlabConfigured();
@@ -101,9 +103,14 @@ export async function GET(request: NextRequest) {
   if (!connections) {
     return NextResponse.json({ error: t("databaseError") }, { status: 500 });
   }
+  // `demo`: this deployment offers a demo connection for the provider
+  // (MIN-1094). Sent here rather than as a public variable, so a production
+  // bundle carries no trace of it.
+  const demo = isDemoForgeEnabled();
   const providers = ACTIVE_PROVIDERS.map((p) => ({
     id: p.id,
     configured: isProviderConfigured(p.id),
+    demo,
   }));
   return NextResponse.json({ connections, providers });
 }
@@ -114,6 +121,10 @@ const ORIGINS = new Set(["wizard", "settings"]);
 /**
  * POST /api/account/git-connections — { action:'start', provider, origin? }
  *  → { mode:'reuse', connectionId } | { mode:'install'|'oauth', url }
+ *
+ * { action:'start_demo', provider } → { mode:'reuse', connectionId }: the
+ * user's demo connection (MIN-1094), created without leaving the app. 404
+ * wherever the demo forge is disabled.
  *
  * Connection at the ACCOUNT level: the `state` carries the sentinel project
  * `__account__`, and its `origin` the return destination.
@@ -134,13 +145,21 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: t("invalidJson") }, { status: 400 });
   }
-  if ((body as { action?: unknown })?.action !== "start") {
+  const action = (body as { action?: unknown })?.action;
+  if (action !== "start" && action !== "start_demo") {
     return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
+  }
+  if (action === "start_demo" && !isDemoForgeEnabled()) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   const provider = (body as { provider?: unknown }).provider;
   if (!isRepoProviderId(provider)) {
     return NextResponse.json({ error: t("gitInvalidProvider") }, { status: 400 });
+  }
+  if (action === "start_demo") {
+    const connection = await findOrCreateDemoConnection(auth.user.id, provider);
+    return NextResponse.json({ mode: "reuse", connectionId: connection.id });
   }
   // The managed forge relay is a DEFAULT capability of the self-hosted
   // edition: when the local provider is absent, the first connect provisions

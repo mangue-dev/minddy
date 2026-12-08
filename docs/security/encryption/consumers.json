@@ -1869,6 +1869,41 @@
     "storage": false
   },
   {
+    "file": "lib/server/agent/demo-forge/state.ts",
+    "operation": "from",
+    "resource": "git_connections",
+    "line": 55,
+    "storage": false
+  },
+  {
+    "file": "lib/server/agent/demo-forge/state.ts",
+    "operation": "from",
+    "resource": "demo_forge_repositories",
+    "line": 65,
+    "storage": false
+  },
+  {
+    "file": "lib/server/agent/demo-forge/state.ts",
+    "operation": "from",
+    "resource": "demo_forge_repositories",
+    "line": 102,
+    "storage": false
+  },
+  {
+    "file": "lib/server/agent/demo-forge/state.ts",
+    "operation": "from",
+    "resource": "demo_forge_repositories",
+    "line": 127,
+    "storage": false
+  },
+  {
+    "file": "lib/server/agent/demo-forge/state.ts",
+    "operation": "from",
+    "resource": "demo_forge_repositories",
+    "line": 153,
+    "storage": false
+  },
+  {
     "file": "lib/server/agent/forge-mention-guard.ts",
     "operation": "rpc",
     "resource": "claim_forge_mention_protected",
@@ -2194,70 +2229,70 @@
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 723,
+    "line": 725,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 883,
+    "line": 885,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 942,
+    "line": 944,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 989,
+    "line": 991,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 1015,
+    "line": 1017,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 1044,
+    "line": 1046,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 1096,
+    "line": 1098,
     "storage": false
   },
   {
     "file": "lib/server/agent/repo-access.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 84,
+    "line": 90,
     "storage": false
   },
   {
     "file": "lib/server/agent/repo-access.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 106,
+    "line": 112,
     "storage": false
   },
   {
     "file": "lib/server/agent/repo-access.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 179,
+    "line": 185,
     "storage": false
   },
   {
@@ -6751,21 +6786,21 @@
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 779,
+    "line": 780,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 804,
+    "line": 806,
     "storage": false
   },
   {
     "file": "lib/server/git/commit-ingest.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 812,
+    "line": 814,
     "storage": false
   },
   {
@@ -6814,77 +6849,77 @@
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 55,
+    "line": 59,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 65,
+    "line": 69,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 104,
+    "line": 111,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 125,
+    "line": 133,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 153,
+    "line": 161,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 176,
+    "line": 184,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 200,
+    "line": 210,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "rpc",
     "resource": "upsert_github_connection_atomic",
-    "line": 249,
+    "line": 260,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 289,
+    "line": 300,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "rpc",
     "resource": "upsert_gitlab_connection_protected_atomic",
-    "line": 299,
+    "line": 310,
     "storage": false
   },
   {
     "file": "lib/server/git/connections.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 327,
+    "line": 344,
     "storage": false
   },
   {
@@ -6892,6 +6927,34 @@
     "operation": "from",
     "resource": "forge_default_branch_scope",
     "line": 28,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/demo-connections.ts",
+    "operation": "from",
+    "resource": "git_connections",
+    "line": 31,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/demo-connections.ts",
+    "operation": "from",
+    "resource": "git_connections",
+    "line": 43,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/demo-connections.ts",
+    "operation": "from",
+    "resource": "pull_requests",
+    "line": 85,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/demo-connections.ts",
+    "operation": "from",
+    "resource": "pull_request_syncs",
+    "line": 87,
     "storage": false
   },
   {
@@ -7101,21 +7164,28 @@
     "file": "lib/server/git/repo-links.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 43,
+    "line": 45,
     "storage": false
   },
   {
     "file": "lib/server/git/repo-links.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 208,
+    "line": 219,
     "storage": false
   },
   {
     "file": "lib/server/git/repo-links.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 241,
+    "line": 252,
+    "storage": false
+  },
+  {
+    "file": "lib/server/git/repo-links.ts",
+    "operation": "from",
+    "resource": "project_git_links",
+    "line": 275,
     "storage": false
   },
   {
@@ -7192,49 +7262,49 @@
     "file": "lib/server/git/user-identities.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 122,
+    "line": 124,
     "storage": false
   },
   {
     "file": "lib/server/git/user-identities.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 131,
+    "line": 133,
     "storage": false
   },
   {
     "file": "lib/server/git/user-identities.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 180,
+    "line": 182,
     "storage": false
   },
   {
     "file": "lib/server/git/user-identities.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 199,
+    "line": 201,
     "storage": false
   },
   {
     "file": "lib/server/git/user-identities.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 220,
+    "line": 222,
     "storage": false
   },
   {
     "file": "lib/server/git/user-identities.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 246,
+    "line": 248,
     "storage": false
   },
   {
     "file": "lib/server/git/user-identities.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 415,
+    "line": 417,
     "storage": false
   },
   {

@@ -116,7 +116,7 @@ async function owningPullRequest(opts: {
     }
   }
 
-  const numbers = await forgeFor(repo.provider).listCommitPullRequestNumbers({
+  const numbers = await forgeFor(repo).listCommitPullRequestNumbers({
     token: repo.token, repoFullName: repo.repoFullName, sha,
   });
   const pr = linked.find((candidate) => numbers.includes(candidate.number));
@@ -131,7 +131,7 @@ async function storedPullRequest(id: string): Promise<OwningPullRequest> {
 
 /** Whether the default branch contains the commit: it has nothing the branch lacks. */
 async function isOnDefaultBranch(repo: LinkedRepository, sha: string): Promise<boolean> {
-  const { commits } = await forgeFor(repo.provider).compareCommits({
+  const { commits } = await forgeFor(repo).compareCommits({
     token: repo.token,
     repoFullName: repo.repoFullName,
     base: repo.defaultBranch,
@@ -186,7 +186,7 @@ export async function linkCommitToIssue(opts: {
     return { ok: false, code: "commit_outside_repo" };
   }
 
-  const read = await forgeFor(repo.provider).getCommit({
+  const read = await forgeFor(repo).getCommit({
     token: repo.token, repoFullName: repo.repoFullName, sha: parsed.sha,
   });
   if (!read) return { ok: false, code: "commit_not_found" };

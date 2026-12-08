@@ -17,7 +17,7 @@ import {
 import { syncIssueStatusFromPr } from "./issue-status-sync";
 import type { PullRequestState } from "@/lib/pull-request-contract";
 import { findPullRequestByNumber } from "./pull-requests";
-import { forgeFor } from "./forge";
+import { realForgeFor } from "./forge";
 
 /**
  * Window during which an identical gesture ALREADY drawn is echoed. The hook
@@ -115,7 +115,7 @@ export async function minddyUsersForForgeAccount(opts: {
   if (terms.length === 0) return [];
 
   const service = getServiceClient();
-  const table = forgeFor(opts.provider).identity.accountTable;
+  const table = realForgeFor(opts.provider).identity.accountTable;
   const { data } = await service
     .from(table)
     .select("user_id, provider_account_id, account_login")

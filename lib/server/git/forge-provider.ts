@@ -11,6 +11,7 @@ import {
   relayRequest,
 } from "@/lib/server/forge-relay/client";
 import type { MintProfile } from "@/lib/server/forge-relay/mint";
+import { isDemoConnectionSource } from "./demo-forge-flag";
 
 /**
  * Token-provider seam for the managed forge relay (docs/managed-forge-relay-plan.md,
@@ -190,6 +191,11 @@ export const relayForgeProvider: ForgeProvider = {
 export function forgeProviderForConnection(
   source?: string | null,
 ): ForgeProvider {
+  // A demo connection (MIN-1094) has no token and no installation: nothing
+  // may mint one on its behalf, or fall back to the local App.
+  if (isDemoConnectionSource(source)) {
+    throw new Error("A demo connection carries no forge token");
+  }
   if (source === "relay") {
     if (isForgeRelayClientConfigured()) {
       return relayForgeProvider;

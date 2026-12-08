@@ -165,7 +165,7 @@ async function allPushCommits(
   try {
     const target = await pushRepository(push, projects);
     if (target) {
-      const { commits } = await forgeFor(push.provider).compareCommits({
+      const { commits } = await forgeFor(target).compareCommits({
         token: target.token,
         repoFullName: target.repoFullName,
         base,
@@ -529,7 +529,7 @@ export async function ingestPush(push: RepoPush): Promise<PushIngestion> {
             try {
               const target = await (repository ??= pushRepository(push, projects));
               return target
-                ? await forgeFor(push.provider).listCommitPullRequestNumbers({
+                ? await forgeFor(target).listCommitPullRequestNumbers({
                     token: target.token, repoFullName: target.repoFullName, sha,
                   })
                 : [];
@@ -773,6 +773,7 @@ export async function syncDefaultBranchCommits(repo: {
   defaultBranch: string;
   token: string;
   connectionId: string;
+  connectionSource: string | null;
 }): Promise<void> {
   const service = getServiceClient();
   const storedName = await repositoryStorageName(repo.provider, repo.repoFullName, false, service);
@@ -795,7 +796,8 @@ export async function syncDefaultBranchCommits(repo: {
   // lack the rights to edit hooks, so a failure is tried again later, by
   // whoever sweeps next, and a success is not repeated.
   const triedAt = row.push_hook_tried_at ? Date.parse(row.push_hook_tried_at) : Number.NaN;
-  if (repo.provider === "gitlab" && !row.push_hook_aligned_at &&
+  // A demo repository (MIN-1094) has no hook to align.
+  if (repo.provider === "gitlab" && repo.connectionSource !== "demo" && !row.push_hook_aligned_at &&
       !(Date.now() - triedAt < HOOK_ALIGNMENT_RETRY_MS)) {
     const aligned = await alignGitlabWebhook({
       externalRepoId: repo.externalRepoId, connectionId: repo.connectionId,
@@ -807,7 +809,7 @@ export async function syncDefaultBranchCommits(repo: {
       .eq("repo_full_name", storedName);
     if (hookError) console.error("[commit-ingest] hook_alignment_save_failed", hookError.code);
   }
-  const forge = forgeFor(repo.provider);
+  const forge = forgeFor(repo);
   const saveCursor = async (sha: string | null) => {
     const { error: saveError } = await service.from("pull_request_syncs")
       .update({

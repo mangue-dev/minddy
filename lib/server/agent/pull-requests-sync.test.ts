@@ -14,7 +14,7 @@ vi.mock("./pull-request-url-content", () => ({ shouldEncryptPullRequestUrl: () =
 vi.mock("./pull-request-content", () => ({ shouldEncryptPullRequestContent: () => false, decodePullRequestContentRow: async (row: unknown) => row }));
 import { BADGE_REPO_SYNC_TTL_MS, needsRepoSync, syncRepoPullRequests } from "./pull-requests";
 
-const options = { provider: "github" as const, repoFullName: "acme/app", token: "reader" };
+const options = { provider: "github" as const, connectionSource: null, repoFullName: "acme/app", token: "reader" };
 const pull = { number: 1, url: "https://example.test/pull/1", state: "open", headSha: "old", updatedAt: "2026-10-04T12:00:00Z" };
 beforeEach(() => { vi.clearAllMocks(); mocks.stamp.mockResolvedValue({ error: null }); });
 

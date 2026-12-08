@@ -17,7 +17,7 @@ import {
   rowProvider,
   type PullRequestRow,
 } from "./pull-requests";
-import { resolveLinkedRepository } from "./repo-access";
+import { resolveLinkedRepository, type LinkedRepository } from "./repo-access";
 
 /**
  * PR → ticket comment mirror (MIN-802): what is written on a linked pull
@@ -113,9 +113,9 @@ export async function syncPrCommentToIssues(opts: {
 }
 
 /** Everything a PR already carries in writing, as mirrors, oldest first. */
-async function readPrMirrors(pr: PullRequestRow, token: string): Promise<PrCommentMirror[]> {
-  const mirrors = await forgeFor(rowProvider(pr)).listCommentMirrors({
-    token, repoFullName: pr.repo_full_name, number: pr.number,
+async function readPrMirrors(pr: PullRequestRow, target: LinkedRepository): Promise<PrCommentMirror[]> {
+  const mirrors = await forgeFor(target).listCommentMirrors({
+    token: target.token, repoFullName: pr.repo_full_name, number: pr.number,
   });
   // Normalized ISO instants order as strings; the sort is stable, so a
   // thread root read before its replies stays first on a tie.
@@ -142,7 +142,7 @@ async function backfillPrCommentsToIssue(pr: PullRequestRow, issueId: string): P
   const authorId = await writeActorFor(pr, issueId);
   if (!authorId) return;
   let failed = 0;
-  for (const mirror of await readPrMirrors(pr, target.token)) {
+  for (const mirror of await readPrMirrors(pr, target)) {
     try {
       await mirrorPrCommentToIssue({ issueId, pr, mirror, authorId });
     } catch {

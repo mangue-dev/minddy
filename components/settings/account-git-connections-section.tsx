@@ -88,7 +88,9 @@ function buildBlocks(
   }));
 
   for (const identity of identities) {
-    const siblings = blocks.filter((b) => b.provider === identity.provider);
+    // A demo connection (MIN-1094) is not an account on the forge: no
+    // authorization belongs to it.
+    const siblings = blocks.filter((b) => b.provider === identity.provider && !b.connection?.demo);
     const host =
       siblings.find(
         (b) =>
@@ -286,7 +288,9 @@ export function AccountGitConnectionsSection() {
             : "",
         })}
         description={
-          toDisconnect && toDisconnect.projects.length > 0
+          toDisconnect?.demo
+            ? t("gitDisconnectDemoDescription")
+            : toDisconnect && toDisconnect.projects.length > 0
             ? t("gitDisconnectDescriptionLinked", {
                 projects: toDisconnect.projects.map((p) => p.name).join(", "),
               })
@@ -332,6 +336,7 @@ function GitAccountBlock({
   onRevoke: () => void;
 }) {
   const t = useTranslations("Account");
+  const tSettings = useTranslations("Settings");
   const format = useFormatter();
   const [danger, setDanger] = useState<"account" | "identity" | null>(null);
 
@@ -339,6 +344,8 @@ function GitAccountBlock({
   const Icon = PROVIDER_ICON[block.provider];
   const name = getRepoProvider(block.provider).displayName;
   const login = identity?.account_login ?? connection?.account_login ?? null;
+  // A demo connection acts for everyone without authorization: no second line.
+  const demo = connection?.demo === true;
 
   // The GitLab account IS the OAuth connection: revoking it here would unbind the
   // project repositories. This is done by “Disconnect”, the confirmation of which
@@ -391,7 +398,8 @@ function GitAccountBlock({
         title={`${name}${login ? ` · ${login}` : ""}`}
         subtitle={
           connection
-            ? format.dateTime(new Date(connection.created_at), {
+            ? (demo ? `${tSettings("gitDemoLabel")} · ` : "") +
+              format.dateTime(new Date(connection.created_at), {
                 dateStyle: "medium",
               }) +
               (connection.projects.length > 0
@@ -416,7 +424,7 @@ function GitAccountBlock({
         }
       />
 
-      <div
+      {demo ? null : <div
         className={cn(
           "flex items-center gap-3 border-t px-3 py-2 transition-colors",
           danger === "identity"
@@ -450,7 +458,7 @@ function GitAccountBlock({
             {t("gitIdentityAuthorize")}
           </Button>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

@@ -75,6 +75,8 @@ export async function listUserIdentities(
       .select("id, account_login, created_at")
       .eq("user_id", userId)
       .eq("provider", "gitlab")
+      // A demo connection (MIN-1094) is not the person's GitLab account.
+      .neq("source", "demo")
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),

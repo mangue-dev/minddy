@@ -1713,7 +1713,7 @@ export function registerMinddyTools(
         );
       }
       try {
-        const read = await readPullRequestFromForge(forgeFor(target.provider), target, prNumber, { conversation: false });
+        const read = await readPullRequestFromForge(forgeFor(target), target, prNumber, { conversation: false });
         const pr = read.pullRequest;
         return ok({
           pull_request: {
