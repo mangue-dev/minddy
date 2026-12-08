@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/components/theme-provider";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Download01Icon, MoreHorizontalIcon, Delete02Icon, Edit04Icon } from "@hugeicons/core-free-icons";
-import { ImageViewer, PreviewViewer } from "@/components/image-viewer";
+import { HeroImage, PreviewViewer, useHeroFlight } from "@/components/image-viewer";
 import { Markdown } from "@/components/markdown";
 import { normalizeMimeType } from "@/lib/inline-safe";
 import { attachmentPreviewKind, isCsvAttachment, isMarkdownFileName, isPlainTextAttachment, withAttachmentPreviewTheme, type AttachmentPreviewKind } from "@/lib/attachment-preview";
+import type { PreviewNavigation } from "@/lib/preview-collection";
 
 function TextAttachmentPreview({ src, markdown }: { src: string; markdown: boolean }) {
   const t = useTranslations("Resources");
@@ -175,6 +176,14 @@ function FilePreviewActions({ close, downloadHref, fileName, onRemove, onRename 
   const [expanded, setExpanded] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadFailed, setDownloadFailed] = useState(false);
+  // Moving to another file of the list keeps these controls, and the focus
+  // on them: only the previous file's state goes (MIN-1099).
+  const [file, setFile] = useState(downloadHref);
+  if (file !== downloadHref) {
+    setFile(downloadHref);
+    setExpanded(false);
+    setDownloadFailed(false);
+  }
   const menuId = useId();
   const container = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -282,7 +291,7 @@ function FilePreviewActions({ close, downloadHref, fileName, onRemove, onRename 
 }
 
 /** One full-screen reader for stored issue resources and page files. */
-export function FileViewer({ src, downloadHref, fileName, mimeType, open, onOpenChange, onRemove, onRename, layoutId, title, markdown }: {
+export function FileViewer({ src, downloadHref, fileName, mimeType, open, onOpenChange, onRemove, onRename, layoutId, title, markdown, navigation }: {
   src: string;
   downloadHref: string;
   fileName: string;
@@ -298,16 +307,21 @@ export function FileViewer({ src, downloadHref, fileName, mimeType, open, onOpen
   onRename?: () => void;
   /** An image flies from and back to the thumbnail carrying the same layout id. */
   layoutId?: string;
+  /** Previous and Next through the list the file was opened from (MIN-1099). */
+  navigation?: PreviewNavigation;
 }) {
   const kind = attachmentPreviewKind(mimeType, fileName);
+  // One reader whatever the file: moving from an image to a document of the
+  // same list changes its content, never closes and reopens it.
+  const flight = useHeroFlight(kind === "image" ? layoutId : undefined, open, onOpenChange);
   if (!kind) return null;
   const action = (close: () => void) => <FilePreviewActions close={close} downloadHref={downloadHref} fileName={fileName} onRemove={onRemove} onRename={onRename} />;
-  const props = { label: title ?? fileName, open, onOpenChange, action };
-  if (kind === "image") return <ImageViewer {...props} src={src} alt={fileName} layoutId={layoutId} />;
-  return <PreviewViewer {...props}>
-    <div className="flex h-full min-h-0 w-full max-w-6xl flex-col overflow-hidden border border-border bg-background shadow-lg">
-      <div className="shrink-0 truncate border-b border-border px-5 py-3 text-sm font-medium">{title ?? fileName}</div>
-      <div className="relative min-h-0 flex-1"><AttachmentPreview kind={kind} src={src} fileName={fileName} mimeType={mimeType} markdown={markdown} /></div>
-    </div>
+  return <PreviewViewer label={title ?? fileName} open={open} onOpenChange={flight.onOpenChange} action={action} hero={flight.hero} navigation={navigation}>
+    {kind === "image" ? <HeroImage figure={flight.figure} src={src} alt={fileName} /> : (
+      <div className="flex h-full min-h-0 w-full max-w-6xl flex-col overflow-hidden border border-border bg-background shadow-lg">
+        <div className="shrink-0 truncate border-b border-border px-5 py-3 text-sm font-medium">{title ?? fileName}</div>
+        <div className="relative min-h-0 flex-1"><AttachmentPreview kind={kind} src={src} fileName={fileName} mimeType={mimeType} markdown={markdown} /></div>
+      </div>
+    )}
   </PreviewViewer>;
 }

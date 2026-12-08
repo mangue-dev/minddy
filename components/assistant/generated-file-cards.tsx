@@ -13,6 +13,7 @@ import { FileViewer } from "@/components/file-viewer";
 import { ResourceTile, tileExtension } from "@/components/resource-card";
 import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import { attachmentPreviewKind } from "@/lib/attachment-preview";
+import { previewNavigation } from "@/lib/preview-collection";
 import { formatFileSize } from "@/lib/page-files";
 import {
   generatedFileFromResult,
@@ -44,10 +45,9 @@ function startDownload(href: string) {
   anchor.click();
 }
 
-function GeneratedFileCard({ file }: { file: GeneratedFile }) {
+function GeneratedFileCard({ file, onPreview }: { file: GeneratedFile; onPreview: () => void }) {
   const t = useTranslations("Resources");
   const locale = useLocale();
-  const [previewing, setPreviewing] = useState(false);
   const downloadHref = generatedFileUrl(file, "download");
   const previewable = attachmentPreviewKind(file.mime_type, file.file_name) !== null;
   const copyable = file.format !== "pdf";
@@ -100,7 +100,7 @@ function GeneratedFileCard({ file }: { file: GeneratedFile }) {
         // place of the type and size (MIN-793).
         <button
           type="button"
-          onClick={() => setPreviewing(true)}
+          onClick={onPreview}
           aria-label={`${t("openPreview")}: ${file.file_name}`}
           aria-haspopup="dialog"
           className="group/preview flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -126,7 +126,7 @@ function GeneratedFileCard({ file }: { file: GeneratedFile }) {
           menu={
             <>
               {previewable && (
-                <DropdownMenuItem onSelect={() => setPreviewing(true)}>
+                <DropdownMenuItem onSelect={onPreview}>
                   <HugeiconsIcon icon={ViewIcon} />
                   {t("preview")}
                 </DropdownMenuItem>
@@ -147,16 +147,6 @@ function GeneratedFileCard({ file }: { file: GeneratedFile }) {
           {label}
         </Button>
       )}
-      {previewing && (
-        <FileViewer
-          src={generatedFileUrl(file, "preview")}
-          downloadHref={downloadHref}
-          fileName={file.file_name}
-          mimeType={file.mime_type}
-          open
-          onOpenChange={(open) => { if (!open) setPreviewing(false); }}
-        />
-      )}
     </div>
   );
 }
@@ -167,14 +157,38 @@ function GeneratedFileCard({ file }: { file: GeneratedFile }) {
  */
 export function GeneratedFileCards({ files }: { files: GeneratedFile[] }) {
   const t = useTranslations("Resources");
+  // One reader for the turn's files, which Previous and Next move through (MIN-1099).
+  const [previewId, setPreviewId] = useState<string | null>(null);
   if (files.length === 0) return null;
+  const previewing = files.find((file) => file.attachment_id === previewId) ?? null;
+  const previewable = files.filter((file) => attachmentPreviewKind(file.mime_type, file.file_name) !== null);
+  const navigation = previewing
+    ? previewNavigation(
+        previewable,
+        (file) => file.attachment_id === previewing.attachment_id,
+        (file) => setPreviewId(file.attachment_id),
+      )
+    : undefined;
   return (
-    <ul aria-label={t("numoFiles")} className="flex w-full flex-col gap-2">
-      {files.map((file) => (
-        <li key={file.attachment_id}>
-          <GeneratedFileCard file={file} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul aria-label={t("numoFiles")} className="flex w-full flex-col gap-2">
+        {files.map((file) => (
+          <li key={file.attachment_id}>
+            <GeneratedFileCard file={file} onPreview={() => setPreviewId(file.attachment_id)} />
+          </li>
+        ))}
+      </ul>
+      {previewing && (
+        <FileViewer
+          src={generatedFileUrl(previewing, "preview")}
+          downloadHref={generatedFileUrl(previewing, "download")}
+          fileName={previewing.file_name}
+          mimeType={previewing.mime_type}
+          open
+          navigation={navigation}
+          onOpenChange={(open) => { if (!open) setPreviewId(null); }}
+        />
+      )}
+    </>
   );
 }

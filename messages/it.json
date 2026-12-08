@@ -1690,6 +1690,8 @@
     "add": "Aggiungi",
     "remove": "Rimuovi",
     "close": "Chiudi",
+    "previousFile": "File precedente",
+    "nextFile": "File successivo",
     "open": "Apri",
     "create": "Crea",
     "manage": "Gestisci",
