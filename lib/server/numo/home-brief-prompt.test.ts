@@ -5,6 +5,9 @@ import {
   dropBareHandles,
   homeBriefCoverage,
   homeBriefDigest,
+  homeBriefRecordClosed,
+  homeBriefRecordRefs,
+  homeBriefRecordStates,
   homeBriefUsage,
   homeBriefUsageKey,
   keepKnownMentions,
@@ -204,5 +207,64 @@ describe("the AI budget warning (MIN-946)", () => {
     const brief = { journal_entry_ids: [], journal_digest: homeBriefDigest([], key) };
     expect(homeBriefCoverage(brief, [], Date.now(), 600_000, key)).toBe("current");
     expect(homeBriefCoverage(brief, [], Date.now(), 600_000, null)).toBe("outdated");
+  });
+});
+
+describe("the records the word cites (MIN-1092)", () => {
+  const PR = "66666666-6666-4666-8666-666666666666";
+
+  it("reads the issues and pull requests a text cites, once each, and their state for the reader", () => {
+    const refs = homeBriefRecordRefs(
+      `[@](mention:issue/${ISSUE}) and [@](mention:pull_request/${PR}) on [@](mention:page/${OTHER}), again [@](mention:issue/${ISSUE})`);
+    expect(refs).toEqual([{ type: "issue", id: ISSUE }, { type: "pull_request", id: PR }]);
+    expect(homeBriefRecordStates(refs, [
+      { type: "issue", id: ISSUE, label: "MIN-42", issueStatus: "done" },
+      { type: "pull_request", id: PR, label: null },
+    ])).toEqual([
+      { type: "issue", id: ISSUE, state: "done" },
+      { type: "pull_request", id: PR, state: null },
+    ]);
+  });
+
+  it("counts a done, canceled or duplicate issue, a merged or closed pull request and a lost one as closed", () => {
+    expect(homeBriefRecordClosed({ type: "issue", id: ISSUE, state: "done" })).toBe(true);
+    expect(homeBriefRecordClosed({ type: "issue", id: ISSUE, state: "in_review" })).toBe(false);
+    expect(homeBriefRecordClosed({ type: "pull_request", id: PR, state: "merged" })).toBe(true);
+    expect(homeBriefRecordClosed({ type: "pull_request", id: PR, state: "open" })).toBe(false);
+    expect(homeBriefRecordClosed({ type: "pull_request", id: PR, state: null })).toBe(true);
+  });
+
+  it("makes a word outdated once a record it cites moves, and keeps words that cite none", () => {
+    const entries = [{ id: "a", state: "open" as const }];
+    expect(homeBriefDigest(entries, null, [])).toBe(homeBriefDigest(entries));
+    const cited = [{ type: "pull_request" as const, id: PR, state: "open" }];
+    const brief = { journal_entry_ids: ["a"], journal_digest: homeBriefDigest(entries, null, cited) };
+    const states = [{ id: "a", closed_at: null, seen_at: null }];
+    const now = Date.parse("2026-11-08T12:00:00.000Z");
+    expect(homeBriefCoverage(brief, states, now, 600_000, null, cited)).toBe("current");
+    expect(homeBriefCoverage(brief, states, now, 600_000, null,
+      [{ ...cited[0], state: "merged" }])).toBe("outdated");
+    expect(homeBriefCoverage(brief, states, now, 600_000, null,
+      [{ ...cited[0], state: null }])).toBe("outdated");
+  });
+
+  it("gives each entry the state of its records now, and the plan of its issues", () => {
+    const message = buildHomeBriefUserMessage({ name: null, memories: [], entries: [entry({
+      text: `[@](mention:issue/${ISSUE}) waits for your review.`,
+      records: [
+        { type: "issue", id: ISSUE, state: "done", hasPlan: false },
+        { type: "pull_request", id: PR, state: "merged" },
+        { type: "issue", id: OTHER, state: null },
+      ],
+    })] });
+    expect(message).toContain(`waits for your review.\n  Now: [@](mention:issue/${ISSUE}) done, no plan; `
+      + `[@](mention:pull_request/${PR}) merged; [@](mention:issue/${OTHER}) no longer available.`);
+  });
+
+  it("asks the model to trust the current states and to apply memories to what it brings up", () => {
+    const system = buildHomeBriefSystemPrompt({ locale: "en", greetings: [] });
+    expect(system).toContain("that state is the truth");
+    expect(system).toContain("in what you bring up as much as in how you write");
+    expect(system).toContain("issues without a plan");
   });
 });

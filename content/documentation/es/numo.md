@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 45,
-  "sourceRevision": 45,
+  "revision": 46,
+  "sourceRevision": 46,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-08",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -105,10 +105,10 @@
     ]
   },
   "review": {
-    "revision": 45,
-    "fact": "agent:claude-code (MIN-1049: Numo's delete_comment (own issue comments only, permanent, confirmed first, a sensitive 'delete' action for background turns and reminders, the reminder permission label) checked against lib/server/assistant/tools.ts, lib/server/assistant/tool-policy.ts, lib/server/assistant/prompt.ts, lib/server/numo/wake-prompt.ts, lib/server/numo/watch-prompt.ts and messages/*.json; covered by lib/server/assistant/comment-delete-tool.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (es MIN-1049 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 46,
+    "fact": "agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (es MIN-1092 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-08"
   },
   "related": [
     "code-work",
@@ -138,7 +138,7 @@
       "src": "/documentation/es/work-with-numo-workflow.png",
       "alt": "Conversación de demostración de Numo con contexto, cambio de prioridad y respuesta guardada.",
       "caption": "Conversación de demostración existente, traducida para mostrarla. La respuesta guardada cita AUR-11 y AUR-7; la captura no acredita una nueva ejecución.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -155,7 +155,7 @@
       "src": "/documentation/es/numo-permissions-and-approvals-workflow.svg",
       "alt": "Matriz de permisos de Numo para acciones del proyecto, conexiones personales y rutinas.",
       "caption": "El acceso al proyecto y las peticiones explícitas limitan las acciones de Numo; el contenido externo no concede permisos.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -216,7 +216,7 @@
       "src": "/documentation/es/numo-execution-model-flow.svg",
       "alt": "Diagrama: Persistir intención, mensaje y UUID. Reclamar turno, guardar herramientas y resultados. Esperar tu respuesta cuando haga falta información. Releer eventos y conciliar escrituras inciertas.",
       "caption": "Sigue las etapas en este orden. Persistir intención, mensaje y UUID. Reclamar turno, guardar herramientas y resultados. Esperar tu respuesta cuando haga falta información. Releer eventos y conciliar escrituras inciertas.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -248,7 +248,7 @@
       "src": "/documentation/es/numo-mcp-connections-workflow.png",
       "alt": "Ajustes MCP personales, lista vacía y botón para añadir otro servidor.",
       "caption": "Las conexiones de Numo son personales; las rutinas usan las del propietario del proyecto.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -265,7 +265,7 @@
       "src": "/documentation/es/numo-mcp-connections-config-workflow.png",
       "alt": "Asistente de conexión de Notion con el método de inicio de sesión conocido por el catálogo.",
       "caption": "Paso de inicio de sesión de un servicio del catálogo. No se introdujeron credenciales ni se contactó con ningún servidor.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -368,7 +368,7 @@ Numo lleva un diario de lo que te espera y de lo que hizo por ti mientras no mir
 
 ### El resumen de Numo en Inicio {#home-word}
 
-Cuando **Inicio** abre su nueva conversación, Numo escribe primero, bajo el saludo: unas pocas frases que resumen su diario, con primero lo que te espera, luego lo que hizo que afecta a tu contenido y después lo que se ofrece a hacer por su cuenta. Los elementos que cita, como una incidencia o una página, se abren con un clic. Cuando Numo preparó algo para ti, como un resumen de tus proyectos o una búsqueda, el resumen da lo esencial y las cifras en lugar de remitirte a una conversación. Numo reescribe el resumen en segundo plano después de cada turno que escribe o cierra una entrada del diario, así que está al día antes de que abras **Inicio**, y abrir la página no llama a la IA. Si una entrada que cubre se resuelve entretanto, **Inicio** oculta el resumen hasta que Numo escribe el siguiente. Mostrar el resumen marca como vistas las entradas que cubre: un resumen posterior deja fuera lo que se resolvió y solo vuelve a mencionar lo que aún te espera. Cuando tu presupuesto de IA va camino de agotarse antes de renovarse, el resumen empieza por eso: el día en que se agotará al ritmo actual y la parte ya consumida, en porcentaje. Cuando no hay nada abierto ni sin ver en el diario y el presupuesto alcanza, no hay resumen.
+Cuando **Inicio** abre su nueva conversación, Numo escribe primero, bajo el saludo: unas pocas frases que resumen su diario, con primero lo que te espera, luego lo que hizo que afecta a tu contenido y después lo que se ofrece a hacer por su cuenta. Los elementos que cita, como una incidencia o una página, se abren con un clic. Cuando Numo preparó algo para ti, como un resumen de tus proyectos o una búsqueda, el resumen da lo esencial y las cifras en lugar de remitirte a una conversación. Numo reescribe el resumen en segundo plano después de cada turno que escribe o cierra una entrada del diario, así que está al día antes de que abras **Inicio**, y abrir la página no llama a la IA. Si una entrada que cubre se resuelve entretanto, o una incidencia o pull request que cita cambia de estado, como una incidencia terminada o una pull request fusionada, **Inicio** oculta el resumen hasta que Numo escribe el siguiente. Tus recuerdos también deciden de qué habla el resumen: con un recuerdo como «no me hables de las pull requests», Numo las deja fuera. Mostrar el resumen marca como vistas las entradas que cubre: un resumen posterior deja fuera lo que se resolvió y solo vuelve a mencionar lo que aún te espera. Cuando tu presupuesto de IA va camino de agotarse antes de renovarse, el resumen empieza por eso: el día en que se agotará al ritmo actual y la parte ya consumida, en porcentaje. Cuando no hay nada abierto ni sin ver en el diario y el presupuesto alcanza, no hay resumen.
 
 Cuando no hay resumen, Numo se presenta en su lugar debajo del saludo: un mensaje breve que te nombra, cita el primer proyecto en el que puedes crear incidencias y dice lo que Numo puede hacer en él. Sin un proyecto así, dice lo que Numo hará en cuanto tengas uno. Un panel de Numo vacío se abre con la misma presentación. minddy la escribe sin llamar a la IA y nunca la guarda: desaparece cuando envías tu primer mensaje, y el resumen la sustituye en cuanto Numo escribe uno.
 

@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 45,
-  "sourceRevision": 45,
+  "revision": 46,
+  "sourceRevision": 46,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-08",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -105,10 +105,10 @@
     ]
   },
   "review": {
-    "revision": 45,
-    "fact": "agent:claude-code (MIN-1049: Numo's delete_comment (own issue comments only, permanent, confirmed first, a sensitive 'delete' action for background turns and reminders, the reminder permission label) checked against lib/server/assistant/tools.ts, lib/server/assistant/tool-policy.ts, lib/server/assistant/prompt.ts, lib/server/numo/wake-prompt.ts, lib/server/numo/watch-prompt.ts and messages/*.json; covered by lib/server/assistant/comment-delete-tool.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en MIN-1049 sentences written from the code; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 46,
+    "fact": "agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (en MIN-1092 sentences written from the code; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-08"
   },
   "related": [
     "code-work",
@@ -138,7 +138,7 @@
       "src": "/documentation/en/work-with-numo-workflow.png",
       "alt": "Numo demonstration conversation with page context, a priority-change request and its saved answer.",
       "caption": "Existing demonstration thread, localized for display. The saved answer names AUR-11 and AUR-7; this capture does not prove a new execution.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -155,7 +155,7 @@
       "src": "/documentation/en/numo-permissions-and-approvals-workflow.svg",
       "alt": "Permission matrix for Numo project actions, personal connections and routines.",
       "caption": "Project access and explicit instructions limit Numo actions; external content cannot grant permission.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -216,7 +216,7 @@
       "src": "/documentation/en/numo-execution-model-flow.svg",
       "alt": "Diagram: Persist the intent, message and request UUID. Claim turn, checkpoint tools and their outcomes. Wait for your answer when input is needed. Replay durable events; reconcile uncertain writes.",
       "caption": "Read the stages in order. Persist the intent, message and request UUID. Claim turn, checkpoint tools and their outcomes. Wait for your answer when input is needed. Replay durable events; reconcile uncertain writes.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -248,7 +248,7 @@
       "src": "/documentation/en/numo-mcp-connections-workflow.png",
       "alt": "Personal MCP settings, empty connection list and Add another MCP server control.",
       "caption": "Numo connections are personal; project routines use the project owner’s connections.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -265,7 +265,7 @@
       "src": "/documentation/en/numo-mcp-connections-config-workflow.png",
       "alt": "Notion connection wizard showing the sign-in method known from the catalog.",
       "caption": "Sign-in step for a catalog service. No credentials were entered and no server was contacted.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -368,7 +368,7 @@ Numo keeps a journal of what waits for you and of what it did for you while you 
 
 ### Numo's summary on Home {#home-word}
 
-When **Home** opens its new conversation, Numo writes first, under the greeting: a few sentences that sum up its journal, with what waits for you first, then what it did that touches your content, then what it offers to do on its own. The records it names, such as an issue or a page, open in one click. When Numo produced something for you, such as a summary of your projects or research, the summary gives its key facts and figures rather than sending you to a conversation. Numo rewrites the summary in the background after each turn that writes or closes a journal entry, so it is up to date before you open **Home**, and opening the page doesn't call the AI. When an entry it covers is settled in the meantime, **Home** hides the summary until Numo has written the next one. Showing the summary marks the entries it covers as seen: a later summary leaves out what was settled and mentions again only what still waits for you. When your AI budget is on track to run out before it resets, the summary opens with it: the day it runs out at the current pace and the share already used, in percent. When nothing in the journal is open or unseen and the budget will last, there is no summary.
+When **Home** opens its new conversation, Numo writes first, under the greeting: a few sentences that sum up its journal, with what waits for you first, then what it did that touches your content, then what it offers to do on its own. The records it names, such as an issue or a page, open in one click. When Numo produced something for you, such as a summary of your projects or research, the summary gives its key facts and figures rather than sending you to a conversation. Numo rewrites the summary in the background after each turn that writes or closes a journal entry, so it is up to date before you open **Home**, and opening the page doesn't call the AI. When an entry it covers is settled in the meantime, or an issue or pull request it names changes state, such as an issue marked done or a pull request merged, **Home** hides the summary until Numo has written the next one. Your memories also decide what the summary brings up: with a memory such as “don't tell me about pull requests”, Numo leaves them out. Showing the summary marks the entries it covers as seen: a later summary leaves out what was settled and mentions again only what still waits for you. When your AI budget is on track to run out before it resets, the summary opens with it: the day it runs out at the current pace and the share already used, in percent. When nothing in the journal is open or unseen and the budget will last, there is no summary.
 
 When there is no summary, Numo introduces itself under the greeting instead: a short message that names you and the first project where you can create issues, and says what Numo can do there. Without such a project, it says what Numo will do once you have one. An empty Numo panel opens with the same introduction. minddy writes it without calling the AI and never saves it: it leaves when you send your first message, and the summary replaces it as soon as Numo writes one.
 

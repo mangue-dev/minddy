@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 45,
-  "sourceRevision": 45,
+  "revision": 46,
+  "sourceRevision": 46,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-08",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -105,10 +105,10 @@
     ]
   },
   "review": {
-    "revision": 45,
-    "fact": "agent:claude-code (MIN-1049: Numo's delete_comment (own issue comments only, permanent, confirmed first, a sensitive 'delete' action for background turns and reminders, the reminder permission label) checked against lib/server/assistant/tools.ts, lib/server/assistant/tool-policy.ts, lib/server/assistant/prompt.ts, lib/server/numo/wake-prompt.ts, lib/server/numo/watch-prompt.ts and messages/*.json; covered by lib/server/assistant/comment-delete-tool.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de MIN-1049 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 46,
+    "fact": "agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (de MIN-1092 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-08"
   },
   "related": [
     "code-work",
@@ -138,7 +138,7 @@
       "src": "/documentation/de/work-with-numo-workflow.png",
       "alt": "Numo-Demonstrationsgespräch mit Seitenkontext, Prioritätsänderung und gespeicherter Antwort.",
       "caption": "Vorhandener Demonstrationsverlauf, für die Anzeige übersetzt. Die gespeicherte Antwort nennt AUR-11 und AUR-7. Die Aufnahme belegt keine neue Ausführung.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -155,7 +155,7 @@
       "src": "/documentation/de/numo-permissions-and-approvals-workflow.svg",
       "alt": "Numo-Berechtigungsmatrix für Projektaktionen, persönliche Verbindungen und Routinen.",
       "caption": "Projektzugriff und ausdrückliche Aufträge begrenzen Numo-Aktionen. Externe Inhalte können keine Berechtigung erteilen.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -216,7 +216,7 @@
       "src": "/documentation/de/numo-execution-model-flow.svg",
       "alt": "Diagramm: Absicht, Nachricht und UUID speichern. Turn beanspruchen, Werkzeuge und Ergebnisse sichern. Auf deine Antwort warten, wenn eine Eingabe nötig ist. Ereignisse wiedergeben; unklare Writes klären.",
       "caption": "Lies die Schritte in dieser Reihenfolge. Absicht, Nachricht und UUID speichern. Turn beanspruchen, Werkzeuge und Ergebnisse sichern. Auf deine Antwort warten, wenn eine Eingabe nötig ist. Ereignisse wiedergeben; unklare Writes klären.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -248,7 +248,7 @@
       "src": "/documentation/de/numo-mcp-connections-workflow.png",
       "alt": "Persönliche MCP-Einstellungen mit leerer Liste und Schaltfläche zum Hinzufügen eines Servers.",
       "caption": "Numo-Verbindungen sind persönlich. Projektroutinen verwenden die Verbindungen des Projektinhabers.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -265,7 +265,7 @@
       "src": "/documentation/de/numo-mcp-connections-config-workflow.png",
       "alt": "Notion-Verbindungsassistent mit der aus dem Katalog bekannten Anmeldemethode.",
       "caption": "Anmeldeschritt eines Katalogdienstes. Es wurden keine Zugangsdaten eingegeben und kein Server kontaktiert.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -368,7 +368,7 @@ Numo führt ein Journal über das, was auf dich wartet, und über das, was es f�
 
 ### Numos Zusammenfassung auf der Startseite {#home-word}
 
-Wenn die **Startseite** ihre neue Unterhaltung öffnet, schreibt Numo zuerst, unter der Begrüßung: wenige Sätze, die sein Journal zusammenfassen, zuerst, was auf dich wartet, dann, was es getan hat und deine Inhalte betrifft, dann, was es anbietet, selbst zu erledigen. Die Elemente, die es nennt, etwa ein Ticket oder eine Seite, öffnen sich mit einem Klick. Hat Numo etwas für dich erstellt, etwa eine Zusammenfassung deiner Projekte oder eine Recherche, nennt die Zusammenfassung das Wichtigste und die Zahlen, statt dich auf eine Unterhaltung zu verweisen. Numo schreibt die Zusammenfassung im Hintergrund neu, nach jedem Durchgang, der einen Journaleintrag schreibt oder schließt. Sie ist also aktuell, bevor du die **Startseite** öffnest, und das Öffnen der Seite ruft die KI nicht auf. Wird ein Eintrag, den sie abdeckt, inzwischen erledigt, blendet die **Startseite** die Zusammenfassung aus, bis Numo die nächste geschrieben hat. Sobald die Zusammenfassung angezeigt wird, gelten die Einträge, die sie abdeckt, als gesehen: Eine spätere lässt weg, was erledigt ist, und nennt nur noch, was weiter auf dich wartet. Ist dein KI-Budget voraussichtlich vor der Erneuerung aufgebraucht, beginnt die Zusammenfassung damit: mit dem Tag, an dem es beim aktuellen Tempo aufgebraucht ist, und dem bereits verbrauchten Anteil in Prozent. Ist im Journal nichts offen oder ungesehen und reicht das Budget, gibt es keine Zusammenfassung.
+Wenn die **Startseite** ihre neue Unterhaltung öffnet, schreibt Numo zuerst, unter der Begrüßung: wenige Sätze, die sein Journal zusammenfassen, zuerst, was auf dich wartet, dann, was es getan hat und deine Inhalte betrifft, dann, was es anbietet, selbst zu erledigen. Die Elemente, die es nennt, etwa ein Ticket oder eine Seite, öffnen sich mit einem Klick. Hat Numo etwas für dich erstellt, etwa eine Zusammenfassung deiner Projekte oder eine Recherche, nennt die Zusammenfassung das Wichtigste und die Zahlen, statt dich auf eine Unterhaltung zu verweisen. Numo schreibt die Zusammenfassung im Hintergrund neu, nach jedem Durchgang, der einen Journaleintrag schreibt oder schließt. Sie ist also aktuell, bevor du die **Startseite** öffnest, und das Öffnen der Seite ruft die KI nicht auf. Wird ein Eintrag, den sie abdeckt, inzwischen erledigt, oder ändert sich der Zustand eines Tickets oder Pull Requests, den sie nennt, etwa ein erledigtes Ticket oder ein gemergter Pull Request, blendet die **Startseite** die Zusammenfassung aus, bis Numo die nächste geschrieben hat. Deine Erinnerungen bestimmen auch, worüber die Zusammenfassung spricht: Mit einer Erinnerung wie „erzähl mir nichts über Pull Requests“ lässt Numo sie weg. Sobald die Zusammenfassung angezeigt wird, gelten die Einträge, die sie abdeckt, als gesehen: Eine spätere lässt weg, was erledigt ist, und nennt nur noch, was weiter auf dich wartet. Ist dein KI-Budget voraussichtlich vor der Erneuerung aufgebraucht, beginnt die Zusammenfassung damit: mit dem Tag, an dem es beim aktuellen Tempo aufgebraucht ist, und dem bereits verbrauchten Anteil in Prozent. Ist im Journal nichts offen oder ungesehen und reicht das Budget, gibt es keine Zusammenfassung.
 
 Gibt es keine Zusammenfassung, stellt sich Numo stattdessen unter der Begrüßung vor: eine kurze Nachricht, die dich und das erste Projekt nennt, in dem du Tickets erstellen kannst, und sagt, was Numo dort tun kann. Ohne ein solches Projekt sagt sie, was Numo tun wird, sobald du eines hast. Ein leeres Numo-Panel zeigt dieselbe Vorstellung. minddy schreibt sie, ohne die KI aufzurufen, und speichert sie nie: Sie verschwindet, wenn du deine erste Nachricht sendest, und die Zusammenfassung ersetzt sie, sobald Numo eine geschrieben hat.
 
