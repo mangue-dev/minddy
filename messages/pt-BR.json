@@ -375,6 +375,8 @@
     "copyContentsFailed": "Não foi possível copiar o conteúdo. Tente novamente.",
     "numoFiles": "Arquivos do Numo",
     "openPreview": "Abrir a prévia",
+    "previousFile": "Arquivo anterior",
+    "nextFile": "Próximo arquivo",
     "attach": "Anexar arquivos",
     "addFiles": "Adicionar arquivos",
     "add": "Adicionar um recurso",

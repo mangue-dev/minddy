@@ -28,6 +28,7 @@ import { ResourceTypeIcon } from "@/components/resource-type-icon";
 import {
   attachmentPreviewKind,
 } from "@/lib/attachment-preview";
+import { previewNavigation } from "@/lib/preview-collection";
 import dynamic from "next/dynamic";
 import type { ResourceKind } from "@/lib/types";
 import { normalizeWebUrl } from "@/lib/url-normalize";
@@ -841,6 +842,15 @@ export function ResourcePills({
   const inFlight = pending ?? [];
   if (done.length === 0 && inFlight.length === 0) return null;
 
+  // The files the reader moves through, in the order shown (MIN-1099). A link
+  // or a page opens elsewhere, and a file the browser cannot show downloads.
+  const previewable = done.filter((a) =>
+    !(a.kind === "link" && a.url) && !(a.kind === "page" && a.page_id) && !!a.storage_path &&
+    attachmentPreviewKind(a.mime_type ?? "application/octet-stream", a.file_name) !== null);
+  const previewKey = (a: ResourceLike) => a.id ?? a.storage_path;
+  const navigation = preview
+    ? previewNavigation(previewable, (a) => previewKey(a) === previewKey(preview), setPreview)
+    : undefined;
   const activePreviewPath = preview?.storage_path ?? null;
   const activePreviewSrc =
     preview && activePreviewPath
@@ -1201,6 +1211,7 @@ export function ResourcePills({
         {...(preview.pasted ? { title: t("pastedText"), markdown: true } : {})}
         open
         onOpenChange={open => { if (!open) setPreview(null); }}
+        navigation={navigation}
         onRemove={onRemove && (canRemove?.(preview) ?? true) ? () => setRemoving({ resource: preview }) : undefined}
         onRename={onRename && isRenamableResource(preview) && (canRename?.(preview) ?? canRemove?.(preview) ?? true)
           ? () => setRenaming(preview)

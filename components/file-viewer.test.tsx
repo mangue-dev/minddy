@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FileViewer } from "./file-viewer";
+import { previewNavigation } from "@/lib/preview-collection";
 
 vi.mock("@/components/theme-provider", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -16,7 +17,7 @@ let root: ReturnType<typeof createRoot>;
 let container: HTMLDivElement;
 let origin: HTMLButtonElement;
 const messages = { Common: { close: "Close" }, Resources: {
-  actions: "File actions", download: "Download", remove: "Remove", downloadFailed: "Download failed. Try again.", previewFailed: "Preview failed", previewLoading: "Loading",
+  actions: "File actions", download: "Download", previousFile: "Previous file", nextFile: "Next file", remove: "Remove", downloadFailed: "Download failed. Try again.", previewFailed: "Preview failed", previewLoading: "Loading",
 } };
 const flush = async () => { await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)); }); };
 beforeEach(() => {
@@ -278,4 +279,60 @@ it("renders a pasted text as Markdown under its own title (MIN-916)", async () =
   expect(dialog.querySelector("pre")).toBeNull();
   expect(dialog.textContent).toContain("Pasted text");
   expect(dialog.textContent).not.toContain("2026-11-06 21.30");
+});
+
+it("moves through a list of files with Previous, Next and the arrow keys, in one reader (MIN-1099)", async () => {
+  const files = [
+    { name: "diagram.png", mime: "image/png" },
+    { name: "notes.text", mime: "application/octet-stream" },
+    { name: "photo.jpg", mime: "image/jpeg" },
+  ];
+  function Harness() {
+    const [index, setIndex] = useState(0);
+    const file = files[index];
+    return <FileViewer src={`/preview/${file.name}`} downloadHref={`/download/${file.name}`}
+      fileName={file.name} mimeType={file.mime} open onOpenChange={() => {}}
+      navigation={previewNavigation(files, (item) => item === file, (item) => setIndex(files.indexOf(item)))} />;
+  }
+  await act(() => root.render(<NextIntlClientProvider locale="en" messages={messages}><Harness /></NextIntlClientProvider>));
+  await flush();
+  const dialog = document.querySelector("dialog")!;
+  const previous = dialog.querySelector<HTMLButtonElement>('[aria-label="Previous file"]')!;
+  const next = dialog.querySelector<HTMLButtonElement>('[aria-label="Next file"]')!;
+  expect(dialog.querySelector("img")?.getAttribute("alt")).toBe("diagram.png");
+  expect(previous.disabled).toBe(true);
+
+  // From an image to a text file: the same dialog, its content replaced.
+  await act(() => next.focus());
+  await click(next);
+  await flush();
+  expect(document.querySelector("dialog")).toBe(dialog);
+  expect(dialog.querySelector("img")).toBeNull();
+  expect(dialog.querySelector("pre")?.textContent).toContain("Meeting notes");
+  expect(previous.disabled).toBe(false);
+
+  // Reaching the last file disables Next, and the focus stays in the reader.
+  await key(next, "ArrowRight");
+  expect(dialog.querySelector("img")?.getAttribute("alt")).toBe("photo.jpg");
+  expect(next.disabled).toBe(true);
+  expect(document.activeElement).toBe(previous);
+  await key(previous, "ArrowRight");
+  expect(dialog.querySelector("img")?.getAttribute("alt")).toBe("photo.jpg");
+
+  // The actions menu keeps its arrows; elsewhere Left goes back.
+  await click(dialog.querySelector('[aria-label="File actions"]')!);
+  await key(dialog.querySelector('[role="menuitem"]')!, "ArrowLeft");
+  expect(dialog.querySelector("img")?.getAttribute("alt")).toBe("photo.jpg");
+  await key(dialog.querySelector('[role="menuitem"]')!, "Escape");
+  await key(dialog.querySelector("img")!, "ArrowLeft");
+  await flush();
+  expect(dialog.querySelector("pre")).not.toBeNull();
+  expect(dialog.querySelector('[role="menu"]')).toBeNull();
+  expect(dialog.open).toBe(true);
+});
+
+it("shows no Previous or Next for a single file", async () => {
+  await render("diagram.png", "image/png");
+  expect(document.querySelector('[aria-label="Previous file"]')).toBeNull();
+  expect(document.querySelector('[aria-label="Next file"]')).toBeNull();
 });

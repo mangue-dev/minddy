@@ -39,7 +39,7 @@ import { formatFileSize } from "@/lib/page-files";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import { useOptionalProjects } from "@/lib/projects-context";
 import { attachmentFileUrl } from "@/lib/resource-links";
-import { openResourcePreview } from "@/lib/resource-preview";
+import { openResourcePreview, type PreviewedResource } from "@/lib/resource-preview";
 import { useLibrary } from "@/lib/use-library";
 import { useMentionLinksFor } from "@/lib/use-mention-sources";
 import { cn } from "@/lib/utils";
@@ -133,24 +133,30 @@ function Locations({ locations, className }: { locations: LibraryLocation[]; cla
   );
 }
 
-function useFileActions(item: LibraryItem) {
+/** The file the reader opens for an item, or `null` when the browser cannot show it. */
+function previewedFile(item: LibraryItem, name: string): PreviewedResource | null {
+  return attachmentPreviewKind(mimeOf(item), name) === null
+    ? null
+    : { file_name: name, storage_path: item.storagePath, mime_type: mimeOf(item) || null };
+}
+
+function useFileActions(item: LibraryItem, files: readonly PreviewedResource[]) {
   const t = useTranslations("Library");
   const name = item.name ?? t("image");
-  const previewable = attachmentPreviewKind(mimeOf(item), name) !== null;
-  const preview = () => openResourcePreview({
-    file_name: name, storage_path: item.storagePath, mime_type: mimeOf(item) || null,
-  });
-  return { name, previewable, preview, downloadHref: attachmentFileUrl(item.storagePath, true) };
+  const file = previewedFile(item, name);
+  // The reader moves through the files the library shows, filters applied (MIN-1099).
+  const preview = () => { if (file) openResourcePreview(file, files); };
+  return { name, previewable: file !== null, preview, downloadHref: attachmentFileUrl(item.storagePath, true) };
 }
 
 function typeTile(item: LibraryItem, name: string, iconClassName: string) {
   return <ResourceTypeIcon mime={mimeOf(item)} name={name} className={iconClassName} />;
 }
 
-function LibraryTile({ item }: { item: LibraryItem }) {
+function LibraryTile({ item, files }: { item: LibraryItem; files: readonly PreviewedResource[] }) {
   const tResources = useTranslations("Resources");
   const locale = useLocale();
-  const { name, previewable, preview, downloadHref } = useFileActions(item);
+  const { name, previewable, preview, downloadHref } = useFileActions(item, files);
   const tile = <ResourceTile icon={typeTile(item, name, "size-6")} label={tileExtension(name)} />;
   const items: ResourceCardItem[] = [
     ...(previewable
@@ -172,13 +178,14 @@ function LibraryTile({ item }: { item: LibraryItem }) {
   );
 }
 
-function LibraryRow({ item, project }: {
+function LibraryRow({ item, project, files }: {
   item: LibraryItem;
   project: { id: string; name: string; seed: string; iconUrl: string | null } | null;
+  files: readonly PreviewedResource[];
 }) {
   const tResources = useTranslations("Resources");
   const locale = useLocale();
-  const { name, previewable, preview, downloadHref } = useFileActions(item);
+  const { name, previewable, preview, downloadHref } = useFileActions(item, files);
   const added = new Date(item.createdAt).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
   const label = <TruncatedText text={name} className="text-sm font-medium" />;
   return (
@@ -263,6 +270,10 @@ export function LibraryView() {
       ...item.locations.flatMap((location) => [location.label, kindWord[location.kind]]),
     ]);
   }), [allItems, type, projectId, query, projectById, kindWord, t]);
+  const files = useMemo(
+    () => items.flatMap((item) => previewedFile(item, item.name ?? t("image")) ?? []),
+    [items, t],
+  );
 
   // The pills resolve their own labels; the library only tells them which
   // project each target is in, so a click knows where to go.
@@ -404,12 +415,12 @@ export function LibraryView() {
                     </h2>
                     {view === "grid" ? (
                       <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-3 gap-y-6">
-                        {month.items.map((item) => <LibraryTile key={item.id} item={item} />)}
+                        {month.items.map((item) => <LibraryTile key={item.id} item={item} files={files} />)}
                       </ul>
                     ) : (
                       <ul className="flex flex-col">
                         {month.items.map((item) => (
-                          <LibraryRow key={item.id} item={item}
+                          <LibraryRow key={item.id} item={item} files={files}
                             project={item.projectId ? projectById.get(item.projectId) ?? null : null} />
                         ))}
                       </ul>

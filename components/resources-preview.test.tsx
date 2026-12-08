@@ -54,3 +54,33 @@ it("previews resources through the shared reader and respects per-resource remov
   await act(() => (viewer.props!.onOpenChange as (open: boolean) => void)(false));
   expect(container.querySelector('[role="dialog"]')).toBeNull();
 });
+
+it("moves the reader through the previewable files only, in their order (MIN-1099)", async () => {
+  const files = [
+    { id: "a", file_name: "a.png", mime_type: "image/png", storage_path: "p/a.png" },
+    { id: "link", kind: "link" as const, file_name: "Site", url: "https://example.com" },
+    { id: "zip", file_name: "b.zip", mime_type: "application/zip", storage_path: "p/b.zip" },
+    { id: "c", file_name: "c.pdf", mime_type: "application/pdf", storage_path: "p/c.pdf" },
+  ];
+  await act(() => root.render(<NextIntlClientProvider locale="en" messages={{
+    Common: { cancel: "Cancel", remove: "Remove" },
+    Resources: {
+      preview: "Preview", pageUnavailable: "This page no longer exists", addPage: "Page", openLink: "Open link", actions: "File actions", rename: "Rename", download: "Download",
+    },
+  }}>
+    <ResourcePills resources={files} />
+  </NextIntlClientProvider>));
+  const card = container.querySelector<HTMLButtonElement>('[data-slot="resource-card"] button')!;
+  await act(async () => card.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
+  await act(async () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((e) => e.textContent === "Preview")!.click());
+  type Navigation = { onPrevious?: () => void; onNext?: () => void };
+  const navigation = () => viewer.props?.navigation as Navigation;
+  expect(viewer.props?.fileName).toBe("a.png");
+  expect(navigation().onPrevious).toBeUndefined();
+  // The link and the archive are skipped: the next file is the PDF.
+  await act(() => navigation().onNext!());
+  expect(viewer.props?.fileName).toBe("c.pdf");
+  expect(navigation().onNext).toBeUndefined();
+  await act(() => navigation().onPrevious!());
+  expect(viewer.props?.fileName).toBe("a.png");
+});

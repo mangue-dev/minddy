@@ -1,11 +1,14 @@
 "use client";
 
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { TooltipPortalContainer } from "@/components/ui/tooltip";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
+import type { PreviewNavigation } from "@/lib/preview-collection";
 
 export const IMAGE_HERO_TRANSITION = {
   layout: { duration: 0.55, ease: [0.22, 1, 0.36, 1] as const },
@@ -86,11 +89,20 @@ type PreviewViewerProps = {
   closeOnContentClick?: boolean;
   /** The content flies in from its thumbnail (shared layout id): no fade or scale on entry. */
   hero?: boolean;
+  /**
+   * Previous and Next around the central control, and the Left and Right
+   * arrows, for a reader opened from a list of files (MIN-1099).
+   */
+  navigation?: PreviewNavigation;
 };
 
+/** Where Left and Right belong to the focused control, not to the reader. */
+const OWN_ARROW_KEYS = "input, textarea, select, [contenteditable]:not([contenteditable=false]), audio, video, [role=menu], [role=slider]";
+
 /** Native top-layer reader shared by documentation, resources, page blocks and pull requests. */
-export function PreviewViewer({ label, open, onOpenChange, children, action, closeOnContentClick = false, hero = false }: PreviewViewerProps) {
+export function PreviewViewer({ label, open, onOpenChange, children, action, closeOnContentClick = false, hero = false, navigation }: PreviewViewerProps) {
   const t = useTranslations("Common");
+  const tResources = useTranslations("Resources");
   // A fresh host per opening: an overlay opened earlier marks the body's
   // existing children aria-hidden, which must not reach the reader.
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -145,15 +157,38 @@ export function PreviewViewer({ label, open, onOpenChange, children, action, clo
     restoreScroll.current?.();
   }, []);
 
+  const onPrevious = navigation?.onPrevious;
+  const onNext = navigation?.onNext;
+  const previousButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  // Reaching the first or the last file disables the button just pressed,
+  // which would drop the focus out of the reader: it moves to the other one.
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (!onPrevious && focused === previousButton.current) nextButton.current?.focus();
+    if (!onNext && focused === nextButton.current) previousButton.current?.focus();
+  }, [onPrevious, onNext]);
   // Escape belongs to the reader while it is open. A layer below (the issue
   // side panel, a sheet) listens on the document in the capture phase and
   // would close as well; the window's capture phase runs first. The reader's
-  // own actions menu keeps its Escape, which closes only the menu.
+  // own actions menu keeps its Escape, which closes only the menu. Left and
+  // Right move through a list of files, except where the focused control
+  // uses them (a menu, a media timeline, a field).
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !dialog.current?.open) return;
+      if (!dialog.current?.open) return;
       const target = event.target instanceof Element ? event.target : null;
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+        if (target?.closest(OWN_ARROW_KEYS)) return;
+        const move = event.key === "ArrowLeft" ? onPrevious : onNext;
+        if (!move) return;
+        event.preventDefault();
+        move();
+        return;
+      }
+      if (event.key !== "Escape") return;
       if (target?.closest("[role=menu]") && dialog.current.contains(target)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -161,7 +196,7 @@ export function PreviewViewer({ label, open, onOpenChange, children, action, clo
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, onOpenChange]);
+  }, [open, onOpenChange, onPrevious, onNext]);
 
   // Entry is gentle; exit is short and fades backdrop and content together,
   // so the page never shows through a lingering foreground.
@@ -203,7 +238,17 @@ export function PreviewViewer({ label, open, onOpenChange, children, action, clo
           onClick={event => event.stopPropagation()}
           variants={{ initial: { opacity: 0, y: 8 }, visible: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 0 } }}
           transition={timing(0.24, EXIT_DURATION, 0.12)}>
-          {action ? action(close) : <Button data-preview-close type="button" variant="outline" className="min-h-12 min-w-40 rounded-full px-8" onClick={close}>{t("close")}</Button>}
+          <div className="flex items-center gap-2">
+            {navigation && <Button ref={previousButton} type="button" variant="outline" size="icon" className="size-12 rounded-full"
+              aria-label={tResources("previousFile")} shortcut={["←"]} disabled={!onPrevious} onClick={onPrevious}>
+              <HugeiconsIcon icon={ArrowLeft01Icon} className="size-5" aria-hidden />
+            </Button>}
+            {action ? action(close) : <Button data-preview-close type="button" variant="outline" className="min-h-12 min-w-40 rounded-full px-8" onClick={close}>{t("close")}</Button>}
+            {navigation && <Button ref={nextButton} type="button" variant="outline" size="icon" className="size-12 rounded-full"
+              aria-label={tResources("nextFile")} shortcut={["→"]} disabled={!onNext} onClick={onNext}>
+              <HugeiconsIcon icon={ArrowRight01Icon} className="size-5" aria-hidden />
+            </Button>}
+          </div>
         </motion.div>
       </motion.div>}
     </AnimatePresence>
@@ -211,12 +256,15 @@ export function PreviewViewer({ label, open, onOpenChange, children, action, clo
   </dialog>, host);
 }
 
-/** An image reader; with a `layoutId`, the image flies from and back to its thumbnail. */
-export function ImageViewer({ src, alt, layoutId, closeOnContentClick = false, onOpenChange, ...props }: Omit<PreviewViewerProps, "children" | "hero"> & {
-  src: string;
-  alt: string;
-  layoutId?: string;
-}) {
+/**
+ * The flight of a hero image between its thumbnail and the reader. The flight
+ * in is Framer Motion's shared layout, from the thumbnail. The flight back is
+ * the copy's own: as a shared layout it crossfaded into the thumbnail, cropped
+ * by its panel, and without the crossfade it no longer moved. So the copy
+ * first drops its layout id, then flies to where the thumbnail sits on screen
+ * while the reader closes around it. Without a `layoutId` nothing flies.
+ */
+export function useHeroFlight(layoutId: string | undefined, open: boolean, onOpenChange: (open: boolean) => void) {
   const reducedMotion = useReducedMotion();
   const hero = !reducedMotion && !!layoutId;
   const flight = useRef<HTMLDivElement>(null);
@@ -224,11 +272,6 @@ export function ImageViewer({ src, alt, layoutId, closeOnContentClick = false, o
   const y = useMotionValue(0);
   const scaleX = useMotionValue(1);
   const scaleY = useMotionValue(1);
-  // The flight in is Framer Motion's shared layout, from the thumbnail. The
-  // flight back is the copy's own: as a shared layout it crossfaded into the
-  // thumbnail, cropped by its panel, and without the crossfade it no longer
-  // moved. So the copy first drops its layout id, then flies to where the
-  // thumbnail sits on screen while the reader closes around it.
   const [returning, setReturning] = useState(false);
   const launched = useRef(false);
   const requestOpenChange = (next: boolean) => {
@@ -259,22 +302,51 @@ export function ImageViewer({ src, alt, layoutId, closeOnContentClick = false, o
     onOpenChange(false);
   }, [returning, layoutId, onOpenChange, x, y, scaleX, scaleY]);
   useEffect(() => {
-    if (!props.open) return;
+    if (!open) return;
     launched.current = false;
     setReturning(false);
     x.set(0);
     y.set(0);
     scaleX.set(1);
     scaleY.set(1);
-  }, [props.open, x, y, scaleX, scaleY]);
+  }, [open, x, y, scaleX, scaleY]);
 
-  return <PreviewViewer {...props} onOpenChange={requestOpenChange} closeOnContentClick={closeOnContentClick} hero={hero}>
-    <motion.div ref={flight} layoutId={hero && !returning ? layoutId : undefined} layoutCrossfade={false}
-      style={{ x, y, scaleX, scaleY }}
-      transition={hero ? IMAGE_HERO_TRANSITION : { duration: 0 }}
-      className={closeOnContentClick ? "cursor-zoom-out overflow-hidden" : "overflow-hidden"}>
-      <img src={src} alt={alt} draggable={false}
-        className="block max-h-[calc(100dvh-9rem)] max-w-[calc(100vw-1rem)] select-none object-contain sm:max-w-[calc(100vw-4rem)]" />
-    </motion.div>
+  return {
+    hero,
+    onOpenChange: requestOpenChange,
+    figure: {
+      ref: flight,
+      layoutId: hero && !returning ? layoutId : undefined,
+      style: { x, y, scaleX, scaleY },
+      transition: hero ? IMAGE_HERO_TRANSITION : { duration: 0 },
+    },
+  };
+}
+
+/** The image a reader shows, carried by the flight of `useHeroFlight`. */
+export function HeroImage({ figure, src, alt, zoomOut = false }: {
+  figure: ReturnType<typeof useHeroFlight>["figure"];
+  src: string;
+  alt: string;
+  zoomOut?: boolean;
+}) {
+  return <motion.div ref={figure.ref} layoutId={figure.layoutId} layoutCrossfade={false}
+    style={figure.style} transition={figure.transition}
+    className={zoomOut ? "cursor-zoom-out overflow-hidden" : "overflow-hidden"}>
+    {/* A new element per file: the previous image never shows at the next one's size. */}
+    <img key={src} src={src} alt={alt} draggable={false}
+      className="block max-h-[calc(100dvh-9rem)] max-w-[calc(100vw-1rem)] select-none object-contain sm:max-w-[calc(100vw-4rem)]" />
+  </motion.div>;
+}
+
+/** An image reader; with a `layoutId`, the image flies from and back to its thumbnail. */
+export function ImageViewer({ src, alt, layoutId, closeOnContentClick = false, onOpenChange, ...props }: Omit<PreviewViewerProps, "children" | "hero"> & {
+  src: string;
+  alt: string;
+  layoutId?: string;
+}) {
+  const flight = useHeroFlight(layoutId, props.open, onOpenChange);
+  return <PreviewViewer {...props} onOpenChange={flight.onOpenChange} closeOnContentClick={closeOnContentClick} hero={flight.hero}>
+    <HeroImage figure={flight.figure} src={src} alt={alt} zoomOut={closeOnContentClick} />
   </PreviewViewer>;
 }

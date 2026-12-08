@@ -375,6 +375,8 @@
     "copyContentsFailed": "Couldn’t copy the contents. Try again.",
     "numoFiles": "Files from Numo",
     "openPreview": "Open preview",
+    "previousFile": "Previous file",
+    "nextFile": "Next file",
     "attach": "Attach files",
     "addFiles": "Add files",
     "add": "Add a resource",
