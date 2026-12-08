@@ -148,15 +148,20 @@ async function run(authed, resolved = null) {
         await page.getByText("AUR-3", { exact: true }).first().waitFor();
         await openIssue("AUR-3");
       }, { width: 1280, height: 1080 });
-      await capture("database-date-time", `/projects/${demo.projectId}`, () => page.locator("[data-radix-popper-content-wrapper]").last(), async () => {
+      // The date picker's popover, found by its typed-date field: a feature
+      // tip may open another popover over the issue.
+      const datePicker = () => page.locator("[data-radix-popper-content-wrapper]")
+        .filter({ has: page.getByRole("combobox", { name: messages.DatePicker.typeAria, exact: true }) });
+      await capture("database-date-time", `/projects/${demo.projectId}`, datePicker, async () => {
         await page.getByText("AUR-2", { exact: true }).first().waitFor();
         const dialog = await openIssue("AUR-2");
         await dialog.getByRole("button", { name: new RegExp(`^${messages.Field.dueDate}\\s*:`) }).click();
-        const popover = page.locator("[data-radix-popper-content-wrapper]").last();
+        const popover = datePicker();
         const addTime = popover.getByRole("switch", { name: messages.DatePicker.addTime });
         if (await addTime.getAttribute("aria-checked") !== "true") await addTime.click();
         await popover.getByText(messages.DatePicker.time, { exact: true }).first().waitFor();
-      });
+        // Tall enough for the whole picker: a shorter window scrolls it.
+      }, { width: 1440, height: 1400 });
     } else {
       if (!demo?.boardToken) throw new Error("The Aurora feedback board is not published.");
       const board = `/f/${demo.boardToken}`;

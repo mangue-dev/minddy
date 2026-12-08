@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { storeIssueEvents } from "./issue-event-store";
 import { dispatchWebhooksForEvents } from "@/lib/server/webhooks";
 import { diffPlanTasks, stripTaskStates, type PlanTaskState } from "@/lib/plan";
+import { isRecurrenceCadence, recurrenceEventValue } from "@/lib/recurrence";
 
 export interface EventRow {
   /** The parent is an issue OR an objective OR a feedback post OR a wiki page —
@@ -136,7 +137,6 @@ const SCALAR_FIELDS = [
   "assignee_id",
   "objective_id",
   "due_date",
-  "recurrence",
   "cycle_id",
 ] as const;
 
@@ -183,6 +183,27 @@ export function buildFieldChangeEvents(
         field: f,
         from_value: s(before[f]),
         to_value: s(updates[f]),
+      });
+    }
+  }
+  // The cadence and its interval are one rhythm (MIN-1088), told by one
+  // event: `monthly` as before for a step of one, `monthly:3` otherwise.
+  if ("recurrence" in updates || "recurrence_interval" in updates) {
+    const rhythm = (row: Record<string, unknown>) =>
+      recurrenceEventValue(
+        isRecurrenceCadence(row.recurrence) ? row.recurrence : null,
+        row.recurrence_interval ?? 1,
+      );
+    const from = rhythm(before);
+    const to = rhythm({ ...before, ...updates });
+    if (from !== to) {
+      events.push({
+        issue_id: issueId,
+        actor_id: actorId,
+        type: "updated",
+        field: "recurrence",
+        from_value: from,
+        to_value: to,
       });
     }
   }

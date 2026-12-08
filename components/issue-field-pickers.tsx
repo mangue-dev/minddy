@@ -40,7 +40,7 @@ import { displayName } from "@/lib/display-name";
 import { EFFORT_MAP, type IssueEffort, type IssuePriority, type IssueStatus } from "@/lib/issue-constants";
 import { useCategoryCreateOption, useObjectiveCreateOption } from "@/lib/use-picker-create";
 import { useOrderedObjectives } from "@/lib/use-ordered-objectives";
-import type { RecurrenceCadence } from "@/lib/recurrence";
+import type { RecurrenceCadence, RecurrenceChange } from "@/lib/recurrence";
 import type { Category, Member, Objective } from "@/lib/types";
 
 export type FieldPickerVariant = "card" | "row" | "compact";
@@ -481,6 +481,7 @@ export const DueDatePicker = memo(function DueDatePicker({
   value,
   onChange,
   recurrence,
+  recurrenceInterval,
   onRecurrenceChange,
   open,
   onOpenChange,
@@ -492,10 +493,9 @@ export const DueDatePicker = memo(function DueDatePicker({
   /** Given with `onRecurrenceChange`, the picker offers recurring mode
       (MIN-136): tickets have it, an objective's target date does not. */
   recurrence?: RecurrenceCadence | null;
-  onRecurrenceChange?: (next: {
-    due_date: string | null;
-    recurrence: RecurrenceCadence | null;
-  }) => void;
+  /** Cadences between two occurrences (MIN-1088). */
+  recurrenceInterval?: number;
+  onRecurrenceChange?: (next: RecurrenceChange) => void;
 } & Omit<FieldPickerControl, "showValue">) {
   const t = useTranslations("IssueUI");
   const tField = useTranslations("Field");
@@ -508,6 +508,7 @@ export const DueDatePicker = memo(function DueDatePicker({
       value={value}
       onChange={onChange}
       recurrence={recurrence}
+      recurrenceInterval={recurrenceInterval}
       onRecurrenceChange={onRecurrenceChange}
       placeholder={variant === "row" ? t("noneFem") : variant === "compact" ? tField("dueDate") : undefined}
       ariaLabel={t("changeDueDateAria")}

@@ -25,10 +25,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 55,
-  "sourceRevision": 55,
+  "revision": 56,
+  "sourceRevision": 56,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-08",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -139,14 +139,18 @@
       "components/import/import-guide.tsx",
       "lib/import-guides.ts",
       "components/settings/import-panel.tsx",
-      "lib/ai-instructions.ts"
+      "lib/ai-instructions.ts",
+      "lib/recurrence.ts",
+      "lib/recurrence-query.ts",
+      "components/date-time-picker.tsx",
+      "components/typed-date-field.tsx"
     ]
   },
   "review": {
-    "revision": 55,
-    "fact": "agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en MIN-1030 sentences written from the code; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 56,
+    "fact": "agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/en.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (en MIN-1088 recurrence step and typed date passages, self-written in English with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1030 sentences written from the code; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-08"
   },
   "related": [
     "feedback",
@@ -191,7 +195,7 @@
       "src": "/documentation/en/new-issue.png",
       "alt": "Unsent issue draft in the Aurora project with a localized title and description, manually available properties and the Create AUR-21 button.",
       "caption": "Describe the expected result, then choose the useful properties before creating the issue.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -207,7 +211,7 @@
       "src": "/documentation/en/triage-incoming.png",
       "alt": "Incoming demonstration issue AUR-19 with its report, properties and duplicate, Decline and Accept controls.",
       "caption": "Read the incoming report before accepting it, declining it or linking a duplicate.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -224,7 +228,7 @@
       "src": "/documentation/en/issue-statuses.png",
       "alt": "Eight issue statuses in the picker, with backlog currently selected.",
       "caption": "The check marks the current status. Choose the status that reflects the work’s actual state.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -241,7 +245,7 @@
       "src": "/documentation/en/work-resources.png",
       "alt": "Add-link dialog with an example contact URL.",
       "caption": "Review the destination before adding a resource. This example link has not been submitted.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -258,7 +262,7 @@
       "src": "/documentation/en/work-dependencies.png",
       "alt": "The command palette lists the issues that can block this one, with the relation's question in its search field.",
       "caption": "Choose the relation direction before selecting its endpoint. The picker is shown without submitting a relation.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -275,7 +279,7 @@
       "src": "/documentation/en/work-sub-issues.png",
       "alt": "Sub-issues section of a demonstration parent issue, with the Create a sub-issue button and its options chevron.",
       "caption": "Create a sub-issue opens the creation dialog with this issue as parent; a child keeps its own status and discussion.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -292,7 +296,7 @@
       "src": "/documentation/en/work-implementation-plan.png",
       "alt": "Demonstration plan showing two of six work tasks complete.",
       "caption": "The saved demonstration plan separates completed, active and pending steps. Its progress does not prove the fictional code task was executed.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -307,14 +311,14 @@
       "id": "recurring-issues-steps",
       "kind": "screenshot",
       "src": "/documentation/en/issue-date-recurrence.png",
-      "alt": "Due-date picker in recurring mode with a weekly Sunday preview and optional time.",
+      "alt": "Due-date picker in recurring mode, with the field to type a date above a weekly Sunday preview and optional time.",
       "caption": "Recurring mode previews the weekly cadence. Confirm the first due date before creating the issue.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-08",
       "viewport": [
         325,
-        532
+        623
       ],
       "theme": "light",
       "padding": 24,
@@ -326,7 +330,7 @@
       "src": "/documentation/en/import-issues-preview-workflow.png",
       "alt": "CSV preview with two localized demonstration rows and detected column mappings.",
       "caption": "CSV preview with two localized demonstration rows and detected column mappings. No import was submitted; optional AI planning was blocked for the capture.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -343,7 +347,7 @@
       "src": "/documentation/en/file-preview.png",
       "alt": "Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.",
       "caption": "The shared file reader keeps Close below the preview. The File actions menu offers Download and, when permitted, Rename and Remove.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -575,14 +579,18 @@ If the pull request information cannot be loaded, the prompt says so instead of 
 
 ## Repeat an issue after completion {#recurring-issues}
 
-Create or open an issue that remains useful each time, such as a periodic dependency check. Set a due date, then choose a daily, weekly, monthly or yearly recurrence in the issue’s date control. A recurrence without a due date is rejected. Review the properties and assignee before saving. Project recurrence settings list active series; use them to change the cadence or stop repetition.
+Create or open an issue that remains useful each time, such as a periodic dependency check. Set a due date, then choose a recurrence in the issue’s date control: every day, week, month or year, or **Custom** for a step of several units, such as every 2 weeks or every 3 months, up to 99. A recurrence without a due date is rejected. Review the properties and assignee before saving. Project recurrence settings list active series; use them to change the cadence or stop repetition. Choosing one of the four rhythms there replaces a custom step; change a custom step in the issue’s date control.
 
 Recurring issues recreate themselves after the issue is done; the next issue is created in the backlog. Check the next issue's identifier and properties after completing a recurrence.
 
-The next due date comes from the previous due date plus one cadence, not from the day you completed the task. The successor copies title, description, priority, effort, assignee, objective and categories. It does not copy the implementation plan, parent relationship, resources or comments. Recurrence moves to the successor; reopening and completing the old issue again does not create another occurrence. If successor creation fails, the series stops rather than repeatedly retrying on the completed issue. Inspect the result and configure recurrence on the appropriate next task after resolving the failure. Do not assume that a calendar schedule runs code or completes the new issue for you.
+The next due date comes from the previous due date plus one step of the recurrence, not from the day you completed the task: a series every 3 months due on January 31 comes back on April 30, then on July 31, its own day again. The successor copies title, description, priority, effort, assignee, objective and categories. It does not copy the implementation plan, parent relationship, resources or comments. Recurrence moves to the successor; reopening and completing the old issue again does not create another occurrence. If successor creation fails, the series stops rather than repeatedly retrying on the completed issue. Inspect the result and configure recurrence on the appropriate next task after resolving the failure. Do not assume that a calendar schedule runs code or completes the new issue for you.
 
 
-![Due-date picker in recurring mode with a weekly Sunday preview and optional time.](/documentation/en/issue-date-recurrence.png)
+![Due-date picker in recurring mode, with the field to type a date above a weekly Sunday preview and optional time.](/documentation/en/issue-date-recurrence.png)
+
+### Type a date or a rhythm {#typed-dates}
+
+The field at the top of the date control reads what you type: a date such as “next friday”, “in 2 weeks” or “march 7”, or, where the date can repeat, a rhythm such as “every 3 months”, “every other monday”, “every 15th” or “quarterly”. A rhythm can name its first day: “every 3 months from march 7”. Otherwise it starts from the date already set. What the text means appears under the field before anything changes; press Enter or choose the line to apply it. A text with several readings, such as “11/12”, lists each of them and you choose. A text that reads as no date shows **No date matches this text.** and changes nothing. The field reads the six interface languages, yours first.
 
 ### Change or stop repetition {#recurrence-change}
 

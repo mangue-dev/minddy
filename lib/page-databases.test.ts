@@ -295,13 +295,28 @@ describe("derived and recurring values (MIN-990)", () => {
   it("stores a recurring date as a repeating interval around a plain date", () => {
     expect(formatDatabaseDate("2026-03-31", "monthly")).toBe("R/2026-03-31/P1M");
     expect(formatDatabaseDate("2026-03-31", null)).toBe("2026-03-31");
-    expect(parseDatabaseDate("R/2026-03-31/P1M")).toEqual({ date: "2026-03-31", recurrence: "monthly" });
+    expect(parseDatabaseDate("R/2026-03-31/P1M")).toEqual({ date: "2026-03-31", recurrence: "monthly", interval: 1 });
     expect(parseDatabaseDate("2026-03-31T09:00:00.000Z")).toEqual({
-      date: "2026-03-31T09:00:00.000Z", recurrence: null });
+      date: "2026-03-31T09:00:00.000Z", recurrence: null, interval: 1 });
     expect(isDatabaseValue("date", "R/2026-03-31/P1W")).toBe(true);
     expect(isDatabaseValue("date", "R/2026-02-30/P1W")).toBe(false);
-    expect(isDatabaseValue("date", "R/2026-03-31/P2W")).toBe(false);
     expect(isDatabaseValue("date", "R/2026-03-31")).toBe(false);
+  });
+
+  it("stores a step of several units between two occurrences (MIN-1088)", () => {
+    expect(formatDatabaseDate("2026-03-31", "monthly", 3)).toBe("R/2026-03-31/P3M");
+    expect(formatDatabaseDate("2026-03-31", "weekly", 0)).toBe("R/2026-03-31/P1W");
+    expect(parseDatabaseDate("R/2026-03-31/P12W")).toEqual({ date: "2026-03-31", recurrence: "weekly", interval: 12 });
+    expect(isDatabaseValue("date", "R/2026-03-31/P2W")).toBe(true);
+    expect(isDatabaseValue("date", "R/2026-03-31/P99Y")).toBe(true);
+    expect(isDatabaseValue("date", "R/2026-03-31/P0W")).toBe(false);
+    expect(isDatabaseValue("date", "R/2026-03-31/P100D")).toBe(false);
+    expect(isDatabaseValue("date", "R/2026-03-31/P03M")).toBe(false);
+    const now = new Date(2026, 10, 14, 15, 0, 0);
+    // Every two weeks from Monday 2 November: 16 November, not 9 November.
+    expect(databaseDateOccurrence("R/2026-11-02/P2W", now)).toBe("2026-11-16");
+    // Every three months from 31 August: 30 November.
+    expect(databaseDateOccurrence("R/2026-08-31/P3M", now)).toBe("2026-11-30");
   });
 
   it("shows the next occurrence of a recurring day, today included", () => {

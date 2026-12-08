@@ -114,6 +114,7 @@ const DEFAULTS = {
   parent_id: null as string | null,
   due_date: null as string | null,
   recurrence: null as RecurrenceCadence | null,
+  recurrence_interval: 1,
 };
 
 export function CreateIssueDialog({
@@ -577,6 +578,7 @@ export function CreateIssueDialog({
       objective_id: fields.objective_id,
       due_date: fields.due_date,
       recurrence: fields.recurrence,
+      recurrence_interval: fields.recurrence_interval,
       category_ids: categoryIds,
       resources: uploads.inputs,
       relations,
@@ -632,6 +634,7 @@ export function CreateIssueDialog({
       parent_id: DEFAULTS.parent_id,
       due_date: draft.due_date,
       recurrence: draft.recurrence ?? null,
+      recurrence_interval: draft.recurrence_interval ?? 1,
     });
     setCategoryIds(draft.category_ids);
     uploads.restore(draft.resources);
@@ -1044,6 +1047,7 @@ export function CreateIssueDialog({
                     value={fields.due_date}
                     onChange={(due_date) => setFields((f) => ({ ...f, due_date }))}
                     recurrence={fields.recurrence}
+                    recurrenceInterval={fields.recurrence_interval}
                     onRecurrenceChange={(next) => setFields((f) => ({ ...f, ...next }))}
                     open={openPicker === "dueDate"}
                     onOpenChange={(o) => setOpenPicker(o ? "dueDate" : null)}

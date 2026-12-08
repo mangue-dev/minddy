@@ -1078,6 +1078,9 @@ export interface Issue {
  is set, `due_date` carries the NEXT occurrence: the ticket passed to
  `done` recreates its successor and transmits the cadence to it. */
   recurrence: RecurrenceCadence | null;
+  /** How many cadences separate two occurrences (MIN-1088): `monthly` + 3 is
+      every three months. 1 when the ticket does not recur. */
+  recurrence_interval: number;
   /** Id of the first ticket in the series, inherited by each occurrence — enabling
  to find the history of a recurrence. None out of series. */
   recurrence_series_id: string | null;
@@ -1132,6 +1135,8 @@ export interface IssueCardIssue {
   objective_id: string | null;
   due_date: string | null;
   recurrence: RecurrenceCadence | null;
+  /** Cadences between two occurrences (MIN-1088). Optional: 1 when absent. */
+  recurrence_interval?: number;
   category_ids: string[];
   /** When the issue was created. Optional: only the Smart Assign label reads
       it (MIN-903), and a public or illustrative card has no use for it. */
@@ -1167,6 +1172,7 @@ export interface RecurringIssue {
   assignee_id: string | null;
   due_date: string | null;
   recurrence: RecurrenceCadence;
+  recurrence_interval: number;
 }
 
 /** A cycle as the board consumes it (MIN-32): the user's personal
@@ -1298,6 +1304,8 @@ export interface CreateIssueInput {
   /** Repeat rate (MIN-136) — requires a `due_date`, which then has the first occurrence of
 . */
   recurrence?: RecurrenceCadence | null;
+  /** Cadences between two occurrences (MIN-1088), 1 to 99; 1 when omitted. */
+  recurrence_interval?: number;
   /**
    * Smart-fill (MIN-260): the server reads the title and description and fills
    * itself priority, effort, categories and objective BEFORE inserting the line
@@ -1356,6 +1364,9 @@ export interface IssueUpdateInput {
   /** Repeat rate (MIN-136). Setting a cadence requires a deadline;
  clearing the deadline cuts the recurrence. */
   recurrence?: RecurrenceCadence | null;
+  /** Cadences between two occurrences (MIN-1088), 1 to 99. A cadence sent
+      without it means every one of them. */
+  recurrence_interval?: number;
   position?: number;
   /** Setting a cycle assigns the issue to the cycle's owner as a side-effect
       (never bumps status); null removes it from its cycle. */

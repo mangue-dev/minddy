@@ -13,7 +13,9 @@ import {
 } from "@/lib/issue-validation";
 import {
   isRecurrenceCadence,
+  isRecurrenceInterval,
   isRecurrenceOrNull,
+  recurrenceRule,
   startDueDateISO,
 } from "@/lib/recurrence";
 import { spawnNextOccurrence } from "@/lib/server/recurrence";
@@ -256,6 +258,16 @@ export async function updateIssueFields({
       return { ok: false, status: 400, errorKey: "invalidRecurrence" };
     }
     updates.recurrence = input.recurrence;
+    // A cadence sent without its interval is every one of them (MIN-1088):
+    // "make it weekly" on an issue due every 3 months means every week.
+    if (!("recurrence_interval" in input)) updates.recurrence_interval = 1;
+  }
+  if ("recurrence_interval" in input) {
+    const interval = input.recurrence_interval ?? 1;
+    if (!isRecurrenceInterval(interval)) {
+      return { ok: false, status: 400, errorKey: "invalidRecurrence" };
+    }
+    updates.recurrence_interval = interval;
   }
   if ("position" in input) {
     if (
@@ -454,6 +466,13 @@ export async function updateIssueFields({
   const recurrenceAfter = (
     "recurrence" in updates ? updates.recurrence : before.recurrence
   ) as string | null;
+  const intervalAfter = (
+    "recurrence_interval" in updates ? updates.recurrence_interval : before.recurrence_interval
+  ) as number | null | undefined;
+  // An interval is a number of cadences: without a cadence it means nothing.
+  if (!recurrenceAfter && "recurrence_interval" in updates && updates.recurrence_interval !== 1) {
+    return { ok: false, status: 400, errorKey: "invalidRecurrence" };
+  }
   if (recurrenceAfter && !dueDateAfter) {
     if (updates.recurrence) {
       return { ok: false, status: 400, errorKey: "recurrenceNeedsDueDate" };
@@ -471,10 +490,10 @@ export async function updateIssueFields({
   if (
     isRecurrenceCadence(recurrenceAfter) &&
     dueDateAfter &&
-    ("recurrence" in updates || "due_date" in updates) &&
+    ("recurrence" in updates || "recurrence_interval" in updates || "due_date" in updates) &&
     !(updates.status === "done" && before.status !== "done")
   ) {
-    const start = startDueDateISO(dueDateAfter, recurrenceAfter);
+    const start = startDueDateISO(dueDateAfter, recurrenceRule(recurrenceAfter, intervalAfter));
     if (start && start !== before.due_date) updates.due_date = start;
   }
   // Cancel (or duplicate) a recurring ticket stops the recurrence: only
@@ -486,6 +505,14 @@ export async function updateIssueFields({
     before.recurrence
   ) {
     updates.recurrence = null;
+  }
+  // A recurrence that stops takes its interval with it, so the next cadence
+  // set on the issue starts again from every one of them.
+  if (
+    !("recurrence" in updates ? updates.recurrence : before.recurrence) &&
+    ("recurrence_interval" in updates || (before.recurrence_interval ?? 1) !== 1)
+  ) {
+    updates.recurrence_interval = 1;
   }
 
   // Triage and cycle exclude each other (MIN-32): moving an issue to triage

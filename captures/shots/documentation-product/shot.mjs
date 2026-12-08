@@ -32,7 +32,7 @@ const issueDrafts = {
 async function captureControl(locale, screen, path, action, anchor, target = 'main') {
  if (process.env.DOC_CAPTURE_RESUME === "1" && evidence.some(record => record.locale === locale && record.screen === screen && record.padding === 24 && record.src)) return;
  const messages = await catalog(locale);
- const { browser, context, page } = await openPage({ locale, theme: 'light', viewport: { width: 1440, height: screen === 'page-comments' ? 600 : 1080 } });
+ const { browser, context, page } = await openPage({ locale, theme: 'light', viewport: { width: 1440, height: screen === 'page-comments' ? 600 : screen === 'issue-date-recurrence' ? 1500 : 1080 } });
  const changedResponses = [];
  const blockedWrites = [];
  const navigationWrites = [];
@@ -123,7 +123,7 @@ for (const locale of (process.env.CAPTURE_LOCALES?.split(',') ?? CAPTURE_LOCALES
  await run(locale, 'new-issue', base, async(p,m,l)=>{await prepareIssueDraft(p,m,l);}, readyBoard, (p,m)=>p.getByRole('dialog',{name:m.IssueUI.newIssueTitle,exact:true}));
  await run(locale, 'reader-objectives', `${base}/objectives`, async(p,m,l)=>{await prepareObjectiveDraft(p,m,l);}, readyObjectives, (p,m)=>p.getByRole('dialog',{name:m.Objectives.newObjective,exact:true}));
  await run(locale, 'issue-statuses', base, async(p,m,l)=>{const dialog=await prepareIssueDraft(p,m,l);await dialog.getByRole('button',{ name: new RegExp(`^${m.Field.status}\\s*:`) }).click();await p.getByRole('listbox').last().waitFor();}, readyBoard, p=>p.getByRole('listbox').last());
- await run(locale, 'issue-date-recurrence', base, async(p,m,l)=>{const dialog=await prepareIssueDraft(p,m,l);await dialog.getByRole('button',{ name: new RegExp(`^${m.Field.dueDate}\\s*:`) }).click();await p.getByText(m.Recurrence.recurring,{exact:true}).last().click();}, readyBoard, p=>p.locator('[data-radix-popper-content-wrapper]').last());
+ await run(locale, 'issue-date-recurrence', base, async(p,m,l)=>{const dialog=await prepareIssueDraft(p,m,l);await dialog.getByRole('button',{ name: new RegExp(`^${m.Field.dueDate}\\s*:`) }).click();await p.getByText(m.Recurrence.recurring,{exact:true}).last().click();}, readyBoard, (p,m)=>p.locator('[data-radix-popper-content-wrapper]').filter({has:p.getByRole('combobox',{name:m.DatePicker.typeAria,exact:true})}));
  await run(locale, 'page-publish', pagePath, async(p,m)=>{await p.locator('main').getByRole('button',{name:m.Pages.pageOptions,exact:true}).click();await p.getByText(m.Pages.publish,{exact:true}).last().click();await p.getByRole('dialog').waitFor();}, readyPage, p=>p.getByRole('dialog'));
  await run(locale, 'keyboard-shortcuts', base, async(p,_m)=>{await p.keyboard.press('?');await p.getByRole('dialog').waitFor();}, readyBoard, p=>p.getByRole('dialog'));
 }

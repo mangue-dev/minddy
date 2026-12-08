@@ -25,10 +25,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 55,
-  "sourceRevision": 55,
+  "revision": 56,
+  "sourceRevision": 56,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-08",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -139,14 +139,18 @@
       "components/import/import-guide.tsx",
       "lib/import-guides.ts",
       "components/settings/import-panel.tsx",
-      "lib/ai-instructions.ts"
+      "lib/ai-instructions.ts",
+      "lib/recurrence.ts",
+      "lib/recurrence-query.ts",
+      "components/date-time-picker.tsx",
+      "components/typed-date-field.tsx"
     ]
   },
   "review": {
-    "revision": 55,
-    "fact": "agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 56,
+    "fact": "agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/de.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (de MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-08"
   },
   "related": [
     "feedback",
@@ -191,7 +195,7 @@
       "src": "/documentation/de/new-issue.png",
       "alt": "Noch nicht abgesendeter Ticketentwurf im Projekt Aurora mit Titel, Beschreibung, manuell wählbaren Eigenschaften und der Schaltfläche AUR-21 erstellen.",
       "caption": "Beschreibe das erwartete Ergebnis und wähle vor der Erstellung die passenden Eigenschaften.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -208,7 +212,7 @@
       "src": "/documentation/de/triage-incoming.png",
       "alt": "Eingegangenes Demoticket AUR-19 mit Bericht, Eigenschaften und Funktionen für Duplikat, Ablehnen und Akzeptieren.",
       "caption": "Lies den eingegangenen Bericht, bevor du ihn akzeptierst, ablehnst oder mit einem Duplikat verknüpfst.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -225,7 +229,7 @@
       "src": "/documentation/de/issue-statuses.png",
       "alt": "Die acht Ticketstatus im Auswahlmenü, mit ausgewähltem Backlog-Status.",
       "caption": "Das Häkchen zeigt den aktuellen Status. Wähle den Status, der dem tatsächlichen Arbeitsstand entspricht.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -242,7 +246,7 @@
       "src": "/documentation/de/work-resources.png",
       "alt": "Dialog zum Hinzufügen eines Links mit einer Beispiel-Kontaktadresse.",
       "caption": "Prüfe das Ziel, bevor du die Ressource hinzufügst. Dieser Beispiellink wurde nicht gesendet.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -259,7 +263,7 @@
       "src": "/documentation/de/work-dependencies.png",
       "alt": "Die Befehlspalette zeigt die Tickets, die dieses blockieren können, mit der Frage der Beziehung im Suchfeld.",
       "caption": "Wähle zuerst die Richtung der Beziehung und dann ihr Ziel. Hier wurde keine Beziehung gespeichert.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -276,7 +280,7 @@
       "src": "/documentation/de/work-sub-issues.png",
       "alt": "Unterticket-Bereich eines Demo-Elterntickets mit der Schaltfläche „Unterticket erstellen“ und ihrem Optionspfeil.",
       "caption": "„Unterticket erstellen“ öffnet die Erstellung mit diesem Ticket als Elternticket; jedes Kind behält seinen eigenen Status und Diskussionsverlauf.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -293,7 +297,7 @@
       "src": "/documentation/de/work-implementation-plan.png",
       "alt": "Demo-Plan mit zwei von sechs abgeschlossenen Arbeitsschritten.",
       "caption": "Der gespeicherte Demo-Plan unterscheidet abgeschlossene, laufende und ausstehende Schritte. Der Fortschritt belegt nicht, dass die fiktive Codeaufgabe ausgeführt wurde.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -308,14 +312,14 @@
       "id": "recurring-issues-steps",
       "kind": "screenshot",
       "src": "/documentation/de/issue-date-recurrence.png",
-      "alt": "Fälligkeitsauswahl im wiederkehrenden Modus mit Sonntagsvorschau und optionaler Uhrzeit.",
+      "alt": "Fälligkeitsauswahl im wiederkehrenden Modus, mit dem Feld zum Eingeben eines Datums über einer Sonntagsvorschau und optionaler Uhrzeit.",
       "caption": "Der wiederkehrende Modus zeigt die wöchentliche Folge. Bestätige die erste Fälligkeit vor der Ticketerstellung.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-08",
       "viewport": [
         325,
-        532
+        623
       ],
       "theme": "light",
       "padding": 24,
@@ -327,7 +331,7 @@
       "src": "/documentation/de/import-issues-preview-workflow.png",
       "alt": "CSV-Vorschau mit zwei übersetzten Demonstrationszeilen und erkannten Spaltenzuordnungen.",
       "caption": "CSV-Vorschau mit zwei übersetzten Demonstrationszeilen und erkannten Spaltenzuordnungen. Es wurde nichts importiert; die optionale KI-Planung war für die Aufnahme gesperrt.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -344,7 +348,7 @@
       "src": "/documentation/de/file-preview.png",
       "alt": "Fensterfüllender CSV-Betrachter mit Beispielaufgaben, großer Schaltfläche Schließen und dem Menü Dateiaktionen mit Herunterladen, Umbenennen und Entfernen.",
       "caption": "Der gemeinsame Dateibetrachter zeigt Schließen unter der Vorschau. Das Menü Dateiaktionen bietet Herunterladen und bei entsprechender Berechtigung Umbenennen und Entfernen.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -569,14 +573,18 @@ Können die Pull-Request-Informationen nicht geladen werden, sagt der Prompt das
 
 ## Ein Ticket nach Abschluss wiederholen {#recurring-issues}
 
-Erstelle oder öffne ein Ticket, das bei jeder Wiederholung sinnvoll bleibt, etwa eine regelmäßige Prüfung der Abhängigkeiten. Setze ein Fälligkeitsdatum und wähle in der Datumsfunktion eine tägliche, wöchentliche, monatliche oder jährliche Wiederholung. Eine Wiederholung ohne Fälligkeitsdatum wird abgewiesen. Prüfe Eigenschaften und zuständige Person vor dem Speichern. Die Wiederholungseinstellungen des Projekts zeigen aktive Serien; dort kannst du den Rhythmus ändern oder die Wiederholung stoppen.
+Erstelle oder öffne ein Ticket, das bei jeder Wiederholung sinnvoll bleibt, etwa eine regelmäßige Prüfung der Abhängigkeiten. Setze ein Fälligkeitsdatum und wähle in der Datumsfunktion eine Wiederholung: jeden Tag, jede Woche, jeden Monat oder jedes Jahr, oder **Benutzerdefiniert** für einen Schritt von mehreren Einheiten, etwa alle 2 Wochen oder alle 3 Monate, bis 99. Eine Wiederholung ohne Fälligkeitsdatum wird abgewiesen. Prüfe Eigenschaften und zuständige Person vor dem Speichern. Die Wiederholungseinstellungen des Projekts zeigen aktive Serien; dort kannst du den Rhythmus ändern oder die Wiederholung stoppen. Wählst du dort einen der vier Rhythmen, ersetzt er einen benutzerdefinierten Schritt; einen benutzerdefinierten Schritt änderst du in der Datumsfunktion des Tickets.
 
 Wiederkehrende Tickets erzeugen sich nach dem Abschluss als „Erledigt“ neu; das nächste Ticket entsteht im Backlog. Prüfe nach dem Abschließen Kennung und Eigenschaften des nächsten Tickets.
 
-Der nächste Fälligkeitstermin ergibt sich aus dem bisherigen Fälligkeitsdatum plus einem Wiederholungsintervall, nicht aus dem Tag des Abschlusses. Das Nachfolgeticket übernimmt Titel, Beschreibung, Priorität, Aufwand, zuständige Person, Ziel und Kategorien. Umsetzungsplan, übergeordnete Beziehung, Ressourcen und Kommentare werden nicht übernommen. Die Wiederholung geht auf das Nachfolgeticket über; das erneute Öffnen und Abschließen des alten Tickets erzeugt keine weitere Wiederholung. Scheitert die Erstellung des Nachfolgetickets, stoppt die Serie, statt am abgeschlossenen Ticket wiederholt neue Versuche auszuführen. Prüfe das Ergebnis und richte nach Behebung des Fehlers die Wiederholung an der passenden nächsten Aufgabe ein. Gehe nicht davon aus, dass ein Kalenderplan Code ausführt oder das neue Ticket für dich erledigt.
+Der nächste Fälligkeitstermin ergibt sich aus dem bisherigen Fälligkeitsdatum plus einem Schritt der Wiederholung, nicht aus dem Tag des Abschlusses: Eine Serie alle 3 Monate, fällig am 31. Januar, kehrt am 30. April wieder, dann am 31. Juli, ihrem eigenen Tag. Das Nachfolgeticket übernimmt Titel, Beschreibung, Priorität, Aufwand, zuständige Person, Ziel und Kategorien. Umsetzungsplan, übergeordnete Beziehung, Ressourcen und Kommentare werden nicht übernommen. Die Wiederholung geht auf das Nachfolgeticket über; das erneute Öffnen und Abschließen des alten Tickets erzeugt keine weitere Wiederholung. Scheitert die Erstellung des Nachfolgetickets, stoppt die Serie, statt am abgeschlossenen Ticket wiederholt neue Versuche auszuführen. Prüfe das Ergebnis und richte nach Behebung des Fehlers die Wiederholung an der passenden nächsten Aufgabe ein. Gehe nicht davon aus, dass ein Kalenderplan Code ausführt oder das neue Ticket für dich erledigt.
 
 
-![Fälligkeitsauswahl im wiederkehrenden Modus mit Sonntagsvorschau und optionaler Uhrzeit.](/documentation/de/issue-date-recurrence.png)
+![Fälligkeitsauswahl im wiederkehrenden Modus, mit dem Feld zum Eingeben eines Datums über einer Sonntagsvorschau und optionaler Uhrzeit.](/documentation/de/issue-date-recurrence.png)
+
+### Ein Datum oder einen Rhythmus eingeben {#typed-dates}
+
+Das Feld oben in der Datumsfunktion liest, was du eingibst: ein Datum wie „nächsten Freitag“, „in 2 Wochen“ oder „7. März“, oder, wenn sich das Datum wiederholen kann, einen Rhythmus wie „alle 3 Monate“, „jeden Montag“, „jede zweite Woche“ oder „vierteljährlich“. Ein Rhythmus kann seinen ersten Tag nennen: „alle 3 Monate ab 7. März“. Sonst beginnt er beim bereits gesetzten Datum. Was der Text bedeutet, erscheint unter dem Feld, bevor sich etwas ändert; drücke Enter oder wähle die Zeile, um es zu übernehmen. Hat ein Text mehrere Lesarten, etwa „11/12“, werden alle aufgeführt und du wählst. Ein Text, der kein Datum ergibt, zeigt **Kein Datum passt zu diesem Text.** und ändert nichts. Das Feld liest die sechs Sprachen der Oberfläche, deine zuerst.
 
 ### Die Wiederholung ändern oder stoppen {#recurrence-change}
 

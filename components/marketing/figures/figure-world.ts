@@ -62,6 +62,7 @@ export function figureIssue(
     objective_id: null,
     due_date: null,
     recurrence: null,
+    recurrence_interval: 1,
     category_ids: [],
     ...fields,
   };

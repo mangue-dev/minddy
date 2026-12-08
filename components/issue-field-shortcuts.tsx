@@ -360,6 +360,7 @@ export function IssueShortcutMenu({
         value={sharedValue(writeTargets, (target) => target.due_date)}
         onChange={(due_date) => onUpdate({ due_date })}
         recurrence={sharedValue(writeTargets, (target) => target.recurrence)}
+        recurrenceInterval={sharedValue(writeTargets, (target) => target.recurrence_interval) ?? 1}
         onRecurrenceChange={(next) => onUpdate(next)}
         ariaLabel={tIssue("changeDueDateAria")}
       />

@@ -34,6 +34,9 @@ import { useCreate } from "@/lib/create-context";
 import type { RecurringIssue } from "@/lib/types";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 
+/** The select value of a series whose interval is not one of the presets. */
+const CUSTOM_RHYTHM = "custom";
+
 const RepeatSceneIcon = ({
   className,
   style,
@@ -99,9 +102,12 @@ export function ProjectRecurrencesSection({
   const setCadence = async (row: RecurringIssue, recurrence: RecurrenceCadence) => {
     setBusyId(row.id);
     // Optimistic: the line does not move, only its wording changes.
-    setRows((r) => r.map((x) => (x.id === row.id ? { ...x, recurrence } : x)));
+    // A preset is one step of its cadence: it replaces a custom interval too.
+    setRows((r) =>
+      r.map((x) => (x.id === row.id ? { ...x, recurrence, recurrence_interval: 1 } : x)),
+    );
     try {
-      await updateIssueApi(row.id, { recurrence });
+      await updateIssueApi(row.id, { recurrence, recurrence_interval: 1 });
     } catch (e) {
       toast.error((e as Error).message);
       load();
@@ -195,8 +201,10 @@ export function ProjectRecurrencesSection({
                   )}
 
                   <Select
-                    value={row.recurrence}
-                    onValueChange={(v) => void setCadence(row, v as RecurrenceCadence)}
+                    value={row.recurrence_interval > 1 ? CUSTOM_RHYTHM : row.recurrence}
+                    onValueChange={(v) => {
+                      if (v !== CUSTOM_RHYTHM) void setCadence(row, v as RecurrenceCadence);
+                    }}
                     disabled={busyId === row.id}
                   >
                     <SelectTrigger
@@ -207,6 +215,13 @@ export function ProjectRecurrencesSection({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      {/* A series every N units (MIN-1088): its own rhythm stays
+                          listed so the trigger can name it; the date picker changes it. */}
+                      {row.recurrence_interval > 1 && (
+                        <SelectItem value={CUSTOM_RHYTHM}>
+                          {recurrenceLabel(row.recurrence, due, t, format, locale, row.recurrence_interval)}
+                        </SelectItem>
+                      )}
                       {RECURRENCE_CADENCES.map((c) => (
                         <SelectItem key={c} value={c}>
                           {recurrenceLabel(c, due, t, format, locale)}

@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { useMenuScrollFade } from "@/components/ui/menu-scroll-fade";
 import { SearchSelect } from "@/components/search-select";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { cn } from "@/lib/utils";
@@ -38,12 +39,18 @@ import { KbdShortcut } from "@/components/ui/kbd";
 import { DATE_ONLY, dueDateFormat, dueDateHasTime, parseDueDate } from "@/lib/due-date";
 import {
   RECURRENCE_CADENCES,
+  RECURRENCE_MAX_INTERVAL,
+  isRecurrenceInterval,
   occurrencesBetween,
+  recurrenceRule,
   startDueDate,
   startDueDateISO,
   type RecurrenceCadence,
+  type RecurrenceChange,
+  type RecurrenceRule,
 } from "@/lib/recurrence";
 import { recurrenceLabel } from "@/lib/recurrence-label";
+import { TypedDateField } from "@/components/typed-date-field";
 import {
   Tooltip,
   TooltipContent,
@@ -70,6 +77,17 @@ type Variant = "field" | "value" | "chip" | "ghost" | "anchored";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** The value of the "Custom" entry of the cadence menu (MIN-1088). */
+const CUSTOM = "custom";
+
+/** The unit a cadence counts in, for the "Every N …" row. */
+const UNIT_OF: Record<RecurrenceCadence, "day" | "week" | "month" | "year"> = {
+  daily: "day",
+  weekly: "week",
+  monthly: "month",
+  yearly: "year",
+};
+
 const VALUE_TRIGGER =
   "-mr-1.5 flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-sm whitespace-nowrap text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted";
 
@@ -90,6 +108,7 @@ export function DateTimePicker({
   tooltip,
   shortcutHint,
   recurrence = null,
+  recurrenceInterval = 1,
   onRecurrenceChange,
 }: {
   /** Store a calendar date without a time or timezone. */
@@ -114,6 +133,9 @@ export function DateTimePicker({
   shortcutHint?: string;
   /** Ticket repetition rate (MIN-136). */
   recurrence?: RecurrenceCadence | null;
+  /** Cadences between two occurrences (MIN-1088): `monthly` + 3 is every
+      three months. */
+  recurrenceInterval?: number;
   /**
    * Make the field recursible: without this callback, the popover remains pure
    * deadline selector that it has always been (this is the case of the target date
@@ -125,17 +147,30 @@ export function DateTimePicker({
    * the deadline cuts the recurrence. Two separate reminders would be two
    * concurrent writes on the same line.
    */
-  onRecurrenceChange?: (next: {
-    due_date: string | null;
-    recurrence: RecurrenceCadence | null;
-  }) => void;
+  onRecurrenceChange?: (next: RecurrenceChange) => void;
 }) {
   const t = useTranslations("DatePicker");
   const tRec = useTranslations("Recurrence");
+  /** "days", "weeks"… agreed with the number before them. */
+  const unitLabel = (cadence: RecurrenceCadence, count: number) => {
+    switch (cadence) {
+      case "daily":
+        return tRec("unitDay", { count });
+      case "weekly":
+        return tRec("unitWeek", { count });
+      case "monthly":
+        return tRec("unitMonth", { count });
+      case "yearly":
+        return tRec("unitYear", { count });
+    }
+  };
   const tIssueUI = useTranslations("IssueUI");
   const format = useFormatter();
   const locale = useLocale();
   const mobile = useMobileLayout() === true;
+  // The popover scrolls when the window is short: a fade and a chevron at the
+  // edge that hides content, as in the menus. The phone sheet scrolls itself.
+  const fade = useMenuScrollFade<HTMLDivElement>();
   // Locale objects come from a tiny standalone subpath — only DayPicker itself
   // (via <Calendar> below) is heavy enough to deserve the lazy boundary.
   const dfLocale = {
@@ -156,6 +191,7 @@ export function DateTimePicker({
   const timeId = React.useId();
   const switchId = React.useId();
   const cadenceId = React.useId();
+  const intervalId = React.useId();
   const selected = parseDueDate(value);
 
   /**
@@ -245,6 +281,9 @@ export function DateTimePicker({
   // target of an objective), this entire block is inert.
   const recurrable = !!onRecurrenceChange;
   const isRecurring = recurrable && !!recurrence;
+  const rule: RecurrenceRule | null = isRecurring && recurrence
+    ? recurrenceRule(recurrence, recurrenceInterval)
+    : null;
   /** Proposed cadence when switching to “Recurring”: maintenance, that
       se fait par semaine plus souvent qu'autrement. */
   const DEFAULT_CADENCE: RecurrenceCadence = "weekly";
@@ -252,42 +291,64 @@ export function DateTimePicker({
   const setMode = (mode: "once" | "recurring") => {
     if (!onRecurrenceChange) return;
     if (mode === "once") {
-      onRecurrenceChange({ due_date: value, recurrence: null });
+      setCustom(false);
+      onRecurrenceChange({ due_date: value, recurrence: null, recurrence_interval: 1 });
       return;
     }
     // A cadence without a deadline does not exist: in the absence of a chosen date, the
     // series starts today (the calendar remains there to move it).
     const start = new Date();
     if (!selected) start.setHours(0, 0, 0, 0);
-    setCadence(DEFAULT_CADENCE, value ?? start.toISOString());
+    setRule({ cadence: DEFAULT_CADENCE, interval: 1 }, value ?? start.toISOString());
   };
 
-  /** Setting (or changing) the cadence resets the starting deadline: this is the gesture
+  /** Setting (or changing) the rhythm resets the starting deadline: this is the gesture
  which defines the schedule, therefore the one where “last Monday” becomes “next Monday
 ”. */
-  const setCadence = (cadence: RecurrenceCadence, from: string | null) => {
+  const setRule = (next: RecurrenceRule, from: string | null) => {
     onRecurrenceChange?.({
-      due_date: startDueDateISO(from, cadence) ?? from,
-      recurrence: cadence,
+      due_date: startDueDateISO(from, next) ?? from,
+      recurrence: next.cadence,
+      recurrence_interval: next.interval,
     });
   };
 
   /** What EACH cadence would give for the current deadline — “all
  Mondays”, “every 3rd of the month”: the choice can be read without having to do so. */
-  const cadenceLabel = (c: RecurrenceCadence) =>
-    recurrenceLabel(c, selected, tRec, format, locale);
+  const cadenceLabel = (c: RecurrenceCadence, interval = 1) =>
+    recurrenceLabel(c, selected, tRec, format, locale, interval);
+
+  // "Custom" (MIN-1088): every N days, weeks, months or years. It is open
+  // while the rhythm has a step above one, or once the reader picks it.
+  const [customPicked, setCustom] = React.useState(false);
+  const custom = isRecurring && (customPicked || (rule?.interval ?? 1) > 1);
+  React.useEffect(() => {
+    if (!open) setCustom(false);
+  }, [open]);
+  // The number as typed: an empty or out-of-range entry writes nothing.
+  const [intervalDraft, setIntervalDraft] = React.useState(String(rule?.interval ?? 1));
+  React.useEffect(() => setIntervalDraft(String(rule?.interval ?? 1)), [rule?.interval]);
+  const changeInterval = (typed: string) => {
+    // Two digits at most: the step stops at 99, and the field keeps its width.
+    const text = typed.replace(/\D/g, "").slice(0, String(RECURRENCE_MAX_INTERVAL).length);
+    setIntervalDraft(text);
+    const interval = Number(text);
+    if (rule && isRecurrenceInterval(interval) && interval !== rule.interval) {
+      setRule({ cadence: rule.cadence, interval }, value);
+    }
+  };
 
   // The next deadlines, highlighted in the month displayed: see where the
   // ticket will fall is better than deducting it from the cadence. The grid
   // overflows from the month (neighboring days), hence the week margin on each side.
   const occurrences = React.useMemo(() => {
     const base = parseDueDate(value);
-    if (!isRecurring || !recurrence || !base) return [];
+    if (!rule || !base) return [];
     const from = new Date(month.getFullYear(), month.getMonth(), 1 - 7);
     const to = new Date(month.getFullYear(), month.getMonth() + 1, 7, 23, 59, 59, 999,
     );
-    return occurrencesBetween(base, recurrence, from, to);
-  }, [isRecurring, recurrence, value, month]);
+    return occurrencesBetween(base, rule, from, to);
+  }, [rule?.cadence, rule?.interval, value, month]);
 
   // Preserve the picked wall-clock time; store as ISO.
   //
@@ -296,10 +357,31 @@ export function DateTimePicker({
   // so next Monday. The server applies the same rule — do it here too
   // prevents the card from displaying the past due date for a second before resetting.
   const commit = (d: Date, withTime = timeEnabled) => {
-    const resolved = isRecurring && recurrence ? startDueDate(d, recurrence) : d;
-    onChange(dateOnly || (preserveDateOnly && !withTime)
-      ? `${resolved.getFullYear()}-${pad(resolved.getMonth() + 1)}-${pad(resolved.getDate())}`
-      : resolved.toISOString());
+    const resolved = rule ? startDueDate(d, rule) : d;
+    onChange(stored(resolved, withTime));
+  };
+
+  /** The value a day is written as: a calendar day or a timestamp. */
+  const stored = (d: Date, withTime: boolean) =>
+    dateOnly || (preserveDateOnly && !withTime)
+      ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+      : d.toISOString();
+
+  /* ── Typed dates and rhythms (MIN-1088) ─────────────────────────────── */
+
+  const pickTypedDate = (d: Date, withTime: boolean) => {
+    const timed = withTime && !dateOnly;
+    setTimeEnabled(timed);
+    setMonth(d);
+    commit(d, timed);
+  };
+
+  const pickTypedRhythm = (next: RecurrenceRule, start: Date, withTime: boolean) => {
+    const timed = withTime && !dateOnly;
+    setTimeEnabled(timed);
+    setCustom(next.interval > 1);
+    setMonth(start);
+    setRule(next, stored(start, timed));
   };
 
   const handleDaySelect = (day: Date | undefined) => {
@@ -341,7 +423,7 @@ export function DateTimePicker({
     // Clearing the due date of a recurring ticket cuts the recurrence: this is the
     // date which shifts, without it the series no longer has a starting point.
     if (isRecurring && onRecurrenceChange) {
-      onRecurrenceChange({ due_date: null, recurrence: null });
+      onRecurrenceChange({ due_date: null, recurrence: null, recurrence_interval: 1 });
     } else {
       onChange(null);
     }
@@ -429,9 +511,9 @@ export function DateTimePicker({
   // pace the door already (“every Monday at 09:00”), repeat it twice
   // in the same sentence says nothing more.
   const tooltipText =
-    isRecurring && recurrence && selected
+    rule && selected
       ? tRec("chip", {
-          cadence: cadenceLabel(recurrence),
+          cadence: cadenceLabel(rule.cadence, rule.interval),
           date: format.dateTime(selected, {
             day: "numeric",
             month: "short",
@@ -469,6 +551,8 @@ export function DateTimePicker({
         // Wheel listener mark above — it recognizes the popover
         // to this attribute rather than to a ref, which does not cross the facade.
         data-datetime-picker=""
+        ref={mobile ? undefined : fade.ref}
+        onScroll={mobile ? undefined : fade.onScroll}
         // Concentric with the Once | Recurring pill: its 16px radius plus
         // the 12px padding. `min-w-0`: the popover is as wide as the
         // calendar, not as its trigger; a wide field (a panel row) otherwise
@@ -486,10 +570,26 @@ export function DateTimePicker({
           variant === "anchored" ? (e) => e.preventDefault() : undefined
         }
       >
+        {/* Typing is the shortest way to a date or a rhythm (MIN-1088); the
+            controls below stay for those who would rather click. */}
+        {/* `contain-inline-size`: a long reading wraps at the calendar's width
+            instead of widening the popover while the reader types. The fade
+            edges are flex children too: the negative margins take back the
+            popover's gap beside them, so the field stays 12px from the top
+            edge, concentric with it (28px = its 16px radius + 12px). */}
+        {!mobile && fade.start}
+        <div className={cn("pb-3 contain-inline-size", !mobile && "-mt-2.5")}>
+          <TypedDateField
+            recurrable={recurrable}
+            current={selected}
+            onPickDate={pickTypedDate}
+            onPickRhythm={pickTypedRhythm}
+          />
+        </div>
         {/* The recurrence is decided BEFORE the date: “recurring, every month”
  then “from which day”. This is also what remains visible at the top when the window is too short and the popover scrolls. */}
         {recurrable && (
-          <div className="flex flex-col gap-2.5 pb-3">
+          <div className="flex flex-col gap-2.5 pb-3 contain-inline-size">
             {mobile ? (
               // On a phone the mode is one picker in the sheet's top row, as
               // the inbox's filter is, beside the close button.
@@ -520,17 +620,28 @@ export function DateTimePicker({
               ariaLabel={tRec("cadence")}
             />
             )}
-            {isRecurring && (
+            {rule && (
               <div data-picker-row className="flex items-center justify-between gap-3 app-mobile:min-h-12">
                 <label htmlFor={cadenceId} className="text-sm text-muted-foreground app-mobile:text-base app-mobile:text-foreground">
                   {tRec("cadence")}
                 </label>
                 <Select
-                  value={recurrence ?? undefined}
-                  onValueChange={(v) => setCadence(v as RecurrenceCadence, value)}
+                  value={custom ? CUSTOM : rule.cadence}
+                  onValueChange={(v) => {
+                    if (v === CUSTOM) {
+                      setCustom(true);
+                      return;
+                    }
+                    setCustom(false);
+                    setRule({ cadence: v as RecurrenceCadence, interval: 1 }, value);
+                  }}
                 >
-                  <SelectTrigger id={cadenceId} size={mobile ? "default" : "sm"} className="w-auto app-mobile:rounded-full app-mobile:px-4">
-                    <SelectValue />
+                  <SelectTrigger id={cadenceId} size={mobile ? "default" : "sm"} className="w-auto min-w-0 max-w-[13rem] app-mobile:rounded-full app-mobile:px-4">
+                    {/* The rhythm in words ("Every month on the 4th"). A custom step
+                        reads "Custom": the row below states it. */}
+                    <SelectValue>
+                      <span className="truncate">{custom ? tRec("custom") : cadenceLabel(rule.cadence)}</span>
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {RECURRENCE_CADENCES.map((c) => (
@@ -538,8 +649,52 @@ export function DateTimePicker({
                         {cadenceLabel(c)}
                       </SelectItem>
                     ))}
+                    <SelectItem value={CUSTOM}>{tRec("custom")}</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+            )}
+            {rule && custom && (
+              <div data-picker-row className="flex items-center justify-between gap-3 app-mobile:min-h-12">
+                {/* The label keeps one line; a long unit name truncates in
+                    its menu instead of widening the popover. */}
+                <label htmlFor={intervalId} className="shrink-0 whitespace-nowrap text-sm text-muted-foreground app-mobile:text-base app-mobile:text-foreground">
+                  {tRec("every", { unit: UNIT_OF[rule.cadence] })}
+                </label>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <input
+                    id={intervalId}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={RECURRENCE_MAX_INTERVAL}
+                    step={1}
+                    required
+                    aria-label={tRec("intervalAria")}
+                    value={intervalDraft}
+                    onChange={(e) => changeInterval(e.target.value)}
+                    onBlur={() => setIntervalDraft(String(rule.interval))}
+                    // The height and radius of the unit select beside it.
+                    className="h-8 w-12 shrink-0 rounded-[min(var(--radius-md),10px)] bg-control px-2.5 text-center text-sm tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none outline-none transition-colors hover:bg-control-hover focus-visible:bg-control-hover app-mobile:h-11 app-mobile:w-16 app-mobile:rounded-full app-mobile:px-4 app-mobile:text-base"
+                  />
+                  <Select
+                    value={rule.cadence}
+                    onValueChange={(v) => setRule({ cadence: v as RecurrenceCadence, interval: rule.interval }, value)}
+                  >
+                    <SelectTrigger aria-label={tRec("intervalUnitAria")} size={mobile ? "default" : "sm"} className="w-auto min-w-0 app-mobile:rounded-full app-mobile:px-4">
+                      <SelectValue>
+                        <span className="truncate">{unitLabel(rule.cadence, rule.interval)}</span>
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {RECURRENCE_CADENCES.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {unitLabel(c, rule.interval)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             )}
           </div>
@@ -555,7 +710,7 @@ export function DateTimePicker({
             locale={dfLocale}
           />
         </React.Suspense>
-        {!dateOnly && <div data-sheet-section className="flex flex-col gap-2.5 border-t border-border pt-3 app-mobile:gap-0 app-mobile:pt-1">
+        {!dateOnly && <div data-sheet-section className="flex flex-col gap-2.5 border-t border-border pt-3 contain-inline-size app-mobile:gap-0 app-mobile:pt-1">
           {/* On a phone each setting is a full row of the sheet, its label at
               reading size, as in the system's own date settings. */}
           <div data-picker-row className="flex items-center justify-between gap-3 app-mobile:min-h-12">
@@ -590,39 +745,18 @@ export function DateTimePicker({
             </p>
           )}
         </div>}
-        {mobile ? (
-          // The two actions as the sheet's buttons, side by side under the
-          // thumb, rather than two small links.
-          <div data-picker-row className="flex gap-2 pt-2">
-            <Button type="button" variant="outline" className="h-11 flex-1 text-base" onClick={() => handleDaySelect(new Date())}>
-              {t("today")}
-            </Button>
-            {selected && (
-              <Button type="button" variant="outline" className="h-11 flex-1 text-base" onClick={clear}>
-                {t("clear")}
-              </Button>
-            )}
-          </div>
-        ) : (
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => handleDaySelect(new Date())}
-            className="rounded-md px-1.5 py-1 text-xs font-medium text-primary outline-none transition-colors hover:bg-muted focus-visible:bg-muted"
-          >
+        {/* The two actions as buttons side by side, as in the phone sheet. */}
+        <div data-picker-row className={cn("flex gap-2 pt-2 contain-inline-size", !mobile && "-mb-2.5")}>
+          <Button type="button" variant="outline" className={cn("flex-1", mobile && "h-11 text-base")} onClick={() => handleDaySelect(new Date())}>
             {t("today")}
-          </button>
+          </Button>
           {selected && (
-            <button
-              type="button"
-              onClick={clear}
-              className="rounded-md px-1.5 py-1 text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:bg-muted"
-            >
+            <Button type="button" variant="outline" className={cn("flex-1", mobile && "h-11 text-base")} onClick={clear}>
               {t("clear")}
-            </button>
+            </Button>
           )}
         </div>
-        )}
+        {!mobile && fade.end}
       </ResponsivePopoverContent>
     </ResponsivePopover>
   );

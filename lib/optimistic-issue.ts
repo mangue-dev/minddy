@@ -51,6 +51,7 @@ export function buildOptimisticIssue(
     duplicate_of_id: null,
     due_date: input.due_date ?? null,
     recurrence: input.recurrence ?? null,
+    recurrence_interval: input.recurrence ? input.recurrence_interval ?? 1 : 1,
     // Asked by the server at the first activation (it is worth the id of the line,
     // which we don't have yet): the optimistic card does without it.
     recurrence_series_id: null,

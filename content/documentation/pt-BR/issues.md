@@ -25,10 +25,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 55,
-  "sourceRevision": 55,
+  "revision": 56,
+  "sourceRevision": 56,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-08",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -139,14 +139,18 @@
       "components/import/import-guide.tsx",
       "lib/import-guides.ts",
       "components/settings/import-panel.tsx",
-      "lib/ai-instructions.ts"
+      "lib/ai-instructions.ts",
+      "lib/recurrence.ts",
+      "lib/recurrence-query.ts",
+      "components/date-time-picker.tsx",
+      "components/typed-date-field.tsx"
     ]
   },
   "review": {
-    "revision": 55,
-    "fact": "agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (pt-BR MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 56,
+    "fact": "agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/pt-BR.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (pt-BR MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-08"
   },
   "related": [
     "feedback",
@@ -192,7 +196,7 @@
       "src": "/documentation/pt-BR/new-issue.png",
       "alt": "Rascunho não enviado no projeto Aurora com título, descrição, propriedades que podem ser escolhidas manualmente e o botão Criar AUR-21.",
       "caption": "Descreva o resultado esperado e escolha as propriedades úteis antes de criar o ticket.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -209,7 +213,7 @@
       "src": "/documentation/pt-BR/triage-incoming.png",
       "alt": "Ticket recebido de demonstração AUR-19 com relato, propriedades e controles de duplicado, Recusar e Aceitar.",
       "caption": "Leia o relato recebido antes de aceitar, recusar ou vincular um duplicado.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -226,7 +230,7 @@
       "src": "/documentation/pt-BR/issue-statuses.png",
       "alt": "Os oito estados do ticket no seletor, com Backlog selecionado.",
       "caption": "A marca indica o estado atual. Escolha o que representa a situação real do trabalho.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -243,7 +247,7 @@
       "src": "/documentation/pt-BR/work-resources.png",
       "alt": "Janela para adicionar um link com um endereço de contato de exemplo.",
       "caption": "Confira o destino antes de adicionar o recurso. Este link de exemplo não foi enviado.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -260,7 +264,7 @@
       "src": "/documentation/pt-BR/work-dependencies.png",
       "alt": "A paleta de comandos lista os tickets que podem bloquear este, com a pergunta da relação no campo de busca.",
       "caption": "Escolha o sentido da relação antes do destino. O seletor é mostrado sem enviar a relação.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -277,7 +281,7 @@
       "src": "/documentation/pt-BR/work-sub-issues.png",
       "alt": "Seção de subtickets de um ticket pai de demonstração, com o botão Criar um subticket e sua seta de opções.",
       "caption": "Criar um subticket abre a criação com este ticket como pai; cada filho mantém seu próprio status e discussão.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -294,7 +298,7 @@
       "src": "/documentation/pt-BR/work-implementation-plan.png",
       "alt": "Plano de demonstração com duas tarefas de trabalho concluídas de seis.",
       "caption": "O plano salvo distingue etapas concluídas, ativas e pendentes. O progresso não comprova a execução da tarefa fictícia de código.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -309,14 +313,14 @@
       "id": "recurring-issues-steps",
       "kind": "screenshot",
       "src": "/documentation/pt-BR/issue-date-recurrence.png",
-      "alt": "Seletor de prazo no modo recorrente com prévia semanal aos domingos e horário opcional.",
+      "alt": "Seletor de prazo no modo recorrente, com o campo para digitar uma data acima de uma prévia semanal aos domingos e horário opcional.",
       "caption": "O modo recorrente mostra a frequência semanal. Confirme o primeiro prazo antes de criar o ticket.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-08",
       "viewport": [
-        338,
-        532
+        324,
+        623
       ],
       "theme": "light",
       "padding": 24,
@@ -328,7 +332,7 @@
       "src": "/documentation/pt-BR/import-issues-preview-workflow.png",
       "alt": "Prévia CSV de duas linhas de demonstração traduzidas e das colunas detectadas.",
       "caption": "Prévia CSV de duas linhas de demonstração traduzidas e das colunas detectadas. A importação não foi enviada; o planejamento opcional com IA foi bloqueado para a captura.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -345,7 +349,7 @@
       "src": "/documentation/pt-BR/file-preview.png",
       "alt": "Visualizador CSV de janela inteira com tarefas de exemplo, um botão Fechar grande e o menu Ações do arquivo com Baixar, Renomear e Remover.",
       "caption": "O visualizador compartilhado mantém Fechar abaixo da prévia. O menu Ações do arquivo oferece Baixar e, quando permitido, Renomear e Remover.",
-      "revision": 55,
+      "revision": 56,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -574,14 +578,18 @@ Se as informações de pull request não puderem ser carregadas, o prompt inform
 
 ## Repetir um ticket depois de concluído {#recurring-issues}
 
-Crie ou abra um ticket que continue útil a cada repetição, como uma verificação periódica de dependências. Defina um prazo, depois escolha uma recorrência diária, semanal, mensal ou anual no controle de data do ticket. Uma recorrência sem prazo é rejeitada. Revise propriedades e responsável antes de salvar. As configurações de recorrências do projeto listam as séries ativas; use-as para mudar a frequência ou interromper a repetição.
+Crie ou abra um ticket que continue útil a cada repetição, como uma verificação periódica de dependências. Defina um prazo, depois escolha uma recorrência no controle de data do ticket: todos os dias, semanas, meses ou anos, ou **Personalizado** para um passo de várias unidades, como a cada 2 semanas ou a cada 3 meses, até 99. Uma recorrência sem prazo é rejeitada. Revise propriedades e responsável antes de salvar. As configurações de recorrências do projeto listam as séries ativas; use-as para mudar a frequência ou interromper a repetição. Escolher ali um dos quatro ritmos substitui um passo personalizado; um passo personalizado se muda no controle de data do ticket.
 
 Tickets recorrentes são recriados depois que o anterior fica “Concluído”; o próximo é criado no Backlog. Confira o identificador e as propriedades do próximo ticket após concluir uma recorrência.
 
-O próximo prazo é calculado somando um intervalo de recorrência ao prazo anterior, não a partir do dia em que você concluiu a tarefa. O sucessor copia título, descrição, prioridade, esforço, responsável, objetivo e categorias. Não copia o plano de implementação, a relação com o pai, os recursos nem os comentários. A recorrência passa para o sucessor; reabrir e concluir novamente o ticket antigo não cria outra ocorrência. Se a criação do sucessor falhar, a série para em vez de tentar repetidamente a partir do ticket concluído. Examine o resultado e configure a recorrência no próximo ticket apropriado depois de resolver a falha. Não suponha que um calendário execute código ou conclua o novo ticket por você.
+O próximo prazo é calculado somando um passo da recorrência ao prazo anterior, não a partir do dia em que você concluiu a tarefa: uma série a cada 3 meses com prazo em 31 de janeiro volta em 30 de abril e depois em 31 de julho, o seu próprio dia. O sucessor copia título, descrição, prioridade, esforço, responsável, objetivo e categorias. Não copia o plano de implementação, a relação com o pai, os recursos nem os comentários. A recorrência passa para o sucessor; reabrir e concluir novamente o ticket antigo não cria outra ocorrência. Se a criação do sucessor falhar, a série para em vez de tentar repetidamente a partir do ticket concluído. Examine o resultado e configure a recorrência no próximo ticket apropriado depois de resolver a falha. Não suponha que um calendário execute código ou conclua o novo ticket por você.
 
 
-![Seletor de prazo no modo recorrente com prévia semanal aos domingos e horário opcional.](/documentation/pt-BR/issue-date-recurrence.png)
+![Seletor de prazo no modo recorrente, com o campo para digitar uma data acima de uma prévia semanal aos domingos e horário opcional.](/documentation/pt-BR/issue-date-recurrence.png)
+
+### Digitar uma data ou um ritmo {#typed-dates}
+
+O campo no topo do controle de data lê o que você digita: uma data como “próxima sexta”, “em 2 semanas” ou “7 de março”, ou, quando a data pode se repetir, um ritmo como “a cada 3 meses”, “toda segunda-feira”, “todo dia 15” ou “trimestral”. Um ritmo pode indicar o primeiro dia: “a cada 3 meses a partir de 7 de março”. Sem isso, ele começa na data já definida. O significado do texto aparece abaixo do campo antes de qualquer mudança; pressione Enter ou escolha a linha para aplicá-lo. Um texto com várias leituras, como “11/12”, lista todas, e você escolhe. Um texto que não indica nenhuma data mostra **Nenhuma data corresponde a este texto.** e não muda nada. O campo lê os seis idiomas da interface, começando pelo seu.
 
 ### Mudar ou interromper a repetição {#recurrence-change}
 

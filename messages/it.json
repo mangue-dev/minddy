@@ -1726,7 +1726,14 @@
     "addTime": "Aggiungi un orario",
     "time": "Orario",
     "today": "Oggi",
-    "clear": "Cancella"
+    "clear": "Cancella",
+    "typeAria": "Scrivi una data",
+    "typePlaceholder": "Scrivi una data",
+    "typePlaceholderRecurring": "Scrivi una data o un ritmo",
+    "typeNoMatch": "Nessuna data corrisponde a questo testo.",
+    "typeNoRecurrence": "Questa data non può ripetersi.",
+    "typeRhythmFrom": "{rhythm}, dal {date}",
+    "typeSuggestions": "Date corrispondenti"
   },
   "Dictate": {
     "start": "Dettatura vocale",
@@ -3027,7 +3034,22 @@
     "stopAria": "Interrompi la ricorrenza di {ref}",
     "stopped": "Ricorrenza interrotta.",
     "cadenceAria": "Cambia la cadenza di {ref}",
-    "loadFailed": "Impossibile caricare i ticket ricorrenti."
+    "loadFailed": "Impossibile caricare i ticket ricorrenti.",
+    "everyNDays": "Ogni {count} giorni",
+    "everyNWeeks": "Ogni {count} settimane",
+    "everyNMonths": "Ogni {count} mesi",
+    "everyNYears": "Ogni {count} anni",
+    "everyNWeeksOn": "Ogni {count} settimane, di {weekday}",
+    "everyNMonthsOn": "Ogni {count} mesi, il giorno {day}",
+    "everyNYearsOn": "Ogni {count} anni, il {date}",
+    "custom": "Personalizzato",
+    "every": "{unit, select, other {Ogni}}",
+    "unitDay": "{count, plural, one {giorno} other {giorni}}",
+    "unitWeek": "{count, plural, one {settimana} other {settimane}}",
+    "unitMonth": "{count, plural, one {mese} other {mesi}}",
+    "unitYear": "{count, plural, one {anno} other {anni}}",
+    "intervalAria": "Intervallo di ripetizione",
+    "intervalUnitAria": "Unità"
   },
   "Relations": {
     "linkedFeedback": "Feedback",

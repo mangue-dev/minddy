@@ -28,6 +28,7 @@ const ISSUE: Issue = {
   duplicate_of_id: null,
   due_date: null,
   recurrence: null,
+  recurrence_interval: 1,
   recurrence_series_id: null,
   position: 1000,
   created_by: "user-1",

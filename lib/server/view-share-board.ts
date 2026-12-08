@@ -140,6 +140,7 @@ export function toGuestIssue(issue: Issue, visibleIds: ReadonlySet<string>): Iss
     duplicate_of_id: null,
     due_date: issue.due_date,
     recurrence: issue.recurrence,
+    recurrence_interval: issue.recurrence_interval ?? 1,
     recurrence_series_id: null,
     position: issue.position,
     created_by: issue.created_by,

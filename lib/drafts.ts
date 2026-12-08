@@ -50,6 +50,8 @@ export interface IssueDraft extends DraftBase {
   due_date: string | null;
   /** Repeat rate (MIN-136). Absent from drafts written before. */
   recurrence?: RecurrenceCadence | null;
+  /** Cadences between two occurrences (MIN-1088). Absent from older drafts. */
+  recurrence_interval?: number;
   category_ids: string[];
   /** Resources already added: storage references (the bucket keeps them) and
       resolved links. */

@@ -5,7 +5,7 @@ import { categoryStore } from "@/lib/server/category-store";
 import { after } from "next/server";
 import { getServiceClient } from "@/lib/supabase-service";
 import { isEffort, isPriority, isStatus, isDateOrNull } from "@/lib/issue-validation";
-import { isRecurrenceCadence, startDueDateISO } from "@/lib/recurrence";
+import { isRecurrenceCadence, isRecurrenceInterval, recurrenceRule, startDueDateISO } from "@/lib/recurrence";
 import { MAX_PLAN_LENGTH } from "@/lib/plan";
 import {
   copyResourcesToProject,
@@ -270,12 +270,21 @@ export async function createIssueForProject({
     if (!row.due_date) {
       return { ok: false, status: 400, errorKey: "recurrenceNeedsDueDate" };
     }
+    // How many cadences between two occurrences (MIN-1088); one when omitted.
+    const interval = input.recurrence_interval ?? 1;
+    if (!isRecurrenceInterval(interval)) {
+      return { ok: false, status: 400, errorKey: "invalidRecurrence" };
+    }
     row.recurrence = input.recurrence;
+    row.recurrence_interval = interval;
     // The date of a recurrence is a START: if it has already passed, the
     // ticket is born on the first upcoming occurrence rather than late.
     row.due_date =
-      startDueDateISO(row.due_date as string, input.recurrence) ?? row.due_date;
+      startDueDateISO(row.due_date as string, recurrenceRule(input.recurrence, interval)) ?? row.due_date;
     if (recurrenceSeriesId) row.recurrence_series_id = recurrenceSeriesId;
+  } else if (input.recurrence_interval != null && input.recurrence_interval !== 1) {
+    // An interval is a number of cadences: without a cadence it means nothing.
+    return { ok: false, status: 400, errorKey: "invalidRecurrence" };
   }
 
   const service = getServiceClient();

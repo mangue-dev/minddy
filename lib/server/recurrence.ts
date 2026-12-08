@@ -2,7 +2,7 @@ import { withEventActor } from "@/lib/server/supabase-fetch";
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isRecurrenceCadence, nextSeriesDueDateISO, seriesIdOf } from "@/lib/recurrence";
+import { clampsDays, isRecurrenceCadence, nextSeriesDueDateISO, recurrenceEventValue, recurrenceRule, seriesIdOf } from "@/lib/recurrence";
 import { createIssueForProject } from "@/lib/server/create-issue";
 import { insertEvents } from "@/lib/server/issue-events";
 
@@ -40,12 +40,16 @@ async function spawnNextOccurrenceUntagged({
 }): Promise<void> {
   const cadence = completed.recurrence;
   if (!isRecurrenceCadence(cadence)) return;
+  // Every N cadences (MIN-1088): the interval goes with the cadence.
+  const rule = recurrenceRule(cadence, completed.recurrence_interval);
   const issueId = completed.id as string;
 
   // Compare-and-swap: which resets the cadence to null creates the occurrence.
+  // The interval goes back to one with it, as on every write that stops a
+  // recurrence.
   const { data: claimed, error: claimError } = await service
     .from("issues")
-    .update({ recurrence: null })
+    .update({ recurrence: null, recurrence_interval: 1 })
     .eq("id", issueId)
     .not("recurrence", "is", null)
     .select("id")
@@ -62,14 +66,15 @@ async function spawnNextOccurrenceUntagged({
   // the cadence has just been removed, there is nothing to reschedule.
   // The earlier occurrences give back the series' day of the month (MIN-697):
   // a series of the 31st clamped to February 28 returns to March 31. Two
-  // monthly or four yearly steps reach the last unclamped one; a few more
-  // rows cost nothing and absorb occurrences whose date was edited.
+  // monthly or four yearly steps reach the last unclamped one (a series every
+  // N months needs as many rows); a few more rows cost nothing and absorb
+  // occurrences whose date was edited.
   const seriesId = seriesIdOf({
     id: issueId,
     recurrence_series_id: completed.recurrence_series_id as string | null,
   });
   let earlierDueDates: string[] = [];
-  if (completed.due_date && (cadence === "monthly" || cadence === "yearly")) {
+  if (completed.due_date && clampsDays(cadence)) {
     const { data: earlierRows, error: earlierError } = await service
       .from("issues")
       .select("due_date")
@@ -85,7 +90,7 @@ async function spawnNextOccurrenceUntagged({
   }
   const due = nextSeriesDueDateISO(
     completed.due_date as string | null,
-    cadence,
+    rule,
     earlierDueDates,
   );
   if (!due) {
@@ -115,6 +120,7 @@ async function spawnNextOccurrenceUntagged({
       objective_id: completed.objective_id ?? null,
       due_date: due,
       recurrence: cadence,
+      recurrence_interval: rule.interval,
       category_ids: (categoryRows ?? []).map((c) => c.category_id as string),
     },
     recurrenceSeriesId: seriesId,
@@ -139,7 +145,7 @@ async function spawnNextOccurrenceUntagged({
       issue_id: issueId,
       actor_id: actorId,
       type: "recurrence_spawned",
-      from_value: cadence,
+      from_value: recurrenceEventValue(cadence, rule.interval),
       to_value: result.issue.id as string,
     },
   ]);

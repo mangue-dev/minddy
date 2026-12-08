@@ -21,7 +21,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
-  const { data, error } = await issueStore(auth.supabase).select("id, number, title, status, assignee_id, due_date, recurrence")
+  const { data, error } = await issueStore(auth.supabase).select("id, number, title, status, assignee_id, due_date, recurrence, recurrence_interval")
     .eq("project_id", id)
     .not("recurrence", "is", null)
     // The next deadline first: this is the order in which we read them.

@@ -577,6 +577,11 @@
         "type": "timestamp with time zone",
         "nullable": true,
         "generated": false
+      },
+      "recurrence_interval": {
+        "type": "smallint",
+        "nullable": false,
+        "generated": false
       }
     },
     "primaryKey": [
