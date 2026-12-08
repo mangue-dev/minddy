@@ -5,7 +5,11 @@ import {
   nextDueDate,
   nextDueDateISO,
   nextSeriesDueDateISO,
+  isRecurrenceInterval,
   occurrencesBetween,
+  parseRecurrenceEventValue,
+  recurrenceEventValue,
+  recurrenceRule,
   startDueDate,
   startDueDateISO,
 } from "./recurrence";
@@ -330,5 +334,80 @@ describe("nextSeriesDueDateISO (MIN-697)", () => {
       nextSeriesDueDateISO("2027-02-28T09:00:00.000Z", "weekly", ["2027-02-21T09:00:00.000Z"], now),
     ).toBe("2027-03-07T09:00:00.000Z");
     expect(nextSeriesDueDateISO(null, "monthly", [])).toBeNull();
+  });
+});
+
+describe("recurrence intervals (MIN-1088)", () => {
+  it("accepts whole steps from 1 to 99 only", () => {
+    expect(isRecurrenceInterval(1)).toBe(true);
+    expect(isRecurrenceInterval(99)).toBe(true);
+    expect(isRecurrenceInterval(0)).toBe(false);
+    expect(isRecurrenceInterval(100)).toBe(false);
+    expect(isRecurrenceInterval(2.5)).toBe(false);
+    expect(isRecurrenceInterval("3")).toBe(false);
+    expect(recurrenceRule("monthly", "3")).toEqual({ cadence: "monthly", interval: 1 });
+  });
+
+  it("moves a quarterly series by three months, clamped at the end of a month", () => {
+    const now = at("2026-12-08T10:00:00.000Z");
+    const rule = { cadence: "monthly", interval: 3 } as const;
+    expect(nextDueDate(at("2026-12-15T00:00:00.000Z"), rule, now).toISOString())
+      .toBe("2027-03-15T00:00:00.000Z");
+    expect(nextDueDate(at("2026-11-30T00:00:00.000Z"), rule, now).toISOString())
+      .toBe("2027-02-28T00:00:00.000Z");
+  });
+
+  it("catches up past occurrences on the interval's grid, never in between", () => {
+    const now = at("2026-12-08T10:00:00.000Z");
+    // Every two weeks from Monday 2026-11-02: 16 Nov, 30 Nov, then 14 Dec.
+    expect(
+      nextDueDate(at("2026-11-02T00:00:00.000Z"), { cadence: "weekly", interval: 2 }, now).toISOString(),
+    ).toBe("2026-12-14T00:00:00.000Z");
+    expect(
+      startDueDate(at("2026-01-10T00:00:00.000Z"), { cadence: "yearly", interval: 2 }, now).toISOString(),
+    ).toBe("2028-01-10T00:00:00.000Z");
+    expect(
+      startDueDate(at("2026-12-01T00:00:00.000Z"), { cadence: "daily", interval: 5 }, now).toISOString(),
+    ).toBe("2026-12-11T00:00:00.000Z");
+  });
+
+  it("highlights only the occurrences of the interval", () => {
+    const days = occurrencesBetween(
+      at("2026-12-01T00:00:00.000Z"),
+      { cadence: "daily", interval: 10 },
+      at("2026-12-01T00:00:00.000Z"),
+      at("2026-12-31T23:59:59.000Z"),
+    ).map((d) => d.toISOString().slice(0, 10));
+    expect(days).toEqual(["2026-12-01", "2026-12-11", "2026-12-21", "2026-12-31"]);
+  });
+
+  it("brings a quarterly series of the 31st back to the 31st", () => {
+    const now = at("2027-05-01T00:00:00.000Z");
+    const rule = { cadence: "monthly", interval: 3 } as const;
+    // 31 Jan → 30 Apr (clamped) → 31 Jul, not 30 Jul.
+    expect(nextSeriesDueDateISO("2027-04-30T00:00:00.000Z", rule, ["2027-01-31T00:00:00.000Z"], now))
+      .toBe("2027-07-31T00:00:00.000Z");
+    // A monthly occurrence before the switch to every 3 months is not an anchor.
+    expect(nextSeriesDueDateISO("2027-04-30T00:00:00.000Z", rule, ["2027-03-31T00:00:00.000Z"], now))
+      .toBe("2027-07-30T00:00:00.000Z");
+  });
+
+  it("keeps a step of one equal to the unit cadence", () => {
+    const now = at("2026-07-27T10:00:00.000Z");
+    const base = at("2026-01-31T09:00:00.000Z");
+    expect(nextDueDate(base, { cadence: "monthly", interval: 1 }, now).toISOString())
+      .toBe(nextDueDate(base, "monthly", now).toISOString());
+    expect(startDueDateISO("2026-07-30T09:00:00.000Z", { cadence: "weekly", interval: 4 }, now))
+      .toBe("2026-07-30T09:00:00.000Z");
+  });
+
+  it("writes and reads activity values, older ones included", () => {
+    expect(recurrenceEventValue("monthly", 1)).toBe("monthly");
+    expect(recurrenceEventValue("monthly", 3)).toBe("monthly:3");
+    expect(recurrenceEventValue(null, 3)).toBeNull();
+    expect(parseRecurrenceEventValue("weekly")).toEqual({ cadence: "weekly", interval: 1 });
+    expect(parseRecurrenceEventValue("monthly:3")).toEqual({ cadence: "monthly", interval: 3 });
+    expect(parseRecurrenceEventValue("monthly:0")).toBeNull();
+    expect(parseRecurrenceEventValue("hourly")).toBeNull();
   });
 });

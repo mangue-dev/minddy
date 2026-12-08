@@ -16,7 +16,7 @@ import {
   ISSUE_EFFORTS,
 } from "@/lib/issue-validation";
 import { PLAN_TASK_STATES } from "@/lib/plan";
-import { RECURRENCE_CADENCES } from "@/lib/recurrence";
+import { RECURRENCE_CADENCES, RECURRENCE_MAX_INTERVAL } from "@/lib/recurrence";
 import { MAX_SCRATCHPAD_LENGTH } from "@/lib/scratchpad";
 import { NUMO_DEFAULT_STATUS_OPTIONS } from "@/lib/numo-default-status";
 import { ACCOUNT_THEMES } from "@/lib/account-theme";
@@ -170,7 +170,14 @@ const ISSUE_FIELD_PROPERTIES = {
     type: ["string", "null"],
     enum: [...RECURRENCE_CADENCES, null],
     description:
-      "Recurrence cadence — the issue comes back at this rhythm ('every Monday', 'every 4th of the month', 'every year'). It NEEDS a due_date: pass one in the same call unless the issue already has one, otherwise the write is refused. That due date carries the FIRST occurrence and gives the rhythm its day (weekly + a Monday = every Monday, monthly + the 4th = every 4th); a date already past is moved forward to the next occurrence, so a recurring issue never starts overdue. It then runs on its own: setting the issue to 'done' creates the next occurrence in 'backlog' with the due date shifted by one cadence and moves the recurrence onto it — never create that next occurrence yourself. null stops the series (so do clearing the due_date and canceling the issue).",
+      "Recurrence cadence — the issue comes back at this rhythm ('every Monday', 'every 4th of the month', 'every year'). It NEEDS a due_date: pass one in the same call unless the issue already has one, otherwise the write is refused. That due date carries the FIRST occurrence and gives the rhythm its day (weekly + a Monday = every Monday, monthly + the 4th = every 4th); a date already past is moved forward to the next occurrence, so a recurring issue never starts overdue. It then runs on its own: setting the issue to 'done' creates the next occurrence in 'backlog' with the due date shifted by one step and moves the recurrence onto it — never create that next occurrence yourself. null stops the series (so do clearing the due_date and canceling the issue). For every N days, weeks, months or years, add recurrence_interval.",
+  },
+  recurrence_interval: {
+    type: "integer",
+    minimum: 1,
+    maximum: RECURRENCE_MAX_INTERVAL,
+    description:
+      "How many cadences separate two occurrences: recurrence 'monthly' + 3 = every 3 months (quarterly), 'weekly' + 2 = every other week. Omitted with a recurrence, it is 1, so sending a recurrence alone resets it. Sent alone, it changes the step of the issue's current recurrence; refused on an issue that does not recur.",
   },
 } as const;
 
@@ -986,7 +993,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
               type: "object",
               properties: {
                 title: { type: "string", description: "The row's title (its title column value)." },
-                values: { type: "object", additionalProperties: true, description: "Cell values keyed by property NAME: text and date (YYYY-MM-DD) as strings, number as a number, select as one option name, multi_select as a list of option names, checkbox as a boolean, people as member ids. A date that recurs is written R/YYYY-MM-DD/P1W (P1D daily, P1W weekly, P1M monthly, P1Y yearly). Leave the read-only columns out." },
+                values: { type: "object", additionalProperties: true, description: "Cell values keyed by property NAME: text and date (YYYY-MM-DD) as strings, number as a number, select as one option name, multi_select as a list of option names, checkbox as a boolean, people as member ids. A date that recurs is written R/YYYY-MM-DD/P1W (P1D daily, P1W weekly, P1M monthly, P1Y yearly); a larger number repeats every N units, 1 to 99 (P3M every 3 months, P2W every other week). Leave the read-only columns out." },
               },
               required: ["title", "values"],
             },

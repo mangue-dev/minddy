@@ -74,6 +74,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { githubAuthorAvatarUrl, isForgeBotLogin } from "@/lib/avatar-source";
 import { collapseTextEdits } from "@/lib/activity-edit-collapse";
 import { dueDateFormat, parseDueDate } from "@/lib/due-date";
+import { recurrenceEventLabel } from "@/lib/recurrence-label";
 import { landedResources, useAttachmentUploads } from "@/lib/use-attachment-uploads";
 import { useCommentLive } from "@/lib/use-comment-live";
 import type { CommentLiveTable } from "@/lib/comment-live-topic";
@@ -255,7 +256,8 @@ function useEventTranslators(): EventTranslators {
       tObjectiveStatus(v as Parameters<typeof tObjectiveStatus>[0]),
     tFeedbackStatus: (v) =>
       tFeedback(`status.${v}` as Parameters<typeof tFeedback>[0]),
-    tRecurrence: (v) => tRecurrence(v as Parameters<typeof tRecurrence>[0]),
+    // `monthly`, or `monthly:3` for every 3 months (MIN-1088).
+    tRecurrence: (v) => recurrenceEventLabel(v, tRecurrence) ?? v,
     formatDue: (value) => {
       const d = parseDueDate(value);
       return d ? format.dateTime(d, dueDateFormat(d)) : "—";

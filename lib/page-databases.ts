@@ -1,5 +1,5 @@
 import { DATE_ONLY, isDueDateOverdue, parseDueDate } from "./due-date";
-import { startDueDate, type RecurrenceCadence } from "./recurrence";
+import { recurrenceRule, startDueDate, type RecurrenceCadence } from "./recurrence";
 import {
   DATABASE_NUMBER_FORMATS,
   isDatabaseCurrency,
@@ -167,7 +167,7 @@ export function isDatabaseValue(
 }
 
 const PLAIN_DATE = /^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:0\d|1[0-5]):[0-5]\d))?$/;
-const RECURRING_DATE = /^R\/([^/]+)\/P1([DWMY])$/;
+const RECURRING_DATE = /^R\/([^/]+)\/P([1-9]\d?)([DWMY])$/;
 const CADENCE_CODES = { D: "daily", W: "weekly", M: "monthly", Y: "yearly" } as const;
 
 /** A calendar day or a timestamp, without any recurrence. */
@@ -185,12 +185,15 @@ export function isPlainDatabaseDate(value: unknown): value is string {
 
 /**
  * A date cell (MIN-990): its date, and the cadence when it recurs. A recurring
- * date is stored as an ISO 8601 repeating interval, `R/<date>/P1D|P1W|P1M|P1Y`;
- * `<date>` is the day or timestamp the rhythm starts from.
+ * date is stored as an ISO 8601 repeating interval, `R/<date>/P<n>D|W|M|Y`;
+ * `<date>` is the day or timestamp the rhythm starts from, and `<n>` the
+ * number of units between two occurrences, 1 to 99 (MIN-1088).
  */
 export interface DatabaseDate {
   date: string;
   recurrence: RecurrenceCadence | null;
+  /** Units between two occurrences; 1 for a date that does not recur. */
+  interval: number;
 }
 
 export function parseDatabaseDate(value: unknown): DatabaseDate | null {
@@ -200,15 +203,20 @@ export function parseDatabaseDate(value: unknown): DatabaseDate | null {
   if (!isPlainDatabaseDate(date)) return null;
   return {
     date,
-    recurrence: recurring ? CADENCE_CODES[recurring[2] as keyof typeof CADENCE_CODES] : null,
+    recurrence: recurring ? CADENCE_CODES[recurring[3] as keyof typeof CADENCE_CODES] : null,
+    interval: recurring ? Number(recurring[2]) : 1,
   };
 }
 
-export function formatDatabaseDate(date: string, recurrence: RecurrenceCadence | null): string {
+export function formatDatabaseDate(
+  date: string,
+  recurrence: RecurrenceCadence | null,
+  interval: number = 1,
+): string {
   if (!recurrence) return date;
   const code = (Object.keys(CADENCE_CODES) as (keyof typeof CADENCE_CODES)[])
     .find((key) => CADENCE_CODES[key] === recurrence);
-  return `R/${date}/P1${code}`;
+  return `R/${date}/P${recurrenceRule(recurrence, interval).interval}${code}`;
 }
 
 /**
@@ -229,13 +237,13 @@ export function databaseDateOccurrence(value: unknown, now: Date = new Date()): 
     if (base.getTime() >= today.getTime()) return parsed.date;
     // A UTC midnight is "late" exactly when it is before today's, whatever
     // the local zone makes of its hour.
-    const next = startDueDate(base, parsed.recurrence, today);
+    const next = startDueDate(base, recurrenceRule(parsed.recurrence, parsed.interval), today);
     return next.toISOString().slice(0, 10);
   }
   const base = parseDueDate(parsed.date);
   if (!base) return null;
   if (!isDueDateOverdue(base, now.getTime())) return parsed.date;
-  return startDueDate(base, parsed.recurrence, now).toISOString();
+  return startDueDate(base, recurrenceRule(parsed.recurrence, parsed.interval), now).toISOString();
 }
 
 export function databaseValueText(

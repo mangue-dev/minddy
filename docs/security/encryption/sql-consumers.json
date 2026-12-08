@@ -864,7 +864,7 @@
       "functionReferences": []
     },
     "validate_page_database()": {
-      "sha256": "2692728129cadadaf048ced7747116096796009868dc11a77b5a716ec6070197",
+      "sha256": "f83e7ced4a857f6cbdf94eb31b5612177b12224b883b7d63a152bf783ad6be18",
       "securityDefiner": false,
       "configuration": [
         "search_path=\"\""
@@ -4056,7 +4056,7 @@
       ]
     },
     "convert_database_cell(jsonb,text,jsonb)": {
-      "sha256": "a8df1118194b8cd8cb0738a4f8677c48b6800e1e19ca85fee7e2ffe10ae9ef81",
+      "sha256": "3f5c8ad9c6c7073943019ace2aa75ec1120bd6ccdc6272f4e752b833b8df443b",
       "securityDefiner": false,
       "configuration": [
         "search_path=\"\""

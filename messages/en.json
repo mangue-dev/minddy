@@ -1726,7 +1726,14 @@
     "addTime": "Add a time",
     "time": "Time",
     "today": "Today",
-    "clear": "Clear"
+    "clear": "Clear",
+    "typeAria": "Type a date",
+    "typePlaceholder": "Type a date",
+    "typePlaceholderRecurring": "Type a date or a rhythm",
+    "typeNoMatch": "No date matches this text.",
+    "typeNoRecurrence": "This date can't repeat.",
+    "typeRhythmFrom": "{rhythm}, from {date}",
+    "typeSuggestions": "Matching dates"
   },
   "Dictate": {
     "start": "Voice dictation",
@@ -3027,7 +3034,22 @@
     "stopAria": "Stop the recurrence of {ref}",
     "stopped": "Recurrence stopped.",
     "cadenceAria": "Change the cadence of {ref}",
-    "loadFailed": "Couldn't load the recurring issues."
+    "loadFailed": "Couldn't load the recurring issues.",
+    "everyNDays": "Every {count} days",
+    "everyNWeeks": "Every {count} weeks",
+    "everyNMonths": "Every {count} months",
+    "everyNYears": "Every {count} years",
+    "everyNWeeksOn": "Every {count} weeks on {weekday}",
+    "everyNMonthsOn": "Every {count} months on the {day}",
+    "everyNYearsOn": "Every {count} years on {date}",
+    "custom": "Custom",
+    "every": "{unit, select, other {Every}}",
+    "unitDay": "{count, plural, one {day} other {days}}",
+    "unitWeek": "{count, plural, one {week} other {weeks}}",
+    "unitMonth": "{count, plural, one {month} other {months}}",
+    "unitYear": "{count, plural, one {year} other {years}}",
+    "intervalAria": "Repeat interval",
+    "intervalUnitAria": "Unit"
   },
   "Relations": {
     "linkedFeedback": "Feedback",

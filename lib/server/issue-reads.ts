@@ -70,6 +70,10 @@ export function compactIssue(
     // the compact line, an agent cannot distinguish a recurring ticket
     // of a dated ticket, and would rely on a recurrence already in place.
     recurrence: row.recurrence,
+    // Every N cadences (MIN-1088): only said when it is more than one.
+    ...(row.recurrence && (row.recurrence_interval as number | undefined ?? 1) > 1
+      ? { recurrence_interval: row.recurrence_interval }
+      : {}),
     parent_id: row.parent_id,
     category_ids: categories?.map((c) => c.category_id) ?? [],
   };

@@ -114,7 +114,7 @@ import {
   shouldAutoStartOnPromptCopy,
 } from "@/lib/prompt-copy-auto-start";
 import { parseDueDate } from "@/lib/due-date";
-import type { RecurrenceCadence } from "@/lib/recurrence";
+import type { RecurrenceChange } from "@/lib/recurrence";
 import { TRASH_RETENTION_DAYS } from "@/lib/trash-retention";
 import { hasPlanTasks, planProgress, type PlanProgress } from "@/lib/plan";
 import { commentTarget, requestCommentFocus } from "@/lib/comment-focus";
@@ -496,10 +496,7 @@ export const IssueCardBody = memo(function IssueCardBody({
     : undefined;
   // Recurrence and due date are sent together in one write (MIN-136).
   const setRecurrence = onUpdate
-    ? (next: {
-        due_date: string | null;
-        recurrence: RecurrenceCadence | null;
-      }) => onUpdate(next)
+    ? (next: RecurrenceChange) => onUpdate(next)
     : undefined;
 
   return (
@@ -587,6 +584,7 @@ export const IssueCardBody = memo(function IssueCardBody({
             value={issue.due_date}
             onChange={setDueDate}
             recurrence={issue.recurrence}
+            recurrenceInterval={issue.recurrence_interval}
             onRecurrenceChange={setRecurrence}
           />
         ) : undefined,

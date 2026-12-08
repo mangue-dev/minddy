@@ -151,7 +151,7 @@ const PAGE_COLUMNS =
 const ISSUE_COLUMNS =
   "id, project_id, number, title, description, plan, status, priority, effort, " +
   "assignee_id, due_date, position, created_by, created_at, updated_at, completed_at, " +
-  "deleted_at, deleted_by, objective_id, parent_id, cycle_id, recurrence, " +
+  "deleted_at, deleted_by, objective_id, parent_id, cycle_id, recurrence, recurrence_interval, " +
   "recurrence_series_id, remote_provider, remote_repo_id, remote_number, remote_url, " +
   "automation_override";
 

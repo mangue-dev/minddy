@@ -58,7 +58,7 @@ import {
   ISSUE_STATUSES,
 } from "@/lib/issue-validation";
 import { OBJECTIVE_STATUS_VALUES } from "@/lib/objective-validation";
-import { RECURRENCE_CADENCES } from "@/lib/recurrence";
+import { RECURRENCE_CADENCES, RECURRENCE_MAX_INTERVAL } from "@/lib/recurrence";
 import { createIssueForProject, type CreateIssueResult } from "@/lib/server/create-issue";
 import {
   MAX_DESCRIPTION_LENGTH,
@@ -561,9 +561,23 @@ const RECURRENCE_FIELD = z
       "the 4th = every 4th. A past due date is moved forward to the next " +
       "occurrence, so the issue never starts overdue. Then it runs on its own: " +
       "completing it (status 'done') creates the next occurrence in 'backlog' " +
-      "one cadence later and carries the recurrence over — only ever ONE live " +
+      "one step later and carries the recurrence over — only ever ONE live " +
       "issue per series, so never create the next occurrence yourself. Clear it " +
-      "(null, via minddy_update_issues) to stop the series.",
+      "(null, via minddy_update_issues) to stop the series. For every N days, " +
+      "weeks, months or years, add recurrence_interval.",
+  );
+
+const RECURRENCE_INTERVAL_FIELD = z
+  .number()
+  .int()
+  .min(1)
+  .max(RECURRENCE_MAX_INTERVAL)
+  .describe(
+    "How many cadences separate two occurrences, 1 to " + RECURRENCE_MAX_INTERVAL + ": " +
+      "recurrence 'monthly' + 3 = every 3 months (quarterly), 'weekly' + 2 = every " +
+      "other week. Omitted with a recurrence, it is 1, so sending a recurrence " +
+      "alone resets it. Sent alone, it changes the step of the issue's current " +
+      "recurrence; refused on an issue that does not recur.",
   );
 
 /** One relation of minddy_link_issues, alone or as an entry of `links`. */
@@ -613,6 +627,7 @@ const ISSUE_UPDATE_FIELDS = z.object({
     .describe("With status 'duplicate': the issue this one duplicates."),
   due_date: z.string().nullable().optional(),
   recurrence: RECURRENCE_FIELD.nullable().optional(),
+  recurrence_interval: RECURRENCE_INTERVAL_FIELD.optional(),
   category_ids: z
     .array(z.string().uuid())
     .optional()
@@ -2376,6 +2391,7 @@ export function registerMinddyTools(
         ),
         due_date: z.string().optional().describe("ISO 8601 date or datetime."),
         recurrence: RECURRENCE_FIELD.optional(),
+        recurrence_interval: RECURRENCE_INTERVAL_FIELD.optional(),
         category_ids: z
           .array(z.string().uuid())
           .optional()

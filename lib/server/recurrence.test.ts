@@ -163,6 +163,7 @@ vi.mock("@/lib/server/git/issue-push", () => ({ scheduleRemoteStatusPush: () => 
 vi.mock("@/lib/server/entitlements", () => ({ ensureIssueLimit: async () => {} }));
 
 const { updateIssueFields } = await import("@/lib/server/update-issue");
+const { buildFieldChangeEvents } = await import("@/lib/server/issue-events");
 
 const PROJECT = "project-1";
 const ME = "user-me";
@@ -184,6 +185,7 @@ const issue = (overrides: Row): Row => ({
   automation_override: null,
   due_date: null,
   recurrence: null,
+  recurrence_interval: 1,
   recurrence_series_id: null,
   completed_at: null,
   plan: null,
@@ -325,5 +327,95 @@ describe("the next occurrence keeps the series' day of the month (MIN-697)", () 
     await patch({ status: "done" }, "issue-feb");
 
     expect(created[0].input.due_date).toBe("2099-03-28T09:00:00.000Z");
+  });
+});
+
+describe("recurrences every N cadences (MIN-1088)", () => {
+  it("creates the next occurrence one interval later and hands the interval over", async () => {
+    db.issues.push(
+      issue({ recurrence: "monthly", recurrence_interval: 3, due_date: "2099-01-15T09:00:00+00:00" }),
+    );
+
+    await patch({ status: "done" });
+
+    expect(created).toHaveLength(1);
+    expect(created[0].input).toMatchObject({
+      recurrence: "monthly",
+      recurrence_interval: 3,
+      due_date: "2099-04-15T09:00:00.000Z",
+    });
+    expect(issueRow()).toMatchObject({ recurrence: null, recurrence_interval: 1 });
+  });
+
+  it("returns a quarterly series of the 31st to the 31st after a clamped month", async () => {
+    db.issues.push(
+      issue({ id: "issue-jan", status: "done", due_date: "2099-01-31T09:00:00+00:00" }),
+      issue({
+        id: "issue-apr",
+        due_date: "2099-04-30T09:00:00+00:00",
+        recurrence: "monthly",
+        recurrence_interval: 3,
+        recurrence_series_id: "issue-jan",
+      }),
+    );
+
+    await patch({ status: "done" }, "issue-apr");
+
+    expect(created[0].input.due_date).toBe("2099-07-31T09:00:00.000Z");
+  });
+
+  it("sets the interval alone on the current cadence", async () => {
+    db.issues.push(issue({ recurrence: "weekly", due_date: "2099-01-05T09:00:00+00:00" }));
+
+    const result = await patch({ recurrence_interval: 2 });
+
+    expect(result.ok).toBe(true);
+    expect(issueRow()).toMatchObject({ recurrence: "weekly", recurrence_interval: 2 });
+  });
+
+  it("reads a cadence sent without an interval as every one of them", async () => {
+    db.issues.push(
+      issue({ recurrence: "monthly", recurrence_interval: 3, due_date: "2099-01-05T09:00:00+00:00" }),
+    );
+
+    await patch({ recurrence: "weekly" });
+
+    expect(issueRow()).toMatchObject({ recurrence: "weekly", recurrence_interval: 1 });
+  });
+
+  it("resets the interval when the recurrence stops", async () => {
+    db.issues.push(
+      issue({ recurrence: "monthly", recurrence_interval: 3, due_date: "2099-01-05T09:00:00+00:00" }),
+    );
+
+    await patch({ status: "canceled" });
+
+    expect(issueRow()).toMatchObject({ recurrence: null, recurrence_interval: 1 });
+  });
+
+  it("refuses an interval out of range or without a cadence", async () => {
+    db.issues.push(issue({ due_date: "2099-01-05T09:00:00+00:00" }));
+
+    expect(await patch({ recurrence: "monthly", recurrence_interval: 0 })).toMatchObject({
+      ok: false, errorKey: "invalidRecurrence",
+    });
+    expect(await patch({ recurrence: "monthly", recurrence_interval: 100 })).toMatchObject({
+      ok: false, errorKey: "invalidRecurrence",
+    });
+    expect(await patch({ recurrence_interval: 3 })).toMatchObject({
+      ok: false, errorKey: "invalidRecurrence",
+    });
+    expect(issueRow()).toMatchObject({ recurrence: null, recurrence_interval: 1 });
+  });
+
+  it("tells a change of rhythm as one recurrence event", () => {
+    const before = { recurrence: "monthly", recurrence_interval: 1 };
+    expect(buildFieldChangeEvents("i", ME, before, { recurrence: "monthly", recurrence_interval: 3 }))
+      .toMatchObject([{ field: "recurrence", from_value: "monthly", to_value: "monthly:3" }]);
+    expect(buildFieldChangeEvents("i", ME, { recurrence: "monthly", recurrence_interval: 3 }, {
+      recurrence: null, recurrence_interval: 1,
+    })).toMatchObject([{ field: "recurrence", from_value: "monthly:3", to_value: null }]);
+    expect(buildFieldChangeEvents("i", ME, before, { recurrence: "monthly", recurrence_interval: 1 }))
+      .toEqual([]);
   });
 });

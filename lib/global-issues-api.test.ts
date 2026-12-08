@@ -44,6 +44,7 @@ const issue = (
     duplicate_of_id: null,
     due_date: null,
     recurrence: null,
+    recurrence_interval: 1,
     recurrence_series_id: null,
     position,
     created_by: null,

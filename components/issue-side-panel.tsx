@@ -1272,6 +1272,7 @@ export function IssueSidePanel({
                       value={issue.due_date}
                       onChange={setDueDate}
                       recurrence={issue.recurrence}
+                      recurrenceInterval={issue.recurrence_interval}
                       onRecurrenceChange={setRecurrence}
                     />
                   </PropertyRow>

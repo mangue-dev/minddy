@@ -263,7 +263,9 @@ export function DatabasePropertyCell({
     );
   }
   if (property.type === "date") {
-    const recurrence = parseDatabaseDate(value)?.recurrence ?? null;
+    const parsedDate = parseDatabaseDate(value);
+    const recurrence = parsedDate?.recurrence ?? null;
+    const interval = parsedDate?.interval ?? 1;
     return (
       <DateTimePicker
         preserveDateOnly
@@ -277,11 +279,12 @@ export function DatabasePropertyCell({
         open={open}
         onOpenChange={changeOpen}
         onChange={(next) =>
-          void save(next ? formatDatabaseDate(next, recurrence) : null, false)}
+          void save(next ? formatDatabaseDate(next, recurrence, interval) : null, false)}
         recurrence={recurrence}
+        recurrenceInterval={interval}
         onRecurrenceChange={(next) =>
           void save(next.due_date
-            ? formatDatabaseDate(calendarDay(next.due_date), next.recurrence)
+            ? formatDatabaseDate(calendarDay(next.due_date), next.recurrence, next.recurrence_interval)
             : null, false)}
       />
     );

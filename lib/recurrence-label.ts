@@ -9,7 +9,7 @@
 
 import type { useFormatter, useTranslations } from "next-intl";
 import { dueDateHasTime } from "./due-date";
-import type { RecurrenceCadence } from "./recurrence";
+import { parseRecurrenceEventValue, recurrenceRule, type RecurrenceCadence } from "./recurrence";
 import { resolveApplicationLocale } from "./locale-language";
 
 type RecurrenceT = ReturnType<typeof useTranslations<"Recurrence">>;
@@ -30,12 +30,37 @@ function ordinalDay(day: number, locale: string): string {
   return `${day}${suffix}`;
 }
 
+/** "Every 3 months": a step of several cadences without its day (MIN-1088). */
+function everyN(cadence: RecurrenceCadence, count: number, t: RecurrenceT): string {
+  switch (cadence) {
+    case "daily":
+      return t("everyNDays", { count });
+    case "weekly":
+      return t("everyNWeeks", { count });
+    case "monthly":
+      return t("everyNMonths", { count });
+    case "yearly":
+      return t("everyNYears", { count });
+  }
+}
+
+/**
+ * A rhythm without its day, as the activity log tells it from an event value
+ * (`monthly`, or `monthly:3` since MIN-1088). Null for a value no rhythm reads.
+ */
+export function recurrenceEventLabel(value: string | null, t: RecurrenceT): string | null {
+  const rule = parseRecurrenceEventValue(value);
+  if (!rule) return null;
+  return rule.interval === 1 ? t(rule.cadence) : everyN(rule.cadence, rule.interval, t);
+}
+
 /**
  * The phrase of a recurrence, as it is displayed in the
  * cadence selector, on the “Recurrences” page and when hovering over a deadline.
  *
  * The time is added when the deadline has one — it is this which distinguishes
- * “every Monday” from “every Monday at 09:00”.
+ * “every Monday” from “every Monday at 09:00”. `interval` is the number of
+ * cadences between two occurrences (MIN-1088): “every 3 months on the 4th”.
  */
 export function recurrenceLabel(
   cadence: RecurrenceCadence,
@@ -43,12 +68,16 @@ export function recurrenceLabel(
   t: RecurrenceT,
   format: Formatter,
   locale: string,
+  interval: number = 1,
 ): string {
+  const count = recurrenceRule(cadence, interval).interval;
   // Without a deadline there is no day to name: the generic wording prevails.
-  if (!due) return t(cadence);
+  if (!due) return count === 1 ? t(cadence) : everyN(cadence, count, t);
 
   let label: string;
-  switch (cadence) {
+  if (count > 1) {
+    label = everyNOn(cadence, count, due, t, format, locale);
+  } else switch (cadence) {
     case "daily":
       label = t("everyDay");
       break;
@@ -72,4 +101,26 @@ export function recurrenceLabel(
     label,
     time: format.dateTime(due, { hour: "2-digit", minute: "2-digit" }),
   });
+}
+
+/** "Every 2 weeks on Monday", "every 3 months on the 4th": a step of several
+    cadences with the day the deadline gives it. */
+function everyNOn(
+  cadence: RecurrenceCadence,
+  count: number,
+  due: Date,
+  t: RecurrenceT,
+  format: Formatter,
+  locale: string,
+): string {
+  switch (cadence) {
+    case "daily":
+      return t("everyNDays", { count });
+    case "weekly":
+      return t("everyNWeeksOn", { count, weekday: format.dateTime(due, { weekday: "long" }) });
+    case "monthly":
+      return t("everyNMonthsOn", { count, day: ordinalDay(due.getDate(), locale) });
+    case "yearly":
+      return t("everyNYearsOn", { count, date: format.dateTime(due, { day: "numeric", month: "long" }) });
+  }
 }

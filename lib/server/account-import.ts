@@ -681,7 +681,7 @@ async function importAccountTransferCore(
     const targetId = issueIds.get(sourceId);
     if (!targetId) continue;
     issueRows.push({
-      ...pick(source, ["number", "title", "description", "plan", "status", "priority", "effort", "due_date", "position", "created_at", "updated_at", "completed_at", "deleted_at", "recurrence", "remote_provider", "remote_repo_id", "remote_number", "remote_url", "automation_override"]),
+      ...pick(source, ["number", "title", "description", "plan", "status", "priority", "effort", "due_date", "position", "created_at", "updated_at", "completed_at", "deleted_at", "recurrence", "recurrence_interval", "remote_provider", "remote_repo_id", "remote_number", "remote_url", "automation_override"]),
       id: targetId,
       project_id: projectId,
       created_by: remapUser(source.created_by, sourceUserId, userId),

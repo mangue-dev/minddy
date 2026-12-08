@@ -213,6 +213,7 @@ async function issuePreview(userId: string, id: string, service: SupabaseClient)
       objective_id: objective ? objective.id : null,
       due_date: (row.due_date as string | null) ?? null,
       recurrence: (row.recurrence as never) ?? null,
+      recurrence_interval: (row.recurrence_interval as number | undefined) ?? 1,
       category_ids: categories.map((category) => category.id),
       plan: (row.plan as string | null) ?? null,
       integration_id: (row.integration_id as string | null) ?? null,

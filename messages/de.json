@@ -1726,7 +1726,14 @@
     "addTime": "Uhrzeit hinzufügen",
     "time": "Zeit",
     "today": "Heute",
-    "clear": "Löschen"
+    "clear": "Löschen",
+    "typeAria": "Datum eingeben",
+    "typePlaceholder": "Datum eingeben",
+    "typePlaceholderRecurring": "Datum oder Rhythmus eingeben",
+    "typeNoMatch": "Kein Datum passt zu diesem Text.",
+    "typeNoRecurrence": "Dieses Datum kann sich nicht wiederholen.",
+    "typeRhythmFrom": "{rhythm}, ab {date}",
+    "typeSuggestions": "Passende Daten"
   },
   "Dictate": {
     "start": "Sprachdiktat",
@@ -3027,7 +3034,22 @@
     "stopAria": "Wiederholung von {ref} beenden",
     "stopped": "Wiederholung beendet.",
     "cadenceAria": "Rhythmus von {ref} ändern",
-    "loadFailed": "Die wiederkehrenden Tickets konnten nicht geladen werden."
+    "loadFailed": "Die wiederkehrenden Tickets konnten nicht geladen werden.",
+    "everyNDays": "Alle {count} Tage",
+    "everyNWeeks": "Alle {count} Wochen",
+    "everyNMonths": "Alle {count} Monate",
+    "everyNYears": "Alle {count} Jahre",
+    "everyNWeeksOn": "Alle {count} Wochen am {weekday}",
+    "everyNMonthsOn": "Alle {count} Monate am {day}",
+    "everyNYearsOn": "Alle {count} Jahre am {date}",
+    "custom": "Benutzerdefiniert",
+    "every": "{unit, select, other {Alle}}",
+    "unitDay": "{count, plural, one {Tag} other {Tage}}",
+    "unitWeek": "{count, plural, one {Woche} other {Wochen}}",
+    "unitMonth": "{count, plural, one {Monat} other {Monate}}",
+    "unitYear": "{count, plural, one {Jahr} other {Jahre}}",
+    "intervalAria": "Wiederholungsintervall",
+    "intervalUnitAria": "Einheit"
   },
   "Relations": {
     "linkedFeedback": "Feedback",

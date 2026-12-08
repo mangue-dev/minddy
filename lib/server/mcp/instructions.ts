@@ -105,8 +105,9 @@ export const MCP_FULL_USAGE_GUIDE =
       "An issue " +
       "can RECUR: field 'recurrence' (daily, weekly, monthly, yearly) riding on its " +
       "due date — 'every Monday' is the cadence plus the date, so a cadence without " +
-      "a due_date is refused. Completing a recurring issue creates the next " +
-      "occurrence itself, in backlog, one cadence later: only ever ONE live issue " +
+      "a due_date is refused — and 'recurrence_interval' for every N of them " +
+      "(monthly + 3 = every 3 months). Completing a recurring issue creates the next " +
+      "occurrence itself, in backlog, one step later: only ever ONE live issue " +
       "per series, never create the next one by hand. An issue " +
       "can carry an implementation plan (field 'plan'): a REAL engineering plan in " +
       "markdown, like your plan mode output, with a short context (goal, approach), " +

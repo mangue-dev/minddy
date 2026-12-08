@@ -158,6 +158,8 @@ const KEYWORD_OFFSET: Record<Exclude<Keyword, "now">, number> = {
 /** Words that mark "the next" weekday, before or after it. */
 const NEXT = ["next", "prochain", "prochaine", "nachste", "nachsten", "nachster", "kommenden", "kommender",
   "proximo", "proxima", "prossimo", "prossima", "this", "ce", "cette", "este", "esta", "questo", "diesen"];
+/** Articles that may open a weekday ("the next friday", "el viernes"). */
+const WEEKDAY_ARTICLES = ["the", "on", "le", "la", "el", "il", "lo", "o", "am", "der", "den"];
 /** Words that introduce an offset, such as the "in" of "in 3 weeks", in each language. */
 const IN = ["in", "dans", "en", "tra", "fra", "em", "dentro de", "daqui a", "within", "d ici"];
 
@@ -211,6 +213,24 @@ function namesOf(kind: "weekday" | "month"): Map<string, number> {
 
 let weekdays: Map<string, number> | null = null;
 let months: Map<string, number> | null = null;
+
+/**
+ * The vocabulary of this parser, for the reader of typed rhythms ("every 3
+ * months", lib/recurrence-query.ts): a weekday (0 = Sunday) or a month
+ * (0 = January) named in any supported language, whole or begun.
+ */
+export function weekdayNamed(word: string): number | null {
+  weekdays ??= namesOf("weekday");
+  return lookup(weekdays, word, true);
+}
+
+export function monthNamed(word: string): number | null {
+  months ??= namesOf("month");
+  return lookup(months, word, true);
+}
+
+export { amountOf as dateAmountOf, normalize as normalizeDateText, unitOf as dateUnitOf };
+export type { Unit as DateUnit };
 
 /** The name `word` designates, matched whole or as a prefix of 3+ letters. */
 function lookup(names: Map<string, number>, word: string, partial: boolean): number | null {
@@ -316,9 +336,11 @@ function ownDates(query: string, now: Date, weekStart = 1): MentionDate[] {
     }
   }
 
-  // A weekday, alone or with "next": always the coming one, never today.
-  const named = words.filter((word) => !NEXT.includes(word));
-  if (named.length >= 1 && named.length <= 2 && words.length - named.length <= 1) {
+  // A weekday, alone or with "next": always the coming one, never today. An
+  // article may open it: "el próximo viernes", "il venerdì prossimo".
+  const said = words.length > 1 && WEEKDAY_ARTICLES.includes(words[0]) ? words.slice(1) : words;
+  const named = said.filter((word) => !NEXT.includes(word));
+  if (named.length >= 1 && named.length <= 2 && said.length - named.length <= 1) {
     const weekday = lookup(weekdays, named.join(" "), true) ?? (named.length === 1 ? null : lookup(weekdays, named[0], true));
     if (weekday !== null && (named.length === 1 || named[1] === "feira")) {
       const ahead = (weekday - today.getDay() + 7) % 7 || 7;
