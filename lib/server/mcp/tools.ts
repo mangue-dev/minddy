@@ -59,7 +59,7 @@ import {
 } from "@/lib/issue-validation";
 import { OBJECTIVE_STATUS_VALUES } from "@/lib/objective-validation";
 import { RECURRENCE_CADENCES } from "@/lib/recurrence";
-import { createIssueForProject } from "@/lib/server/create-issue";
+import { createIssueForProject, type CreateIssueResult } from "@/lib/server/create-issue";
 import {
   MAX_DESCRIPTION_LENGTH,
   updateIssueFields,
@@ -624,9 +624,13 @@ const ISSUE_UPDATE_FIELDS = z.object({
     .array(z.string().min(1))
     .optional()
     .describe(
-      "Same replacement, BY NAME (case-insensitive) — no " +
-        "minddy_list_categories round trip. Names matching nothing come " +
-        "back in `categories_unmatched`.",
+      "Same replacement, BY NAME (case-insensitive). Use only the project's " +
+        "own names (minddy_get_project, minddy_list_projects or " +
+        "minddy_list_categories list them); never invent one, no category " +
+        "beats a guessed one. If any name matches nothing, the issue's " +
+        "categories are left unchanged and the response returns " +
+        "`categories_unmatched` with `categories_available`: resend the set " +
+        "with those names.",
     ),
 });
 
@@ -638,6 +642,8 @@ interface PreparedIssueUpdate {
   /** The replacement category set, or null when categories are untouched. */
   categoryIds: string[] | null;
   unmatched: string[];
+  /** The project's category names, set when `unmatched` is not empty. */
+  available: string[];
 }
 
 /**
@@ -657,11 +663,17 @@ async function prepareIssueUpdate(
   const setsCategories = "category_ids" in raw || "category_names" in raw;
   let categoryIds: string[] | null = null;
   let unmatched: string[] = [];
+  let available: string[] = [];
   if (setsCategories) {
     const cats = await resolveCategories(category_ids, category_names);
     if ("error" in cats) return cats;
-    categoryIds = cats.ids;
     unmatched = cats.unmatched;
+    // The set REPLACES the issue's categories, so applying only the part that
+    // matched would erase the categories the issue had (all of them when no
+    // name matched). Leave them as they are: the response names what did not
+    // match and what exists, and the agent sends the corrected set once.
+    if (unmatched.length) available = cats.available;
+    else categoryIds = cats.ids;
   }
   if ("parent" in raw) {
     if (parent) {
@@ -682,7 +694,7 @@ async function prepareIssueUpdate(
       error: fail("invalid_params", "fields must contain at least one field."),
     };
   }
-  return { fields, categoryIds, unmatched };
+  return { fields, categoryIds, unmatched, available };
 }
 
 /** The message of a `fail()` result, for tools that report failures per item. */
@@ -940,44 +952,42 @@ async function withNames(
   }));
 }
 
-/**
- * Categories requested by NAME as well as by id.
- *
- * An agent who creates a ticket knows "bug" or "infra", not
- * `f3c1e2…`. Impose a `minddy_list_categories` before each creation,
- * this is exactly the round trip that it skips — and the ticket arrives without
- * category. Names are therefore resolved here, up to case and spaces.
- *
- * What matches NOTHING is returned to the caller (`categories_unmatched`)
- * rather than thrown away: the heart, for its part, filters silently
- * ([create-issue.ts](../create-issue.ts) — a `in()` on the project), and an invented name
- * which disappears without a word reads “category posed” on the agent side.
- */
-async function resolveCategoryRefs(
-  projectId: string,
-  ids: string[] | undefined,
-  names: string[] | undefined,
-): Promise<{ ids: string[]; unmatched: string[] } | { error: ToolResult }> {
-  return categoryResolver(projectId)(ids, names);
+/** A category set resolved against the project: what matched, what did not,
+ and every name the project has, in display order. */
+interface ResolvedCategoryRefs {
+  ids: string[];
+  unmatched: string[];
+  /** The project's category names, in the order of every category picker. */
+  available: string[];
 }
 
 /**
- * Category resolution that reads the project's categories at most once, for a
- * call that resolves many category sets (one per issue of a bulk update).
+ * Categories requested by NAME as well as by id (MIN-1095).
+ *
+ * An agent knows "bug" or "infra", not `f3c1e2…`, so names are resolved here,
+ * up to case and surrounding spaces. Nothing is guessed beyond that: no fuzzy
+ * match, no translation, and this tool never creates a category.
+ *
+ * What matches NOTHING goes back to the caller (`categories_unmatched`) with
+ * the names it could have used (`categories_available`), so a wrong guess is
+ * fixed in one call instead of a `minddy_list_categories` round trip that
+ * agents skip. The core, for its part, filters silently
+ * ([create-issue.ts](../create-issue.ts)), and an invented name that vanished
+ * without a word read "category set" on the agent side.
+ *
+ * The project's categories are read at most once per call, which matters for
+ * a call that resolves many sets (sub-issues, one per issue of a bulk update).
  */
 function categoryResolver(projectId: string) {
   let rowsPromise: Promise<
     { rows: Array<{ id: string; name: string }> } | { error: ToolResult }
   > | null = null;
-  return async (
-    ids: string[] | undefined,
-    names: string[] | undefined,
-  ): Promise<{ ids: string[]; unmatched: string[] } | { error: ToolResult }> => {
-    if (!ids?.length && !names?.length) return { ids: [], unmatched: [] };
-    rowsPromise ??= (async () => {
+  const load = () =>
+    (rowsPromise ??= (async () => {
       const { data, error } = await categoryStore(getServiceClient())
         .select("id, name")
-        .eq("project_id", projectId);
+        .eq("project_id", projectId)
+        .order("position", { ascending: true });
       if (error) return { error: fail("database_error", error.message) };
       return {
         rows: (data ?? []).map((c) => ({
@@ -985,11 +995,30 @@ function categoryResolver(projectId: string) {
           name: c.name as string,
         })),
       };
-    })();
-    const loaded = await rowsPromise;
+    })());
+  const resolve = async (
+    ids: string[] | undefined,
+    names: string[] | undefined,
+  ): Promise<ResolvedCategoryRefs | { error: ToolResult }> => {
+    if (!ids?.length && !names?.length) {
+      return { ids: [], unmatched: [], available: [] };
+    }
+    const loaded = await load();
     if ("error" in loaded) return loaded;
-    return matchCategoryRefs(loaded.rows, ids, names);
+    return {
+      ...matchCategoryRefs(loaded.rows, ids, names),
+      available: loaded.rows.map((c) => c.name),
+    };
   };
+  /** Names of category ids of this project, in display order; unknown ids are dropped. */
+  const namesOf = async (ids: string[]): Promise<string[]> => {
+    if (ids.length === 0) return [];
+    const loaded = await load();
+    if ("error" in loaded) return [];
+    const wanted = new Set(ids);
+    return loaded.rows.filter((c) => wanted.has(c.id)).map((c) => c.name);
+  };
+  return Object.assign(resolve, { namesOf });
 }
 
 function matchCategoryRefs(
@@ -1308,8 +1337,9 @@ export function registerMinddyTools(
       description:
         "List every minddy project the API key's owner can access (owned or member). " +
         "Returns each project's id (UUID to pass as project_id elsewhere), name, key " +
-        "(the issue-identifier prefix, e.g. 'MIND' in 'MIND-42') and your role " +
-        "('owner', 'member', or 'reader', which is read-only).",
+        "(the issue-identifier prefix, e.g. 'MIND' in 'MIND-42'), your role " +
+        "('owner', 'member', or 'reader', which is read-only) and its category " +
+        "names in display order: the only values category_names accepts.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
@@ -1340,12 +1370,30 @@ export function registerMinddyTools(
       const { data, error } = await query;
       if (error) return fail("database_error", error.message);
 
+      // Category names ride along (MIN-1095): this is the read an agent makes
+      // before writing, and a name it has seen is a name it will not invent.
+      const projectIds = (data ?? []).map((p) => p.id as string);
+      const categoriesByProject = new Map<string, string[]>();
+      if (projectIds.length) {
+        const { data: categories, error: categoryError } = await categoryStore(service)
+          .select("project_id, name")
+          .in("project_id", projectIds)
+          .order("position", { ascending: true });
+        if (categoryError) return fail("database_error", categoryError.message);
+        for (const c of categories ?? []) {
+          const list = categoriesByProject.get(c.project_id as string) ?? [];
+          list.push(c.name as string);
+          categoriesByProject.set(c.project_id as string, list);
+        }
+      }
+
       return ok({
         projects: await Promise.all((data ?? []).map(async (p) => ({
           id: p.id,
           name: await decodeProjectName(p, auth.userId),
           key: p.key,
           role: resolveProjectRole(auth.userId, p.owner_id, memberRoles.get(p.id)),
+          categories: categoriesByProject.get(p.id as string) ?? [],
         }))),
       });
     },
@@ -1387,8 +1435,9 @@ export function registerMinddyTools(
     {
       title: "Get project",
       description:
-        "Fetch one project's details: name, key, your role, and the count of open " +
-        "issues (statuses other than done/canceled/duplicate).",
+        "Fetch one project's details: name, key, your role, the count of open " +
+        "issues (statuses other than done/canceled/duplicate), and its category " +
+        "names in display order: the only values category_names accepts.",
       inputSchema: z.object({ project_id: PROJECT_ID }),
       annotations: READ_ONLY,
     },
@@ -1398,11 +1447,18 @@ export function registerMinddyTools(
       const { project } = scope.access;
 
       const service = getServiceClient();
-      const { count, error } = await issueStore(service).select("id", { count: "exact", head: true })
-        .is("deleted_at", null)
-        .eq("project_id", project.id)
-        .not("status", "in", "(done,canceled,duplicate)");
+      const [{ count, error }, { data: categories, error: categoryError }] = await Promise.all([
+        issueStore(service).select("id", { count: "exact", head: true })
+          .is("deleted_at", null)
+          .eq("project_id", project.id)
+          .not("status", "in", "(done,canceled,duplicate)"),
+        categoryStore(service)
+          .select("name")
+          .eq("project_id", project.id)
+          .order("position", { ascending: true }),
+      ]);
       if (error) return fail("database_error", error.message);
+      if (categoryError) return fail("database_error", categoryError.message);
 
       return ok({
         project: {
@@ -1411,6 +1467,7 @@ export function registerMinddyTools(
           key: project.key,
           role: scope.access.role,
           open_issues: count ?? 0,
+          categories: (categories ?? []).map((c) => c.name as string),
           created_at: project.created_at,
         },
       });
@@ -2250,8 +2307,9 @@ export function registerMinddyTools(
         "hand — which is the work you were asked to do. Every call: a " +
         "`description` saying WHAT and WHY, an estimated `priority` AND `effort` " +
         "(infer them from the work; 'none'/absent is not an estimate), and the " +
-        "project's categories that match — by name via `category_names`, no " +
-        "lookup needed. Attach `objective_id` when an objective covers this work " +
+        "project's categories that match, by name via `category_names`: the " +
+        "project's own names, as minddy_get_project or minddy_list_projects " +
+        "list them, never invented ones. Attach `objective_id` when an objective covers this work " +
         "(minddy_list_objectives), and set `due_date` when a date was named. " +
         "ASSIGNEE: pass the person the human named; on a single-member project " +
         "that person is the owner, always (minddy_list_members says so in one " +
@@ -2268,8 +2326,10 @@ export function registerMinddyTools(
         "each carries its own fields and relations, and 'sub:N' targets a sibling " +
         "of the same call. " +
         "Returns the created issue (and sub-issues) with identifiers, plus " +
-        "`categories_unmatched` and `relations_failed` when something you asked " +
-        "for did not land.",
+        "`categories_unmatched` (with `categories_available`, the names that " +
+        "exist) and `relations_failed` when something you asked for did not " +
+        "land, and `categories_smart_filled` when Smart Fill chose an issue's " +
+        "categories because none you gave matched or you gave none.",
       inputSchema: z.object({
         project_id: PROJECT_ID,
         title: z.string().min(1),
@@ -2326,9 +2386,12 @@ export function registerMinddyTools(
           .array(z.string().min(1))
           .optional()
           .describe(
-            "Categories BY NAME, case-insensitive — the cheap way to label an " +
-              "issue without a lookup first. Names matching nothing come back in " +
-              "`categories_unmatched` (this tool never creates a category).",
+            "Categories BY NAME, case-insensitive. Use only the project's own " +
+              "names (minddy_get_project, minddy_list_projects or " +
+              "minddy_list_categories list them); never invent one, no category " +
+              "beats a guessed one. Names matching nothing come back in " +
+              "`categories_unmatched`, with the valid names in " +
+              "`categories_available` (this tool never creates a category).",
           ),
         relations: RELATION_INPUT.array()
           .max(50)
@@ -2398,17 +2461,28 @@ export function registerMinddyTools(
         ...issueArgs
       } = args;
 
-      // Categories resolved BEFORE creation: names become ids, and
-      // what does not correspond to anything is collected to be said (the heart, for its part,
-      // filtrerait en silence).
+      // Categories resolved BEFORE creation: names become ids, and what
+      // matches nothing is collected to be said (the core would drop it
+      // silently), with the names the project does have.
+      const resolveCategories = categoryResolver(scope.access.project.id);
       const unmatchedCategories: string[] = [];
-      const cats = await resolveCategoryRefs(
-        scope.access.project.id,
-        categoryIds,
-        categoryNames,
-      );
+      let availableCategories: string[] = [];
+      // Categories Smart Fill set because the call gave none that matched: an
+      // agent that reads only `categories_unmatched` would not know the issue
+      // still carries categories nobody asked for.
+      const smartFilledCategories: Array<{ issue: string; categories: string[] }> = [];
+      const noteSmartFilled = async (
+        identifier: string,
+        created: Extract<CreateIssueResult, { ok: true }>,
+      ) => {
+        if (!created.smartFilled?.includes("category_ids")) return;
+        const names = await resolveCategories.namesOf(created.issue.category_ids);
+        if (names.length) smartFilledCategories.push({ issue: identifier, categories: names });
+      };
+      const cats = await resolveCategories(categoryIds, categoryNames);
       if ("error" in cats) return cats.error;
       unmatchedCategories.push(...cats.unmatched);
+      if (cats.unmatched.length) availableCategories = cats.available;
 
       const result = await createIssueForProject({
         projectId: scope.access.project.id,
@@ -2427,6 +2501,7 @@ export function registerMinddyTools(
         result.issue.number as number,
       );
       const created = { id: result.issue.id as string, identifier };
+      await noteSmartFilled(identifier, result);
 
       // Sub-tickets: created in order, failures reported individually —
       // the parent already exists, we cannot rollback it.
@@ -2448,13 +2523,10 @@ export function registerMinddyTools(
           category_ids: subCategoryIds,
           ...subArgs
         } = sub;
-        const subCats = await resolveCategoryRefs(
-          scope.access.project.id,
-          subCategoryIds,
-          subCategoryNames,
-        );
+        const subCats = await resolveCategories(subCategoryIds, subCategoryNames);
         if ("error" in subCats) return subCats.error;
         unmatchedCategories.push(...subCats.unmatched);
+        if (subCats.unmatched.length) availableCategories = subCats.available;
 
         const subResult = await createIssueForProject({
           projectId: scope.access.project.id,
@@ -2476,6 +2548,7 @@ export function registerMinddyTools(
             ),
           };
           subsByIndex.set(index + 1, subCreated);
+          await noteSmartFilled(subCreated.identifier, subResult);
           subIssues.push({ ...subCreated, title: subResult.issue.title });
           for (const input of subRelations ?? []) {
             relationRequests.push({ source: subCreated, input });
@@ -2505,7 +2578,13 @@ export function registerMinddyTools(
           ? { relations: relations.applied, relations_failed: relations.failed }
           : {}),
         ...(unmatchedCategories.length
-          ? { categories_unmatched: [...new Set(unmatchedCategories)] }
+          ? {
+              categories_unmatched: [...new Set(unmatchedCategories)],
+              categories_available: availableCategories,
+            }
+          : {}),
+        ...(smartFilledCategories.length
+          ? { categories_smart_filled: smartFilledCategories }
           : {}),
       });
     },
@@ -2633,7 +2712,7 @@ export function registerMinddyTools(
         entries,
         movesParents ? 1 : BULK_WRITE_CONCURRENCY,
         async ({ ref, fields: raw }, index): Promise<
-          | { updated: string | null; unmatched: string[]; kept?: StatusKept }
+          | { updated: string | null; unmatched: string[]; available: string[]; kept?: StatusKept }
           | { failed: { issue: string; error: string } }
         > => {
           const resolved = resolvedRefs[index];
@@ -2720,7 +2799,12 @@ export function registerMinddyTools(
             }
           }
           const wrote = wroteFields || !!prepared.categoryIds;
-          return { updated: wrote ? identifier : null, unmatched: prepared.unmatched, kept };
+          return {
+            updated: wrote ? identifier : null,
+            unmatched: prepared.unmatched,
+            available: prepared.available,
+            kept,
+          };
         },
       );
 
@@ -2728,6 +2812,7 @@ export function registerMinddyTools(
       const failed: Array<{ issue: string; error: string }> = [];
       const statusKept: StatusKept[] = [];
       const unmatchedCategories = new Set<string>(sharedPrepared.unmatched);
+      let availableCategories = sharedPrepared.available;
       for (const outcome of outcomes) {
         if ("failed" in outcome) {
           failed.push(outcome.failed);
@@ -2736,6 +2821,7 @@ export function registerMinddyTools(
         if (outcome.updated) updated.push(outcome.updated);
         if (outcome.kept) statusKept.push(outcome.kept);
         for (const name of outcome.unmatched) unmatchedCategories.add(name);
+        if (outcome.available.length) availableCategories = outcome.available;
       }
 
       return ok({
@@ -2743,7 +2829,10 @@ export function registerMinddyTools(
         failed,
         ...(statusKept.length ? { status_kept: statusKept } : {}),
         ...(unmatchedCategories.size
-          ? { categories_unmatched: [...unmatchedCategories] }
+          ? {
+              categories_unmatched: [...unmatchedCategories],
+              categories_available: availableCategories,
+            }
           : {}),
       });
     },

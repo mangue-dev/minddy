@@ -53,7 +53,13 @@ import { captureServerEvent } from "./posthog";
  * the insert bypasses RLS.
  */
 export type CreateIssueResult =
-  | { ok: true; issue: Record<string, unknown> & { category_ids: string[] } }
+  | {
+      ok: true;
+      issue: Record<string, unknown> & { category_ids: string[] };
+      /** Fields Smart Fill set on this issue rather than its author (MIN-1095),
+          `category_ids` included, so a caller can say which values nobody chose. */
+      smartFilled?: string[];
+    }
   | {
       ok: false;
       status: number;
@@ -798,5 +804,6 @@ export async function createIssueForProject({
       ...(smartAssignee ? { assignee_id: smartAssignee } : {}),
       category_ids: categoryIds,
     },
+    smartFilled: smartFillCategoriesApplied ? [...smartFilled, "category_ids"] : [...smartFilled],
   }; }
 }
