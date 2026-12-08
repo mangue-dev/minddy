@@ -16,8 +16,8 @@ vi.mock("framer-motion", async () => ({ ...await vi.importActual("framer-motion"
 let root: ReturnType<typeof createRoot>;
 let container: HTMLDivElement;
 let origin: HTMLButtonElement;
-const messages = { Common: { close: "Close" }, Resources: {
-  actions: "File actions", download: "Download", previousFile: "Previous file", nextFile: "Next file", remove: "Remove", downloadFailed: "Download failed. Try again.", previewFailed: "Preview failed", previewLoading: "Loading",
+const messages = { Common: { close: "Close", previousFile: "Previous file", nextFile: "Next file" }, Resources: {
+  actions: "File actions", download: "Download", remove: "Remove", downloadFailed: "Download failed. Try again.", previewFailed: "Preview failed", previewLoading: "Loading",
 } };
 const flush = async () => { await act(async () => { await new Promise(resolve => setTimeout(resolve, 30)); }); };
 beforeEach(() => {

@@ -102,7 +102,6 @@ const OWN_ARROW_KEYS = "input, textarea, select, [contenteditable]:not([contente
 /** Native top-layer reader shared by documentation, resources, page blocks and pull requests. */
 export function PreviewViewer({ label, open, onOpenChange, children, action, closeOnContentClick = false, hero = false, navigation }: PreviewViewerProps) {
   const t = useTranslations("Common");
-  const tResources = useTranslations("Resources");
   // A fresh host per opening: an overlay opened earlier marks the body's
   // existing children aria-hidden, which must not reach the reader.
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -240,12 +239,12 @@ export function PreviewViewer({ label, open, onOpenChange, children, action, clo
           transition={timing(0.24, EXIT_DURATION, 0.12)}>
           <div className="flex items-center gap-2">
             {navigation && <Button ref={previousButton} type="button" variant="outline" size="icon" className="size-12 rounded-full"
-              aria-label={tResources("previousFile")} shortcut={["←"]} disabled={!onPrevious} onClick={onPrevious}>
+              aria-label={t("previousFile")} shortcut={["←"]} disabled={!onPrevious} onClick={onPrevious}>
               <HugeiconsIcon icon={ArrowLeft01Icon} className="size-5" aria-hidden />
             </Button>}
             {action ? action(close) : <Button data-preview-close type="button" variant="outline" className="min-h-12 min-w-40 rounded-full px-8" onClick={close}>{t("close")}</Button>}
             {navigation && <Button ref={nextButton} type="button" variant="outline" size="icon" className="size-12 rounded-full"
-              aria-label={tResources("nextFile")} shortcut={["→"]} disabled={!onNext} onClick={onNext}>
+              aria-label={t("nextFile")} shortcut={["→"]} disabled={!onNext} onClick={onNext}>
               <HugeiconsIcon icon={ArrowRight01Icon} className="size-5" aria-hidden />
             </Button>}
           </div>
