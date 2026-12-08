@@ -128,7 +128,8 @@ export type SceneIcon =
  * account's palette recolours — so the illustrations follow the user's choice
  * rather than staying lavender); red for what DELETES — the trash is
  * recognised by its colour before it is read, and that colour never changes
- * with the palette.
+ * with the palette. `gitlab` is for the GitLab mark, which keeps its own
+ * colours: only the dots take its orange.
  *
  * Classes are written as LITERALS: the Tailwind scanner does not read a class
  * built by interpolation.
@@ -136,6 +137,7 @@ export type SceneIcon =
 const TONE = {
   brand: { icon: "text-primary", core: "fill-primary/75" },
   destructive: { icon: "text-destructive", core: "fill-destructive/75" },
+  gitlab: { icon: "", core: "fill-[#FC6D26]/75" },
 } as const;
 
 export type SceneTone = keyof typeof TONE;

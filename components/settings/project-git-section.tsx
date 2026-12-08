@@ -1,6 +1,5 @@
 "use client";
 
-import { projectPath } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
 import { GitBranchIcon, LinkOffIcon as Link2Off } from "@hugeicons/core-free-icons";
@@ -10,27 +9,17 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
-import { Spinner } from "@/components/ui/spinner";
-import { LoadingRegion } from "@/components/loading-skeletons";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Github, Gitlab } from "@/components/git/provider-icons";
-import { ProviderConnectButtons } from "@/components/git/provider-connect-buttons";
-import { SearchSelect } from "@/components/search-select";
-import {
-  bindGitRepoApi,
-  fetchGitCandidatesApi,
-  setGitIssueSyncApi,
-  startGitConnectApi,
-  unlinkGitRepoApi,
-} from "@/lib/git-integration-api";
+import { GitConnectWizard } from "@/components/git/git-connect-wizard";
+import { setGitIssueSyncApi, unlinkGitRepoApi } from "@/lib/git-integration-api";
 import {
   GIT_LINKED_PROJECTS_KEY,
   projectGitLinkQueryKey,
   useProjectGitLinkQuery,
 } from "@/lib/use-project-git-link-query";
-import { getRepoProvider, type RepoProviderId } from "@/lib/repo-providers";
+import { getRepoProvider } from "@/lib/repo-providers";
 import {
   SettingsEmpty,
   SettingsGroup,
@@ -39,7 +28,6 @@ import {
 } from "@/components/settings/settings-ui";
 import { EmptyScene } from "@/components/empty-scene";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
-import type { CandidateRepo } from "@/lib/types";
 
 const GitBranchSceneIcon = ({
   className,
@@ -83,11 +71,10 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
     loading,
   } = useProjectGitLinkQuery(projectId);
 
-  const [connecting, setConnecting] = useState<RepoProviderId | null>(null);
-  const [activeConnectionId, setActiveConnectionId] = useState<string | null>(null);
-  const [candidates, setCandidates] = useState<CandidateRepo[] | null>(null);
-  const [candidatesLoading, setCandidatesLoading] = useState(false);
-  const [binding, setBinding] = useState(false);
+  // The one wizard that links a repository; `resumeConnectionId` is the
+  // connection the forge just created, when the user comes back from it.
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [resumeConnectionId, setResumeConnectionId] = useState<string | null>(null);
   const [confirmUnlink, setConfirmUnlink] = useState(false);
 
   // Local mirror of the sync toggle: it switches immediately, then
@@ -116,7 +103,10 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
     handledCallback.current = true;
     if (status === "connected") {
       const connection = searchParams.get("connection");
-      if (connection) setActiveConnectionId(connection);
+      if (connection) {
+        setResumeConnectionId(connection);
+        setWizardOpen(true);
+      }
       toast.success(t("gitConnectedToast"));
     } else if (status === "error") {
       toast.error(t("gitConnectError"));
@@ -138,73 +128,6 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
     // just linked would only appear after the cache expires.
     void queryClient.invalidateQueries({ queryKey: GIT_LINKED_PROJECTS_KEY });
   }, [queryClient, projectId]);
-
-  // Load candidate repositories when a connection is active.
-  useEffect(() => {
-    if (!activeConnectionId) {
-      setCandidates(null);
-      return;
-    }
-    let cancelled = false;
-    setCandidatesLoading(true);
-    setCandidates(null);
-    fetchGitCandidatesApi(projectId, activeConnectionId)
-      .then((res) => {
-        if (!cancelled) setCandidates(res.candidates);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          toast.error((err as Error).message);
-          setActiveConnectionId(null);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setCandidatesLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeConnectionId, projectId]);
-
-  const handleConnect = async (provider: RepoProviderId) => {
-    setConnecting(provider);
-    try {
-      const res = await startGitConnectApi(projectId, provider);
-      if (res.mode === "reuse") {
-        setActiveConnectionId(res.connectionId);
-      } else if (res.mode === "claim") {
-        // Relay-only instance: the official App is claimed through the relay.
-        // The interstitial polls until the claim resolves; it gets the claim
-        // URL from its own poll, never from the query string.
-        const params = new URLSearchParams({
-          code: res.code,
-          return: `${projectPath(projectId)}/settings?tab=git`,
-        });
-        window.location.href = `/connect/github?${params.toString()}`;
-      } else {
-        window.location.href = res.url; // redirection to the provider
-      }
-    } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setConnecting(null);
-    }
-  };
-
-  const handleBind = async (externalRepoId: string) => {
-    if (!activeConnectionId) return;
-    setBinding(true);
-    try {
-      await bindGitRepoApi(projectId, activeConnectionId, externalRepoId);
-      toast.success(t("gitRepoLinkedToast"));
-      setActiveConnectionId(null);
-      invalidate();
-    } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setBinding(false);
-    }
-  };
 
   const handleIssueSync = async (next: boolean) => {
     if (!link || !isOwner || savingIssueSync) return;
@@ -255,52 +178,6 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
 
   if (loading) {
     return group("block", <SettingsEmpty className="py-0">{t("gitLoading")}</SettingsEmpty>);
-  }
-
-  // ── Repository selector (active connection) ─────────────────────────────────
-  if (activeConnectionId) {
-    const options = (candidates ?? []).map((c) => ({
-      value: c.external_repo_id,
-      label: c.full_name,
-    }));
-    return group(
-      "block",
-      <div className="space-y-3">
-        <p className="text-sm text-muted-foreground">{t("gitPickRepoDesc")}</p>
-        {candidatesLoading ? (
-          <LoadingRegion label={t("gitLoadingRepos")}>
-            <Skeleton className="h-9 w-44" />
-          </LoadingRegion>
-        ) : options.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("gitNoRepos")}</p>
-        ) : (
-          <SearchSelect
-            value={null}
-            onChange={(v) => v && handleBind(v)}
-            options={options}
-            searchPlaceholder={t("gitSearchRepo")}
-            emptyText={t("gitNoRepos")}
-            align="start"
-            trigger={
-              <Button variant="outline" disabled={binding} className="justify-start">
-                {binding ? <Spinner /> : null}
-                {t("gitChooseRepo")}
-              </Button>
-            }
-          />
-        )}
-        <div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setActiveConnectionId(null)}
-            disabled={binding}
-          >
-            {tc("cancel")}
-          </Button>
-        </div>
-      </div>,
-    );
   }
 
   // ── Repository already linked ──────────────────────────── ────────────────────────────
@@ -443,15 +320,25 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
     );
   }
 
-  return group(
-    "block",
-    <EmptyScene size="compact" icon={GitBranchSceneIcon} title={t("gitEmptyOwner")}>
-      <ProviderConnectButtons
-        inline
-        onConnect={handleConnect}
-        connecting={connecting}
-        only={configuredIds}
+  return (
+    <>
+      {group(
+        "block",
+        <EmptyScene size="compact" icon={GitBranchSceneIcon} title={t("gitEmptyOwner")}>
+          <Button type="button" size="sm" onClick={() => setWizardOpen(true)}>
+            {t("gitLinkRepository")}
+          </Button>
+        </EmptyScene>,
+      )}
+      <GitConnectWizard
+        open={wizardOpen}
+        onOpenChange={(open) => {
+          setWizardOpen(open);
+          if (!open) setResumeConnectionId(null);
+        }}
+        target={{ kind: "project", projectId }}
+        resumeConnectionId={resumeConnectionId}
       />
-    </EmptyScene>,
+    </>
   );
 }

@@ -113,6 +113,7 @@ export async function GET(request: NextRequest) {
       hasMore: false,
       truncated: false,
       repoCount: 0,
+      linkedProjectIds: [],
       anyPr: false,
     });
   }
@@ -267,6 +268,7 @@ export async function GET(request: NextRequest) {
     hasMore,
     truncated,
     repoCount: repos.length,
+    linkedProjectIds: [...new Set(repos.map((repo) => repo.project.id))],
     anyPr,
   });
 }

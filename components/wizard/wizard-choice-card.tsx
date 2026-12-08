@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { IsoIcon, type SceneIcon } from "@/components/illustrations/iso-icon";
+import { IsoIcon, type SceneIcon, type SceneTone } from "@/components/illustrations/iso-icon";
 
 /**
  * A wizard's choice card: an illustrated icon (`IsoIcon`), a label, a
@@ -21,6 +21,7 @@ import { IsoIcon, type SceneIcon } from "@/components/illustrations/iso-icon";
  */
 export function WizardChoiceCard({
   icon,
+  tone,
   label,
   description,
   selected,
@@ -28,6 +29,8 @@ export function WizardChoiceCard({
   onSelect,
 }: {
   icon: SceneIcon;
+  /** Drawing tint, when the accent does not suit the icon (a brand mark). */
+  tone?: SceneTone;
   label: string;
   /** What the option implies, when the wording is not enough. */
   description?: string;
@@ -57,6 +60,7 @@ export function WizardChoiceCard({
       <span className={cn("flex flex-col", compact ? "gap-2 px-3 py-4" : "gap-4 px-5 py-6")}>
         <IsoIcon
           icon={icon}
+          tone={tone}
           // 200 ms, not 500: beyond ~300 ms, interaction feedback ceases
           // to be a return and becomes an animation that we watch — and on
           // mobile, where the hover remains stuck after pressing, we looked at it

@@ -379,6 +379,9 @@ export interface PullRequestListResponse {
   /** Linked deposits visible by this account, all projects combined. 0 = there is
    * nothing to show here until a repository is linked somewhere. */
   repoCount: number;
+  /** The projects behind those repositories: the code review home offers the
+   * other ones when linking a repository. */
+  linkedProjectIds: string[];
   /** Is there ONE pull request, all states combined? An empty list on the
    * “open” filter does not say the same thing as an account that does not have any
    * never had — only the second deserves a home screen. */

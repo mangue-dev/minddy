@@ -12,8 +12,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { LoadingRegion } from "@/components/loading-skeletons";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Github, Gitlab } from "@/components/git/provider-icons";
@@ -24,12 +22,7 @@ import {
   normalizeKey,
   suggestKeyFromName,
 } from "@/lib/project-key";
-import {
-  bindGitRepoApi,
-  fetchAccountGitCandidatesApi,
-  startAccountGitConnectApi,
-} from "@/lib/git-integration-api";
-import { useGitConnectionsQuery } from "@/lib/use-git-connections-query";
+import { bindGitRepoApi } from "@/lib/git-integration-api";
 import {
   importProjectIconApi,
   uploadProjectIconDataUrlApi,
@@ -63,9 +56,8 @@ import {
 } from "@/lib/project-draft";
 import { putSeedHandoff } from "@/lib/project-seed-handoff";
 import { MAX_IMPORT_CSV_BYTES } from "@/lib/import/types";
-import { getRepoProvider, type RepoProviderId } from "@/lib/repo-providers";
-import { ProviderConnectButtons } from "@/components/git/provider-connect-buttons";
-import { SearchSelect } from "@/components/search-select";
+import { getRepoProvider } from "@/lib/repo-providers";
+import { GitConnectWizard } from "@/components/git/git-connect-wizard";
 import { ProjectOrb } from "@/components/project-orb";
 import {
   ProjectIconPicker,
@@ -81,7 +73,7 @@ import { CloseProjectDraftDialog } from "@/components/close-project-draft-dialog
 import { OnboardingJoinDialog } from "@/components/home/onboarding-join-dialog";
 import { useAnalytics } from "@/lib/use-analytics";
 import { useTrackView } from "@/lib/use-track-view";
-import type { CandidateRepo, Collaborator } from "@/lib/types";
+import type { Collaborator } from "@/lib/types";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { PROJECTS_KEY, membersKey } from "@/lib/query-keys";
 import { isImeComposing } from "@/lib/keyboard/ime";
@@ -216,16 +208,11 @@ export function CreateProjectWizard({
   const iconPreviewUrl = icon.kind === "none" ? null : icon.previewUrl;
 
   // “Git repository” step — everything counts, no project involved.
-  const { connections, providers } = useGitConnectionsQuery(open);
-  const [connecting, setConnecting] = useState<RepoProviderId | null>(null);
-  const [activeConnectionId, setActiveConnectionId] = useState<string | null>(
-    null,
-  );
-  const [candidates, setCandidates] = useState<CandidateRepo[] | null>(null);
-  // Derived, not stored: a connection is open and its repositories have not
-  // arrived yet. A separate flag stayed on when the connection was closed or
-  // the wizard reset mid-request.
-  const candidatesLoading = !!activeConnectionId && candidates === null;
+  // The repository is chosen in the shared Git wizard, which opens over this
+  // one; `gitResumeConnectionId` is the connection the forge just created,
+  // when the user comes back from it.
+  const [gitWizardOpen, setGitWizardOpen] = useState(false);
+  const [gitResumeConnectionId, setGitResumeConnectionId] = useState<string | null>(null);
   const [repo, setRepo] = useState<DraftRepo | null>(null);
 
   // “Import” stage. It collects, it does not write: the CSV remains a `File`
@@ -285,9 +272,8 @@ export function CreateProjectWizard({
     setKey("");
     setKeyTouched(false);
     setIcon({ kind: "none" });
-    setConnecting(null);
-    setActiveConnectionId(null);
-    setCandidates(null);
+    setGitWizardOpen(false);
+    setGitResumeConnectionId(null);
     setRepo(null);
     setCsvFile(null);
     setCsvLost(false);
@@ -329,7 +315,8 @@ export function CreateProjectWizard({
         ? PROJECT_WIZARD_STEPS.indexOf("git")
         : stepIndexOf(draft),
     );
-    setActiveConnectionId(resume.connectionId);
+    setGitResumeConnectionId(resume.connectionId);
+    setGitWizardOpen(resume.connectionId !== null);
   }, [resume]);
 
   // Wizard's Funnel (MIN-78): opening, step seen, abandonment. Without
@@ -552,82 +539,14 @@ export function CreateProjectWizard({
     setStepIndex((i) => i + 1);
   };
 
-  // ── “Git repository” step ───────────────────────── ──────────────────────────
-  useEffect(() => {
-    if (!activeConnectionId) {
-      setCandidates(null);
-      return;
-    }
-    let cancelled = false;
-    setCandidates(null);
-    fetchAccountGitCandidatesApi(activeConnectionId)
-      .then((res) => {
-        // Loading is derived from `null`: a response without a list must
-        // still end it.
-        if (!cancelled) setCandidates(res.candidates ?? []);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          toast.error((err as Error).message);
-          setActiveConnectionId(null);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeConnectionId]);
-
-  const handleConnect = async (provider: RepoProviderId) => {
-    setConnecting(provider);
-    track("git_connection_started", { provider });
-    try {
-      const res = await startAccountGitConnectApi(provider, "wizard");
-      if (res.mode === "reuse") {
-        setActiveConnectionId(res.connectionId);
-      } else if (res.mode === "claim") {
-        // Relay-only instance: the official App is claimed through the relay.
-        // The draft goes to the database BEFORE the redirect, and the
-        // interstitial returns to /home?setup=git, where ProjectDraftResume
-        // reopens the wizard right here.
-        await saveProjectDraft(snapshot());
-        setDraftExists(true);
-        setPendingDraftId(draftId);
-        const params = new URLSearchParams({
-          code: res.code,
-          return: "/home?setup=git",
-        });
-        window.location.href = `/connect/github?${params.toString()}`;
-      } else {
-        // We leave the app: the draft goes to the database BEFORE the redirect, and
-        // sessionStorage only keeps the id. The callback returns to
-        // /home?setup=git, where ProjectDraftResume reopens the wizard right here.
-        await saveProjectDraft(snapshot());
-        setDraftExists(true);
-        setPendingDraftId(draftId);
-        window.location.href = res.url;
-      }
-    } catch (err) {
-      toast.error((err as Error).message);
-    } finally {
-      setConnecting(null);
-    }
-  };
-
-  const handlePickRepo = (externalRepoId: string) => {
-    const candidate = (candidates ?? []).find(
-      (c) => c.external_repo_id === externalRepoId,
-    );
-    const connection = connections.find((c) => c.id === activeConnectionId);
-    if (!candidate || !connection) return;
-    // Chosen, not yet linked: the link needs a project, it is waiting for the
-    // creation.
-    setRepo({
-      connectionId: connection.id,
-      provider: connection.provider,
-      externalRepoId: candidate.external_repo_id,
-      fullName: candidate.full_name,
-    });
-    setActiveConnectionId(null);
+  // ── “Git repository” step ────────────────────────────────────────────────
+  /** The forge is about to take the page: the draft goes to the database
+      first, and sessionStorage keeps its id. The callback returns to
+      /home?setup=git, where ProjectDraftResume reopens the wizard here. */
+  const saveDraftBeforeLeaving = async () => {
+    await saveProjectDraft(snapshot());
+    setDraftExists(true);
+    setPendingDraftId(draftId);
   };
 
   // ── Creation (last step) ────────────────────── ───────────────────────
@@ -799,9 +718,6 @@ export function CreateProjectWizard({
     }
   };
 
-  const configuredProviderIds = providers
-    .filter((p) => p.configured)
-    .map((p) => p.id);
   const RepoIcon = repo ? PROVIDER_ICON[repo.provider] : null;
 
   /**
@@ -919,57 +835,10 @@ export function CreateProjectWizard({
                 {tCommon("remove")}
               </Button>
             </>
-          ) : activeConnectionId ? (
-            <div className="flex flex-col items-center gap-3">
-              <p className="text-sm text-muted-foreground">
-                {tSettings("gitPickRepoDesc")}
-              </p>
-              {candidatesLoading ? (
-                <LoadingRegion label={tSettings("gitLoadingRepos")}>
-                  <Skeleton className="h-9 w-44" />
-                </LoadingRegion>
-              ) : (candidates ?? []).length === 0 ? (
-                <p className="py-2 text-sm text-muted-foreground">
-                  {tSettings("gitNoRepos")}
-                </p>
-              ) : (
-                <SearchSelect
-                  value={null}
-                  onChange={(v) => v && handlePickRepo(v)}
-                  options={(candidates ?? []).map((c) => ({
-                    value: c.external_repo_id,
-                    label: c.full_name,
-                  }))}
-                  searchPlaceholder={tSettings("gitSearchRepo")}
-                  emptyText={tSettings("gitNoRepos")}
-                  align="center"
-                  trigger={
-                    <Button variant="outline" className="justify-center">
-                      {tSettings("gitChooseRepo")}
-                    </Button>
-                  }
-                />
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="bg-transparent text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
-                onClick={() => setActiveConnectionId(null)}
-              >
-                {tCommon("back")}
-              </Button>
-            </div>
-          ) : configuredProviderIds.length === 0 ? (
-            <p className="py-2 text-center text-sm text-muted-foreground">
-              {tSettings("gitNotConfigured")}
-            </p>
           ) : (
-            <ProviderConnectButtons
-              onConnect={(provider) => void handleConnect(provider)}
-              connecting={connecting}
-              only={configuredProviderIds}
-            />
+            <Button type="button" variant="outline" className="h-10 w-full" onClick={() => setGitWizardOpen(true)}>
+              {tSettings("gitChooseRepo")}
+            </Button>
           )}
         </div>
       ),
@@ -1243,6 +1112,21 @@ export function CreateProjectWizard({
       {/* The procedure to follow to get invited — the same as in step 1 of
  onboarding, except for one word: the wizard opens from anywhere, so
  the invitation is announced where it is waiting from everywhere, the inbox. */}
+      <GitConnectWizard
+        open={gitWizardOpen}
+        onOpenChange={(next) => {
+          setGitWizardOpen(next);
+          if (!next) setGitResumeConnectionId(null);
+        }}
+        target={{
+          kind: "draft",
+          onPicked: setRepo,
+          onConnectStart: (provider) => track("git_connection_started", { provider }),
+          beforeLeave: saveDraftBeforeLeaving,
+        }}
+        resumeConnectionId={gitResumeConnectionId}
+      />
+
       <OnboardingJoinDialog
         open={joinOpen}
         onOpenChange={setJoinOpen}
