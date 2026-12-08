@@ -17,6 +17,8 @@ const ignoredPaths = [
   /^content\/documentation\/(?:fr|de|es|it|pt-BR)\/[a-z0-9-]+\.md$/,
   /^public\/documentation\/(?:fr|de|es|it|pt-BR)\//,
   /^messages\/fr\.json$/,
+  // A film's locale file holds its voice script and on-screen text in that language.
+  /^video\/[^/]+\/locales\/(?:fr|de|es|it|pt-BR)\.json$/,
   // The localization guide quotes every locale's glossary on purpose.
   /^docs\/localization-and-copy\.md$/,
   /^\.claude\//,

@@ -1,0 +1,5 @@
+{
+  "model": "google/lyria-3-pro-preview",
+  "seed": 7,
+  "prompt": "Instrumental background music for an 80-second software product film. No vocals. Calm, warm and modern: soft felt piano and a light analog synth pad, a gentle pulse that enters around 18 seconds, a subtle lift around 40 seconds, and a clean resolved ending at about 75 seconds. Around 90 BPM, major key, understated, nothing epic or corporate-sounding, leaves room for a voice-over."
+}
