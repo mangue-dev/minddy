@@ -688,16 +688,27 @@ const TEMPLATES: Record<DemoTemplateId, (ctx: BuildContext) => TemplateSpec> = {
   },
 };
 
-// A Map, not a property lookup: the template name comes from a request, and
-// an inherited key such as `constructor` must never resolve to a function.
-const TEMPLATE_BUILDERS = new Map(Object.entries(TEMPLATES)) as ReadonlyMap<
-  string, (ctx: BuildContext) => TemplateSpec>;
+/**
+ * The template's spec. A switch, not a lookup by name: the name comes from a
+ * request, and a property or Map lookup would let it pick the function called.
+ */
+function templateSpec(template: DemoTemplateId, ctx: BuildContext): TemplateSpec {
+  switch (template) {
+    case "ready": return TEMPLATES.ready(ctx);
+    case "draft": return TEMPLATES.draft(ctx);
+    case "failing_checks": return TEMPLATES.failing_checks(ctx);
+    case "conflict": return TEMPLATES.conflict(ctx);
+    case "review_requested": return TEMPLATES.review_requested(ctx);
+    case "threads": return TEMPLATES.threads(ctx);
+    case "merged": return TEMPLATES.merged(ctx);
+    case "large_diff": return TEMPLATES.large_diff(ctx);
+    default: throw new Error("Unknown demo pull request template");
+  }
+}
 
 /** One pull request made from a template, numbered `number`. */
 export function buildDemoPull(template: DemoTemplateId, ctx: BuildContext): DemoPull {
-  const build = TEMPLATE_BUILDERS.get(template);
-  if (!build) throw new Error("Unknown demo pull request template");
-  return buildPull(template, build(ctx), ctx);
+  return buildPull(template, templateSpec(template, ctx), ctx);
 }
 
 /** A demo repository as it starts: one pull request per template. */
