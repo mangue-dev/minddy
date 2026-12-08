@@ -24,6 +24,9 @@ vi.mock("next-intl/server", () => ({
 }));
 const { GET } = await import("@/app/md/route");
 afterEach(() => vi.unstubAllEnvs());
+// Each case below renders several pages of a locale through the route: about 1.5 s here, but a busy CI shard
+// went past the 5 s default (it failed on main too).
+const PAGE_LOOP_TIMEOUT_MS = 30_000;
 
 describe("public site Markdown content", () => {
   it.each(locales)("renders every %s page with the requested content and canonical language", async locale => {
@@ -42,7 +45,7 @@ describe("public site Markdown content", () => {
       expect(body.length, route.key).toBeGreaterThan(400);
       expect(body, route.key).toContain("## ");
     }
-  });
+  }, PAGE_LOOP_TIMEOUT_MS);
 
   it("preserves complete legal bodies, links, definitions and cookie tables", async () => {
     const terms = await (await GET(new NextRequest(`${SITE_URL}/terms.md`))).text();
@@ -94,7 +97,7 @@ describe("public site Markdown content", () => {
       expect(body).toContain(comparison.pricingUrl);
       expect(body).toContain(comparison.docsUrl);
     }
-  });
+  }, PAGE_LOOP_TIMEOUT_MS);
 
   it.each(locales)("keeps every %s tool list's tools and sources in the export", async locale => {
     for (const list of TOOL_LISTS) {
@@ -110,7 +113,7 @@ describe("public site Markdown content", () => {
         }
       }
     }
-  });
+  }, PAGE_LOOP_TIMEOUT_MS);
 
   it("preserves literal punctuation and column boundaries in legal tables", async () => {
     const body = await legalProseMarkdown(createElement(CookieTable, {
