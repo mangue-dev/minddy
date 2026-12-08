@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   commitAuthors,
+  agentGithubLogin,
+  agentGithubLoginFromName,
   commitCoAuthors,
   githubNoreplyLogin,
   mergeCommitAuthors,
@@ -163,3 +165,32 @@ describe("commitCoAuthors", () => {
     )).toHaveLength(2);
   });
 });
+
+describe("agent accounts", () => {
+  it("resolves Claude's commit address to its GitHub account", () => {
+    expect(agentGithubLogin(" NoReply@Anthropic.com ")).toBe("claude");
+    expect(agentGithubLogin("sam@example.test")).toBeNull();
+    expect(commitCoAuthors({ ...MESSAGE_COMMIT }, "github")).toEqual([
+      { name: "Claude Opus 5 (1M context)", login: "claude" },
+    ]);
+    expect(commitCoAuthors({ ...MESSAGE_COMMIT }, "gitlab")).toEqual([
+      { name: "Claude Opus 5 (1M context)", login: null },
+    ]);
+  });
+
+  it("recognizes a stored Claude co-signer by name, but not a person named Claude", () => {
+    expect(agentGithubLoginFromName("Claude")).toBe("claude");
+    expect(agentGithubLoginFromName("Claude Opus 5 (1M context)")).toBe("claude");
+    expect(agentGithubLoginFromName("Claude Code")).toBe("claude");
+    expect(agentGithubLoginFromName("Claude Martin")).toBeNull();
+    expect(agentGithubLoginFromName("Claudette")).toBeNull();
+    expect(agentGithubLoginFromName(null)).toBeNull();
+  });
+});
+
+const MESSAGE_COMMIT = {
+  message: MESSAGE,
+  authorLogin: "camille",
+  authorName: "Camille Roy",
+  authorEmail: "camille@example.test",
+};

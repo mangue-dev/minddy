@@ -257,7 +257,8 @@ export function PrTimelineReview({
         data-testid="pr-activity-review"
         // Same selectable surface as the thread messages: a review says
         // something a human may want to copy.
-        className="chat-selectable overflow-clip rounded-lg border border-border bg-card"
+        data-comment-surface
+        className="chat-selectable overflow-clip rounded-lg bg-control"
       >
         <div className="px-3.5 py-3">
           <header className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -363,7 +364,7 @@ export function ReviewConversationCard({
   }, [resolved]);
 
   return (
-    <article className="overflow-clip rounded-xl border border-border bg-card">
+    <article data-comment-surface className="overflow-clip rounded-xl bg-control">
       <PrHunk
         path={comment.path}
         line={displayLineOf(comment)}

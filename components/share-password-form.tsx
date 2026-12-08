@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { LockIcon } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { IsoIcon } from "@/components/illustrations/iso-icon";
 import { unlockShareLink, type ShareUnlockState } from "@/lib/share-unlock-action";
@@ -37,8 +37,8 @@ export function SharePasswordForm({ token }: { token: string }) {
       <p className="text-center text-sm font-medium">
         {t("protectedTitle")}
       </p>
-      <Input
-        type="password"
+      <PasswordInput
+        id="share-password"
         name="password"
         aria-label={t("passwordPlaceholder")}
         aria-invalid={state?.error ? true : undefined}

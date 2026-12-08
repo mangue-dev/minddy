@@ -33,7 +33,6 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -42,7 +41,6 @@ import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components
 import { BotBadge, GitLogin } from "@/components/git/git-login";
 import { Markdown } from "@/components/markdown";
 import { TAB_LIST_DENSE, TAB_TRIGGER_DENSE } from "@/components/tab-bar";
-import { NumoIcon } from "@/components/numo-icon";
 import { ProjectOrb } from "@/components/project-orb";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import { PrActivitySkeleton, PrFilesSkeleton, PrHeaderActionsSkeleton, PrMetadataSkeleton, PrStatusSkeleton } from "@/components/pull-requests/pr-loading-skeleton";
@@ -116,11 +114,9 @@ import { buildAiReviewStatuses } from "@/lib/pr-ai-review";
 import type { AiReviewProvider } from "@/lib/pr-ai-review/types";
 import { PR_BODY_COMMENT_ID } from "@/lib/pr-review-reactions";
 import { reviewedFileCount, setFileReviewed } from "@/lib/pr-file-review";
-import {
-  defaultMergeCommitMessage,
-  shouldSubmitCustomMergeMessage,
-  type MergeCommitMessageDraft,
-} from "@/lib/pr-merge-message";
+import { defaultMergeCommitMessage } from "@/lib/pr-merge-message";
+import { NUMO_MERGE_WAIT_MS, readNumoMergeMarker, writeNumoMergeMarker } from "@/lib/pr-numo-merge-marker";
+import { PrMergeDialog } from "@/components/pull-requests/pr-merge-dialog";
 import {
   groupTimelineReviews,
   resolveCommitActors,
@@ -450,7 +446,8 @@ export function ThreadComment({
       // chat-selectable: the global reset of app/tokens.css kills text selection;
       // the message card must read like a text surface, copyable like on the
       // forge.
-      className={cn("chat-selectable group min-w-0", !isDescription && "overflow-clip rounded-lg border border-border bg-card")}
+      data-comment-surface={isDescription ? undefined : ""}
+      className={cn("chat-selectable group min-w-0", !isDescription && "overflow-clip rounded-lg bg-control")}
     >
       <div className={cn("flex flex-col gap-2", !isDescription && "px-3.5 py-3")}>
         {!isDescription ? (
@@ -579,59 +576,6 @@ export function ThreadComment({
       ) : null}
     </article>
   );
-}
-
-/** How long a pending Numo merge may pin the panel: the job usually lands
-    in well under a minute, the ceiling only exists so a lost background
-    job does not pin the card forever. */
-const NUMO_MERGE_WAIT_MS = 5 * 60_000;
-
-/** A tab of the merge confirmation: on a phone it may shrink, and takes the
-    room its label needs rather than half the sheet. */
-const MERGE_TAB_TRIGGER = "min-w-0 gap-1.5 app-mobile:flex-auto app-mobile:shrink app-mobile:py-1.5 app-mobile:whitespace-normal";
-
-/** The pending "generate then merge" marker, kept in sessionStorage: the
-    job runs server-side and survives navigation, the marker must too.
-    Session scope (not local): a job is a gesture of THIS tab, and a stale
-    marker across days would claim a merge that no longer runs. */
-const NUMO_MERGE_MARKER_KEY = "minddy:numo-merge-pending";
-
-interface NumoMergeMarker {
-  prId: string;
-  /** Epoch ms of the launch — both the card's ticking clock and the
-      expiry: past the wait ceiling, the marker is dropped, not restored. */
-  startedAt: number;
-}
-
-function writeNumoMergeMarker(marker: NumoMergeMarker | null): void {
-  try {
-    if (marker) {
-      sessionStorage.setItem(NUMO_MERGE_MARKER_KEY, JSON.stringify(marker));
-    } else {
-      sessionStorage.removeItem(NUMO_MERGE_MARKER_KEY);
-    }
-  } catch {
-    // Storage unavailable (private mode, quota): the marker is an
-    // affordance, not data — the flow works without it.
-  }
-}
-
-function readNumoMergeMarker(): NumoMergeMarker | null {
-  try {
-    const raw = sessionStorage.getItem(NUMO_MERGE_MARKER_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (
-      parsed &&
-      typeof parsed === "object" &&
-      typeof (parsed as NumoMergeMarker).prId === "string" &&
-      typeof (parsed as NumoMergeMarker).startedAt === "number"
-    ) {
-      return parsed as NumoMergeMarker;
-    }
-  } catch {
-    // Unreadable marker = no marker.
-  }
-  return null;
 }
 
 export function PrDetail({
@@ -795,8 +739,6 @@ export function PrDetail({
   const [confirmAction, setConfirmAction] = useState<
     null | { kind: "merge"; method?: MergeMethod } | { kind: "state"; state: EditablePrState }
   >(null);
-  const [mergeCommitDraft, setMergeCommitDraft] = useState<MergeCommitMessageDraft | null>(null);
-  const [mergeCommitDraftEdited, setMergeCommitDraftEdited] = useState(false);
   // "Generate then merge" (MIN-548): the generation runs in the
   // background and the merge fires the moment it lands; the panel marks the
   // wait until the broadcast settles it one way or the other. The marker
@@ -836,7 +778,6 @@ export function PrDetail({
       toast.error(t("numoMergeFailed"));
     }, delayMs);
   }, [stopNumoMergeWait, t]);
-  const [mergeTab, setMergeTab] = useState<"numo" | "manual">("numo");
   const [reviewVerdict, setReviewVerdict] = useState<ReviewVerdict | null>(null);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [reviewFromFiles, setReviewFromFiles] = useState(false);
@@ -1051,23 +992,8 @@ export function PrDetail({
   };
 
   const openMergeConfirmation = useCallback(
-    (method: MergeMethod) => {
-      setConfirmAction({ kind: "merge", method });
-    setMergeTab("numo");
-      setMergeCommitDraftEdited(false);
-      setMergeCommitDraft(
-        pr
-          ? defaultMergeCommitMessage({
-              provider: item.provider,
-              method,
-              pullRequest: pr,
-              commits,
-              policy: mergePolicy,
-            })
-          : null,
-      );
-    },
-    [commits, item.provider, mergePolicy, pr],
+    (method: MergeMethod) => setConfirmAction({ kind: "merge", method }),
+    [],
   );
 
   useEffect(() => {
@@ -1083,18 +1009,20 @@ export function PrDetail({
     onMergeIntentConsumed?.();
   }, [mergeIntent, readState, canWrite, isDraft, effectiveReadiness, openMergeConfirmation, onMergeIntentConsumed, t]);
 
-  useEffect(() => {
-    if (confirmAction?.kind !== "merge" || !pr || mergeCommitDraftEdited) return;
-    setMergeCommitDraft(
-      defaultMergeCommitMessage({
-        provider: item.provider,
-        method: confirmAction.method ?? "squash",
-        pullRequest: pr,
-        commits,
-        policy: mergePolicy,
-      }),
-    );
-  }, [commits, confirmAction, item.provider, mergeCommitDraftEdited, mergePolicy, pr]);
+  // The commit the forge would write, followed until the user edits it.
+  const mergeMethod = confirmAction?.kind === "merge" ? confirmAction.method ?? "squash" : null;
+  const defaultMergeDraft = useMemo(
+    () => mergeMethod && pr
+      ? defaultMergeCommitMessage({
+          provider: item.provider,
+          method: mergeMethod,
+          pullRequest: pr,
+          commits,
+          policy: mergePolicy,
+        })
+      : null,
+    [commits, item.provider, mergeMethod, mergePolicy, pr],
+  );
 
   const handleReadinessAction = async (blocker: ReadinessBlocker) => {
     if (maintenanceAction) return;
@@ -1134,8 +1062,6 @@ export function PrDetail({
     beginNumoMergeWait(startedAt);
     writeNumoMergeMarker({ prId: item.prId, startedAt });
     setConfirmAction(null);
-    setMergeCommitDraft(null);
-    setMergeCommitDraftEdited(false);
     try {
       await mergeWithNumoApi(item.prId, method ?? null);
       // The answer only says the job started: the wait ends when the
@@ -2166,133 +2092,39 @@ export function PrDetail({
         </DialogContent>
       </Dialog>
 
-      {/* Confirm merging or changing the pull request state. */}
-      <Dialog
-        open={!!confirmAction}
+      {/* Confirm merging the pull request. */}
+      <PrMergeDialog
+        open={confirmAction?.kind === "merge"}
         onOpenChange={(next) => {
           if (!next && !acting) {
             setConfirmAction(null);
-            setMergeCommitDraft(null);
-            setMergeCommitDraftEdited(false);
             if (numoMerging) stopNumoMergeWait();
           }
+        }}
+        onCancel={() => setConfirmAction(null)}
+        provider={item.provider}
+        defaultDraft={defaultMergeDraft}
+        merging={!!acting}
+        numoMerging={numoMerging}
+        numoAvailable={!!item.project}
+        onNumoMerge={() => void startNumoMerge(confirmAction?.kind === "merge" ? confirmAction.method : undefined)}
+        onMerge={(commit) => void act("merge", {
+          method: confirmAction?.kind === "merge" ? confirmAction.method : undefined,
+          ...commit,
+        })}
+      />
+
+      {/* Confirm changing the pull request state. */}
+      <Dialog
+        open={confirmAction?.kind === "state"}
+        onOpenChange={(next) => {
+          if (!next && !acting) setConfirmAction(null);
         }}
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>
-              {confirmAction?.kind === "merge" ? t("confirmMergeTitle") : t("confirmStateChangeTitle")}
-            </DialogTitle>
+            <DialogTitle>{t("confirmStateChangeTitle")}</DialogTitle>
           </DialogHeader>
-          {confirmAction?.kind === "merge" ? (
-            // Two choices, like "request changes" for Numo (MIN-548): the
-            // generated route leads, and writing the commit stays at hand.
-            <Tabs
-              value={mergeTab}
-              onValueChange={(v) => setMergeTab(v as "numo" | "manual")}
-            >
-              {/* On a phone the two labels and their icons are wider than the
-                  sheet: the tabs share its width by their text, without the
-                  icons, and a label that still does not fit is cut short. */}
-              <TabsList variant="line" className={cn(TAB_LIST_DENSE, "min-w-0 app-mobile:h-auto app-mobile:min-h-11")}>
-                <TabsTrigger value="numo" className={cn(TAB_TRIGGER_DENSE, MERGE_TAB_TRIGGER)}>
-                  <NumoIcon animated={false} className="app-mobile:hidden" />
-                  <span className="min-w-0 text-balance">{t("mergeTabNumo")}</span>
-                </TabsTrigger>
-                <TabsTrigger value="manual" className={cn(TAB_TRIGGER_DENSE, MERGE_TAB_TRIGGER)}>
-                  <HugeiconsIcon icon={Edit04Icon} className="app-mobile:hidden" />
-                  <span className="min-w-0 text-balance">{t("mergeTabManual")}</span>
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="numo" className="mt-4 flex flex-col gap-3">
-                <p className="text-sm text-muted-foreground">{t("mergeAutoHint")}</p>
-                <Button
-                  data-testid="pr-merge-with-numo"
-                  disabled={!!acting || numoMerging || !item.project}
-                  onClick={() => void startNumoMerge(confirmAction.method)}
-                >
-                  {numoMerging ? <Spinner /> : <NumoIcon animated={false} />}
-                  {t("mergeGenerateThenMerge")}
-                </Button>
-              </TabsContent>
-              <TabsContent value="manual" className="mt-4 flex flex-col gap-3">
-          <p className="text-sm text-muted-foreground">
-            {t("confirmMergeDescription")}
-          </p>
-          {mergeCommitDraft ? (
-            <div className="grid gap-3">
-              <label className="grid gap-1.5 text-sm font-medium">
-                {t("mergeCommitTitle")}
-                <input
-                  data-testid="pr-merge-commit-title"
-                  value={mergeCommitDraft.title}
-                  maxLength={256}
-                  onChange={(event) => {
-                    setMergeCommitDraftEdited(true);
-                    setMergeCommitDraft((current) =>
-                      current ? { ...current, title: event.target.value } : current,
-                    );
-                  }}
-                  className="h-9 w-full rounded-md bg-control px-3 text-sm font-normal outline-none focus-visible:bg-control-hover"
-                />
-              </label>
-              <label className="grid gap-1.5 text-sm font-medium">
-                {t("mergeCommitMessage")}
-                <Textarea
-                  data-testid="pr-merge-commit-message"
-                  value={mergeCommitDraft.message}
-                  rows={5}
-                  maxLength={65_536}
-                  onChange={(event) => {
-                    setMergeCommitDraftEdited(true);
-                    setMergeCommitDraft((current) =>
-                      current ? { ...current, message: event.target.value } : current,
-                    );
-                  }}
-                  className="max-h-44 min-h-28 resize-y overflow-y-auto font-mono text-xs font-normal"
-                />
-              </label>
-              <p className="text-xs text-muted-foreground">
-                {t("mergeCommitDefaultsHint", {
-                  provider: REPO_PROVIDERS[item.provider].displayName,
-                })}
-              </p>
-            </div>
-          ) : null}
-                <DialogFooter>
-                  <Button variant="outline" disabled={!!acting} onClick={() => setConfirmAction(null)}>
-                    {tCommon("cancel")}
-                  </Button>
-                  <Button
-                    disabled={!!acting || !mergeCommitDraft || !mergeCommitDraft.title.trim()}
-                    onClick={() => {
-                      const customMergeMessage =
-                        mergeCommitDraft &&
-                        shouldSubmitCustomMergeMessage(
-                          item.provider,
-                          mergeCommitDraftEdited,
-                        )
-                          ? mergeCommitDraft
-                          : null;
-                      void act("merge", {
-                        method: confirmAction.method,
-                        ...(customMergeMessage
-                          ? {
-                              commitTitle: customMergeMessage.title.trim(),
-                              commitMessage: customMergeMessage.message.trim(),
-                            }
-                          : {}),
-                      });
-                    }}
-                  >
-                    {acting ? <Spinner /> : null}
-                    {t("merge")}
-                  </Button>
-                </DialogFooter>
-              </TabsContent>
-            </Tabs>
-          ) : (
-            <>
           <p className="text-sm text-muted-foreground">
             {confirmAction?.kind === "state" ? t("confirmStateChangeDescription", {
               currentState: t(badgeState === "draft" ? "stateDraft" : badgeState === "closed" ? "stateClosed" : "stateOpen"),
@@ -2318,8 +2150,6 @@ export function PrDetail({
               {t("confirmStateChange")}
             </Button>
           </DialogFooter>
-            </>
-          )}
         </DialogContent>
       </Dialog>
 

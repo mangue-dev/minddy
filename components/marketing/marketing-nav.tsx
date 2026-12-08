@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { PlatformDownloadLink } from "./platform-download-link";
+import { GithubStarButton } from "./github-star-button";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -172,6 +173,7 @@ export function MarketingNav() {
           </nav>
 
           <div className="col-start-3 flex items-center gap-2 justify-self-end">
+            <GithubStarButton label={t("navGithubStar")} accessibleLabel={t("navGithubStarLabel")} />
             <SheetTrigger asChild>
               <button
                 type="button"

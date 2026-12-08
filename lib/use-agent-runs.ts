@@ -97,6 +97,8 @@ export function usePullRequestQuery(prId: string, enabled: boolean) {
   }, [enabled, data, activationSequence, query.fetchStatus, query.isError, refetch]);
   return {
     pr: data?.pr ?? null,
+    /** The repository's forge, once the detail has answered. */
+    provider: data?.provider ?? null,
     /** When the forge GET powering `pr` was RECEIVED — what orders it against
         the panel's own writes (see `pullRequestStateToPropagate` callers). */
     prFetchedAt: dataUpdatedAt,

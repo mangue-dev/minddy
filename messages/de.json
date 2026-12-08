@@ -2914,6 +2914,9 @@
     "selectionRemoveLink": "Link entfernen",
     "selectionCopyLink": "Link kopieren",
     "selectionLinkCopied": "Link kopiert",
+    "selectionSendEmail": "E-Mail schreiben",
+    "selectionCopyEmail": "Adresse kopieren",
+    "selectionEmailCopied": "Adresse kopiert",
     "selectionLinkPrompt": "Link-URL",
     "selectionLinkInvalid": "Gib einen gültigen Link ein.",
     "commentOnPage": "Zur Seite",
@@ -4936,7 +4939,8 @@
     "reviewerRequestFailed": "Review konnte nicht angefordert werden. Versuche es erneut.",
     "copyFixPrompt": "Korrektur-Prompt kopieren",
     "fixWithNumo": "Mit Numo beheben",
-    "mergeNoLongerAllowed": "Dieser Pull Request kann in seinem aktuellen Zustand nicht mehr zusammengeführt werden."
+    "mergeNoLongerAllowed": "Dieser Pull Request kann in seinem aktuellen Zustand nicht mehr zusammengeführt werden.",
+    "numoMergeStarted": "Numo schreibt den Commit; die Zusammenführung erfolgt, sobald er bereit ist."
   },
   "Triage": {
     "title": "Triage",
@@ -5760,6 +5764,8 @@
     "navHowItWorks": "So funktioniert es",
     "navPricing": "Preise",
     "navOpenSource": "Open Source",
+    "navGithubStar": "Star",
+    "navGithubStarLabel": "minddy auf GitHub einen Stern geben",
     "downloadMinddy": "minddy herunterladen",
     "navProduct": "Produkt",
     "navMenu_tracker_title": "Projekte",

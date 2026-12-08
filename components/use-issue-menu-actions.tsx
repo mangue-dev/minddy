@@ -249,17 +249,14 @@ export function useIssueMenuActionsWithNavigation(navigate: (href: string) => vo
         onSelect: () => void setAutoMerge(pr.prId, !flow.active),
       }] : [];
       // The merge itself opens the page's dialog (method, commit message,
-      // Numo merge) on a fresh read, in the pull request's tab.
+      // Numo merge) on a fresh read, over the current page.
       const merge: ContextMenuAction[] = !readOnly && live && flow?.canWrite && prMenuCanMerge(pr.state, false, readiness) ? [{
         id: "merge-pr",
         label: tPr("merge"),
         keywords: ["merge", "fusionner", "pull request", "pr"],
         icon: <HugeiconsIcon icon={GitMergeIcon} className="size-4" />,
         transfersFocus: true,
-        onSelect: () => {
-          requestPullRequestMerge(pr.prId);
-          openPullRequest(pr.prId);
-        },
+        onSelect: () => requestPullRequestMerge(pr.prId),
       }] : [];
       return [{
         id: "pull-request",

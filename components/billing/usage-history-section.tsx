@@ -30,7 +30,7 @@ import { FEATURE_LABEL_KEYS } from "@/lib/usage-features";
 import { SEGMENT_UI } from "@/components/billing/usage-segment-ui";
 import { UsageLoadError } from "@/components/billing/usage-budget";
 import { AppIcon } from "@/components/icon";
-import { EmptyState } from "@/components/empty-state";
+import { EmptyScene } from "@/components/empty-scene";
 import { LoadingRegion } from "@/components/loading-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -159,14 +159,12 @@ export function UsageHistorySection() {
               ))}
             </LoadingRegion>
           ) : total === 0 ? (
-            <div className="border-t border-border p-4">
-              <EmptyState
-                icon={
-                  <HugeiconsIcon icon={WorkHistoryIcon} className="size-6" />
-                }
-                description={t("historyEmpty")}
-              />
-            </div>
+            <EmptyScene
+              size="compact"
+              icon={WorkHistoryIcon}
+              title={t("historyEmpty")}
+              className="border-t border-border"
+            />
           ) : (
             <>
               <ul

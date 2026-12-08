@@ -2914,6 +2914,9 @@
     "selectionRemoveLink": "Rimuovi link",
     "selectionCopyLink": "Copia link",
     "selectionLinkCopied": "Link copiato",
+    "selectionSendEmail": "Invia un'email",
+    "selectionCopyEmail": "Copia indirizzo",
+    "selectionEmailCopied": "Indirizzo copiato",
     "selectionLinkPrompt": "URL del link",
     "selectionLinkInvalid": "Inserisci un link valido.",
     "commentOnPage": "Sulla pagina",
@@ -4936,7 +4939,8 @@
     "reviewerRequestFailed": "Impossibile richiedere la revisione. Riprova.",
     "copyFixPrompt": "Copia prompt di correzione",
     "fixWithNumo": "Correggi con Numo",
-    "mergeNoLongerAllowed": "Questa pull request non può più essere unita così com'è."
+    "mergeNoLongerAllowed": "Questa pull request non può più essere unita così com'è.",
+    "numoMergeStarted": "Numo sta scrivendo il commit; l'unione avviene appena è pronto."
   },
   "Triage": {
     "title": "Triage",
@@ -5760,6 +5764,8 @@
     "navHowItWorks": "Come funziona",
     "navPricing": "Prezzi",
     "navOpenSource": "Open source",
+    "navGithubStar": "Star",
+    "navGithubStarLabel": "Aggiungi una stella a minddy su GitHub",
     "downloadMinddy": "Scarica minddy",
     "navProduct": "Prodotto",
     "navMenu_tracker_title": "Progetti",

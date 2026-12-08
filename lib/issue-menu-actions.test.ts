@@ -231,9 +231,10 @@ describe("shared issue menu actions", () => {
     const ready = build({ prReadiness: { readiness: readiness(true), unavailable: false, flow: flow(false) } });
     expect(ready.action("pull-request").children?.map((item) => item.id)).toEqual(["open-pr", "merge-pr", "unlink-pr"]);
     ready.action("merge-pr").onSelect?.();
-    // The merge opens the PR's own dialog, in its tab.
+    // The merge opens the PR's own dialog over the current page: no tab opens.
     expect(usePrMergeIntentStore.getState().prId).toBe("pr");
-    expect(dependencies.create).toHaveBeenCalledWith("/pull-requests?pr=pr");
+    expect(dependencies.create).not.toHaveBeenCalled();
+    expect(dependencies.push).not.toHaveBeenCalled();
 
     const waiting = build({ prReadiness: { readiness: readiness(false), unavailable: false, flow: flow(false) } });
     expect(waiting.action("pull-request").children?.map((item) => item.id)).toEqual(["open-pr", "enable-auto-merge", "unlink-pr"]);

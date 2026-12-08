@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { ShareAccessChoice, ShareLevelChoice, ShareLinkField } from "@/components/pages/share-choices";
 import { ShareBoardSwitch } from "@/components/share-board-switch";
 import { WizardDialog, type WizardStep } from "@/components/wizard/wizard-dialog";
@@ -129,8 +129,7 @@ export function PageShareWizard({
       submitDisabled: password.trim().length < MIN_SHARE_PASSWORD_LENGTH,
       content: (
         <div className="space-y-1.5">
-          <Input
-            type="password"
+          <PasswordInput
             autoComplete="new-password"
             autoFocus
             aria-label={t("passwordPlaceholder")}

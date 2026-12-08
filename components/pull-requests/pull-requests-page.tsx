@@ -2,7 +2,6 @@
 
 import { expandParam } from "@/lib/ref-registry";
 import { pullRequestHref } from "@/lib/app-urls";
-import { takePullRequestMerge, usePrMergeIntentStore } from "@/lib/pr-merge-intent";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { useMobileCollectionState } from "@/lib/mobile-collection-state";
 
@@ -677,12 +676,6 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
       window.history.replaceState(null, "", `/pull-requests${remaining.size ? `?${remaining}` : ""}${window.location.hash}`);
     }
   }, [tabActive, actionParam, prParam, searchParams]);
-  // The same request from a board card (lib/pr-merge-intent.ts).
-  const boardMergePrId = usePrMergeIntentStore((state) => state.prId);
-  useEffect(() => {
-    if (!tabActive || !prParam || boardMergePrId !== prParam) return;
-    if (takePullRequestMerge(prParam)) setMergeIntentPrId(prParam);
-  }, [tabActive, prParam, boardMergePrId]);
   const prContext = usePrContextActions({
     pullRequests,
     onOptimisticStateChange: applyOptimisticState,

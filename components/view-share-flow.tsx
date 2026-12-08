@@ -12,7 +12,7 @@ import { ShareBoardSwitch } from "@/components/share-board-switch";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WizardDialog, type WizardStep } from "@/components/wizard/wizard-dialog";
 import { fetchProjectShares, projectSharesKey } from "@/lib/project-shares";
@@ -151,8 +151,7 @@ function ViewShareWizard({ projectId, viewId, name, open, onOpenChange }: ViewSh
       submitDisabled: password.trim().length < MIN_SHARE_PASSWORD_LENGTH,
       content: (
         <div className="space-y-1.5">
-          <Input
-            type="password"
+          <PasswordInput
             autoComplete="new-password"
             autoFocus
             aria-label={tPublish("passwordPlaceholder")}
@@ -339,9 +338,8 @@ export function ViewShareDialog({ projectId, viewId, name, open, onOpenChange }:
                       <label htmlFor={passwordId} className="text-sm font-medium">
                         {tPublish("levelPassword")}
                       </label>
-                      <Input
+                      <PasswordInput
                         id={passwordId}
-                        type="password"
                         autoComplete="new-password"
                         minLength={MIN_SHARE_PASSWORD_LENGTH}
                         value={password}

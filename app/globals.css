@@ -257,6 +257,20 @@ html[data-desktop-app] .sidebar-nav-hotzone {
   --muted-foreground: var(--floating-muted-foreground);
 }
 
+/* A posted comment sits on the comment field's `--control` gray, the surface
+   it was written in. Like a floating surface, what it holds (a reply field, a
+   reaction chip, a hovered row) takes the next shade down, and its secondary
+   text keeps its contrast on the gray. */
+[data-comment-surface] {
+  --muted-foreground: var(--floating-muted-foreground);
+}
+[data-comment-surface] > * {
+  --control: var(--floating-control);
+  --control-hover: var(--floating-control-hover);
+  --accent: var(--floating-control);
+  --muted: var(--floating-control);
+}
+
 /* Elevate floating surfaces above their surrounding content. Local panels can
    opt out when they intentionally sit below a confirmation dialog. */
 :is(
@@ -350,6 +364,11 @@ a.markdown-link::before {
   background-position: left center;
   background-repeat: no-repeat;
   background-size: 0.9em 0.9em;
+}
+
+/* An email address is not a site: an envelope, drawn like the globe. */
+a.markdown-link[data-link-kind="email"]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230085FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='3'/%3E%3Cpath d='m3 7 9 6 9-6'/%3E%3C/svg%3E");
 }
 
 /* Public guide citations render the matching article icon inside the link. */
@@ -4804,8 +4823,12 @@ html[data-integrated-caption-controls] {
   .creation-carousel > *, .creation-carousel button {
     flex-shrink: 0;
   }
-  /* A carousel as the editor's toolbar is: each button snaps to the start. */
-  .creation-carousel > * {
+  /* A carousel as the editor's toolbar is: each button snaps to the start.
+     A `display: contents` wrapper (Smart Fill's tutorial anchor) has no box
+     to snap: its child snaps in its place. Without it the first snap point
+     was the second button, and mandatory snapping opened the row scrolled. */
+  .creation-carousel > *,
+  .creation-carousel > .contents > * {
     scroll-snap-align: start;
   }
   .creation-carousel button {

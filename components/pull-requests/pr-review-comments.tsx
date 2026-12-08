@@ -613,9 +613,10 @@ export function ReviewThreadCard({
     <div
       data-testid="review-thread-card"
       data-variant={variant}
+      data-comment-surface={variant === "card" ? "" : undefined}
       className={cn(
         "flex flex-col gap-3 font-sans",
-        variant === "card" && "rounded-xl border border-border bg-card px-3 py-2.5",
+        variant === "card" && "rounded-xl bg-control px-3 py-2.5",
       )}
     >
       {thread.comments.map((c) => (

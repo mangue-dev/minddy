@@ -28,6 +28,7 @@ import { AppTabsProvider } from "@/lib/app-tabs-context";
 import { IssuePanelProvider } from "@/lib/issue-panel-context";
 import { PagePanelProvider } from "@/lib/page-panel-context";
 import { ResourcePreviewHost } from "@/components/resource-preview-host";
+import { PrCardMergeHost } from "@/components/pull-requests/pr-card-merge-host";
 import { MentionHoverProvider } from "@/components/mention-hover";
 import { MentionHoverCard } from "@/components/mention-hover-card";
 import { PrUnlinkConfirmationProvider } from "@/components/pull-requests/pr-unlink-confirmation";
@@ -183,6 +184,8 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
                                         account: profile, then the phone tour. */}
                                     <FirstRunGate />
                                     <ResourcePreviewHost />
+                                    {/* A board card's Merge, over the page. */}
+                                    <PrCardMergeHost />
                                   </OnboardingProvider>
                                 </PrUnlinkConfirmationProvider>
                               </BulkActionsProvider>
