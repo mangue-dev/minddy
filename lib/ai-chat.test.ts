@@ -462,6 +462,36 @@ describe("repairRejectedAiChatBody — mandatory reasoning", () => {
   });
 });
 
+describe("repairRejectedAiChatBody — forced tool choice (MIN-1098)", () => {
+  // The body OpenRouter returns when it routes the request to Meta's endpoint.
+  const metaRefusal = JSON.stringify({
+    error: {
+      message: "Provider returned error",
+      code: 400,
+      metadata: {
+        raw: JSON.stringify({ error: { message: "only `\"auto\"` is supported for `tool_choice`. `\"none\"`, `\"required\"`, and named function choices are not currently supported", param: "tool_choice" } }),
+        provider_name: "Meta",
+      },
+    },
+  });
+
+  it("replays a named or required choice as `auto`", () => {
+    const named = JSON.stringify({ model: "m", tool_choice: { type: "function", function: { name: "pick" } } });
+    expect(JSON.parse(repairRejectedAiChatBody(named, metaRefusal)!)).toEqual({ model: "m", tool_choice: "auto" });
+    const required = JSON.stringify({ model: "m", tool_choice: "required" });
+    expect(JSON.parse(repairRejectedAiChatBody(required, "tool_choice 'required' is unsupported")!))
+      .toMatchObject({ tool_choice: "auto" });
+  });
+
+  it("leaves `auto` and unrelated 400s alone", () => {
+    expect(repairRejectedAiChatBody(JSON.stringify({ model: "m", tool_choice: "auto" }), metaRefusal)).toBeNull();
+    expect(repairRejectedAiChatBody(
+      JSON.stringify({ model: "m", tool_choice: { type: "function", function: { name: "pick" } } }),
+      "invalid tool schema",
+    )).toBeNull();
+  });
+});
+
 describe("aiChatProviderHeaders", () => {
   it("adds only the headers documented by the provider profile", () => {
     expect(aiChatProviderHeaders("openai", "x")).toEqual({});

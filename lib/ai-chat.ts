@@ -453,9 +453,19 @@ export function alternateOutputTokenBody(
 }
 
 /**
+ * A 400 refusing a forced tool choice. Some endpoints take only `auto`: on
+ * OpenRouter one provider of a model may accept a named function while
+ * another serves the same model and refuses it (MIN-1098, Meta's endpoint
+ * for `meta/muse-ember`), so a model-name rule cannot know in advance.
+ */
+const FORCED_TOOL_CHOICE_REFUSED =
+  /only[^\n]{0,40}auto[^\n]{0,40}supported[^\n]{0,40}tool_choice|tool_choice[^\n]{0,160}(?:not (?:currently )?supported|unsupported)|(?:not (?:currently )?supported|unsupported)[^\n]{0,160}tool_choice/i;
+
+/**
  * Repairs the only compatibility 400s that we know how to replay without risk:
  * a denied cap alias, a reasoning disable refused by a model that must reason,
- * or GPT-5.6 / GPT-6 Sol-Luna Chat Completions that denies the couple function tools +
+ * a forced tool choice refused by an endpoint that takes only `auto`, or
+ * GPT-5.6 / GPT-6 Sol-Luna Chat Completions that denies the couple function tools +
  * reasoning. Any other error keeps the initial body.
  */
 export function repairRejectedAiChatBody(
@@ -464,6 +474,20 @@ export function repairRejectedAiChatBody(
 ): string | null {
   const outputAliasRepair = alternateOutputTokenBody(bodyText, errorText);
   if (outputAliasRepair !== null) return outputAliasRepair;
+
+  // `auto` does not guarantee the call: `forcedToolCall` checks it came and
+  // asks once more when it did not.
+  if (FORCED_TOOL_CHOICE_REFUSED.test(errorText)) {
+    try {
+      const body = JSON.parse(bodyText) as Record<string, unknown>;
+      if (isForcedOpenAiToolChoice(body.tool_choice)) {
+        body.tool_choice = "auto";
+        return JSON.stringify(body);
+      }
+    } catch {
+      return null;
+    }
+  }
 
   // "Off" sent to a model whose catalog entry did not say it must reason:
   // replay at the model's own default rather than failing the turn.
