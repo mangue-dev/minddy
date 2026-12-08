@@ -8,7 +8,9 @@ const mocks = vi.hoisted(() => ({
   metadata: {} as Record<string, unknown>,
   open: [] as NumoJournalEntry[],
   unseen: [] as NumoJournalEntry[],
-  latestDigest: null as string | null,
+  latest: null as { content: string; journal_digest: string } | null,
+  issueStatus: "in_review" as string,
+  issuePlan: "## Plan" as string | null,
   budget: true,
   answer: null as Record<string, unknown> | null,
   forcedToolCall: vi.fn(),
@@ -33,7 +35,7 @@ vi.mock("./journal-content", () => ({
 vi.mock("./memory-content", () => ({ listNumoMemories: async () => mocks.memories }));
 vi.mock("./home-brief-content", async (importOriginal) => ({
   ...await importOriginal<typeof import("./home-brief-content")>(),
-  getLatestHomeBriefDigest: async () => mocks.latestDigest,
+  getLatestHomeBrief: async () => mocks.latest,
   writeHomeBrief: mocks.writeHomeBrief,
 }));
 vi.mock("@/lib/server/usage", () => ({ hasUsageBudget: async () => mocks.budget }));
@@ -48,7 +50,22 @@ vi.mock("@/lib/server/mention-access", () => ({
   markdownForReader: async (_user: string, markdown: string) =>
     markdown.replace(`[@](mention:issue/${ISSUE})`, `[@MIN-42](mention:issue/${ISSUE})`)
       .replace(`[@](mention:page/${HIDDEN})`, `[@unavailable](mention:page/${HIDDEN})`),
+  // ISSUE is the one record the user may open, in the state the test sets.
+  resolvedMentionsForReader: async (_user: string, refs: Array<{ type: string; id: string }>) =>
+    refs.map((ref) => ref.type === "issue" && ref.id === ISSUE
+      ? { ...ref, label: "MIN-42", issueStatus: mocks.issueStatus }
+      : { ...ref, label: null }),
   UNAVAILABLE_MENTION_LABEL: "unavailable",
+}));
+vi.mock("@/lib/server/issue-store", () => ({
+  issueStore: () => {
+    const query = {
+      select: () => query,
+      in: () => query,
+      is: () => Promise.resolve({ data: [{ id: ISSUE, project_id: "p1", plan: mocks.issuePlan }], error: null }),
+    };
+    return query;
+  },
 }));
 vi.mock("@/lib/server/model-config", () => ({
   resolveConfiguredModel: async () => ({ model: "deepseek/deepseek-v4-flash" }),
@@ -79,7 +96,9 @@ describe("rewriteHomeBrief", () => {
     mocks.metadata = { display_name: "Camille Roy", locale: "fr" };
     mocks.open = [];
     mocks.unseen = [];
-    mocks.latestDigest = null;
+    mocks.latest = null;
+    mocks.issueStatus = "in_review";
+    mocks.issuePlan = "## Plan";
     mocks.budget = true;
     mocks.answer = null;
     mocks.forecast = null;
@@ -109,12 +128,16 @@ describe("rewriteHomeBrief", () => {
     expect(system).toContain("Camille Roy");
     expect(message).toContain(`[@MIN-42](mention:issue/${ISSUE}) attend votre relecture.`);
     expect(message).toContain("settled, not seen yet) J'ai trié le retour de Lina.");
+    // The entry's records as they are now (MIN-1092).
+    expect(message).toContain(`Now: [@](mention:issue/${ISSUE}) in review, with a plan.`);
     expect(options).toMatchObject({ modelKey: "home_brief_model", record: { feature: "numo_home_brief", billTo: { userId: "user-1" } } });
     expect(mocks.writeHomeBrief).toHaveBeenCalledWith(expect.anything(), "user-1", {
       content: `[@](mention:issue/${ISSUE}) attend toujours votre relecture.`,
       suggestions: [{ label: "Relire MIN-42", prompt: `Résume [@](mention:issue/${ISSUE}).` }],
       journalEntryIds: ["open-1", "closed-1"],
-      journalDigest: homeBriefDigest([{ id: "open-1", state: "open" }, { id: "closed-1", state: "settled" }]),
+      // The word cites MIN-42: its state is part of the digest Home checks.
+      journalDigest: homeBriefDigest([{ id: "open-1", state: "open" }, { id: "closed-1", state: "settled" }],
+        null, [{ type: "issue", id: ISSUE, state: "in_review" }]),
       conversationId: "conv-new",
     });
   });
@@ -184,9 +207,43 @@ describe("rewriteHomeBrief", () => {
 
   it("does not pay again for the entries the latest word already covers", async () => {
     mocks.open = [entry({ id: "open-1" })];
-    mocks.latestDigest = homeBriefDigest([{ id: "open-1", state: "open" }]);
+    mocks.latest = { content: "Une entrée.", journal_digest: homeBriefDigest([{ id: "open-1", state: "open" }]) };
     expect(await rewriteHomeBrief("user-1", undefined, NOW)).toBe("unchanged");
     expect(mocks.forcedToolCall).not.toHaveBeenCalled();
+  });
+
+  it("writes again once a record the latest word cites changed state (MIN-1092)", async () => {
+    mocks.open = [entry({ id: "open-1", content: `[@](mention:issue/${ISSUE}) attend votre relecture.` })];
+    mocks.latest = {
+      content: `[@](mention:issue/${ISSUE}) attend votre relecture.`,
+      journal_digest: homeBriefDigest([{ id: "open-1", state: "open" }], null,
+        [{ type: "issue", id: ISSUE, state: "in_review" }]),
+    };
+    expect(await rewriteHomeBrief("user-1", undefined, NOW)).toBe("unchanged");
+
+    mocks.issueStatus = "done";
+    mocks.answer = { text: "J'ai noté la fin de la relecture.", suggestions: [] };
+    expect(await rewriteHomeBrief("user-1", undefined, NOW)).toBe("written");
+    const [, system, message] = mocks.forcedToolCall.mock.calls[0];
+    expect(message).toContain(`Now: [@](mention:issue/${ISSUE}) done, with a plan.`);
+    expect(system).toContain("that state is the truth");
+  });
+
+  it("leaves out a seen entry whose records are all closed now, and tells the rest their state", async () => {
+    mocks.issueStatus = "done";
+    mocks.issuePlan = null;
+    mocks.open = [
+      entry({ id: "seen-1", content: `[@](mention:issue/${ISSUE}) attend votre relecture.`, seen_at: "2026-11-07T11:00:00.000Z" }),
+      entry({ id: "unseen-1", content: `J'ai fermé [@](mention:issue/${ISSUE}).` }),
+      entry({ id: "gone-1", content: "Gone [@](mention:pull_request/66666666-6666-4666-8666-666666666666).", seen_at: "2026-11-07T11:00:00.000Z" }),
+    ];
+    mocks.answer = { text: "J'ai fermé MIN-42.", suggestions: [] };
+    expect(await rewriteHomeBrief("user-1", undefined, NOW)).toBe("written");
+    const [, , message] = mocks.forcedToolCall.mock.calls[0];
+    expect(message).not.toContain("attend votre relecture");
+    expect(message).not.toContain("Gone");
+    expect(message).toContain(`J'ai fermé [@MIN-42](mention:issue/${ISSUE}).\n  Now: [@](mention:issue/${ISSUE}) done, no plan.`);
+    expect(mocks.writeHomeBrief.mock.calls[0][2].journalEntryIds).toEqual(["unseen-1"]);
   });
 
   it("keeps the greeting alone when no AI answers (none configured)", async () => {

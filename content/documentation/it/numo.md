@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 45,
-  "sourceRevision": 45,
+  "revision": 46,
+  "sourceRevision": 46,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-08",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -105,10 +105,10 @@
     ]
   },
   "review": {
-    "revision": 45,
-    "fact": "agent:claude-code (MIN-1049: Numo's delete_comment (own issue comments only, permanent, confirmed first, a sensitive 'delete' action for background turns and reminders, the reminder permission label) checked against lib/server/assistant/tools.ts, lib/server/assistant/tool-policy.ts, lib/server/assistant/prompt.ts, lib/server/numo/wake-prompt.ts, lib/server/numo/watch-prompt.ts and messages/*.json; covered by lib/server/assistant/comment-delete-tool.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (it MIN-1049 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 46,
+    "fact": "agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance)",
+    "language": "agent:claude-code (it MIN-1092 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-08"
   },
   "related": [
     "code-work",
@@ -139,7 +139,7 @@
       "src": "/documentation/it/work-with-numo-workflow.png",
       "alt": "Conversazione dimostrativa Numo con contesto, cambio di priorità e risposta salvata.",
       "caption": "Conversazione dimostrativa esistente, tradotta per la visualizzazione. La risposta salvata cita AUR-11 e AUR-7; la cattura non attesta una nuova esecuzione.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -156,7 +156,7 @@
       "src": "/documentation/it/numo-permissions-and-approvals-workflow.svg",
       "alt": "Matrice dei permessi Numo per azioni del progetto, connessioni personali e routine.",
       "caption": "Accesso al progetto e richieste esplicite limitano le azioni di Numo; i contenuti esterni non concedono permessi.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -217,7 +217,7 @@
       "src": "/documentation/it/numo-execution-model-flow.svg",
       "alt": "Schema: Persistire intento, messaggio e UUID. Acquisire turno, salvare tool e risultati. Attendere la tua risposta se serve un input. Riprodurre eventi e riconciliare scritture incerte.",
       "caption": "Segui le fasi in questo ordine. Persistire intento, messaggio e UUID. Acquisire turno, salvare tool e risultati. Attendere la tua risposta se serve un input. Riprodurre eventi e riconciliare scritture incerte.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -249,7 +249,7 @@
       "src": "/documentation/it/numo-mcp-connections-workflow.png",
       "alt": "Impostazioni MCP personali, elenco vuoto e pulsante per aggiungere un server.",
       "caption": "Le connessioni di Numo sono personali; le routine usano quelle del proprietario del progetto.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -266,7 +266,7 @@
       "src": "/documentation/it/numo-mcp-connections-config-workflow.png",
       "alt": "Procedura di collegamento a Notion con il metodo di accesso noto dal catalogo.",
       "caption": "Passaggio di accesso di un servizio del catalogo. Non sono state inserite credenziali né contattati server.",
-      "revision": 45,
+      "revision": 46,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -369,7 +369,7 @@ Numo tiene un diario di ciò che ti aspetta e di ciò che ha fatto per te mentre
 
 ### Il riepilogo di Numo nella Home {#home-word}
 
-Quando la **Home** apre la sua nuova conversazione, Numo scrive per primo, sotto il saluto: poche frasi che riassumono il suo diario, con prima ciò che ti aspetta, poi ciò che ha fatto e che riguarda i tuoi contenuti, poi ciò che si offre di fare da solo. Gli elementi che cita, come un ticket o una pagina, si aprono con un clic. Quando Numo ha preparato qualcosa per te, come un riepilogo dei tuoi progetti o una ricerca, il riepilogo ne riporta l'essenziale e le cifre invece di rimandarti a una conversazione. Numo riscrive il riepilogo in background dopo ogni turno che scrive o chiude una voce del diario, quindi è aggiornato prima che tu apra la **Home**, e aprire la pagina non chiama l'IA. Se nel frattempo una voce che copre viene risolta, la **Home** nasconde il riepilogo finché Numo non ha scritto il successivo. Mostrare il riepilogo segna come viste le voci che copre: un riepilogo successivo tralascia ciò che è stato risolto e torna a citare solo ciò che ti aspetta ancora. Quando il tuo budget IA sta per esaurirsi prima del rinnovo, il riepilogo comincia da lì: il giorno in cui si esaurirà al ritmo attuale e la quota già consumata, in percentuale. Quando nel diario non c'è nulla di aperto o non visto e il budget basta, non c'è riepilogo.
+Quando la **Home** apre la sua nuova conversazione, Numo scrive per primo, sotto il saluto: poche frasi che riassumono il suo diario, con prima ciò che ti aspetta, poi ciò che ha fatto e che riguarda i tuoi contenuti, poi ciò che si offre di fare da solo. Gli elementi che cita, come un ticket o una pagina, si aprono con un clic. Quando Numo ha preparato qualcosa per te, come un riepilogo dei tuoi progetti o una ricerca, il riepilogo ne riporta l'essenziale e le cifre invece di rimandarti a una conversazione. Numo riscrive il riepilogo in background dopo ogni turno che scrive o chiude una voce del diario, quindi è aggiornato prima che tu apra la **Home**, e aprire la pagina non chiama l'IA. Se nel frattempo una voce che copre viene risolta, o un ticket o una pull request che cita cambia stato, come un ticket completato o una pull request unita, la **Home** nasconde il riepilogo finché Numo non ha scritto il successivo. Anche i tuoi ricordi decidono di cosa parla il riepilogo: con un ricordo come «non parlarmi delle pull request», Numo le tralascia. Mostrare il riepilogo segna come viste le voci che copre: un riepilogo successivo tralascia ciò che è stato risolto e torna a citare solo ciò che ti aspetta ancora. Quando il tuo budget IA sta per esaurirsi prima del rinnovo, il riepilogo comincia da lì: il giorno in cui si esaurirà al ritmo attuale e la quota già consumata, in percentuale. Quando nel diario non c'è nulla di aperto o non visto e il budget basta, non c'è riepilogo.
 
 Quando non c'è riepilogo, Numo si presenta al suo posto sotto il saluto: un breve messaggio che ti nomina, cita il primo progetto in cui puoi creare ticket e dice cosa Numo può farci. Senza un progetto del genere, dice cosa farà Numo appena ne avrai uno. Un pannello di Numo vuoto si apre con la stessa presentazione. minddy la scrive senza chiamare l'IA e non la salva mai: scompare quando invii il primo messaggio, e il riepilogo la sostituisce appena Numo ne scrive uno.
 

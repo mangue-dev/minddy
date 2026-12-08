@@ -11,25 +11,35 @@ import { resolveNumoBackgroundEnabled } from "@/lib/numo-background";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { forcedToolCall } from "@/lib/server/feedback/forced-tool-call";
 import { hiddenProjectIdSet } from "@/lib/server/hidden-projects";
-import { markdownForReader, UNAVAILABLE_MENTION_LABEL } from "@/lib/server/mention-access";
+import { issueStore } from "@/lib/server/issue-store";
+import {
+  markdownForReader,
+  resolvedMentionsForReader,
+  UNAVAILABLE_MENTION_LABEL,
+} from "@/lib/server/mention-access";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
 import { accessibleProjectIds } from "@/lib/server/project-access";
 import { hasUsageBudget } from "@/lib/server/usage";
 import { getUsageForecast } from "@/lib/server/usage-analytics";
 import { getServiceClient } from "@/lib/supabase-service";
-import { getLatestHomeBriefDigest, writeHomeBrief } from "./home-brief-content";
+import { getLatestHomeBrief, writeHomeBrief } from "./home-brief-content";
 import {
   buildHomeBriefSystemPrompt,
   buildHomeBriefUserMessage,
   HOME_BRIEF_TOOL,
   homeBriefDigest,
   homeBriefParameters,
+  homeBriefRecordClosed,
+  homeBriefRecordRefs,
+  homeBriefRecordStates,
   homeBriefUsage,
   homeBriefUsageKey,
   sanitizeHomeBrief,
   selectHomeBriefEntries,
   type HomeBriefEntry,
   type HomeBriefMemory,
+  type HomeBriefRecord,
+  type HomeBriefRecordType,
 } from "./home-brief-prompt";
 import {
   listOpenJournalEntries,
@@ -47,6 +57,12 @@ import { listNumoMemories } from "./memory-content";
  * memories, and returns the text and up to four suggestions. Each rewrite is
  * a new version (`home-brief-content.ts`); opening the home page reads the
  * latest one and costs nothing.
+ *
+ * An entry says what was true when Numo wrote it (MIN-1092): the call also
+ * reads the current state of every issue and pull request the entries cite,
+ * and an entry the user has seen whose records are all closed now is left
+ * out. The digest stored with the word covers the state of the records the
+ * word cites, so Home hides it and asks for a rewrite once one of them moves.
  *
  * Nothing is written, and nothing is paid for, when:
  * - background Numo (or its memory) is switched off;
@@ -83,6 +99,42 @@ function mergeEntries(open: NumoJournalEntry[], unseen: NumoJournalEntry[]): Num
   const byId = new Map<string, NumoJournalEntry>();
   for (const entry of [...open, ...unseen]) byId.set(entry.id, entry);
   return [...byId.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+}
+
+type RecordRef = { type: HomeBriefRecordType; id: string };
+const recordKey = (ref: RecordRef) => `${ref.type}:${ref.id}`;
+
+/**
+ * The state of each record `refs` names, as this reader may see it, reading
+ * only those `known` does not hold yet; read ones are added to `known`.
+ */
+async function recordStates(userId: string, refs: readonly RecordRef[], service: SupabaseClient,
+  known: Map<string, HomeBriefRecord>): Promise<HomeBriefRecord[]> {
+  const missing = refs.filter((ref) => !known.has(recordKey(ref)));
+  if (missing.length) {
+    const resolved = await resolvedMentionsForReader(userId, missing, service);
+    for (const record of homeBriefRecordStates(missing, resolved)) known.set(recordKey(record), record);
+  }
+  return refs.map((ref) => known.get(recordKey(ref))!);
+}
+
+/**
+ * Which of these issues, all readable by the user, have a plan: a memory may
+ * ask Numo to leave the ones without one out. Best effort: a failed read
+ * leaves the plan unknown.
+ */
+async function issuesWithPlan(service: SupabaseClient, userId: string,
+  ids: readonly string[]): Promise<Set<string> | null> {
+  if (ids.length === 0) return new Set();
+  try {
+    const { data, error } = await issueStore(service, userId).select("id, project_id, plan")
+      .in("id", [...ids]).is("deleted_at", null);
+    if (error) return null;
+    return new Set((data ?? []).flatMap((row: Record<string, unknown>) =>
+      typeof row.plan === "string" && row.plan.trim() ? [row.id as string] : []));
+  } catch {
+    return null;
+  }
 }
 
 /** Two of the greetings the home page may show, so the model knows what is already said. */
@@ -124,23 +176,47 @@ export async function rewriteHomeBrief(userId: string,
   // entries and memories stay out of the word.
   const hidden = await hiddenProjectIdSet(service, userId);
   for (const id of hidden) visible.delete(id);
-  const entries = selectHomeBriefEntries(merged
-    .filter((entry) => entry.project_id === null || visible.has(entry.project_id))
-    .map((entry): HomeBriefEntry & { conversationId: string | null; createdAt: string } => ({
-      id: entry.id,
-      age: age(entry.created_at, now),
-      state: entry.closed_at ? "settled" : "open",
-      seen: entry.seen_at !== null,
-      project: entry.project_id ? mentionMarkdown("project", entry.project_id) : null,
-      text: entry.content,
-      closedReason: entry.closed_reason,
-      conversationId: entry.source_conversation_id,
-      createdAt: entry.created_at,
-    })));
+  const candidates = merged.filter((entry) => entry.project_id === null || visible.has(entry.project_id));
+  // What the entries cite, as it is now (MIN-1092).
+  const recordsNow = new Map<string, HomeBriefRecord>();
+  const citedBy = new Map(candidates.map((entry) => [entry.id, homeBriefRecordRefs(entry.content)]));
+  await recordStates(userId, [...new Map([...citedBy.values()].flat()
+    .map((ref) => [recordKey(ref), ref])).values()], service, recordsNow);
+  const planned = await issuesWithPlan(service, userId, [...recordsNow.values()]
+    .filter((record) => record.type === "issue" && record.state !== null).map((record) => record.id));
+  if (planned) {
+    for (const record of recordsNow.values()) {
+      if (record.type === "issue" && record.state !== null) record.hasPlan = planned.has(record.id);
+    }
+  }
+  const entries = selectHomeBriefEntries(candidates
+    .map((entry): HomeBriefEntry & { conversationId: string | null; createdAt: string } => {
+      const records = (citedBy.get(entry.id) ?? []).map((ref) => recordsNow.get(recordKey(ref))!);
+      return {
+        id: entry.id,
+        age: age(entry.created_at, now),
+        state: entry.closed_at ? "settled" : "open",
+        seen: entry.seen_at !== null,
+        project: entry.project_id ? mentionMarkdown("project", entry.project_id) : null,
+        text: entry.content,
+        closedReason: entry.closed_reason,
+        ...(records.length ? { records } : {}),
+        conversationId: entry.source_conversation_id,
+        createdAt: entry.created_at,
+      };
+    })
+    // Known to the user, and everything it waited on is closed since: there
+    // is nothing left to say about it, and no model call to trust with that.
+    .filter((entry) => !(entry.seen && entry.records?.length &&
+      entry.records.every(homeBriefRecordClosed))));
   if (entries.length === 0 && !usage) return "empty";
 
-  const digest = homeBriefDigest(entries, homeBriefUsageKey(usage));
-  if (await getLatestHomeBriefDigest(service, userId) === digest) return "unchanged";
+  const usageKey = homeBriefUsageKey(usage);
+  const latest = await getLatestHomeBrief(service, userId);
+  if (latest) {
+    const cited = await recordStates(userId, homeBriefRecordRefs(latest.content), service, recordsNow);
+    if (homeBriefDigest(entries, usageKey, cited) === latest.journal_digest) return "unchanged";
+  }
   if (!(await hasUsageBudget(userId, "assistant", "home_brief_model"))) {
     console.warn("[numo-home-brief] skipped: budget_exhausted");
     return "budget_exhausted";
@@ -193,6 +269,8 @@ export async function rewriteHomeBrief(userId: string,
   );
   const brief = args ? sanitizeHomeBrief(args, { name: name || null, knownMentions: known }) : null;
   if (!brief) return "no_answer";
+  const digest = homeBriefDigest(entries, usageKey,
+    await recordStates(userId, homeBriefRecordRefs(brief.content), service, recordsNow));
 
   // The conversation that wrote the newest covered entry, kept with the
   // version for reference; the home page links to none.

@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   conversationExists: true,
   entryIds: null as string[] | null,
   forecast: null as Record<string, unknown> | null,
+  issueStatus: "in_review",
+  mentionsFail: false,
   markJournalEntriesSeen: vi.fn(async (_service: unknown, _user: string, ids: string[]) => ids.length),
 }));
 
@@ -49,9 +51,13 @@ vi.mock("@/lib/server/mention-access", () => ({
   mentionKey: (ref: { type: string; id: string }) => `${ref.type}:${ref.id}`,
   readResultForReader: async (_user: string, value: unknown) =>
     JSON.parse(JSON.stringify(value).replaceAll("[@](mention:issue/i1)", "[@MIN-42](mention:issue/i1)")),
-  // The reader may see i1 only.
-  resolvedMentionsForReader: async (_user: string, refs: Array<{ type: string; id: string }>) =>
-    refs.map((ref) => ({ ...ref, label: ref.id === "i1" ? "MIN-42" : null })),
+  // The reader may see i1 only, in the status the test sets.
+  resolvedMentionsForReader: async (_user: string, refs: Array<{ type: string; id: string }>) => {
+    if (mocks.mentionsFail) throw new Error("database");
+    return refs.map((ref) => ref.id === "i1"
+      ? { ...ref, label: "MIN-42", issueStatus: mocks.issueStatus }
+      : { ...ref, label: null });
+  },
 }));
 vi.mock("@/lib/server/numo/home-brief", () => ({
   scheduleHomeBriefRewrite: mocks.scheduleHomeBriefRewrite,
@@ -81,6 +87,8 @@ describe("/api/home/brief", () => {
     mocks.entryIds = null;
     mocks.markJournalEntriesSeen.mockClear();
     mocks.forecast = null;
+    mocks.issueStatus = "in_review";
+    mocks.mentionsFail = false;
     mocks.brief = {
       id: BRIEF, content: "MIN-42 waits for your review.", suggestions: [],
       journal_entry_ids: ["e1"], journal_digest: homeBriefDigest([{ id: "e1", state: "open" }]),
@@ -101,10 +109,31 @@ describe("/api/home/brief", () => {
 
   it("resolves the word's mentions for the reader, each target once (MIN-1006)", async () => {
     mocks.brief!.content = "[@](mention:issue/i1) waits, and so does [@](mention:issue/i1); [@](mention:page/p9) changed.";
+    mocks.brief!.journal_digest = homeBriefDigest([{ id: "e1", state: "open" }], null,
+      [{ type: "issue", id: "i1", state: "in_review" }]);
     expect((await get()).brief.mentions).toEqual([
-      { type: "issue", id: "i1", label: "MIN-42" },
+      { type: "issue", id: "i1", label: "MIN-42", issueStatus: "in_review" },
       { type: "page", id: "p9", label: null },
     ]);
+  });
+
+  it("hides the word and rewrites it once an issue it cites changed state (MIN-1092)", async () => {
+    mocks.brief!.content = "[@](mention:issue/i1) waits for your review.";
+    mocks.brief!.journal_digest = homeBriefDigest([{ id: "e1", state: "open" }], null,
+      [{ type: "issue", id: "i1", state: "in_review" }]);
+    expect((await get()).brief.id).toBe(BRIEF);
+    expect(mocks.scheduleHomeBriefRewrite).not.toHaveBeenCalled();
+
+    mocks.issueStatus = "done";
+    expect(await get()).toEqual({ brief: null });
+    expect(mocks.scheduleHomeBriefRewrite).toHaveBeenCalledWith("user-1");
+  });
+
+  it("shows no word it cannot check: the cited records' states did not load", async () => {
+    mocks.mentionsFail = true;
+    const response = await GET(new NextRequest("http://localhost/api/home/brief"));
+    expect(response.status).toBe(503);
+    expect(mocks.scheduleHomeBriefRewrite).not.toHaveBeenCalled();
   });
 
   it("shows nothing once every covered entry is settled and seen, or when Numo wrote nothing", async () => {

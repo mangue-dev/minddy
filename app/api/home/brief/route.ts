@@ -13,6 +13,8 @@ import { scheduleHomeBriefRewrite } from "@/lib/server/numo/home-brief";
 import { getHomeBriefEntryIds, getLatestHomeBrief } from "@/lib/server/numo/home-brief-content";
 import {
   homeBriefCoverage,
+  homeBriefRecordRefs,
+  homeBriefRecordStates,
   homeBriefUsage,
   homeBriefUsageKey,
 } from "@/lib/server/numo/home-brief-prompt";
@@ -40,7 +42,11 @@ import { aiConsentRefusal } from "@/lib/server/ai-consent";
  * - the AI budget's forecast changed (MIN-946): the budget is now on track to
  *   run out before it resets, on another day, or no longer is. The word is
  *   outdated, and a rewrite that says so is scheduled, even when Numo has
- *   written no word yet.
+ *   written no word yet;
+ * - an issue or pull request the word cites changed state, or the reader may
+ *   no longer open it (MIN-1092): a ticket done, a pull request merged since.
+ *   The word is outdated, Home shows none and a rewrite is scheduled. The
+ *   states come from the mentions resolved for the pills, at no extra read.
  *
  * `brief: null` also when background Numo is switched off or Numo has
  * written nothing yet (no AI configured, or no journal entry so far).
@@ -73,18 +79,22 @@ export async function GET(request: NextRequest) {
       if (usageKey) scheduleHomeBriefRewrite(userId);
       return NextResponse.json({ brief: null });
     }
-    const states = await listJournalEntryStates(service, userId, brief.journal_entry_ids);
-    const coverage = homeBriefCoverage(brief, states, Date.now(), SETTLED_NEWS_TTL_MS, usageKey);
+    // A failed resolution fails the read: without the cited records' states,
+    // nothing tells whether the word is still true.
+    const [states, mentions] = await Promise.all([
+      listJournalEntryStates(service, userId, brief.journal_entry_ids),
+      resolvedMentionsForReader(userId, wordMentionRefs(brief.content), service),
+    ]);
+    const records = homeBriefRecordStates(homeBriefRecordRefs(brief.content), mentions);
+    const coverage = homeBriefCoverage(brief, states, Date.now(), SETTLED_NEWS_TTL_MS, usageKey, records);
     const settled = Date.now() - Date.parse(brief.generated_at) > REWRITE_GRACE_MS;
     if (coverage !== "current" && coverage !== "empty" && settled) scheduleHomeBriefRewrite(userId);
     if (coverage === "outdated" || coverage === "empty") return NextResponse.json({ brief: null });
 
-    const [suggestions, mentions] = await Promise.all([
-      // A suggestion fills the composer: its mentions carry the name this
-      // reader may see, so they become pills there (stored without names).
-      readResultForReader(userId, brief.suggestions, service).catch(() => brief.suggestions),
-      resolvedMentionsForReader(userId, wordMentionRefs(brief.content), service).catch(() => []),
-    ]);
+    // A suggestion fills the composer: its mentions carry the name this
+    // reader may see, so they become pills there (stored without names).
+    const suggestions = await readResultForReader(userId, brief.suggestions, service)
+      .catch(() => brief.suggestions);
     return NextResponse.json({
       brief: {
         id: brief.id,
