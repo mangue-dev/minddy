@@ -25,6 +25,14 @@ regexTarget = "secret"
 regexes = ['''^scheduler-test-secret-with-32-characters$''']
 
 [[allowlists]]
+description = "Exact public no-reply address Claude Code signs commits with, mapped to its GitHub account by the commit-author table; a service address, never a person's."
+targetRules = ["minddy-personal-email-marker"]
+condition = "AND"
+paths = ['''(?:^|/)lib/commit-authors\.ts$''']
+regexTarget = "secret"
+regexes = ['''^noreply@anthropic\.com$''']
+
+[[allowlists]]
 description = "Exact non-routable recovery-form address used by the documentation capture."
 targetRules = ["minddy-personal-email-marker"]
 condition = "AND"
