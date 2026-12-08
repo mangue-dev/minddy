@@ -1,0 +1,86 @@
+{
+  "lang": "en",
+  "voice": {
+    "model": "elevenlabs/eleven-v4",
+    "voice": "nPczCjzI2devNBz1zQrb",
+    "lines": [
+      { "id": "01", "start": 1.5, "text": "Everything you work on ends up scattered." },
+      { "id": "02", "start": 5.74, "text": "Why a feature exists. What users asked for. What you promised, and to whom." },
+      { "id": "03", "start": 13.68, "text": "Usually, in a handful of tools that never talk to each other." },
+      { "id": "04", "start": 19.72, "text": "minddy keeps it in one place: issues, pages, databases, and a public board where your users vote." },
+      { "id": "05a", "start": 27.58, "text": "To create an issue, just describe it. Smart Fill writes the title, sets its priority and categories, and links related issues." },
+      { "id": "05b", "start": 35.97, "text": "And coding agents like Claude Code can read your project, and report back to it." },
+      { "id": "06", "start": 41.51, "text": "And it stays fast, on your desktop, in the browser, and on your phone." },
+      { "id": "07", "start": 48.59, "text": "With minddy Cloud, your workspace is ready in a minute. Invite your team, and start working." },
+      { "id": "08", "start": 54.93, "text": "We take care of the servers, the backups, and the updates." },
+      { "id": "09", "start": 59.35, "text": "And because minddy is open source, you're never stuck: you can export your data and run it on your own servers, whenever you want." },
+      { "id": "10", "start": 69.31, "text": "Put your work in one place." },
+      { "id": "11", "start": 72.93, "text": "Start for free at minddy.app." }
+    ]
+  },
+  "duration": 78.6,
+  "voiceDuration": 75.41,
+  "poster": 23.8,
+  "scenes": {
+    "open": [0, 19.6],
+    "one": [18.9, 23.7],
+    "devices": [41.7, 7.75],
+    "cloud": [48.53, 11.6],
+    "openSource": [59.23, 10.5],
+    "end": [68.83, 9.77]
+  },
+  "marks": {
+    "headlineOut": 5.15,
+    "gather": 18.55,
+    "reveal": 19.2,
+    "minis": 69.2,
+    "fold": 71.75,
+    "lockup": 72.15
+  },
+  "cues": {
+    "row1": [1.56, 2.22, 2.32, 2.53], "row2": [2.92, 3.16, 3.26],
+    "why": 5.78, "asked": 7.94, "promised": 9.82, "whom": 11.05,
+    "usually": 13.7, "handful": 14.62, "tools": 15.45, "never": 16.11, "talk": 16.4,
+    "minddy": 19.74, "issues": 21.75, "pages": 22.56, "databases": 23.3, "publicBoard": 24.55, "vote": 26.42,
+    "create": 27.7, "describe": 28.93, "smartFill": 30.28, "writes": 30.85, "title": 31.45, "sets": 32.06, "priority": 32.93, "categories": 33.27, "links": 34.41, "related": 34.71,
+    "coding": 36.19, "claude": 37.32, "read": 38.29, "project": 38.9, "report": 39.43,
+    "fast": 41.58, "desktop": 43.19, "browser": 44.3, "phone": 45.29,
+    "cloud": 48.63, "ready": 49.76, "minute": 51.03, "invite": 51.92, "working": 53.03,
+    "servers": 55.88, "backups": 56.78, "updates": 57.78,
+    "openSource": 60.58, "stuck": 61.46, "exportData": 63.83, "ownServers": 65.48,
+    "end": [69.4, 69.59, 69.84, 70.2, 70.29, 70.5], "start": 72.94
+  },
+  "layout": {"vote":{"x":1159,"y":317},"create":{"x":1307,"y":650},"invite":{"x":1397,"y":414},"typed":{"chars":67,"width":512},"invited":{"chars":32},"sweep":[126,106]},
+  "text": {
+    "headline": [["Everything", "you", "work", "on"], ["ends", "up", "scattered."]],
+    "doc": { "src": "Doc", "title": "Why we built offline mode", "body": "Field teams lose signal in warehouses." },
+    "request": { "src": "Feature request", "votes": "votes", "title": "Add a CSV export", "body": "For finance, every Monday." },
+    "chat": { "src": "Chat with Sofia", "title": "“Told <span class=\"v-mark-text\">Acme<i id=\"acme-mark\"></i></span> the API ships before the 15th.”", "short": "“Told Acme the API ships before the 15th.”" },
+    "bits": [
+      ["sky", "Spreadsheet", "Roadmap v7 (final)"], ["butter", "Email from a customer", "Any update on PDF invoices?"],
+      ["mint", "Meeting notes", "Q1 priorities, again"], ["rose", "Support ticket", "Can't reset my password"],
+      ["lav", "Sticky note", "Ask Léa about SSO"], ["peach", "Thread", "Who owns onboarding?"],
+      ["sky", "Call recording", "Customer call, 42 min"], ["rose", "Old tracker", "#4521 Checkout fails"]
+    ],
+    "agents": {
+      "claude": ["› Fix AUR-21 and open a pull request", "minddy_get_issue AUR-21", "✓ Draft pull request #131 opened"],
+      "codex": ["› Write a plan for AUR-49", "minddy_get_issue AUR-49", "✓ Plan added to AUR-49"],
+      "cursor": ["› Merge AUR-50 once checks pass", "minddy_get_issue AUR-50", "✓ Pull request #130 merged"]
+    },
+    "cloud": {
+      "label": "minddy Cloud", "ready": "Ready", "invitePeople": "Invite people",
+      "placeholder": "Name, or emails separated by commas", "member": "Member", "owner": "Owner", "invite": "Invite",
+      "members1": "Members · 1", "members3": "Members · 3",
+      "servers": "Servers", "backups": "Backups", "updates": "Updates"
+    },
+    "openSource": { "label": "Open source", "data": "Your data", "own": "Your servers" },
+    "minis": [
+      ["sage", "Doc", "Why we built offline mode"], ["lav", "Feature request", "Add a CSV export"],
+      ["peach", "Chat with Sofia", "“Told Acme the API ships before the 15th.”"], ["sky", "Spreadsheet", "Roadmap v7 (final)"],
+      ["rose", "Support ticket", "Can't reset my password"], ["butter", "Email from a customer", "Re: PDF invoices"]
+    ],
+    "endLine": ["Put", "your", "work", "in", "one", "place."],
+    "cta": "Start for free"
+  },
+  "ui": {}
+}

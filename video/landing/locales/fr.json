@@ -1,0 +1,144 @@
+{
+  "lang": "fr",
+  "voice": {
+    "model": "elevenlabs/eleven-v4",
+    "voice": "nPczCjzI2devNBz1zQrb",
+    "lines": [
+      { "id": "01", "start": 1.5, "text": "Tout ce sur quoi vous travaillez finit éparpillé." },
+      { "id": "02", "start": 5.74, "text": "Pourquoi une fonctionnalité existe. Ce que vos utilisateurs ont demandé. Ce que vous avez promis, et à qui." },
+      { "id": "03", "start": 13.68, "text": "Le plus souvent, dans une poignée d’outils qui ne se parlent jamais." },
+      { "id": "04", "start": 19.72, "text": "minddy garde tout au même endroit : tickets, pages, bases de données, et un tableau public où vos utilisateurs votent." },
+      { "id": "05a", "start": 27.58, "text": "Pour créer un ticket, décrivez-le simplement. Smart Fill écrit le titre, fixe sa priorité et ses catégories, et le relie aux tickets associés." },
+      { "id": "05b", "start": 36.45, "text": "Et les agents de code comme Claude Code lisent votre projet, et lui rendent compte." },
+      { "id": "06", "start": 41.51, "text": "Et tout reste rapide : sur votre ordinateur, dans le navigateur, et sur votre téléphone." },
+      { "id": "07", "start": 48.59, "text": "Avec minddy Cloud, votre espace est prêt en une minute. Invitez votre équipe, et mettez-vous au travail." },
+      { "id": "08", "start": 55.15, "text": "Nous nous occupons des serveurs, des sauvegardes et des mises à jour." },
+      { "id": "09", "start": 59.35, "text": "Et comme minddy est open source, rien ne vous enferme : exportez vos données et hébergez-le sur vos propres serveurs, quand vous voulez." },
+      { "id": "10", "start": 69.31, "text": "Réunissez votre travail au même endroit." },
+      { "id": "11", "start": 72.93, "text": "Commencez gratuitement sur minddy.app." }
+    ]
+  },
+  "duration": 79,
+  "voiceDuration": 75.81,
+  "poster": 23.8,
+  "scenes": {
+    "open": [0, 19.6],
+    "one": [18.9, 23.7],
+    "devices": [41.7, 7.75],
+    "cloud": [48.53, 11.6],
+    "openSource": [59.23, 10.5],
+    "end": [68.83, 10.17]
+  },
+  "marks": {
+    "headlineOut": 5.15,
+    "gather": 18.55,
+    "reveal": 19.2,
+    "minis": 69.2,
+    "fold": 71.75,
+    "lockup": 72.15
+  },
+  "cues": {
+    "row1": [1.54, 1.7, 1.88, 2.12, 2.33, 2.46], "row2": [3.09, 3.4],
+    "why": 5.82, "asked": 8.43, "promised": 11.24, "whom": 12.0,
+    "usually": 13.72, "handful": 15.08, "tools": 15.53, "never": 16.84, "talk": 16.51,
+    "minddy": 19.76, "issues": 21.83, "pages": 22.28, "databases": 23.06, "publicBoard": 24.44, "vote": 26.36,
+    "create": 27.82, "describe": 28.82, "smartFill": 30.32, "writes": 31.01, "title": 31.62, "sets": 32.18, "priority": 32.61, "categories": 33.65, "links": 34.68, "related": 35.14,
+    "coding": 36.76, "claude": 37.85, "read": 38.45, "project": 39.35, "report": 40.2,
+    "fast": 42.51, "desktop": 43.63, "browser": 44.93, "phone": 46.41,
+    "cloud": 48.64, "ready": 50.51, "minute": 51.17, "invite": 51.97, "working": 53.28,
+    "servers": 56.29, "backups": 57.1, "updates": 58.13,
+    "openSource": 60.32, "stuck": 61.83, "exportData": 62.59, "ownServers": 65.07,
+    "end": [69.32, 69.92, 70.19, 70.56, 70.73, 70.96], "start": 73.01
+  },
+  "layout": {"vote":{"x":1159,"y":317},"create":{"x":1313,"y":650},"invite":{"x":1393,"y":414},"typed":{"chars":75,"width":571},"invited":{"chars":32},"sweep":[126,106]},
+  "text": {
+    "headline": [["Tout", "ce", "sur", "quoi", "vous", "travaillez"], ["finit", "éparpillé."]],
+    "doc": { "src": "Doc", "title": "Pourquoi le mode hors ligne existe", "body": "Les équipes terrain perdent le réseau dans les entrepôts." },
+    "request": { "src": "Demande de fonctionnalité", "votes": "votes", "title": "Ajouter un export CSV", "body": "Pour la compta, chaque lundi." },
+    "chat": { "src": "Discussion avec Sofia", "title": "« J’ai promis à <span class=\"v-mark-text\">Acme<i id=\"acme-mark\"></i></span> l’API avant le 15. »", "short": "« J’ai promis à Acme l’API avant le 15. »" },
+    "bits": [
+      ["sky", "Tableur", "Roadmap v7 (finale)"], ["butter", "E-mail d’un client", "Du nouveau sur les factures PDF ?"],
+      ["mint", "Notes de réunion", "Priorités du T1, encore"], ["rose", "Support client", "Impossible de changer mon mot de passe"],
+      ["lav", "Post-it", "Demander à Léa pour le SSO"], ["peach", "Fil de discussion", "Qui s’occupe de l’accueil ?"],
+      ["sky", "Enregistrement d’appel", "Appel client, 42 min"], ["rose", "Ancien outil de suivi", "#4521 Le paiement échoue"]
+    ],
+    "agents": {
+      "claude": ["› Corriger AUR-21 et ouvrir une pull request", "minddy_get_issue AUR-21", "✓ Pull request #131 ouverte en brouillon"],
+      "codex": ["› Écrire un plan pour AUR-49", "minddy_get_issue AUR-49", "✓ Plan ajouté à AUR-49"],
+      "cursor": ["› Fusionner AUR-50 quand les checks passent", "minddy_get_issue AUR-50", "✓ Pull request #130 fusionnée"]
+    },
+    "cloud": {
+      "label": "minddy Cloud", "ready": "Prêt", "invitePeople": "Inviter des personnes",
+      "placeholder": "Nom, ou e-mails séparés par des virgules", "member": "Membre", "owner": "Propriétaire", "invite": "Inviter",
+      "members1": "Membres · 1", "members3": "Membres · 3",
+      "servers": "Serveurs", "backups": "Sauvegardes", "updates": "Mises à jour"
+    },
+    "openSource": { "label": "Open source", "data": "Vos données", "own": "Vos serveurs" },
+    "minis": [
+      ["sage", "Doc", "Pourquoi le mode hors ligne existe"], ["lav", "Demande de fonctionnalité", "Ajouter un export CSV"],
+      ["peach", "Discussion avec Sofia", "« J’ai promis à Acme l’API avant le 15. »"], ["sky", "Tableur", "Roadmap v7 (finale)"],
+      ["rose", "Support client", "Impossible de changer mon mot de passe"], ["butter", "E-mail d’un client", "Re : factures PDF"]
+    ],
+    "endLine": ["Réunissez", "votre", "travail", "au", "même", "endroit."],
+    "cta": "Commencer gratuitement"
+  },
+  "ui": {
+    "*": [
+      ["Todo", "À faire"], ["In progress", "En cours"], ["In review", "En revue"], ["Done", "Terminé"], ["None", "Aucune"],
+      ["New issue", "Nouveau ticket"], ["Bug", "Bug"], ["Feature", "Fonctionnalité"], ["Improvement", "Amélioration"],
+      ["PR available", "PR disponible"], ["PR open", "PR ouverte"], ["PR merged", "PR fusionnée"],
+      ["Checkout fails on expired cards", "Le paiement échoue avec une carte expirée"],
+      ["Paying with an expired card shows a blank page instead of an error.", "Payer avec une carte expirée affiche une page blanche au lieu d’une erreur."]
+    ],
+    "board": [
+      ["Search across all projects", "Rechercher dans tous les projets"],
+      ["Redesign the onboarding checklist", "Refondre la checklist d’accueil"],
+      ["Redesign the payment step", "Refondre l’étape de paiement"],
+      ["Export a view as CSV", "Exporter une vue en CSV"],
+      ["Checkout fails when the saved card has expired", "Le paiement échoue quand la carte enregistrée a expiré"],
+      ["Save cards for next time", "Mémoriser la carte pour la prochaine fois"],
+      ["Welcome email sent twice", "E-mail de bienvenue envoyé deux fois"]
+    ],
+    "composer": [
+      ["Create in", "Créer dans"], ["Due date", "Échéance"], ["Create more", "En créer un autre"], ["Create AUR-21", "Créer AUR-21"]
+    ],
+    "page": [
+      ["Checkout v2", "Paiement v2"], ["Goal", "Objectif"], ["Work", "Travail"],
+      ["Cut the checkout from four steps to two.", "Passer le paiement de quatre étapes à deux."],
+      ["Keep the saved card one tap away.", "Garder la carte enregistrée à un geste."],
+      ["Show the final price before payment.", "Afficher le prix final avant de payer."],
+      ["AUR-42 Checkout fails on expired cards", "AUR-42 Le paiement échoue avec une carte expirée"],
+      ["AUR-43 Redesign the payment step", "AUR-43 Refondre l’étape de paiement"]
+    ],
+    "database": [
+      ["All customers", "Tous les clients"], ["Enterprise", "Entreprise"], ["Renewals", "Renouvellements"],
+      ["Customer", "Client"], ["Plan", "Offre"], ["Asked for", "Demandes"], ["Seats", "Licences"],
+      ["Invoices", "Factures"]
+    ],
+    "feedback": [
+      ["Feedback", "Retours"], ["Search feedback…", "Rechercher un retour…"], ["Feedback guide", "Guide des retours"], ["Sign in", "Se connecter"], ["Made with", "Créé avec"],
+      ["Share feedback", "Partager un retour"], ["Open", "Ouverts"], ["Popular", "Populaires"], ["Planned", "Prévu"],
+      ["Let me use my own domain for the status page", "Utiliser mon propre domaine pour la page de statut"],
+      ["We embed the status page in our docs and the minddy.app URL breaks the illusion. A CNAME would be enough.", "La page de statut est intégrée à notre documentation, et l’adresse minddy.app casse l’illusion. Un CNAME suffirait."],
+      ["Slack alerts when an incident opens", "Alertes Slack à l’ouverture d’un incident"],
+      ["Email is too slow for the on-call rotation. A webhook into a Slack channel would cover 90% of what we need.", "L’e-mail est trop lent pour l’astreinte. Un webhook vers un canal Slack couvrirait 90 % de nos besoins."],
+      ["The uptime percentage is wrong after a partial outage", "Le taux de disponibilité est faux après une panne partielle"],
+      ["A degraded window counts as fully down in the monthly figure, so our SLA report looks worse than reality.", "Une période dégradée compte comme une panne totale dans le chiffre mensuel : notre rapport de SLA paraît pire que la réalité."],
+      ["Subscribe to a single service, not the whole page", "S’abonner à un seul service, pas à toute la page"],
+      ["We only care about the API. Right now following the status page means an email for every unrelated incident.", "Seule l’API nous intéresse. Aujourd’hui, suivre la page de statut, c’est un e-mail pour chaque incident sans rapport."],
+      ["Dark mode for the public status page", "Mode sombre pour la page de statut publique"],
+      ["Our docs are dark by default and the embedded status widget is blinding.", "Notre documentation est sombre par défaut, et le widget de statut intégré éblouit."],
+      ["Export incident history as CSV", "Exporter l’historique des incidents en CSV"],
+      ["For the quarterly review we copy incidents by hand into a spreadsheet.", "Pour la revue trimestrielle, nous recopions les incidents à la main dans un tableur."],
+      ["Can we get notified in Slack?", "Peut-on être prévenu dans Slack ?"],
+      ["Would be great to have incidents pushed to a Slack channel instead of email.", "Ce serait bien de recevoir les incidents dans un canal Slack plutôt que par e-mail."],
+      ["An RSS feed of incidents", "Un flux RSS des incidents"],
+      ["So we can pipe it into our internal dashboard without polling the API.", "Pour l’envoyer vers notre tableau de bord interne sans interroger l’API en boucle."],
+      ["Posted on Oct 12, 2026", "Publié le 12 oct. 2026"], ["Posted on Oct 13, 2026", "Publié le 13 oct. 2026"],
+      ["Posted on Oct 14, 2026", "Publié le 14 oct. 2026"], ["Posted on Oct 15, 2026", "Publié le 15 oct. 2026"],
+      ["Posted on Oct 16, 2026", "Publié le 16 oct. 2026"], ["Posted on Oct 18, 2026", "Publié le 18 oct. 2026"],
+      ["You have reached the end of open feedback.", "Vous avez atteint la fin des retours ouverts."]
+    ],
+    "mobile-head": [["All", "Toutes"]]
+  }
+}

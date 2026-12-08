@@ -41,6 +41,14 @@ regexTarget = "secret"
 regexes = ['''^demo@example\.invalid$''']
 
 [[allowlists]]
+description = "Exact member addresses of the fictional Sorbet workspace shown in the landing film; the domain has no mail records, never a real account."
+targetRules = ["minddy-personal-email-marker"]
+condition = "AND"
+paths = ['''(?:^|/)video/landing/composition\.tpl$''']
+regexTarget = "secret"
+regexes = ['''^(?:camille|tom|alice)@sorbet\.app$''']
+
+[[allowlists]]
 description = "Exact illustrative LAN address inherited from the verified self-hosting guide, in six localized installation articles."
 targetRules = ["minddy-internal-network-url"]
 condition = "AND"

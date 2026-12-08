@@ -6,6 +6,7 @@ import { publicPageMetadata } from "@/lib/seo";
 import type { Locale } from "@/i18n/config";
 import { Hero } from "@/components/marketing/hero";
 import { SectionEditions } from "@/components/marketing/section-editions";
+import { SectionFilm } from "@/components/marketing/section-film";
 import { SectionAi } from "@/components/marketing/section-ai";
 import { SectionTools } from "@/components/marketing/section-tools";
 import { SectionTracker } from "@/components/marketing/section-tracker";
@@ -42,6 +43,7 @@ export default async function LandingPage() {
       {/* The figures render real app components: one scope serves them all. */}
       <FigureScope>
         <Hero />
+        <Deferred size={SIZE.film}><SectionFilm /></Deferred>
         {/* What sets minddy apart first, then the foundations it rests on. */}
         <Deferred size={SIZE.ai}><SectionAi /></Deferred>
         <Deferred size={SIZE.tools}><SectionTools /></Deferred>
@@ -66,6 +68,7 @@ export default async function LandingPage() {
  * Tailwind reads class names literally, so they are written out in full.
  */
 const SIZE = {
+  film: "[contain-intrinsic-size:auto_none_auto_390px] sm:[contain-intrinsic-size:auto_none_auto_820px]",
   ai: "[contain-intrinsic-size:auto_none_auto_3600px] sm:[contain-intrinsic-size:auto_none_auto_1900px]",
   tools: "[contain-intrinsic-size:auto_none_auto_3240px] sm:[contain-intrinsic-size:auto_none_auto_1490px]",
   tracker: "[contain-intrinsic-size:auto_none_auto_2770px] sm:[contain-intrinsic-size:auto_none_auto_1540px]",

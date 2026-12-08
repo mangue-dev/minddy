@@ -517,6 +517,10 @@ export interface AnalyticsEventProps {
  * will tell you before anyone complains. */
   landing_voice_demo_completed: { input: "mic" | "sample"; duration_bucket: string };
   landing_voice_demo_failed: { input: "mic" | "sample"; reason: string };
+  /** The landing film (MIN-1073). `language` is the film's, which differs from the
+   * page's where no version exists in that language yet. `completed` fires at the end. */
+  landing_film_played: { language: string };
+  landing_film_completed: { language: string };
 
   // ── Recherche, raccourcis, divers ──
   search_opened: { source: string };
@@ -807,6 +811,8 @@ const EVENT_NAMES = [
   "landing_voice_demo_started",
   "landing_voice_demo_completed",
   "landing_voice_demo_failed",
+  "landing_film_played",
+  "landing_film_completed",
   // Divers
   "search_opened",
   "search_result_selected",

@@ -29,6 +29,7 @@ the Capacitor mobile shell under `mobile/`.
 | Database schema and policies | `supabase/migrations/` |
 | Locale catalogs and configuration | `messages/`, `i18n/config.ts` |
 | Release and maintenance tooling | `scripts/`, `.github/workflows/` |
+| Marketing films (HTML rendered to video, one locale file per language) | `video/`, `docs/marketing-video.md` |
 
 Build every in-app link with `lib/app-urls.ts`: URLs address records by an
 eight-character short code (`/projects/min-3f2a9c81`, `?issue=MIN-42`), never

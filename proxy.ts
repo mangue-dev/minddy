@@ -630,8 +630,10 @@ async function routeRequest(request: NextRequest) {
   return response;
 }
 
+// Static files skip the proxy. A video is read in byte ranges, one request
+// each, so the landing film (`public/videos/`) and its captions are listed too.
 export const config = {
   matcher: [
-    "/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|js|css|woff2?)$).*)",
+    "/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|vtt|js|css|woff2?)$).*)",
   ],
 };
