@@ -18,9 +18,11 @@ vi.mock("@/lib/server/agent/model", () => ({
 }));
 vi.mock("@/lib/server/safe-fetch", () => ({ safeFetchResponse }));
 // The account's language model on a provider: its Numo default (MIN-954).
+// Keyed `provider` (every tier) or `provider:tier`.
 const numoDefaults = new Map<string, string>();
 vi.mock("@/lib/server/assistant/model-preferences", () => ({
-  getNumoDefaultModel: vi.fn(async (_userId: string, provider: string) => numoDefaults.get(provider) ?? null),
+  getNumoDefaultModel: vi.fn(async (_userId: string, provider: string, tier: string) =>
+    numoDefaults.get(`${provider}:${tier}`) ?? numoDefaults.get(provider) ?? null),
 }));
 
 const resolveUserAiKey = vi.fn(async (userId: string) => `account-key-${userId}`);
@@ -49,8 +51,25 @@ describe("resolveAiRuntime", () => {
     process.env.MINDDY_EDITION = "cloud";
     process.env.OPENROUTER_API_KEY = "platform-key";
     process.env.MINDDY_MANAGED_AI = "1";
-    config.set("assistant_model", "platform/chat");
+    // An unclassified Numo turn runs the standard tier.
+    config.set("llm_model_standard", "platform/chat");
     safeFetchResponse.mockReset();
+  });
+
+  it("runs the tier the router chose and carries its routing (MIN-1097)", async () => {
+    getUserByok.mockResolvedValue(null);
+    config.set("llm_model_complex", "platform/large");
+    config.set("llm_model_light", "platform/small");
+    await expect(
+      resolveAiRuntime({ userId: "u1", modelKey: "assistant_model", routing: { tier: "complex", routedBy: "model" } }),
+    ).resolves.toMatchObject({ model: "platform/large", routing: { tier: "complex", routedBy: "model" } });
+    // A call type with a fixed tier records it as decided by the task.
+    await expect(resolveAiRuntime({ userId: "u1", modelKey: "smart_fill_model" })).resolves.toMatchObject({
+      model: "platform/small",
+      routing: { tier: "light", routedBy: "task" },
+    });
+    // Embeddings are not routed.
+    expect((await resolveAiRuntime({ userId: "u1", modelKey: "issue_embedding_model" })).routing).toBeUndefined();
   });
 
   it("falls back entirely to Minddy when the surface is unchecked", async () => {
@@ -143,6 +162,33 @@ describe("resolveAiRuntime", () => {
       apiKey: "generic-key",
       model: "custom-chat-model",
     });
+  });
+
+  it("runs each tier on the account's model for that tier (MIN-1097)", async () => {
+    numoDefaults.set("anthropic:light", "claude-light");
+    numoDefaults.set("anthropic:complex", "claude-complex");
+    getUserByok.mockResolvedValue({
+      provider: "anthropic", apiKey: "anthropic-key", baseUrl: "https://api.anthropic.com/v1", featureModels: {},
+    });
+    await expect(resolveAiRuntime({ userId: "u1", modelKey: "conversation_title_model" }))
+      .resolves.toMatchObject({ model: "claude-light", routing: { tier: "light", routedBy: "task" } });
+    await expect(resolveAiRuntime({ userId: "u1", modelKey: "brief_model" }))
+      .resolves.toMatchObject({ model: "claude-complex", routing: { tier: "complex" } });
+    await expect(resolveAiRuntime({
+      userId: "u1", modelKey: "assistant_model", routing: { tier: "light", routedBy: "model" },
+    })).resolves.toMatchObject({ model: "claude-light" });
+  });
+
+  it("runs a personal key's tier default, then its former single default (MIN-1097)", async () => {
+    config.set("byok_default_openai_llm_model_complex", "gpt-complex");
+    config.set("byok_default_openai_assistant_model", "gpt-former");
+    getUserByok.mockResolvedValue({
+      provider: "openai", apiKey: "openai-key", baseUrl: "https://api.openai.com/v1", featureModels: {},
+    });
+    await expect(resolveAiRuntime({ userId: "u1", modelKey: "brief_model" }))
+      .resolves.toMatchObject({ mode: "byok", model: "gpt-complex" });
+    await expect(resolveAiRuntime({ userId: "u1", modelKey: "smart_fill_model" }))
+      .resolves.toMatchObject({ mode: "byok", model: "gpt-former" });
   });
 
   it("uses the provider × feature default configured by the admin", async () => {
@@ -365,7 +411,7 @@ describe("fetchAiChat", () => {
 describe("per-account managed keys (MIN-761)", () => {
   beforeEach(() => {
     config.clear();
-    config.set("assistant_model", "platform/chat");
+    config.set("llm_model_standard", "platform/chat");
     getUserByok.mockReset().mockResolvedValue(null);
     safeFetchResponse.mockReset();
     discardManagedAiKey.mockClear();

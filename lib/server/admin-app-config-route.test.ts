@@ -110,9 +110,9 @@ describe("PATCH /api/admin/app-config — decision model", () => {
   });
 
   it("does not run the decision gate on other model settings", async () => {
-    await patch({ key: "assistant_model", value: "deepseek/deepseek-v4-flash" });
+    await patch({ key: "llm_model_light", value: "deepseek/deepseek-v4-flash" });
     expect(validateDecisionModelChoice).not.toHaveBeenCalled();
-    expect(setAppConfigValue).toHaveBeenCalledWith("assistant_model", "deepseek/deepseek-v4-flash");
+    expect(setAppConfigValue).toHaveBeenCalledWith("llm_model_light", "deepseek/deepseek-v4-flash");
   });
 });
 
@@ -156,35 +156,62 @@ describe("PATCH /api/admin/app-config — embedding models (MIN-717)", () => {
   });
 
   it("does not check the language model against an embedding catalog", async () => {
-    await patch({ key: "assistant_model", value: "deepseek/deepseek-v4-flash" });
+    await patch({ key: "llm_model_standard", value: "deepseek/deepseek-v4-flash" });
     expect(validateCatalogCapabilityChoice).not.toHaveBeenCalled();
-    expect(setAppConfigValue).toHaveBeenCalledWith("assistant_model", "deepseek/deepseek-v4-flash");
+    expect(setAppConfigValue).toHaveBeenCalledWith("llm_model_standard", "deepseek/deepseek-v4-flash");
   });
 });
 
-describe("one model per role (MIN-954)", () => {
-  it("reads a role still on its retired category default as that model", async () => {
+describe("one model per task tier (MIN-954, MIN-1097)", () => {
+  it("reads the light tier still on the former single model as that model", async () => {
     getAppConfigValues.mockResolvedValue({ category_assistant_model: "openai/gpt-5-mini" });
-    const response = await GET(new NextRequest("http://localhost/api/admin/app-config"));
-    const { values } = await response.json();
-    expect(values).toMatchObject({ assistant_model: "openai/gpt-5-mini" });
+    let response = await GET(new NextRequest("http://localhost/api/admin/app-config"));
+    let { values } = await response.json();
+    expect(values).toMatchObject({ llm_model_light: "openai/gpt-5-mini" });
     expect(values).not.toHaveProperty("category_assistant_model");
+    getAppConfigValues.mockResolvedValue({ assistant_model: "anthropic/claude-haiku-5.5" });
+    response = await GET(new NextRequest("http://localhost/api/admin/app-config"));
+    ({ values } = await response.json());
+    expect(values).toMatchObject({ llm_model_light: "anthropic/claude-haiku-5.5" });
+    expect(values).not.toHaveProperty("assistant_model");
   });
 
-  it("refuses a per-task, category, shortcut or recommended-models key", async () => {
-    for (const key of ["smart_fill_model", "category_automations_model", "assistant_model_suffix", "recommended_models"]) {
+  it("refuses a per-task, former single-model, category, shortcut or recommended-models key", async () => {
+    for (const key of ["smart_fill_model", "assistant_model", "category_automations_model", "assistant_model_suffix", "recommended_models"]) {
       expect((await patch({ key, value: "openai/gpt-5-mini" })).status).toBe(400);
     }
     expect(setAppConfigValue).not.toHaveBeenCalled();
   });
 
-  it("clears a role's retired category row, so the role runs what was set", async () => {
-    expect((await patch({ key: "assistant_model", value: "openai/gpt-5-mini" })).status).toBe(200);
-    expect(setAppConfigValue).toHaveBeenCalledWith("assistant_model", "openai/gpt-5-mini");
+  it("clears the light tier's former rows, so the tier runs what was set", async () => {
+    expect((await patch({ key: "llm_model_light", value: "openai/gpt-5-mini" })).status).toBe(200);
+    expect(setAppConfigValue).toHaveBeenCalledWith("llm_model_light", "openai/gpt-5-mini");
+    expect(clearAppConfigValue).toHaveBeenCalledWith("assistant_model");
     expect(clearAppConfigValue).toHaveBeenCalledWith("category_assistant_model");
     expect(clearAppConfigValue).toHaveBeenCalledWith("category_assistant_model_suffix");
     // The routing shortcut is no longer set from the dashboard: it is cleared too.
     expect(clearAppConfigValue).toHaveBeenCalledWith("assistant_model_suffix");
+  });
+
+  it("gives the other tiers their own copy of a shared former value before clearing it", async () => {
+    getAppConfigValues.mockResolvedValue({
+      assistant_reasoning_level: "high",
+      llm_reasoning_level_complex: "max",
+    });
+    expect((await patch({ key: "llm_reasoning_level_light", value: "low" })).status).toBe(200);
+    expect(setAppConfigValue).toHaveBeenCalledWith("llm_reasoning_level_standard", "high");
+    expect(setAppConfigValue).not.toHaveBeenCalledWith("llm_reasoning_level_complex", expect.anything());
+    expect(setAppConfigValue).toHaveBeenCalledWith("llm_reasoning_level_light", "low");
+    expect(clearAppConfigValue).toHaveBeenCalledWith("assistant_reasoning_level");
+  });
+
+  it("does the same for a personal-key provider's tier defaults", async () => {
+    getAppConfigValues.mockResolvedValue({ byok_default_openai_assistant_model: "gpt-5" });
+    expect((await patch({ key: "byok_default_openai_llm_model_complex", value: "" })).status).toBe(200);
+    expect(setAppConfigValue).toHaveBeenCalledWith("byok_default_openai_llm_model_light", "gpt-5");
+    expect(setAppConfigValue).toHaveBeenCalledWith("byok_default_openai_llm_model_standard", "gpt-5");
+    expect(clearAppConfigValue).toHaveBeenCalledWith("byok_default_openai_llm_model_complex");
+    expect(clearAppConfigValue).toHaveBeenCalledWith("byok_default_openai_assistant_model");
   });
 });
 
@@ -192,7 +219,7 @@ describe("POST /api/admin/app-config — import (MIN-829)", () => {
   const file = {
     format: MODEL_CONFIG_FILE_FORMAT,
     version: MODEL_CONFIG_FILE_VERSION,
-    tasks: { jev_model: { model: "liquid/d1" }, assistant_model: { model: "openai/gpt-5" } },
+    tasks: { jev_model: { model: "liquid/d1" }, llm_model_standard: { model: "openai/gpt-5" } },
   };
   const post = (body: unknown) =>
     POST(new NextRequest("http://localhost/api/admin/app-config", { method: "POST", body: JSON.stringify(body) }));
@@ -224,7 +251,7 @@ describe("POST /api/admin/app-config — import (MIN-829)", () => {
     const response = await post({ file, apply: true });
     expect(response.status).toBe(200);
     expect(setAppConfigValue).toHaveBeenCalledWith("jev_model", "liquid/d1");
-    expect(setAppConfigValue).toHaveBeenCalledWith("assistant_model", "openai/gpt-5");
+    expect(setAppConfigValue).toHaveBeenCalledWith("llm_model_standard", "openai/gpt-5");
     expect(clearAppConfigValue).toHaveBeenCalledWith("transcription_model");
   });
 

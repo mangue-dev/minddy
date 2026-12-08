@@ -17,7 +17,15 @@ import {
   type AiSurface,
   type ByokModelKey,
 } from "@/lib/ai-surfaces";
-import { aiModelFallback } from "@/lib/ai-model-config";
+import { aiModelFallback, legacyKeysOf } from "@/lib/ai-model-config";
+import {
+  AUTO_DEFAULT_TIER,
+  byokTierModelKey,
+  defaultTierOfCallKey,
+  isLlmCallKey,
+  type AiRouting,
+  type AiTaskTier,
+} from "@/lib/ai-router";
 import { getAppConfigValues } from "@/lib/server/app-config";
 import { modelConfigKeys, resolveFromValues } from "@/lib/server/model-config";
 import { getUserByok, getUserByokForProvider } from "@/lib/server/agent/model";
@@ -81,6 +89,11 @@ export interface ResolvedAiRuntime {
    * account, or `"public"` for the anonymous surfaces' key.
    */
   managedKeyOwner?: string;
+  /**
+   * The task tier of a text call and how it was decided (MIN-1097), for the
+   * ledger. Absent on embeddings and speech to text.
+   */
+  routing?: AiRouting;
 }
 
 /** A managed OpenRouter key, and whose it is. */
@@ -141,20 +154,35 @@ export async function handleManagedKeyRejection(
   if (owner !== "public") throw new PlanLimitError("usage_budget_exceeded");
 }
 
-async function platformModel(modelKey: ByokModelKey): Promise<string> {
-  const values = await getAppConfigValues(modelConfigKeys(modelKey));
-  return resolveFromValues(modelKey, values).model;
+async function platformModel(modelKey: ByokModelKey, tier?: AiTaskTier | null): Promise<string> {
+  const values = await getAppConfigValues(modelConfigKeys(modelKey, tier));
+  return resolveFromValues(modelKey, values, tier).model;
+}
+
+/**
+ * The routing of a call (MIN-1097): the tier the router classified, or the
+ * call type's own. `undefined` for a call that is not text.
+ */
+function routingOf(modelKey: ByokModelKey, routing?: AiRouting | null): AiRouting | undefined {
+  if (!isLlmCallKey(modelKey)) return undefined;
+  return routing ?? { tier: defaultTierOfCallKey(modelKey), routedBy: "task" };
 }
 
 async function providerDefaultModel(
   provider: AgentProviderId,
   modelKey: ByokModelKey,
+  tier?: AiTaskTier | null,
 ): Promise<string | null> {
   if (!providerSupportsModelKey(provider, modelKey)) return null;
-  // One preselected model per provider and role (MIN-954).
-  const featureKey = byokFeatureDefaultModelKey(provider, roleUsageKey(modelKey));
-  const values = await getAppConfigValues([featureKey]);
-  const configured = values[featureKey]?.trim();
+  // One preselected model per provider and role (MIN-954); the language
+  // model takes one per task tier (MIN-1097), which reads the provider's
+  // former single default until an administrator sets it.
+  const featureKey = isLlmCallKey(modelKey)
+    ? byokTierModelKey(provider, tier ?? defaultTierOfCallKey(modelKey))
+    : byokFeatureDefaultModelKey(provider, roleUsageKey(modelKey));
+  const keys = [featureKey, ...legacyKeysOf(featureKey)];
+  const values = await getAppConfigValues(keys);
+  const configured = keys.map((key) => values[key]?.trim()).find(Boolean);
   if (configured) return configured;
 
   const registryFallback = aiModelFallback(featureKey).trim();
@@ -166,24 +194,29 @@ async function providerDefaultModel(
   return getAgentProvider(provider)?.defaultModel?.trim() || null;
 }
 
-/** Displayable fault of a provider for a type of call, without reading a user key. */
+/**
+ * Displayable default of a provider for a type of call, without reading a
+ * user key; a text call type's for `tier`, or for its own tier.
+ */
 export async function resolveByokFeatureDefaultModel(
   provider: AgentProviderId,
   modelKey: ByokModelKey,
+  tier?: AiTaskTier | null,
 ): Promise<string | null> {
   return provider === "openrouter"
-    ? platformModel(modelKey)
-    : providerDefaultModel(provider, modelKey);
+    ? platformModel(modelKey, tier)
+    : providerDefaultModel(provider, modelKey, tier);
 }
 
 /**
- * The LLM an account chose for a provider: Numo's default for it, which
- * every text task follows (MIN-954). `null` keeps the provider's default.
+ * The LLM an account chose for a provider and a task tier (MIN-1097), which
+ * Numo and every text task of that tier follow. `null` keeps the provider's
+ * default.
  */
-async function accountLlmModel(userId: string, provider: AgentProviderId): Promise<string | null> {
+async function accountLlmModel(userId: string, provider: AgentProviderId, tier: AiTaskTier): Promise<string | null> {
   // Loaded on demand: the preferences module reads this one.
   const { getNumoDefaultModel } = await import("@/lib/server/assistant/model-preferences");
-  return (await getNumoDefaultModel(userId, provider).catch(() => null))?.trim() || null;
+  return (await getNumoDefaultModel(userId, provider, tier).catch(() => null))?.trim() || null;
 }
 
 /**
@@ -216,6 +249,11 @@ export async function resolveAiRuntime(params: {
    * is the shared one, which only reads the catalog (MIN-761).
    */
   catalogOnly?: boolean;
+  /**
+   * The tier the Auto router classified this request into (MIN-1097). Absent,
+   * a text call runs its call type's own tier (`lib/ai-router.ts`).
+   */
+  routing?: AiRouting | null;
 }): Promise<ResolvedAiRuntime> {
   // A cron job runs no AI for an account that declined it in the mobile app
   // (MIN-907); listing models sends no content.
@@ -224,13 +262,14 @@ export async function resolveAiRuntime(params: {
   const modelOverride = params.modelOverride?.trim() || null;
   const capability = modelCatalogCapabilityForKey(params.modelKey);
   const chosenProvider = params.managedOnly ? MINDDY_CLOUD_PROVIDER : params.provider ?? null;
+  const routing = routingOf(params.modelKey, params.routing);
   const [byok, rootModel] = await Promise.all([
     chosenProvider === MINDDY_CLOUD_PROVIDER
       ? Promise.resolve(null)
       : chosenProvider
         ? getUserByokForProvider(params.userId, chosenProvider, { surface, capability })
         : getUserByok(params.userId, surface, capability, params.modelKey),
-    platformModel(params.modelKey),
+    platformModel(params.modelKey, routing?.tier),
   ]);
   if (chosenProvider && chosenProvider !== MINDDY_CLOUD_PROVIDER &&
     (!byok || !providerSupportsModelKey(byok.provider, params.modelKey))) {
@@ -243,14 +282,14 @@ export async function resolveAiRuntime(params: {
     const chosen = params.applicationModelDefault || modelOverride
       ? null
       : roleOfUsageKey(params.modelKey) === "llm"
-        ? await accountLlmModel(params.userId, byok.provider)
+        ? await accountLlmModel(params.userId, byok.provider, routing?.tier ?? AUTO_DEFAULT_TIER)
         : byok.featureModels[roleUsageKey(params.modelKey)]?.trim();
     const model =
       modelOverride ||
       chosen ||
       (byok.provider === "openrouter"
         ? rootModel
-        : await providerDefaultModel(byok.provider, params.modelKey));
+        : await providerDefaultModel(byok.provider, params.modelKey, routing?.tier));
     // A generic endpoint without a reliable model cannot receive an id
     // OpenRouter at random: we keep the feature on the quota until the choice.
     if (model) {
@@ -263,14 +302,19 @@ export async function resolveAiRuntime(params: {
         requestProfile: getAgentProvider(byok.provider)?.requestProfile ?? {
           outputTokenField: "max_tokens",
         },
+        ...(routing ? { routing } : {}),
       };
     }
   }
 
-  return platformRuntime(
+  return withRouting(platformRuntime(
     params.catalogOnly ? sharedPlatformApiKey() : await resolvePlatformApiKey(params.userId),
-    modelOverride || rootModel || aiModelFallback(params.modelKey),
-  );
+    modelOverride || rootModel || aiModelFallback(params.modelKey, routing?.tier),
+  ), routing);
+}
+
+function withRouting(runtime: ResolvedAiRuntime, routing: AiRouting | undefined): ResolvedAiRuntime {
+  return routing ? { ...runtime, routing } : runtime;
 }
 
 /**
@@ -301,11 +345,12 @@ export function platformRuntime(platformKey: PlatformApiKey | null, model: strin
  * account's key.
  */
 export async function resolveUnbilledAiRuntime(modelKey: ByokModelKey): Promise<ResolvedAiRuntime> {
+  const routing = routingOf(modelKey);
   const [platformKey, rootModel] = await Promise.all([
     resolvePlatformApiKey(null),
-    platformModel(modelKey),
+    platformModel(modelKey, routing?.tier),
   ]);
-  return platformRuntime(platformKey, rootModel || aiModelFallback(modelKey));
+  return withRouting(platformRuntime(platformKey, rootModel || aiModelFallback(modelKey, routing?.tier)), routing);
 }
 
 export async function usesByokForSurface(

@@ -523,6 +523,7 @@
     "historyFeatureNumoWake": "Numo · event screening",
     "historyFeatureNumoHomeBrief": "Numo · home summary",
     "historyFeatureMergeMessage": "Pull request · merge message",
+    "historyFeatureAiRouting": "Numo · task sorting",
     "agentsGateTitle": "Numo work is unavailable",
     "agentsGateDescription": "Numo work is not enabled for this account.",
     "notOnPlan": "Your plan doesn't include this feature.",
@@ -544,6 +545,11 @@
     "budgetMeterLabel": "{used} consumed, {remaining} remaining",
     "segmentTitle": "What uses your budget?",
     "segmentBudgetHint": "Percent of the included budget, by usage type.",
+    "tierTitle": "By task type",
+    "tierHint": "Harder tasks run on a stronger model. Percent of the included budget.",
+    "tierLight": "Simple tasks",
+    "tierStandard": "Standard tasks",
+    "tierComplex": "Complex tasks",
     "trendTitle": "Budget over time",
     "trendCumulativeHint": "Cumulative consumption · % of included budget",
     "trendDailyHint": "Daily consumption · % of included budget",
@@ -3372,6 +3378,12 @@
     "numoMemoriesTitle": "Memories",
     "aiRole_llm": "Language model",
     "aiRoleHint_llm": "Numo and every AI feature that reads or writes text",
+    "aiTier_light": "Simple tasks",
+    "aiTierHint_light": "Titles, Smart Fill, Smart Assign, decisions and quick requests to Numo",
+    "aiTier_standard": "Standard tasks",
+    "aiTierHint_standard": "Web search, imports and most requests to Numo",
+    "aiTier_complex": "Complex tasks",
+    "aiTierHint_complex": "Brief breakdown and requests to Numo that need long work",
     "aiRole_embedding": "Embeddings",
     "aiRoleHint_embedding": "Search by meaning, and related issues and feedback",
     "aiRole_transcription": "Speech to text",
@@ -5030,14 +5042,15 @@
       "saved": "Plan updated."
     },
     "title": "AI models",
-    "subtitle": "Each card sets the model for one role, for the whole instance. Every choice applies right away.",
+    "subtitle": "Each card sets the models for one kind of work, for the whole instance. Every choice applies right away.",
     "loadError": "Couldn’t load the configuration.",
     "saved": "Setting saved",
     "fieldDefault": "Default model",
+    "byokReasoningInstance": "Instance level",
     "groups": {
       "assistant": {
-        "title": "Language model",
-        "desc": "Numo and every text task: conversation titles, web search, background screening, the home summary, Smart Fill, Smart Assign, relations, imports, briefs, merge messages, dictation cleanup, the feedback review and the FAQ box."
+        "title": "Language models",
+        "desc": "Each text task runs one of these three models. Most tasks always use the same one; each request to Numo is sorted by the decision model and runs at the reasoning level set with its model."
       },
       "byok": {
         "title": "Personal keys",
@@ -5057,12 +5070,28 @@
     },
     "fields": {
       "assistant_model": {
-        "label": "Model",
-        "desc": "The one language model minddy runs, everywhere."
+        "label": "Model"
       },
-      "assistant_reasoning_level": {
-        "label": "Reasoning level",
-        "desc": "Higher levels can improve complex work, but take longer and use more tokens. Applies to Numo chat and comments."
+      "llm_model_light": {
+        "label": "Simple tasks",
+        "desc": "Conversation titles, Smart Fill, Smart Assign, relations, event screening, the home summary, merge messages, dictation cleanup, and Numo’s quick requests. Empty uses the former single model if one was set, then the default."
+      },
+      "llm_reasoning_level_light": {
+        "label": "Reasoning for simple tasks"
+      },
+      "llm_model_standard": {
+        "label": "Standard tasks",
+        "desc": "Web search, imports, the feedback review, the FAQ box, and most requests to Numo."
+      },
+      "llm_reasoning_level_standard": {
+        "label": "Reasoning for standard tasks"
+      },
+      "llm_model_complex": {
+        "label": "Complex tasks",
+        "desc": "Brief breakdown, and requests to Numo that need long or careful work."
+      },
+      "llm_reasoning_level_complex": {
+        "label": "Reasoning for complex tasks"
       },
       "issue_embedding_model": {
         "label": "Embedding model",
@@ -5074,11 +5103,11 @@
       },
       "transcription_model": {
         "label": "Speech-to-text",
-        "desc": "Converts dictation audio into text. The cleanup that follows runs on the language model."
+        "desc": "Converts dictation audio into text. The cleanup that follows runs on the Simple tasks model."
       },
       "decision_engine": {
         "label": "Use a language model for decisions",
-        "desc": "Decisions then run on the language model instead of the decision model. Members can choose otherwise in their AI settings."
+        "desc": "Decisions then run on the simple tasks model instead of the decision model. Members can choose otherwise in their AI settings."
       },
       "jev_model": {
         "label": "Decision model",
@@ -5163,6 +5192,7 @@
         "numo_wake": "Numo event screening",
         "numo_home_brief": "Numo home summary",
         "merge_message": "Merge commit messages",
+        "ai_routing": "Task sorting",
         "faq_ask": "FAQ question box"
       },
       "loadingCalls": "Loading calls…",
@@ -5206,6 +5236,23 @@
         "feedback": "Feedback",
         "site": "Public site",
         "other": "Other"
+      },
+      "routing": {
+        "title": "Model routing",
+        "subtitle": "The tier each text call ran on, and the models behind each tier.",
+        "tiers": {
+          "light": "Simple",
+          "standard": "Standard",
+          "complex": "Complex"
+        },
+        "chosenBy": "Tier chosen by",
+        "methods": {
+          "task": "task type {share}",
+          "model": "decision model {share}",
+          "heuristic": "fallback rules {share}"
+        },
+        "classified": "{count, plural, one {# Numo request sorted} other {# Numo requests sorted}}",
+        "classifierCost": "Sorting calls"
       }
     },
     "accounts": {

@@ -2,6 +2,7 @@ import "server-only";
 
 import type { ByokModelKey } from "@/lib/ai-surfaces";
 import type { ReasoningLevel } from "@/lib/agent-reasoning";
+import type { AiRouting } from "@/lib/ai-router";
 import type { AiFeature } from "@/lib/server/ai-usage-shape";
 import { loadOpenRouterIndex } from "@/lib/server/agent/openrouter-index";
 import { forcedToolCall } from "@/lib/server/feedback/forced-tool-call";
@@ -93,6 +94,19 @@ const LLM_PASSES: Record<DecisionSpec["useCase"], LlmPassProfile> = {
     preferNonReasoning: true,
     timeoutMs: 30_000,
   },
+  // The Auto router (MIN-1097) only asks the decision model and never takes
+  // this pass: a router that waited on a language model would delay every
+  // turn twice. Kept for the type, on a light text call type.
+  task_routing: {
+    modelKey: "conversation_title_model",
+    feature: "ai_routing",
+    xTitle: "minddy Auto router",
+    logPrefix: "[ai-router]",
+    maxTokens: 256,
+    reasoning: "low",
+    preferNonReasoning: true,
+    timeoutMs: 5_000,
+  },
 };
 
 /** One allowed-value check for a choice answer. */
@@ -174,6 +188,11 @@ export function mapLlmAnswers(spec: DecisionSpec, raw: Record<string, unknown>):
       }
       break;
     }
+    case "task_routing": {
+      const tier = choiceAnswer(raw.tier, options("tier"));
+      if (tier) answers.tier = tier;
+      break;
+    }
     case "smart_assign": {
       const assignee = choiceAnswer(raw.user_id, options("user_id"));
       if (assignee) answers.user_id = assignee;
@@ -236,13 +255,17 @@ export function warmLlmDecision(spec: DecisionSpec): void {
  * When the language model is the account's decision engine (MIN-980), the
  * provider and model of the account's decisions in `ctx.route` replace the
  * language model's route.
+ *
+ * A decision is short, structured work: whatever its use case, the language
+ * model answers it on the simple tasks tier (MIN-1097).
  */
 export async function runLlmDecision(
   spec: DecisionSpec,
   ctx: DecisionCallContext
 ): Promise<DecisionAnswers | null> {
   const profile = LLM_PASSES[spec.useCase];
-  const { model } = await resolveConfiguredModel(profile.modelKey).catch(() => ({ model: null }));
+  const routing: AiRouting = { tier: "light", routedBy: "task" };
+  const { model } = await resolveConfiguredModel(profile.modelKey, routing.tier).catch(() => ({ model: null }));
   if (!model) return null;
   const args = await forcedToolCall(
     model,
@@ -254,6 +277,7 @@ export async function runLlmDecision(
       xTitle: profile.xTitle,
       logPrefix: profile.logPrefix,
       modelKey: profile.modelKey,
+      routing,
       ...(profile.maxTokens !== undefined ? { maxTokens: profile.maxTokens } : {}),
       ...(profile.timeoutMs !== undefined ? { timeoutMs: profile.timeoutMs } : {}),
       ...(profile.reasoning !== undefined ? { reasoning: profile.reasoning } : {}),

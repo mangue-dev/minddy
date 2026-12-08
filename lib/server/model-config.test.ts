@@ -32,30 +32,40 @@ beforeEach(() => {
 });
 
 describe("resolveConfiguredModel", () => {
-  it("falls back to the registry default when nothing is set", async () => {
-    expect((await resolveConfiguredModel("smart_fill_model")).model).toBe(aiModelFallback("assistant_model"));
+  it("falls back to the tier's registry default when nothing is set", async () => {
+    expect((await resolveConfiguredModel("smart_fill_model")).model).toBe(aiModelFallback("llm_model_light"));
+    expect((await resolveConfiguredModel("brief_model")).model).toBe(aiModelFallback("llm_model_complex"));
   });
 
   it("ignores a routing shortcut row: the dashboard no longer sets one (MIN-954)", async () => {
-    config.set("assistant_model", "openai/gpt-5-mini");
-    config.set("assistant_model_suffix", "nitro");
-    expect((await resolveConfiguredModel("assistant_model")).model).toBe("openai/gpt-5-mini");
+    config.set("llm_model_light", "openai/gpt-5-mini");
+    config.set("llm_model_light_suffix", "nitro");
+    expect((await resolveConfiguredModel("smart_fill_model")).model).toBe("openai/gpt-5-mini");
   });
 
   it("sends an id typed with its shortcut as is", async () => {
-    config.set("assistant_model", "openai/gpt-5-mini:floor");
+    config.set("llm_model_standard", "openai/gpt-5-mini:floor");
     expect((await resolveConfiguredModel("assistant_model")).model).toBe("openai/gpt-5-mini:floor");
   });
 });
 
-describe("one model per role (MIN-954)", () => {
-  it("runs every text task on the language model, ignoring its own former row", async () => {
-    config.set("assistant_model", "anthropic/claude-haiku-5.5");
+describe("one model per task tier (MIN-954, MIN-1097)", () => {
+  it("runs every text task on its tier's model, ignoring its own former row", async () => {
+    config.set("llm_model_light", "anthropic/claude-haiku-5.5");
+    config.set("llm_model_standard", "anthropic/claude-sonnet-5.5");
     config.set("smart_fill_model", "openai/gpt-5-mini");
     config.set("merge_message_model", "z-ai/glm-5.3");
-    for (const key of ["smart_fill_model", "conversation_title_model", "dictate_model", "faq_ask_model", "merge_message_model"]) {
+    for (const key of ["smart_fill_model", "conversation_title_model", "dictate_model", "merge_message_model"]) {
       expect((await resolveConfiguredModel(key)).model).toBe("anthropic/claude-haiku-5.5");
     }
+    expect((await resolveConfiguredModel("faq_ask_model")).model).toBe("anthropic/claude-sonnet-5.5");
+  });
+
+  it("runs the tier the router chose rather than the call type's own", async () => {
+    config.set("llm_model_light", "anthropic/claude-haiku-5.5");
+    config.set("llm_model_complex", "anthropic/claude-opus-5.5");
+    expect((await resolveConfiguredModel("assistant_model", "complex")).model).toBe("anthropic/claude-opus-5.5");
+    expect((await resolveConfiguredModel("assistant_model", "light")).model).toBe("anthropic/claude-haiku-5.5");
   });
 
   it("serves issue and feedback embeddings from one model", async () => {
@@ -64,20 +74,25 @@ describe("one model per role (MIN-954)", () => {
     expect((await resolveConfiguredModel("feedback_embedding_model")).model).toBe("google/gemini-embedding-001");
   });
 
-  it("reads a role's row and its retired category in one batch", () => {
-    expect(modelConfigKeys("smart_fill_model")).toEqual(["assistant_model", "category_assistant_model"]);
+  it("reads a tier's row and its retired rows in one batch", () => {
+    expect(modelConfigKeys("smart_fill_model")).toEqual(["llm_model_light", "assistant_model", "category_assistant_model"]);
+    expect(modelConfigKeys("faq_ask_model")).toEqual(["llm_model_standard"]);
     expect(modelConfigKeys("transcription_model")).toEqual(["transcription_model"]);
   });
 
-  it("keeps the retired category default while the role is unset", async () => {
+  it("keeps the former single model on the light tier while that tier is unset", async () => {
     config.set("category_assistant_model", "openai/gpt-5-mini");
     expect((await resolveConfiguredModel("home_brief_model")).model).toBe("openai/gpt-5-mini");
-    config.set("assistant_model", "anthropic/claude-haiku-5.5");
+    config.set("assistant_model", "anthropic/claude-haiku-5");
+    expect((await resolveConfiguredModel("home_brief_model")).model).toBe("anthropic/claude-haiku-5");
+    config.set("llm_model_light", "anthropic/claude-haiku-5.5");
     expect((await resolveConfiguredModel("home_brief_model")).model).toBe("anthropic/claude-haiku-5.5");
+    // The other tiers never inherit it: they start on their own defaults.
+    expect((await resolveConfiguredModel("brief_model")).model).toBe(aiModelFallback("llm_model_complex"));
   });
 
-  it("keeps the decision model apart from the language model", async () => {
-    config.set("assistant_model", "openai/gpt-5-mini");
+  it("keeps the decision model apart from the language models", async () => {
+    config.set("llm_model_light", "openai/gpt-5-mini");
     expect((await resolveConfiguredModel("jev_model")).model).toBe(aiModelFallback("jev_model"));
   });
 });

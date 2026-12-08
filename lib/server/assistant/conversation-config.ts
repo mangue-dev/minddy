@@ -16,10 +16,13 @@ import {
 import { getAgentProvider, isKnownAgentProvider } from "@/lib/agent-providers";
 import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
 import { catalogModelReasoning } from "@/lib/model-reasoning-rules";
-import { getAssistantReasoningLevel } from "@/lib/server/assistant/reasoning";
+import { getAssistantReasoningLevel, getByokDefaultReasoningLevel } from "@/lib/server/assistant/reasoning";
 import { conversationReasoningLevels } from "@/lib/conversation-settings";
 
-import { getNumoProvider, getNumoProviderPreference, numoModelIsInstanceDefined } from "./model-preferences";
+import { AUTO_DEFAULT_TIER, type AiRouting, type AiRoutingSignals } from "@/lib/ai-router";
+import { routeAutoTask } from "@/lib/server/ai-router";
+
+import { getNumoProvider, getNumoProviderTiers, numoModelIsInstanceDefined } from "./model-preferences";
 
 const MAX_MODEL_LENGTH = 300;
 
@@ -62,6 +65,11 @@ export interface ResolvedNumoTurnConfiguration {
    * or level stored on the conversation is ignored, and a new one is refused.
    */
   modelLocked: boolean;
+  /**
+   * The task tier the Auto router picked for this turn (MIN-1097), when the
+   * model comes from the instance's tiers. Frozen on the turn with its model.
+   */
+  routing: AiRouting | null;
   /** Values persisted on the conversation; null means follow the default. */
   persistedProvider: AiProviderChoice | null;
   persistedModel: string | null;
@@ -122,6 +130,12 @@ export async function resolveNumoTurnConfiguration(input: {
   managedOnly?: boolean;
   /** Validation only: the returned runtime must not pay for a call (MIN-761). */
   catalogOnly?: boolean;
+  /**
+   * The request this turn answers (MIN-1097). When the model comes from the
+   * instance's tiers, the Auto router classifies it; without it, the turn
+   * runs the default tier of an unclassified request.
+   */
+  routing?: { signals: AiRoutingSignals; projectId?: string | null } | null;
 }): Promise<ResolvedNumoTurnConfiguration> {
   const persistedProvider = input.managedOnly ? null : normalizeProvider(input.provider);
   const requestedModel = normalizeModel(input.model);
@@ -136,11 +150,27 @@ export async function resolveNumoTurnConfiguration(input: {
   let persistedModel = modelLocked ? null : requestedModel;
   let persistedReasoningLevel = modelLocked ? null : requestedReasoning;
 
-  // Without a model, the provider's saved default applies; without a level,
-  // the account's for that provider, then the instance's.
-  const accountPreference = !modelLocked
-    ? await getNumoProviderPreference(input.userId, effectiveProvider)
+  // The Auto router (MIN-1097) sorts every request whose model the
+  // conversation does not pin, whatever the provider: each tier runs its own
+  // model, the instance's or the account's. A validation-only read pays for
+  // no classification.
+  const routed: { routing: AiRouting | null } = { routing: null };
+  const classify = async () => {
+    if (routed.routing || !input.routing || input.catalogOnly) return;
+    routed.routing = await routeAutoTask({
+      userId: input.userId,
+      signals: input.routing.signals,
+      projectId: input.routing.projectId ?? null,
+    });
+  };
+  if (persistedModel === null) await classify();
+  // Without a model, the account's model for the request's tier applies;
+  // without a level, the account's for that tier, then the administrator's
+  // default for the provider's tier, then the instance's.
+  const accountTiers = !modelLocked
+    ? await getNumoProviderTiers(input.userId, effectiveProvider)
     : null;
+  const accountPreference = accountTiers?.[routed.routing?.tier ?? AUTO_DEFAULT_TIER] ?? null;
   let defaultModel = persistedModel === null ? accountPreference?.model ?? null : null;
   let accountReasoning = accountPreference?.reasoningLevel ?? null;
   const resolveRuntime = (modelOverride: string | null) => resolveAiRuntime({
@@ -150,6 +180,7 @@ export async function resolveNumoTurnConfiguration(input: {
     provider: persistedProvider,
     modelOverride,
     applicationModelDefault: true,
+    routing: routed.routing,
     ...(input.managedOnly ? { managedOnly: true } : {}),
     ...(input.catalogOnly ? { catalogOnly: true } : {}),
   });
@@ -162,7 +193,11 @@ export async function resolveNumoTurnConfiguration(input: {
       modelLocked = true;
       persistedModel = null;
       persistedReasoningLevel = null;
-      if (requestedModel !== null || defaultModel !== null) runtime = await resolveRuntime(null);
+      const hadRouting = routed.routing !== null;
+      await classify();
+      if (requestedModel !== null || defaultModel !== null || (routed.routing !== null) !== hadRouting) {
+        runtime = await resolveRuntime(null);
+      }
       defaultModel = null;
       accountReasoning = null;
     }
@@ -180,11 +215,17 @@ export async function resolveNumoTurnConfiguration(input: {
   // Inherited settings must use the same model capabilities as the picker.
   // Otherwise a generic default such as medium can be sent while the UI
   // correctly displays the nearest supported GLM level, low.
-  const [models, configuredReasoning] = await Promise.all([
+  const tier = routed.routing?.tier ?? AUTO_DEFAULT_TIER;
+  const [models, configuredReasoning, providerReasoning] = await Promise.all([
     runtime.provider === "openrouter"
       ? getOpenRouterConversationModels(runtime.apiKey)
       : getAssistantModelsForUser(input.userId, undefined, persistedProvider).then(catalog => catalog.models),
-    getAssistantReasoningLevel(),
+    getAssistantReasoningLevel(tier),
+    // A personal key's provider default for the tier (MIN-1097); an
+    // OpenRouter key follows the instance, as its models do.
+    modelLocked || runtime.provider === "openrouter"
+      ? Promise.resolve(null)
+      : getByokDefaultReasoningLevel(runtime.provider, tier),
   ]);
   const modelEntry = findModel(models, runtime.model);
   if (hasExplicitModel || hasExplicitReasoning) {
@@ -224,10 +265,16 @@ export async function resolveNumoTurnConfiguration(input: {
   // have changed since: it is placed on this model's nearest level.
   const chosenReasoning = persistedReasoningLevel !== null
     ? persistedReasoningLevel
-    : nearestReasoningLevel(accountReasoning ?? configuredReasoning ?? DEFAULT_REASONING_LEVEL, allowedReasoning);
+    : nearestReasoningLevel(
+      accountReasoning ?? providerReasoning ?? configuredReasoning ?? DEFAULT_REASONING_LEVEL,
+      allowedReasoning,
+    );
   return {
     persistedProvider,
     modelLocked,
+    // A model the conversation pins carries no tier: it is the member's
+    // choice for this conversation, whatever the router would have said.
+    routing: persistedModel !== null ? null : runtime.routing ?? null,
     model: runtime.model,
     // The slider always starts at "Off", but a model that must reason cannot
     // honor it: its lowest level is what really runs (MIN-826).

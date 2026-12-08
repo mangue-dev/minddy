@@ -15,11 +15,13 @@ import {
  */
 
 const STORED = {
-  assistant_model: "openai/gpt-5-mini",
+  llm_model_light: "openai/gpt-5-mini",
+  llm_model_complex: "anthropic/claude-opus-5.5",
   issue_embedding_model: "google/gemini-embedding-001",
   jev_model: "liquid/d1",
-  assistant_reasoning_level: "high",
-  byok_default_openai_assistant_model: "gpt-5",
+  llm_reasoning_level_complex: "high",
+  byok_default_openai_llm_model_complex: "gpt-5",
+  byok_default_openai_llm_reasoning_level_complex: "high",
   smart_fill_model: null,
 };
 
@@ -31,14 +33,26 @@ describe("model configuration file", () => {
       version: MODEL_CONFIG_FILE_VERSION,
       exportedAt: "2026-10-29T00:00:00.000Z",
       tasks: {
-        assistant_model: { model: "openai/gpt-5-mini" },
+        llm_model_light: { model: "openai/gpt-5-mini" },
+        llm_model_complex: { model: "anthropic/claude-opus-5.5" },
         issue_embedding_model: { model: "google/gemini-embedding-001" },
         jev_model: { model: "liquid/d1" },
       },
-      reasoningLevel: "high",
+      reasoningLevels: { complex: "high" },
       decisionEngine: null,
-      providerDefaults: { byok_default_openai_assistant_model: "gpt-5" },
+      providerDefaults: {
+        byok_default_openai_llm_model_complex: "gpt-5",
+        byok_default_openai_llm_reasoning_level_complex: "high",
+      },
     });
+  });
+
+  it("refuses a personal-key reasoning level that is not one (MIN-1097)", () => {
+    const file = buildModelConfigFile(STORED);
+    expect(parseModelConfigFile({
+      ...file,
+      providerDefaults: { ...file.providerDefaults, byok_default_openai_llm_reasoning_level_light: "turbo" },
+    })).toMatchObject({ ok: false, error: "invalid_value" });
   });
 
   it("carries the decision engine both ways, and refuses an unknown one (MIN-980)", () => {
@@ -68,11 +82,12 @@ describe("model configuration file", () => {
     const parsed = parseModelConfigFile({
       format: MODEL_CONFIG_FILE_FORMAT,
       version: MODEL_CONFIG_FILE_VERSION,
-      tasks: { assistant_model: { model: "openai/gpt-5" } },
+      tasks: { llm_model_light: { model: "openai/gpt-5" } },
     });
     if (!parsed.ok) throw new Error(parsed.error);
     const changes = diffModelConfig(STORED, parsed.values);
-    expect(changes).toContainEqual({ key: "assistant_model", from: "openai/gpt-5-mini", to: "openai/gpt-5" });
+    expect(changes).toContainEqual({ key: "llm_model_light", from: "openai/gpt-5-mini", to: "openai/gpt-5" });
+    expect(changes).toContainEqual({ key: "llm_model_complex", from: "anthropic/claude-opus-5.5", to: null });
     expect(changes).toContainEqual({ key: "jev_model", from: "liquid/d1", to: null });
     expect(changes).toContainEqual({ key: "issue_embedding_model", from: "google/gemini-embedding-001", to: null });
   });
@@ -91,16 +106,36 @@ describe("model configuration file", () => {
     if (!parsed.ok) throw new Error(parsed.error);
     expect(parsed.upgraded).toBe(true);
     expect(parsed.values).toMatchObject({
-      assistant_model: "anthropic/claude-haiku-5.5",
+      llm_model_light: "anthropic/claude-haiku-5.5",
       transcription_model: "openai/whisper-large-v3",
     });
-    expect(parsed.values).not.toHaveProperty("assistant_model_suffix");
+    expect(parsed.values).not.toHaveProperty("assistant_model");
+    expect(parsed.values).not.toHaveProperty("llm_model_light_suffix");
     expect(parsed.ignored).toEqual([
       "categories.automations",
       "tasks.brief_model",
-      "tasks.assistant_model.suffix",
+      "tasks.llm_model_light.suffix",
       "recommendedModels",
     ]);
+  });
+
+  it("upgrades a version 2 file: the single model runs the light tier, single settings every tier (MIN-1097)", () => {
+    const parsed = parseModelConfigFile({
+      format: MODEL_CONFIG_FILE_FORMAT,
+      version: 2,
+      tasks: { assistant_model: { model: "anthropic/claude-haiku-5.5" } },
+      reasoningLevel: "high",
+      providerDefaults: { byok_default_openai_assistant_model: "gpt-5" },
+    });
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.upgraded).toBe(true);
+    expect(parsed.values.llm_model_light).toBe("anthropic/claude-haiku-5.5");
+    expect(parsed.values.llm_model_standard).toBe("");
+    for (const tier of ["light", "standard", "complex"]) {
+      expect(parsed.values[`llm_reasoning_level_${tier}`]).toBe("high");
+      expect(parsed.values[`byok_default_openai_llm_model_${tier}`]).toBe("gpt-5");
+    }
+    expect(parsed.ignored).toEqual([]);
   });
 
   it("refuses a file written by a newer release", () => {
@@ -121,6 +156,11 @@ describe("model configuration file", () => {
     [
       "an unknown reasoning level",
       { format: MODEL_CONFIG_FILE_FORMAT, version: 2, reasoningLevel: "extreme" },
+      "invalid_value",
+    ],
+    [
+      "an unknown tier reasoning level",
+      { format: MODEL_CONFIG_FILE_FORMAT, version: MODEL_CONFIG_FILE_VERSION, reasoningLevels: { light: "extreme" } },
       "invalid_value",
     ],
   ])("refuses %s", (_label, input, error) => {

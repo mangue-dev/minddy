@@ -25,7 +25,9 @@ export type DecisionUseCase =
   /** Smart Fill relations (MIN-717): is a retrieved candidate related, blocking or blocked? */
   | "issue_relations"
   /** Background Numo (MIN-928): should a batch of workspace events wake Numo, and for which events? */
-  | "numo_wake";
+  | "numo_wake"
+  /** The Auto router (MIN-1097): which task tier does a request need? */
+  | "task_routing";
 
 /** Every known use case, for config parsing (`jev_llm_first`, MIN-567). */
 export const DECISION_USE_CASES: DecisionUseCase[] = [
@@ -34,6 +36,7 @@ export const DECISION_USE_CASES: DecisionUseCase[] = [
   "feedback_review",
   "issue_relations",
   "numo_wake",
+  "task_routing",
 ];
 
 /**

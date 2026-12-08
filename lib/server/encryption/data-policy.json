@@ -163,7 +163,9 @@
         "idempotency_key",
         "key_mode",
         "model",
-        "provider"
+        "model_tier",
+        "provider",
+        "routed_by"
       ],
       "routing_identity": [
         "conversation_id",
@@ -4038,7 +4040,11 @@
       ],
       "operational_configuration": [
         "model",
-        "reasoning_level"
+        "reasoning_level",
+        "light_model",
+        "light_reasoning_level",
+        "complex_model",
+        "complex_reasoning_level"
       ],
       "timestamp": [
         "updated_at"

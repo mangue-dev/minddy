@@ -1,5 +1,6 @@
 import { USAGE_SEGMENTS } from "@/lib/billing-plans";
-import type { UsageDay } from "@/lib/billing-types";
+import type { UsageAnalyticsResponse, UsageDay } from "@/lib/billing-types";
+import { AI_TASK_TIERS } from "@/lib/ai-router";
 
 export interface DailyUsageRow {
   day: string;
@@ -51,4 +52,22 @@ export function buildUsageDays(
       usd: roundUsd(segment.usd),
     })),
   }));
+}
+
+export interface TierUsageRow {
+  tier: string;
+  cost: number | string;
+}
+
+/** Every tier in order, unknown tiers and invalid costs dropped. */
+export function buildUsageTiers(rows: TierUsageRow[]): UsageAnalyticsResponse["tiers"] {
+  return AI_TASK_TIERS.map((id) => {
+    const cost = rows
+      .filter((row) => row.tier === id)
+      .reduce((sum, row) => {
+        const value = Number(row.cost);
+        return Number.isFinite(value) && value > 0 ? sum + value : sum;
+      }, 0);
+    return { id, usd: roundUsd(cost) };
+  });
 }

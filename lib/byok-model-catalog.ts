@@ -16,6 +16,12 @@
 import { dedupeModelVariants } from "@/lib/model-variants";
 import { BYOK_MODEL_KEYS, type ByokModelKey } from "@/lib/ai-surfaces";
 import type { ModelCatalogCapability } from "@/lib/model-catalog-capability";
+import {
+  AI_TIER_MODEL_KEYS,
+  AI_TIER_REASONING_KEYS,
+  tierOfByokConfigKey,
+  tierOfByokReasoningKey,
+} from "@/lib/ai-router";
 
 /** Providers whose native ids can be derived from an OpenRouter `vendor/…` id. */
 export const BYOK_CATALOG_PROVIDERS = ["openai", "anthropic", "google"] as const;
@@ -122,8 +128,14 @@ export function modelKeyFromByokConfigKey(key: string): ByokModelKey | null {
 export function byokProviderFromConfigKey(key: string): ByokCatalogProvider | null {
   if (!key.startsWith("byok_default_")) return null;
   const rest = key.slice("byok_default_".length);
-  const provider = modelKeyFromByokConfigKey(rest)
-    ? rest.slice(0, rest.length - modelKeyFromByokConfigKey(rest)!.length - 1)
-    : null;
+  // A language model default per task tier, and its reasoning level
+  // (MIN-1097): `byok_default_<provider>_llm_model_<tier>` and
+  // `byok_default_<provider>_llm_reasoning_level_<tier>`.
+  const tier = tierOfByokConfigKey(key);
+  const reasoningTier = tierOfByokReasoningKey(key);
+  const suffix = tier
+    ? AI_TIER_MODEL_KEYS[tier]
+    : reasoningTier ? AI_TIER_REASONING_KEYS[reasoningTier] : modelKeyFromByokConfigKey(rest);
+  const provider = suffix ? rest.slice(0, rest.length - suffix.length - 1) : null;
   return isByokCatalogProvider(provider) ? provider : null;
 }

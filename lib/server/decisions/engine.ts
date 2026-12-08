@@ -259,10 +259,11 @@ async function defaultDecisionModel(
   engine: DecisionEngine,
 ): Promise<string | null> {
   if (engine === "model") return (await resolveConfiguredModel(DECISION_MODEL_CONFIG_KEY)).model;
-  // The language model the account runs on this provider (MIN-954).
+  // The simple tasks model the account runs on this provider (MIN-954,
+  // MIN-1097): a decision is short, structured, high-volume work.
   const { getNumoDefaultModel } = await import("@/lib/server/assistant/model-preferences");
-  const chosen = (await getNumoDefaultModel(userId, provider).catch(() => null))?.trim();
-  return chosen || resolveByokFeatureDefaultModel(provider, "assistant_model");
+  const chosen = (await getNumoDefaultModel(userId, provider, "light").catch(() => null))?.trim();
+  return chosen || resolveByokFeatureDefaultModel(provider, "assistant_model", "light");
 }
 
 export async function getDecisionSettings(userId: string): Promise<DecisionSettings> {

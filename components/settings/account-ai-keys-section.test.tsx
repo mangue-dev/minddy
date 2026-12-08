@@ -15,7 +15,11 @@ const h = vi.hoisted(() => ({
   keys: [] as AiKey[],
   saveNumo: vi.fn(),
   setRoute: vi.fn(),
-  numo: null as null | { provider: string; default_model: string | null; application_model: string | null; model_locked?: boolean; providers: unknown[] },
+  numo: null as null | {
+    provider: string; default_model: string | null; application_model: string | null; model_locked?: boolean;
+    tiers: Record<string, { model: string | null; reasoning_level: string | null; application_model: string | null }>;
+    providers: unknown[];
+  },
   numoError: null as Error | null,
   routes: {} as Record<string, string>,
   options: [] as unknown[],
@@ -57,8 +61,8 @@ vi.mock("@/components/agent/model-combobox", () => ({
 }));
 // The language model's picker, as the model and level it hands back.
 vi.mock("@/components/settings/llm-model-picker", () => ({
-  LlmModelPicker: ({ provider, value, onChange, disabled }: { provider: string; value: { model: string | null; reasoningLevel: string | null }; onChange: (next: { model: string | null; reasoningLevel: string | null }) => void; disabled?: boolean }) => (
-    <select aria-label="Fixture model assistant" data-provider={provider} data-reasoning={value.reasoningLevel ?? ""}
+  LlmModelPicker: ({ provider, value, onChange, disabled, ariaLabel }: { provider: string; value: { model: string | null; reasoningLevel: string | null }; onChange: (next: { model: string | null; reasoningLevel: string | null }) => void; disabled?: boolean; ariaLabel: string }) => (
+    <select aria-label="Fixture model assistant" data-tier={ariaLabel} data-provider={provider} data-reasoning={value.reasoningLevel ?? ""}
       value={value.model ?? ""} disabled={disabled}
       onChange={(event) => onChange({ model: event.target.value || null, reasoningLevel: event.target.value ? "high" : null })}>
       <option value="">App default</option><option value="provider/model">Specific model</option>
@@ -88,7 +92,11 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   h.keys = [];
-  h.numo = { provider: "minddy", default_model: null, application_model: "provider/model", providers: [minddy, anthropic] };
+  const tier = { model: null, reasoning_level: null, application_model: "provider/model" };
+  h.numo = {
+    provider: "minddy", default_model: null, application_model: "provider/model",
+    tiers: { light: tier, standard: tier, complex: tier }, providers: [minddy, anthropic],
+  };
   h.numoError = null;
   h.routes = {};
   h.options = [minddy, anthropic];
@@ -137,13 +145,19 @@ it("moves Numo conversations to another provider and restarts on that provider's
   expect(h.setRoute).not.toHaveBeenCalled();
 });
 
-it("saves Numo's default model and reasoning level for its current provider", async () => {
+it("saves one task tier's model and reasoning level for its current provider (MIN-1097)", async () => {
   h.numo = { ...h.numo!, provider: "anthropic" };
   await render();
-  const model = host.querySelector<HTMLSelectElement>('select[aria-label="Fixture model assistant"]')!;
-  expect(model.dataset.provider).toBe("anthropic");
-  await change(model, "provider/model");
-  expect(h.saveNumo).toHaveBeenCalledWith({ provider: "anthropic", default_model: "provider/model", reasoning_level: "high" });
+  const pickers = [...host.querySelectorAll<HTMLSelectElement>('select[aria-label="Fixture model assistant"]')];
+  expect(pickers.map((picker) => picker.dataset.tier)).toEqual([
+    messages.Account.aiTier_light, messages.Account.aiTier_standard, messages.Account.aiTier_complex,
+  ]);
+  const complex = pickers[2]!;
+  expect(complex.dataset.provider).toBe("anthropic");
+  await change(complex, "provider/model");
+  expect(h.saveNumo).toHaveBeenCalledWith({
+    provider: "anthropic", tier: "complex", default_model: "provider/model", reasoning_level: "high",
+  });
 });
 
 it("offers no Numo model on minddy Cloud, where the instance sets it (MIN-954)", async () => {

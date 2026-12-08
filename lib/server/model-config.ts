@@ -5,10 +5,11 @@ import { isPlanLimitError } from "@/lib/server/plan-limit-error";
 import { getAppConfigValues } from "@/lib/server/app-config";
 import {
   aiModelFallback,
-  categoryKeyOf,
+  legacyKeysOf,
   roleModelKey,
   stripModelSuffix,
 } from "@/lib/ai-model-config";
+import type { AiTaskTier } from "@/lib/ai-router";
 
 /**
  * Resolving a model setting: the id the administrator chose for the key's
@@ -28,12 +29,15 @@ export interface ResolvedModel {
  * the registry (`lib/ai-model-config.ts`), which follows later product
  * changes, unlike a value fixed in the database.
  */
-export async function resolveConfiguredModel(key: string): Promise<ResolvedModel> {
-  const cfg = await getAppConfigValues(modelConfigKeys(key)).catch(() => ({}) as Record<
+export async function resolveConfiguredModel(
+  key: string,
+  tier?: AiTaskTier | null,
+): Promise<ResolvedModel> {
+  const cfg = await getAppConfigValues(modelConfigKeys(key, tier)).catch(() => ({}) as Record<
     string,
     string | null
   >);
-  return resolveFromValues(key, cfg);
+  return resolveFromValues(key, cfg, tier);
 }
 
 /**
@@ -44,23 +48,22 @@ export async function resolveConfiguredModel(key: string): Promise<ResolvedModel
 export function resolveFromValues(
   key: string,
   values: Record<string, string | null | undefined>,
+  tier?: AiTaskTier | null,
 ): ResolvedModel {
-  // Every key runs its role's model (MIN-954): a task's own historical row is
-  // no longer read. A role row left empty still reads the retired category
-  // default of MIN-829, so an instance keeps the model it ran.
-  const roleKey = roleModelKey(key);
-  const categoryKey = categoryKeyOf(roleKey);
-  const model = values[roleKey]?.trim()
-    || (categoryKey ? values[categoryKey]?.trim() : "")
-    || aiModelFallback(roleKey);
-  return { model };
+  // Every key runs its role's model (MIN-954), a text call type the model of
+  // its task tier (MIN-1097): a task's own historical row is no longer read.
+  // A row left empty still reads its retired rows, so an instance keeps the
+  // model it ran.
+  const roleKey = roleModelKey(key, tier);
+  let model = values[roleKey]?.trim() || "";
+  for (const legacy of legacyKeysOf(roleKey)) model ||= values[legacy]?.trim() || "";
+  return { model: model || aiModelFallback(roleKey) };
 }
 
 /** The keys to request from `getAppConfigValues` to resolve `key` in full. */
-export function modelConfigKeys(key: string): string[] {
-  const roleKey = roleModelKey(key);
-  const categoryKey = categoryKeyOf(roleKey);
-  return categoryKey ? [roleKey, categoryKey] : [roleKey];
+export function modelConfigKeys(key: string, tier?: AiTaskTier | null): string[] {
+  const roleKey = roleModelKey(key, tier);
+  return [roleKey, ...legacyKeysOf(roleKey)];
 }
 
 /**

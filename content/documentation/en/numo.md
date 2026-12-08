@@ -21,8 +21,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 46,
-  "sourceRevision": 46,
+  "revision": 47,
+  "sourceRevision": 47,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-08",
   "compatibility": {
@@ -105,9 +105,9 @@
     ]
   },
   "review": {
-    "revision": 46,
-    "fact": "agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance)",
-    "language": "agent:claude-code (en MIN-1092 sentences written from the code; self-reviewed; agent review, not human acceptance)",
+    "revision": 47,
+    "fact": "agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1097 Auto router: Numo's model on minddy Cloud follows the sorted difficulty of each request, source audit against lib/server/assistant/conversation-config.ts and lib/server/ai-router.ts; no figure shows this; existing figures kept, not recaptured); agent:claude-code (MIN-1097 tiers: personal-key requests are sorted and run the model and reasoning level of their difficulty, source audit against lib/server/assistant/conversation-config.ts and lib/server/assistant/model-preferences.ts; no figure shows this)",
+    "language": "agent:claude-code (en MIN-1092 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1097 Auto router passages with catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-08"
   },
   "related": [
@@ -138,7 +138,7 @@
       "src": "/documentation/en/work-with-numo-workflow.png",
       "alt": "Numo demonstration conversation with page context, a priority-change request and its saved answer.",
       "caption": "Existing demonstration thread, localized for display. The saved answer names AUR-11 and AUR-7; this capture does not prove a new execution.",
-      "revision": 46,
+      "revision": 47,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -155,7 +155,7 @@
       "src": "/documentation/en/numo-permissions-and-approvals-workflow.svg",
       "alt": "Permission matrix for Numo project actions, personal connections and routines.",
       "caption": "Project access and explicit instructions limit Numo actions; external content cannot grant permission.",
-      "revision": 46,
+      "revision": 47,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -216,7 +216,7 @@
       "src": "/documentation/en/numo-execution-model-flow.svg",
       "alt": "Diagram: Persist the intent, message and request UUID. Claim turn, checkpoint tools and their outcomes. Wait for your answer when input is needed. Replay durable events; reconcile uncertain writes.",
       "caption": "Read the stages in order. Persist the intent, message and request UUID. Claim turn, checkpoint tools and their outcomes. Wait for your answer when input is needed. Replay durable events; reconcile uncertain writes.",
-      "revision": 46,
+      "revision": 47,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -248,7 +248,7 @@
       "src": "/documentation/en/numo-mcp-connections-workflow.png",
       "alt": "Personal MCP settings, empty connection list and Add another MCP server control.",
       "caption": "Numo connections are personal; project routines use the project owner’s connections.",
-      "revision": 46,
+      "revision": 47,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -265,7 +265,7 @@
       "src": "/documentation/en/numo-mcp-connections-config-workflow.png",
       "alt": "Notion connection wizard showing the sign-in method known from the catalog.",
       "caption": "Sign-in step for a catalog service. No credentials were entered and no server was contacted.",
-      "revision": 46,
+      "revision": 47,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -294,7 +294,7 @@ Numo works from your conversation’s context and your account’s permissions. 
 Open the issue or project you want to work on, then use the floating Numo button. The current page becomes conversation context. Contextual actions that hand work to Numo open this same panel. You need access to the project and available AI usage or a compatible personal key.
 
 1. Check the context shown in the composer. Name the issue explicitly if several items are relevant. To add an issue as context, type `@` in the composer or use **Add context**, which groups the context into the same sections as the `@` menu, issues under **Issues** and your connected MCP servers under **MCP servers**; a description also lists issues found [by meaning](/docs/navigation#search-by-meaning) under **Related by meaning**.
-2. On minddy Cloud, Numo runs the model and reasoning level chosen by your instance's administrator, as Smart Fill and Smart Assign do. With a personal key, Numo uses the model and reasoning level chosen for **Language model** in [AI settings](/docs/ai-settings-and-usage#ai-keys-and-models). The composer shows no model control in either case.
+2. On minddy Cloud, Numo runs the models and reasoning levels chosen by your instance's administrator, as Smart Fill and Smart Assign do: each request is sorted as simple, standard or complex, and runs the model and reasoning level set for that difficulty. With a personal key, the request is sorted the same way and runs the model and reasoning level you chose for that difficulty under **Language model** in [AI settings](/docs/ai-settings-and-usage#ai-keys-and-models). The composer shows no model control in either case.
 3. Send a bounded request, for example: “Read this issue and propose acceptance criteria. Do not change its status.”
 4. Read the answer and follow its issue or source links. For an action request, open the changed object and check the result. Issues, objectives, projects, pages and members that Numo found appear in its answer as mention pills: a pill opens its target, and one you cannot see shows as **Unavailable**. Numo also writes these mentions into what it writes, such as issue descriptions and plans, objective descriptions, comments, pages and the notebook, only for items it identified; a member mentioned there is notified as with any mention. When you type `@` in the composer, what Numo mentioned in this conversation or in its [summary on **Home**](#home-word) comes first under **Mentioned by Numo**, starting with its latest message, up to eight items. The menu also lists the pages of all your projects except hidden ones: in a project, its own pages come first, and the others show their project's name.
 
@@ -312,7 +312,7 @@ When you paste a text longer than 12,000 characters into the composer, such as l
 
 When you ask for something to track, or for a list of items that share fields, such as job applications with their company, status and date, Numo creates a [database](/docs/databases) with those columns and its first entries rather than a page.
 
-With a personal key, Numo uses the model and reasoning level chosen for **Language model** in account AI settings, saved for that provider: the app's default model or a model you choose, and the instance's reasoning level until you choose one. Conversations follow them, and the composer has no model control. On minddy Cloud there is no model or reasoning level to choose. See [AI settings and usage](/docs/ai-settings-and-usage#ai-keys-and-models).
+With a personal key, Numo uses the three models of **Language model** in account AI settings, saved for that provider: each request runs the model of its difficulty, the app's default model or one you choose, at the reasoning level you set; until you choose one, the administrator's level for that provider and difficulty applies, then the instance's. Conversations follow them, and the composer has no model control. On minddy Cloud there is no model or reasoning level to choose. See [AI settings and usage](/docs/ai-settings-and-usage#ai-keys-and-models).
 
 ![Numo demonstration conversation with page context, a priority-change request and its saved answer.](/documentation/en/work-with-numo-workflow.png)
 

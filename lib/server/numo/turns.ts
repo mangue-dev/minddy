@@ -1,3 +1,4 @@
+import { defaultTierOfCallKey, type AiRouting } from "@/lib/ai-router";
 import { withEventActor, withRoutineCause } from "@/lib/server/supabase-fetch";
 import "server-only";
 import { assertAiAllowedInBackground, assertAiConsent, runAsBackgroundAiWork } from "@/lib/server/ai-consent";
@@ -174,6 +175,12 @@ export interface NumoTurnIntent {
    * passes only when the user granted its category to this reminder.
    */
   reminder?: NumoReminderIntent | null;
+  /**
+   * The task tier the Auto router chose for this turn (MIN-1097), frozen
+   * with its model. Absent when an explicit model runs, and on turns queued
+   * before the router.
+   */
+  routing?: AiRouting | null;
 }
 
 export type NumoTurnCheckpoint =
@@ -1360,6 +1367,7 @@ async function executeClaimedNumoTurn(input: {
       surface: "assistant",
       provider: claimed.intent.provider ?? null,
       modelOverride: claimed.model,
+      routing: claimed.intent.routing ?? null,
       ...(claimed.intent.documentation ? { managedOnly: true } : {}),
     });
     // The turn row is the admission-time authority. A queued or recovered
@@ -1533,6 +1541,8 @@ async function executeClaimedNumoTurn(input: {
           conversationId: claimed.conversation_id,
           numoTurnId: claimed.id,
           routineId: claimed.intent.routineId ?? null,
+          // The summary runs the conversation-title call type's tier.
+          routing: { tier: defaultTierOfCallKey("conversation_title_model"), routedBy: "task" },
         }),
       },
       onGeneration: async (generation, roundCount) => {
@@ -1555,6 +1565,7 @@ async function executeClaimedNumoTurn(input: {
           conversationId: claimed.conversation_id,
           numoTurnId: claimed.id,
           routineId: claimed.intent.routineId ?? null,
+          routing: runtime.routing ?? null,
         });
       },
     }), claimed.intent.routineProvenance?.causeRoutineIds ?? []));

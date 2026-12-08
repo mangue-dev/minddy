@@ -1,3 +1,4 @@
+import type { AiTaskTier } from "@/lib/ai-router";
 import type { BillingPlanId, PlanPrices, UsageSegmentId } from "@/lib/billing-plans";
 import type { UsageHistoryFeature } from "@/lib/usage-features";
 import type { StorageUsage } from "@/lib/storage-usage";
@@ -68,6 +69,11 @@ export interface UsageAnalyticsResponse {
   observedAt: string;
   includedUsd: number;
   days: UsageDay[];
+  /**
+   * Spend per task tier of the Auto router (MIN-1097), in tier order. The
+   * member reads the kind of work, never the models that did it.
+   */
+  tiers: Array<{ id: AiTaskTier; usd: number }>;
 }
 
 export interface UsageSummaryResponse {

@@ -16,6 +16,7 @@ import {
   BudgetTrendChart,
   DailyUsageChart,
 } from "@/components/billing/usage-trend-chart";
+import { UsageTierBreakdown } from "@/components/billing/usage-tier-breakdown";
 import { useBillingSummary } from "@/lib/use-billing-query";
 
 export function UsageSection() {
@@ -37,8 +38,9 @@ export function UsageSection() {
                 {t("segmentBudgetHint")}
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
               <UsageSegmentBreakdown />
+              <UsageTierBreakdown />
             </CardContent>
           </Card>
           <div className="min-w-0 lg:col-span-2">

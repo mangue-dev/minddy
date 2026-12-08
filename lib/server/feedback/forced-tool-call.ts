@@ -1,5 +1,7 @@
 import "server-only";
 
+import { defaultTierOfCallKey, isLlmCallKey, type AiRouting } from "@/lib/ai-router";
+
 import {
   recordAiUsage,
   newRunId,
@@ -123,6 +125,11 @@ export async function forcedToolCall(
     provider?: AiProviderChoice | null;
     /** The model the account chose with `provider`; its default otherwise. */
     modelOverride?: string | null;
+    /**
+     * The task tier this call runs (MIN-1097), when it is not its call type's
+     * own: a decision answered by the language model runs the simple tier.
+     */
+    routing?: AiRouting | null;
     /** Default: 1024 — enough to cover a verdict or title. Note for
  * outputs that grow with the input (a correspondence plan
  * carries one line per column of the file). */
@@ -184,6 +191,7 @@ export async function forcedToolCall(
       surface: options.surface,
       provider: options.provider ?? null,
       modelOverride: options.modelOverride ?? null,
+      routing: options.routing ?? null,
     }).catch((err: Error) => {
       keyUnavailable = err.name === "ManagedAiKeyUnavailableError";
       return null;
@@ -324,6 +332,10 @@ export async function forcedToolCall(
         conversationId: options.record.conversationId ?? null,
         numoTurnId: options.record.numoTurnId ?? null,
         routineId: options.record.routineId ?? null,
+        routing: callRuntime.routing ?? options.routing
+          ?? (options.modelKey && isLlmCallKey(options.modelKey)
+            ? { tier: defaultTierOfCallKey(options.modelKey), routedBy: "task" }
+            : null),
       });
     }
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0]?.function;

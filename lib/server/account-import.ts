@@ -842,17 +842,28 @@ async function importAccountTransferCore(
   await upsertRows(service, "attachments", attachments);
   result.attachments = attachments.length;
 
+  const isModelId = (value: unknown) => value === null || typeof value === "string" && /^[\w./:@-]{1,200}$/.test(value);
+  // Exports made before the account chose a reasoning level, or before the
+  // task tiers (MIN-1097), carry none.
+  const isLevel = (value: unknown) => value === undefined || value === null || isReasoningLevel(value);
   for (const preference of document.numo_preferences ?? []) {
     if (typeof preference.provider !== "string" || !isKnownAgentProvider(preference.provider) ||
-      !(preference.model === null || typeof preference.model === "string" && /^[\w./:@-]{1,200}$/.test(preference.model)) ||
-      // Exports made before the account chose a reasoning level carry none.
-      !(preference.reasoning_level === undefined || preference.reasoning_level === null ||
-        isReasoningLevel(preference.reasoning_level))) {
+      !isModelId(preference.model) || !isLevel(preference.reasoning_level) ||
+      !(preference.light_model === undefined || isModelId(preference.light_model)) ||
+      !(preference.complex_model === undefined || isModelId(preference.complex_model)) ||
+      !isLevel(preference.light_reasoning_level) || !isLevel(preference.complex_reasoning_level)) {
       throw new Error("Invalid imported Numo preference");
     }
+    // An export from before the tiers held one choice for every tier.
+    const tiered = preference.light_model !== undefined || preference.complex_model !== undefined;
+    const reasoningLevel = preference.reasoning_level ?? null;
     const { error } = await service.from("user_numo_preferences").upsert({
       user_id: userId, provider: preference.provider, model: preference.model,
-      reasoning_level: preference.reasoning_level ?? null,
+      reasoning_level: reasoningLevel,
+      light_model: tiered ? preference.light_model ?? null : preference.model,
+      light_reasoning_level: tiered ? preference.light_reasoning_level ?? null : reasoningLevel,
+      complex_model: tiered ? preference.complex_model ?? null : preference.model,
+      complex_reasoning_level: tiered ? preference.complex_reasoning_level ?? null : reasoningLevel,
       updated_at: new Date().toISOString(),
     }, { onConflict: "user_id,provider" });
     if (error) throw new Error("Could not import Numo preferences");

@@ -136,7 +136,14 @@ export type AiFeature =
    * The merge commit message AI writes when a member merges a pull request
    * from minddy (MIN-1001), billed to that member.
    */
-  | "merge_message";
+  | "merge_message"
+  /**
+   * The Auto router (MIN-1097): one decision-model call that files a request
+   * whose difficulty is unknown (a Numo turn) under a task tier, billed to
+   * the account that sent it. Its own feature, so the cost of routing reads
+   * apart from the calls it routes.
+   */
+  | "ai_routing";
 
 /** Form of the `usage` object returned by OpenRouter (chat / embeddings / audio). */
 export interface OpenRouterUsage {

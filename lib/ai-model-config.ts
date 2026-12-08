@@ -27,7 +27,18 @@ import {
   roleUsageKey,
 } from "@/lib/ai-surfaces";
 import { DEFAULT_REASONING_LEVEL } from "@/lib/agent-reasoning";
+import { isByokCatalogProvider } from "@/lib/byok-model-catalog";
 import { DECISION_ENGINE_CONFIG_KEY, DEFAULT_DECISION_ENGINE } from "@/lib/decision-engine";
+import {
+  AI_TASK_TIERS,
+  AI_TIER_MODEL_KEYS,
+  AI_TIER_REASONING_KEYS,
+  byokTierModelKey,
+  byokTierReasoningKey,
+  defaultTierOfCallKey,
+  isLlmCallKey,
+  type AiTaskTier,
+} from "@/lib/ai-router";
 import {
   modelCatalogCapabilityForKey,
   providerSupportsModelKey,
@@ -55,8 +66,8 @@ export type AiConfigKind =
 
 /**
  * The dashboard sections (MIN-954): one per model role, plus the defaults of
- * personal keys. The LLM section also holds Numo's reasoning level, its
- * background cap.
+ * personal keys. The LLM section also holds each tier's reasoning level and
+ * background Numo's cap.
  */
 export type AiConfigGroup =
   | "assistant"
@@ -85,29 +96,33 @@ export interface AiConfigField {
 }
 
 /**
- * Category defaults of MIN-829, retired by MIN-954. Still READ for their
- * role, below the role's own row, so an instance that only set a category
- * keeps the model it runs until an administrator picks one.
+ * Retired rows still READ below a key's own row, first match wins, so an
+ * instance keeps the model it ran until an administrator picks one:
+ * - the light tier reads the single language model of MIN-954
+ *   (`assistant_model`), then its MIN-829 category default: high-volume
+ *   work keeps the model it ran before the Auto router (MIN-1097);
+ * - each tier's reasoning level reads the single level of MIN-954, and each
+ *   tier default of a personal-key provider its single language model: the
+ *   three tiers share that row until one of them is saved
+ *   (`lib/server/admin-model-config.ts` then gives each its own copy);
+ * - the embedding model reads its MIN-829 category default.
  */
-const LEGACY_CATEGORY_KEYS: Record<string, string> = {
-  assistant_model: "category_assistant_model",
-  issue_embedding_model: "category_embeddings_model",
+const LEGACY_KEYS: Record<string, readonly string[]> = {
+  [AI_TIER_MODEL_KEYS.light]: ["assistant_model", "category_assistant_model"],
+  ...Object.fromEntries(AI_TASK_TIERS.map((tier) => [AI_TIER_REASONING_KEYS[tier], ["assistant_reasoning_level"]])),
+  issue_embedding_model: ["category_embeddings_model"],
 };
 
 /**
- * Model keys that are not personal-key call types but still run the LLM:
- * the public FAQ box, merge commit messages, and the retired fallback model.
+ * The `app_config` key that holds the model of `key`: a text call type reads
+ * the model of its task tier (MIN-1097), `tier` when the router classified
+ * the request, the call type's own tier otherwise; both embedding indexes
+ * read `issue_embedding_model` (MIN-954). Other keys are their own.
  */
-const OTHER_LLM_KEYS = new Set(["faq_ask_model", "merge_message_model", "fallback_model"]);
-
-/**
- * The `app_config` key that holds the model of `key`'s role (MIN-954): every
- * text task reads `assistant_model`, both embedding indexes read
- * `issue_embedding_model`. Other keys are their own.
- */
-export function roleModelKey(key: string): string {
+export function roleModelKey(key: string, tier?: AiTaskTier | null): string {
+  if (isLlmCallKey(key)) return AI_TIER_MODEL_KEYS[tier ?? defaultTierOfCallKey(key)];
   if (isByokModelKey(key)) return roleUsageKey(key);
-  return OTHER_LLM_KEYS.has(key) ? ROLE_USAGE_KEYS.llm : key;
+  return key;
 }
 
 /**
@@ -126,35 +141,56 @@ function isModelSuffix(value: string): value is ModelSuffix {
 
 /**
  * Origin (×1) of the model cost multiplier the model picker displays
- * (`lib/model-multiplier.ts`): Numo's model, as configured in the admin
- * dashboard (its code fallback when unset). Changing that model moves the
- * whole scale.
+ * (`lib/model-multiplier.ts`): the light tier's model, as configured in the
+ * admin dashboard (its code fallback when unset), which is the single model
+ * every task ran before the Auto router. Changing that model moves the whole
+ * scale.
  */
-export const PRICING_BASELINE_CONFIG_KEY = "assistant_model";
+export const PRICING_BASELINE_CONFIG_KEY = AI_TIER_MODEL_KEYS.light;
 
+/**
+ * The single reasoning level of MIN-954, retired by the tiers (MIN-1097):
+ * still read below each tier's own level, never written.
+ */
 export const ASSISTANT_REASONING_CONFIG_KEY = "assistant_reasoning_level";
 
 /** The global decision model (MIN-694); historical key name, see the registry entry. */
 export const DECISION_MODEL_CONFIG_KEY = "jev_model";
 
 /**
- * The registry (MIN-954): one model per role, never one per task. Every text
- * task — Numo, conversation titles, web search, background screening, the
- * home summary, Smart Fill, Smart Assign, relation decisions, CSV mapping,
- * brief breakdown, merge messages, voice cleanup, feedback review, the FAQ
- * box — runs `assistant_model`; both embedding indexes run
- * `issue_embedding_model`. `roleModelKey` maps every historical key to its
- * role, so callers keep asking for their own key.
+ * Code default of each task tier's model (MIN-1097). The light tier keeps the
+ * model every task ran before the Auto router.
+ */
+const TIER_MODEL_FALLBACKS: Record<AiTaskTier, string> = {
+  light: "deepseek/deepseek-v4-flash",
+  standard: "deepseek/deepseek-v4-pro",
+  complex: "anthropic/claude-sonnet-5",
+};
+
+/**
+ * The registry (MIN-954, MIN-1097): one model per role, never one per task.
+ * Text runs the Auto router's three tiers (`lib/ai-router.ts` files every
+ * text call type under one); both embedding indexes run
+ * `issue_embedding_model`. `roleModelKey` maps every historical key to the
+ * key it reads, so callers keep asking for their own key.
  */
 export const AI_MODEL_CONFIG_FIELDS: AiConfigField[] = [
-  // The LLM: Numo and every text task. Its reasoning level is Numo's.
-  { key: "assistant_model", kind: "model", fallback: "deepseek/deepseek-v4-flash", group: "assistant" },
-  {
-    key: ASSISTANT_REASONING_CONFIG_KEY,
-    kind: "reasoning",
-    fallback: DEFAULT_REASONING_LEVEL,
-    group: "assistant",
-  },
+  // The language model tiers: Numo and every text task, each tier with the
+  // reasoning level a Numo turn of that tier runs at.
+  ...AI_TASK_TIERS.flatMap((tier): AiConfigField[] => [
+    {
+      key: AI_TIER_MODEL_KEYS[tier],
+      kind: "model",
+      fallback: TIER_MODEL_FALLBACKS[tier],
+      group: "assistant",
+    },
+    {
+      key: AI_TIER_REASONING_KEYS[tier],
+      kind: "reasoning",
+      fallback: DEFAULT_REASONING_LEVEL,
+      group: "assistant",
+    },
+  ]),
   // Background Numo (lib/server/numo/wake.ts, MIN-929): background turns one
   // user gets in 24 hours. Past it, a due batch closes without waking Numo.
   // 0 turns background Numo off on the instance.
@@ -209,13 +245,41 @@ export const AI_MODEL_CONFIG_FIELDS: AiConfigField[] = [
 ];
 
 /**
- * Provider × call type matrix. OpenRouter is absent: its default is, by
+ * Provider × role matrix. OpenRouter is absent: its default is, by
  * definition, the platform setting of the same type. Empty fields of a generic
- * provider force the account to choose an id of its endpoint.
+ * provider force the account to choose an id of its endpoint. The language
+ * model takes one default per task tier (MIN-1097), each reading the
+ * provider's former single default until it is saved.
  */
 for (const provider of AGENT_PROVIDERS.filter((entry) => entry.id !== "openrouter")) {
   for (const modelKey of Object.values(ROLE_USAGE_KEYS)) {
     if (!providerSupportsModelKey(provider.id, modelKey)) continue;
+    if (modelKey === ROLE_USAGE_KEYS.llm) {
+      for (const tier of AI_TASK_TIERS) {
+        const key = byokTierModelKey(provider.id, tier);
+        LEGACY_KEYS[key] = [byokFeatureDefaultModelKey(provider.id, modelKey)];
+        AI_MODEL_CONFIG_FIELDS.push({
+          key,
+          kind: "modelId",
+          fallback: provider.defaultModel ?? "",
+          group: "byok",
+          catalogCapability: modelCatalogCapabilityForKey(modelKey),
+          adminLabel: `${provider.label} · ${AI_TIER_MODEL_KEYS[tier]}`,
+        });
+        // Its reasoning level, for providers whose models' levels are known
+        // (MIN-1097). Empty follows the instance's level for the tier; other
+        // endpoints keep the instance's level.
+        if (!isByokCatalogProvider(provider.id)) continue;
+        AI_MODEL_CONFIG_FIELDS.push({
+          key: byokTierReasoningKey(provider.id, tier),
+          kind: "reasoning",
+          fallback: "",
+          group: "byok",
+          adminLabel: `${provider.label} · ${AI_TIER_REASONING_KEYS[tier]}`,
+        });
+      }
+      continue;
+    }
     let fallback = provider.defaultModel ?? "";
     if (modelKey === "transcription_model") {
       // `gpt-4o-mini-transcribe` is deprecated since 2026-08-26 (shutdown
@@ -252,9 +316,9 @@ export const AI_MODEL_CONFIG_GROUPS: AiConfigGroup[] = [
   "byok",
 ];
 
-/** The retired category row a role key still reads below its own, if any. */
-export function categoryKeyOf(key: string): string | null {
-  return LEGACY_CATEGORY_KEYS[key] ?? null;
+/** The retired rows a key still reads below its own, first match wins. */
+export function legacyKeysOf(key: string): readonly string[] {
+  return LEGACY_KEYS[key] ?? [];
 }
 
 /**
@@ -285,8 +349,8 @@ export function getAiConfigField(key: string): AiConfigField | undefined {
  * production — better to break on the first call than route silently du
  * traffic to `undefined`.
  */
-export function aiModelFallback(key: string): string {
-  const field = getAiConfigField(roleModelKey(key));
+export function aiModelFallback(key: string, tier?: AiTaskTier | null): string {
+  const field = getAiConfigField(roleModelKey(key, tier));
   if (!field) throw new Error(`Unknown AI config key: ${key}`);
   return field.fallback;
 }

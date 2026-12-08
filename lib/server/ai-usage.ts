@@ -11,6 +11,7 @@ import {
   type AiFeature,
   type AiUsageBillTo,
 } from "./ai-usage-shape";
+import { FEATURE_TIERS, type AiRouting } from "@/lib/ai-router";
 
 export type {
   AiFeature,
@@ -132,6 +133,12 @@ export interface AiUsageInput {
   numoTurnId?: string | null;
   /** Routine whose occurrence is the durable Numo operation. */
   routineId?: string | null;
+  /**
+   * The task tier of a text call and how it was decided (MIN-1097). Absent,
+   * a feature whose text calls share one fixed tier still records it
+   * (`FEATURE_TIERS`); other rows record none.
+   */
+  routing?: AiRouting | null;
 }
 
 /** Imputation reason written in base — 1:1 with the migration check. */
@@ -177,8 +184,22 @@ function toRow(input: AiUsageInput) {
     conversation_id: input.conversationId ?? null,
     numo_turn_id: input.numoTurnId ?? null,
     routine_id: input.routineId ?? null,
+    ...routingColumns(input),
   };
 }
+
+/**
+ * The Auto router's columns (MIN-1097), only when the row has a tier: a
+ * deployment that preceded its migration then keeps writing every other row.
+ */
+function routingColumns(input: AiUsageInput): { model_tier?: string; routed_by?: string } {
+  const featureTier = FEATURE_TIERS[input.feature];
+  const routing = input.routing ?? (featureTier ? { tier: featureTier, routedBy: "task" as const } : null);
+  return routing ? { model_tier: routing.tier, routed_by: routing.routedBy } : {};
+}
+
+/** PostgREST and Postgres codes of a column this database does not have yet. */
+const MISSING_COLUMN_CODES = new Set(["PGRST204", "42703"]);
 
 /**
  * Imputation of background jobs (MIN-87) — short cache of project owners.
@@ -278,10 +299,16 @@ export async function recordAiUsage(
     }
 
     const service = getServiceClient();
-    const { error } = await service.from("ai_usage").upsert(rows, {
+    const insert = (batch: typeof rows) => service.from("ai_usage").upsert(batch, {
       onConflict: "idempotency_key",
       ignoreDuplicates: true,
     });
+    let { error } = await insert(rows);
+    // Code deployed before the routing columns' migration (MIN-1097): the
+    // spend still counts, without its tier.
+    if (error && MISSING_COLUMN_CODES.has(error.code ?? "")) {
+      ({ error } = await insert(rows.map(({ model_tier: _tier, routed_by: _routedBy, ...row }) => row)));
+    }
     if (error) console.error("[ai-usage] insert failed:", error.message);
   } catch (err) {
     console.error("[ai-usage] insert threw:", (err as Error).message);

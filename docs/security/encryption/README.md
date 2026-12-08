@@ -2967,3 +2967,38 @@ provider-addressed preferences overload, without callers since MIN-573, are
 dropped. The inventory records of these functions were refreshed from the
 preview definitions with `scripts/encryption-schema-audit.sql`; other records
 were left as they were.
+
+## Task tiers in the usage ledger (MIN-1097)
+
+Migration `20270109200209` adds two clear columns to `ai_usage`:
+`model_tier` (`light`, `standard` or `complex`, the tier whose model ran the
+call) and `routed_by` (`task`, `model` or `heuristic`, how that tier was
+chosen). Both are operational configuration written by the server from code
+constants, never from user input, and both are null on rows that run no
+language model. The feature check gains `ai_routing`, the decision-model calls
+that classify Numo requests. The classifier sends the decision model an excerpt
+of the request under the same provider path and retention as every other
+decision call; the ledger keeps only the tier and the cost.
+
+`get_ai_usage_stats` gains a `routing` object (calls and cost per tier, the
+models each tier ran, and how tiers were chosen) and keeps every key it
+returned before. `public.get_user_usage_by_tier(uuid, timestamptz, timestamptz)`
+returns one member's platform spend per tier over the usage window, without
+model ids. Both are `SECURITY DEFINER` with a fixed `search_path` and
+`service_role` as their only grantee, and read `ai_usage` alone. Their
+inventory records were refreshed from the preview definitions with the
+function query of `scripts/encryption-schema-audit.sql`; other records were
+left as they were. The migration is additive: the previous release neither
+writes nor reads the new columns, and the server drops them from its insert
+when a database does not have them yet.
+
+Migration `20270109200210` adds four clear columns to `user_numo_preferences`:
+`light_model`, `light_reasoning_level`, `complex_model` and
+`complex_reasoning_level`, the model and reasoning level a member with a
+personal key picked for the simple and complex tiers. The existing `model` and
+`reasoning_level` columns now hold the standard tier's choice. Like those, the
+new columns are operational configuration: provider model identifiers and
+reasoning levels, checked by the same patterns, with no credential or content.
+The migration copies each row's single choice into the two new tiers, so every
+tier keeps running what it ran before, and the previous release still reads
+only `model` and `reasoning_level`.
