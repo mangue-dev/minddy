@@ -1588,6 +1588,12 @@ export interface AdminAccountSummary {
   name: string;
   email: string | null;
   emailConfirmed: boolean;
+  /**
+   * The answer to the first-run "How did you hear about minddy?" question
+   * (MIN-1093), absent when the account gave none. `detail` is the free text
+   * of "Other".
+   */
+  acquisition?: { source: string; detail: string | null };
 }
 
 /** Billing and quota details loaded only when a support account is opened. */

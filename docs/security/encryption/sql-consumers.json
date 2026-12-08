@@ -1651,7 +1651,7 @@
       "functionReferences": []
     },
     "get_admin_account(text,uuid)": {
-      "sha256": "a3713505cc53fbd8aff63f1ec7972617b48618e1e0e666b3cfa4e58cfb3806f0",
+      "sha256": "b4aa5f50bc1c2ac1aeb8746c85310bb5f0eee98cb138c6496e9297d514cc6a74",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""

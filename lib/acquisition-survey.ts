@@ -43,3 +43,17 @@ export function acquisitionProperties(source: AcquisitionSource | null, detail: 
   const text = source === "other" ? detail.trim().slice(0, ACQUISITION_DETAIL_MAX) : "";
   return text ? { acquisition_source: source, acquisition_source_detail: text } : { acquisition_source: source };
 }
+
+/**
+ * The same answer as a patch of the account's user metadata (MIN-1093), so
+ * that minddy keeps it whatever the cookie choice. Like `$set_once`, a first
+ * answer is never replaced: null when the account already holds one.
+ */
+export function acquisitionMetadata(
+  meta: Record<string, unknown>,
+  properties: Record<string, string> | null,
+): Record<string, string> | null {
+  if (!properties) return null;
+  const stored = meta.acquisition_source;
+  return typeof stored === "string" && stored.trim() ? null : properties;
+}

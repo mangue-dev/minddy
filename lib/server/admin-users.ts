@@ -18,7 +18,8 @@ import type { AdminAccountSummary, AdminUserRow } from "@/lib/types";
  * routes and Numo's admin tools share these reads and writes; callers own the
  * admin check. Data minimisation (MIN-637): an account is reached only by its
  * exact address or id, and nothing here reads a profile, activity or project
- * content.
+ * content. The one metadata answer it returns besides the name is how the
+ * account heard about minddy (MIN-1093).
  */
 
 /**
@@ -46,6 +47,8 @@ export async function fetchAdminAccount(params: {
     email: string | null;
     name: string | null;
     email_confirmed: boolean;
+    acquisition_source?: string | null;
+    acquisition_source_detail?: string | null;
   } | undefined;
   if (!row) return null;
   return {
@@ -53,6 +56,9 @@ export async function fetchAdminAccount(params: {
     name: displayName({ full_name: row.name, email: row.email }, "—"),
     email: row.email,
     emailConfirmed: row.email_confirmed,
+    ...(row.acquisition_source
+      ? { acquisition: { source: row.acquisition_source, detail: row.acquisition_source_detail ?? null } }
+      : {}),
   };
 }
 
