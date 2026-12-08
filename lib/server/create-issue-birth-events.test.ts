@@ -304,11 +304,13 @@ describe("createIssueForProject birth activity", () => {
     smartFillPatch = { category_ids: ["category-smart"] };
     knownCategoryRows = [{ id: "category-smart" }];
 
-    await create();
+    const result = await create();
 
     expect(categoryLinkRows).toEqual([
       { issue_id: "issue-1", category_id: "category-smart" },
     ]);
+    // Callers tell their user which categories nobody chose (MIN-1095).
+    expect(result).toMatchObject({ ok: true, smartFilled: ["category_ids"] });
     expect(eventRows[1]).toMatchObject({
       field: "smart_fill",
       to_value: "category_ids",
@@ -326,6 +328,7 @@ describe("createIssueForProject birth activity", () => {
     const result = await create();
 
     expect(result).toMatchObject({ ok: true, issue: { category_ids: [] } });
+    expect(result.ok && result.smartFilled).not.toContain("category_ids");
     expect(categoryLinkRows).toEqual([]);
     expect(eventRows[0]).toMatchObject({ type: "created" });
     expect(eventRows.filter((row) => row.field === "smart_fill").map((row) => row.to_value))

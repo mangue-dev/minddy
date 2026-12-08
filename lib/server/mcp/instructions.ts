@@ -77,8 +77,9 @@ export const MCP_FULL_USAGE_GUIDE =
       "FILL WHAT YOU CREATE. A ticket or an objective carrying only a title is " +
       "one a human has to finish by hand. On every issue you create: a " +
       "description (what and why), an estimated priority AND effort, the " +
-      "project's matching categories (pass them BY NAME via category_names — no " +
-      "lookup needed), the objective it belongs to, and an assignee when the " +
+      "project's matching categories (BY NAME via category_names, using only " +
+      "the names minddy_get_project or minddy_list_projects return: never " +
+      "invent one, no category beats a guessed one), the objective it belongs to, and an assignee when the " +
       "human named one, or the owner on a single-member project. " +
       "And its RELATIONS: an issue can block, be blocked_by, or be related to " +
       "another issue or an OBJECTIVE (objectives relate too) — minddy_get_issue " +
