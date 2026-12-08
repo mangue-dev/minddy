@@ -14,6 +14,7 @@ import { useAuth } from "@/lib/auth-context";
 import {
   ACQUISITION_DETAIL_MAX,
   ACQUISITION_SOURCES,
+  acquisitionMetadata,
   acquisitionProperties,
   isAcquisitionSurveyHost,
   type AcquisitionSource,
@@ -60,9 +61,16 @@ export function ProfileSetupScreen({ onDone }: {
     setError(null);
     setSaving(true);
     try {
-      await updateUserMetadata({ full_name: next, display_name: next, [PROFILE_SETUP_META_KEY]: true });
-      track("profile_updated", { field: "name" });
       const acquisition = askSource ? acquisitionProperties(source, sourceDetail) : null;
+      // Kept on the account whatever the cookie choice (MIN-1093); PostHog
+      // still receives it only once analytics are accepted.
+      await updateUserMetadata({
+        full_name: next,
+        display_name: next,
+        [PROFILE_SETUP_META_KEY]: true,
+        ...acquisitionMetadata(meta, acquisition),
+      });
+      track("profile_updated", { field: "name" });
       if (acquisition) setPersonProperties(undefined, acquisition);
       setSaving(false);
       onDone?.();

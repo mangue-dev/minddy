@@ -205,7 +205,7 @@ export const ADMIN_ASSISTANT_TOOLS: AssistantToolDef[] = [
     function: {
       name: "admin_find_account",
       description:
-        "INSTANCE ADMIN. Find ONE account by its exact email address, for a support or billing task the user asked for. Returns its id, display name, email and whether the email is confirmed — nothing else. There is no partial search and no listing.",
+        "INSTANCE ADMIN. Find ONE account by its exact email address, for a support or billing task the user asked for. Returns its id, display name, email, whether the email is confirmed and, when the person answered it at sign-up, how they heard about minddy (`acquisition`: source and, for \"other\", their own words) — nothing else. There is no partial search and no listing.",
       parameters: {
         type: "object",
         properties: { email: { type: "string", description: "The complete email address." } },

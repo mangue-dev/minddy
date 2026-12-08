@@ -27,7 +27,10 @@ vi.mock("@/lib/supabase-service", () => ({
       const account = await mocks.lookup(args);
       return {
         data: account
-          ? [{ user_id: account.userId, email: account.email, name: account.name, email_confirmed: account.emailConfirmed }]
+          ? [{
+              user_id: account.userId, email: account.email, name: account.name, email_confirmed: account.emailConfirmed,
+              acquisition_source: account.acquisition?.source ?? null, acquisition_source_detail: account.acquisition?.detail ?? null,
+            }]
           : [],
         error: null,
       };
@@ -69,6 +72,12 @@ describe("admin support routes", () => {
     expect(mocks.lookup).toHaveBeenCalledWith({ p_email: "support@example.test", p_user_id: null });
     expect(mocks.usage).not.toHaveBeenCalled();
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("returns how the account heard about minddy when it answered", async () => {
+    const answered = { ...account, acquisition: { source: "other", detail: "Product Hunt" } };
+    mocks.lookup.mockResolvedValueOnce(answered);
+    expect(await (await POST(request("POST", { email: "support@example.test" }))).json()).toEqual({ account: answered });
   });
 
   it.each([null, {}, { email: "" }, { email: "support" }, { email: "%" }, { email: ["support@example.test"] }])("rejects directory or partial lookup input %j", async (body) => {

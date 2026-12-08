@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acquisitionProperties, isAcquisitionSurveyHost } from "@/lib/acquisition-survey";
+import { acquisitionMetadata, acquisitionProperties, isAcquisitionSurveyHost } from "@/lib/acquisition-survey";
 
 describe("acquisition survey", () => {
   it("runs on minddy.app, www.minddy.app and preview.minddy.app only", () => {
@@ -27,5 +27,13 @@ describe("acquisition survey", () => {
       acquisition_source: "other",
       acquisition_source_detail: "x".repeat(80),
     });
+  });
+
+  it("stores a first answer in the account metadata and never replaces it", () => {
+    const answer = { acquisition_source: "other", acquisition_source_detail: "Product Hunt" };
+    expect(acquisitionMetadata({}, null)).toBeNull();
+    expect(acquisitionMetadata({ full_name: "Ada" }, answer)).toEqual(answer);
+    expect(acquisitionMetadata({ acquisition_source: "  " }, answer)).toEqual(answer);
+    expect(acquisitionMetadata({ acquisition_source: "ai" }, answer)).toBeNull();
   });
 });

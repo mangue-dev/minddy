@@ -362,5 +362,6 @@
   "20270109200201_board_show_feedback.sql": "936788aa084cc4a85573f48da6fd84ef536b1f4a757bbb6eaba72f89b0fd836e",
   "20270109200202_board_tab_order.sql": "ad448bcfa3d9e457263563aa860f149cc57e5cd60ab050a3902a762a1b11abe4",
   "20270109200203_history_guard_attempt_column.sql": "5f440d23e52d8db715ae62c81625bdd72ee5ef50122324cc920774442c9e0595",
-  "20270109200204_revoke_client_grants_server_only_tables.sql": "534405f57ae86eaa7315a808839d1b18bd0cb33e1717264d847196de274d8faf"
+  "20270109200204_revoke_client_grants_server_only_tables.sql": "534405f57ae86eaa7315a808839d1b18bd0cb33e1717264d847196de274d8faf",
+  "20270109200205_admin_account_acquisition.sql": "181b9a503b99b3a28dfdccbcafd0cbf1fb26d579c6ca4c1325cf599fcf8dee6e"
 }

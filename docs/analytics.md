@@ -44,6 +44,16 @@ Vercel deployment or another subdomain. An answer sets the person properties
 analytics cookie is accepted. Break signups down by `acquisition_source` to
 count accounts that came from an AI assistant (`ai`), which referrers miss.
 
+The same answer is also stored with the account, whatever the cookie choice
+(MIN-1093): the profile save writes `acquisition_source` and
+`acquisition_source_detail` into the Supabase Auth user metadata, and never
+replaces a first answer. It is deleted with the account and listed in the
+privacy policy under account data. Support reads it through the exact account
+lookup (`get_admin_account`, used by the admin users route and Numo's
+`admin_find_account` and `admin_get_account` tools) as `acquisition`; the lookup
+returns these two metadata keys and nothing else. Accounts that answered before
+MIN-1093 have the answer in PostHog only, and only with consent.
+
 ## Enable anonymous server hashing
 
 1. In the PostHog project matching `MINDDY_PUBLIC_POSTHOG_KEY`, open project
