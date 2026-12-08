@@ -552,7 +552,8 @@ export async function deletePageShareApi(
 }
 
 /**
- * Download a page in markdown — alone (`.md`) or with its branch (`.zip`).
+ * Download a page in markdown — alone (`.md`) or with its branch (`.zip`) —
+ * or a database's entries as one table (`format: "csv"`, MIN-1079).
  *
  * The file goes through a blob and a programmed anchor rather than through a
  * navigation: the route requires the session, and a `window.open` on a
@@ -563,11 +564,13 @@ export async function deletePageShareApi(
 export async function downloadPageExportApi(
   projectId: string,
   pageId: string,
-  { branch = false }: { branch?: boolean } = {}
+  { branch = false, format }: { branch?: boolean; format?: "csv" } = {}
 ): Promise<void> {
-  trackEvent("page_exported", { format: branch ? "zip" : "md" });
+  const extension = format ?? (branch ? "zip" : "md");
+  trackEvent("page_exported", { format: extension });
+  const query = format ? `?format=${format}` : branch ? "?scope=branch" : "";
   const response = await fetchClientRead(
-    `/api/projects/${projectId}/pages/${pageId}/export${branch ? "?scope=branch" : ""}`,
+    `/api/projects/${projectId}/pages/${pageId}/export${query}`,
     undefined,
     // Complete archive generation and attachment transfer can exceed normal reads.
     { timeoutMs: null },
@@ -579,7 +582,7 @@ export async function downloadPageExportApi(
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = encoded ? decodeURIComponent(encoded) : `page.${branch ? "zip" : "md"}`;
+  anchor.download = encoded ? decodeURIComponent(encoded) : `page.${extension}`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

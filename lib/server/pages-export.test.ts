@@ -85,6 +85,15 @@ vi.mock("@/lib/supabase-service", () => ({
                   is: () => ({
                     order: () => ({ order: () => ({ range: async (from: number, to: number) => ({ data: rows.list.slice(from, to + 1), error: null }) }) }),
                   }),
+                  // A database's entries: the project's pages under one parent.
+                  eq: (_parentColumn: string, parentId: string) => ({
+                    is: () => ({
+                      order: () => ({ order: () => ({ range: async (from: number, to: number) => ({
+                        data: rows.list.filter((row) => row.parent_id === parentId).slice(from, to + 1),
+                        error: null,
+                      }) }) }),
+                    }),
+                  }),
                 },
           in: async (_column: string, ids: string[]) => {
             reads.bodyIds.push(ids);
@@ -323,4 +332,62 @@ it("exports the whole branch when its entries occur beyond the first project lis
   expect(Object.keys(unzipSync(result.body)).sort()).toEqual([
     "Guide/Intro.md", "Guide/index.md",
   ]);
+});
+
+describe("exportPage as CSV (MIN-1079)", () => {
+  const guest = { kind: "guest", id: "share:s1", projectId: "proj", rootPageId: "root", token: "tok" } as never;
+  const plainRoot = rows.root;
+  const databaseRows = () => [
+    { id: "e1", parent_id: "root", title: "Café", position: "a", property_values: { notes: "First" } },
+    { id: "e2", parent_id: "root", title: "=1+1", position: "b", property_values: { notes: "Second" } },
+    { id: "elsewhere", parent_id: "hors-branche", title: "Elsewhere", position: "c" },
+  ];
+  const asDatabase = () => {
+    rows.root = {
+      ...plainRoot,
+      database_schema: [{ id: "notes", name: "Notes", type: "text" }],
+      database_title_name: "Entry",
+    } as typeof plainRoot;
+    rows.list = databaseRows();
+  };
+  // `ignoreBOM` keeps the byte order mark in the decoded text, where it is asserted.
+  const text = (result: Awaited<ReturnType<typeof exportPage>>) =>
+    result.ok ? new TextDecoder("utf-8", { ignoreBOM: true }).decode(result.body) : null;
+
+  it("exports a database's entries as one table with a byte order mark", async () => {
+    access = { isOwner: true };
+    asDatabase();
+    try {
+      const result = await exportPage({ pageId: "root", actorId: "u", branch: false, format: "csv" });
+      expect(result).toMatchObject({ ok: true, fileName: "Guide.csv", contentType: "text/csv; charset=utf-8" });
+      expect(text(result)).toBe("\uFEFFEntry,Notes\r\nCafé,First\r\n\"'=1+1\",Second");
+    } finally {
+      rows.root = plainRoot;
+    }
+  });
+
+  it("keeps a guest's table to the entries their link reaches", async () => {
+    access = null;
+    asDatabase();
+    try {
+      guestReach = new Set(["root", "e2"]);
+      const result = await exportPage({ pageId: "root", actorId: "share:s1", branch: false, format: "csv", guest });
+      expect(text(result)).toBe("\uFEFFEntry,Notes\r\n\"'=1+1\",Second");
+      guestReach = new Set(["e1"]);
+      expect(await exportPage({ pageId: "root", actorId: "share:s1", branch: false, format: "csv", guest }))
+        .toEqual({ ok: false, status: 404, errorKey: "pageNotFound" });
+    } finally {
+      rows.root = plainRoot;
+    }
+  });
+
+  it("answers 400 for a page that is not a database, and 404 without access", async () => {
+    access = { isOwner: true };
+    rows.list = branchRows();
+    expect(await exportPage({ pageId: "root", actorId: "u", branch: false, format: "csv" }))
+      .toEqual({ ok: false, status: 400, errorKey: "invalidRequest" });
+    access = null;
+    expect(await exportPage({ pageId: "root", actorId: "u", branch: false, format: "csv" }))
+      .toEqual({ ok: false, status: 404, errorKey: "pageNotFound" });
+  });
 });

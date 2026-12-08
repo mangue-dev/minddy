@@ -7401,6 +7401,7 @@
     "importStorageFull": "Le stockage du projet est plein. Libérez de l’espace et réessayez.",
     "importFailed": "L’import n’a pas pu aboutir. Réessayez : le même import ne sera pas ajouté deux fois.",
     "exportArchive": "Archive de la base (.zip)",
+    "exportCsv": "CSV (.csv)",
     "addOption": "Ajouter une option",
     "duplicateEntries": "{count, plural, one {Dupliquer cette entrée ?} other {Dupliquer # entrées ?}}",
     "duplicateEntriesBody": "Créer une copie de chaque entrée sélectionnée et de ses sous-pages.",

@@ -2,7 +2,7 @@
 
 import { projectPath } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, Copy01Icon, Delete02Icon, Download01Icon, File02Icon, FileDownloadIcon, Link01Icon, PrinterIcon, Share03Icon, StarIcon, StarOffIcon, TextAlignLeftIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Copy01Icon, Csv01Icon, Delete02Icon, Download01Icon, File02Icon, FileDownloadIcon, Link01Icon, PrinterIcon, Share03Icon, StarIcon, StarOffIcon, TextAlignLeftIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -87,8 +87,8 @@ export function usePageDocumentMenu({
   );
 
   const download = useCallback(
-    (pageId: string, branch: boolean) => {
-      void downloadPageExportApi(projectId, pageId, { branch }).catch(
+    (pageId: string, branch: boolean, format?: "csv") => {
+      void downloadPageExportApi(projectId, pageId, { branch, format }).catch(
         (err: unknown) => {
           toast.error(err instanceof Error ? err.message : t("exportFailed"));
         }
@@ -185,6 +185,14 @@ export function usePageDocumentMenu({
           icon: <HugeiconsIcon icon={File02Icon} className="size-4" />,
           onSelect: () => download(page.id, false),
         },
+        ...(isDatabase
+          ? [{
+              id: "export-csv",
+              label: tDatabase("exportCsv"),
+              icon: <HugeiconsIcon icon={Csv01Icon} className="size-4" />,
+              onSelect: () => download(page.id, false, "csv"),
+            }]
+          : []),
         {
           id: "export-pdf",
           label: t("exportPdf"),

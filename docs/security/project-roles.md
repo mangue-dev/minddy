@@ -300,7 +300,7 @@ added without being classified.
 | Mention a member, another guest of the link or a page of the branch | No | Yes | Yes |
 | Publish and read carets, and the database cell being edited, on the link's channel | No | No | Yes |
 | Read the page's activity or versions, restore a version | No | No | No |
-| Export the page as Markdown, a branch or a database as an archive, limited to the pages of the link, and open its print view (`/p/[token]/print/[pageId]`) | Yes | Yes | Yes |
+| Export the page as Markdown, a branch or a database as an archive, or a database's entries as a CSV table, limited to the pages of the link, and open its print view (`/p/[token]/print/[pageId]`) | Yes | Yes | Yes |
 | Trash the shared page itself, restore a page, duplicate, import, search, favorite | No | No | No |
 | Change a database's entries, cells and columns | No | No | Yes |
 | Share or change a link, see issues, objectives, other pages, member emails or roles | No | No | No |

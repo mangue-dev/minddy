@@ -7401,6 +7401,7 @@
     "importStorageFull": "Project storage is full. Free some space and try again.",
     "importFailed": "The import could not be completed. Try again; the same import will not be added twice.",
     "exportArchive": "Database archive (.zip)",
+    "exportCsv": "CSV (.csv)",
     "addOption": "Add an option",
     "duplicateEntries": "{count, plural, one {Duplicate this entry?} other {Duplicate # entries?}}",
     "duplicateEntriesBody": "Create a copy of each selected entry and its subpages.",

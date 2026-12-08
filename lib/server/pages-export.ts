@@ -1,6 +1,6 @@
 import "server-only";
 import { markdownForReader } from "@/lib/server/mention-access";
-import { databaseArchiveFiles } from "./database-export";
+import { databaseArchiveFiles, databaseCsv } from "./database-export";
 import type { ImportPage } from "@/lib/database-import/types";
 
 import {
@@ -48,7 +48,11 @@ import {
 
 export type PageExportResult =
   | { ok: true; fileName: string; contentType: string; body: Uint8Array }
-  | { ok: false; status: number; errorKey: "pageNotFound" | "databaseError" };
+  | {
+      ok: false;
+      status: number;
+      errorKey: "pageNotFound" | "databaseError" | "invalidRequest";
+    };
 
 /** How many page bodies a read brings back at once (MIN-348). */
 const BODY_BATCH = 50;
@@ -75,11 +79,17 @@ export async function exportPage({
   pageId,
   actorId,
   branch,
+  format,
   guest = null,
 }: {
   pageId: string;
   actorId: string;
   branch: boolean;
+  /**
+   * `csv` (MIN-1079): a database's entries as one table, without the archive
+   * around it. Refused for a page that is not a database.
+   */
+  format?: "csv";
   /**
    * The guest of a share link (MIN-1060), resolved by the route. Their export
    * holds the pages of the link and nothing else: no page above the shared
@@ -124,6 +134,46 @@ export async function exportPage({
   }
 
   const rootRow = await decodePageProjection(root, decodeAs) as PageRow;
+  if (format === "csv") {
+    if (rootRow.database_schema == null) {
+      return { ok: false, status: 400, errorKey: "invalidRequest" };
+    }
+    // The entries are the database's direct subpages in the database's own
+    // order, whatever a view sorts; a guest's stop at the pages their link reaches.
+    const entries: DatabaseDocumentPage[] = [];
+    for (let offset = 0; ; offset += LIST_BATCH) {
+      const { data: listed, error } = await service
+        .from("pages")
+        .select(
+          "id, project_id, parent_id, title, property_values, created_at, encrypted_content, encryption_version",
+        )
+        .eq("project_id", root.project_id as string)
+        .eq("parent_id", rootRow.id)
+        .is("deleted_at", null)
+        .order("position", { ascending: true })
+        .order("id", { ascending: true })
+        .range(offset, offset + LIST_BATCH - 1);
+      if (error) {
+        console.error("[pages-export] database entries failed:", error.message);
+        return { ok: false, status: 500, errorKey: "databaseError" };
+      }
+      for (const row of listed ?? []) {
+        if (reached(row.id as string)) {
+          entries.push(await decodePageProjection(row, decodeAs) as DatabaseDocumentPage);
+        }
+      }
+      if (!listed || listed.length < LIST_BATCH) break;
+    }
+    const names = await databaseDocumentNames([rootRow, ...entries]);
+    return {
+      ok: true,
+      fileName: `${pageFileSlug(rootRow.title)}.csv`,
+      contentType: "text/csv; charset=utf-8",
+      // The byte order mark makes spreadsheet apps read the file as UTF-8,
+      // so accented titles and names keep their letters.
+      body: strToU8(`\uFEFF${databaseCsv(rootRow, entries, names)}`),
+    };
+  }
   if (!branch && rootRow.database_schema == null) {
     const context: DatabaseDocumentPage[] = [rootRow];
     if (rootRow.parent_id && reached(rootRow.parent_id)) {

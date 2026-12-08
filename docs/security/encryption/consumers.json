@@ -248,49 +248,49 @@
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 422,
+    "line": 423,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 430,
+    "line": 431,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 539,
+    "line": 540,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 560,
+    "line": 561,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 733,
+    "line": 734,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 773,
+    "line": 774,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 788,
+    "line": 789,
     "storage": false
   },
   {
@@ -675,21 +675,21 @@
     "file": "app/api/numo/conversations/[id]/route.ts",
     "operation": "rpc",
     "resource": "update_numo_conversation",
-    "line": 89,
+    "line": 92,
     "storage": false
   },
   {
     "file": "app/api/numo/conversations/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 79,
+    "line": 82,
     "storage": false
   },
   {
     "file": "app/api/numo/conversations/route.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 88,
+    "line": 91,
     "storage": false
   },
   {
@@ -1851,14 +1851,14 @@
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_admin_account",
-    "line": 39,
+    "line": 40,
     "storage": false
   },
   {
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_user_usage_since",
-    "line": 72,
+    "line": 78,
     "storage": false
   },
   {
@@ -2411,7 +2411,7 @@
     "file": "lib/server/api-auth.ts",
     "operation": "rpc",
     "resource": "auth_authorization_state",
-    "line": 187,
+    "line": 200,
     "storage": false
   },
   {
@@ -3475,42 +3475,42 @@
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 301,
+    "line": 307,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "rpc",
     "resource": "next_issue_number",
-    "line": 423,
+    "line": 429,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 439,
+    "line": 445,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 461,
+    "line": 467,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "categories",
-    "line": 519,
+    "line": 525,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issue_categories",
-    "line": 543,
+    "line": 549,
     "storage": false
   },
   {
@@ -3650,7 +3650,7 @@
     "file": "lib/server/database-export.ts",
     "operation": "from",
     "resource": "page_files",
-    "line": 35,
+    "line": 40,
     "storage": false
   },
   {
@@ -8067,42 +8067,42 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 858,
+    "line": 870,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1321,
+    "line": 1351,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1331,
+    "line": 1361,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 2024,
+    "line": 2081,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 3216,
+    "line": 3305,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3455,
+    "line": 3544,
     "storage": false
   },
   {
@@ -8893,21 +8893,21 @@
     "file": "lib/server/numo/start-intent.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 155,
+    "line": 153,
     "storage": false
   },
   {
     "file": "lib/server/numo/start-intent.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 180,
+    "line": 178,
     "storage": false
   },
   {
     "file": "lib/server/numo/start-intent.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 243,
+    "line": 241,
     "storage": false
   },
   {
@@ -10300,28 +10300,35 @@
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 91,
+    "line": 101,
     "storage": false
   },
   {
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 130,
+    "line": 145,
     "storage": false
   },
   {
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 161,
+    "line": 180,
     "storage": false
   },
   {
     "file": "lib/server/pages-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 189,
+    "line": 211,
+    "storage": false
+  },
+  {
+    "file": "lib/server/pages-export.ts",
+    "operation": "from",
+    "resource": "pages",
+    "line": 239,
     "storage": false
   },
   {
@@ -10356,14 +10363,14 @@
     "file": "lib/server/pages-search.ts",
     "operation": "rpc",
     "resource": "page_search_cipher_fingerprints",
-    "line": 427,
+    "line": 431,
     "storage": false
   },
   {
     "file": "lib/server/pages-search.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 456,
+    "line": 467,
     "storage": false
   },
   {

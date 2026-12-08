@@ -48,6 +48,19 @@ describe("protected client reads", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("asks for a database's CSV table and names the file by its extension without a server name", async () => {
+    fetchMock.mockImplementationOnce(async () => new Response("Entry\r\nCafé"));
+    const anchor = { href: "", download: "", click: vi.fn(), remove: vi.fn() };
+    vi.stubGlobal("document", { createElement: () => anchor, body: { appendChild: vi.fn() } });
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:table");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    await downloadPageExportApi("project", "page", { format: "csv" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/projects/project/pages/page/export?format=csv", expect.anything());
+    expect(anchor.download).toBe("page.csv");
+    expect(anchor.click).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
   it("bounds archive session preparation and rejects an account switch after transfer", async () => {
     auth.getSession.mockImplementationOnce(() => new Promise(() => {}));
     const pending = fetchClientRead("/api/projects/project/pages/page/export", undefined, { timeoutMs: null });

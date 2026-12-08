@@ -13,6 +13,7 @@ type RouteContext = { params: Promise<{ id: string; pageId: string }> };
  * `?scope=branch` takes the page AND its subpages, and then returns a `.zip`:
  * one file per page, nesting in folders, rewritten sub-page blocks
  * into relative links. Without it, there would be only one `.md` file.
+ * `?format=csv` takes a database's entries as one `.csv` table (MIN-1079).
  *
  * The PDF has no route: it goes through the browser printing on the view
  * (`@media print` sheet, see app/globals.css). A PDF rendering engine in a
@@ -45,6 +46,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     actorId: actor.id,
     guest: actor.kind === "guest" ? actor : null,
     branch: request.nextUrl.searchParams.get("scope") === "branch",
+    format: request.nextUrl.searchParams.get("format") === "csv" ? "csv" : undefined,
   });
   if (!result.ok) {
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });

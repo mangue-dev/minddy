@@ -8,7 +8,12 @@ import {
   type DatabaseArchive,
   type ImportPage,
 } from "@/lib/database-import/types";
-import { databasePropertyValue, databaseValueText } from "@/lib/page-databases";
+import {
+  databasePropertyValue,
+  databaseValueText,
+  type DatabaseEntryFields,
+  type DatabaseProperty,
+} from "@/lib/page-databases";
 import { encodeLinkPath, relativePath } from "@/lib/pages-export";
 import { pageFileUrl, sanitizeFileKey } from "@/lib/page-files";
 import { downloadAttachment } from "@/lib/server/attachments";
@@ -82,30 +87,43 @@ export async function databaseArchiveFiles(
     }
   }
   for (const database of pages.filter((page) => page.database_schema != null)) {
-    const schema = database.database_schema!;
     const rows = pages.filter((page) => page.parent_id === database.id);
-    const csv = Papa.unparse(
-      {
-        fields: [
-          database.database_title_name ?? "Name",
-          ...schema.map((property) => property.name),
-        ],
-        data: rows.map((row) => [
-          row.title,
-          ...schema.map((property) =>
-            databaseValueText(
-              databasePropertyValue(row, property),
-              names,
-              property,
-            ),
-          ),
-        ]),
-      },
-      // Match the leading character even when a cell contains multiple lines.
-      { escapeFormulae: /^[=+\-@\t\r]/ },
+    entries[paths.get(database.id)!.replace(/\.md$/, ".csv")] = strToU8(
+      databaseCsv(database, rows, names),
     );
-    entries[paths.get(database.id)!.replace(/\.md$/, ".csv")] = strToU8(csv);
   }
   entries["minddy-database.json"] = strToU8(JSON.stringify(manifest, null, 2));
   return entries;
+}
+
+/**
+ * A database as one CSV table: the title column, then one column per property,
+ * and one line per entry in the order given. The archive and the standalone
+ * CSV export both write it here, so the two files never disagree.
+ */
+export function databaseCsv(
+  database: {
+    database_schema?: DatabaseProperty[] | null;
+    database_title_name?: string | null;
+  },
+  rows: readonly (DatabaseEntryFields & { title: string })[],
+  names: ReadonlyMap<string, string>,
+): string {
+  const schema = database.database_schema ?? [];
+  return Papa.unparse(
+    {
+      fields: [
+        database.database_title_name ?? "Name",
+        ...schema.map((property) => property.name),
+      ],
+      data: rows.map((row) => [
+        row.title,
+        ...schema.map((property) =>
+          databaseValueText(databasePropertyValue(row, property), names, property),
+        ),
+      ]),
+    },
+    // Match the leading character even when a cell contains multiple lines.
+    { escapeFormulae: /^[=+\-@\t\r]/ },
+  );
 }
