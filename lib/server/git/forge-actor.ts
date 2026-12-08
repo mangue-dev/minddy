@@ -9,6 +9,8 @@ import { GITLAB_API_BASE, gitlabHeaders } from "./gitlab-rest";
 import { getGithubUserToken } from "./user-identities";
 import { getGitlabAccessToken } from "./gitlab-app";
 import { findReusableConnection } from "./connections";
+import { demoAccountLogin, demoCredential } from "@/lib/server/agent/demo-forge/model";
+import { assertDemoForgeEnabled } from "./demo-forge-flag";
 import {
   githubCapabilityFromRepo,
   gitlabCapabilityFromProject,
@@ -212,6 +214,24 @@ async function fetchCapability(
         ? githubCapabilityFromRepo(json)
         : gitlabCapabilityFromProject(json),
     cacheable: true,
+  };
+}
+
+/**
+ * The actor on a demo repository (MIN-1094): every member acts under their
+ * own demo identity, with the right to write, and nothing to authorize. The
+ * token is a demo handle naming the connection and the person, which only the
+ * demo forge reads.
+ */
+export function resolveDemoForgeActor(opts: { userId: string; connectionId: string }): ForgeActor {
+  assertDemoForgeEnabled();
+  const login = demoAccountLogin(opts.userId);
+  return {
+    kind: "actor",
+    token: demoCredential(opts.connectionId, login),
+    login,
+    avatarUrl: null,
+    capability: "write",
   };
 }
 

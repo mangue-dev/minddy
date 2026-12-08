@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FORGE_METHOD_ACCESS, FORGE_READ_METHODS, forgeFor, isForgeApiError } from "./forge";
+import { FORGE_METHOD_ACCESS, FORGE_READ_METHODS, isForgeApiError, realForgeFor as forgeFor } from "./forge";
 import { GitlabApiError } from "./mr";
 
 const ORIGINAL_FETCH = globalThis.fetch;

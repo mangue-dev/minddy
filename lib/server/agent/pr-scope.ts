@@ -1,6 +1,7 @@
 import "server-only";
 
-import { resolveForgeActor, type ForgeActor } from "@/lib/server/git/forge-actor";
+import { resolveDemoForgeActor, resolveForgeActor, type ForgeActor } from "@/lib/server/git/forge-actor";
+import { isDemoConnectionSource } from "@/lib/server/git/demo-forge-flag";
 import { forgeFor, FORGE_READ_METHODS, type Forge } from "./forge";
 import { ForgeApiError } from "./forge-error";
 import { withGithubReadScope } from "./github-read-flight";
@@ -50,7 +51,7 @@ export async function resolvePrScope(
   if (!resolved) return null;
   const { target, canWrite } = resolved;
 
-  const forge = forgeFor(target.provider);
+  const forge = forgeFor(target);
   const scopedForge = { ...forge };
   // Only GET routes share reads. Sensitive mutation decisions use the original
   // forge and perform fresh reads even when a display request is in flight.
@@ -75,7 +76,9 @@ export async function resolvePrScope(
     // inviting to reconnect, or a banner), never a 500 that would take down
     // the whole PR view.
     actor: () =>
-      (pending ??= resolveForgeActor({
+      (pending ??= isDemoConnectionSource(target.connectionSource)
+        ? Promise.resolve().then(() => resolveDemoForgeActor({ userId, connectionId: target.connectionId }))
+        : resolveForgeActor({
         userId,
         provider: target.provider,
         repoFullName: target.repoFullName,

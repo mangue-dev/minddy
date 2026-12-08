@@ -6,6 +6,8 @@ import type { RepoProviderId } from "@/lib/repo-providers";
 import type { GitConnection } from "@/lib/types";
 import { encodeForgeOAuthTokens } from "./forge-oauth-token-content";
 import type { GitlabTokenSet } from "./gitlab-app";
+import { DEMO_CONNECTION_SOURCE, isDemoConnectionSource } from "./demo-forge-flag";
+import { purgeDemoConnection } from "./demo-connections";
 
 /**
  * Access to account-level git connections (git_connections) — MIN-47. Service
@@ -16,7 +18,7 @@ import type { GitlabTokenSet } from "./gitlab-app";
 
 /** Non-secret columns exposed to the UI. */
 const PUBLIC_COLS =
-  "id, provider, account_login, account_type, installation_id, created_at, updated_at";
+  "id, provider, account_login, account_type, installation_id, source, created_at, updated_at";
 
 interface PublicRow {
   id: string;
@@ -24,6 +26,7 @@ interface PublicRow {
   account_login: string | null;
   account_type: string | null;
   installation_id: number | null;
+  source: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -38,6 +41,7 @@ function toPublic(
     account_login: row.account_login,
     account_type: row.account_type,
     installation_id: row.installation_id,
+    demo: isDemoConnectionSource(row.source),
     created_at: row.created_at,
     updated_at: row.updated_at,
     projects,
@@ -95,6 +99,9 @@ export async function listUserConnections(
  * Finds a reusable user connection for a provider (the most recent
  *). Used for the “reuse” flow: do not redo the install/authorize if a
  * connection already exists. Returns null if none.
+ *
+ * A demo connection (MIN-1094) is never reused: it has no token, and it is not
+ * the person's account on the forge.
  */
 export async function findReusableConnection(
   userId: string,
@@ -106,6 +113,7 @@ export async function findReusableConnection(
     .select("id, account_login")
     .eq("user_id", userId)
     .eq("provider", provider)
+    .neq("source", DEMO_CONNECTION_SOURCE)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -192,14 +200,16 @@ export async function getUserConnection(
     id: string;
     provider: RepoProviderId;
     installation_id: number | null;
-    /** "relay" when the connection was established through the managed forge relay. */
+    /** "relay" when the connection was established through the managed forge
+        relay, "demo" for a demo connection (MIN-1094). */
     source: string | null;
+    account_login: string | null;
   } | null
 > {
   const supabase = getServiceClient();
   const { data } = await supabase
     .from("git_connections")
-    .select("id, provider, installation_id, source")
+    .select("id, provider, installation_id, source, account_login")
     .eq("id", connectionId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -209,6 +219,7 @@ export async function getUserConnection(
     provider: data.provider as RepoProviderId,
     installation_id: data.installation_id,
     source: data.source ?? null,
+    account_login: data.account_login ?? null,
   };
 }
 
@@ -324,6 +335,12 @@ export async function deleteConnection(
   connectionId: string,
 ): Promise<boolean> {
   const supabase = getServiceClient();
+  const connection = await getUserConnection(userId, connectionId);
+  // A demo repository lives only in minddy: its pull requests go with it.
+  if (connection && isDemoConnectionSource(connection.source)) {
+    await purgeDemoConnection({ id: connection.id, provider: connection.provider,
+      account_login: connection.account_login });
+  }
   const { data } = await supabase
     .from("git_connections")
     .delete()

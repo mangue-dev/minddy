@@ -13,6 +13,8 @@ import { decodeRepositoryName, registerRepositoryName,
   shouldProtectRepositoryNames } from "./repository-name-content";
 import { decodeDefaultBranch,encodeDefaultBranch,
   shouldEncryptDefaultBranch } from "./default-branch-content";
+import { assertDemoForgeEnabled, isDemoConnectionSource } from "./demo-forge-flag";
+import { listDemoCandidateRepos, purgeDemoRepository } from "./demo-connections";
 
 /**
  * Access to project link ↔ repository (project_git_links) — MIN-47. Customer service;
@@ -43,14 +45,14 @@ export async function getProjectLink(
   const { data } = await supabase
     .from("project_git_links")
     .select(
-      "id, provider, connection_id, external_repo_id, repo_owner, repo_name, repo_full_name, repo_previous_names, default_branch, issue_sync_enabled, issue_sync_backfilled_at, created_at, git_connections(account_login)",
+      "id, provider, connection_id, external_repo_id, repo_owner, repo_name, repo_full_name, repo_previous_names, default_branch, issue_sync_enabled, issue_sync_backfilled_at, created_at, git_connections(account_login, source)",
     )
     .eq("project_id", projectId)
     .maybeSingle();
   if (!data) return null;
   // Embedded to-one relationship: object at runtime, cast via unknown (see Supabase).
   const row = data as unknown as LinkRow & {
-    git_connections: { account_login: string | null } | null;
+    git_connections: { account_login: string | null; source: string | null } | null;
   };
   const repoFullName = await decodeRepositoryName(row.provider,
     row.repo_full_name);
@@ -71,6 +73,7 @@ export async function getProjectLink(
       typeof name==="string"),
     default_branch: await decodeDefaultBranch(projectId,row.default_branch),
     account_login: row.git_connections?.account_login ?? null,
+    demo: isDemoConnectionSource(row.git_connections?.source),
     issue_sync_enabled: row.issue_sync_enabled === true,
     issue_sync_backfilled_at: row.issue_sync_backfilled_at,
     created_at: row.created_at,
@@ -94,6 +97,7 @@ export async function listCandidateRepos(
     provider: RepoProviderId;
     installation_id: number | null;
     source?: string | null;
+    account_login?: string | null;
   },
 ): Promise<CandidateRepo[]> {
   const running = candidateRepoEnumerations.get(connection.id);
@@ -113,8 +117,15 @@ async function enumerateCandidateRepos(
     provider: RepoProviderId;
     installation_id: number | null;
     source?: string | null;
+    account_login?: string | null;
   },
 ): Promise<CandidateRepo[]> {
+  // A demo connection offers its fixed fake repositories (MIN-1094).
+  if (isDemoConnectionSource(connection.source)) {
+    assertDemoForgeEnabled();
+    if (!connection.account_login) throw new Error("Demo connection is missing its login");
+    return listDemoCandidateRepos(connection.account_login);
+  }
   if (connection.provider === "github") {
     if (connection.installation_id == null) {
       throw new Error("GitHub connection is missing its installation id");
@@ -257,6 +268,22 @@ export async function unlinkProject(projectId: string): Promise<boolean> {
     git_connections: { source: string | null } | null;
   };
   const connectionSource = removed.git_connections?.source ?? null;
+
+  // A demo repository linked to no other project is forgotten with its pull
+  // requests: linking it again starts from the fixtures (MIN-1094).
+  if (isDemoConnectionSource(connectionSource) && removed.repo_full_name) {
+    const { count } = await supabase.from("project_git_links")
+      .select("id", { count: "exact", head: true })
+      .eq("connection_id", removed.connection_id)
+      .eq("external_repo_id", removed.external_repo_id);
+    if (!count) {
+      await purgeDemoRepository({
+        connectionId: removed.connection_id,
+        provider: removed.provider,
+        repoFullName: (await decodeRepositoryName(removed.provider, removed.repo_full_name))!,
+      });
+    }
+  }
 
   // Only RELAYED links are announced to the control-plane mirror (the
   // snapshot inside the push is filtered the same way).

@@ -19,7 +19,7 @@ import { isValidGitBranchName } from "@/lib/server/agent/branch-name";
 import { forgeFor } from "@/lib/server/agent/forge";
 
 async function repositorySkillPaths(target: LinkedRepository, ref: string): Promise<string[]> {
-  return forgeFor(target.provider).findFilesNamed({
+  return forgeFor(target).findFilesNamed({
     token: target.token,
     repoFullName: target.repoFullName,
     ref,
@@ -33,7 +33,7 @@ async function readRepositoryFile(
   path: string,
   ref: string,
 ): Promise<string | null> {
-  return forgeFor(target.provider).getFileAtRef({
+  return forgeFor(target).getFileAtRef({
     token: target.token,
     repoFullName: target.repoFullName,
     path,

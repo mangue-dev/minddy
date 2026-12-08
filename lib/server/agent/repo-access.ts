@@ -9,6 +9,8 @@ import { decodeRepositoryName, repositoryNameToken,
   shouldProtectRepositoryNames } from
   "@/lib/server/git/repository-name-content";
 import { decodeDefaultBranch } from "@/lib/server/git/default-branch-content";
+import { isDemoConnectionSource, isDemoForgeEnabled } from "@/lib/server/git/demo-forge-flag";
+import { demoCredential } from "./demo-forge/model";
 
 /**
  * Forge credential of the repository linked to a project (MIN-46, MIN-69):
@@ -27,10 +29,14 @@ export interface LinkedRepository {
   /** Base branch (fallback "main" if the repository does not expose it). */
   defaultBranch: string;
   /** Forge API token: a repository-scoped installation token on GitHub, the
-      linking account's OAuth token on GitLab. */
+      linking account's OAuth token on GitLab. A demo connection has none: it
+      carries a handle only the demo forge reads (MIN-1094). */
   token: string;
   linkId: string;
   connectionId: string;
+  /** `git_connections.source` of the linking connection: `local`, `relay` or
+      `demo`. `forgeFor` reads it to pick the forge client. */
+  connectionSource: string | null;
   /** Stable forge repository identity; unlike owner/name, it survives renames. */
   externalRepoId: string;
 }
@@ -191,7 +197,8 @@ async function resolveProjectLinkForRepo(opts: {
     if (!access) continue;
     // An incomplete link must not hide a usable link in another accessible
     // project, or turn every PR read into an unhandled server exception.
-    if (row.provider === "github" && githubInstallationId(row) == null) continue;
+    if (row.provider === "github" && githubInstallationId(row) == null &&
+        !isDemoConnectionSource(linkConnection(row)?.source)) continue;
     if (!access.canWrite) {
       readOnly ??= row;
       continue;
@@ -212,6 +219,8 @@ async function resolveProjectLinkForRepo(opts: {
  * (MIN-146).
  */
 async function targetFromLink(row: GitLinkRow): Promise<LinkedRepository | null> {
+  const connectionSource = linkConnection(row)?.source ?? null;
+  if (isDemoConnectionSource(connectionSource)) return demoTargetFromLink(row);
   const installationId = githubInstallationId(row);
   // Inert fixtures and disconnected installations carry no forge authority.
   // Treat them as unavailable instead of minting a token or throwing a 500.
@@ -224,7 +233,6 @@ async function targetFromLink(row: GitLinkRow): Promise<LinkedRepository | null>
   }
   const repoFullName = (await decodeRepositoryName(row.provider,
     row.repo_full_name))!;
-  const connectionSource = linkConnection(row)?.source ?? null;
   const token = row.provider === "github"
     ? (await mintLinkedRepositoryToken({
         installationId: installationId!,
@@ -239,6 +247,33 @@ async function targetFromLink(row: GitLinkRow): Promise<LinkedRepository | null>
     token,
     linkId: row.id,
     connectionId: row.connection_id,
+    connectionSource,
+    externalRepoId: row.external_repo_id,
+  };
+}
+
+/**
+ * The target of a demo repository (MIN-1094): no token is minted, the demo
+ * forge reads the connection from its handle. With the demo forge disabled the
+ * repository is unavailable, never served by the real forge.
+ */
+async function demoTargetFromLink(row: GitLinkRow): Promise<LinkedRepository | null> {
+  if (!isDemoForgeEnabled()) {
+    console.warn("[repo-access] demo_link_refused");
+    return null;
+  }
+  if (!row.repo_full_name) throw new Error("Project git link is missing repo_full_name");
+  if (row.provider !== "github" && row.provider !== "gitlab") {
+    throw new Error(`Unknown repo provider '${row.provider}'`);
+  }
+  return {
+    provider: row.provider,
+    repoFullName: (await decodeRepositoryName(row.provider, row.repo_full_name))!,
+    defaultBranch: await decodeDefaultBranch(row.project_id!, row.default_branch) ?? "main",
+    token: demoCredential(row.connection_id),
+    linkId: row.id,
+    connectionId: row.connection_id,
+    connectionSource: linkConnection(row)?.source ?? null,
     externalRepoId: row.external_repo_id,
   };
 }

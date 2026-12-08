@@ -55,6 +55,7 @@ async function performSweep(userId: string, repo: SweptRepo, previous?: RepoSync
       provider: repo.provider,
       repoFullName: repo.repoFullName,
       token: target.token,
+      connectionSource: target.connectionSource,
       includeReviewRequests: true,
       ...(updatedSince ? { updatedSince } : {}),
       // Only a full scan sees every open PR; a window would forget the

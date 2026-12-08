@@ -4,6 +4,8 @@ import type { RepoProviderId } from "@/lib/repo-providers";
 import { getGithubAppSlug } from "@/lib/server/git/github-app";
 import { isGithubUserAuthConfigured } from "@/lib/server/git/github-user-auth";
 import { isGitlabConfigured } from "@/lib/server/git/gitlab-app";
+import { isDemoConnectionSource } from "@/lib/server/git/demo-forge-flag";
+import { demoForgeFor } from "./demo-forge";
 import * as github from "./pr";
 import * as gitlab from "./mr";
 import { GithubApiError } from "./pr";
@@ -36,8 +38,8 @@ export { ForgeApiError, isForgeApiError } from "./forge-error";
 
 /**
  * Provider abstraction of PR/MR operations (MIN-69). Each provider exposes the
- * same surface; callers resolve the client with `forgeFor(target.provider)`
- * instead of importing `pr.ts` or `mr.ts`. "PR" remains the neutral vocabulary
+ * same surface; callers resolve the client with `forgeFor(target)` instead of
+ * importing `pr.ts` or `mr.ts`. "PR" remains the neutral vocabulary
  * on the code side: a GitLab merge request uses the same types (number = `iid`).
  */
 
@@ -808,7 +810,31 @@ const gitlabForge: Forge = {
   setConversationReaction: gitlab.setMergeRequestNoteAward,
 };
 
-/** Client of the provider — the value comes from `LinkedRepository.provider` (DB). */
-export function forgeFor(provider: RepoProviderId): Forge {
-  return provider === "gitlab" ? gitlabForge : githubForge;
+/**
+ * What chooses the forge client: the provider, and the source of the
+ * connection that links the repository. `LinkedRepository` carries both.
+ */
+export interface ForgeTarget {
+  provider: RepoProviderId;
+  /** `git_connections.source`: `local`, `relay` or `demo`. */
+  connectionSource: string | null;
+}
+
+/**
+ * Client of the repository's forge. A demo connection (MIN-1094) gets the demo
+ * forge, which reads and writes minddy's own copy and never reaches GitHub or
+ * GitLab; it throws when the demo forge is disabled, so a demo connection is
+ * never served as a real one.
+ */
+export function forgeFor(target: ForgeTarget): Forge {
+  if (isDemoConnectionSource(target.connectionSource)) return demoForgeFor(target.provider);
+  return target.provider === "gitlab" ? gitlabForge : githubForge;
+}
+
+/**
+ * Client for a gesture that only a real forge sends: a webhook delivery, or
+ * a forge account's identity. A demo connection never produces one.
+ */
+export function realForgeFor(provider: RepoProviderId): Forge {
+  return forgeFor({ provider, connectionSource: null });
 }

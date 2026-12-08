@@ -10,10 +10,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { DEMO_TEMPLATE_IDS, type DemoTemplateId } from "@/lib/demo-forge-templates";
 import { toast } from "sonner";
 import { Github, Gitlab } from "@/components/git/provider-icons";
 import { GitConnectWizard } from "@/components/git/git-connect-wizard";
-import { setGitIssueSyncApi, unlinkGitRepoApi } from "@/lib/git-integration-api";
+import { addDemoPullRequestApi, setGitIssueSyncApi, unlinkGitRepoApi } from "@/lib/git-integration-api";
 import {
   GIT_LINKED_PROJECTS_KEY,
   projectGitLinkQueryKey,
@@ -199,6 +206,8 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
               subtitle={
                 <>
                 {providerName +
+                // A demo repository (MIN-1094): its pull requests are samples.
+                (link.demo ? ` · ${t("gitDemoLabel")}` : "") +
                 (link.account_login ? ` · ${link.account_login}` : "") +
                 (link.default_branch ? ` · ${link.default_branch}` : "") +
                 // Under what account Numo acts on the forge (MIN-146). GitHub has a
@@ -207,7 +216,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
                 // therefore from the account of who linked the deposit. As long as an identity of
                 // service does not exist, we SAY it rather than leaving it
                 // discover in the repository history.
-                (link.provider === "gitlab"
+                (link.provider === "gitlab" && !link.demo
                   ? ` · ${
                       link.account_login
                         ? t("gitAgentActsAs", { login: link.account_login })
@@ -248,7 +257,15 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
             {/* Synchronization of repository issues ↔ minddy (MIN-97). The row says what
  the switch does in one line; the detail — what is taken, what goes back, what does not go back — lives in the ⓘ,
  so that the page remains readable at a glance. */}
-            <SettingsRow
+            {link.demo && isOwner ? (
+              <SettingsRow
+                label={t("gitDemoPullsLabel")}
+                hint={t("gitDemoPullsHint")}
+                control={<AddDemoPullMenu projectId={projectId} />}
+              />
+            ) : null}
+            {/* A demo repository has no issues to sync. */}
+            {link.demo ? null : <SettingsRow
               htmlFor="git-issue-sync"
               label={t("gitIssueSyncLabel", { provider: providerName })}
               hint={isOwner ? t("gitIssueSyncHint") : t("gitIssueSyncOwnerOnlyHint")}
@@ -284,7 +301,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
                   })}
                 </p>
               )}
-            </SettingsRow>
+            </SettingsRow>}
           </>,
         )}
 
@@ -292,7 +309,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
           open={confirmUnlink}
           onOpenChange={setConfirmUnlink}
           title={t("gitUnlinkTitle")}
-          description={t("gitUnlinkDescription")}
+          description={link.demo ? t("gitUnlinkDemoDescription") : t("gitUnlinkDescription")}
           confirmLabel={t("gitUnlink")}
           cancelLabel={tc("cancel")}
           onConfirm={handleUnlink}
@@ -340,5 +357,56 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
         resumeConnectionId={resumeConnectionId}
       />
     </>
+  );
+}
+
+const DEMO_TEMPLATE_LABEL = {
+  ready: "gitDemoTemplateReady",
+  draft: "gitDemoTemplateDraft",
+  failing_checks: "gitDemoTemplateFailingChecks",
+  conflict: "gitDemoTemplateConflict",
+  review_requested: "gitDemoTemplateReviewRequested",
+  threads: "gitDemoTemplateThreads",
+  merged: "gitDemoTemplateMerged",
+  large_diff: "gitDemoTemplateLargeDiff",
+} as const satisfies Record<DemoTemplateId, string>;
+
+/**
+ * Adds a sample pull request to the project's demo repository (MIN-1094),
+ * in the state picked from the menu.
+ */
+function AddDemoPullMenu({ projectId }: { projectId: string }) {
+  const t = useTranslations("Settings");
+  const queryClient = useQueryClient();
+  const [adding, setAdding] = useState(false);
+
+  const add = async (template: DemoTemplateId) => {
+    setAdding(true);
+    try {
+      const { number } = await addDemoPullRequestApi(projectId, template);
+      toast.success(t("gitDemoPullAddedToast", { number }));
+      void queryClient.invalidateQueries({ queryKey: ["pull-requests"] });
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" size="sm" disabled={adding}>
+          {t("gitDemoPullAdd")}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {DEMO_TEMPLATE_IDS.map((template) => (
+          <DropdownMenuItem key={template} onSelect={() => void add(template)}>
+            {t(DEMO_TEMPLATE_LABEL[template])}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

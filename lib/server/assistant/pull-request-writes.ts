@@ -157,7 +157,7 @@ export async function resolvePullRequest(
         : "This issue has no pull request attached yet. If the user means a pull request attached to no issue, find it with list_pull_requests.",
     };
   }
-  return { forge: forgeFor(target.provider), target, number, row };
+  return { forge: forgeFor(target), target, number, row };
 }
 
 // ── Plumbing ────────────────────────────────────────────────────────────────

@@ -1537,6 +1537,8 @@ export interface GitConnection {
   account_login: string | null;
   account_type: string | null;
   installation_id: number | null;
+  /** A demo connection (MIN-1094): fake repositories, never a forge account. */
+  demo: boolean;
   created_at: string;
   updated_at: string;
   projects: GitConnectionProjectRef[];
@@ -1576,6 +1578,9 @@ export interface ProjectGitLink {
   repo_previous_names?: string[];
   default_branch: string | null;
   account_login: string | null;
+  /** The repository belongs to a demo connection (MIN-1094). Optional: a
+      response cached before the field existed omits it. */
+  demo?: boolean;
   /** Unidirectional synchronization of depot exits → minddy (MIN-97). */
   issue_sync_enabled: boolean;
   /** Last successful backfill of open issues (null = never). */

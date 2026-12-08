@@ -702,13 +702,15 @@ export async function syncRepoPullRequests(opts: {
   provider: RepoProviderId;
   repoFullName: string;
   token: string;
+  /** Source of the linking connection: picks the forge client (MIN-1094). */
+  connectionSource: string | null;
   includeReviewRequests?: boolean;
   /** Read only the PRs updated since this instant, not the whole history
       (MIN-889). The stored truncation then stays the last full scan's. */
   updatedSince?: string;
   onObserved?: (pulls: PullRequestRef[]) => void;
 }): Promise<{ count: number; truncated: boolean }> {
-  const forge = forgeFor(opts.provider);
+  const forge = forgeFor(opts);
   const { pulls, truncated } = await forge.listPullRequests({
     token: opts.token,
     repoFullName: opts.repoFullName,

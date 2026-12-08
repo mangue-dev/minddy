@@ -15,7 +15,7 @@ vi.mock("./repo-access", async (original) => ({ ...await original<typeof import(
 vi.mock("./forge", async (original) => {
   const actual = await original<typeof import("./forge")>();
   return { ...actual,
-    forgeFor: (provider: "github" | "gitlab") => ({ ...actual.forgeFor(provider), getPullRequest: h.getPr,
+    forgeFor: (target: { provider: "github" | "gitlab" }) => ({ ...actual.realForgeFor(target.provider), getPullRequest: h.getPr,
       getRepositoryMergePolicy: h.policy, listChecks: h.checks, listReviews: h.reviews, listReviewThreads: h.threads }) };
 });
 vi.mock("@/lib/server/git/forge-actor", () => ({

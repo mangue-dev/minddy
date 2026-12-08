@@ -715,6 +715,32 @@
       ]
     }
   },
+  "demo_forge_repositories": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "bounded_metadata": [
+        "revision"
+      ],
+      "encryption_metadata": [
+        "encrypted_content",
+        "encryption_version"
+      ],
+      "routing_identity": [
+        "connection_id",
+        "external_repo_id",
+        "id",
+        "user_id"
+      ],
+      "timestamp": [
+        "created_at",
+        "updated_at"
+      ]
+    }
+  },
   "envelope_data_keys": {
     "scope": {
       "kind": "system",
