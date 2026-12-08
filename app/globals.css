@@ -4819,8 +4819,13 @@ html[data-integrated-caption-controls] {
   }
   .creation-description-area { flex: 1 0 auto; }
   /* The property buttons, a carousel above the create button: the row
-     scrolls sideways under a finger, each button its desktop self. */
-  .creation-carousel > *, .creation-carousel button {
+     scrolls sideways under a finger, each button its desktop self. The child
+     of a `display: contents` wrapper (Smart Fill's tutorial anchor) is the
+     flex item: left free to shrink, Smart Fill's box narrowed and its buttons
+     overflowed across the gap onto the status button. */
+  .creation-carousel > *,
+  .creation-carousel > .contents > *,
+  .creation-carousel button {
     flex-shrink: 0;
   }
   /* A carousel as the editor's toolbar is: each button snaps to the start.
