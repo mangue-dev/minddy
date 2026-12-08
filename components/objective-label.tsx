@@ -51,7 +51,9 @@ export function ObjectivePill({
     <span
       data-objective-pill
       className={cn(
-        "inline-flex min-w-0 max-w-full shrink items-center leading-none [&>svg]:shrink-0",
+        // No `leading-none`: the name truncates (overflow hidden), and a line
+        // box of 1em clips the descenders of g, y and p.
+        "inline-flex min-w-0 max-w-full shrink items-center [&>svg]:shrink-0",
         PILL_SIZES[size],
         className
       )}

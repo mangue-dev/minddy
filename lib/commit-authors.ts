@@ -126,10 +126,38 @@ export function githubNoreplyLogin(email: string | null | undefined): string | n
 }
 
 /**
+ * The GitHub accounts of coding agents that sign with an address of their own
+ * rather than a no-reply one. GitHub resolves these to the account on a pull
+ * request's commits (`noreply@anthropic.com` → `claude`); the REST and push
+ * payloads that feed tracked commits do not, so the table does it here.
+ */
+const AGENT_GITHUB_LOGINS: Readonly<Record<string, string>> = {
+  "noreply@anthropic.com": "claude",
+};
+
+/** The GitHub account an agent's commit email stands for, or null. */
+export function agentGithubLogin(email: string | null | undefined): string | null {
+  return AGENT_GITHUB_LOGINS[email?.trim().toLowerCase() ?? ""] ?? null;
+}
+
+/**
+ * The agent account behind a co-signer stored before its address was kept
+ * (MIN-1037 stored the name alone): Claude Code signs `Claude` or the model's
+ * name (`Claude Opus 5 (1M context)`). A person called Claude Martin is not
+ * matched.
+ */
+export function agentGithubLoginFromName(name: string | null | undefined): string | null {
+  return /^Claude(?: (?:Code|Opus|Sonnet|Haiku|Fable)\b[\w .()-]*)?$/.test(name?.trim() ?? "")
+    ? "claude"
+    : null;
+}
+
+/**
  * The co-signers of a commit, as stored with a commit tracked outside a pull
  * request (MIN-1037): the trailers of its message, without the main author.
- * A GitHub no-reply address gives the co-signer's account; any other address
- * is dropped, and the name alone remains.
+ * A GitHub no-reply address, or a known agent's address, gives the
+ * co-signer's account; any other address is dropped, and the name alone
+ * remains.
  */
 export function commitCoAuthors(
   commit: {
@@ -151,8 +179,9 @@ export function commitCoAuthors(
   })
     .slice(commit.authorLogin || commit.authorName ? 1 : 0)
     .map((co) => {
+      const email = emails.get(co.name.toLowerCase());
       const login = provider === "github"
-        ? githubNoreplyLogin(emails.get(co.name.toLowerCase()))
+        ? githubNoreplyLogin(email) ?? agentGithubLogin(email)
         : null;
       return { name: co.name, login };
     })

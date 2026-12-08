@@ -14,6 +14,7 @@ import { CopyStateIcon } from "@/components/ui/copy-state-icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { normalizeForgeInstant } from "@/lib/forge-time";
 import { UserAvatar } from "@/components/user-avatar";
+import { githubAuthorAvatarUrl, isForgeBotLogin } from "@/lib/avatar-source";
 import { displayName } from "@/lib/display-name";
 import {
   shortSha,
@@ -211,6 +212,7 @@ function shownAuthor(
   author: IssueCommitAuthor,
   members: ReadonlyMap<string, Member>,
   fallback: string,
+  provider: IssueCommit["provider"],
 ): ShownAuthor {
   const member = author.userId ? members.get(author.userId) : undefined;
   if (member) {
@@ -227,9 +229,11 @@ function shownAuthor(
   return {
     key: `forge:${author.login ?? author.name ?? ""}`,
     name,
-    avatarUrl: author.avatarUrl,
+    // A co-signer comes with its account but no image: the forge serves the
+    // account's own (Claude's for `claude`), as on the pull request page.
+    avatarUrl: author.avatarUrl ?? githubAuthorAvatarUrl(provider, author.login),
     seed: author.login ?? name,
-    bot: forge?.isBot ?? false,
+    bot: (forge?.isBot ?? false) || isForgeBotLogin(author.login),
   };
 }
 
@@ -284,7 +288,7 @@ function CommitRow({
   const at = normalizeForgeInstant(commit.committedAt, now);
   // One person can sign twice (a member whose trailer repeats their account).
   const authors = [...new Map(
-    commit.authors.map((author) => shownAuthor(author, members, tTimeline("someUser")))
+    commit.authors.map((author) => shownAuthor(author, members, tTimeline("someUser"), commit.provider))
       .map((author) => [author.key, author]),
   ).values()];
   const [first, second] = authors;

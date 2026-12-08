@@ -2914,6 +2914,9 @@
     "selectionRemoveLink": "Remove link",
     "selectionCopyLink": "Copy link",
     "selectionLinkCopied": "Link copied",
+    "selectionSendEmail": "Send an email",
+    "selectionCopyEmail": "Copy address",
+    "selectionEmailCopied": "Address copied",
     "selectionLinkPrompt": "Link URL",
     "selectionLinkInvalid": "Enter a valid link.",
     "commentOnPage": "On the page",
@@ -4936,7 +4939,8 @@
     "reviewerRequestFailed": "Could not request the review. Try again.",
     "copyFixPrompt": "Copy fix prompt",
     "fixWithNumo": "Fix with Numo",
-    "mergeNoLongerAllowed": "This pull request can no longer be merged as it stands."
+    "mergeNoLongerAllowed": "This pull request can no longer be merged as it stands.",
+    "numoMergeStarted": "Numo is writing the commit; the merge happens as soon as it's ready."
   },
   "Triage": {
     "title": "Triage",
@@ -5760,6 +5764,8 @@
     "navHowItWorks": "How it works",
     "navPricing": "Pricing",
     "navOpenSource": "Open source",
+    "navGithubStar": "Star",
+    "navGithubStarLabel": "Star minddy on GitHub",
     "downloadMinddy": "Download minddy",
     "navProduct": "Product",
     "navMenu_tracker_title": "Projects",

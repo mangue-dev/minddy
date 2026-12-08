@@ -3,9 +3,10 @@
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Copy01Icon, Edit04Icon, LinkSquare01Icon, Unlink04Icon } from "@hugeicons/core-free-icons";
+import { Copy01Icon, Edit04Icon, LinkSquare01Icon, Mail01Icon, Unlink04Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useId, useState } from "react";
 import { getMarkRange, type Editor } from "@tiptap/core";
+import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { MENU_ROW_CLASS, MENU_SURFACE_CLASS } from "@/components/ui/menu-surface";
+import { emailLinkAddress } from "@/lib/markdown-link";
 import { pageLinkTarget } from "@/lib/page-link";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import { haptic } from "@/lib/mobile/haptics";
@@ -177,6 +179,15 @@ export function MarkdownLinkMenu({ editor }: { editor: Editor | null }) {
   const tResources = useTranslations("Resources");
   const [editOpen, setEditOpen] = useState(false);
   const pagePanel = useOptionalPagePanelActions();
+  // The address of an email link: its menu writes to it or copies it, where
+  // a site's opens or copies the link.
+  const emailAddress = useEditorState({
+    editor,
+    selector: ({ editor: current }) => {
+      const href = current?.getAttributes("link").href;
+      return emailLinkAddress(typeof href === "string" ? href : undefined);
+    },
+  });
 
   // A click on a link puts the caret at its END, where the menu then opens,
   // instead of wherever the pointer landed inside the word.
@@ -216,6 +227,11 @@ export function MarkdownLinkMenu({ editor }: { editor: Editor | null }) {
   const openLink = () => {
     const href = currentHref();
     if (!href) return;
+    // The mail app takes a `mailto:` link; the page stays where it is.
+    if (emailLinkAddress(href)) {
+      window.location.href = href;
+      return;
+    }
     // A link to a page of the app is read in the page panel (MIN-777).
     const page = pagePanel ? pageLinkTarget(href, window.location.origin) : null;
     if (page && pagePanel) pagePanel.openPage(page.projectId, page.pageId);
@@ -225,8 +241,10 @@ export function MarkdownLinkMenu({ editor }: { editor: Editor | null }) {
   const copyLink = () => {
     const href = currentHref();
     if (!href) return;
-    void navigator.clipboard.writeText(href).then(
-      () => toast.success(t("selectionLinkCopied")),
+    // An email link copies the address alone, without `mailto:`.
+    const address = emailLinkAddress(href);
+    void navigator.clipboard.writeText(address ?? href).then(
+      () => toast.success(t(address ? "selectionEmailCopied" : "selectionLinkCopied")),
       () => undefined,
     );
   };
@@ -260,12 +278,12 @@ export function MarkdownLinkMenu({ editor }: { editor: Editor | null }) {
             {t("selectionEditLink")}
           </MenuItem>
           <MenuItem onClick={openLink}>
-            <HugeiconsIcon icon={LinkSquare01Icon} className="size-4 text-muted-foreground" aria-hidden />
-            {tResources("openLink")}
+            <HugeiconsIcon icon={emailAddress ? Mail01Icon : LinkSquare01Icon} className="size-4 text-muted-foreground" aria-hidden />
+            {emailAddress ? t("selectionSendEmail") : tResources("openLink")}
           </MenuItem>
           <MenuItem onClick={copyLink}>
             <HugeiconsIcon icon={Copy01Icon} className="size-4 text-muted-foreground" aria-hidden />
-            {t("selectionCopyLink")}
+            {emailAddress ? t("selectionCopyEmail") : t("selectionCopyLink")}
           </MenuItem>
           <div role="separator" className="-mx-2 my-1 h-px bg-menu-separator" />
           <MenuItem onClick={removeLink} destructive>

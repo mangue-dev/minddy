@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Clock01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -106,6 +106,9 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
   const [step, setStep] = useState<Step>(resume ? "password" : "email");
   const [email, setEmail] = useState(resume ? resumeEmail : invite?.invitedEmail ?? "");
   const [password, setPassword] = useState("");
+  // The password a password manager filled on the address step, along with
+  // the address (see the hidden field of that step).
+  const autofilledPassword = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [oauthPending, setOauthPending] = useState<OAuthProvider | null>(null);
   const busy = loading || oauthPending !== null;
@@ -172,10 +175,21 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
     if (!isValidEmail(email)) return setError(t("emailInvalid"));
     setError(null);
     setLoading(true);
+    // Read at submit time: browsers expose an autofilled value to the page
+    // only once the person has interacted with it.
+    const filled = autofilledPassword.current?.value ?? "";
     try {
       const result = await lookupAccount(email);
       if ("failure" in result) {
         setError(t(result.failure));
+        return;
+      }
+      if (result.status === "password" && filled) {
+        // The saved password came with the address: sign in at once, from
+        // the password step, which shows the error if it is refused.
+        goTo("password");
+        setPassword(filled);
+        await signIn(filled);
         return;
       }
       if (result.status === "new") goTo(signupOpen ? "create" : "closed");
@@ -185,12 +199,12 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
     }
   };
 
-  const signIn = async () => {
+  const signIn = async (secret: string = password) => {
     setError(null);
     setLoading(true);
     track("login_submitted", { method: "password" });
     try {
-      await signInWithPassword(email, password);
+      await signInWithPassword(email, secret);
       track("login_succeeded", { method: "password" });
       // Password accepted but the session is `aal1`: the challenge takes the
       // form's place (MIN-132) before any navigation the proxy would bounce.
@@ -206,6 +220,8 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
       console.error("[auth] sign-in refused:", err);
       track("login_failed", { method: "password", reason: errorReason(err) });
       setError(authErrorMessage(err, t));
+      // A refused saved password leaves an empty field to type in.
+      if (secret !== password) setPassword("");
     } finally {
       setLoading(false);
     }
@@ -473,7 +489,7 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
         <h1 className="text-center font-display text-2xl font-semibold tracking-tight">{t("entryTitle")}</h1>
 
         <form
-          className="space-y-3"
+          className="relative space-y-3"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
@@ -496,6 +512,20 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
             placeholder={t("emailPlaceholder")}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+          />
+          {/* A password manager fills an address and its password together
+              when the form holds both: this field takes the password here,
+              so a saved account signs in with a single "Continue". Out of
+              sight and out of the tab order, it is never typed in; without
+              a password manager, the password is asked on the next step. */}
+          <input
+            ref={autofilledPassword}
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            tabIndex={-1}
+            aria-hidden
+            className="pointer-events-none absolute bottom-0 left-0 size-px opacity-0"
           />
           {errorLine}
           <Button type="submit" disabled={busy || !isValidEmail(email)} className={AUTH_SUBMIT_CLASS}>

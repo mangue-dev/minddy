@@ -7,6 +7,7 @@ import {useTranslations} from "next-intl";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import {useAuth} from "@/lib/auth-context";
@@ -338,9 +339,8 @@ export function AccountDataSection() {
               <label htmlFor="delete-confirm-password" className="text-sm font-medium">
                 {t("confirmPasswordLabel")}
               </label>
-              <Input
+              <PasswordInput
                 id="delete-confirm-password"
-                type="password"
                 autoComplete="current-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

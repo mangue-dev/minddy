@@ -30,8 +30,26 @@ export function markdownLinkIconUrl(href: string | undefined): string | null {
   }
 }
 
+/**
+ * The address a `mailto:` link writes to, without its scheme or query
+ * (`?subject=`), or null for any other link. An email link is drawn with a
+ * mail icon rather than a site's, and offers to write or copy the address.
+ */
+export function emailLinkAddress(href: string | undefined): string | null {
+  const match = /^mailto:([^?#]+)/i.exec(href?.trim() ?? "");
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+}
+
 /** CSS attributes shared by React renderers and TipTap's link mark. */
 export function markdownLinkPresentation(href: string | undefined) {
+  if (emailLinkAddress(href)) {
+    return { class: MARKDOWN_LINK_CLASS, "data-link-kind": "email" };
+  }
   const iconUrl = markdownLinkIconUrl(href);
   return {
     class: MARKDOWN_LINK_CLASS,

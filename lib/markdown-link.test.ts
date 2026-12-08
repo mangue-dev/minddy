@@ -12,6 +12,7 @@ import {
   MarkdownLinkMark,
 } from "@/components/markdown-link-mark";
 import {
+  emailLinkAddress,
   isVercelAgentReviewUrl,
   MARKDOWN_LINK_CLASS,
   markdownLinkIconUrl,
@@ -78,10 +79,21 @@ describe("Markdown links", () => {
     editor.destroy();
   });
 
-  it("uses the globe-only presentation for non-web links", () => {
-    expect(markdownLinkPresentation("mailto:hello@example.com")).toEqual({
+  it("uses the globe-only presentation for other non-web links", () => {
+    expect(markdownLinkPresentation("tel:+33123456789")).toEqual({
       class: MARKDOWN_LINK_CLASS,
     });
+  });
+
+  it("marks email links with their own kind and no site icon", () => {
+    expect(markdownLinkPresentation("mailto:hello@example.com")).toEqual({
+      class: MARKDOWN_LINK_CLASS,
+      "data-link-kind": "email",
+    });
+    expect(emailLinkAddress("mailto:hello%2Bteam@example.com?subject=Hi")).toBe(
+      "hello+team@example.com",
+    );
+    expect(emailLinkAddress("https://example.com")).toBeNull();
   });
 
   it("preserves a forge image button without the enriched link decoration", () => {

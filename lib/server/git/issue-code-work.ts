@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { agentGithubLoginFromName } from "@/lib/commit-authors";
 import type { ForgeWork } from "@/lib/forge-work-status";
 import {
   forgeBranchUrl,
@@ -192,7 +193,12 @@ export async function listIssueCodeWork(
               login: row.author_login, name: row.author_name, avatarUrl: row.author_avatar_url,
             })]
           : []),
-        ...storedCoAuthors(row.co_authors).map((co) => author({ ...co, avatarUrl: null })),
+        ...storedCoAuthors(row.co_authors).map((co) => author({
+          ...co,
+          // A co-signer stored before agents' addresses were resolved.
+          login: co.login ?? (provider === "github" ? agentGithubLoginFromName(co.name) : null),
+          avatarUrl: null,
+        })),
       ],
       committedAt: row.committed_at,
       url: name ? forgeCommitUrl(provider, name, row.sha) : null,

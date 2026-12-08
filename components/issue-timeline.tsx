@@ -9,7 +9,8 @@ import { MentionHover } from "@/components/mention-hover";
 import { AgentHoverCard } from "@/components/agent-hover-card";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { ArrowRight01Icon, Delete02Icon, GlobeIcon, LockIcon, MessageMultiple01Icon, MoreHorizontalIcon, Edit04Icon, Plug01Icon } from "@hugeicons/core-free-icons";
-import { memo, createContext, useContext, useMemo, useRef, useState } from "react";
+import { memo, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { revealCaretClearOfFade, useScrollFade } from "@/lib/use-scroll-fade";
 import { revealLatestComment, useCommentComposerFocus } from "@/lib/comment-focus";
 import { useComposerFold } from "@/lib/use-composer-fold";
 import dynamic from "next/dynamic";
@@ -1243,12 +1244,15 @@ function CommentCard({
   const canReply = threadIsPublic ? permissions.canModerate : permissions.canComment;
   return (
     <li
+      data-comment-surface
       className={cn(
-        "flex flex-col rounded-lg border bg-card",
+        // The comment field's gray: what was written sits on the surface it
+        // was written in.
+        "flex flex-col rounded-lg border bg-control",
         // A public thread can be seen at a glance in a list that mixes it
         // two kinds: this is what distinguishes a team note from one
         // conversation that people read on the board.
-        threadIsPublic ? "border-brand/30" : "border-border"
+        threadIsPublic ? "border-brand/30" : "border-transparent"
       )}
     >
       {header ? (
@@ -1501,6 +1505,9 @@ export const IssueActivity = memo(function IssueActivity({
 });
 
 /** Fixed comment composer (panel footer). */
+/** Height of the fade at the comment field's scrolled edges, as in Numo's composer. */
+const COMMENT_TEXT_FADE_PX = 20;
+
 export const CommentComposer = memo(function CommentComposer({
   members,
   projectId,
@@ -1571,6 +1578,27 @@ export const CommentComposer = memo(function CommentComposer({
     !imagesUploading;
   const gridRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
+  // A long comment scrolls inside the field, its hidden lines fading at the
+  // edge they are behind: the same scroller as Numo's composer.
+  const { ref: textScrollRef, scrollProps: textScrollProps } = useScrollFade<HTMLDivElement>(
+    "y",
+    `${COMMENT_TEXT_FADE_PX}px`,
+  );
+  const setTextRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      textRef.current = el;
+      textScrollRef(el);
+    },
+    [textScrollRef],
+  );
+  // The line being typed must not sit under the bottom fade: once the field
+  // has grown for this frame, bring the caret clear of it.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (textRef.current) revealCaretClearOfFade(textRef.current, COMMENT_TEXT_FADE_PX);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [draft]);
   const leadRef = useRef<HTMLDivElement>(null);
   const trailRef = useRef<HTMLDivElement>(null);
   const expanded = useComposerFold({
@@ -1645,9 +1673,10 @@ export const CommentComposer = memo(function CommentComposer({
         )}
       >
         <div
-          ref={textRef}
+          ref={setTextRef}
+          {...textScrollProps}
           className={cn(
-            "min-w-0 self-stretch [grid-area:text]",
+            "relative max-h-48 min-w-0 self-stretch overflow-y-auto [grid-area:text]",
             expanded
               ? "px-4 pt-3 pb-1"
               : cn(
@@ -1677,7 +1706,8 @@ export const CommentComposer = memo(function CommentComposer({
             uploadScope={publicOption ? null : inlineImageScope(projectId)}
             onUploadingChange={setImagesUploading}
             includeNumo
-            className="rounded-none border-0 bg-transparent p-0 focus-within:border-0 focus-within:ring-0"
+            // The cell around it scrolls, so the fade spans its paddings.
+            className="max-h-none overflow-visible rounded-none border-0 bg-transparent p-0 focus-within:border-0 focus-within:ring-0"
             // In the row the line box itself is centred: the one-row minimum
             // height is taller than the line and left it pinned to its top.
             contentClassName={expanded ? undefined : "min-h-0"}

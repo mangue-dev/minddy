@@ -8,7 +8,7 @@ import { MIN_SHARE_PASSWORD_LENGTH } from "@/lib/share-password";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { UserAvatar } from "@/components/user-avatar";
@@ -254,9 +254,8 @@ export function PagePublishDialog({
                   <div className="space-y-1.5">
                     <label htmlFor={passwordId} className="text-sm font-medium">{t("levelPassword")}</label>
                     <div className="flex items-center gap-2">
-                      <Input
+                      <PasswordInput
                         id={passwordId}
-                        type="password"
                         autoComplete="new-password"
                         minLength={MIN_SHARE_PASSWORD_LENGTH}
                         value={password}

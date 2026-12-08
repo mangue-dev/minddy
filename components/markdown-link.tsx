@@ -13,6 +13,7 @@ import { isPlainNavigationClick } from "@/components/editor-node-link";
 import { pageLinkTarget } from "@/lib/page-link";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import {
+  emailLinkAddress,
   isVercelAgentReviewUrl,
   MARKDOWN_LINK_CLASS,
   markdownLinkIconUrl,
@@ -90,6 +91,8 @@ export function MarkdownLink({
     <a
       href={href}
       className={cn(MARKDOWN_LINK_CLASS, className)}
+      // An email address carries the mail icon (app/globals.css).
+      data-link-kind={emailLinkAddress(href) ? "email" : undefined}
       style={{ ...style, ...iconStyle }}
       onClick={(event) => {
         onClick?.(event);
