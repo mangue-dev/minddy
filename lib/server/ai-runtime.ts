@@ -469,10 +469,12 @@ async function fetchOpenAiResponses(
 /**
  * Fetch chat OpenAI-compatible, with the particularities of the provider resolved.
  *
- * Profiles choose the documented contract. Only two 400s are
- * unambiguously repairable: an explicitly rejected ceiling alias, and the
- * GPT-5.6 / GPT-6 Sol-Luna function tools + reasoning couple explicitly
- * refused by Chat Completions. No other 400 is replayed.
+ * Profiles choose the documented contract. Only the 400s that
+ * `repairRejectedAiChatBody` names are replayed, once: an explicitly rejected
+ * ceiling alias, a reasoning disable refused by a model that must reason, a
+ * forced tool choice refused by an endpoint that takes only `auto`, and the
+ * GPT-5.6 / GPT-6 Sol-Luna function tools + reasoning couple refused by Chat
+ * Completions. No other 400 is replayed.
  */
 export async function fetchAiChat(
   runtime: ResolvedAiRuntime,
@@ -514,7 +516,8 @@ export async function fetchAiChat(
       (url, options) => fetchAiProvider(runtime.provider, url, options),
     );
     // The same documented repairs as every other provider (a refused ceiling
-    // alias, an "off" sent to a model that must reason).
+    // alias, an "off" sent to a model that must reason, a forced tool choice
+    // refused by the endpoint the request was routed to).
     const repaired = await retryRejectedChatRequest(
       endpoint,
       result.response,

@@ -271,19 +271,46 @@ describe("forcedToolCall response failures", () => {
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("Private provider detail");
   });
 
+  // A truncated output is not asked again; a missing call gets one reminder.
   it.each([
-    ["length", "output_truncated"],
-    ["stop", "expected_tool_missing"],
-  ])("reports missing output with finish reason %s and still records usage", async (finishReason, code) => {
-    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+    ["length", "output_truncated", 1],
+    ["stop", "expected_tool_missing", 2],
+  ])("reports missing output with finish reason %s and still records usage", async (finishReason, code, calls) => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => ({
       ok: true, json: async () => ({ choices: [{ finish_reason: finishReason, message: {} }] }),
-    } as unknown as Response);
+    }) as unknown as Response);
     const usage = vi.mocked(recordAiUsage).mockClear();
     expect(await forcedToolCall("model", "system", "user", "pick", {}, {
       record: { feature: "smart_fill", billTo: { userId: "user-id" } },
     })).toBeNull();
-    expect(usage).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(calls);
+    expect(usage).toHaveBeenCalledTimes(calls);
     expect(console.error).toHaveBeenCalledWith(`[feedback-llm] LLM call failed: ${code}`);
+  });
+
+  it("replays with `auto` when the routed endpoint refuses a forced tool choice (MIN-1098)", async () => {
+    // OpenRouter's wrapper around Meta's refusal for `meta/muse-ember-1.1:free`.
+    const refused = JSON.stringify({
+      error: {
+        message: "Provider returned error",
+        code: 400,
+        metadata: {
+          raw: JSON.stringify({ error: { message: "only `\"auto\"` is supported for `tool_choice`. `\"none\"`, `\"required\"`, and named function choices are not currently supported", param: "tool_choice" } }),
+          provider_name: "Meta",
+        },
+      },
+    });
+    const sent: Array<Record<string, unknown>> = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      sent.push(JSON.parse(init!.body as string));
+      return sent.length === 1
+        ? new Response(refused, { status: 400 })
+        : okResponse("meta/muse-ember-1.1:free");
+    });
+    expect(await call("meta/muse-ember-1.1:free")).toEqual({ model: "meta/muse-ember-1.1:free" });
+    expect(sent).toHaveLength(2);
+    expect(sent[0]!.tool_choice).toEqual({ type: "function", function: { name: "pick" } });
+    expect(sent[1]!.tool_choice).toBe("auto");
   });
 });
 

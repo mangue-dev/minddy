@@ -240,13 +240,16 @@ export async function forcedToolCall(
     }
     // Some providers refuse a forced tool choice and get `auto`
     // (lib/ai-chat.ts), which does not guarantee the call: the prompt asks for
-    // it, and one missing call is retried with a direct reminder.
+    // it, and one missing call is retried with a direct reminder. The known
+    // families are downgraded up front; an endpoint that refuses it at request
+    // time (an OpenRouter provider, MIN-1098) is replayed with `auto`, so the
+    // reminder applies to every call, not only to the known families.
     const toolChoiceDowngraded = downgradesForcedToolChoice(provider, resolvedModel);
     const system = toolChoiceDowngraded
       ? `${systemPrompt}\n\nAnswer only by calling the \`${toolName}\` tool.`
       : systemPrompt;
     let attemptModel = resolvedModel;
-    for (let attempt = 0; attempt < (toolChoiceDowngraded ? 2 : 1); attempt += 1) {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
       const outcome = await requestToolCall(attempt > 0);
       if (outcome !== "missing") return outcome;
       if (signal.aborted) break;

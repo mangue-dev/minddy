@@ -85,16 +85,43 @@ export function parseProviderErrorBody(text: string): { message: string; type: s
     const raw = Array.isArray(parsed) ? parsed[0] : parsed;
     const error = (raw as { error?: unknown } | null)?.error;
     if (error && typeof error === "object") {
-      const value = error as { message?: unknown; type?: unknown; code?: unknown; status?: unknown };
+      const value = error as {
+        message?: unknown;
+        type?: unknown;
+        code?: unknown;
+        status?: unknown;
+        metadata?: { raw?: unknown; provider_name?: unknown };
+      };
       const type = [value.type, value.code, value.status]
         .find((candidate) => typeof candidate === "string" && candidate) as string | undefined;
-      return { message: typeof value.message === "string" ? value.message : text, type: type ?? null };
+      const message = typeof value.message === "string" ? value.message : text;
+      return { message: withUpstreamReason(message, value.metadata), type: type ?? null };
     }
     if (typeof error === "string") return { message: error, type: null };
   } catch {
     // Not JSON: the text itself is the message.
   }
   return { message: text, type: null };
+}
+
+/**
+ * OpenRouter answers an upstream refusal with "Provider returned error" and
+ * puts the provider's own body in `metadata.raw`. Without it the log could
+ * not tell why a request failed (MIN-1098: a forced tool choice refused by one
+ * of a model's endpoints).
+ */
+function withUpstreamReason(
+  message: string,
+  metadata: { raw?: unknown; provider_name?: unknown } | undefined,
+): string {
+  const raw = metadata?.raw;
+  if (typeof raw !== "string" || !raw.trim()) return message;
+  const upstream = parseProviderErrorBody(raw).message.trim();
+  if (!upstream || upstream === message) return message;
+  const provider = typeof metadata?.provider_name === "string" && metadata.provider_name
+    ? ` (${metadata.provider_name})`
+    : "";
+  return `${message}${provider}: ${upstream}`;
 }
 
 /** Builds the error from a non-OK provider response, without consuming it. */

@@ -42,6 +42,20 @@ describe("parseProviderErrorBody", () => {
     expect(parseProviderErrorBody("Bad Gateway")).toEqual({ message: "Bad Gateway", type: null });
   });
 
+  it("keeps the upstream reason OpenRouter wraps in `metadata.raw`", () => {
+    const raw = JSON.stringify({ error: { message: "only `\"auto\"` is supported for `tool_choice`", param: "tool_choice" } });
+    expect(parseProviderErrorBody(JSON.stringify({
+      error: { message: "Provider returned error", code: 400, metadata: { raw, provider_name: "Meta" } },
+    }))).toEqual({
+      message: "Provider returned error (Meta): only `\"auto\"` is supported for `tool_choice`",
+      type: null,
+    });
+    // A raw body that is plain text is kept as it is.
+    expect(parseProviderErrorBody(JSON.stringify({
+      error: { message: "Provider returned error", metadata: { raw: "upstream timeout" } },
+    })).message).toBe("Provider returned error: upstream timeout");
+  });
+
   it("builds the error without consuming the response", async () => {
     const response = new Response(JSON.stringify({ error: { message: "model not found", type: "not_found_error" } }), { status: 404 });
     const error = await providerErrorFromResponse("anthropic", "claude-x", response);
