@@ -152,6 +152,34 @@ after documentation edits; require `npm run check:documentation:release`
 before publication. Passing structural checks does not replace factual,
 language and visual review.
 
+## Measure performance
+
+Measure before changing code for speed, and keep every sample: report the
+median and the p95, warm and cold. A gain that moves the cost elsewhere (the
+first click, a submenu, startup) does not count.
+
+- **Targets.** Visible feedback for an action within 50 ms, server
+  confirmation under 500 ms at p95. A warm navigation feels under 100 ms and
+  none takes more than 300 ms; the app is usable 3 s after launch. Under load,
+  p95 stays under 500 ms with less than 1 % errors.
+- **Where.** On the preview deployment and its measurement accounts, never on
+  production, and over HTTP/2: over HTTP/1.1 the startup reads queue behind
+  each other. Measure warm, cold and throttled (12 Mbit/s, 40 ms latency), on
+  the web and in the desktop app (3 cold launches, 10 warm repetitions).
+- **Server phases.** Send the header
+  `x-minddy-performance-diagnostic: all-startup-v1` to `/api/me/board`,
+  `/api/projects/<id>/issues`, a ticket `PATCH`, a ticket creation or a
+  comment: the response then carries a `Server-Timing` header with its phases
+  (`auth`, `issues_db`, `issues_decode`, `resources`, `write`, `json`).
+- **Harnesses and results.** Keep measurement scripts and their output under
+  the ignored `output/` directory and post the numbers on the issue; they are
+  not committed.
+- **JavaScript budget.** `scripts/route-js-budget.json` caps the JavaScript
+  that the landing, Home, `/all`, a board, a Page and the pull request list
+  load up front. CI checks it after building the hosted edition; locally, run
+  `pnpm run check:route-js-budget` after `pnpm run build`. Lower a budget when a
+  change frees room, and raise one only with the reason in the pull request.
+
 ## Report a vulnerability
 
 Do not open a public issue. Follow the confidential reporting instructions in

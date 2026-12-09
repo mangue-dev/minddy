@@ -56,7 +56,7 @@
     {
       "id": "trash-and-recovery-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/reader-trash.png",
+      "src": "/documentation/en/reader-trash.webp",
       "alt": "Recoverable issue AUR-20 in trash, with its project, who deleted it and the remaining retention.",
       "caption": "Use the row’s actions to restore the issue. Emptying trash is a separate permanent operation.",
       "revision": 8,
@@ -83,7 +83,7 @@ Open Trash from the account menu. It contains recoverable deleted work, includin
 
 Restore the required parent or container first when the item depends on one. For example, restore a deleted database before an entry deleted separately from it. Reopen the restored destination and inspect its content and properties. Deleted items remain recoverable for 30 days before retention removes them permanently. Only the project owner can restore or permanently remove a project or routine. The owner and Members can restore or remove the other supported project objects while they retain access. A Reader cannot change a project, so items from a project you only read do not appear in your trash.
 
-![Recoverable issue AUR-20 in trash, with its project, who deleted it and the remaining retention.](/documentation/en/reader-trash.png)
+![Recoverable issue AUR-20 in trash, with its project, who deleted it and the remaining retention.](/documentation/en/reader-trash.webp)
 
 ## Permanent deletion and failed recovery {#permanent-removal}
 

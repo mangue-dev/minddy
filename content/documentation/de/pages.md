@@ -160,7 +160,7 @@
     {
       "id": "create-and-organize-pages-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/page-create-menu.png",
+      "src": "/documentation/de/page-create-menu.webp",
       "alt": "Erstellungsmenü mit Neue Seite und Neue Datenbank.",
       "caption": "Wähle über die Seitenfunktionen des Projekts ein Dokument oder eine Datenbank.",
       "revision": 34,
@@ -176,7 +176,7 @@
     {
       "id": "page-editor-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/page-editor.png",
+      "src": "/documentation/de/page-editor.webp",
       "alt": "Demoseite mit Überschriften, Absätzen, Aufgaben mit Kontrollkästchen und einer Ticketreferenz.",
       "caption": "Überschriften, Aufgabenblöcke und die Referenz AUR-2 gliedern die Seite. Der Inhalt dient als Demobeispiel.",
       "revision": 34,
@@ -193,7 +193,7 @@
     {
       "id": "page-comments-and-collaboration-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/page-comments.png",
+      "src": "/documentation/de/page-comments.webp",
       "alt": "Seitenaktivität ohne bisherige Einträge und ein leeres Kommentarfeld.",
       "caption": "Lies die Seitenaktivität und verfasse einen Kommentar im Eingabefeld. In diesem Beispiel wurde keiner abgesendet.",
       "revision": 34,
@@ -210,7 +210,7 @@
     {
       "id": "page-files-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/page-file-states.png",
+      "src": "/documentation/de/page-file-states.webp",
       "alt": "Demoseite mit einem unvollständigen Upload und einer gespeicherten Datei von 67 Byte mit Downloadfunktion.",
       "caption": "Prüfe den tatsächlichen Dateizustand: Der zweite Anhang ist verfügbar, der erste unvollständige Upload nicht.",
       "revision": 34,
@@ -226,7 +226,7 @@
     {
       "id": "page-history-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/page-history-preview.png",
+      "src": "/documentation/de/page-history-preview.webp",
       "alt": "Versionen-Tab mit aufgeklapptem früherem Zustand, Autor, Wiederherstellen und Hinweis auf 30 Tage Aufbewahrung.",
       "caption": "Prüfe einen gespeicherten Zustand in der Vorschau und vergleiche ihn vor dem Wiederherstellen mit der aktuellen Seite.",
       "revision": 34,
@@ -242,7 +242,7 @@
     {
       "id": "publish-a-page-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/page-publish.png",
+      "src": "/documentation/de/page-publish.webp",
       "alt": "Dialog „Seite teilen“ mit ausgewähltem Privat und Alternativen für Passwort oder Link.",
       "caption": "Privat hält die Seite im Projekt. Prüfe die vorgesehene Zielgruppe vor einer Änderung der Freigabe.",
       "revision": 34,
@@ -259,7 +259,7 @@
     {
       "id": "import-export-and-print-pages-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/page-export.png",
+      "src": "/documentation/de/page-export.webp",
       "alt": "Exportmenü des Dokuments mit Markdown (.md) und Drucken / PDF.",
       "caption": "Wähle Markdown zum Herunterladen oder Drucken / PDF für die Druckansicht.",
       "revision": 34,
@@ -276,7 +276,7 @@
     {
       "id": "page-file-preview",
       "kind": "screenshot",
-      "src": "/documentation/de/file-preview.png",
+      "src": "/documentation/de/file-preview.webp",
       "alt": "Fensterfüllender CSV-Betrachter mit Beispielaufgaben, großer Schaltfläche Schließen und dem Menü Dateiaktionen mit Herunterladen, Umbenennen und Entfernen.",
       "caption": "Der gemeinsame Dateibetrachter zeigt Schließen unter der Vorschau. Das Menü Dateiaktionen bietet Herunterladen und bei entsprechender Berechtigung Umbenennen und Entfernen.",
       "revision": 34,
@@ -319,7 +319,7 @@ Markiere eine Seite als Favorit, damit sie oben im Seitenbaum des Projekts ersch
 Das Löschen verschiebt Seiten, für die eine Wiederherstellung vorgesehen ist, in den Papierkorb. In einem Seitenmenü fragt **In den Papierkorb verschieben** zuerst nach und nennt die Seite und wie viele Unterseiten mitgehen; sie lassen sich 30 Tage lang aus dem Papierkorb wiederherstellen. Das Löschen einer Erwähnung verschiebt nie eine Seite in den Papierkorb. Wenn du eine Unterseite im Seitenbaum in den Papierkorb verschiebst, wird die Zeile der übergeordneten Seite entfernt, die nur ihre Erwähnung enthält; beim Wiederherstellen wird diese Zeile am Ende der übergeordneten Seite wieder angefügt, außer die übergeordnete Seite erwähnt sie noch an anderer Stelle. Eine Erwähnung innerhalb eines Satzes wird nie entfernt. Prüfe den ausgewählten Zweig vor dem Löschen und verwende die Wiederherstellung statt einer Neuerstellung, wenn der Inhalt einer verlorenen Seite erhalten bleiben soll. Einträge mit gespeicherten Datenbankwerten lassen sich innerhalb ihrer Datenbank umordnen, aber nicht aus ihr heraus verschieben. Prüfe bei einem abgewiesenen Verschieben Hierarchie und Eintragstyp, statt es wiederholt zu erzwingen.
 
 
-![Erstellungsmenü mit Neue Seite und Neue Datenbank.](/documentation/de/page-create-menu.png)
+![Erstellungsmenü mit Neue Seite und Neue Datenbank.](/documentation/de/page-create-menu.webp)
 
 Halte die Umschalttaste gedrückt und klicke auf Seiten im Baum, um mehrere auszuwählen; der Klick wählt sie aus, statt sie in einem neuen Fenster zu öffnen, und ein Klick auf eine leere Stelle des Baums hebt die Auswahl auf. **Aktionen** in der schwebenden Leiste oder Command+K unter macOS bzw. Strg+K auf anderen Systemen stuft sie in einer einzigen Numo-Konversation zu Tickets hoch, die ein Ticket pro Seite erstellt, fügt sie den Favoriten hinzu, entfernt sie daraus oder verschiebt sie nach einer Bestätigung samt Unterseiten in den Papierkorb. **Numo fragen** öffnet Numo mit allen ausgewählten Seiten im Kontext.
 
@@ -347,7 +347,7 @@ Sobald du `@` tippst, zeigt das Menü auch das Aufgabennotizbuch und deinen aktu
 Ein Klick auf die Erwähnung einer Seite, einen Rückverweis, eine an ein Ticket oder Ziel angehängte Seite oder einen Link auf eine Seite in einem Kommentar oder einer Antwort von Numo öffnet diese Seite in einem Seitenpanel über dem, was du gerade gelesen hast. Lies oder bearbeite sie dort, wähle **Vergrößern**, um die ganze Seite zu öffnen, oder schließe das Panel, um zurückzukehren. Der Pfeil neben **Vergrößern** bietet **In neuem Tab öffnen**: Deine Änderungen werden zuerst gespeichert, und das Panel bleibt offen. Zwischen **Vergrößern** und Schließen bietet das Menü **Seitenoptionen** (`…`) des Panels dieselben Aktionen wie auf der ganzen Seite; wenn du die Seite dort in den Papierkorb verschiebst, schließt sich das Panel und du bleibst auf der Seite darunter. Auch eine Datenbank öffnet sich im Panel, mit der kompakten Symbolleiste, die der [Leitfaden zu Datenbanken](/docs/databases#database-display) beschreibt; ein aus ihrer Tabelle geöffneter Eintrag tritt an ihre Stelle, und **Zurück** oben links im Panel führt zur Tabelle zurück.
 
 
-![Demoseite mit Überschriften, Absätzen, Aufgaben mit Kontrollkästchen und einer Ticketreferenz.](/documentation/de/page-editor.png)
+![Demoseite mit Überschriften, Absätzen, Aufgaben mit Kontrollkästchen und einer Ticketreferenz.](/documentation/de/page-editor.webp)
 
 ### Text formatieren und auf dem Smartphone schreiben {#editor-formatting}
 
@@ -382,7 +382,7 @@ Markdown-Exporte und Seitenzugriffe durch Agenten erhalten Symbole und Farben vo
 Anwesenheitsavatare zeigen Personen, die die Seite ansehen. Während jemand bearbeitet, erscheinen sein Cursor und seine Auswahl im Inhalt und im Titel, in einer eigenen Farbe und mit seinem Namen beschriftet. Der Cursor eines Lesers wird nicht angezeigt. Ein Cursor zeigt, wo jemand arbeitet, nicht dass sein Text gespeichert ist: Die Speicheranzeige spiegelt nur deine eigenen Änderungen wider.
 
 
-![Seitenaktivität ohne bisherige Einträge und ein leeres Kommentarfeld.](/documentation/de/page-comments.png)
+![Seitenaktivität ohne bisherige Einträge und ein leeres Kommentarfeld.](/documentation/de/page-comments.webp)
 
 ### Einen Speicherkonflikt lösen {#page-conflict}
 
@@ -400,7 +400,7 @@ Bilder lassen sich als Bildblöcke einfügen, andere Dokumente als Dateiblöcke 
 
 Klicke im Projekteditor auf ein Bild oder den Namen eines unterstützten Dateiblocks. Es öffnet sich derselbe fensterfüllende Betrachter wie für Ticketanhänge. Markdown (`.md`), Klartext (`.txt`, `.text`), CSV, PDF sowie unterstützte Audio- und Videoformate werden in eigenen Bereichen angezeigt. Mit Schließen oder Escape kehrst du zur Seite zurück. Das Menü Dateiaktionen (`…`) bietet Herunterladen. Auf einer bearbeitbaren Seite bietet ein Dateiblock außerdem Umbenennen, das den auf der Seite angezeigten Namen ändert, und Bilder wie Dateien bieten Entfernen: Nach einer Bestätigung wird der Block aus dem Dokument entfernt, und du kannst das im Editor rückgängig machen. Der Dateiblock behält außerdem seine direkte Schaltfläche Herunterladen. Nicht unterstützte Formate, externe Dateilinks und Dateiblöcke auf geteilten Seiten behalten ihr Download-Verhalten. Bilder auf geteilten Seiten verwenden den Betrachter ohne Entfernen-Aktion.
 
-![Fensterfüllender CSV-Betrachter mit Beispielaufgaben, großer Schaltfläche Schließen und dem Menü Dateiaktionen mit Herunterladen, Umbenennen und Entfernen.](/documentation/de/file-preview.png)
+![Fensterfüllender CSV-Betrachter mit Beispielaufgaben, großer Schaltfläche Schließen und dem Menü Dateiaktionen mit Herunterladen, Umbenennen und Entfernen.](/documentation/de/file-preview.webp)
 
 Prüfe, ob die Datei auf der Seite erscheint, und öffne sie oder lade sie herunter. Die Dateidaten liegen in Storage; Seiten- und Dateimetadaten bestimmen den Zugriff. Ein erfolgreiches Speichern der Seite beweist allein nicht, dass die Dateidaten verfügbar sind.
 
@@ -411,7 +411,7 @@ Eine auf einer geteilten Seite referenzierte Datei kann deren Besuchern zugängl
 Schlägt Hochladen fehl, prüfe Größe, Speicherquote und Fehlermeldung. Bei Selbsthosting sollte der Betreiber außerdem Storage-Konfiguration und Richtlinien prüfen. Fehlt eine Datei nach einer Wiederherstellung, stelle die passenden Storage-Dateidaten und Metadaten wieder her; eine reine Datenbankwiederherstellung kann die Datei nicht rekonstruieren. Die Datei-URLs einer geteilten Seite werden beim Rendern der Seite für bis zu 24 Stunden signiert. Der Widerruf einer Freigabe beendet neue autorisierte Seitenbesuche, macht aber bereits ausgegebene Datei-URLs nicht sofort ungültig. Sie können bis zu ihrem Ablauf weiterhin nutzbar sein. Bereits heruntergeladene Kopien lassen sich nicht zurückholen.
 
 
-![Demoseite mit einem unvollständigen Upload und einer gespeicherten Datei von 67 Byte mit Downloadfunktion.](/documentation/de/page-file-states.png)
+![Demoseite mit einem unvollständigen Upload und einer gespeicherten Datei von 67 Byte mit Downloadfunktion.](/documentation/de/page-file-states.webp)
 
 ## Eine Seitenversion prüfen und wiederherstellen {#page-history}
 
@@ -426,7 +426,7 @@ Stelle als berechtigtes Projektmitglied die gewählte Version erst wieder her, n
 Öffne oder aktualisiere nach der Wiederherstellung den Seiteneditor und prüfe den tatsächlichen Inhalt. Ein zuvor offener Editor hält eine veraltete Version und darf den wiederhergestellten Zustand nicht blind überschreiben. Seitenversionen sind keine vollständigen Instanzsicherungen: Dateidaten von Anhängen, gelöschte Dateien oder verbundene Objekte können eigene Lebenszyklen haben. Verwende die Datei- und Betreiber-Wiederherstellungsanleitungen, wenn Informationen außerhalb des gespeicherten Dokumentinhalts fehlen.
 
 
-![Versionen-Tab mit aufgeklapptem früherem Zustand, Autor, Wiederherstellen und Hinweis auf 30 Tage Aufbewahrung.](/documentation/de/page-history-preview.png)
+![Versionen-Tab mit aufgeklapptem früherem Zustand, Autor, Wiederherstellen und Hinweis auf 30 Tage Aufbewahrung.](/documentation/de/page-history-preview.webp)
 
 ## Eine Seite teilen und ihren Link widerrufen {#publish-a-page}
 
@@ -446,7 +446,7 @@ Solange das Kollaborations-Board des Projekts aktiviert ist, gibt **Auf dem Koll
 
 Öffne den Link in einer gesonderten Browsersitzung ohne dein Konto. Prüfe ein aktiviertes Passwort, Seiteninhalt, vorgesehene Unterseiten und Dateidownloads. Eine Erwähnung einer Seite aus dem geteilten Satz zeigt ihren Titel und öffnet sie unter demselben Link; eine Erwähnung jeder anderen Seite zeigt **Nicht verfügbar** und lässt sich nicht öffnen. So prüfst du, was ein Besucher erhält, statt deiner weitergehenden Mitgliedsrechte. Erlaubt der Link Kommentare oder Bearbeitungen, gib außerdem einen Namen ein und probiere einen Kommentar oder eine Bearbeitung aus.
 
-![Dialog „Seite teilen“ mit ausgewähltem Privat und Alternativen für Passwort oder Link.](/documentation/de/page-publish.png)
+![Dialog „Seite teilen“ mit ausgewähltem Privat und Alternativen für Passwort oder Link.](/documentation/de/page-publish.webp)
 
 ### Besucher kommentieren oder bearbeiten lassen {#page-guests}
 
@@ -481,7 +481,7 @@ Benutzerseitenlinks bleiben auf `noindex` und sind von der indexierten offiziell
 Öffne den Export und prüfe die Überschriften, Hinweisblöcke, Links und Anhänge, die die Leser benötigen. Im Export zeigen Erwähnungen die aktuellen Seitentitel, und Erwähnungen von Seiten, die im Export enthalten sind, werden zu relativen Links. Die PDF-Aktion öffnet eine lesbare Druckansicht ohne die gesamte Anwendungsnavigation. Verwende die Druckfunktionen deines Browsers zum Drucken oder Speichern als PDF. Im Dokumentmenü gibt es keine allgemeine Importaktion. Unterstützte Importe starten von einer leeren Datenbank aus, wie im Leitfaden zum Datenbankimport beschrieben.
 
 
-![Exportmenü des Dokuments mit Markdown (.md) und Drucken / PDF.](/documentation/de/page-export.png)
+![Exportmenü des Dokuments mit Markdown (.md) und Drucken / PDF.](/documentation/de/page-export.webp)
 
 ### Datenbankarchive und Grenzen {#export-fidelity}
 

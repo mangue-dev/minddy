@@ -90,7 +90,7 @@
     {
       "id": "review-pull-requests-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/review-pull-requests-workflow.png",
+      "src": "/documentation/de/review-pull-requests-workflow.webp",
       "alt": "Änderungsansicht des offenen Demonstrations-PR mit Diff der Funktion greeting und Hinweis auf fehlende GitHub-Autorisierung.",
       "caption": "Demonstrations-PR, der offen bleibt und nicht gemergt wurde. Der Diff entfernt Leerzeichen um den Namen und verwendet World bei leerem Wert. Diese Instanz kann keine GitHub-Benutzerautorisierung anfordern; der Bereitschaftsstatus verleiht keine Merge-Rechte und belegt keine erfolgreiche Anbieter-CI.",
       "revision": 30,
@@ -170,7 +170,7 @@ Erwähne `@numo` in einem Pull-Request-Kommentar, um Numo in einer Unterhaltung 
 
 Was auf einem verknüpften Pull Request oder Merge Request geschrieben wird, erscheint auch in den Kommentaren jedes Tickets, mit dem er verknüpft ist: Kommentare der Unterhaltung, die Nachricht eines eingereichten Reviews und Kommentare zum Code mit Datei, Zeile und, auf GitHub, dem Ausschnitt, auf den sie sich beziehen, die Antworten darunter gruppiert. Kommentare von Bots bleiben auf dem Pull Request, außer Kommentare zum Code. Eine Änderung aktualisiert die Kopie, und ein auf GitHub gelöschter Kommentar wird als gelöscht angezeigt; GitLab meldet keine Löschungen. Jedes Mal, wenn ein Pull Request mit einem Ticket verknüpft wird, von Hand oder weil sein Branch, Titel oder seine Beschreibung das Ticket nennt, werden seine bisherigen Kommentare mit dem Datum übernommen, an dem sie geschrieben wurden, auch wenn das vor der Erstellung des Tickets liegt. Antworte unter einem dieser Kommentare, um mit deinem eigenen Git-Konto auf dem Pull Request zu antworten, wie in der Pull-Request-Ansicht; eine Unterhaltung zum Code zeigt außerdem **Gelöst** oder **Veraltet** und bietet **Als gelöst markieren** oder **Erneut öffnen** an. Die Kopien selbst lassen sich in minddy nicht bearbeiten.
 
-![Änderungsansicht des offenen Demonstrations-PR mit Diff der Funktion greeting und Hinweis auf fehlende GitHub-Autorisierung.](/documentation/de/review-pull-requests-workflow.png)
+![Änderungsansicht des offenen Demonstrations-PR mit Diff der Funktion greeting und Hinweis auf fehlende GitHub-Autorisierung.](/documentation/de/review-pull-requests-workflow.webp)
 
 ### Review und Merge {#decision}
 

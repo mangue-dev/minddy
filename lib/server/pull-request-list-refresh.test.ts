@@ -27,8 +27,8 @@ beforeEach(() => {
     project: { id: "project", key: "ACME", name: "Acme" } }]);
 });
 
-it("returns a newly discovered PR in the same response after catching up a stale repository", async () => {
-  mocks.syncs.mockResolvedValue(new Map([["github:acme/app", { synced_at: "old" }]]));
+it("waits for the first scan of a repository and returns what it found", async () => {
+  mocks.syncs.mockResolvedValue(new Map());
   mocks.list.mockResolvedValueOnce([]).mockResolvedValueOnce([row]);
   let release!: (truncated: boolean) => void;
   mocks.sweep.mockImplementation(() => new Promise((resolve) => { release = resolve; }));
@@ -41,6 +41,38 @@ it("returns a newly discovered PR in the same response after catching up a stale
   const body = await (await response).json();
   expect(body.pullRequests.map((pr: { prId: string }) => pr.prId)).toEqual(["new-pr"]);
   expect(mocks.list).toHaveBeenCalledTimes(2);
+});
+
+// MIN-910: the stored rows answer at once; a scan that changes a visible
+// column broadcasts it and the open list reads it again.
+it("answers a repository scanned before from its rows and catches it up after the response", async () => {
+  const previous = { synced_at: "old" };
+  mocks.syncs.mockResolvedValue(new Map([["github:acme/app", previous]]));
+  mocks.list.mockResolvedValue([row]);
+  mocks.sweep.mockImplementation(() => new Promise(() => {}));
+  const body = await (await GET(new NextRequest("http://localhost/api/pull-requests"))).json();
+  expect(body.pullRequests.map((pr: { prId: string }) => pr.prId)).toEqual(["new-pr"]);
+  expect(mocks.list).toHaveBeenCalledOnce();
+  expect(mocks.sweep).toHaveBeenCalledWith("owner", expect.objectContaining({ repoFullName: "acme/app" }), previous);
+});
+
+it("starts the deferred scans only once the blocking ones are done", async () => {
+  mocks.repos.mockResolvedValue(["acme/new", "acme/known"].map((repoFullName) => ({ provider: "github",
+    repoFullName, project: { id: "project", key: "ACME", name: "Acme" } })));
+  mocks.syncs.mockResolvedValue(new Map([["github:acme/known", { synced_at: "old" }]]));
+  mocks.list.mockResolvedValue([row]);
+  let release!: (truncated: boolean) => void;
+  mocks.sweep.mockImplementation((_userId, repo) => repo.repoFullName === "acme/new"
+    ? new Promise((resolve) => { release = resolve; })
+    : Promise.resolve(false));
+  const response = GET(new NextRequest("http://localhost/api/pull-requests"));
+  await vi.waitFor(() => expect(mocks.sweep).toHaveBeenCalledOnce());
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(mocks.sweep).toHaveBeenCalledOnce();
+  release(false);
+  expect((await response).status).toBe(200);
+  await vi.waitFor(() => expect(mocks.sweep).toHaveBeenCalledTimes(2));
+  expect(mocks.sweep.mock.calls.map(([, repo]) => repo.repoFullName)).toEqual(["acme/new", "acme/known"]);
 });
 
 it("avoids another forge scan and database reread inside the discovery TTL", async () => {

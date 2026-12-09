@@ -68,7 +68,7 @@
     {
       "id": "first-project-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/reader-first-project.png",
+      "src": "/documentation/fr/reader-first-project.webp",
       "alt": "Ticket AUR-3 en cours, avec sa description, son assigné, son effort et sa catégorie.",
       "caption": "Le ticket affiche son identifiant, son statut et ses propriétés. Passez-le à terminé seulement après avoir vérifié le résultat attendu.",
       "revision": 13,
@@ -109,7 +109,7 @@ Un nouveau compte demande d’abord votre nom et votre image sur **Comment vous 
 
 Pour récupérer les tickets d’un autre outil, choisissez cet outil dans la liste de **Récupérez vos tickets** : Linear, Jira, Notion, GitHub, Trello ou minddy. **Comment exporter depuis …** déplie les étapes d’export de l’outil choisi. Exportez le CSV depuis cet outil, puis choisissez **Choisir le fichier CSV**. Le fichier choisi s’affiche avec un bouton pour le retirer. Il est importé une fois le projet créé : le projet s’ouvre sur une fenêtre d’import qui contient le fichier, où vous associez les colonnes et confirmez l’import. Un brouillon de l’assistant ne conserve pas le fichier ; si vous reprenez la création plus tard, choisissez-le de nouveau.
 
-![Ticket AUR-3 en cours, avec sa description, son assigné, son effort et sa catégorie.](/documentation/fr/reader-first-project.png)
+![Ticket AUR-3 en cours, avec sa description, son assigné, son effort et sa catégorie.](/documentation/fr/reader-first-project.webp)
 
 ## Résoudre un résultat inattendu {#first-use-recovery}
 

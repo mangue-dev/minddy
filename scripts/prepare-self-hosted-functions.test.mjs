@@ -24,12 +24,14 @@ function fixture(t) {
   };
   const sha = (text) => createHash("sha256").update(text).digest("hex");
   const compose = "services:\n  functions:\n    image: supabase/edge-runtime:v1.74.0\n";
-  const main = "import * as jose from 'jsr:@panva/jose@6';\n";
+  const main = "import * as jose from 'jsr:@panva/jose@6';\nimport { helper } from './helper.ts';\n";
+  const helper = "export const helper = true;\n";
   write("package.json", { version: "1.0.0" });
-  write("deploy/self-hosted/functions-bundle.json", { upstreamMainSha256: sha(main), importSpecifier: "jsr:@panva/jose@6", joseVersion: "6.2.3" });
+  write("deploy/self-hosted/functions-bundle.json", { upstreamMainFiles: { "index.ts": sha(main), "helper.ts": sha(helper) }, importSpecifier: "jsr:@panva/jose@6", joseVersion: "6.2.3" });
   write("deploy/self-hosted/compatibility.json", { entries: [{ minddyRelease: "1.0.0", supabase: { completeOfficial: { dockerComposeSha256: sha(compose) } } }] });
   write("upstream/docker/docker-compose.yml", compose);
   write("upstream/docker/volumes/functions/main/index.ts", main);
+  write("upstream/docker/volumes/functions/main/helper.ts", helper);
   write("node_modules/jose/package.json", { name: "jose", version: "6.2.3", main: "dist/webapi/index.js" });
   write("node_modules/jose/dist/webapi/index.js", "export const fixture = true;");
   return { root, write, options: { root, supabaseDir: join(root, "upstream"), envFile: join(root, ".env") } };
@@ -46,6 +48,8 @@ test("offline compilation has no network or instance credentials and leaves upst
     assert.ok(mounts.find((mount) => mount.includes("dst=/input,readonly")));
     const inputDir = /src=(.*),dst=\/input,readonly/.exec(mounts.find((mount) => mount.endsWith("dst=/input,readonly")))[1];
     assert.equal(readFileSync(join(inputDir, "vendor/jose/dist/webapi/index.js"), "utf8"), "export const fixture = true;");
+    // The entrypoint's sibling modules are compiled with it.
+    assert.equal(readFileSync(join(inputDir, "helper.ts"), "utf8"), "export const helper = true;\n");
     const staging = /src=(.*),dst=\/output/.exec(mounts.find((mount) => mount.endsWith("dst=/output")))[1];
     writeFileSync(join(staging, "main.eszip"), "compiled fixture");
   } });
@@ -57,6 +61,12 @@ test("offline compilation has no network or instance credentials and leaves upst
 test("a changed upstream function is rejected before starting the compiler", (t) => {
   const { write, options } = fixture(t);
   write("upstream/docker/volumes/functions/main/index.ts", "changed upstream");
+  assert.throws(() => prepareFunctionsBundle({ ...options, run() { assert.fail("must not execute"); } }), /differs from the verified release pin/);
+});
+
+test("an unpinned upstream file is rejected before starting the compiler", (t) => {
+  const { write, options } = fixture(t);
+  write("upstream/docker/volumes/functions/main/extra.ts", "export {};");
   assert.throws(() => prepareFunctionsBundle({ ...options, run() { assert.fail("must not execute"); } }), /differs from the verified release pin/);
 });
 

@@ -90,7 +90,7 @@
     {
       "id": "review-pull-requests-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/review-pull-requests-workflow.png",
+      "src": "/documentation/es/review-pull-requests-workflow.webp",
       "alt": "Pestaña Cambios de la PR de demostración abierta, con las diferencias de greeting y un aviso de autorización de GitHub no disponible.",
       "caption": "PR de demostración que sigue abierta, sin fusionar. Las diferencias eliminan los espacios alrededor del nombre y usan World para un valor vacío. Esta instancia no puede solicitar autorización de usuario de GitHub; la indicación de disponibilidad no concede permisos para fusionar ni demuestra que la CI del proveedor haya pasado.",
       "revision": 30,
@@ -170,7 +170,7 @@ Menciona `@numo` en un comentario de la pull request para pedir a Numo una revis
 
 Lo que se escribe en una pull request o merge request vinculada también aparece en los comentarios de cada incidencia a la que está vinculada: los comentarios de la conversación, el mensaje de una revisión enviada y los comentarios sobre el código con el archivo, la línea y, en GitHub, el fragmento al que se refieren, con las respuestas agrupadas debajo. Los comentarios de bots se quedan en la pull request, salvo los comentarios sobre el código. Una edición actualiza la copia, y un comentario eliminado en GitHub aparece como eliminado; GitLab no notifica las eliminaciones. Cada vez que una pull request se vincula a una incidencia, a mano o porque su rama, su título o su descripción nombra la incidencia, se traen los comentarios que ya tiene con la fecha en que se escribieron, aunque sea anterior a la creación de la incidencia. Responde bajo uno de estos comentarios para contestar en la pull request con tu propia cuenta de Git, como en la vista de la pull request; una conversación sobre el código también muestra **Resuelta** u **Obsoleto** y ofrece **Resolver** o **Reabrir**. Las copias en sí no se pueden editar en minddy.
 
-![Pestaña Cambios de la PR de demostración abierta, con las diferencias de greeting y un aviso de autorización de GitHub no disponible.](/documentation/es/review-pull-requests-workflow.png)
+![Pestaña Cambios de la PR de demostración abierta, con las diferencias de greeting y un aviso de autorización de GitHub no disponible.](/documentation/es/review-pull-requests-workflow.webp)
 
 ### Revisión y fusión {#decision}
 

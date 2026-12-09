@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
+import { measureAllStartupPhase, withRequestTiming, type AllStartupTiming } from "@/lib/server/all-startup-timing";
 import { ISSUE_SELECT, mapIssueRow } from "@/lib/server/issue-mapper";
 import { decodeIssue } from "@/lib/server/issue-store";
 import { MAX_DESCRIPTION_LENGTH, updateIssueFields } from "@/lib/server/update-issue";
@@ -74,9 +75,13 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 }
 
 /** PATCH /api/issues/[id] — update fields (access enforced in updateIssueFields). */
-export async function PATCH(request: NextRequest, { params }: RouteContext) {
+export function PATCH(request: NextRequest, context: RouteContext) {
+  return withRequestTiming(request, (timing) => patchIssue(request, context, timing));
+}
+
+async function patchIssue(request: NextRequest, { params }: RouteContext, timing: AllStartupTiming | undefined) {
   const { id } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await measureAllStartupPhase(timing, "auth", () => getAuthedUser(request));
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
@@ -97,12 +102,12 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: t(document.errorKey) }, { status: 400 });
   }
 
-  const result = await updateIssueFields({
+  const result = await measureAllStartupPhase(timing, "write", () => updateIssueFields({
     issueId: id,
     actorId: auth.user.id,
     input,
     descriptionDocument: document.content,
-  });
+  }));
   if (!result.ok) {
     const message = result.rawMessage ?? t(result.errorKey ?? "databaseError");
     return NextResponse.json({ error: message }, { status: result.status });

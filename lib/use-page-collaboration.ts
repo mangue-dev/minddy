@@ -448,8 +448,8 @@ export function usePageCollaboration({
     // Recovery: a lost broadcast, a dead socket, a sleeping laptop.
     const catchUp = () => {
       if (document.visibilityState === "hidden") return;
-      void body.pull();
-      void title.stream.pull();
+      void body.catchUp();
+      void title.stream.catchUp();
     };
     window.addEventListener("online", catchUp);
     window.addEventListener("focus", catchUp);

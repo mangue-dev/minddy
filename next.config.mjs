@@ -353,6 +353,10 @@ export function isPrivateApiNoStorePath(pathname) {
 export const PRIMARY_HOST_PATTERN =
   "(?:www\\.|preview\\.)?minddy\\.app|localhost|[a-z0-9-]+\\.vercel\\.app";
 
+/** Unhashed files of `public/` that change only with a release or a recapture. */
+export const STATIC_ASSET_SOURCES = ["/captures/:path*", "/documentation/:path*", "/mcp-providers/:path*"];
+export const STATIC_ASSET_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=604800";
+
 /** On Vercel, excluding production (preview, branch deploys). Not locally. */
 const isVercelNonProduction =
   !!process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production";
@@ -544,6 +548,18 @@ const nextConfig = {
         { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
       ],
     });
+
+    // Manual figures, landing captures and provider logos (MIN-910): about
+    // 66 MB under `public/`, which Next serves with `max-age=0`, so every
+    // visit revalidated each image. Their names carry no content hash and a
+    // recapture keeps the name, so the browser keeps them one day and then
+    // revalidates in the background for a week.
+    headers.push(
+      ...STATIC_ASSET_SOURCES.map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: STATIC_ASSET_CACHE_CONTROL }],
+      })),
+    );
 
     // Dynamic API data is private by default. This covers the scratchpad,
     // pages, issues, objectives, account settings, OAuth tokens, and the MCP

@@ -105,20 +105,20 @@ test("legacy task routes require a declared alias and complete target sections i
   assert.match(check(root).output, /not a declared article alias/);
 });
 
-test("screenshot publication rejects dark themes and falsely declared native density", () => {
-  function screenshotFixture(theme, density = 2, width = 400) {
+test("screenshot publication rejects dark themes, PNG figures and falsely declared native density", () => {
+  function screenshotFixture(theme, density = 2, width = 400, extension = "webp") {
     const root = fixture(article => ({ ...article, figures: [{ id: "control", kind: "screenshot",
-      src: `/documentation/${article.locale}/control.png`, alt: "Account controls.", caption: "Visible controls only.",
+      src: `/documentation/${article.locale}/control.${extension}`, alt: "Account controls.", caption: "Visible controls only.",
       revision: 1, reviewed: true, capturedAt: "2026-10-09", theme, viewport: [200, 100], deviceScaleFactor: density }] }));
     for (const locale of documentationLocales) {
       const directory = path.join(root, "public/documentation", locale);
       mkdirSync(directory, { recursive: true });
-      // Only the PNG signature and dimensions are read by this metadata check.
-      const header = Buffer.alloc(24); Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(header);
-      header.writeUInt32BE(width, 16); header.writeUInt32BE(200, 20);
-      writeFileSync(path.join(directory, "control.png"), header);
+      // Only the lossless WebP signature and dimensions are read by this metadata check.
+      const header = Buffer.alloc(30); header.write("RIFF", 0, "ascii"); header.write("WEBPVP8L", 8, "ascii");
+      header[20] = 0x2f; header.writeUInt32LE((width - 1) | (199 << 14), 21);
+      writeFileSync(path.join(directory, `control.${extension}`), header);
       const filename = path.join(root, "content/documentation", locale, "guide.md");
-      writeFileSync(filename, readFileSync(filename, "utf8") + `\n![Controls](/documentation/${locale}/control.png)\n`);
+      writeFileSync(filename, readFileSync(filename, "utf8") + `\n![Controls](/documentation/${locale}/control.${extension})\n`);
     }
     return root;
   }
@@ -126,4 +126,5 @@ test("screenshot publication rejects dark themes and falsely declared native den
   assert.match(check(screenshotFixture("dark")).output, /screenshots must use light mode/);
   assert.match(check(screenshotFixture("light", 1)).output, /native density of at least 2/);
   assert.match(check(screenshotFixture("light", 2, 200)).output, /pixels do not match declared density/);
+  assert.match(check(screenshotFixture("light", 2, 400, "png")).output, /ship as lossless WebP/);
 });

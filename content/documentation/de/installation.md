@@ -140,7 +140,7 @@
     {
       "id": "install-a-server-wizard",
       "kind": "screenshot",
-      "src": "/documentation/de/install-a-server-wizard.png",
+      "src": "/documentation/de/install-a-server-wizard.webp",
       "alt": "Öffentlicher Installationsassistent mit ausgewähltem Supabase auf demselben Server.",
       "caption": "Das Profil full betreibt Anwendung und Supabase auf deinem Server. In diesem Beispiel bleibt der private Netzwerkzugang auf das LAN beschränkt.",
       "revision": 15,
@@ -273,7 +273,7 @@ Beginne mit einem geprüften Tag und dessen unveränderlichem Imagedigest. Unter
 ![Diagramm: Geprüfte Release und geschützte Umgebung. Installer: full-Referenzprofil. Offizielles Supabase, App, Scheduler. Konto-, Datei- und Wiederherstellungsprüfung.](/documentation/de/install-a-server-flow.svg)
 
 
-![Öffentlicher Installationsassistent mit ausgewähltem Supabase auf demselben Server.](/documentation/de/install-a-server-wizard.png)
+![Öffentlicher Installationsassistent mit ausgewähltem Supabase auf demselben Server.](/documentation/de/install-a-server-wizard.webp)
 
 ### Installer konfigurieren und starten {#install}
 

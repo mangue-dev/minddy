@@ -93,7 +93,7 @@
     {
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
-      "src": "/documentation/it/publish-a-feedback-board-workflow.png",
+      "src": "/documentation/it/publish-a-feedback-board-workflow.webp",
       "alt": "Riquadro Bacheca di collaborazione attivo, con l’URL pubblico nascosto e il suo pulsante Copia link, la riga Scheda Feedback con il pulsante Impostazioni dei feedback, l’ordine delle schede e l’interruttore del colore d’accento.",
       "caption": "Nella scheda Condivisione, il proprietario attiva la bacheca di collaborazione. La riga Scheda Feedback porta alle impostazioni dei feedback. L’URL di questa bacheca dimostrativa è nascosto.",
       "revision": 18,
@@ -110,7 +110,7 @@
     {
       "id": "submit-and-follow-feedback-workflow",
       "kind": "screenshot",
-      "src": "/documentation/it/submit-and-follow-feedback-workflow.png",
+      "src": "/documentation/it/submit-and-follow-feedback-workflow.webp",
       "alt": "Modulo di feedback del visitatore con titolo, descrizione e visibilità pubblica attivata.",
       "caption": "Un visitatore identificato invia un’esigenza e ne sceglie la visibilità. L’esempio è stato realmente inviato con la revisione automatica disattivata.",
       "revision": 18,
@@ -127,7 +127,7 @@
     {
       "id": "feedback-objective-selection",
       "kind": "screenshot",
-      "src": "/documentation/it/feedback-objective-selection.png",
+      "src": "/documentation/it/feedback-objective-selection.webp",
       "alt": "Anteprima dei componenti di selezione dell’obiettivo per un feedback e un’integrazione, entrambi impostati su Docs.",
       "caption": "Selettori dell’obiettivo con dati dimostrativi. I nuovi feedback ereditano l’impostazione dell’integrazione.",
       "revision": 18,
@@ -144,7 +144,7 @@
     {
       "id": "feedback-pages-and-views-workflow",
       "kind": "screenshot",
-      "src": "/documentation/it/feedback-pages-and-views-workflow.png",
+      "src": "/documentation/it/feedback-pages-and-views-workflow.webp",
       "alt": "Guida ai feedback pubblicata e selezionata nella navigazione della bacheca, leggibile senza accesso.",
       "caption": "Condividi una pagina, poi attiva Includi nella bacheca di collaborazione per il suo link. Questa pagina dimostrativa è stata aperta anonimamente; il suo URL opaco mantiene `noindex`.",
       "revision": 18,
@@ -182,7 +182,7 @@ Disattivare la bacheca, o la sua scheda **Feedback**, rende le pagine dei feedba
 
 Il proprietario attiva o disattiva la **Revisione di Numo** nelle impostazioni Feedback del progetto; non esiste un interruttore separato a livello di istanza. Con la revisione attiva, gli invii dalla bacheca pubblica e dalle integrazioni attendono la revisione prima della pubblicazione, mentre il feedback creato dal team non viene trattenuto. Ciò che viene segnalato come sensibile, come una vulnerabilità o dati personali, diventa privato e attende in **Da revisionare**. La revisione usa il provider IA dell’istanza e il budget IA del proprietario del progetto: quando il budget si esaurisce, il feedback resta in attesa, visibile solo al team, a meno che il proprietario non attivi **Pubblica senza revisione quando il budget IA è esaurito**. Con la revisione disattivata, il feedback viene pubblicato così come è stato inviato, senza categorie automatiche, filtro degli scherzi né controllo della riservatezza. Controlla la coda dopo un invio dimostrativo. Numo invia risposte pubbliche solo su richiesta esplicita.
 
-![Riquadro Bacheca di collaborazione attivo, con l’URL pubblico nascosto e il suo pulsante Copia link, la riga Scheda Feedback con il pulsante Impostazioni dei feedback, l’ordine delle schede e l’interruttore del colore d’accento.](/documentation/it/publish-a-feedback-board-workflow.png)
+![Riquadro Bacheca di collaborazione attivo, con l’URL pubblico nascosto e il suo pulsante Copia link, la riga Scheda Feedback con il pulsante Impostazioni dei feedback, l’ordine delle schede e l’interruttore del colore d’accento.](/documentation/it/publish-a-feedback-board-workflow.webp)
 
 ## Inviare, votare e seguire feedback {#submit-and-follow-feedback}
 
@@ -200,7 +200,7 @@ Vota una richiesta esistente anziché duplicarla. Ogni identità ha un voto per 
 
 Apri Il mio feedback per ritrovare richieste e voti secondo ciò che può vedere la tua identità corrente. Leggi lì, o nella richiesta, lo stato pubblico e le risposte del team. Le note interne non sono risposte pubbliche. Se il SSO è scaduto, torna tramite un nuovo link del prodotto; cambiare browser o identità può cambiare l’elenco personale.
 
-![Modulo di feedback del visitatore con titolo, descrizione e visibilità pubblica attivata.](/documentation/it/submit-and-follow-feedback-workflow.png)
+![Modulo di feedback del visitatore con titolo, descrizione e visibilità pubblica attivata.](/documentation/it/submit-and-follow-feedback-workflow.webp)
 
 ## Esaminare feedback in privato e rispondere pubblicamente {#moderate-feedback}
 
@@ -230,7 +230,7 @@ La conversione crea un ticket con l’obiettivo e le categorie del feedback. Puo
 
 Un gruppo unito condivide un solo obiettivo. Modificare l’obiettivo della richiesta principale aggiorna anche le richieste assorbite, così il gruppo può essere unito nuovamente.
 
-![Anteprima dei componenti di selezione dell’obiettivo per un feedback e un’integrazione, entrambi impostati su Docs.](/documentation/it/feedback-objective-selection.png)
+![Anteprima dei componenti di selezione dell’obiettivo per un feedback e un’integrazione, entrambi impostati su Docs.](/documentation/it/feedback-objective-selection.webp)
 
 ## Unire feedback e collegarlo alla consegna {#feedback-to-issue}
 
@@ -259,4 +259,4 @@ Apri la bacheca senza accedere. Scorri le schede e controllane titoli e contenut
 
 Per rimuovere una scheda, disattiva **Includi nella bacheca di collaborazione** per quel link. Così rimuovi la scheda, non il link: interrompi la condivisione per rimuovere l’accesso diretto. Disattivando la bacheca spariscono tutte le schede e le pagine di feedback; ogni link resta raggiungibile dal proprio indirizzo. Dopo una modifica, controlla sia la bacheca sia l’indirizzo del link.
 
-![Guida ai feedback pubblicata e selezionata nella navigazione della bacheca, leggibile senza accesso.](/documentation/it/feedback-pages-and-views-workflow.png)
+![Guida ai feedback pubblicata e selezionata nella navigazione della bacheca, leggibile senza accesso.](/documentation/it/feedback-pages-and-views-workflow.webp)

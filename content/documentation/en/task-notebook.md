@@ -73,7 +73,7 @@
     {
       "id": "task-notebook-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/work-task-notebook.png",
+      "src": "/documentation/en/work-task-notebook.webp",
       "alt": "Localized demonstration tasks in the personal notebook.",
       "caption": "The notebook keeps personal steps outside the project issue hierarchy. The sample task states remain unchanged.",
       "revision": 13,
@@ -108,7 +108,7 @@ The **Notebook actions** menu (`…`) offers **Copy all as prompt**, which copie
 
 The notebook is private rather than a project wiki. Choose a project page for information that colleagues must share. Numo can read or update the notebook when you request it, but another member's project membership does not make your notebook a shared document.
 
-![Localized demonstration tasks in the personal notebook.](/documentation/en/work-task-notebook.png)
+![Localized demonstration tasks in the personal notebook.](/documentation/en/work-task-notebook.webp)
 
 ## Promote a task {#promote-note}
 

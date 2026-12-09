@@ -110,7 +110,7 @@
     {
       "id": "project-settings-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/project-general.png",
+      "src": "/documentation/es/project-general.webp",
       "alt": "Cabecera del proyecto con el icono y su distintivo de edición, el nombre, la clave y las cifras Incidencias, Miembros, Objetivos, Categorías y Creado.",
       "caption": "Selecciona el icono, el nombre o la clave para cambiarlos ahí mismo; mover el proyecto a la papelera sigue siendo una acción aparte, más abajo.",
       "revision": 30,
@@ -127,7 +127,7 @@
     {
       "id": "project-members-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/project-members.png",
+      "src": "/documentation/es/project-members.webp",
       "alt": "Tarjeta «Invitar a personas» sobre la tarjeta Miembros, que lista tres miembros de demostración con la persona propietaria identificada.",
       "caption": "Invita con el correo de la cuenta e identifica al propietario antes de retirar el acceso de un miembro.",
       "revision": 30,
@@ -144,7 +144,7 @@
     {
       "id": "project-statistics-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/project-statistics.png",
+      "src": "/documentation/es/project-statistics.webp",
       "alt": "Secciones Ritmo, Estado actual y Colaboradores de un proyecto con unas mil incidencias: barras semanales de incidencias creadas y hechas, una barra de estados, indicadores de salud y una barra de estados por persona.",
       "caption": "El ritmo compara las últimas cuatro semanas con las cuatro anteriores; las incidencias vencidas y estancadas señalan el trabajo que conviene revisar.",
       "revision": 30,
@@ -161,7 +161,7 @@
     {
       "id": "project-issue-graph",
       "kind": "screenshot",
-      "src": "/documentation/es/project-issue-graph.png",
+      "src": "/documentation/es/project-issue-graph.webp",
       "alt": "Grafo de las incidencias abiertas agrupadas en burbujas de color por objetivo alrededor de anclas cuadradas, con flechas grises de la incidencia principal a la subincidencia, flechas rojas de bloqueo, vínculos Relacionada en discontinuo, líneas grises entre objetivos, la leyenda, el interruptor Incluir incidencias y objetivos cerrados y el botón Ampliar el grafo arriba a la derecha.",
       "caption": "Pasa el cursor sobre un punto para leer su incidencia y resaltar sus vínculos; selecciónalo para abrir la incidencia en el panel lateral.",
       "revision": 30,
@@ -195,16 +195,16 @@ La pestaña **General** empieza con la identidad del proyecto: su icono, su nomb
 
 Debajo de la cabecera aparecen las estadísticas del proyecto, calculadas con sus propios datos y visibles para todas las personas del proyecto. **Ritmo** compara las incidencias hechas en las últimas cuatro semanas con las cuatro semanas anteriores, indica si el backlog creció o se redujo en ese periodo y da el plazo mediano entre la creación y **Hecha** en los últimos 90 días; su gráfico muestra las incidencias creadas y hechas cada semana durante doce semanas. **Estado actual** reparte todas las incidencias por estado y cuenta las incidencias abiertas vencidas, sin asignar o estancadas, es decir, en curso o en revisión sin cambios desde hace 14 días. Cuando hay pull requests vinculadas a las incidencias del proyecto, **Pull requests** muestra cuántas se fusionaron, el tiempo mediano hasta fusionar, la proporción de incidencias hechas entregadas con una pull request fusionada y las fusiones por semana. **Colaboradores** lista quién hizo más incidencias en los últimos 90 días y reparte las incidencias de cada persona por estado: las abiertas tal como están, las cerradas en esos 90 días. **Grafo de incidencias** dibuja las incidencias abiertas vinculadas por una relación o una incidencia principal, coloreadas según su estado, con flechas de la incidencia principal a la subincidencia y de la que bloquea a la bloqueada. Las incidencias se agrupan en una burbuja de color por objetivo, alrededor de un cuadrado que representa el objetivo y lleva sus propias relaciones; una línea gris entre dos objetivos resume los vínculos entre sus incidencias, que aparecen al pasar el cursor sobre una de ellas. Si hay muchas incidencias, se conservan las más conectadas de cada objetivo y la burbuja indica cuántas quedan ocultas. Selecciona una incidencia para abrirla en el panel lateral, o el cuadrado de un objetivo para abrir el objetivo; **Incluir incidencias y objetivos cerrados** añade el trabajo terminado. **Ampliar el grafo**, arriba a la derecha del grafo, lo abre a pantalla completa y dibuja más incidencias cuando la tarjeta oculta algunas: haz zoom con la rueda, un pellizco o los botones, y arrastra para desplazarte. Pasa el puntero sobre una incidencia para ver su tarjeta completa y los identificadores de las incidencias vinculadas, o sobre el cuadrado de un objetivo para ver la tarjeta del objetivo. Las incidencias canceladas y duplicadas nunca cuentan como hechas. Pasa el cursor sobre una barra o ponle el foco para leer sus cifras exactas. Numo y los clientes de minddy MCP leen las mismas cifras, con las propias incidencias vencidas y estancadas.
 
-![Secciones Ritmo, Estado actual y Colaboradores de un proyecto con unas mil incidencias: barras semanales de incidencias creadas y hechas, una barra de estados, indicadores de salud y una barra de estados por persona.](/documentation/es/project-statistics.png)
+![Secciones Ritmo, Estado actual y Colaboradores de un proyecto con unas mil incidencias: barras semanales de incidencias creadas y hechas, una barra de estados, indicadores de salud y una barra de estados por persona.](/documentation/es/project-statistics.webp)
 
-![Grafo de las incidencias abiertas agrupadas en burbujas de color por objetivo alrededor de anclas cuadradas, con flechas grises de la incidencia principal a la subincidencia, flechas rojas de bloqueo, vínculos Relacionada en discontinuo, líneas grises entre objetivos, la leyenda, el interruptor Incluir incidencias y objetivos cerrados y el botón Ampliar el grafo arriba a la derecha.](/documentation/es/project-issue-graph.png)
+![Grafo de las incidencias abiertas agrupadas en burbujas de color por objetivo alrededor de anclas cuadradas, con flechas grises de la incidencia principal a la subincidencia, flechas rojas de bloqueo, vínculos Relacionada en discontinuo, líneas grises entre objetivos, la leyenda, el interruptor Incluir incidencias y objetivos cerrados y el botón Ampliar el grafo arriba a la derecha.](/documentation/es/project-issue-graph.webp)
 
 Las demás pestañas son **Categorías**, **Miembros**, **Recurrencias**, **Smart Assign**, **Instrucciones de la IA**, **Sugerencias**, **Git**, **Importar**, **Integraciones** y **Compartir**; solo el propietario las ve, salvo **Miembros**. Sigue la guía correspondiente antes de activar un proveedor o trabajo automático. Las preferencias de la cuenta, como el idioma de la interfaz, son independientes de los ajustes del proyecto.
 
 En **Categorías**, el propietario gestiona las categorías que clasifican las incidencias. Elige **Nueva categoría** en la línea de título de la tarjeta: aparece arriba de la lista una fila con un punto de color y un campo de nombre. Pulsa Intro o elige **Añadir** para crear la categoría; Escape cierra la fila sin crearla. Selecciona el punto de color de una categoría para abrir la lista de colores, donde puedes escribir el nombre de un color para encontrarlo; el color que eliges se aplica al instante (en un teléfono la lista se abre en una hoja), o selecciona su nombre para renombrarla allí mismo. El botón de eliminar pide confirmación y después quita la categoría de todas las incidencias. En cuanto el proyecto tiene dos categorías o más, cada fila muestra un asa a la izquierda: arrástrala para subir o bajar la categoría. Con el teclado, enfoca el asa, pulsa Espacio, mueve la categoría con las flechas Arriba y Abajo y pulsa Espacio de nuevo para soltarla; Escape cancela. Este orden es el que muestran todos los menús y filtros de categorías a todo el proyecto. Numo y los clientes MCP de minddy también pueden leerlo y cambiarlo, por ejemplo cuando pides a Numo que ponga una categoría en primer lugar.
 
 
-![Cabecera del proyecto con el icono y su distintivo de edición, el nombre, la clave y las cifras Incidencias, Miembros, Objetivos, Categorías y Creado.](/documentation/es/project-general.png)
+![Cabecera del proyecto con el icono y su distintivo de edición, el nombre, la clave y las cifras Incidencias, Miembros, Objetivos, Categorías y Creado.](/documentation/es/project-general.webp)
 
 ### Orientar a Smart Fill y Smart Assign {#ai-instructions}
 
@@ -254,7 +254,7 @@ También puedes invitar a personas al crear el proyecto. En el paso **Invita a t
 No se envía nada hasta que eliges **Terminar**: primero se crea el proyecto y después cada persona recibe una invitación con el rol **Miembro**. Las personas elegidas de tus proyectos se invitan por su cuenta: minddy vuelve a comprobar que se han unido a alguno de tus proyectos y usa su dirección verificada. Las demás se invitan por correo. Estas invitaciones aparecen en la tarjeta **Invitaciones pendientes**, donde puedes cambiar su rol, y se aceptan en la bandeja de entrada como cualquier otra. Si se rechaza alguna, por ejemplo por el límite de invitados del plan o porque alguien ha dejado entretanto el proyecto que compartíais («Esta persona no forma parte de tus proyectos.»), las demás se envían igualmente y una notificación indica cada persona no invitada y el motivo. Revisa la tarjeta **Invitaciones pendientes** antes de volver a invitarlas. Una invitación pendiente queda registrada, lo que no garantiza que su correo se haya entregado.
 
 
-![Tarjeta «Invitar a personas» sobre la tarjeta Miembros, que lista tres miembros de demostración con la persona propietaria identificada.](/documentation/es/project-members.png)
+![Tarjeta «Invitar a personas» sobre la tarjeta Miembros, que lista tres miembros de demostración con la persona propietaria identificada.](/documentation/es/project-members.webp)
 
 ### Invitar y gestionar miembros desde cualquier pantalla del proyecto {#share-panel}
 

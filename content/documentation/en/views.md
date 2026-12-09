@@ -72,7 +72,7 @@
     {
       "id": "views-and-filters-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/work-view-filters.png",
+      "src": "/documentation/en/work-view-filters.webp",
       "alt": "Filters menu with its search field, Create with Numo, the property submenus and Sort.",
       "caption": "Search any filter value, open a property's submenu or choose a sort order. Create with Numo lets you describe the filters you want instead.",
       "revision": 15,
@@ -89,7 +89,7 @@
     {
       "id": "share-a-view-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/work-share-view.png",
+      "src": "/documentation/en/work-share-view.webp",
       "alt": "First step of sharing a view: a choice between Password and Anyone with the link.",
       "caption": "Sharing a view starts by choosing who can open the link. Shared views are always read-only.",
       "revision": 15,
@@ -125,7 +125,7 @@ In the **Filters** menu, each property opens a submenu. Type in the menu's searc
 
 Save the view with a name describing its purpose, then select it again in the view bar at the top of the board (a menu on a narrow screen) and verify its filters. Edit or remove it when its purpose changes. **Delete view** asks for confirmation, and a board always keeps at least one view of its own. For publication permissions and revocation, see [sharing a view](#share-a-view).
 
-![Filters menu with its search field, Create with Numo, the property submenus and Sort.](/documentation/en/work-view-filters.png)
+![Filters menu with its search field, Create with Numo, the property submenus and Sort.](/documentation/en/work-view-filters.webp)
 
 ### Empty or unexpected results {#view-recovery}
 
@@ -141,7 +141,7 @@ Open the link in a separate browser session without your account. Inspect the is
 
 A visitor gets the project board in read-only mode, limited to the issues the view's filters keep. Issues in **Triage** never appear. They can open an issue and read its description along with the properties on its card: categories, objective names, due dates, recurrence and any remote forge links. They also see who created an issue, who it is assigned to and its activity: who changed its status, priority, effort, assignee, categories, due date or recurrence, and when. A title or description edit is listed without the text. Implementation plans, comments, resources, pull requests and member email addresses stay inside the project. An open link follows the board: it reloads the issues and the view's columns and order every 15 seconds. A parent or a relation appears only when both issues are in the view. Read the descriptions of the issues the view keeps before you share it; hiding a card property does not remove that content from the link.
 
-![First step of sharing a view: a choice between Password and Anyone with the link.](/documentation/en/work-share-view.png)
+![First step of sharing a view: a choice between Password and Anyone with the link.](/documentation/en/work-share-view.webp)
 
 ### Revoke and verify {#revoke-view}
 

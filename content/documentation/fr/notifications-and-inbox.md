@@ -64,7 +64,7 @@
     {
       "id": "notifications-and-inbox-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-inbox.png",
+      "src": "/documentation/fr/work-inbox.webp",
       "alt": "Inbox sur la vue Toutes avec des mentions, assignations et commentaires de démonstration : chaque ligne nomme qui a agi, le ticket en pastille et son titre.",
       "caption": "Chaque ligne indique qui a agi, ce qui s’est passé sur le ticket et son titre. Les lignes lues sont atténuées ; Toutes liste les notifications lues et non lues.",
       "revision": 15,
@@ -101,7 +101,7 @@ Supprimer, affiché en pointant une ligne sur ordinateur, retire cette notificat
 
 Les invitations de projet en attente apparaissent en tête des vues Non lues et Toutes, avec les boutons Refuser et Rejoindre. Chacun demande une confirmation : vérifiez le projet et la personne qui vous invite avant de répondre. Les anciens liens Inbox ouvrent l’accès actuel plutôt qu’une page séparée.
 
-![Inbox sur la vue Toutes avec des mentions, assignations et commentaires de démonstration : chaque ligne nomme qui a agi, le ticket en pastille et son titre.](/documentation/fr/work-inbox.png)
+![Inbox sur la vue Toutes avec des mentions, assignations et commentaires de démonstration : chaque ligne nomme qui a agi, le ticket en pastille et son titre.](/documentation/fr/work-inbox.webp)
 
 ## Choisir les canaux {#notification-preferences}
 

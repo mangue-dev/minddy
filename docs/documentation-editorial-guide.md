@@ -218,7 +218,7 @@ keyboard-accessible horizontal scrolling for reference tables too.
 Capture the complete component, including its footer and rounded corners.
 Isolate it from unrelated page content before capturing a dialog or popover.
 Bake equal transparent margins into the capture with
-`captureDocumentationControl`. The article displays the PNG directly, without
+`captureDocumentationControl`. The article displays the image directly, without
 a colored container or an extra CSS frame. Figure `viewport` values
 are the cropped image's display dimensions in CSS pixels, not the browser
 window dimensions or the pixel dimensions of a capture taken at twice the
@@ -230,7 +230,12 @@ color profile with grayscale text antialiasing. Do not resize a low-resolution
 capture to simulate higher density. Preserve the control's page background
 when isolating it; only the surrounding margin should become transparent.
 Record `deviceScaleFactor` with the display dimensions so the publication
-checker can verify the PNG geometry.
+checker can verify the image geometry. Captures write PNG; publish them as
+lossless WebP, the same pixels at about a third of the weight, by running
+`node scripts/documentation-figures-webp.mjs` once the capture is reviewed. It
+converts every PNG under `public/documentation/`, checks the pixels and
+rewrites the article references; `npm run check:documentation` rejects a PNG
+figure.
 
 Use populated, localized demonstration data when it helps readers recognize
 the result. Capture an empty state only when that state is itself being

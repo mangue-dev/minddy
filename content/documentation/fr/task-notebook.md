@@ -73,7 +73,7 @@
     {
       "id": "task-notebook-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-task-notebook.png",
+      "src": "/documentation/fr/work-task-notebook.webp",
       "alt": "Tâches personnelles de démonstration localisées dans le carnet.",
       "caption": "Le carnet suit des étapes personnelles hors de la hiérarchie des tickets du projet. Les états des tâches d’exemple restent inchangés.",
       "revision": 13,
@@ -108,7 +108,7 @@ Le menu **Actions du carnet** (`…`) propose **Tout copier en prompt**, qui cop
 
 Le carnet est privé, contrairement au wiki d’un projet. Choisissez une page pour les informations à partager avec des collègues. Numo peut lire ou modifier le carnet à votre demande ; l’adhésion d’un autre membre au projet n’en fait pas un document partagé.
 
-![Tâches personnelles de démonstration localisées dans le carnet.](/documentation/fr/work-task-notebook.png)
+![Tâches personnelles de démonstration localisées dans le carnet.](/documentation/fr/work-task-notebook.webp)
 
 ## Promouvoir une tâche {#promote-note}
 

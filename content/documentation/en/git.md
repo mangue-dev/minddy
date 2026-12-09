@@ -135,7 +135,7 @@
     {
       "id": "forge-issue-sync-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/forge-issue-sync-workflow.png",
+      "src": "/documentation/en/forge-issue-sync-workflow.webp",
       "alt": "Linked demonstration GitHub repository with issue synchronization disabled.",
       "caption": "The demonstration repository is linked to GitHub. Issue synchronization is still off; inspect scope and existing backlog before enabling it. This capture does not prove a synchronized import.",
       "revision": 8,
@@ -191,4 +191,4 @@ Older timestamped GitHub payloads cannot overwrite newer local edits. Repeated d
 
 ![GitHub sync flow through owner setup, incoming-event checks, import and state mirroring.](/documentation/en/forge-issue-sync-mapping.svg)
 
-![Linked demonstration GitHub repository with issue synchronization disabled.](/documentation/en/forge-issue-sync-workflow.png)
+![Linked demonstration GitHub repository with issue synchronization disabled.](/documentation/en/forge-issue-sync-workflow.webp)

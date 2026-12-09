@@ -100,7 +100,7 @@ export async function CroppedShot({
     light = cardCapture(source.card, locale, "light");
     dark = cardCapture(source.card, locale, "dark");
   } else {
-    const file = source.doc.includes(".") ? source.doc : `${source.doc}.png`;
+    const file = source.doc.includes(".") ? source.doc : `${source.doc}.webp`;
     light = `/documentation/${locale}/${file}`;
     dark = null;
   }

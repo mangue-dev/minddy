@@ -121,7 +121,7 @@
     {
       "id": "account-security-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/account-security-workflow.png",
+      "src": "/documentation/de/account-security-workflow.webp",
       "alt": "Karte zur Zwei-Faktor-Authentifizierung mit Aktivieren-Schaltfläche.",
       "caption": "Beginne hier, bestätige anschließend den Authenticator und bewahre die Wiederherstellungscodes sicher auf.",
       "revision": 27,
@@ -138,7 +138,7 @@
     {
       "id": "profile-and-preferences-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/profile-and-preferences-workflow.png",
+      "src": "/documentation/de/profile-and-preferences-workflow.webp",
       "alt": "Profilkopf mit Avatar und Bearbeitungssymbol, Name und schreibgeschützter E-Mail-Adresse.",
       "caption": "Wähle den Avatar, um einen zu erzeugen oder hochzuladen, oder den Namen, um ihn zu ändern; die E-Mail-Adresse bleibt schreibgeschützt.",
       "revision": 27,
@@ -155,7 +155,7 @@
     {
       "id": "profile-and-preferences-preferences-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/profile-and-preferences-preferences-workflow.png",
+      "src": "/documentation/de/profile-and-preferences-preferences-workflow.webp",
       "alt": "Sprachauswahl, Schalter für helles, dunkles und Systemdesign, Palettenauswahl für hellen und dunklen Modus und Transparenzschalter.",
       "caption": "Die Kontosprache und die Sprache der öffentlichen Website werden getrennt eingestellt.",
       "revision": 27,
@@ -172,7 +172,7 @@
     {
       "id": "privacy-and-account-deletion-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/privacy-and-account-deletion-workflow.png",
+      "src": "/documentation/de/privacy-and-account-deletion-workflow.webp",
       "alt": "Löschvorschau mit eigenen Projekten, Tickets und Mitgliedern, die Zugriff verlieren.",
       "caption": "Lies die Vorschau und exportiere gewünschte Daten, bevor du die Löschbestätigung öffnest.",
       "revision": 27,
@@ -239,7 +239,7 @@ Kommt keine E-Mail an, prüfe Adresse, Spamordner und die Identität der Instanz
 
 Die Aktivierung aktualisiert die aktuelle Sitzung und versucht, andere Sitzungen abzumelden. Wird nach der Annahme des Codes eine erneute Anmeldung verlangt, melde dich wieder an und befolge die angezeigten Hinweise.
 
-![Karte zur Zwei-Faktor-Authentifizierung mit Aktivieren-Schaltfläche.](/documentation/de/account-security-workflow.png)
+![Karte zur Zwei-Faktor-Authentifizierung mit Aktivieren-Schaltfläche.](/documentation/de/account-security-workflow.webp)
 
 ### Wiederherstellen und ändern {#recovery}
 
@@ -267,7 +267,7 @@ Wähle **Kontoeinstellungen** im Kontomenü, im mobilen Menü oder in der Befehl
 
 Das Quellbild darf höchstens 10 MiB groß sein. Der Server prüft lesbare Bilddaten, berücksichtigt die Orientierung und schneidet mittig auf einen WebP-Avatar mit 256 × 256 Pixeln zu.
 
-![Profilkopf mit Avatar und Bearbeitungssymbol, Name und schreibgeschützter E-Mail-Adresse.](/documentation/de/profile-and-preferences-workflow.png)
+![Profilkopf mit Avatar und Bearbeitungssymbol, Name und schreibgeschützter E-Mail-Adresse.](/documentation/de/profile-and-preferences-workflow.webp)
 
 ### Die Oberfläche einstellen {#preferences}
 
@@ -281,7 +281,7 @@ Wähle das Sendetastenkürzel unter Tastatur. Es gilt für Kommentare, Numo und 
 
 **Tutorials** enthält **Funktions-Tutorials**. Ein Tutorial öffnet sich, wenn du einer Funktion wie Smart Fill, Smart Assign, dem Plan eines Tickets oder der Verbindung zwischen Tickets und Branches zum ersten Mal begegnest: eine kurze Animation, was die Funktion tut, und, wenn es etwas zu tun gibt, ein Button, der es erledigt. Jedes Tutorial öffnet sich einmal pro Konto, unabhängig vom Gerät. Wähle **Erneut anzeigen**, damit sich jedes noch einmal öffnet.
 
-![Sprachauswahl, Schalter für helles, dunkles und Systemdesign, Palettenauswahl für hellen und dunklen Modus und Transparenzschalter.](/documentation/de/profile-and-preferences-preferences-workflow.png)
+![Sprachauswahl, Schalter für helles, dunkles und Systemdesign, Palettenauswahl für hellen und dunklen Modus und Transparenzschalter.](/documentation/de/profile-and-preferences-preferences-workflow.webp)
 
 ## Analyse steuern und Konto sorgfältig löschen {#privacy-and-account-deletion}
 
@@ -289,7 +289,7 @@ Wenn Analytics konfiguriert ist, zeigt der Tab **Datenschutz & Daten** der Konto
 
 Die Zustimmung ist von den für den Kontobetrieb erforderlichen Daten getrennt. Lies die Datenschutzrichtlinie der Instanz und prüfe aktivierte externe Anbieter. Beim selbst betriebenen minddy bestimmen Konfiguration und Richtlinien des Betreibers die Dienstziele. Analytics abzuschalten entfernt keine KI- oder Git-Integrationen.
 
-![Löschvorschau mit eigenen Projekten, Tickets und Mitgliedern, die Zugriff verlieren.](/documentation/de/privacy-and-account-deletion-workflow.png)
+![Löschvorschau mit eigenen Projekten, Tickets und Mitgliedern, die Zugriff verlieren.](/documentation/de/privacy-and-account-deletion-workflow.webp)
 
 ### Löschvorschau prüfen {#deletion}
 

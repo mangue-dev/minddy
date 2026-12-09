@@ -56,7 +56,7 @@
     {
       "id": "trash-and-recovery-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/reader-trash.png",
+      "src": "/documentation/fr/reader-trash.webp",
       "alt": "Ticket AUR-20 récupérable dans la corbeille, avec son projet, l’auteur de la suppression et la durée de conservation restante.",
       "caption": "Les actions de la ligne permettent de restaurer le ticket. Vider la corbeille est une opération permanente distincte.",
       "revision": 8,
@@ -83,7 +83,7 @@ Ouvrez la corbeille depuis le menu du compte. Elle contient le travail supprimé
 
 Restaurez d’abord le parent ou conteneur nécessaire. Par exemple, restaurez la base de données avant une entrée supprimée séparément. Ouvrez ensuite la destination et inspectez contenu et propriétés. Les objets supprimés restent récupérables pendant 30 jours, avant leur suppression définitive par la rétention. Seul le propriétaire peut restaurer ou supprimer définitivement un projet ou une routine. Le propriétaire et les Membres peuvent restaurer ou supprimer les autres objets pris en charge du projet tant qu’ils y ont accès. Un Lecteur ne peut pas modifier un projet : les éléments d’un projet que vous ne faites que lire n’apparaissent donc pas dans votre corbeille.
 
-![Ticket AUR-20 récupérable dans la corbeille, avec son projet, l’auteur de la suppression et la durée de conservation restante.](/documentation/fr/reader-trash.png)
+![Ticket AUR-20 récupérable dans la corbeille, avec son projet, l’auteur de la suppression et la durée de conservation restante.](/documentation/fr/reader-trash.webp)
 
 ## Suppression définitive et récupération échouée {#permanent-removal}
 

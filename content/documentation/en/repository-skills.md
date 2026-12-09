@@ -50,7 +50,7 @@
     {
       "id": "repository-skills-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/repository-skills-workflow.png",
+      "src": "/documentation/en/repository-skills-workflow.webp",
       "alt": "Repository skill preview with its stable name, file path and complete instructions.",
       "caption": "Preview the skill before attaching it to a message. This real demonstration skill requests `npm test` and forbids merging the pull request; previewing it does not run either action.",
       "revision": 8,
@@ -83,4 +83,4 @@ Use `/`, `@` or the `+` menu and preview the instructions before sending. Select
 
 The selection applies to that user turn. Skills selected in a routine apply to every occurrence. They are repository files, not global account installations, and cannot override system or safety instructions. To create or revise one, edit the repository files yourself or with your own coding agent, then push the change before selecting the new version.
 
-![Repository skill preview with its stable name, file path and complete instructions.](/documentation/en/repository-skills-workflow.png)
+![Repository skill preview with its stable name, file path and complete instructions.](/documentation/en/repository-skills-workflow.webp)

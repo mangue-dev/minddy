@@ -60,7 +60,7 @@
     {
       "id": "personal-cycle-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/reader-cycle.png",
+      "src": "/documentation/es/reader-cycle.webp",
       "alt": "Incidencia de demostración en el backlog del ciclo personal.",
       "caption": "Al añadirla se asignó al titular del ciclo y se conservó su estado de backlog.",
       "revision": 11,
@@ -89,7 +89,7 @@ Elige una duración de una o dos semanas, el día de inicio, de uno a cuatro cic
 
 El ciclo actual se llena automáticamente una vez con trabajo elegible. Para añadir una incidencia a mano, usa la acción de ciclo de su menú y elige el periodo actual o el siguiente cuando estén disponibles. Añadirla la asigna al propietario del ciclo sin cambiar su estado. Las incidencias en Clasificación, Hecha, Cancelada o Duplicada no se pueden añadir mediante esta acción. Comprueba el responsable y los bloqueos después de añadir trabajo. Quitar una incidencia del ciclo la conserva en el proyecto.
 
-![Incidencia de demostración en el backlog del ciclo personal.](/documentation/es/reader-cycle.png)
+![Incidencia de demostración en el backlog del ciclo personal.](/documentation/es/reader-cycle.webp)
 
 ## Terminar o ajustar el periodo {#cycle-results}
 

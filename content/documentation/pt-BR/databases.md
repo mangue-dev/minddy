@@ -100,7 +100,7 @@
     {
       "id": "database-setup-cards-preview",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/database-setup-cards.png",
+      "src": "/documentation/pt-BR/database-setup-cards.webp",
       "alt": "Prévia do componente com cartões para configurar uma nova base de dados com Numo ou importar uma existente.",
       "caption": "Sugestões para uma nova base com dados de demonstração. Escolha Numo ou importação, ou feche os cartões para continuar manualmente.",
       "revision": 26,
@@ -117,7 +117,7 @@
     {
       "id": "create-a-database-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/database-property-types.png",
+      "src": "/documentation/pt-BR/database-property-types.webp",
       "alt": "Seletor de tipo de coluna com um campo de busca, texto, número, seleções, data, pessoas, caixa de seleção e os quatro tipos somente leitura.",
       "caption": "Escolha um tipo adequado aos valores que serão armazenados.",
       "revision": 26,
@@ -134,7 +134,7 @@
     {
       "id": "database-cells-and-entries-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/database-entry.png",
+      "src": "/documentation/pt-BR/database-entry.webp",
       "alt": "Registro de demonstração com descrição, duração 2.5, caixa marcada e seleção vazia.",
       "caption": "Abra um registro para ler o texto completo e editar os valores conforme o tipo.",
       "revision": 26,
@@ -150,7 +150,7 @@
     {
       "id": "change-a-database-schema-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/database-conversion-warning.png",
+      "src": "/documentation/pt-BR/database-conversion-warning.webp",
       "alt": "Aviso de conversão: mudar de Texto para Número limpa uma célula incompatível, com botões para cancelar ou confirmar.",
       "caption": "Confira o número real de células incompatíveis antes de confirmar. Cancelar preserva os valores atuais.",
       "revision": 26,
@@ -166,7 +166,7 @@
     {
       "id": "import-a-database-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/database-import-review.png",
+      "src": "/documentation/pt-BR/database-import-review.webp",
       "alt": "Revisão de um CSV local: duas páginas de registros e duas colunas, com o botão Importar banco de dados.",
       "caption": "Confira os registros analisados e o número de colunas antes de importar para o banco vazio.",
       "revision": 26,
@@ -182,7 +182,7 @@
     {
       "id": "database-options-preview",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/database-options.png",
+      "src": "/documentation/pt-BR/database-options.webp",
       "alt": "Prévia do componente Editar opções com status em português, alças de arraste, lixeiras e a explicação da exclusão.",
       "caption": "Edite nomes, cores e ordem das opções em conjunto. Arraste uma alça para reordenar; a lixeira remove uma opção do rascunho; Salvar aplica as alterações. São exibidos dados de demonstração.",
       "revision": 26,
@@ -199,7 +199,7 @@
     {
       "id": "database-date-time-preview",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/database-date-time.png",
+      "src": "/documentation/pt-BR/database-date-time.webp",
       "alt": "Prévia do seletor de data, com o campo para digitar uma data acima de 24 de julho de 2026 selecionado, Adicione um horário ativado e Hora definida como 02:00 AM.",
       "caption": "Ative Adicione um horário para inserir um horário. Esta prévia do componente usa dados de demonstração e o fuso horário do dispositivo.",
       "revision": 26,
@@ -234,7 +234,7 @@ Como proprietário ou Membro do projeto, abra Páginas, use + e escolha um banco
 Abra “Colunas” e escolha “Adicionar coluna”, ou use a coluna + na borda direita da tabela. Dê um nome à coluna e escolha Texto, Número, Seleção, Seleção múltipla, Data, Pessoas, Caixa de seleção, Data de criação, Última edição, Criado por ou Última edição por. Use o seletor com pesquisa para encontrar o tipo. Salve, adicione uma entrada e confira se a coluna aparece na tabela e na página da entrada.
 
 
-![Prévia do componente com cartões para configurar uma nova base de dados com Numo ou importar uma existente.](/documentation/pt-BR/database-setup-cards.png)
+![Prévia do componente com cartões para configurar uma nova base de dados com Numo ou importar uma existente.](/documentation/pt-BR/database-setup-cards.webp)
 
 ### Escolher tipos e respeitar limites {#database-types}
 
@@ -249,7 +249,7 @@ Pessoas seleciona membros do projeto, não e-mails arbitrários de contas. Membr
 Fórmulas avançadas e automações não estão disponíveis. Escolha uma propriedade de texto ou um documento vinculado quando os dados não couberem em um tipo compatível; não descreva uma fórmula não aceita como uma coluna funcional.
 
 
-![Seletor de tipo de coluna com um campo de busca, texto, número, seleções, data, pessoas, caixa de seleção e os quatro tipos somente leitura.](/documentation/pt-BR/database-property-types.png)
+![Seletor de tipo de coluna com um campo de busca, texto, número, seleções, data, pessoas, caixa de seleção e os quatro tipos somente leitura.](/documentation/pt-BR/database-property-types.webp)
 
 ## Editar valores e páginas de entradas de banco de dados {#database-cells-and-entries}
 
@@ -269,9 +269,9 @@ Escolha um dia em Data. Para incluir um horário, ative Adicione um horário e p
 
 Uma data pode se repetir, como a data de vencimento de um ticket. No seletor de data, escolha **Recorrente** em vez de **Uma vez** e depois um ritmo: todos os dias, todas as semanas, todos os meses ou todos os anos, ou **Personalizado** para um passo de várias unidades, como a cada 2 semanas ou a cada 3 meses. Você também pode digitar a data ou o ritmo no campo no topo do seletor, como [para um prazo](/docs/issues#typed-dates). A célula mostra um ícone de repetição e a próxima ocorrência, que avança sozinha depois que o dia passa; a ordenação e os filtros usam essa ocorrência. Escolha **Uma vez** para voltar a ter uma única data.
 
-![Prévia do componente Editar opções com status em português, alças de arraste, lixeiras e a explicação da exclusão.](/documentation/pt-BR/database-options.png)
+![Prévia do componente Editar opções com status em português, alças de arraste, lixeiras e a explicação da exclusão.](/documentation/pt-BR/database-options.webp)
 
-![Prévia do seletor de data, com o campo para digitar uma data acima de 24 de julho de 2026 selecionado, Adicione um horário ativado e Hora definida como 02:00 AM.](/documentation/pt-BR/database-date-time.png)
+![Prévia do seletor de data, com o campo para digitar uma data acima de 24 de julho de 2026 selecionado, Adicione um horário ativado e Hora definida como 02:00 AM.](/documentation/pt-BR/database-date-time.webp)
 
 ### Abrir, selecionar e inserir entradas {#entry-actions}
 
@@ -306,7 +306,7 @@ No celular, escolha uma visualização no menu suspenso acima da tabela; o menu 
 Um banco de dados aberto no painel lateral, por uma menção, uma referência inversa, uma página anexada a um ticket ou um link em um comentário, também usa essa barra de ferramentas compacta no computador: o menu suspenso de visualizações, que oferece **Nova visualização**, **Renomear visualização** e **Excluir visualização**, depois a pesquisa, **Configurações da visualização** e **Novo**. A pesquisa abre um campo em um popover. **Configurações da visualização** abre um menu: **Ordenar por** mostra as colunas e a direção da ordenação em um submenu, enquanto **Filtrar** e **Colunas** abrem cada um seu popover abaixo do botão. A tabela rola na horizontal dentro do painel, com sua própria barra de rolagem. Um registro aberto dessa tabela toma o lugar dela no painel; **Voltar**, no canto superior esquerdo do painel, retorna à tabela, e **Expandir** abre como página inteira o que o painel mostra.
 
 
-![Registro de demonstração com descrição, duração 2.5, caixa marcada e seleção vazia.](/documentation/pt-BR/database-entry.png)
+![Registro de demonstração com descrição, duração 2.5, caixa marcada e seleção vazia.](/documentation/pt-BR/database-entry.webp)
 
 ### Desfazer e refazer {#database-undo}
 
@@ -331,7 +331,7 @@ A mudança para Data de criação, Última edição, Criado por ou Última ediç
 O Numo e os agentes MCP leem e gravam as mesmas colunas: podem adicionar as colunas somente leitura, definir um formato de número e gravar uma data recorrente, inclusive com um passo de várias unidades como a cada 3 meses. As alterações de esquema feitas por um agente usam a revisão atual do banco e um token de prévia da conversão. Alterações simultâneas invalidam essa prévia. Leia o estado atual novamente e gere outra prévia em vez de forçar uma conversão desatualizada. Esvaziar valores incompatíveis exige confirmação explícita.
 
 
-![Aviso de conversão: mudar de Texto para Número limpa uma célula incompatível, com botões para cancelar ou confirmar.](/documentation/pt-BR/database-conversion-warning.png)
+![Aviso de conversão: mudar de Texto para Número limpa uma célula incompatível, com botões para cancelar ou confirmar.](/documentation/pt-BR/database-conversion-warning.webp)
 
 ## Importar um banco de dados com o conteúdo das entradas {#import-a-database}
 
@@ -348,7 +348,7 @@ Os arquivos podem ter no máximo 20 MB compactados, 50 MB descompactados, 1.000 
 Após a conclusão, confira algumas entradas, valores, páginas aninhadas e anexos. Mantenha o arquivo original até terminar essa verificação. Se a importação falhar, leia o primeiro erro e corrija o formato ou o mapeamento antes de tentar novamente. Não preencha o banco de destino manualmente supondo que ele continuará atendendo ao requisito de estar vazio.
 
 
-![Revisão de um CSV local: duas páginas de registros e duas colunas, com o botão Importar banco de dados.](/documentation/pt-BR/database-import-review.png)
+![Revisão de um CSV local: duas páginas de registros e duas colunas, com o botão Importar banco de dados.](/documentation/pt-BR/database-import-review.webp)
 
 
 ## Rotinas para novas entradas {#entry-routines}

@@ -73,7 +73,7 @@
     {
       "id": "views-and-filters-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-view-filters.png",
+      "src": "/documentation/pt-BR/work-view-filters.webp",
       "alt": "Menu Filtros com o campo de pesquisa, Criar com o Numo, os submenus das propriedades e Classificar.",
       "caption": "Pesquise qualquer valor de filtro, abra o submenu de uma propriedade ou escolha uma ordem. Com Criar com o Numo, você descreve os filtros que quer.",
       "revision": 16,
@@ -90,7 +90,7 @@
     {
       "id": "share-a-view-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-share-view.png",
+      "src": "/documentation/pt-BR/work-share-view.webp",
       "alt": "Primeira etapa do compartilhamento de uma visualização: a escolha entre Senha e Qualquer pessoa com o link.",
       "caption": "O compartilhamento de uma visualização começa pela escolha de quem pode abrir o link. Visualizações compartilhadas são sempre somente leitura.",
       "revision": 16,
@@ -126,7 +126,7 @@ No menu **Filtros**, cada propriedade abre um submenu. Digite no campo de busca 
 
 Salve a visualização com um nome que descreva seu propósito, selecione-a novamente na barra de visualizações no topo do quadro (um menu em uma tela estreita) e verifique os filtros. Edite ou remova a visualização salva quando o propósito mudar. **Excluir visualização** pede confirmação, e um quadro sempre mantém pelo menos uma visualização própria. Compartilhá-la é uma operação de publicação separada com regras próprias de permissão e revogação.
 
-![Menu Filtros com o campo de pesquisa, Criar com o Numo, os submenus das propriedades e Classificar.](/documentation/pt-BR/work-view-filters.png)
+![Menu Filtros com o campo de pesquisa, Criar com o Numo, os submenus das propriedades e Classificar.](/documentation/pt-BR/work-view-filters.webp)
 
 ### Resolver resultados vazios ou inesperados {#view-recovery}
 
@@ -142,7 +142,7 @@ Abra o link em outra sessão do navegador, sem sua conta. Confira o subconjunto 
 
 Quem visita o link recebe o quadro do projeto em modo somente leitura, limitado aos tickets que os filtros da visualização mantêm. Tickets em **Triagem** nunca aparecem. A pessoa pode abrir um ticket e ler a descrição junto com as propriedades do cartão: categorias, nomes dos objetivos, prazos, recorrência e eventuais links para plataformas Git remotas. Ela também vê quem criou um ticket, a quem ele está atribuído e a atividade dele: quem mudou o status, a prioridade, o esforço, o responsável, as categorias, o prazo ou a recorrência, e quando. Uma alteração de título ou de descrição aparece sem o texto. Planos de implementação, comentários, recursos, pull requests e e-mails dos membros ficam no projeto. Um link aberto acompanha o quadro: recarrega os tickets, as colunas e a ordem da visualização a cada 15 segundos. Um ticket pai ou uma relação só aparece quando os dois tickets estão na visualização. Leia as descrições dos tickets mantidos pela visualização antes de compartilhá-la; ocultar uma propriedade do cartão não remove esse conteúdo do link.
 
-![Primeira etapa do compartilhamento de uma visualização: a escolha entre Senha e Qualquer pessoa com o link.](/documentation/pt-BR/work-share-view.png)
+![Primeira etapa do compartilhamento de uma visualização: a escolha entre Senha e Qualquer pessoa com o link.](/documentation/pt-BR/work-share-view.webp)
 
 ### Revogar e conferir {#revoke-view}
 

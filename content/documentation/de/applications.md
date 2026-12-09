@@ -112,7 +112,7 @@
     {
       "id": "web-and-mobile-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/web-and-mobile-workflow.png",
+      "src": "/documentation/de/web-and-mobile-workflow.webp",
       "alt": "Mobiles Ticketpanel mit lokalisiertem Titel, Beschreibung, Eigenschaften und Kommentarfeld.",
       "caption": "Auf einem schmalen Bildschirm erscheinen Ticketdetails in einem angepassten Panel. Schließe es über die Schaltfläche, um zum Projekt zurückzukehren; Numo bleibt über seine schwebende Schaltfläche erreichbar.",
       "revision": 24,
@@ -129,7 +129,7 @@
     {
       "id": "ios-app-sign-in",
       "kind": "screenshot",
-      "src": "/documentation/de/ios-app-sign-in.png",
+      "src": "/documentation/de/ios-app-sign-in.webp",
       "alt": "Der Bildschirm Anmelden oder registrieren der iOS-App mit dem E-Mail-Feld, den Schaltflächen für Apple, Google und GitHub und minddy selbst hosten.",
       "caption": "In der iOS-App folgt minddy selbst hosten auf die Anmeldedienste. Die Anmeldefenster von Apple und vom System sind auf diesem Bild nicht zu sehen.",
       "revision": 24,
@@ -146,7 +146,7 @@
     {
       "id": "ios-app-ai-consent",
       "kind": "screenshot",
-      "src": "/documentation/de/ios-app-ai-consent.png",
+      "src": "/documentation/de/ios-app-ai-consent.webp",
       "alt": "Das Fenster KI-Funktionen nutzen? der iOS-App mit Nicht jetzt und Erlauben.",
       "caption": "Die Frage, die auf jedem Gerät einmal vor jeder KI-Funktion erscheint. Nicht jetzt lässt die KI-Funktionen in der App ausgeschaltet.",
       "revision": 24,
@@ -163,7 +163,7 @@
     {
       "id": "ios-app-mobile-preferences",
       "kind": "screenshot",
-      "src": "/documentation/de/ios-app-mobile-preferences.png",
+      "src": "/documentation/de/ios-app-mobile-preferences.webp",
       "alt": "Der Bereich Mobile App in den Einstellungen der iOS-App mit den Schaltern Vibration und KI-Funktionen.",
       "caption": "Dieser Bereich erscheint nur in der iOS-App. KI-Funktionen ändert die Antwort auf die Frage beim ersten Start.",
       "revision": 24,
@@ -180,7 +180,7 @@
     {
       "id": "install-the-pwa-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/install-the-pwa-workflow.png",
+      "src": "/documentation/de/install-the-pwa-workflow.webp",
       "alt": "Illustrierte Safari-Installationsanleitung von minddy: Teilen, zum Home-Bildschirm hinzufügen und bestätigen.",
       "caption": "Die öffentliche Anleitung illustriert die drei Safari-Schritte und die aktivierte Option Als Web-App öffnen. Die Abbildungen sind von minddy dargestellte Anleitungen und keine Aufnahmen einer abgeschlossenen iOS-Installation.",
       "revision": 24,
@@ -197,7 +197,7 @@
     {
       "id": "devices-and-notifications-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/devices-and-notifications-workflow.png",
+      "src": "/documentation/de/devices-and-notifications-workflow.webp",
       "alt": "Push-Einstellungen mit gesperrter Browserberechtigung und ohne registriertes Gerät.",
       "caption": "Dieser Browser blockiert Benachrichtigungen. Erlaube sie in den Website-Einstellungen, bevor du das Gerät registrierst.",
       "revision": 24,
@@ -214,7 +214,7 @@
     {
       "id": "devices-and-notifications-registered-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/devices-and-notifications-registered.png",
+      "src": "/documentation/de/devices-and-notifications-registered.webp",
       "alt": "Aktives, für das Konto registriertes Browser-Gerät mit dem tatsächlichen Datum des letzten Versands.",
       "caption": "Für das Konto ist ein aktives Browser-Gerät registriert. Die Liste zeigt das Registrierungsdatum und den letzten Versand. Ob ein Banner erscheint, hängt weiterhin von der Browserberechtigung und den Betriebssystemeinstellungen ab.",
       "revision": 24,
@@ -231,7 +231,7 @@
     {
       "id": "desktop-renderer-recovery",
       "kind": "screenshot",
-      "src": "/documentation/de/desktop-renderer-recovery.png",
+      "src": "/documentation/de/desktop-renderer-recovery.webp",
       "alt": "Lokale Wiederherstellungsseite nach einem erzwungenen Renderer-Absturz mit Reload window und Check server settings.",
       "caption": "Wiederherstellungsseite in der macOS-Entwicklungsapp mit isoliertem Profil und Demonstrationsserver. Die native Oberfläche verwendet in allen Sprachen englische Beschriftungen.",
       "revision": 24,
@@ -275,7 +275,7 @@ Mit der Tastatur kannst du Steuerelemente fokussieren und die Befehlspalette fü
 
 Browser und installierte Web-App benötigen eine Netzwerkverbindung für Projektdaten und das Speichern von Änderungen. Der Service Worker verarbeitet Push-Mitteilungen und stellt keinen Offline-Datencache bereit. Prüfe nach einem Verbindungsfehler, ob die Änderung gespeichert wurde, bevor du sie wiederholst. Die PWA-Installation erstellt kein separates Konto und umgeht keine Instanzberechtigungen.
 
-![Mobiles Ticketpanel mit lokalisiertem Titel, Beschreibung, Eigenschaften und Kommentarfeld.](/documentation/de/web-and-mobile-workflow.png)
+![Mobiles Ticketpanel mit lokalisiertem Titel, Beschreibung, Eigenschaften und Kommentarfeld.](/documentation/de/web-and-mobile-workflow.webp)
 
 ## Die iOS-App installieren {#ios-app}
 
@@ -287,7 +287,7 @@ Um eine selbst gehostete Instanz zu nutzen, tippe unter den Anmeldeoptionen auf 
 
 Antwortet der Server nicht, zeigt die App **Verbindung zum Server nicht möglich**, oder **Du bist offline**, wenn das Gerät kein Netz hat. **Erneut versuchen** lädt die Seite neu, und sobald das Netz zurück ist, versucht es die App auch von selbst. **Server wechseln** öffnet **Mit deinem Server verbinden**.
 
-![Der Bildschirm Anmelden oder registrieren der iOS-App mit dem E-Mail-Feld, den Schaltflächen für Apple, Google und GitHub und minddy selbst hosten.](/documentation/de/ios-app-sign-in.png)
+![Der Bildschirm Anmelden oder registrieren der iOS-App mit dem E-Mail-Feld, den Schaltflächen für Apple, Google und GitHub und minddy selbst hosten.](/documentation/de/ios-app-sign-in.webp)
 
 ### Links, Benachrichtigungen, Vibration und Abrechnung {#ios-app-operation}
 
@@ -307,9 +307,9 @@ Lehnst du ab, startet die App keine KI-Arbeit: Eine Nachricht an Numo, ein Dikta
 
 Um deine Antwort zu ändern, öffne **Kontoeinstellungen** → **Einstellungen** → **Mobile App** und schalte **KI-Funktionen** ein oder aus.
 
-![Das Fenster KI-Funktionen nutzen? der iOS-App mit Nicht jetzt und Erlauben.](/documentation/de/ios-app-ai-consent.png)
+![Das Fenster KI-Funktionen nutzen? der iOS-App mit Nicht jetzt und Erlauben.](/documentation/de/ios-app-ai-consent.webp)
 
-![Der Bereich Mobile App in den Einstellungen der iOS-App mit den Schaltern Vibration und KI-Funktionen.](/documentation/de/ios-app-mobile-preferences.png)
+![Der Bereich Mobile App in den Einstellungen der iOS-App mit den Schaltern Vibration und KI-Funktionen.](/documentation/de/ios-app-mobile-preferences.webp)
 
 ## Die Web-App auf Telefon oder Tablet installieren {#install-the-pwa}
 
@@ -325,7 +325,7 @@ Nutze unter Android die angebotene Installationsaufforderung oder wähle im Brow
 
 Durch die Installation entsteht keine Offlinekopie des Projekts. Der Service Worker von minddy verarbeitet nur Push-Benachrichtigungen und speichert keine Anwendungsanfragen im Cache. Verwende eine Netzwerkverbindung und lade die Seite neu, um aktuelle Webinhalte abzurufen. Benachrichtigungen benötigen außerdem einen unterstützten Browser, dessen Berechtigung und eine serverseitige Push-Konfiguration. Unter iOS verwendest du die installierte App, wenn der Ablauf dies verlangt. Fehlt die Installationsoption, öffne einen unterstützten vollständigen Browser und prüfe, ob die Instanz bereits installiert ist.
 
-![Illustrierte Safari-Installationsanleitung von minddy: Teilen, zum Home-Bildschirm hinzufügen und bestätigen.](/documentation/de/install-the-pwa-workflow.png)
+![Illustrierte Safari-Installationsanleitung von minddy: Teilen, zum Home-Bildschirm hinzufügen und bestätigen.](/documentation/de/install-the-pwa-workflow.webp)
 
 ## Desktop-App installieren und verwalten {#desktop-app}
 
@@ -353,7 +353,7 @@ Der optional gespeicherte Abfragecache ist auf 2 MiB Abfragedaten begrenzt. Ist 
 
 Um den Speicherverbrauch bei langen Sitzungen zu reduzieren, werden inaktive PR-Details, Commit-Diffs und Seiteninhalte nach einer Minute freigegeben und bei Bedarf erneut geladen. Aktive Abfragen bleiben erhalten. Tab-Beschriftungen speichern nur kompakte PR-Informationen; ein geöffneter Tab hält daher keine Patches im Speicher.
 
-![Lokale Wiederherstellungsseite nach einem erzwungenen Renderer-Absturz mit Reload window und Check server settings.](/documentation/de/desktop-renderer-recovery.png)
+![Lokale Wiederherstellungsseite nach einem erzwungenen Renderer-Absturz mit Reload window und Check server settings.](/documentation/de/desktop-renderer-recovery.webp)
 
 ## Gerätebenachrichtigungen aktivieren {#devices-and-notifications}
 
@@ -361,7 +361,7 @@ Um den Speicherverbrauch bei langen Sitzungen zu reduzieren, werden inaktive PR-
 
 Prüfe, ob das Gerät in der Liste erscheint, und verwende seinen Testbefehl. Lies die Angaben zur letzten Zustellung. Du kannst einzelne Registrierungen deaktivieren oder entfernen, ohne das Konto zu löschen. Wenn du dich auf einem Gerät abmeldest oder seine Sitzung von einem anderen Gerät aus beendet wird, verschwindet es aus der Liste und erhält keine Benachrichtigungen dieses Kontos mehr. Meldest du dich dort erneut an, wird es wieder registriert. Die Kategorien unter **Kontoeinstellungen** → **Benachrichtigungen** bestimmen, welche Ereignisse dich benachrichtigen. Der Posteingang in der Anwendung bleibt verfügbar, wenn Push nicht verfügbar ist.
 
-![Push-Einstellungen mit gesperrter Browserberechtigung und ohne registriertes Gerät.](/documentation/de/devices-and-notifications-workflow.png)
+![Push-Einstellungen mit gesperrter Browserberechtigung und ohne registriertes Gerät.](/documentation/de/devices-and-notifications-workflow.webp)
 
 ### Plattformbedingungen {#platforms}
 
@@ -371,4 +371,4 @@ Wenn auf dem ausgewählten Server APNs oder WNS nicht konfiguriert ist, verwende
 
 Prüfe die Benachrichtigungserlaubnis des Betriebssystems, den Installationszustand im Browser und die angezeigte Erklärung, falls die Funktion nicht eingerichtet oder nicht unterstützt ist. Ein erfolgreicher Test garantiert keine Zustellung ohne Netz oder unter sämtlichen Hintergrundbeschränkungen des Betriebssystems. Halte die Anwendung oder ihren eingerichteten Hintergrunddienst entsprechend den Anforderungen der Plattform verfügbar.
 
-![Aktives, für das Konto registriertes Browser-Gerät mit dem tatsächlichen Datum des letzten Versands.](/documentation/de/devices-and-notifications-registered.png)
+![Aktives, für das Konto registriertes Browser-Gerät mit dem tatsächlichen Datum des letzten Versands.](/documentation/de/devices-and-notifications-registered.webp)

@@ -1,4 +1,4 @@
-import { processRoutineEvents } from "@/lib/server/routine-event-processing";
+import { cleanupRoutineEvents, processRoutineEvents } from "@/lib/server/routine-event-processing";
 
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -126,6 +126,11 @@ async function handle(request: NextRequest) {
   }).catch((error: Error) => {
     console.error("[cron/routines] numo batches:", error.message);
     return { claimed: 0, outcomes: [] };
+  });
+  // Housekeeping last: nothing above waits for it, and a failure here only
+  // leaves old journal rows for the next tick.
+  await cleanupRoutineEvents().catch((error: Error) => {
+    console.error("[cron/routines] journal cleanup:", error.message);
   });
   return NextResponse.json({ ok: true, due: due.length, results, eventWork, watchWork, batchWork: { claimed: batchWork.claimed } });
 }

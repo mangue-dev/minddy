@@ -3,22 +3,28 @@ import "server-only";
 import { mapIssueRow } from "@/lib/server/issue-mapper";
 
 type IssueRow = Parameters<typeof mapIssueRow>[0];
-type AttachmentIssueRow = { issue_id: string | null };
 
-/** Add the project-level attachment aggregate without issuing per-issue reads. */
+/**
+ * A `{ key: count }` object from a grouping SQL function (MIN-910). Anything
+ * else is rejected whole rather than half-trusted.
+ */
+export function parseCountMap(value: unknown): Map<string, number> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const counts = new Map<string, number>();
+  for (const [key, count] of Object.entries(value)) {
+    if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) return null;
+    counts.set(key, count);
+  }
+  return counts;
+}
+
+/** Add the project-level attachment aggregate, counted per issue in SQL. */
 export function buildProjectIssueResponse(
   rows: IssueRow[],
-  attachmentRows: AttachmentIssueRow[],
+  resourceCounts: ReadonlyMap<string, number>,
 ) {
-  const resourceCounts = new Map<string, number>();
-  for (const row of attachmentRows) {
-    if (!row.issue_id) continue;
-    resourceCounts.set(row.issue_id, (resourceCounts.get(row.issue_id) ?? 0) + 1);
-  }
-
   return rows.map((row) => {
     const mapped = mapIssueRow(row);
-    const issueId = row.id as string;
-    return { ...mapped, resource_count: resourceCounts.get(issueId) ?? 0 };
+    return { ...mapped, resource_count: resourceCounts.get(row.id as string) ?? 0 };
   });
 }

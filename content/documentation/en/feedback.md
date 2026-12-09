@@ -93,7 +93,7 @@
     {
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/publish-a-feedback-board-workflow.png",
+      "src": "/documentation/en/publish-a-feedback-board-workflow.webp",
       "alt": "Collaboration board card turned on, with the Public URL concealed and its Copy link button, the Feedback tab row with its Feedback settings button, the tab order and the accent color switch.",
       "caption": "In the Sharing tab, the owner turns on the collaboration board. The Feedback tab row leads to the Feedback settings. This demo board's URL is concealed.",
       "revision": 16,
@@ -110,7 +110,7 @@
     {
       "id": "submit-and-follow-feedback-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/submit-and-follow-feedback-workflow.png",
+      "src": "/documentation/en/submit-and-follow-feedback-workflow.webp",
       "alt": "Visitor feedback form with a title, description and public visibility enabled.",
       "caption": "A signed-in visitor submits a need and chooses whether it appears publicly. The example was actually submitted with automatic review disabled.",
       "revision": 16,
@@ -127,7 +127,7 @@
     {
       "id": "feedback-objective-selection",
       "kind": "screenshot",
-      "src": "/documentation/en/feedback-objective-selection.png",
+      "src": "/documentation/en/feedback-objective-selection.webp",
       "alt": "Component preview of the feedback objective selector and a feedback integration default, both set to Docs.",
       "caption": "Objective selectors with demonstration data. New feedback inherits the integration default.",
       "revision": 16,
@@ -144,7 +144,7 @@
     {
       "id": "feedback-pages-and-views-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/feedback-pages-and-views-workflow.png",
+      "src": "/documentation/en/feedback-pages-and-views-workflow.webp",
       "alt": "Published feedback guide selected in the board navigation and readable without sign-in.",
       "caption": "Share a page, then turn on Include on the collaboration board for its link. This demonstration page was opened anonymously; the opaque URL keeps `noindex`.",
       "revision": 16,
@@ -182,7 +182,7 @@ Turning off the board, or its **Feedback** tab, makes the feedback visitor pages
 
 The owner turns **Numo review** on or off in the project's Feedback settings; there is no separate instance switch. With review on, public-board and integration submissions wait for review before publication, while feedback created by the team is not held. Anything flagged sensitive, such as a vulnerability or personal data, turns private and waits under **To review**. Review runs on the instance's AI provider and the project owner's AI budget: when the budget runs out, feedback waits, visible to the team only, unless the owner turns on **Publish without review when the AI budget runs out**. With review off, feedback is published as submitted, without automatic categories, prank filtering or the privacy check. Check the review queue after a demo submission. Numo sends public replies only when explicitly requested.
 
-![Collaboration board card turned on, with the Public URL concealed and its Copy link button, the Feedback tab row with its Feedback settings button, the tab order and the accent color switch.](/documentation/en/publish-a-feedback-board-workflow.png)
+![Collaboration board card turned on, with the Public URL concealed and its Copy link button, the Feedback tab row with its Feedback settings button, the tab order and the accent color switch.](/documentation/en/publish-a-feedback-board-workflow.webp)
 
 ## Submit, vote and follow feedback {#submit-and-follow-feedback}
 
@@ -200,7 +200,7 @@ Vote on an existing request instead of duplicating it. Your identity has one vot
 
 Open My feedback to find your submitted requests and votes, including what your current identity can see. Read the public status and team replies there or on the request. Team-only notes are not public replies. If SSO expired, return through a fresh product link; changing browser or identity can change the personal list.
 
-![Visitor feedback form with a title, description and public visibility enabled.](/documentation/en/submit-and-follow-feedback-workflow.png)
+![Visitor feedback form with a title, description and public visibility enabled.](/documentation/en/submit-and-follow-feedback-workflow.webp)
 
 ## Review feedback privately and reply publicly {#moderate-feedback}
 
@@ -230,7 +230,7 @@ Promotion starts the new issue with the feedback objective and categories. You c
 
 A merged group shares one objective. Changing the main request’s objective also updates the absorbed requests, so the group can still be merged later.
 
-![Component preview of the feedback objective selector and a feedback integration default, both set to Docs.](/documentation/en/feedback-objective-selection.png)
+![Component preview of the feedback objective selector and a feedback integration default, both set to Docs.](/documentation/en/feedback-objective-selection.webp)
 
 ## Merge feedback and connect it to delivery {#feedback-to-issue}
 
@@ -259,4 +259,4 @@ Open the board signed out. Follow the tabs and confirm their titles and contents
 
 To remove a tab, turn off **Include on the collaboration board** for that link. That removes the tab, not the link: stop sharing to remove direct access. Turning the board off removes every tab and the feedback pages, and each link stays reachable from its own address. Check both the board and the link's own URL after a change.
 
-![Published feedback guide selected in the board navigation and readable without sign-in.](/documentation/en/feedback-pages-and-views-workflow.png)
+![Published feedback guide selected in the board navigation and readable without sign-in.](/documentation/en/feedback-pages-and-views-workflow.webp)

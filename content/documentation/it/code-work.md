@@ -90,7 +90,7 @@
     {
       "id": "review-pull-requests-workflow",
       "kind": "screenshot",
-      "src": "/documentation/it/review-pull-requests-workflow.png",
+      "src": "/documentation/it/review-pull-requests-workflow.webp",
       "alt": "Scheda Modifiche della PR dimostrativa aperta, con il diff di greeting e l’avviso di autorizzazione GitHub non disponibile.",
       "caption": "PR dimostrativa che rimane aperta, non unita. Il diff rimuove gli spazi intorno al nome e usa World quando il valore è vuoto. Questa istanza non può richiedere l’autorizzazione dell’utente su GitHub: lo stato di disponibilità non concede il permesso di unione né dimostra che la CI del fornitore sia riuscita.",
       "revision": 30,
@@ -170,7 +170,7 @@ Menziona `@numo` in un commento della pull request per chiedere a Numo una revis
 
 Ciò che viene scritto su una pull request o merge request collegata compare anche nei commenti di ogni ticket a cui è collegata: i commenti della conversazione, il messaggio di una revisione inviata e i commenti sul codice con il file, la riga e, su GitHub, l’estratto a cui si riferiscono, con le risposte raggruppate sotto. I commenti dei bot restano sulla pull request, tranne quelli sul codice. Una modifica aggiorna la copia, e un commento eliminato su GitHub appare come eliminato; GitLab non segnala le eliminazioni. Ogni volta che una pull request viene collegata a un ticket, a mano o perché il suo branch, il titolo o la descrizione nomina il ticket, i commenti che ha già vengono importati con la data in cui sono stati scritti, anche se precedente alla creazione del ticket. Rispondi sotto uno di questi commenti per rispondere sulla pull request con il tuo account Git, come nella vista della pull request; una conversazione sul codice mostra anche **Risolta** o **Obsoleto** e propone **Risolvi** o **Riapri**. Le copie in sé non si possono modificare in minddy.
 
-![Scheda Modifiche della PR dimostrativa aperta, con il diff di greeting e l’avviso di autorizzazione GitHub non disponibile.](/documentation/it/review-pull-requests-workflow.png)
+![Scheda Modifiche della PR dimostrativa aperta, con il diff di greeting e l’avviso di autorizzazione GitHub non disponibile.](/documentation/it/review-pull-requests-workflow.webp)
 
 ### Revisione e unione {#decision}
 

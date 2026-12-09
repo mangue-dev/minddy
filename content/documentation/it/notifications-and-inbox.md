@@ -64,7 +64,7 @@
     {
       "id": "notifications-and-inbox-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/work-inbox.png",
+      "src": "/documentation/it/work-inbox.webp",
       "alt": "Posta in arrivo sulla vista Tutte con menzioni, assegnazioni e commenti dimostrativi: ogni riga indica chi ha agito, il ticket come pillola e il suo titolo.",
       "caption": "Ogni riga mostra chi ha agito, cosa è successo al ticket e il suo titolo. Le righe lette sono attenuate; Tutte elenca le notifiche lette e non lette.",
       "revision": 15,
@@ -101,7 +101,7 @@ Elimina, che compare passando il puntatore su una riga su computer, cancella que
 
 Gli inviti ai progetti in attesa compaiono in cima alle viste Non lette e Tutte, con i pulsanti Rifiuta e Unisciti. Ognuno chiede una conferma: controlla il progetto e chi ti invita prima di rispondere. I vecchi collegamenti alla posta in arrivo aprono il punto di accesso attuale, non una pagina separata.
 
-![Posta in arrivo sulla vista Tutte con menzioni, assegnazioni e commenti dimostrativi: ogni riga indica chi ha agito, il ticket come pillola e il suo titolo.](/documentation/it/work-inbox.png)
+![Posta in arrivo sulla vista Tutte con menzioni, assegnazioni e commenti dimostrativi: ogni riga indica chi ha agito, il ticket come pillola e il suo titolo.](/documentation/it/work-inbox.webp)
 
 ## Scegliere i canali di notifica {#notification-preferences}
 

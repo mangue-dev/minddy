@@ -3,6 +3,7 @@ import { isCommentId } from "@/lib/comment-id";
 import { NextResponse, after, type NextRequest } from "next/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
+import { measureAllStartupPhase, withRequestTiming, type AllStartupTiming } from "@/lib/server/all-startup-timing";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import { addCommentToIssue } from "@/lib/server/add-comment";
 import { resolveApiKeyActors } from "@/lib/server/api-key-actors";
@@ -116,9 +117,13 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
 }
 
 /** POST /api/issues/[id]/comments — add a comment (author = caller). */
-export async function POST(request: NextRequest, { params }: RouteContext) {
+export function POST(request: NextRequest, context: RouteContext) {
+  return withRequestTiming(request, (timing) => createComment(request, context, timing));
+}
+
+async function createComment(request: NextRequest, { params }: RouteContext, timing: AllStartupTiming | undefined) {
   const { id } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await measureAllStartupPhase(timing, "auth", () => getAuthedUser(request));
   if (!auth.ok) return auth.response;
   const rl = checkSessionRateLimit(auth.user.id, "issue-comment-create");
   if (!rl.allowed) {
@@ -147,7 +152,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: t("invalidJson") }, { status: 400 });
   }
 
-  const result = await addCommentToIssue({
+  const result = await measureAllStartupPhase(timing, "write", () => addCommentToIssue({
     issueId: id,
     actorId: auth.user.id,
     commentId: input.id as string | undefined,
@@ -159,7 +164,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
           .slice(0, MAX_MENTIONS)
       : [],
     attachments: input.attachments,
-  });
+  }));
   if (!result.ok) {
     const message = result.rawMessage ?? t(result.errorKey ?? "databaseError");
     return NextResponse.json({ error: message }, { status: result.status });

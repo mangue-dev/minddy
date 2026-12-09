@@ -108,7 +108,7 @@ describe("project issue reads overlapped with the live session check", () => {
     const pending = request();
     await settle();
 
-    expect(state.events).toEqual(expect.arrayContaining(["service:rpc/auth_authorization_state", "rls:issues", "rls:attachments"]));
+    expect(state.events).toEqual(expect.arrayContaining(["service:rpc/auth_authorization_state", "rls:issues", "rls:rpc/issue_resource_counts"]));
     expect(state.events).not.toContain("decrypt");
 
     answerLive({ sessionActive: true, mfaAllowed: true });

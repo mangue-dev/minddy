@@ -93,7 +93,7 @@
     {
       "id": "objectives-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/reader-objectives.png",
+      "src": "/documentation/pt-BR/reader-objectives.webp",
       "alt": "Janela de criação de objetivo não enviada no projeto Aurora com um nome de resultado de exemplo e o botão Criar objetivo.",
       "caption": "Defina o resultado antes de escolher responsável, data prevista e status. Essa janela não criou um segundo objetivo.",
       "revision": 26,
@@ -124,7 +124,7 @@ A descrição do objetivo e seus comentários usam o mesmo editor das páginas d
 
 Abra cada ticket relevante e escolha o objetivo nas propriedades, ou use os controles de tickets do objetivo. O seletor de objetivos mostra os objetivos abertos antes dos concluídos e cancelados; em cada grupo, aparecem primeiro os que receberam mais tickets nos últimos 30 dias. Cada um mostra seu status e seu nome na sua cor. Confira se o trabalho desejado aparece sob o objetivo. Use a discussão e os recursos para decisões e páginas de referência que se apliquem ao resultado inteiro.
 
-![Janela de criação de objetivo não enviada no projeto Aurora com um nome de resultado de exemplo e o botão Criar objetivo.](/documentation/pt-BR/reader-objectives.png)
+![Janela de criação de objetivo não enviada no projeto Aurora com um nome de resultado de exemplo e o botão Criar objetivo.](/documentation/pt-BR/reader-objectives.webp)
 
 Na página de objetivos, mantenha Shift pressionado e clique em objetivos para selecionar vários; um clique no espaço vazio da lista limpa a seleção. **Ações** na barra flutuante, ou Command+K no macOS ou Ctrl+K nos outros sistemas, oferece **Alterar status**, **Alterar responsável**, **Alterar cor** e **Mover para a lixeira**, que pede uma confirmação antes. **Pergunte ao Numo** abre o Numo com todos os objetivos selecionados no contexto.
 

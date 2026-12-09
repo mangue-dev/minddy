@@ -53,7 +53,19 @@ function fixture(tables: Record<string, Row[]>, options: { cap?: number; failTab
   const calls: Array<{ table: string; select: string; count?: string; orders: string[];
     limit?: number; filters: Array<{ kind: string; column: string; value: unknown }> }> = [];
   const executions = new Map<string, number>();
-  const client = { from(table: string) {
+  const rpcs: Array<{ name: string; args: Row }> = [];
+  const client = { async rpc(name: string, args: Row) {
+    rpcs.push({ name, args });
+    if (name !== "issue_resource_counts") return { data: null, error: { code: "42883", message: "Private SQL" } };
+    // The grouping function sees every row, whatever the row cap.
+    if (options.failTable === "attachments") return { data: null, error: { code: "57014", message: "Private SQL" } };
+    const counts: Record<string, number> = {};
+    for (const row of tables.attachments ?? []) {
+      if (row.project_id !== args.p_project_id || row.comment_id != null || row.issue_id == null) continue;
+      counts[row.issue_id as string] = (counts[row.issue_id as string] ?? 0) + 1;
+    }
+    return { data: counts, error: null };
+  }, from(table: string) {
     const call: typeof calls[number] = { table, select: "", orders: [], filters: [] };
     const query = {
       select(selection: string, config?: { count?: string }) { call.select = selection; call.count = config?.count; return query; },
@@ -83,7 +95,7 @@ function fixture(tables: Record<string, Row[]>, options: { cap?: number; failTab
     }
     return query;
   } } as unknown as SupabaseClient;
-  return { client, calls };
+  return { client, calls, rpcs };
 }
 const auth = (client: SupabaseClient) => ({ supabase: client, user: { id: state.actor } });
 const failure = { ok: false, status: 500, errorKey: "databaseError" };
@@ -120,6 +132,9 @@ describe("ordinary project working-set readers", () => {
     expect(result.data.map((row) => row.id)).toEqual([...rows].sort((a, b) =>
       Number(a.position) - Number(b.position) || Number(a.number) - Number(b.number)).map((row) => row.id));
     expect(f.calls.filter((call) => call.table === "issues")).toHaveLength(Math.ceil(1206 / cap));
+    // Resources are counted in one grouped call, not read row by row.
+    expect(f.calls.some((call) => call.table === "attachments")).toBe(false);
+    expect(f.rpcs).toEqual([{ name: "issue_resource_counts", args: { p_project_id: projectId } }]);
     expect(f.calls.every((call) => call.count === "exact" && call.limit === 1000 && call.orders.join() === "id" &&
       call.filters.some((filter) => filter.column === "project_id" && filter.value === projectId))).toBe(true);
   });
@@ -143,10 +158,10 @@ describe("ordinary project working-set readers", () => {
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("Private SQL");
   });
 
-  it("preserves best-effort counts when a later attachment page fails", async () => {
+  it("preserves best-effort counts when the resource count fails", async () => {
     const f = fixture({ issues: [issue(1)], attachments: [1, 2].map((index) =>
       ({ id: id(index + 100), project_id: projectId, issue_id: id(1), comment_id: null })) },
-    { cap: 1, failTable: "attachments", failAt: 2 });
+    { cap: 1, failTable: "attachments" });
     const result = await loadProjectIssues(auth(f.client), projectId);
     expect(result).toMatchObject({ ok: true, data: [{ id: id(1), resource_count: 0 }] });
   });

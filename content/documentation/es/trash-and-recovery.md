@@ -56,7 +56,7 @@
     {
       "id": "trash-and-recovery-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/reader-trash.png",
+      "src": "/documentation/es/reader-trash.webp",
       "alt": "Incidencia AUR-20 recuperable en la papelera, con su proyecto, quién la eliminó y el tiempo de conservación restante.",
       "caption": "Las acciones de la fila permiten restaurarla. Vaciar la papelera es una operación permanente independiente.",
       "revision": 8,
@@ -83,7 +83,7 @@ Abre la papelera desde el menú de la cuenta. Contiene trabajo eliminado recuper
 
 Restaura primero el objeto principal o el contenedor requerido cuando el elemento dependa de él. Por ejemplo, restaura una base de datos eliminada antes de una entrada eliminada por separado. Abre el destino restaurado e inspecciona contenido y propiedades. Los elementos eliminados se pueden recuperar durante 30 días antes de que la retención los retire definitivamente. Solo el propietario puede restaurar o eliminar permanentemente un proyecto o una rutina. El propietario y los Miembros pueden restaurar o retirar los demás objetos compatibles del proyecto mientras conserven acceso. Un Lector no puede modificar un proyecto, así que los elementos de un proyecto que solo lees no aparecen en tu papelera.
 
-![Incidencia AUR-20 recuperable en la papelera, con su proyecto, quién la eliminó y el tiempo de conservación restante.](/documentation/es/reader-trash.png)
+![Incidencia AUR-20 recuperable en la papelera, con su proyecto, quién la eliminó y el tiempo de conservación restante.](/documentation/es/reader-trash.webp)
 
 ## Eliminación permanente y recuperación fallida {#permanent-removal}
 

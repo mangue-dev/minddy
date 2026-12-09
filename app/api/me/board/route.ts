@@ -36,14 +36,15 @@ function cyclePrefsOf(user: User) {
 
 /**
  * The board's RLS reads. They use the user's client only, never the service
- * role. Cycle reconciliation writes only cycles and issues, so every read but
- * the issues one can run while it does; `issues` is null when it must wait.
+ * role. They all start at once, the issues read included: cycle
+ * reconciliation rarely moves issues, and when it does the caller reads them
+ * again.
  */
-function readBoardRows(supabase: SupabaseClient, actorId: string, timing: AllStartupTiming | undefined, withIssues: boolean,
+function readBoardRows(supabase: SupabaseClient, actorId: string, timing: AllStartupTiming | undefined,
   statuses: readonly IssueStatus[] | undefined) {
   // `Promise.resolve` sends each query now: a builder only runs once awaited.
   return {
-    issues: withIssues ? readBoardIssues(supabase, actorId, timing, statuses) : null,
+    issues: readBoardIssues(supabase, actorId, timing, statuses),
     projects: Promise.resolve(measureAllStartupPhase(timing, "projects", () => supabase.from("projects").select("id, owner_id").is("deleted_at", null))),
     categories: Promise.resolve(measureAllStartupPhase(timing, "categories", () => categoryStore(supabase, actorId).select("*").order("position"))),
     objectives: Promise.resolve(measureAllStartupPhase(timing, "objectives", () => objectiveStore(supabase).select("*"))),
@@ -85,17 +86,16 @@ export async function GET(request: NextRequest) {
   const timing = createAllStartupTiming(request);
   const filter = parseIssueStatusesParam(new URL(request.url).searchParams);
   // The RLS reads overlap the live session check; the response and every
-  // service-role read still wait for it. With cycles, the issues read waits
-  // for the reconciliation, which writes through the service client.
+  // service-role read still wait for it.
   const auth = await measureAllStartupPhase(timing, "auth", () => getAuthedUserWithRlsReads(request,
     ({ user, supabase }) => filter
-      ? Promise.resolve(readBoardRows(supabase, user.id, timing, !cyclePrefsOf(user).enabled, filter.statuses))
+      ? Promise.resolve(readBoardRows(supabase, user.id, timing, filter.statuses))
       : null));
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
   if (!filter) return NextResponse.json({ error: t("invalidJson") }, { status: 400 });
   const service = getServiceClient();
-  const rows = (await auth.reads) ?? readBoardRows(auth.supabase, auth.user.id, timing, !cyclePrefsOf(auth.user).enabled, filter.statuses);
+  const rows = (await auth.reads) ?? readBoardRows(auth.supabase, auth.user.id, timing, filter.statuses);
 
   // Members and integrations need only the authorized project ids: they start
   // as soon as the projects read lands, beside the other reads.
@@ -125,11 +125,13 @@ export async function GET(request: NextRequest) {
   // A failed projects read answers 500 below; nothing awaits `people` then.
   people.catch(() => {});
 
-  // Cycles first: the reconciliation may move issues around (rollover,
-  // auto-fill), and the issues read below must reflect it.
+  // The reconciliation runs beside the issues read. When it moved issues
+  // (rollover, auto-fill), the board reads them again so it reflects the move.
   const prefs = cyclePrefsOf(auth.user);
   let cycles: BoardCycles = { enabled: false, current: null, upcoming: [], past: [] };
   let issuesRead = rows.issues;
+  // An early error response leaves this read unawaited; it must not reject unhandled.
+  issuesRead.catch(() => {});
   if (prefs.enabled) {
     const ensured = await measureAllStartupPhase(timing, "cycles", () => ensureCycles({
       service,
@@ -143,11 +145,11 @@ export async function GET(request: NextRequest) {
       upcoming: ensured.upcoming.map(toCycleInfo),
       past: ensured.past.slice(0, PAST_CYCLES_SHOWN).map(toCycleInfo),
     };
-    issuesRead = readBoardIssues(auth.supabase, auth.user.id, timing, filter.statuses);
+    if (ensured.issuesMoved) issuesRead = readBoardIssues(auth.supabase, auth.user.id, timing, filter.statuses);
   }
 
   const [issuesRes, projectsRes, categoriesRes, objectivesRes, relationsRes] =
-    await Promise.all([issuesRead!, rows.projects, rows.categories, rows.objectives, rows.relations]);
+    await Promise.all([issuesRead, rows.projects, rows.categories, rows.objectives, rows.relations]);
 
   const firstError =
     issuesRes.error ||

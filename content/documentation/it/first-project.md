@@ -68,7 +68,7 @@
     {
       "id": "first-project-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/reader-first-project.png",
+      "src": "/documentation/it/reader-first-project.webp",
       "alt": "Ticket AUR-3 in corso, con descrizione, assegnatario, impegno e categoria.",
       "caption": "Il ticket mostra identificativo, stato e proprietà. Segnalo come completato solo dopo aver verificato il risultato atteso.",
       "revision": 15,
@@ -109,7 +109,7 @@ Un nuovo account chiede prima il tuo nome e la tua immagine in **Come dovremmo c
 
 Per portare i ticket da un altro strumento, sceglilo nell'elenco di **Porta qui i tuoi ticket**: Linear, Jira, Notion, GitHub, Trello o minddy. **Come esportare da …** apre i passaggi di esportazione dello strumento scelto. Esporta lì il CSV, poi scegli **Scegli il file CSV**. Il file scelto compare con un pulsante per rimuoverlo. Viene importato quando il progetto esiste: il progetto si apre con una finestra di importazione che contiene il file, dove abbini le colonne e confermi l'importazione. Una bozza salvata della procedura guidata non conserva il file; se riprendi la creazione più tardi, sceglilo di nuovo.
 
-![Ticket AUR-3 in corso, con descrizione, assegnatario, impegno e categoria.](/documentation/it/reader-first-project.png)
+![Ticket AUR-3 in corso, con descrizione, assegnatario, impegno e categoria.](/documentation/it/reader-first-project.webp)
 
 ## Risolvere un risultato inatteso {#first-use-recovery}
 

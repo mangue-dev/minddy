@@ -60,7 +60,7 @@
     {
       "id": "personal-cycle-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/reader-cycle.png",
+      "src": "/documentation/fr/reader-cycle.webp",
       "alt": "Ticket de démonstration dans le backlog du cycle personnel.",
       "caption": "L’ajout à ce cycle a attribué le ticket au propriétaire du cycle tout en conservant l’état backlog.",
       "revision": 10,
@@ -89,7 +89,7 @@ Choisissez une durée d’une ou deux semaines, le jour de début, un à quatre 
 
 Le cycle courant est rempli automatiquement une fois à partir du travail éligible. Pour ajouter un ticket manuellement, utilisez l’action de cycle dans son menu et choisissez la période courante ou suivante si elle est disponible. L’ajout attribue le ticket au propriétaire du cycle sans changer son état. Les tickets en triage, terminés, annulés ou doublons ne peuvent pas être ajoutés par cette action. Vérifiez le responsable et les blocages après l’ajout ; retirer un ticket du cycle le conserve dans son projet.
 
-![Ticket de démonstration dans le backlog du cycle personnel.](/documentation/fr/reader-cycle.png)
+![Ticket de démonstration dans le backlog du cycle personnel.](/documentation/fr/reader-cycle.webp)
 
 ## Terminer ou ajuster la période {#cycle-results}
 

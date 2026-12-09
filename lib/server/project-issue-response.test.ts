@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildProjectIssueResponse } from "./project-issue-response";
+import { buildProjectIssueResponse, parseCountMap } from "./project-issue-response";
 
 describe("buildProjectIssueResponse", () => {
-  it("flattens categories and counts issue-level resources", () => {
+  it("flattens categories and adds the issue-level resource counts", () => {
     const rows = [
       {
         id: "issue-1",
@@ -11,12 +11,7 @@ describe("buildProjectIssueResponse", () => {
       },
       { id: "issue-2", title: "Second", issue_categories: null },
     ];
-    const result = buildProjectIssueResponse(rows, [
-      { issue_id: "issue-1" },
-      { issue_id: "issue-1" },
-      { issue_id: "another-issue" },
-      { issue_id: null },
-    ]);
+    const result = buildProjectIssueResponse(rows, new Map([["issue-1", 2], ["another-issue", 1]]));
 
     expect(result).toEqual([
       {
@@ -32,5 +27,15 @@ describe("buildProjectIssueResponse", () => {
         resource_count: 0,
       },
     ]);
+  });
+});
+
+describe("parseCountMap", () => {
+  it("reads a grouping function's object and rejects anything else whole", () => {
+    expect(parseCountMap({ a: 2, b: 0 })).toEqual(new Map([["a", 2], ["b", 0]]));
+    expect(parseCountMap({})).toEqual(new Map());
+    for (const value of [null, [], "x", { a: -1 }, { a: 1.5 }, { a: "2" }]) {
+      expect(parseCountMap(value)).toBeNull();
+    }
   });
 });

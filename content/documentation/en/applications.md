@@ -112,7 +112,7 @@
     {
       "id": "web-and-mobile-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/web-and-mobile-workflow.png",
+      "src": "/documentation/en/web-and-mobile-workflow.webp",
       "alt": "Mobile issue panel with localized title, description, properties and comment composer.",
       "caption": "On a narrow screen, issue details occupy a responsive panel. Use the close button to return to the project; Numo remains reachable through its floating button.",
       "revision": 23,
@@ -129,7 +129,7 @@
     {
       "id": "ios-app-sign-in",
       "kind": "screenshot",
-      "src": "/documentation/en/ios-app-sign-in.png",
+      "src": "/documentation/en/ios-app-sign-in.webp",
       "alt": "The iOS app's Log in or sign up screen with the email field, the Apple, Google and GitHub buttons and Self-host minddy.",
       "caption": "In the iOS app, Self-host minddy follows the sign-in services. Apple's and the system's sign-in sheets are not part of this capture.",
       "revision": 23,
@@ -146,7 +146,7 @@
     {
       "id": "ios-app-ai-consent",
       "kind": "screenshot",
-      "src": "/documentation/en/ios-app-ai-consent.png",
+      "src": "/documentation/en/ios-app-ai-consent.webp",
       "alt": "The Use AI features? sheet in the iOS app, with Not now and Allow.",
       "caption": "The question asked once on each device before any AI feature. Not now keeps the AI features off in the app.",
       "revision": 23,
@@ -163,7 +163,7 @@
     {
       "id": "ios-app-mobile-preferences",
       "kind": "screenshot",
-      "src": "/documentation/en/ios-app-mobile-preferences.png",
+      "src": "/documentation/en/ios-app-mobile-preferences.webp",
       "alt": "The Mobile app group of the iOS app's preferences, with the Vibrations and AI features switches.",
       "caption": "This group appears in the iOS app only. AI features changes the answer given to the first-launch question.",
       "revision": 23,
@@ -180,7 +180,7 @@
     {
       "id": "install-the-pwa-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/install-the-pwa-workflow.png",
+      "src": "/documentation/en/install-the-pwa-workflow.webp",
       "alt": "minddy’s illustrated Safari installation guide: Share, Add to Home Screen and confirm.",
       "caption": "The public guide illustrates the three Safari steps and keeping Open as Web App enabled. These are instructional illustrations rendered by minddy, not screenshots of a completed iOS installation.",
       "revision": 23,
@@ -197,7 +197,7 @@
     {
       "id": "devices-and-notifications-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/devices-and-notifications-workflow.png",
+      "src": "/documentation/en/devices-and-notifications-workflow.webp",
       "alt": "Push settings showing browser permission blocked and no registered device.",
       "caption": "This browser blocks notifications. Restore site permission before trying to register this device.",
       "revision": 23,
@@ -214,7 +214,7 @@
     {
       "id": "devices-and-notifications-registered-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/devices-and-notifications-registered.png",
+      "src": "/documentation/en/devices-and-notifications-registered.webp",
       "alt": "An active browser push device registered to the account, with its actual last-send date.",
       "caption": "The account has an active registered browser device. The list shows its registration and last-send dates. Browser permission and operating-system settings still determine whether a banner appears.",
       "revision": 23,
@@ -231,7 +231,7 @@
     {
       "id": "desktop-renderer-recovery",
       "kind": "screenshot",
-      "src": "/documentation/en/desktop-renderer-recovery.png",
+      "src": "/documentation/en/desktop-renderer-recovery.webp",
       "alt": "Local recovery page after a forced renderer crash, with Reload window and Check server settings controls.",
       "caption": "Recovery page in the macOS development app with an isolated profile and demonstration server. The native shell uses English labels in every language.",
       "revision": 23,
@@ -275,7 +275,7 @@ Keyboard users can focus controls and use the command palette for navigation and
 
 The installed web app and browser require network access for project data and writes. The service worker handles push and does not implement an offline data cache. After a connection failure, inspect whether the change persisted before repeating it. Installing the PWA does not create a separate account or bypass instance permissions.
 
-![Mobile issue panel with localized title, description, properties and comment composer.](/documentation/en/web-and-mobile-workflow.png)
+![Mobile issue panel with localized title, description, properties and comment composer.](/documentation/en/web-and-mobile-workflow.webp)
 
 ## Install the iOS app {#ios-app}
 
@@ -287,7 +287,7 @@ To use a self-hosted instance, tap **Self-host minddy** under the sign-in option
 
 If the server does not answer, the app shows **Can't connect to the server**, or **You're offline** when the device has no network. **Try again** reloads the page, and the app also retries on its own when the network comes back. **Change server** opens **Connect to your server**.
 
-![The iOS app's Log in or sign up screen with the email field, the Apple, Google and GitHub buttons and Self-host minddy.](/documentation/en/ios-app-sign-in.png)
+![The iOS app's Log in or sign up screen with the email field, the Apple, Google and GitHub buttons and Self-host minddy.](/documentation/en/ios-app-sign-in.webp)
 
 ### Links, notifications, vibrations and billing {#ios-app-operation}
 
@@ -307,9 +307,9 @@ If you decline, the app starts no AI work: sending a message to Numo, dictating 
 
 To change your answer, open **Account settings** → **Preferences** → **Mobile app** and turn **AI features** on or off.
 
-![The Use AI features? sheet in the iOS app, with Not now and Allow.](/documentation/en/ios-app-ai-consent.png)
+![The Use AI features? sheet in the iOS app, with Not now and Allow.](/documentation/en/ios-app-ai-consent.webp)
 
-![The Mobile app group of the iOS app's preferences, with the Vibrations and AI features switches.](/documentation/en/ios-app-mobile-preferences.png)
+![The Mobile app group of the iOS app's preferences, with the Vibrations and AI features switches.](/documentation/en/ios-app-mobile-preferences.webp)
 
 ## Install the web app on a phone or tablet {#install-the-pwa}
 
@@ -325,7 +325,7 @@ On Android, use an offered installation prompt or the browser menu's Install app
 
 Installation does not create an offline project copy. minddy's service worker handles push only and does not cache application requests. Use a network connection and reload to obtain current web content. Notifications additionally require browser support, permission and configured server push; on iOS the installed app is required when prompted. If an installation option is unavailable, use the supported full browser and check whether the instance is already installed.
 
-![minddy’s illustrated Safari installation guide: Share, Add to Home Screen and confirm.](/documentation/en/install-the-pwa-workflow.png)
+![minddy’s illustrated Safari installation guide: Share, Add to Home Screen and confirm.](/documentation/en/install-the-pwa-workflow.webp)
 
 ## Install and manage the desktop app {#desktop-app}
 
@@ -353,7 +353,7 @@ The optional saved query cache holds up to 2 MiB of query data. If the full cach
 
 To reduce memory use during long sessions, inactive PR details, commit diffs and page bodies are released after one minute and reloaded when needed. Active queries are retained. Tab labels keep only lightweight PR information, so keeping a tab open does not retain its patches.
 
-![Local recovery page after a forced renderer crash, with Reload window and Check server settings controls.](/documentation/en/desktop-renderer-recovery.png)
+![Local recovery page after a forced renderer crash, with Reload window and Check server settings controls.](/documentation/en/desktop-renderer-recovery.webp)
 
 ## Enable notifications on a device {#devices-and-notifications}
 
@@ -361,7 +361,7 @@ Open notifications in account settings on the device you want to register. Enabl
 
 Check that the device appears in the list and use its test control. Inspect the last-delivery information. You can disable or remove individual registrations without deleting the account. When you sign out on a device, or its session is ended from another device, it leaves the list and stops receiving this account's notifications. Signing in again on that device registers it again. The categories in **Account settings** → **Notifications** control which events notify you; the in-app Inbox remains available when push is unavailable.
 
-![Push settings showing browser permission blocked and no registered device.](/documentation/en/devices-and-notifications-workflow.png)
+![Push settings showing browser permission blocked and no registered device.](/documentation/en/devices-and-notifications-workflow.webp)
 
 ### Platform conditions {#platforms}
 
@@ -371,4 +371,4 @@ If the selected server has no APNs or WNS configuration, the desktop app uses lo
 
 Check OS notification permission, browser installation state and the displayed “not configured” or “unsupported” explanation. A successful test does not guarantee delivery while offline or under every OS background restriction. Keep the application or its configured background service available as required by the platform.
 
-![An active browser push device registered to the account, with its actual last-send date.](/documentation/en/devices-and-notifications-registered.png)
+![An active browser push device registered to the account, with its actual last-send date.](/documentation/en/devices-and-notifications-registered.webp)

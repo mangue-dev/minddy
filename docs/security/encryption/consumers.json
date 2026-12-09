@@ -528,21 +528,21 @@
     "file": "app/api/issues/[id]/comments/route.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 53,
+    "line": 54,
     "storage": false
   },
   {
     "file": "app/api/issues/[id]/comments/route.ts",
     "operation": "from",
     "resource": "github_issue_comment_syncs",
-    "line": 72,
+    "line": 73,
     "storage": false
   },
   {
     "file": "app/api/issues/[id]/comments/route.ts",
     "operation": "from",
     "resource": "github_issue_comment_syncs",
-    "line": 78,
+    "line": 79,
     "storage": false
   },
   {
@@ -556,21 +556,21 @@
     "file": "app/api/issues/[id]/route.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 36,
+    "line": 37,
     "storage": false
   },
   {
     "file": "app/api/issues/[id]/route.ts",
     "operation": "from",
     "resource": "github_issue_sync_metadata",
-    "line": 41,
+    "line": 42,
     "storage": false
   },
   {
     "file": "app/api/issues/[id]/route.ts",
     "operation": "from",
     "resource": "github_issue_sync_metadata",
-    "line": 57,
+    "line": 58,
     "storage": false
   },
   {
@@ -584,14 +584,14 @@
     "file": "app/api/me/board/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 47,
+    "line": 48,
     "storage": false
   },
   {
     "file": "app/api/me/board/route.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 53,
+    "line": 54,
     "storage": false
   },
   {
@@ -633,21 +633,28 @@
     "file": "app/api/me/summary/route.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 254,
+    "line": 272,
     "storage": false
   },
   {
     "file": "app/api/me/triage-counts/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 30,
+    "line": 29,
     "storage": false
   },
   {
     "file": "app/api/me/triage-counts/route.ts",
-    "operation": "from",
-    "resource": "feedback_posts",
-    "line": 60,
+    "operation": "rpc",
+    "resource": "triage_issue_counts",
+    "line": 36,
+    "storage": false
+  },
+  {
+    "file": "app/api/me/triage-counts/route.ts",
+    "operation": "rpc",
+    "resource": "open_feedback_counts",
+    "line": 54,
     "storage": false
   },
   {
@@ -1514,8 +1521,8 @@
   {
     "file": "lib/realtime-provider.tsx",
     "operation": "rpc",
-    "resource": "realtime_topics_changed_since",
-    "line": 109,
+    "resource": "realtime_topic_tables_changed_since",
+    "line": 114,
     "storage": false
   },
   {
@@ -1830,21 +1837,21 @@
     "file": "lib/server/account-import.ts",
     "operation": "from",
     "resource": "user_numo_preferences",
-    "line": 853,
+    "line": 860,
     "storage": false
   },
   {
     "file": "lib/server/account-import.ts",
     "operation": "from",
     "resource": "user_ai_decision_preferences",
-    "line": 876,
+    "line": 887,
     "storage": false
   },
   {
     "file": "lib/server/add-comment.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 497,
+    "line": 502,
     "storage": false
   },
   {
@@ -2796,14 +2803,14 @@
     "file": "lib/server/assistant/model-preferences.ts",
     "operation": "from",
     "resource": "user_numo_preferences",
-    "line": 34,
+    "line": 62,
     "storage": false
   },
   {
     "file": "lib/server/assistant/model-preferences.ts",
     "operation": "from",
     "resource": "user_numo_preferences",
-    "line": 116,
+    "line": 200,
     "storage": false
   },
   {
@@ -3510,21 +3517,7 @@
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 316,
-    "storage": false
-  },
-  {
-    "file": "lib/server/create-issue.ts",
-    "operation": "rpc",
-    "resource": "next_issue_number",
-    "line": 438,
-    "storage": false
-  },
-  {
-    "file": "lib/server/create-issue.ts",
-    "operation": "from",
-    "resource": "issues",
-    "line": 454,
+    "line": 292,
     "storage": false
   },
   {
@@ -3537,148 +3530,162 @@
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
+    "resource": "issues",
+    "line": 498,
+    "storage": false
+  },
+  {
+    "file": "lib/server/create-issue.ts",
+    "operation": "from",
     "resource": "categories",
-    "line": 534,
+    "line": 556,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issue_categories",
-    "line": 558,
+    "line": 580,
+    "storage": false
+  },
+  {
+    "file": "lib/server/create-issue.ts",
+    "operation": "rpc",
+    "resource": "next_issue_number",
+    "line": 866,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 170,
+    "line": 176,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 191,
+    "line": 197,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 217,
+    "line": 223,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 228,
+    "line": 234,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 254,
+    "line": 261,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 262,
+    "line": 270,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 283,
+    "line": 291,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 294,
+    "line": 302,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 388,
+    "line": 397,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 471,
+    "line": 480,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 496,
+    "line": 505,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 622,
+    "line": 631,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 767,
+    "line": 776,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 790,
+    "line": 799,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 835,
+    "line": 844,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 861,
+    "line": 870,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 929,
+    "line": 938,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 992,
+    "line": 1001,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 1015,
+    "line": 1024,
     "storage": false
   },
   {
@@ -5708,7 +5715,7 @@
     "file": "lib/server/feedback/forced-tool-call.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 167,
+    "line": 172,
     "storage": false
   },
   {
@@ -7010,28 +7017,28 @@
     "file": "lib/server/git/issue-code-work.ts",
     "operation": "from",
     "resource": "issue_branches",
-    "line": 78,
+    "line": 79,
     "storage": false
   },
   {
     "file": "lib/server/git/issue-code-work.ts",
     "operation": "from",
     "resource": "issue_commits",
-    "line": 96,
+    "line": 97,
     "storage": false
   },
   {
     "file": "lib/server/git/issue-code-work.ts",
     "operation": "from",
     "resource": "issue_commits",
-    "line": 140,
+    "line": 141,
     "storage": false
   },
   {
     "file": "lib/server/git/issue-code-work.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 148,
+    "line": 149,
     "storage": false
   },
   {
@@ -8156,23 +8163,30 @@
   },
   {
     "file": "lib/server/mcp/tools.ts",
+    "operation": "rpc",
+    "resource": "objective_issue_tally",
+    "line": 2091,
+    "storage": false
+  },
+  {
+    "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 2096,
+    "line": 2094,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 3321,
+    "line": 3318,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3560,
+    "line": 3557,
     "storage": false
   },
   {
@@ -10893,30 +10907,30 @@
   },
   {
     "file": "lib/server/project-working-set-readers.ts",
-    "operation": "from",
-    "resource": "attachments",
-    "line": 51,
+    "operation": "rpc",
+    "resource": "issue_resource_counts",
+    "line": 55,
     "storage": false
   },
   {
     "file": "lib/server/project-working-set-readers.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 105,
+    "line": 108,
     "storage": false
   },
   {
     "file": "lib/server/project-working-set-readers.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 120,
+    "line": 123,
     "storage": false
   },
   {
     "file": "lib/server/project-working-set-readers.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 122,
+    "line": 125,
     "storage": false
   },
   {

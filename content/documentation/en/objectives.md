@@ -93,7 +93,7 @@
     {
       "id": "objectives-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/reader-objectives.png",
+      "src": "/documentation/en/reader-objectives.webp",
       "alt": "Unsubmitted objective-creation dialog in the Aurora project with a demonstration result name and the Create objective button.",
       "caption": "Name the result before choosing the lead, target date and status. This dialog has not created a second objective.",
       "revision": 26,
@@ -124,7 +124,7 @@ The objective description and its comments use the same editor as project pages,
 
 Open each relevant issue and choose the objective in its properties, or use the objective's issue controls. The objective picker lists open objectives before done and canceled ones; within each group, those that received the most issues over the last 30 days come first. Each one shows its status and its name in its color. Check that the intended work appears under the objective. Use its discussion and resources for decisions and reference pages that apply to the whole outcome.
 
-![Unsubmitted objective-creation dialog in the Aurora project with a demonstration result name and the Create objective button.](/documentation/en/reader-objectives.png)
+![Unsubmitted objective-creation dialog in the Aurora project with a demonstration result name and the Create objective button.](/documentation/en/reader-objectives.webp)
 
 On the objectives page, hold Shift and click objectives to select several; a click on the list's empty space clears the selection. **Actions** in the floating bar, or Command+K on macOS or Ctrl+K on Windows/Linux, offers **Change status**, **Change lead**, **Change color** and **Move to trash**, which asks for a confirmation first. **Ask Numo** opens Numo with every selected objective in its context.
 

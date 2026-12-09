@@ -193,7 +193,7 @@
     {
       "id": "create-an-issue-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/new-issue.png",
+      "src": "/documentation/en/new-issue.webp",
       "alt": "Unsent issue draft in the Aurora project with a localized title and description, manually available properties and the Create AUR-21 button.",
       "caption": "Describe the expected result, then choose the useful properties before creating the issue.",
       "revision": 57,
@@ -209,7 +209,7 @@
     {
       "id": "triage-incoming-work-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/triage-incoming.png",
+      "src": "/documentation/en/triage-incoming.webp",
       "alt": "Incoming demonstration issue AUR-19 with its report, properties and duplicate, Decline and Accept controls.",
       "caption": "Read the incoming report before accepting it, declining it or linking a duplicate.",
       "revision": 57,
@@ -226,7 +226,7 @@
     {
       "id": "issue-statuses-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/issue-statuses.png",
+      "src": "/documentation/en/issue-statuses.webp",
       "alt": "Eight issue statuses in the picker, with backlog currently selected.",
       "caption": "The check marks the current status. Choose the status that reflects the work’s actual state.",
       "revision": 57,
@@ -243,7 +243,7 @@
     {
       "id": "issue-discussion-and-resources-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/work-resources.png",
+      "src": "/documentation/en/work-resources.webp",
       "alt": "Add-link dialog with an example contact URL.",
       "caption": "Review the destination before adding a resource. This example link has not been submitted.",
       "revision": 57,
@@ -260,7 +260,7 @@
     {
       "id": "issue-dependencies-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/work-dependencies.png",
+      "src": "/documentation/en/work-dependencies.webp",
       "alt": "The command palette lists the issues that can block this one, with the relation's question in its search field.",
       "caption": "Choose the relation direction before selecting its endpoint. The picker is shown without submitting a relation.",
       "revision": 57,
@@ -277,7 +277,7 @@
     {
       "id": "sub-issues-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/work-sub-issues.png",
+      "src": "/documentation/en/work-sub-issues.webp",
       "alt": "Sub-issues section of a demonstration parent issue, with the Create a sub-issue button and its options chevron.",
       "caption": "Create a sub-issue opens the creation dialog with this issue as parent; a child keeps its own status and discussion.",
       "revision": 57,
@@ -294,7 +294,7 @@
     {
       "id": "implementation-plans-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/work-implementation-plan.png",
+      "src": "/documentation/en/work-implementation-plan.webp",
       "alt": "Demonstration plan showing two of six work tasks complete.",
       "caption": "The saved demonstration plan separates completed, active and pending steps. Its progress does not prove the fictional code task was executed.",
       "revision": 57,
@@ -311,7 +311,7 @@
     {
       "id": "recurring-issues-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/issue-date-recurrence.png",
+      "src": "/documentation/en/issue-date-recurrence.webp",
       "alt": "Due-date picker in recurring mode, with the field to type a date above a weekly Sunday preview and optional time.",
       "caption": "Recurring mode previews the weekly cadence. Confirm the first due date before creating the issue.",
       "revision": 57,
@@ -328,7 +328,7 @@
     {
       "id": "import-issues-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/import-issues-preview-workflow.png",
+      "src": "/documentation/en/import-issues-preview-workflow.webp",
       "alt": "CSV preview with two localized demonstration rows and detected column mappings.",
       "caption": "CSV preview with two localized demonstration rows and detected column mappings. No import was submitted; optional AI planning was blocked for the capture.",
       "revision": 57,
@@ -345,7 +345,7 @@
     {
       "id": "issue-file-preview",
       "kind": "screenshot",
-      "src": "/documentation/en/file-preview.png",
+      "src": "/documentation/en/file-preview.webp",
       "alt": "Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.",
       "caption": "The shared file reader keeps Close below the preview. The File actions menu offers Download and, when permitted, Rename and Remove.",
       "revision": 57,
@@ -396,7 +396,7 @@ Confirm creation and open the new issue. Check its identifier and project. Reope
 Closing the form keeps what you wrote: open it again to continue where you left off. Only a title, a description or an attachment count: a form holding nothing but properties or relations starts empty again. If you do not reopen it within two minutes, its content is saved as a draft and the next form starts empty; until then it exists only in this window, so reloading or closing the window loses it. Opening a draft or a form prefilled from elsewhere first saves what you left as a draft. To save it yourself, open the menu beside the create button and choose **Save as draft**. Saved issue and objective drafts gather in **Drafts**, at the bottom right of the window between Numo and the task notebook; the button appears only while you have a draft and shows how many. Its list gives each draft's title and first description line. Choose a draft to reopen it in its creation form and finish it; creating the issue removes the draft. The delete button beside a draft asks for confirmation first, and the deletion cannot be undone. On a phone, open the command palette and search for the draft's title. Drafts are kept on this device for 30 days, ten of each kind at most; the list shows only drafts of projects where you can still create issues.
 
 
-![Unsent issue draft in the Aurora project with a localized title and description, manually available properties and the Create AUR-21 button.](/documentation/en/new-issue.png)
+![Unsent issue draft in the Aurora project with a localized title and description, manually available properties and the Create AUR-21 button.](/documentation/en/new-issue.webp)
 
 The description, comments and the new-issue dialog use the same editor as project pages, without the block handles. Type `/` to insert a heading, list, task, quote, **Callout**, code block, **Toggle** or divider, and `@` to mention a person, issue, objective, page, pull request, routine, cycle, skill, connected MCP server, the task notebook or a date ([Pages guide](/docs/pages#page-editor)). The `@` menu also lists the resources attached to what you are writing: the issue or objective for its description and plan, a comment for its own files, or a creation dialog for the files added in it. A mention of a resource attached elsewhere shows as **Unavailable**. Several people can edit the same description at once: each person's caret appears with their name and color, and changes made by Numo or a connected agent appear as they are saved. Numo, connected agents and CSV exports read the text as Markdown, which follows a few seconds after typing stops. Select text to make it bold, italic, struck through or code, or to add a link. Paste or drop an image, or choose **Image** in the `/` menu, to insert it in the description; other kinds of files belong in the issue's resources. A mention points at its target, not at its name: it follows a rename and survives editing and copy-paste into another description, comment, page or the Numo composer. A reader who cannot open the target sees an **Unavailable** mention, without its name or project. On a phone, the toolbar above the keyboard replaces the selection toolbar and the typed `@` menu; the [Pages guide](/docs/pages#editor-formatting) describes it.
 
@@ -458,7 +458,7 @@ A related link does not affect ordering. Smart Triage is not an experimental AI 
 If the expected item is missing, check the active project, status and filters, then search its identifier. Imported or externally synchronized work may enter triage; inspect the original source and the integration's mapping before changing mirrored fields. A request linked from feedback is still a distinct feedback object with its own public discussion.
 
 
-![Incoming demonstration issue AUR-19 with its report, properties and duplicate, Decline and Accept controls.](/documentation/en/triage-incoming.png)
+![Incoming demonstration issue AUR-19 with its report, properties and duplicate, Decline and Accept controls.](/documentation/en/triage-incoming.webp)
 
 ## Move an issue through its lifecycle {#issue-statuses}
 
@@ -478,7 +478,7 @@ Open the issue's status picker or use the board's status actions. In a kanban vi
 Statuses are fixed rather than customized per project. Triage and duplicate are available in pickers but deliberately absent from normal kanban columns. By default, boards also hide the **Done** and **Canceled** columns; select them in the **Status** filter to show them. A missing column is not evidence that the status or issue does not exist.
 
 
-![Eight issue statuses in the picker, with backlog currently selected.](/documentation/en/issue-statuses.png)
+![Eight issue statuses in the picker, with backlog currently selected.](/documentation/en/issue-statuses.webp)
 
 ### Terminal states and verification {#closed-work}
 
@@ -494,9 +494,9 @@ Attach a relevant project page, file or link through the resources controls. A l
 
 Resources appear as cards: the image itself or the file type's icon, the name and the size. A link shows its page's preview image when the site provides one, otherwise its favicon. Click or right-click a card to open its menu: Preview, Open link or Open page, then Rename, Download and Remove when they apply. Preview opens a supported file across the whole window. Images, PDF files, Markdown (`.md`), plain text (`.txt`, `.text`), CSV files and supported audio or video use the same reader. Markdown is formatted, text stays literal, and CSV opens as a scrollable table. Use Close or Escape to return to the issue. When the resources hold several files the reader can show, Previous file and Next file beside Close, or the Left and Right arrow keys, move from one to the next without closing the reader. The File actions (`…`) menu offers Download and, when you can change this resource, Rename and Remove. Clicking a file mention in a text opens the same reader. minddy asks for confirmation before removing a resource, which then detaches from this context. A page resource keeps its page's title and cannot be renamed. Unsupported formats keep their download action. **Open page** reads the page in a side panel, where **Expand** opens the full page; a database opens as a full page directly. Hovering a page card shows its first lines, or a database's first rows.
 
-![Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.](/documentation/en/file-preview.png)
+![Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.](/documentation/en/file-preview.webp)
 
-![Add-link dialog with an example contact URL.](/documentation/en/work-resources.png)
+![Add-link dialog with an example contact URL.](/documentation/en/work-resources.webp)
 
 ### Visibility and failed uploads {#resource-access}
 
@@ -510,7 +510,7 @@ Open an issue's relations controls and find the other issue by title or identifi
 
 Read both issue identifiers and the displayed direction before confirming. For example, “Prepare the endpoint” blocks “Connect the client”, rather than the reverse. A dependency does not make either issue a sub-issue, and a parent-child relation is not a substitute for a blocking relation.
 
-![The command palette lists the issues that can block this one, with the relation's question in its search field.](/documentation/en/work-dependencies.png)
+![The command palette lists the issues that can block this one, with the relation's question in its search field.](/documentation/en/work-dependencies.webp)
 
 ### Resolved and inherited blockers {#blocker-state}
 
@@ -542,7 +542,7 @@ The hierarchy permits one level: a parent must be a top-level issue in the same 
 
 A child remains an issue with its own status and discussion. The parent’s progress indicator is weighted by child effort and status completion credit. The sub-issue list’s completed/total counter is a separate raw count. Read the child states alongside both measures. Use a dependency when you mean “must finish before”; use a parent when you mean “part of this larger task”.
 
-![Sub-issue creation field in a demonstration parent issue.](/documentation/en/work-sub-issues.png)
+![Sub-issue creation field in a demonstration parent issue.](/documentation/en/work-sub-issues.webp)
 
 ### Open or remove the parent relationship {#change-parent}
 
@@ -560,7 +560,7 @@ Press Tab in a task to nest it under the previous one and Shift+Tab to bring it 
 
 The plan uses Markdown task lines: `- [ ]` for pending, `- [~]` for in progress, `- [x]` for completed and `- [-]` for canceled. Put the task text after the marker, for example `- [ ] Check the contact link on mobile`. Canceled tasks are excluded from the completion count. Tasks under a recognized Questions heading are treated as questions and are also excluded from progress, so keep work steps in a separate section of the same heading level. The editor shows these lines as tasks and writes them back in the same format, which Numo and connected agents read. Use pending, in progress, completed and canceled states to reflect what happened rather than to imply verification that has not run.
 
-![Demonstration plan showing two of six work tasks complete.](/documentation/en/work-implementation-plan.png)
+![Demonstration plan showing two of six work tasks complete.](/documentation/en/work-implementation-plan.webp)
 
 ### Preserve progress and concurrent edits {#plan-progress}
 
@@ -587,7 +587,7 @@ Recurring issues recreate themselves after the issue is done; the next issue is 
 The next due date comes from the previous due date plus one step of the recurrence, not from the day you completed the task: a series every 3 months due on January 31 comes back on April 30, then on July 31, its own day again. The successor copies title, description, priority, effort, assignee, objective and categories. It does not copy the implementation plan, parent relationship, resources or comments. Recurrence moves to the successor; reopening and completing the old issue again does not create another occurrence. If successor creation fails, the series stops rather than repeatedly retrying on the completed issue. Inspect the result and configure recurrence on the appropriate next task after resolving the failure. Do not assume that a calendar schedule runs code or completes the new issue for you.
 
 
-![Due-date picker in recurring mode, with the field to type a date above a weekly Sunday preview and optional time.](/documentation/en/issue-date-recurrence.png)
+![Due-date picker in recurring mode, with the field to type a date above a weekly Sunday preview and optional time.](/documentation/en/issue-date-recurrence.webp)
 
 ### Type a date or a rhythm {#typed-dates}
 
@@ -623,7 +623,7 @@ An AI proposal is requested only for mapping gaps. It is editable and a failed o
 
 Read the issue counts, status distribution and warnings after each mapping change. Correct skipped or invalid rows before committing. Import creates new issues; do not assume reuploading is a deduplicating update. After success, inspect representative issues, assignments, dates and parent links. If the response is lost, inspect the project before retrying the whole file to avoid duplicate work.
 
-![CSV preview with two localized demonstration rows and detected column mappings.](/documentation/en/import-issues-preview-workflow.png)
+![CSV preview with two localized demonstration rows and detected column mappings.](/documentation/en/import-issues-preview-workflow.webp)
 
 ## Export issues as CSV {#export-issues}
 

@@ -51,7 +51,7 @@
     {
       "id": "transfer-between-instances-workflow",
       "kind": "screenshot",
-      "src": "/documentation/it/transfer-between-instances-workflow.png",
+      "src": "/documentation/it/transfer-between-instances-workflow.webp",
       "alt": "Impostazioni di trasferimento con pulsante per importare un file.",
       "caption": "Scegli il JSON integro esportato dall’account di origine; controlla il risultato prima di chiudere.",
       "revision": 10,
@@ -68,7 +68,7 @@
     {
       "id": "transfer-between-instances-export-workflow",
       "kind": "screenshot",
-      "src": "/documentation/it/transfer-between-instances-export-workflow.png",
+      "src": "/documentation/it/transfer-between-instances-export-workflow.webp",
       "alt": "Controllo di esportazione dell’account.",
       "caption": "Controllo di esportazione dell’account. Il file esclude chiavi e token; la cattura mostra il pulsante prima del download.",
       "revision": 10,
@@ -96,7 +96,7 @@ Accedi all’istanza di origine e apri la scheda **Privacy e dati** nelle impost
 
 L’importazione aggiunge dati senza sostituire quelli della destinazione. Gli identificatori vengono conservati quando possono essere riutilizzati in sicurezza; in caso di conflitto ne vengono assegnati di nuovi. Il risultato indica gli identificatori rimappati e le appartenenze ai progetti ignorate. I riferimenti di appartenenza a progetti esistenti vengono ripristinati solo se il progetto di destinazione esiste già e il riferimento è autorizzato. Dopo il ricaricamento della pagina, controlla progetti, ticket, pagine e dati personali.
 
-![Impostazioni di trasferimento con pulsante per importare un file.](/documentation/it/transfer-between-instances-workflow.png)
+![Impostazioni di trasferimento con pulsante per importare un file.](/documentation/it/transfer-between-instances-workflow.webp)
 
 ## Ricollegare servizi {#exclusions}
 
@@ -104,6 +104,6 @@ Password, chiavi API, token OAuth, credenziali dei repository e abbonamenti non 
 
 Mantieni l’istanza di origine finché non hai verificato il lavoro trasferito. Se l’importazione fallisce, conserva il messaggio d’errore e controlla lo stato della destinazione prima di ripetere l’operazione. Elimina o proteggi i file di trasferimento quando non servono più; non allegarli mai a una segnalazione pubblica.
 
-![Controllo di esportazione dell’account.](/documentation/it/transfer-between-instances-export-workflow.png)
+![Controllo di esportazione dell’account.](/documentation/it/transfer-between-instances-export-workflow.webp)
 
 Il risultato rimane aperto finché non scegli Ricarica l’account o chiudi la finestra. Entrambe le azioni ricaricano l’account dopo che hai controllato i conteggi.

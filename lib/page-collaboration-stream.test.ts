@@ -716,6 +716,53 @@ describe("CollabStream — request pacing", () => {
   });
 });
 
+describe("CollabStream — catch-up reads", () => {
+  function counted() {
+    const authority = new Authority("title", "Read");
+    const inner = authority.transport();
+    const reads: number[] = [];
+    const transport: CollabTransport = {
+      ...inner,
+      steps: (field, since) => {
+        reads.push(since);
+        return inner.steps(field, since);
+      },
+    };
+    const stream = new CollabStream({
+      field: "title",
+      clientId: "read-session",
+      revision: 0,
+      transport,
+      schema: () => pageTitleSchema,
+      docFromSnapshot: (next) => titleDocFromText(next.title.text),
+      toJSON: (node) => node.textContent,
+      fromJSON: (_schema, json) => titleDocFromText(String(json)),
+      merge: (_base, mine) => ({ doc: mine }),
+    });
+    let editor = EditorState.create({ doc: titleDocFromText("Read"), plugins: [collabPlugin(0, "read-session")] });
+    stream.attach({ getState: () => editor, dispatch: (tr) => { editor = editor.apply(tr); } });
+    return { stream, reads };
+  }
+
+  it("joins the read in flight when a surface mounts right after attaching", async () => {
+    const { stream, reads } = counted();
+    // Attaching starts a read; the mount's recovery catch-up joins it.
+    await stream.catchUp();
+    await settle();
+    expect(reads).toEqual([0]);
+    stream.close();
+  });
+
+  it("still reads again when a wake-up arrives during a read", async () => {
+    const { stream, reads } = counted();
+    // A wake-up may announce a step the read in flight was sent before.
+    await stream.pull();
+    await settle();
+    expect(reads).toEqual([0, 0]);
+    stream.close();
+  });
+});
+
 describe("CollabStream — titles and carets", () => {
   it("merges concurrent title typing", async () => {
     const authority = new Authority("title", "Roadmap");

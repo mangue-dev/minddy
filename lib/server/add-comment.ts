@@ -1,5 +1,6 @@
 import { mentionedIds } from "@/lib/mention-link";
 import { scheduleRoutineEvents } from "@/lib/server/routine-hooks";
+import { afterOrNow } from "@/lib/server/after-safe";
 import { issueStore } from "@/lib/server/issue-store";
 import { objectiveStore } from "@/lib/server/objective-store";
 import { commentStore } from "@/lib/server/comment-store";
@@ -224,50 +225,54 @@ export async function addCommentToIssue({
   }
 
   // Notifications: @mentions + "comment on an issue I own/am assigned" +
-  // reply on a thread I authored (root or direct parent).
-  const possibleRecipients = [...mentioned, ...threadAuthorIds, issue.created_by, issue.assignee_id];
-  // A self-only comment cannot notify anyone. Actual recipients still require
-  // the current membership read; the project access check above always runs.
-  const valid = possibleRecipients.some((uid) => typeof uid === "string" && uid !== actorId)
-    ? await projectMemberIds(service, issue.project_id as string)
-    : new Set<string>();
+  // reply on a thread I authored (root or direct parent). Best-effort, after
+  // the response, like those of issue creation and updates: the membership
+  // read and the insert are not the author's wait.
+  afterOrNow(async () => {
+    const possibleRecipients = [...mentioned, ...threadAuthorIds, issue.created_by, issue.assignee_id];
+    // A self-only comment cannot notify anyone. Actual recipients still require
+    // the current membership read; the project access check above always runs.
+    const valid = possibleRecipients.some((uid) => typeof uid === "string" && uid !== actorId)
+      ? await projectMemberIds(service, issue.project_id as string)
+      : new Set<string>();
 
-  const mentionSet = new Set(
-    mentioned.filter((uid) => uid !== actorId && valid.has(uid))
-  );
-  const commentSet = new Set<string>();
-  for (const uid of [
-    ...threadAuthorIds,
-    issue.created_by,
-    issue.assignee_id,
-  ] as (string | null)[]) {
-    if (uid && uid !== actorId && valid.has(uid) && !mentionSet.has(uid)) {
-      commentSet.add(uid);
+    const mentionSet = new Set(
+      mentioned.filter((uid) => uid !== actorId && valid.has(uid))
+    );
+    const commentSet = new Set<string>();
+    for (const uid of [
+      ...threadAuthorIds,
+      issue.created_by,
+      issue.assignee_id,
+    ] as (string | null)[]) {
+      if (uid && uid !== actorId && valid.has(uid) && !mentionSet.has(uid)) {
+        commentSet.add(uid);
+      }
     }
-  }
 
-  const actorSource = notificationActorSource({ viaAssistant, mcpKeyId });
-  const rows: NotificationRow[] = [
-    ...[...mentionSet].map((uid) => ({
-      user_id: uid,
-      project_id: issue.project_id as string,
-      type: "mention" as const,
-      issue_id: issueId,
-      comment_id: data.id as string,
-      actor_id: actorId,
-      ...actorSource,
-    })),
-    ...[...commentSet].map((uid) => ({
-      user_id: uid,
-      project_id: issue.project_id as string,
-      type: "comment" as const,
-      issue_id: issueId,
-      comment_id: data.id as string,
-      actor_id: actorId,
-      ...actorSource,
-    })),
-  ];
-  await insertNotifications(service, rows);
+    const actorSource = notificationActorSource({ viaAssistant, mcpKeyId });
+    const rows: NotificationRow[] = [
+      ...[...mentionSet].map((uid) => ({
+        user_id: uid,
+        project_id: issue.project_id as string,
+        type: "mention" as const,
+        issue_id: issueId,
+        comment_id: data.id as string,
+        actor_id: actorId,
+        ...actorSource,
+      })),
+      ...[...commentSet].map((uid) => ({
+        user_id: uid,
+        project_id: issue.project_id as string,
+        type: "comment" as const,
+        issue_id: issueId,
+        comment_id: data.id as string,
+        actor_id: actorId,
+        ...actorSource,
+      })),
+    ];
+    await insertNotifications(service, rows);
+  });
 
   scheduleRoutineEvents();
 

@@ -72,7 +72,7 @@
     {
       "id": "views-and-filters-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/work-view-filters.png",
+      "src": "/documentation/de/work-view-filters.webp",
       "alt": "Menü Filter mit Suchfeld, Mit Numo erstellen, den Untermenüs der Eigenschaften und Reihenfolge.",
       "caption": "Suche einen Filterwert, öffne das Untermenü einer Eigenschaft oder wähle eine Reihenfolge. Mit „Mit Numo erstellen“ beschreibst du stattdessen die gewünschten Filter.",
       "revision": 16,
@@ -89,7 +89,7 @@
     {
       "id": "share-a-view-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/work-share-view.png",
+      "src": "/documentation/de/work-share-view.webp",
       "alt": "Erster Schritt beim Teilen einer Ansicht: die Wahl zwischen Passwort und Jeder mit dem Link.",
       "caption": "Das Teilen einer Ansicht beginnt mit der Wahl, wer den Link öffnen kann. Geteilte Ansichten sind immer schreibgeschützt.",
       "revision": 16,
@@ -125,7 +125,7 @@ Im Menü **Filter** öffnet jede Eigenschaft ein Untermenü. Tippe in das Suchfe
 
 Speichere die Ansicht unter einem Namen, der ihren Zweck beschreibt, wähle sie erneut in der Ansichtsleiste oben auf dem Board (auf einem schmalen Bildschirm in einem Menü) und prüfe ihre Filter. Bearbeite oder entferne die gespeicherte Ansicht, wenn sich ihr Zweck ändert. **Ansicht löschen** verlangt eine Bestätigung, und ein Board behält immer mindestens eine eigene Ansicht. Das Teilen ist eine gesonderte Veröffentlichung mit eigenen Berechtigungen und Widerrufsregeln.
 
-![Menü Filter mit Suchfeld, Mit Numo erstellen, den Untermenüs der Eigenschaften und Reihenfolge.](/documentation/de/work-view-filters.png)
+![Menü Filter mit Suchfeld, Mit Numo erstellen, den Untermenüs der Eigenschaften und Reihenfolge.](/documentation/de/work-view-filters.webp)
 
 ### Leere oder unerwartete Ergebnisse klären {#view-recovery}
 
@@ -141,7 +141,7 @@ Um die angezeigte Ansicht zu teilen, wähle **Teilen** in der Kopfzeile eines ge
 
 Besucher erhalten das Board des Projekts im Lesemodus, beschränkt auf die Tickets, die die Filter der Ansicht behalten. Tickets in **Triage** erscheinen nie. Sie können ein Ticket öffnen und seine Beschreibung sowie die Eigenschaften seiner Karte lesen: Kategorien, Zielnamen, Fälligkeitstermine, Wiederholung und vorhandene Links zur entfernten Git-Plattform. Sie sehen auch, wer ein Ticket erstellt hat, wem es zugewiesen ist und seine Aktivität: wer Status, Priorität, Aufwand, Zuweisung, Kategorien, Fälligkeitstermin oder Wiederholung geändert hat und wann. Eine Änderung von Titel oder Beschreibung wird ohne den Text aufgeführt. Umsetzungspläne, Kommentare, Ressourcen, Pull Requests und E-Mail-Adressen der Mitglieder bleiben im Projekt. Ein geöffneter Link folgt dem Board: Er lädt die Tickets sowie die Spalten und die Reihenfolge der Ansicht alle 15 Sekunden neu. Ein übergeordnetes Ticket oder eine Beziehung erscheint nur, wenn beide Tickets in der Ansicht liegen. Lies die Beschreibungen der Tickets der Ansicht, bevor du sie teilst. Das Ausblenden einer Karteneigenschaft entfernt diesen Inhalt nicht aus dem Link.
 
-![Erster Schritt beim Teilen einer Ansicht: die Wahl zwischen Passwort und Jeder mit dem Link.](/documentation/de/work-share-view.png)
+![Erster Schritt beim Teilen einer Ansicht: die Wahl zwischen Passwort und Jeder mit dem Link.](/documentation/de/work-share-view.webp)
 
 ### Widerrufen und prüfen {#revoke-view}
 

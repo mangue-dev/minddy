@@ -140,7 +140,7 @@
     {
       "id": "install-a-server-wizard",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/install-a-server-wizard.png",
+      "src": "/documentation/pt-BR/install-a-server-wizard.webp",
       "alt": "Assistente público de instalação com Supabase no mesmo servidor selecionado.",
       "caption": "O perfil full mantém a aplicação e o Supabase no seu servidor. Neste exemplo, o acesso pela rede privada fica restrito à rede local.",
       "revision": 15,
@@ -273,7 +273,7 @@ Comece por uma tag verificada e seu digest imutável. Linux amd64 e arm64 são a
 ![Diagrama: Release verificada e ambiente protegido. Instalador: perfil full de referência. Supabase oficial, app, agendador. Verificação de conta, arquivos e recuperação.](/documentation/pt-BR/install-a-server-flow.svg)
 
 
-![Assistente público de instalação com Supabase no mesmo servidor selecionado.](/documentation/pt-BR/install-a-server-wizard.png)
+![Assistente público de instalação com Supabase no mesmo servidor selecionado.](/documentation/pt-BR/install-a-server-wizard.webp)
 
 ### Configurar e executar o instalador {#install}
 

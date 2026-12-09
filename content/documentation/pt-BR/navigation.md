@@ -99,7 +99,7 @@
     {
       "id": "navigation-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-navigation.png",
+      "src": "/documentation/pt-BR/work-navigation.webp",
       "alt": "Navegação do projeto ao lado do quadro de tickets de demonstração.",
       "caption": "A barra do projeto dá acesso aos tickets, objetivos, páginas e triagem.",
       "revision": 27,
@@ -116,7 +116,7 @@
     {
       "id": "search-and-shortcuts-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-search.png",
+      "src": "/documentation/pt-BR/work-search.webp",
       "alt": "Resultados de busca do identificador de um ticket de demonstração.",
       "caption": "A paleta encontra o ticket pelo identificador junto às páginas do projeto; abrir um resultado preserva suas regras de acesso.",
       "revision": 27,
@@ -150,7 +150,7 @@ Contadores e alertas acompanham você entre os níveis. O controle que volta par
 
 Os ciclos pessoais e as visualizações entre projetos abrangem os projetos aos quais você tem acesso. Objetivos, páginas e feedback de um projeto pertencem a um único projeto. Confira o projeto ativo antes de criar trabalho ou alterar configurações.
 
-![Navegação do projeto ao lado do quadro de tickets de demonstração.](/documentation/pt-BR/work-navigation.png)
+![Navegação do projeto ao lado do quadro de tickets de demonstração.](/documentation/pt-BR/work-navigation.webp)
 
 ### Agir a partir de uma linha da barra lateral {#sidebar-menus}
 
@@ -193,7 +193,7 @@ Command+F no macOS ou Ctrl+F no Windows/Linux busca na página ou no caderno de 
 
 Use a ajuda de atalhos de teclado para consultar os comandos disponíveis na sua plataforma. Abra-a com `?`, pela paleta de comandos ou com **Atalhos de teclado** no menu **Ajuda**, na parte inferior da barra lateral. O minddy distingue atalhos da aplicação, ações de propriedades de tickets e atalhos nativos de abas ou janelas do desktop. Confira onde está o foco antes de usar um comando: digitar em um editor e agir no ticket ao redor são contextos diferentes.
 
-![Resultados de busca do identificador de um ticket de demonstração.](/documentation/pt-BR/work-search.png)
+![Resultados de busca do identificador de um ticket de demonstração.](/documentation/pt-BR/work-search.webp)
 
 ### Ordem dos tickets na busca {#issue-search-order}
 

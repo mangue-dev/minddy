@@ -65,7 +65,7 @@
     {
       "id": "personal-statistics-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/personal-statistics-workflow.png",
+      "src": "/documentation/es/personal-statistics-workflow.webp",
       "alt": "Estadísticas del perfil con la franja de cifras, la cuadrícula de actividad de 12 meses, los desgloses por proyecto y categoría y el ritmo de trabajo.",
       "caption": "Historial real de la cuenta de demostración: seis incidencias completadas en dos proyectos, treinta incidencias creadas y ninguna tarea del cuaderno marcada.",
       "revision": 13,
@@ -103,4 +103,4 @@ Una cuenta que aún no ha creado ni completado ninguna incidencia ni marcado nin
 Numo puede consultar tus estadísticas mediante herramientas de solo lectura y explicar los mismos números. Su acceso al uso del plan y a las ejecuciones recientes también es de solo lectura: informar sobre tu presupuesto no lo modifica. Ante un problema de costes de IA, abre las pantallas de uso y de ajustes de la cuenta en lugar de cambiar el esfuerzo de un ticket para ocultar la medición.
 
 
-![Estadísticas del perfil con la franja de cifras, la cuadrícula de actividad de 12 meses, los desgloses por proyecto y categoría y el ritmo de trabajo.](/documentation/es/personal-statistics-workflow.png)
+![Estadísticas del perfil con la franja de cifras, la cuadrícula de actividad de 12 meses, los desgloses por proyecto y categoría y el ritmo de trabajo.](/documentation/es/personal-statistics-workflow.webp)

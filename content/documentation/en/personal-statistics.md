@@ -65,7 +65,7 @@
     {
       "id": "personal-statistics-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/personal-statistics-workflow.png",
+      "src": "/documentation/en/personal-statistics-workflow.webp",
       "alt": "Profile statistics with the figure strip, the 12-month activity grid, the breakdowns by project and category, and the work rhythm.",
       "caption": "The demonstration account's real history: six completed issues in two projects, thirty created issues, no notebook task checked off.",
       "revision": 12,
@@ -103,4 +103,4 @@ An account that has not yet created or completed an issue, or checked off a note
 Numo can read your statistics through its read-only statistics tools and explain the same numbers. Its access to plan usage or recent executions is also read-only; it cannot change your budget merely by reporting it. For an AI cost problem, open the usage and account settings instead of changing an issue's effort to hide the measurement.
 
 
-![Profile statistics with the figure strip, the 12-month activity grid, the breakdowns by project and category, and the work rhythm.](/documentation/en/personal-statistics-workflow.png)
+![Profile statistics with the figure strip, the 12-month activity grid, the breakdowns by project and category, and the work rhythm.](/documentation/en/personal-statistics-workflow.webp)

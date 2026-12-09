@@ -99,7 +99,7 @@
     {
       "id": "navigation-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/work-navigation.png",
+      "src": "/documentation/es/work-navigation.webp",
       "alt": "Navegación del proyecto junto al tablero de incidencias de demostración.",
       "caption": "La barra del proyecto da acceso a incidencias, objetivos, páginas y clasificación de entradas.",
       "revision": 27,
@@ -116,7 +116,7 @@
     {
       "id": "search-and-shortcuts-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/work-search.png",
+      "src": "/documentation/es/work-search.webp",
       "alt": "Resultados de búsqueda del identificador de una incidencia de demostración.",
       "caption": "La paleta encuentra la incidencia por identificador junto a las páginas del proyecto; abrir un resultado conserva sus reglas de acceso.",
       "revision": 27,
@@ -150,7 +150,7 @@ Los contadores y las alertas te acompañan entre niveles. El control que vuelve 
 
 Los ciclos personales y las vistas entre proyectos abarcan los proyectos a los que tienes acceso. Los objetivos, las páginas y las sugerencias de un proyecto pertenecen a un único proyecto. Comprueba el proyecto activo antes de crear trabajo o modificar ajustes.
 
-![Navegación del proyecto junto al tablero de incidencias de demostración.](/documentation/es/work-navigation.png)
+![Navegación del proyecto junto al tablero de incidencias de demostración.](/documentation/es/work-navigation.webp)
 
 ### Actuar desde una fila de la barra lateral {#sidebar-menus}
 
@@ -193,7 +193,7 @@ Comando+F en macOS o Ctrl+F en Windows/Linux busca en la página o el cuaderno d
 
 Utiliza la ayuda de atajos para consultar los comandos disponibles en tu plataforma. Ábrela con `?`, desde la paleta de comandos o con **Atajos de teclado** en el menú **Ayuda**, al pie de la barra lateral. minddy distingue los atajos de la aplicación, las acciones de propiedades de incidencias y los atajos nativos de pestañas o ventanas de escritorio. Comprueba dónde está el foco antes de usar un comando: escribir en un editor y actuar sobre la incidencia que lo rodea son contextos diferentes.
 
-![Resultados de búsqueda del identificador de una incidencia de demostración.](/documentation/es/work-search.png)
+![Resultados de búsqueda del identificador de una incidencia de demostración.](/documentation/es/work-search.webp)
 
 ### Orden de las incidencias en la búsqueda {#issue-search-order}
 

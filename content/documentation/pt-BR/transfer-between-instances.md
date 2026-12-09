@@ -51,7 +51,7 @@
     {
       "id": "transfer-between-instances-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/transfer-between-instances-workflow.png",
+      "src": "/documentation/pt-BR/transfer-between-instances-workflow.webp",
       "alt": "Configurações de transferência com botão para importar um arquivo.",
       "caption": "Escolha o JSON íntegro exportado da conta de origem; confira o resultado antes de fechar.",
       "revision": 10,
@@ -68,7 +68,7 @@
     {
       "id": "transfer-between-instances-export-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/transfer-between-instances-export-workflow.png",
+      "src": "/documentation/pt-BR/transfer-between-instances-export-workflow.webp",
       "alt": "Controle de exportação da conta.",
       "caption": "Controle de exportação da conta. O arquivo exclui chaves e tokens; a captura mostra o botão antes do download.",
       "revision": 10,
@@ -96,7 +96,7 @@ Entre na instância de origem e abra a aba **Privacidade e dados** nas configura
 
 A importação acrescenta dados sem substituir os que já existem no destino. Os identificadores são mantidos quando podem ser reutilizados com segurança; os conflitos recebem novos identificadores. O resultado informa os identificadores remapeados e as associações a projetos ignoradas. As referências de associação a projetos existentes só são restauradas quando o projeto de destino já existe e a referência é autorizada. Após o recarregamento da página, confira projetos, tickets, páginas e dados pessoais.
 
-![Configurações de transferência com botão para importar um arquivo.](/documentation/pt-BR/transfer-between-instances-workflow.png)
+![Configurações de transferência com botão para importar um arquivo.](/documentation/pt-BR/transfer-between-instances-workflow.webp)
 
 ## Reconectar serviços {#exclusions}
 
@@ -104,6 +104,6 @@ Senhas, chaves de API, tokens OAuth, credenciais de repositórios e assinaturas 
 
 Mantenha a instância de origem até verificar o trabalho transferido. Se a importação falhar, guarde a mensagem de erro e confira o estado do destino antes de repetir a operação. Exclua ou proteja os arquivos de transferência quando não forem mais necessários; nunca os anexe a um relato público de erro.
 
-![Controle de exportação da conta.](/documentation/pt-BR/transfer-between-instances-export-workflow.png)
+![Controle de exportação da conta.](/documentation/pt-BR/transfer-between-instances-export-workflow.webp)
 
 O resultado permanece aberto até você selecionar Recarregar a conta ou fechar a janela. Ambas as ações recarregam a conta depois que você conferir as contagens.

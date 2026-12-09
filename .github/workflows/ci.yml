@@ -319,6 +319,8 @@ jobs:
           source "test/fixtures/editions/$EDITION.env"
           set +a
           pnpm run build
+          # The hosted edition's first-load JavaScript per route (MIN-910).
+          if [ "$EDITION" = "minddy-cloud" ]; then pnpm run check:route-js-budget; fi
           log_file="$RUNNER_TEMP/minddy-$EDITION-start.log"
           pnpm exec next start -p 3100 > "$log_file" 2>&1 &
           server_pid=$!

@@ -112,7 +112,7 @@ import { DndContext, MouseSensor, closestCenter, useSensor, useSensors, type Dra
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { DRAG_ACTIVATION_DISTANCE, VERTICAL_DRAG } from "@/lib/drag-feel";
-import { useDragAnnouncements } from "@/lib/use-drag-announcements";
+import { useDragAnnouncements, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import { DragCursor } from "@/components/drag-cursor";
 
 /** Expanded width the sidebar keeps on every level — the old secondary
@@ -407,7 +407,7 @@ function ReorderableSidebarList({ items, reorder, children }: {
   const sensors = useSensors(useSensor(MouseSensor, SIDEBAR_MOUSE_SENSOR_OPTIONS));
   const announcements = useDragAnnouncements((id) => items.find((item) => item.key === id)?.label);
   const accessibility = useMemo(
-    () => ({ announcements, screenReaderInstructions: { draggable: reorder.instructions } }),
+    () => ({ announcements, screenReaderInstructions: { draggable: reorder.instructions }, container: dragAnnouncementHost() }),
     [announcements, reorder.instructions],
   );
   const onDragEnd = ({ active, over }: DragEndEvent) => {

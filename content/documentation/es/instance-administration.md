@@ -80,7 +80,7 @@
     {
       "id": "instance-administration-flow",
       "kind": "screenshot",
-      "src": "/documentation/es/instance-administration-overview.png",
+      "src": "/documentation/es/instance-administration-overview.webp",
       "alt": "Pestaña Cuentas con el número de cuentas y la búsqueda de una cuenta por su correo exacto.",
       "caption": "Cuentas muestra el número de cuentas y la búsqueda de soporte; la captura procede de una instancia de demostración.",
       "revision": 25,
@@ -97,7 +97,7 @@
     {
       "id": "instance-administration-models",
       "kind": "screenshot",
-      "src": "/documentation/es/instance-administration-models.png",
+      "src": "/documentation/es/instance-administration-models.webp",
       "alt": "Pestaña Modelos con una tarjeta por tipo de modelo: modelos de lenguaje para tareas simples, estándar y complejas, embeddings, voz y decisiones.",
       "caption": "Modelos muestra los modelos de cada tipo para toda la instancia, con un modelo de lenguaje y un nivel de razonamiento por dificultad de tarea. No se cambió ningún ajuste de modelo ni de proveedor para esta captura.",
       "revision": 25,
@@ -114,7 +114,7 @@
     {
       "id": "instance-administration-instance",
       "kind": "screenshot",
-      "src": "/documentation/es/instance-administration-instance.png",
+      "src": "/documentation/es/instance-administration-instance.webp",
       "alt": "Pestaña Instancia con el origen de cada variable, una clave de OpenRouter enmascarada definida aquí y las direcciones de administradores del archivo.",
       "caption": "Instancia muestra de dónde viene cada valor; los secretos solo muestran sus últimos caracteres. Esta captura procede de una instancia autoalojada local desechable.",
       "revision": 25,
@@ -142,9 +142,9 @@ Administrar la instancia es distinto de ser propietario de un proyecto. `ADMIN_E
 
 
 
-![Pestaña Cuentas con el número de cuentas y la búsqueda de una cuenta por su correo exacto.](/documentation/es/instance-administration-overview.png)
+![Pestaña Cuentas con el número de cuentas y la búsqueda de una cuenta por su correo exacto.](/documentation/es/instance-administration-overview.webp)
 
-![Pestaña Modelos con una tarjeta por tipo de modelo: modelos de lenguaje para tareas simples, estándar y complejas, embeddings, voz y decisiones.](/documentation/es/instance-administration-models.png)
+![Pestaña Modelos con una tarjeta por tipo de modelo: modelos de lenguaje para tareas simples, estándar y complejas, embeddings, voz y decisiones.](/documentation/es/instance-administration-models.webp)
 
 ## Usar capacidades disponibles {#panels}
 
@@ -176,7 +176,7 @@ En una conversación de Numo iniciada desde una sesión de administrador, Numo p
 
 En una instancia autoalojada cuyo archivo de entorno define `MINDDY_CONFIG_OVERRIDES=1`, la pestaña **Instancia** cambia algunas de sus variables sin editar el archivo: la clave de OpenRouter, las direcciones de administración, el proveedor y los remitentes de correo, tus propias apps de GitHub y GitLab, la analítica, el nombre y la dirección de contacto de la instancia y la publicación de la configuración de modelos. La guía de instalación pregunta si permitirlo, y la app de escritorio lo activa para la instancia que instala en tu ordenador. Solo el archivo lo activa o lo desactiva; minddy Cloud nunca lo ofrece.
 
-![Pestaña Instancia con el origen de cada variable, una clave de OpenRouter enmascarada definida aquí y las direcciones de administradores del archivo.](/documentation/es/instance-administration-instance.png)
+![Pestaña Instancia con el origen de cada variable, una clave de OpenRouter enmascarada definida aquí y las direcciones de administradores del archivo.](/documentation/es/instance-administration-instance.webp)
 
 El campo de búsqueda sobre la lista encuentra una variable por su nombre, su etiqueta o su descripción. Un valor guardado en la pestaña sustituye al del archivo, y **Eliminar** recupera el valor del archivo. Cada variable indica de dónde viene su valor; los secretos solo muestran sus últimos caracteres. La mayoría de los cambios se aplican en un minuto; la pestaña indica los que se aplican tras reiniciar la instancia, y la app de escritorio ofrece entonces **Reiniciar ahora**. El acceso a la base de datos, las claves de cifrado, la dirección de la app y los valores fijados al compilar solo se definen en el archivo, así que un valor erróneo en la pestaña nunca te bloquea: elimínalo, o define `MINDDY_CONFIG_OVERRIDES=0` en el archivo para volver a sus valores.
 

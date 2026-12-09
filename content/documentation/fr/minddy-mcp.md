@@ -83,7 +83,7 @@
     {
       "id": "external-minddy-mcp-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/external-minddy-mcp-workflow.png",
+      "src": "/documentation/fr/external-minddy-mcp-workflow.webp",
       "alt": "Choix du client MCP minddy : Claude, Codex et autres assistants.",
       "caption": "Choisissez votre client pour ouvrir ses deux étapes de connexion.",
       "revision": 25,
@@ -100,7 +100,7 @@
     {
       "id": "external-minddy-mcp-install-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/external-minddy-mcp-install-workflow.png",
+      "src": "/documentation/fr/external-minddy-mcp-install-workflow.webp",
       "alt": "Étape d’installation de Codex dans l’assistant de connexion au MCP de minddy, avec le point d’accès de minddy Cloud.",
       "caption": "Cet exemple se connecte à minddy Cloud. Pour l’auto-hébergement, utilisez l’origine de votre instance ; la commande affichée n’a pas été exécutée pour cette capture.",
       "revision": 25,
@@ -134,7 +134,7 @@ Dans les paramètres du compte, la section MCP de minddy ouvre un assistant en d
 
 La liste des clients se termine par **Autre**, pour un client absent de la liste. Il n’ouvre aucun assistant : il copie un prompt général qui demande au client d’ajouter le serveur MCP minddy, un serveur distant en HTTP à l’adresse de cette instance terminée par `/api/mcp`, avec une connexion OAuth. Collez-le dans le client ; la première fois que le client utilise minddy, autorisez sa connexion dans votre navigateur. Dans les premiers pas, **Connecter un agent de code** ouvre la même liste dans un panneau sur téléphone et dans une fenêtre sur ordinateur, avec les clients en cartes carrées sur deux colonnes ; les paramètres du compte gardent la liste compacte.
 
-![Choix du client MCP minddy : Claude, Codex et autres assistants.](/documentation/fr/external-minddy-mcp-workflow.png)
+![Choix du client MCP minddy : Claude, Codex et autres assistants.](/documentation/fr/external-minddy-mcp-workflow.webp)
 
 ### Disponibilité du MCP et accès réseau {#network-access}
 
@@ -154,7 +154,7 @@ Les clients externes utilisent les outils disponibles pour tickets, plans, comme
 
 La section minddy MCP des paramètres du compte liste les accès externes et leur révocation. Révoquez un client devenu inutile ou non fiable. Cette section diffère de la carte **MCP pour Numo** de l’onglet **MCP**, qui connecte Numo à d’autres services. Ne collez jamais de jetons dans les tickets, les retours publics ou les captures.
 
-![Étape d’installation de Codex dans l’assistant de connexion au MCP de minddy, avec le point d’accès de minddy Cloud.](/documentation/fr/external-minddy-mcp-install-workflow.png)
+![Étape d’installation de Codex dans l’assistant de connexion au MCP de minddy, avec le point d’accès de minddy Cloud.](/documentation/fr/external-minddy-mcp-install-workflow.webp)
 
 
 ## Utiliser MCP minddy et découvrir ses outils actuels {#mcp-tool-reference}

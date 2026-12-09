@@ -121,7 +121,7 @@
     {
       "id": "account-security-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/account-security-workflow.png",
+      "src": "/documentation/fr/account-security-workflow.webp",
       "alt": "Carte de double authentification avec le bouton Activer.",
       "caption": "Commencez ici, puis vérifiez l’authentificateur et conservez les codes de récupération à l’abri.",
       "revision": 28,
@@ -138,7 +138,7 @@
     {
       "id": "profile-and-preferences-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/profile-and-preferences-workflow.png",
+      "src": "/documentation/fr/profile-and-preferences-workflow.webp",
       "alt": "En-tête du profil avec l’avatar et son badge de modification, le nom et l’adresse e-mail en lecture seule.",
       "caption": "Sélectionnez l’avatar pour en générer ou en importer un, ou le nom pour le changer ; l’adresse e-mail reste en lecture seule.",
       "revision": 28,
@@ -155,7 +155,7 @@
     {
       "id": "profile-and-preferences-preferences-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/profile-and-preferences-preferences-workflow.png",
+      "src": "/documentation/fr/profile-and-preferences-preferences-workflow.webp",
       "alt": "Sélecteur de langue, commandes des thèmes clair, sombre et système, sélecteurs de palette des modes clair et sombre et interrupteur de transparence.",
       "caption": "La langue du compte et celle du site public se règlent séparément.",
       "revision": 28,
@@ -172,7 +172,7 @@
     {
       "id": "privacy-and-account-deletion-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/privacy-and-account-deletion-workflow.png",
+      "src": "/documentation/fr/privacy-and-account-deletion-workflow.webp",
       "alt": "Aperçu de suppression listant les projets possédés, les tickets et les membres privés d’accès.",
       "caption": "Lisez l’aperçu et exportez les données à conserver avant d’ouvrir la confirmation de suppression.",
       "revision": 28,
@@ -239,7 +239,7 @@ Ouvrez la section Sécurité des paramètres du compte et activez l’authentifi
 
 L’activation actualise la session courante et tente de déconnecter les autres sessions. Si une nouvelle authentification est demandée après l’acceptation du code, reconnectez-vous et suivez les indications affichées.
 
-![Carte de double authentification avec le bouton Activer.](/documentation/fr/account-security-workflow.png)
+![Carte de double authentification avec le bouton Activer.](/documentation/fr/account-security-workflow.webp)
 
 ### Récupération et changements {#recovery}
 
@@ -267,7 +267,7 @@ Choisissez **Paramètres du compte** dans le menu du compte, le menu mobile ou l
 
 L’image source ne doit pas dépasser 10 MiB. Le serveur vérifie les octets lisibles, applique l’orientation et recadre au centre en avatar WebP de 256 × 256.
 
-![En-tête du profil avec l’avatar et son badge de modification, le nom et l’adresse e-mail en lecture seule.](/documentation/fr/profile-and-preferences-workflow.png)
+![En-tête du profil avec l’avatar et son badge de modification, le nom et l’adresse e-mail en lecture seule.](/documentation/fr/profile-and-preferences-workflow.webp)
 
 ### Choisir le comportement de l’interface {#preferences}
 
@@ -281,7 +281,7 @@ Choisissez le raccourci d’envoi dans les réglages clavier. Il s’applique au
 
 **Tutoriels** contient **Tutoriels des fonctionnalités**. Un tutoriel s'ouvre la première fois que vous rencontrez une fonctionnalité comme Smart Fill, Smart Assign, le plan d'un ticket ou le lien entre tickets et branches : une courte animation, ce que fait la fonctionnalité et, quand il y a quelque chose à faire, un bouton qui le fait. Chaque tutoriel s'ouvre une fois par compte, quel que soit l'appareil. Sélectionnez **Réafficher** pour que chacun s'ouvre une fois de plus.
 
-![Sélecteur de langue, commandes des thèmes clair, sombre et système, sélecteurs de palette des modes clair et sombre et interrupteur de transparence.](/documentation/fr/profile-and-preferences-preferences-workflow.png)
+![Sélecteur de langue, commandes des thèmes clair, sombre et système, sélecteurs de palette des modes clair et sombre et interrupteur de transparence.](/documentation/fr/profile-and-preferences-preferences-workflow.webp)
 
 ## Gérer la confidentialité et supprimer son compte {#privacy-and-account-deletion}
 
@@ -289,7 +289,7 @@ Lorsque l’analytics est configuré, l’onglet **Confidentialité et données*
 
 Le consentement est distinct des données nécessaires au fonctionnement du compte. Consultez la politique de confidentialité de l’instance et les fournisseurs externes que vous avez activés. En auto-hébergement, la configuration et les politiques de l’opérateur déterminent les destinations des services ; désactiver l’analytics ne retire pas les intégrations IA ou Git.
 
-![Aperçu de suppression listant les projets possédés, les tickets et les membres privés d’accès.](/documentation/fr/privacy-and-account-deletion-workflow.png)
+![Aperçu de suppression listant les projets possédés, les tickets et les membres privés d’accès.](/documentation/fr/privacy-and-account-deletion-workflow.webp)
 
 ### Lire l’aperçu de suppression {#deletion}
 

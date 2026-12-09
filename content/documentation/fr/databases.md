@@ -100,7 +100,7 @@
     {
       "id": "database-setup-cards-preview",
       "kind": "screenshot",
-      "src": "/documentation/fr/database-setup-cards.png",
+      "src": "/documentation/fr/database-setup-cards.webp",
       "alt": "Aperçu du composant proposant la création d’une base avec Numo ou l’import d’une base existante.",
       "caption": "Suggestions pour une nouvelle base, présentées avec des données de démonstration. Choisissez Numo ou l’import, ou masquez les cartes pour continuer manuellement.",
       "revision": 25,
@@ -117,7 +117,7 @@
     {
       "id": "create-a-database-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/database-property-types.png",
+      "src": "/documentation/fr/database-property-types.webp",
       "alt": "Sélecteur de type de colonne avec un champ de recherche : texte, nombre, sélections, date, personnes, case à cocher et les quatre types en lecture seule.",
       "caption": "Choisissez un type adapté aux valeurs à conserver.",
       "revision": 25,
@@ -134,7 +134,7 @@
     {
       "id": "database-cells-and-entries-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/database-entry.png",
+      "src": "/documentation/fr/database-entry.webp",
       "alt": "Entrée de démonstration avec description, durée 2.5, case cochée et sélection vide.",
       "caption": "Ouvrez une entrée pour lire son texte complet et modifier les valeurs typées.",
       "revision": 25,
@@ -150,7 +150,7 @@
     {
       "id": "change-a-database-schema-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/database-conversion-warning.png",
+      "src": "/documentation/fr/database-conversion-warning.webp",
       "alt": "Avertissement de conversion : passer de Texte à Nombre efface une cellule incompatible, avec boutons Annuler et confirmation.",
       "caption": "Vérifiez le nombre réel de cellules incompatibles avant de confirmer. Annuler conserve les valeurs actuelles.",
       "revision": 25,
@@ -166,7 +166,7 @@
     {
       "id": "import-a-database-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/database-import-review.png",
+      "src": "/documentation/fr/database-import-review.webp",
       "alt": "Vérification d’un CSV local : deux pages d’entrées et deux colonnes, avec le bouton Importer la base.",
       "caption": "Vérifiez les entrées analysées et le nombre de colonnes avant l’import dans la base vide.",
       "revision": 25,
@@ -182,7 +182,7 @@
     {
       "id": "database-options-preview",
       "kind": "screenshot",
-      "src": "/documentation/fr/database-options.png",
+      "src": "/documentation/fr/database-options.webp",
       "alt": "Aperçu du composant Modifier les options avec des statuts en français, des poignées de déplacement, des corbeilles et l’explication de la suppression.",
       "caption": "Modifiez ensemble les noms, les couleurs et l’ordre des options. Faites glisser une poignée pour réordonner ; la corbeille retire une option des modifications en cours ; Enregistrer applique les changements. Données de démonstration.",
       "revision": 25,
@@ -199,7 +199,7 @@
     {
       "id": "database-date-time-preview",
       "kind": "screenshot",
-      "src": "/documentation/fr/database-date-time.png",
+      "src": "/documentation/fr/database-date-time.webp",
       "alt": "Aperçu du sélecteur de date, avec le champ de saisie d’une date au-dessus du 24 juillet 2026 sélectionné, Préciser l’heure activé et Heure réglée sur 02:00 AM.",
       "caption": "Activez Préciser l’heure pour saisir une heure. Cet aperçu du composant utilise des données de démonstration et le fuseau horaire de l’appareil.",
       "revision": 25,
@@ -234,7 +234,7 @@ Comme propriétaire ou Membre du projet, ouvrez les pages, utilisez + et choisis
 Ouvrez Colonnes et ajoutez une colonne, ou utilisez + à droite du tableau. Nommez-la et choisissez Texte, Nombre, Sélection, Sélection multiple, Date, Personnes, Case à cocher, Date de création, Dernière modification, Créé par ou Dernière modification par. Utilisez la recherche du sélecteur pour retrouver un type. Enregistrez, ajoutez une entrée et vérifiez la colonne dans la liste et la page d’entrée.
 
 
-![Aperçu du composant proposant la création d’une base avec Numo ou l’import d’une base existante.](/documentation/fr/database-setup-cards.png)
+![Aperçu du composant proposant la création d’une base avec Numo ou l’import d’une base existante.](/documentation/fr/database-setup-cards.webp)
 
 ### Types et limites {#database-types}
 
@@ -249,7 +249,7 @@ Personnes sélectionne les membres du projet, pas des e-mails arbitraires. Les m
 Formules avancées et automatisations ne sont pas disponibles. Utilisez une propriété texte ou un document lié si les données ne correspondent pas à un type proposé ; ne présentez pas une formule non prise en charge comme une colonne fonctionnelle.
 
 
-![Sélecteur de type de colonne avec un champ de recherche : texte, nombre, sélections, date, personnes, case à cocher et les quatre types en lecture seule.](/documentation/fr/database-property-types.png)
+![Sélecteur de type de colonne avec un champ de recherche : texte, nombre, sélections, date, personnes, case à cocher et les quatre types en lecture seule.](/documentation/fr/database-property-types.webp)
 
 ## Modifier les cellules et pages d’une base {#database-cells-and-entries}
 
@@ -269,9 +269,9 @@ Choisissez un jour dans Date. Pour ajouter une heure, activez Préciser l’heur
 
 Une date peut se répéter, comme l’échéance d’un ticket. Dans le sélecteur de date, choisissez **Récurrent** au lieu de **Une fois**, puis un rythme : chaque jour, semaine, mois ou année, ou **Personnalisé** pour un pas de plusieurs unités, par exemple toutes les 2 semaines ou tous les 3 mois. Vous pouvez aussi taper la date ou le rythme dans le champ en haut du sélecteur, comme [pour une échéance](/docs/issues#typed-dates). La cellule affiche une icône de répétition et la prochaine occurrence, qui avance d’elle-même une fois le jour passé ; le tri et les filtres utilisent cette occurrence. Choisissez **Une fois** pour revenir à une date unique.
 
-![Aperçu du composant Modifier les options avec des statuts en français, des poignées de déplacement, des corbeilles et l’explication de la suppression.](/documentation/fr/database-options.png)
+![Aperçu du composant Modifier les options avec des statuts en français, des poignées de déplacement, des corbeilles et l’explication de la suppression.](/documentation/fr/database-options.webp)
 
-![Aperçu du sélecteur de date, avec le champ de saisie d’une date au-dessus du 24 juillet 2026 sélectionné, Préciser l’heure activé et Heure réglée sur 02:00 AM.](/documentation/fr/database-date-time.png)
+![Aperçu du sélecteur de date, avec le champ de saisie d’une date au-dessus du 24 juillet 2026 sélectionné, Préciser l’heure activé et Heure réglée sur 02:00 AM.](/documentation/fr/database-date-time.webp)
 
 ### Ouvrir, sélectionner et insérer {#entry-actions}
 
@@ -306,7 +306,7 @@ Sur un téléphone, choisissez une vue dans la liste déroulante au-dessus du ta
 Une base de données ouverte dans le panneau latéral, depuis une mention, un lien retour, une page jointe à un ticket ou un lien dans un commentaire, utilise aussi cette barre d’outils compacte sur ordinateur : la liste déroulante des vues, dont le menu propose **Nouvelle vue**, **Renommer la vue** et **Supprimer la vue**, puis la recherche, **Paramètres de la vue** et **Nouveau**. La recherche ouvre un champ dans une fenêtre contextuelle. **Paramètres de la vue** ouvre un menu : **Trier par** présente les colonnes et le sens du tri dans un sous-menu, tandis que **Filtrer** et **Colonnes** ouvrent chacun leur fenêtre contextuelle sous le bouton. Le tableau défile horizontalement dans le panneau, avec sa propre barre de défilement. Une entrée ouverte depuis ce tableau prend sa place dans le panneau ; **Retour**, en haut à gauche du panneau, ramène au tableau, et **Agrandir** ouvre en page entière ce que le panneau affiche.
 
 
-![Entrée de démonstration avec description, durée 2.5, case cochée et sélection vide.](/documentation/fr/database-entry.png)
+![Entrée de démonstration avec description, durée 2.5, case cochée et sélection vide.](/documentation/fr/database-entry.webp)
 
 ### Annuler et rétablir {#database-undo}
 
@@ -331,7 +331,7 @@ Passer à Date de création, Dernière modification, Créé par ou Dernière mod
 Numo et les agents MCP lisent et écrivent les mêmes colonnes : ils peuvent ajouter les colonnes en lecture seule, définir un format de nombre et écrire une date récurrente, y compris un pas de plusieurs unités comme tous les 3 mois. Les agents modifient le schéma avec la révision courante et un jeton de prévisualisation. Un changement concurrent invalide cette prévisualisation. Relisez et prévisualisez de nouveau au lieu de forcer une ancienne conversion ; effacer les valeurs incompatibles nécessite une confirmation explicite.
 
 
-![Avertissement de conversion : passer de Texte à Nombre efface une cellule incompatible, avec boutons Annuler et confirmation.](/documentation/fr/database-conversion-warning.png)
+![Avertissement de conversion : passer de Texte à Nombre efface une cellule incompatible, avec boutons Annuler et confirmation.](/documentation/fr/database-conversion-warning.webp)
 
 ## Importer une base et le contenu de ses entrées {#import-a-database}
 
@@ -348,7 +348,7 @@ Les limites sont 20 Mo compressés, 50 Mo décompressés, 1 000 pages et 100 fic
 Après succès, inspectez entrées, valeurs, sous-pages et fichiers. Gardez l’archive originale jusque-là. En cas d’échec, lisez la première erreur et corrigez format ou correspondance. Ne remplissez pas manuellement la destination en supposant qu’elle répond encore à l’exigence de base vide.
 
 
-![Vérification d’un CSV local : deux pages d’entrées et deux colonnes, avec le bouton Importer la base.](/documentation/fr/database-import-review.png)
+![Vérification d’un CSV local : deux pages d’entrées et deux colonnes, avec le bouton Importer la base.](/documentation/fr/database-import-review.webp)
 
 
 ## Routines pour les nouvelles entrées {#entry-routines}

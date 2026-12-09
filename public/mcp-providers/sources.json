@@ -190,9 +190,10 @@
     "verified": "2026-09-20"
   },
   {
-    "file": "huggingface.ico",
+    "file": "huggingface.png",
     "source": "https://huggingface.co",
     "asset": "https://huggingface.co/favicon.ico",
+    "frame": "64x64, extracted pixel for pixel",
     "verified": "2026-09-20"
   },
   {

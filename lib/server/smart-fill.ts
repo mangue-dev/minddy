@@ -434,14 +434,18 @@ export async function runSmartFill({
 }): Promise<SmartFillPatch> {
   if (!billToUserId || !title.trim()) return {};
   try {
-    // The budget of THE ONE WHO ARMED the scale, as for dictation. Dry, we
-    // does not fill out — and the ticket is still born.
-    if (!(await hasUsageBudget(billToUserId, "automations", "smart_fill_model"))) {
+    // The budget of the account that pays for the pass, as for dictation:
+    // when it is spent, nothing is filled and the ticket is still born. The
+    // project context is read while the budget is checked: one wait, not two.
+    const [budget, ctx] = await Promise.all([
+      hasUsageBudget(billToUserId, "automations", "smart_fill_model"),
+      gatherContext(projectId).catch(() => null),
+    ]);
+    if (!budget) {
       console.warn("[smart-fill] skipped: budget_exhausted");
       return {};
     }
 
-    const ctx = await gatherContext(projectId).catch(() => null);
     if (!ctx) {
       console.error("[smart-fill] fill failed: context_unavailable");
       return {};

@@ -64,7 +64,7 @@
     {
       "id": "notifications-and-inbox-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/work-inbox.png",
+      "src": "/documentation/de/work-inbox.webp",
       "alt": "Posteingang in der Ansicht Alle mit Demo-Erwähnungen, -Zuweisungen und -Kommentaren: Jede Zeile nennt, wer gehandelt hat, das Ticket als Pille und seinen Titel.",
       "caption": "Jede Zeile zeigt, wer gehandelt hat, was mit dem Ticket passiert ist, und seinen Titel. Gelesene Zeilen sind abgeblendet; Alle listet gelesene und ungelesene Benachrichtigungen.",
       "revision": 15,
@@ -101,7 +101,7 @@ Löschen, das am Computer unter dem Mauszeiger auf einer Zeile erscheint, entfer
 
 Ausstehende Projekteinladungen erscheinen oben in den Ansichten Ungelesen und Alle, mit den Schaltflächen Ablehnen und Beitreten. Beide fragen nach einer Bestätigung: Prüfe das Projekt und die einladende Person, bevor du antwortest. Alte Posteingangslinks öffnen den aktuellen Einstiegspunkt, keine gesonderte Seite.
 
-![Posteingang in der Ansicht Alle mit Demo-Erwähnungen, -Zuweisungen und -Kommentaren: Jede Zeile nennt, wer gehandelt hat, das Ticket als Pille und seinen Titel.](/documentation/de/work-inbox.png)
+![Posteingang in der Ansicht Alle mit Demo-Erwähnungen, -Zuweisungen und -Kommentaren: Jede Zeile nennt, wer gehandelt hat, das Ticket als Pille und seinen Titel.](/documentation/de/work-inbox.webp)
 
 ## Benachrichtigungskanäle wählen {#notification-preferences}
 

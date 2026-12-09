@@ -194,7 +194,7 @@
     {
       "id": "create-an-issue-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/new-issue.png",
+      "src": "/documentation/pt-BR/new-issue.webp",
       "alt": "Rascunho não enviado no projeto Aurora com título, descrição, propriedades que podem ser escolhidas manualmente e o botão Criar AUR-21.",
       "caption": "Descreva o resultado esperado e escolha as propriedades úteis antes de criar o ticket.",
       "revision": 57,
@@ -211,7 +211,7 @@
     {
       "id": "triage-incoming-work-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/triage-incoming.png",
+      "src": "/documentation/pt-BR/triage-incoming.webp",
       "alt": "Ticket recebido de demonstração AUR-19 com relato, propriedades e controles de duplicado, Recusar e Aceitar.",
       "caption": "Leia o relato recebido antes de aceitar, recusar ou vincular um duplicado.",
       "revision": 57,
@@ -228,7 +228,7 @@
     {
       "id": "issue-statuses-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/issue-statuses.png",
+      "src": "/documentation/pt-BR/issue-statuses.webp",
       "alt": "Os oito estados do ticket no seletor, com Backlog selecionado.",
       "caption": "A marca indica o estado atual. Escolha o que representa a situação real do trabalho.",
       "revision": 57,
@@ -245,7 +245,7 @@
     {
       "id": "issue-discussion-and-resources-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-resources.png",
+      "src": "/documentation/pt-BR/work-resources.webp",
       "alt": "Janela para adicionar um link com um endereço de contato de exemplo.",
       "caption": "Confira o destino antes de adicionar o recurso. Este link de exemplo não foi enviado.",
       "revision": 57,
@@ -262,7 +262,7 @@
     {
       "id": "issue-dependencies-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-dependencies.png",
+      "src": "/documentation/pt-BR/work-dependencies.webp",
       "alt": "A paleta de comandos lista os tickets que podem bloquear este, com a pergunta da relação no campo de busca.",
       "caption": "Escolha o sentido da relação antes do destino. O seletor é mostrado sem enviar a relação.",
       "revision": 57,
@@ -279,7 +279,7 @@
     {
       "id": "sub-issues-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-sub-issues.png",
+      "src": "/documentation/pt-BR/work-sub-issues.webp",
       "alt": "Seção de subtickets de um ticket pai de demonstração, com o botão Criar um subticket e sua seta de opções.",
       "caption": "Criar um subticket abre a criação com este ticket como pai; cada filho mantém seu próprio status e discussão.",
       "revision": 57,
@@ -296,7 +296,7 @@
     {
       "id": "implementation-plans-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-implementation-plan.png",
+      "src": "/documentation/pt-BR/work-implementation-plan.webp",
       "alt": "Plano de demonstração com duas tarefas de trabalho concluídas de seis.",
       "caption": "O plano salvo distingue etapas concluídas, ativas e pendentes. O progresso não comprova a execução da tarefa fictícia de código.",
       "revision": 57,
@@ -313,7 +313,7 @@
     {
       "id": "recurring-issues-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/issue-date-recurrence.png",
+      "src": "/documentation/pt-BR/issue-date-recurrence.webp",
       "alt": "Seletor de prazo no modo recorrente, com o campo para digitar uma data acima de uma prévia semanal aos domingos e horário opcional.",
       "caption": "O modo recorrente mostra a frequência semanal. Confirme o primeiro prazo antes de criar o ticket.",
       "revision": 57,
@@ -330,7 +330,7 @@
     {
       "id": "import-issues-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/import-issues-preview-workflow.png",
+      "src": "/documentation/pt-BR/import-issues-preview-workflow.webp",
       "alt": "Prévia CSV de duas linhas de demonstração traduzidas e das colunas detectadas.",
       "caption": "Prévia CSV de duas linhas de demonstração traduzidas e das colunas detectadas. A importação não foi enviada; o planejamento opcional com IA foi bloqueado para a captura.",
       "revision": 57,
@@ -347,7 +347,7 @@
     {
       "id": "issue-file-preview",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/file-preview.png",
+      "src": "/documentation/pt-BR/file-preview.webp",
       "alt": "Visualizador CSV de janela inteira com tarefas de exemplo, um botão Fechar grande e o menu Ações do arquivo com Baixar, Renomear e Remover.",
       "caption": "O visualizador compartilhado mantém Fechar abaixo da prévia. O menu Ações do arquivo oferece Baixar e, quando permitido, Renomear e Remover.",
       "revision": 57,
@@ -398,7 +398,7 @@ Confirme a criação e abra o novo ticket. Confira seu identificador e projeto. 
 Fechar o formulário mantém o que você escreveu: abra-o de novo para continuar de onde parou. Só contam um título, uma descrição ou um anexo: um formulário que só tem propriedades ou relações começa vazio de novo. Se você não o reabrir em dois minutos, o conteúdo é salvo como rascunho e o próximo formulário começa vazio; até lá ele existe só nesta janela, então recarregar ou fechar a janela faz perdê-lo. Abrir um rascunho ou um formulário preenchido a partir de outro lugar salva antes como rascunho o que você havia deixado. Para salvá-lo você mesmo, abra o menu ao lado do botão de criar e escolha **Salvar como rascunho**. Os rascunhos salvos de tickets e objetivos ficam em **Rascunhos**, no canto inferior direito da janela, entre Numo e o caderno de tarefas; o botão só aparece enquanto você tem um rascunho e mostra quantos são. A lista mostra o título e a primeira linha da descrição de cada rascunho. Escolha um rascunho para reabri-lo no formulário de criação e terminá-lo; criar o ticket remove o rascunho. O botão de excluir ao lado de um rascunho pede confirmação antes, e a exclusão não pode ser desfeita. Em um telefone, abra a paleta de comandos e pesquise o título do rascunho. Os rascunhos ficam neste dispositivo por 30 dias, no máximo dez de cada tipo; a lista mostra apenas os de projetos em que você ainda pode criar tickets.
 
 
-![Rascunho não enviado no projeto Aurora com título, descrição, propriedades que podem ser escolhidas manualmente e o botão Criar AUR-21.](/documentation/pt-BR/new-issue.png)
+![Rascunho não enviado no projeto Aurora com título, descrição, propriedades que podem ser escolhidas manualmente e o botão Criar AUR-21.](/documentation/pt-BR/new-issue.webp)
 
 A descrição, os comentários e a janela de novo ticket usam o mesmo editor das páginas do projeto, sem as alças de bloco. Digite `/` para inserir um título, uma lista, uma tarefa, uma citação, um **Destaque**, um bloco de código, um **Bloco recolhível** ou um divisor, e `@` para mencionar uma pessoa, um ticket, um objetivo, uma página, uma pull request, uma rotina, um ciclo, uma skill, um servidor MCP conectado, o caderno de tarefas ou uma data ([guia de páginas](/docs/pages#page-editor)). O menu `@` também lista os recursos anexados ao que você está escrevendo: o ticket ou objetivo para a descrição e o plano, um comentário para os próprios arquivos ou uma janela de criação para os arquivos adicionados nela. Uma menção a um recurso anexado em outro lugar aparece como **Indisponível**. Várias pessoas podem editar a mesma descrição ao mesmo tempo: o cursor de cada uma aparece com seu nome e sua cor, e as alterações de Numo ou de um agente conectado aparecem assim que são salvas. Numo, os agentes conectados e as exportações CSV leem o texto em Markdown, que é atualizado alguns segundos depois que a digitação para. Selecione um texto para deixá-lo em negrito, itálico, tachado ou código, ou para adicionar um link. Cole ou solte uma imagem, ou escolha **Imagem** no menu `/`, para inseri-la na descrição; os outros tipos de arquivo ficam nos recursos do ticket. Uma menção aponta para o seu destino, não para o seu nome: ela acompanha uma renomeação e resiste a edições e a copiar e colar em outra descrição, um comentário, uma página ou o compositor do Numo. Quem não pode abrir o destino vê uma menção **Indisponível**, sem o nome nem o projeto. No celular, a barra acima do teclado substitui a barra de seleção e o menu `@` digitado; o [guia de páginas](/pt-br/documentacao/pages#editor-formatting) a descreve.
 
@@ -457,7 +457,7 @@ O Smart Triage não é um modo experimental de triagem com IA. A ordem ajuda a d
 Se o item esperado não aparecer, confira projeto ativo, estado e filtros, depois pesquise seu identificador. Trabalho importado ou sincronizado externamente pode entrar na triagem; inspecione a origem e o mapeamento da integração antes de alterar campos sincronizados. Uma solicitação vinculada pelo feedback continua sendo um objeto de feedback distinto com sua própria discussão pública.
 
 
-![Ticket recebido de demonstração AUR-19 com relato, propriedades e controles de duplicado, Recusar e Aceitar.](/documentation/pt-BR/triage-incoming.png)
+![Ticket recebido de demonstração AUR-19 com relato, propriedades e controles de duplicado, Recusar e Aceitar.](/documentation/pt-BR/triage-incoming.webp)
 
 ## Acompanhar o ciclo de vida de um ticket {#issue-statuses}
 
@@ -477,7 +477,7 @@ Abra o seletor de estado do ticket ou use as ações de estado do quadro. Em uma
 Os estados são fixos e não são personalizados por projeto. Triagem e Duplicado estão disponíveis nos seletores, mas ficam deliberadamente fora das colunas kanban normais. Por padrão, os quadros também ocultam as colunas **Concluído** e **Cancelado**; selecione-as no filtro **Status** para mostrá-las. A ausência de uma coluna não indica que o estado ou o ticket não exista.
 
 
-![Os oito estados do ticket no seletor, com Backlog selecionado.](/documentation/pt-BR/issue-statuses.png)
+![Os oito estados do ticket no seletor, com Backlog selecionado.](/documentation/pt-BR/issue-statuses.webp)
 
 ### Estados finais e verificação {#closed-work}
 
@@ -493,9 +493,9 @@ Anexe uma página relevante do projeto, um arquivo ou um link pelos controles de
 
 Os recursos aparecem como cartões: a própria imagem ou o ícone do tipo de arquivo, o nome e o tamanho. Um link mostra a imagem de prévia da página quando o site oferece uma; caso contrário, o favicon. Clique ou clique com o botão direito em um cartão para abrir o menu: Visualização, Abrir link ou Abrir página, depois Renomear, Baixar e Remover quando se aplicam. Visualização abre um arquivo compatível em toda a janela. Imagens, PDF, Markdown (`.md`), texto simples (`.txt`, `.text`), CSV e formatos de áudio ou vídeo compatíveis usam o mesmo visualizador. O Markdown recebe formatação, o texto permanece literal e o CSV abre como tabela com rolagem. Use Fechar ou Escape para voltar ao ticket. Quando os recursos incluem vários arquivos que o visualizador consegue mostrar, Arquivo anterior e Próximo arquivo, ao lado de Fechar, ou as setas para a esquerda e para a direita do teclado passam de um para outro sem fechar o visualizador. O menu Ações do arquivo (`…`) oferece Baixar e, quando você pode alterar esse recurso, Renomear e Remover. Clicar na menção de um arquivo em um texto abre o mesmo visualizador. O minddy pede confirmação antes de remover um recurso, que então é desvinculado deste contexto. Um recurso de página mantém o título da página e não pode ser renomeado. Os formatos não compatíveis mantêm a ação de download. **Abrir página** mostra a página em um painel lateral, onde **Expandir** abre a página inteira; um banco de dados abre diretamente como página inteira. Passar o ponteiro sobre o cartão de uma página mostra suas primeiras linhas, ou as primeiras entradas de um banco de dados.
 
-![Visualizador CSV de janela inteira com tarefas de exemplo, um botão Fechar grande e o menu Ações do arquivo com Baixar, Renomear e Remover.](/documentation/pt-BR/file-preview.png)
+![Visualizador CSV de janela inteira com tarefas de exemplo, um botão Fechar grande e o menu Ações do arquivo com Baixar, Renomear e Remover.](/documentation/pt-BR/file-preview.webp)
 
-![Janela para adicionar um link com um endereço de contato de exemplo.](/documentation/pt-BR/work-resources.png)
+![Janela para adicionar um link com um endereço de contato de exemplo.](/documentation/pt-BR/work-resources.webp)
 
 ### Visibilidade e uploads com falha {#resource-access}
 
@@ -509,7 +509,7 @@ Abra os controles de relações de um ticket e encontre o outro pelo título ou 
 
 Leia os dois identificadores e a direção exibida antes de confirmar. Por exemplo, “Preparar o endpoint” bloqueia “Conectar o cliente”, e não o contrário. Uma dependência não transforma nenhum ticket em subticket, e uma relação de pai e filho não substitui uma relação de bloqueio.
 
-![A paleta de comandos lista os tickets que podem bloquear este, com a pergunta da relação no campo de busca.](/documentation/pt-BR/work-dependencies.png)
+![A paleta de comandos lista os tickets que podem bloquear este, com a pergunta da relação no campo de busca.](/documentation/pt-BR/work-dependencies.webp)
 
 ### Bloqueios resolvidos e herdados {#blocker-state}
 
@@ -541,7 +541,7 @@ A hierarquia permite um nível: o pai precisa ser um ticket de nível superior n
 
 Um filho continua sendo um ticket com seu próprio estado e discussão. O indicador de progresso do pai é ponderado pelo esforço dos filhos e pela parcela de conclusão atribuída ao estado de cada um. O contador de concluídos/total na lista de subtickets é uma contagem separada, sem ponderação. Leia os estados dos filhos junto com as duas medidas. Use uma dependência para dizer “precisa terminar antes” e um pai para dizer “faz parte deste ticket maior”.
 
-![Campo de criação de um subticket em um ticket pai de demonstração.](/documentation/pt-BR/work-sub-issues.png)
+![Campo de criação de um subticket em um ticket pai de demonstração.](/documentation/pt-BR/work-sub-issues.webp)
 
 ### Abrir ou remover a relação com o pai {#change-parent}
 
@@ -559,7 +559,7 @@ Pressione Tab em uma tarefa para aninhá-la sob a anterior e Shift+Tab para traz
 
 O plano usa linhas de tarefas Markdown: `- [ ]` para pendente, `- [~]` para em andamento, `- [x]` para concluída e `- [-]` para cancelada. Escreva o texto da tarefa após o marcador, por exemplo `- [ ] Verificar o link de contato no celular`. Tarefas canceladas ficam fora da contagem de conclusão. As tarefas sob um título Questions reconhecido são tratadas como perguntas e também ficam fora do progresso; mantenha os passos de trabalho em outra seção no mesmo nível de título. O título reconhecido é `Questions`, com essa palavra em inglês. O editor mostra essas linhas como tarefas e as grava de volta no mesmo formato, que o Numo e os agentes conectados leem. Use pendente, em andamento, concluída e cancelada para representar o que aconteceu, sem sugerir verificações que não foram executadas.
 
-![Plano de demonstração com duas tarefas de trabalho concluídas de seis.](/documentation/pt-BR/work-implementation-plan.png)
+![Plano de demonstração com duas tarefas de trabalho concluídas de seis.](/documentation/pt-BR/work-implementation-plan.webp)
 
 ### Preservar progresso e edições simultâneas {#plan-progress}
 
@@ -586,7 +586,7 @@ Tickets recorrentes são recriados depois que o anterior fica “Concluído”; 
 O próximo prazo é calculado somando um passo da recorrência ao prazo anterior, não a partir do dia em que você concluiu a tarefa: uma série a cada 3 meses com prazo em 31 de janeiro volta em 30 de abril e depois em 31 de julho, o seu próprio dia. O sucessor copia título, descrição, prioridade, esforço, responsável, objetivo e categorias. Não copia o plano de implementação, a relação com o pai, os recursos nem os comentários. A recorrência passa para o sucessor; reabrir e concluir novamente o ticket antigo não cria outra ocorrência. Se a criação do sucessor falhar, a série para em vez de tentar repetidamente a partir do ticket concluído. Examine o resultado e configure a recorrência no próximo ticket apropriado depois de resolver a falha. Não suponha que um calendário execute código ou conclua o novo ticket por você.
 
 
-![Seletor de prazo no modo recorrente, com o campo para digitar uma data acima de uma prévia semanal aos domingos e horário opcional.](/documentation/pt-BR/issue-date-recurrence.png)
+![Seletor de prazo no modo recorrente, com o campo para digitar uma data acima de uma prévia semanal aos domingos e horário opcional.](/documentation/pt-BR/issue-date-recurrence.webp)
 
 ### Digitar uma data ou um ritmo {#typed-dates}
 
@@ -622,7 +622,7 @@ Uma proposta de IA só é solicitada para lacunas no mapeamento. Ela pode ser ed
 
 Depois de cada mudança de mapeamento, leia as contagens de tickets, a distribuição de status e os avisos. Corrija as linhas ignoradas ou inválidas antes de confirmar. A importação cria novos tickets; não suponha que enviar o arquivo novamente seja uma atualização que elimina duplicatas. Após o sucesso, confira tickets representativos, responsáveis, datas e vínculos com pais. Se a resposta se perder, examine o projeto antes de reenviar o arquivo inteiro, para evitar trabalho duplicado.
 
-![Prévia CSV de duas linhas de demonstração traduzidas e das colunas detectadas.](/documentation/pt-BR/import-issues-preview-workflow.png)
+![Prévia CSV de duas linhas de demonstração traduzidas e das colunas detectadas.](/documentation/pt-BR/import-issues-preview-workflow.webp)
 
 ## Exportar tickets em CSV {#export-issues}
 

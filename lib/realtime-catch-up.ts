@@ -183,15 +183,36 @@ export function refreshMissedQueries(
   return Promise.all([now, ...later]).then(() => undefined);
 }
 
-/** Topics with a data change during the window, or null when unknown. */
-export type ChangedTopicsCheck = (topics: string[], windowMs: number) => Promise<ReadonlySet<string> | null>;
+/**
+ * The topics with a data change during the window, each with the tables that
+ * changed (`""` for a change of unknown table), or null when unknown.
+ */
+export type ChangedTopicsCheck = (topics: string[], windowMs: number) => Promise<ReadonlyMap<string, readonly string[]> | null>;
+
+/**
+ * Reads `realtime_topic_tables_changed_since`'s answer: an object from topic
+ * to the tables that changed. Anything else is no answer (null).
+ */
+export function changedTopicTables(data: unknown): ReadonlyMap<string, readonly string[]> | null {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const changed = new Map<string, readonly string[]>();
+  for (const [topic, tables] of Object.entries(data)) {
+    if (!Array.isArray(tables) || !tables.every((table) => typeof table === "string")) return null;
+    changed.set(topic, tables);
+  }
+  return changed;
+}
 
 /** Margin added to the window: the check runs a round trip after it is measured. */
 export const CHANGED_TOPICS_MARGIN_MS = 5_000;
 
 export interface InitialCatchUp {
-  /** A scope's first join: its resolved topic and the keys it covers. */
-  push(topic: string, keys: QueryKey[]): void;
+  /**
+   * A scope's first join: its resolved topic and the keys it covers.
+   * `keysForTable` names the keys a change to one table feeds; an empty list
+   * means unknown, and the whole scope is re-read.
+   */
+  push(topic: string, keys: QueryKey[], keysForTable?: (table: string) => readonly QueryKey[]): void;
   cancel(): void;
 }
 
@@ -199,9 +220,11 @@ export interface InitialCatchUp {
  * The first joins of a page load (MIN-875). Their gap runs from the page's
  * first reads to the join; instead of re-reading every scope, ask the server
  * which topics received a change since the page started
- * (`realtime_topics_changed_since`) and re-read only those scopes. Without an
- * answer (an older database, a failed request) every scope is re-read, as
- * before.
+ * (`realtime_topic_tables_changed_since`) and re-read only those scopes.
+ * Where the scope can tell which keys each table feeds, only those are re-read:
+ * the page's own tab writes otherwise re-read the whole user scope on every
+ * load (MIN-910). Without an answer (an older database, a failed request)
+ * every scope is re-read, as before.
  *
  * @param elapsedMs time since the page started, the start of every gap here.
  * @param refresh receives the covered keys' predicate and the latest join.
@@ -212,13 +235,26 @@ export function createInitialCatchUp({ check, elapsedMs, refresh, delayMs = INIT
   refresh: (matches: (queryKey: readonly unknown[]) => boolean, since: number) => void;
   delayMs?: number;
 }): InitialCatchUp {
-  let pending = new Map<string, QueryKey[]>();
+  type Scope = { keys: QueryKey[]; keysForTable?: (table: string) => readonly QueryKey[] };
+  let pending = new Map<string, Scope>();
   let since = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let generation = 0;
 
-  const flush = async (scopes: Map<string, QueryKey[]>, joinedAt: number, current: number) => {
-    let changed: ReadonlySet<string> | null = null;
+  /** The keys to re-read for a scope, given the tables that changed on it. */
+  const keysToRead = (scope: Scope, tables: readonly string[] | undefined): readonly QueryKey[] => {
+    if (!tables || !scope.keysForTable) return scope.keys;
+    const keys: QueryKey[] = [];
+    for (const table of tables) {
+      const fed = table ? scope.keysForTable(table) : [];
+      if (!fed.length) return scope.keys;
+      keys.push(...fed);
+    }
+    return keys;
+  };
+
+  const flush = async (scopes: Map<string, Scope>, joinedAt: number, current: number) => {
+    let changed: ReadonlyMap<string, readonly string[]> | null = null;
     try {
       changed = await check([...scopes.keys()], Math.ceil(elapsedMs()) + CHANGED_TOPICS_MARGIN_MS);
     } catch {
@@ -226,16 +262,16 @@ export function createInitialCatchUp({ check, elapsedMs, refresh, delayMs = INIT
     }
     if (current !== generation) return;
     const wanted = new Set<string>();
-    for (const [topic, keys] of scopes) {
+    for (const [topic, scope] of scopes) {
       if (changed && !changed.has(topic)) continue;
-      for (const key of keys) wanted.add(hash(key));
+      for (const key of keysToRead(scope, changed?.get(topic))) wanted.add(hash(key));
     }
     if (wanted.size) refresh((queryKey) => matchesCatchUpScope(queryKey, wanted), joinedAt);
   };
 
   return {
-    push(topic, keys) {
-      pending.set(topic, keys);
+    push(topic, keys, keysForTable) {
+      pending.set(topic, { keys, keysForTable });
       since = Date.now();
       if (timer) return;
       timer = setTimeout(() => {

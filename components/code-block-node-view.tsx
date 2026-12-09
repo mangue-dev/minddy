@@ -2,6 +2,8 @@
 
 import { useEditorEditable } from "@/components/editor/use-editor-editable";
 import type { AnyExtension, NodeViewRenderer } from "@tiptap/core";
+import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
+import type { DecorationSet, EditorView } from "@tiptap/pm/view";
 import {
   NodeViewContent,
   NodeViewWrapper,
@@ -9,11 +11,13 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 import { useTranslations } from "next-intl";
-import { withCodeBlockNodeView } from "@/components/code-block-lowlight";
+import { withCodeBlockNodeView, type CodeBlockLowlight } from "@/components/code-block-lowlight";
 import {
-  CODE_LANGUAGE_OPTIONS,
-  codeBlockLowlight,
-} from "@/components/code-block-full-language-catalog";
+  currentCodeLanguageCatalog,
+  loadFullCodeLanguageCatalog,
+  subscribeToFullCatalog,
+  useCodeLanguageCatalog,
+} from "@/components/code-block-language-catalog";
 import { SearchSelect } from "@/components/search-select";
 import {
   CodeBlockLanguageTrigger,
@@ -25,7 +29,10 @@ export function CodeBlockView({ node, editor, updateAttributes }: NodeViewProps)
   const editable = useEditorEditable(editor);
   const t = useTranslations("Common");
   const language = typeof node.attrs.language === "string" ? node.attrs.language : "";
-  const selected = CODE_LANGUAGE_OPTIONS.find((option) => option.value === language);
+  // The common grammars until the complete catalog is loaded: on a language
+  // that is not common, or when the picker opens.
+  const { options } = useCodeLanguageCatalog(language || undefined);
+  const selected = options.find((option) => option.value === language);
   const languageLabel = selected?.label ?? (language || t("codePlainText"));
 
   return (
@@ -36,7 +43,10 @@ export function CodeBlockView({ node, editor, updateAttributes }: NodeViewProps)
           <SearchSelect
             value={language || null}
             onChange={(value) => updateAttributes({ language: value || null })}
-            options={CODE_LANGUAGE_OPTIONS}
+            onOpenChange={(open) => {
+              if (open) void loadFullCodeLanguageCatalog().catch(() => undefined);
+            }}
+            options={options}
             searchPlaceholder={t("codeLanguageSearch")}
             emptyText={t("codeLanguageEmpty")}
             contentClassName="w-80 max-w-[calc(100vw-2rem)]"
@@ -75,6 +85,87 @@ export function codeBlockNodeView(): NodeViewRenderer {
   }) as unknown as NodeViewRenderer;
 }
 
+/* ── Highlighting before the complete catalog is loaded (MIN-910) ──────────
+ * Every highlight.js grammar weighs ~240 KB gzip, and every Page paid for it
+ * on its first load. The editor now starts with the 37 common grammars the
+ * read-only views use. A block in another language shows plain text while
+ * the rest loads, then takes its colors; the content is never touched. */
+
+const PLAIN_TEXT = (value: string) => ({ type: "root" as const, children: [{ type: "text" as const, value }] });
+
+/** The highlighter the lowlight plugin calls: it reads whichever catalog is
+    loaded on each pass. */
+const editorHighlighter = {
+  highlight(language: string, value: string, options?: unknown) {
+    const { catalog } = currentCodeLanguageCatalog();
+    if (catalog.highlighter.registered(language)) {
+      return catalog.highlighter.highlight(language, value, options as never);
+    }
+    void loadFullCodeLanguageCatalog().catch(() => undefined);
+    return PLAIN_TEXT(value);
+  },
+  highlightAuto(value: string, options?: unknown) {
+    return currentCodeLanguageCatalog().catalog.highlighter.highlightAuto(value, options as never);
+  },
+  listLanguages() {
+    return currentCodeLanguageCatalog().catalog.highlighter.listLanguages();
+  },
+  // Until every grammar is known, a language may still be one of them: the
+  // plugin then asks `highlight`, which shows it plain, rather than guessing
+  // its colors with `highlightAuto`.
+  registered(language: string) {
+    const { catalog, full } = currentCodeLanguageCatalog();
+    return !full || catalog.highlighter.registered(language);
+  },
+} as unknown as CodeBlockLowlight;
+
+const REFRESH = new PluginKey("codeBlockHighlightRefresh");
+const liveViews = new Set<EditorView>();
+let refreshOnLoad: (() => void) | null = null;
+
+/** Once the complete catalog is published, every live editor recomputes its
+    code colors with a transaction that carries no step: nothing to save,
+    undo or sync. */
+function watchFullCatalog(): void {
+  refreshOnLoad ??= subscribeToFullCatalog(() => {
+    for (const view of liveViews) {
+      if (!view.isDestroyed) view.dispatch(view.state.tr.setMeta(REFRESH, true));
+    }
+  });
+}
+
+type DecorationState = {
+  init: (config: unknown, state: EditorState) => DecorationSet;
+  apply: (tr: Transaction, value: DecorationSet, oldState: EditorState, newState: EditorState) => DecorationSet;
+};
+
+/** tiptap's lowlight plugin, recomputed on the refresh marker as on `init`. */
+function refreshable(inner: Plugin): Plugin {
+  const state = inner.spec.state as unknown as DecorationState;
+  const plugin: Plugin<DecorationSet> = new Plugin<DecorationSet>({
+    key: new PluginKey("lowlightRefreshable"),
+    state: {
+      init: (config, editorState) => state.init(config, editorState),
+      apply: (tr, value, oldState, newState) =>
+        tr.getMeta(REFRESH) ? state.init({}, newState) : state.apply(tr, value, oldState, newState),
+    },
+    props: { decorations: (editorState) => plugin.getState(editorState) },
+    view: (view) => {
+      if (!currentCodeLanguageCatalog().full) {
+        watchFullCatalog();
+        liveViews.add(view);
+      }
+      return { destroy: () => void liveViews.delete(view) };
+    },
+  });
+  return plugin;
+}
+
 export function codeBlockEditorExtension(): AnyExtension {
-  return withCodeBlockNodeView(codeBlockNodeView(), codeBlockLowlight);
+  return withCodeBlockNodeView(codeBlockNodeView(), editorHighlighter).extend({
+    addProseMirrorPlugins() {
+      return (this.parent?.() ?? []).map((plugin) =>
+        (plugin as unknown as { key: string }).key.startsWith("lowlight$") ? refreshable(plugin) : plugin);
+    },
+  });
 }

@@ -51,7 +51,7 @@
     {
       "id": "transfer-between-instances-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/transfer-between-instances-workflow.png",
+      "src": "/documentation/en/transfer-between-instances-workflow.webp",
       "alt": "Data transfer settings with the import-file button.",
       "caption": "Choose the intact JSON export from the source account; review the import result before closing.",
       "revision": 9,
@@ -68,7 +68,7 @@
     {
       "id": "transfer-between-instances-export-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/transfer-between-instances-export-workflow.png",
+      "src": "/documentation/en/transfer-between-instances-export-workflow.webp",
       "alt": "Account export control.",
       "caption": "Account export control. The export excludes keys and tokens; this capture shows the control before a download.",
       "revision": 9,
@@ -96,7 +96,7 @@ Sign in to the source instance and open the **Privacy & data** tab of account se
 
 Import adds data rather than replacing the destination. IDs are retained when safely reusable; conflicts receive new IDs. The result reports remapped IDs and skipped memberships. Existing-project membership references are restored only when the target project already exists and the reference is authorized. Inspect projects, issues, pages and personal data after the page reloads.
 
-![Data transfer settings with the import-file button.](/documentation/en/transfer-between-instances-workflow.png)
+![Data transfer settings with the import-file button.](/documentation/en/transfer-between-instances-workflow.webp)
 
 ## What to reconnect {#exclusions}
 
@@ -104,6 +104,6 @@ Passwords, API keys, OAuth tokens, repository credentials and billing subscripti
 
 Keep the original instance until the transferred work has been checked. If import fails, preserve the error and verify destination state before repeating. Delete or protect transfer files when no longer needed; never attach them to a public error report.
 
-![Account export control.](/documentation/en/transfer-between-instances-export-workflow.png)
+![Account export control.](/documentation/en/transfer-between-instances-export-workflow.webp)
 
 The result remains open until you choose Reload account or close the dialog. Both actions reload the account after you have reviewed the counts.

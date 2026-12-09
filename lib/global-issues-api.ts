@@ -2,13 +2,13 @@
 
 import { fetchClientRead } from "./client-read";
 
-import type { QueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import {
   applyPendingIssues,
   issueWrites,
 } from "./optimistic/issue-writes";
 import type { GlobalBoardResponse, Issue } from "./types";
-import { GLOBAL_BOARD_KEY } from "./query-keys";
+import { GLOBAL_BOARD_KEY, issuesKey } from "./query-keys";
 
 /** Short-lived, non-persisted snapshot used to close missed-broadcast gaps. */
 export const GLOBAL_ISSUES_KEY = ["me", "board-issues"] as const;
@@ -157,36 +157,63 @@ export function reconcileProjectIssuesInGlobalCache(
   });
 }
 
-/** Most ticket reads one coalesced window may use instead of a full board read. */
+/** Most ticket reads one coalesced window may use instead of a full list read. */
 export const MAX_BOARD_ISSUE_READS = 8;
 
+/**
+ * Ticket reads still in flight. The project cache and the aggregate board
+ * refresh the same remote change in the same coalescing window, so the second
+ * one joins the first read instead of sending its own.
+ */
+const ticketReads = new Map<string, Promise<Issue | null>>();
+
 /** One ticket through the panel reader (same RLS and codec); null once it is hidden or trashed. */
-async function fetchBoardIssue(id: string): Promise<Issue | null> {
-  const response = await fetchClientRead(`/api/issues/${encodeURIComponent(id)}`);
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error("Request failed");
-  const data = (await response.json()) as (Issue & { github_metadata?: unknown }) | null;
-  if (!data || typeof data !== "object" || data.id !== id) throw new Error("Invalid response");
-  // Only the panel shows GitHub sync metadata; board rows never carry it.
-  const { github_metadata: _metadata, ...issue } = data;
-  return issue as Issue;
+function fetchBoardIssue(id: string): Promise<Issue | null> {
+  const pending = ticketReads.get(id);
+  if (pending) return pending;
+  const read = (async () => {
+    const response = await fetchClientRead(`/api/issues/${encodeURIComponent(id)}`);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Request failed");
+    const data = (await response.json()) as (Issue & { github_metadata?: unknown }) | null;
+    if (!data || typeof data !== "object" || data.id !== id) throw new Error("Invalid response");
+    // Only the panel shows GitHub sync metadata; board rows never carry it.
+    const { github_metadata: _metadata, ...issue } = data;
+    return issue as Issue;
+  })().finally(() => ticketReads.delete(id));
+  ticketReads.set(id, read);
+  return read;
+}
+
+interface IssueRowCache<T> {
+  key: QueryKey;
+  rows: (data: T) => Issue[];
+  withRows: (data: T, issues: Issue[]) => T;
+  /** Whether a fetched ticket still belongs in this list. */
+  belongs: (issue: Issue) => boolean;
+  /** Scope of the pending-write overlay (lib/optimistic/issue-writes.ts). */
+  projectId?: string;
 }
 
 /**
- * Bring the aggregate board up to date for a few remotely changed tickets by
- * reading only those tickets. A board read already in flight may predate the
+ * Bring one cached ticket list up to date for a few remotely changed tickets
+ * by reading only those tickets. A list read already in flight may predate the
  * change, so it is awaited rather than restarted and the ticket rows land on
- * top of it. Anything this cannot prove falls back to the full board refetch:
- * no observed board, too many tickets, or any failed read.
+ * top of it. Anything this cannot prove falls back to the full list refetch:
+ * no observed list, too many tickets, or any failed read.
+ *
+ * Merged rows keep the fields the ticket reader does not return, such as the
+ * project list's `resource_count`.
  */
-export async function refreshBoardIssues(
+async function refreshIssueRows<T>(
   queryClient: QueryClient,
-  ids: readonly string[]
+  ids: readonly string[],
+  cache: IssueRowCache<T>
 ): Promise<void> {
-  const fullRead = () => queryClient.invalidateQueries({ queryKey: GLOBAL_BOARD_KEY });
-  const board = queryClient.getQueryCache().find<GlobalBoardResponse>({ queryKey: GLOBAL_BOARD_KEY, exact: true });
-  const idle = board?.state.fetchStatus === "idle";
-  if (!board || board.getObserversCount() === 0 || (idle && board.state.data === undefined) ||
+  const fullRead = () => queryClient.invalidateQueries({ queryKey: cache.key });
+  const list = queryClient.getQueryCache().find<T>({ queryKey: cache.key, exact: true });
+  const idle = list?.state.fetchStatus === "idle";
+  if (!list || list.getObserversCount() === 0 || (idle && list.state.data === undefined) ||
       ids.length === 0 || ids.length > MAX_BOARD_ISSUE_READS) {
     return fullRead();
   }
@@ -195,21 +222,29 @@ export async function refreshBoardIssues(
   try {
     [rows] = await Promise.all([
       Promise.all(ids.map(fetchBoardIssue)),
-      idle ? undefined : board.promise?.catch(() => undefined),
+      idle ? undefined : list.promise?.catch(() => undefined),
     ]);
   } catch {
     return fullRead();
   }
-  if (queryClient.getQueryData(GLOBAL_BOARD_KEY) === undefined) return fullRead();
-  const hidden = new Set(ids.filter((id, index) => rows[index] === null && !issueWrites.hasUnsettledInsert(id)));
-  const fetched = applyPendingIssues(rows.filter((row): row is Issue => row !== null), startedAt);
+  if (queryClient.getQueryData(cache.key) === undefined) return fullRead();
+  const fetched = applyPendingIssues(
+    rows.filter((row): row is Issue => row !== null),
+    startedAt,
+    cache.projectId
+  );
   const fetchedById = new Map(fetched.map((issue) => [issue.id, issue]));
-  queryClient.setQueryData<GlobalBoardResponse>(GLOBAL_BOARD_KEY, (current) => {
-    if (!current) return undefined;
+  // Gone for this list: trashed or hidden (404), or moved to another project.
+  const hidden = new Set(ids.filter((id) => {
+    const issue = fetchedById.get(id);
+    return issue ? !cache.belongs(issue) : !issueWrites.hasUnsettledInsert(id);
+  }));
+  queryClient.setQueryData<T>(cache.key, (current) => {
+    if (current === undefined) return undefined;
     let changed = false;
     const placed = new Set<string>();
     const next: Issue[] = [];
-    for (const cached of current.issues) {
+    for (const cached of cache.rows(current)) {
       if (hidden.has(cached.id)) {
         changed = true;
         continue;
@@ -233,12 +268,44 @@ export async function refreshBoardIssues(
     }
     for (const id of ids) {
       const issue = fetchedById.get(id);
-      if (!issue || placed.has(id)) continue;
+      if (!issue || placed.has(id) || hidden.has(id)) continue;
       placed.add(id);
       next.push(issue);
       changed = true;
     }
-    return changed ? { ...current, issues: next } : undefined;
+    return changed ? cache.withRows(current, next) : undefined;
+  });
+}
+
+/** The aggregate board's share of a remote ticket change (see refreshIssueRows). */
+export function refreshBoardIssues(
+  queryClient: QueryClient,
+  ids: readonly string[]
+): Promise<void> {
+  return refreshIssueRows<GlobalBoardResponse>(queryClient, ids, {
+    key: GLOBAL_BOARD_KEY,
+    rows: (board) => board.issues,
+    withRows: (board, issues) => ({ ...board, issues }),
+    belongs: () => true,
+  });
+}
+
+/**
+ * One project's share of a remote ticket change (see refreshIssueRows): every
+ * member watching the board reads the changed ticket instead of the whole
+ * project list. A ticket moved to another project leaves this list.
+ */
+export function refreshProjectIssues(
+  queryClient: QueryClient,
+  projectId: string,
+  ids: readonly string[]
+): Promise<void> {
+  return refreshIssueRows<Issue[]>(queryClient, ids, {
+    key: issuesKey(projectId),
+    rows: (issues) => issues,
+    withRows: (_issues, next) => next,
+    belongs: (issue) => issue.project_id === projectId,
+    projectId,
   });
 }
 

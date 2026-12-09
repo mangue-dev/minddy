@@ -51,7 +51,7 @@
     {
       "id": "transfer-between-instances-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/transfer-between-instances-workflow.png",
+      "src": "/documentation/de/transfer-between-instances-workflow.webp",
       "alt": "Datenübertragung mit Schaltfläche zum Import einer Datei.",
       "caption": "Wähle die unveränderte JSON-Exportdatei des Quellkontos. Prüfe das Importergebnis vor dem Schließen.",
       "revision": 10,
@@ -68,7 +68,7 @@
     {
       "id": "transfer-between-instances-export-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/transfer-between-instances-export-workflow.png",
+      "src": "/documentation/de/transfer-between-instances-export-workflow.webp",
       "alt": "Exportfunktion des Kontos.",
       "caption": "Exportfunktion des Kontos. Der Export enthält keine Schlüssel oder Tokens; die Aufnahme zeigt die Schaltfläche vor dem Download.",
       "revision": 10,
@@ -96,7 +96,7 @@ Melde dich an der Quellinstanz an und öffne den Tab **Datenschutz & Daten** in 
 
 Der Import fügt Daten hinzu, statt das Ziel zu ersetzen. Kennungen bleiben erhalten, wenn sie sicher wiederverwendbar sind; Konflikte erhalten neue Kennungen. Das Ergebnis nennt neu zugeordnete Kennungen und übersprungene Mitgliedschaften. Mitgliedschaftsreferenzen zu bestehenden Projekten werden nur wiederhergestellt, wenn das Zielprojekt bereits existiert und die Referenz autorisiert ist. Prüfe nach dem Neuladen Projekte, Tickets, Seiten und persönliche Daten.
 
-![Datenübertragung mit Schaltfläche zum Import einer Datei.](/documentation/de/transfer-between-instances-workflow.png)
+![Datenübertragung mit Schaltfläche zum Import einer Datei.](/documentation/de/transfer-between-instances-workflow.webp)
 
 ## Dienste neu verbinden {#exclusions}
 
@@ -104,6 +104,6 @@ Passwörter, API-Schlüssel, OAuth-Tokens, Repository-Zugangsdaten und Abrechnun
 
 Behalte die Quellinstanz, bis die übertragenen Arbeiten geprüft sind. Schlägt der Import fehl, bewahre die Fehlermeldung auf und prüfe den Zielzustand vor einer Wiederholung. Lösche oder schütze Übertragungsdateien, sobald sie nicht mehr benötigt werden; hänge sie niemals an einen öffentlichen Fehlerbericht an.
 
-![Exportfunktion des Kontos.](/documentation/de/transfer-between-instances-export-workflow.png)
+![Exportfunktion des Kontos.](/documentation/de/transfer-between-instances-export-workflow.webp)
 
 Das Ergebnis bleibt geöffnet, bis du Konto neu laden wählst oder den Dialog schließt. Beide Aktionen laden das Konto neu, nachdem du die Zahlen geprüft hast.

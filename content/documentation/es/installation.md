@@ -140,7 +140,7 @@
     {
       "id": "install-a-server-wizard",
       "kind": "screenshot",
-      "src": "/documentation/es/install-a-server-wizard.png",
+      "src": "/documentation/es/install-a-server-wizard.webp",
       "alt": "Asistente público de instalación con Supabase en el mismo servidor seleccionado.",
       "caption": "El perfil full mantiene la aplicación y Supabase en tu servidor. En este ejemplo, el acceso mediante red privada se limita a la red local.",
       "revision": 15,
@@ -271,7 +271,7 @@ Empieza con un checkout de etiqueta verificado y un digest de imagen inmutable. 
 ![Diagrama: Release verificada y entorno protegido. Instalador: perfil full de referencia. Supabase oficial, app, tareas. Validación de cuenta, archivos y recuperación.](/documentation/es/install-a-server-flow.svg)
 
 
-![Asistente público de instalación con Supabase en el mismo servidor seleccionado.](/documentation/es/install-a-server-wizard.png)
+![Asistente público de instalación con Supabase en el mismo servidor seleccionado.](/documentation/es/install-a-server-wizard.webp)
 
 ### Configurar y ejecutar el instalador {#install}
 

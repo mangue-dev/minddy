@@ -93,7 +93,7 @@
     {
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/publish-a-feedback-board-workflow.png",
+      "src": "/documentation/pt-BR/publish-a-feedback-board-workflow.webp",
       "alt": "Cartão Quadro de colaboração ativado, com a URL pública oculta e o botão Copiar link, a linha Aba Feedback com o botão Configurações de feedback, a ordem das abas e o interruptor da cor de destaque.",
       "caption": "Na aba Compartilhamento, o proprietário ativa o quadro de colaboração. A linha Aba Feedback leva às configurações de feedback. A URL deste quadro de demonstração está oculta.",
       "revision": 18,
@@ -110,7 +110,7 @@
     {
       "id": "submit-and-follow-feedback-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/submit-and-follow-feedback-workflow.png",
+      "src": "/documentation/pt-BR/submit-and-follow-feedback-workflow.webp",
       "alt": "Formulário de feedback do visitante com título, descrição e visibilidade pública ativada.",
       "caption": "Um visitante identificado envia uma necessidade e escolhe sua visibilidade. O exemplo foi realmente enviado com a revisão automática desativada.",
       "revision": 18,
@@ -127,7 +127,7 @@
     {
       "id": "feedback-objective-selection",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/feedback-objective-selection.png",
+      "src": "/documentation/pt-BR/feedback-objective-selection.webp",
       "alt": "Prévia dos componentes de seleção de objetivo para um feedback e uma integração, ambos definidos como Docs.",
       "caption": "Seletores de objetivo com dados de demonstração. Novos feedbacks herdam a configuração da integração.",
       "revision": 18,
@@ -144,7 +144,7 @@
     {
       "id": "feedback-pages-and-views-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/feedback-pages-and-views-workflow.png",
+      "src": "/documentation/pt-BR/feedback-pages-and-views-workflow.webp",
       "alt": "Guia de feedback publicado e selecionado na navegação do mural, legível sem entrar na conta.",
       "caption": "Compartilhe uma página e depois ative Incluir no quadro de colaboração no link dela. Esta página de demonstração foi aberta anonimamente; a URL opaca mantém `noindex`.",
       "revision": 18,
@@ -182,7 +182,7 @@ Desativar o quadro, ou a aba **Feedback** dele, torna as páginas de feedback in
 
 O proprietário ativa ou desativa a **Revisão do Numo** nas configurações de Feedback do projeto; não existe um interruptor separado na instância. Com a revisão ativa, os envios do quadro público e das integrações aguardam revisão antes da publicação, enquanto os feedbacks criados pela equipe não ficam retidos. O que é marcado como sensível, como uma vulnerabilidade ou dados pessoais, passa a ser privado e aguarda em **Para revisar**. A revisão usa o provedor de IA da instância e o orçamento de IA do proprietário do projeto: quando o orçamento acaba, os feedbacks aguardam, visíveis apenas para a equipe, a menos que o proprietário ative **Publicar sem revisão quando o orçamento de IA acabar**. Com a revisão desativada, os feedbacks são publicados como enviados, sem categorias automáticas, filtro de brincadeiras nem verificação de privacidade. Confira a fila depois de enviar um exemplo de demonstração. O Numo só envia respostas públicas quando solicitado explicitamente.
 
-![Cartão Quadro de colaboração ativado, com a URL pública oculta e o botão Copiar link, a linha Aba Feedback com o botão Configurações de feedback, a ordem das abas e o interruptor da cor de destaque.](/documentation/pt-BR/publish-a-feedback-board-workflow.png)
+![Cartão Quadro de colaboração ativado, com a URL pública oculta e o botão Copiar link, a linha Aba Feedback com o botão Configurações de feedback, a ordem das abas e o interruptor da cor de destaque.](/documentation/pt-BR/publish-a-feedback-board-workflow.webp)
 
 ## Enviar, votar e acompanhar feedback {#submit-and-follow-feedback}
 
@@ -200,7 +200,7 @@ Vote em uma solicitação existente em vez de duplicá-la. Cada identidade tem u
 
 Abra Meu feedback para encontrar suas solicitações e votos, conforme o que sua identidade atual pode acessar. Leia ali, ou na solicitação, o status público e as respostas da equipe. Notas internas da equipe não são respostas públicas. Se o SSO tiver expirado, volte por um novo link do produto; mudar de navegador ou identidade pode alterar a lista pessoal.
 
-![Formulário de feedback do visitante com título, descrição e visibilidade pública ativada.](/documentation/pt-BR/submit-and-follow-feedback-workflow.png)
+![Formulário de feedback do visitante com título, descrição e visibilidade pública ativada.](/documentation/pt-BR/submit-and-follow-feedback-workflow.webp)
 
 ## Revisar feedback em privado e responder publicamente {#moderate-feedback}
 
@@ -230,7 +230,7 @@ A conversão cria um ticket com o objetivo e as categorias do feedback. Você po
 
 Um grupo mesclado compartilha um único objetivo. Alterar o objetivo da solicitação principal também atualiza as solicitações incorporadas, permitindo uma nova mesclagem do grupo.
 
-![Prévia dos componentes de seleção de objetivo para um feedback e uma integração, ambos definidos como Docs.](/documentation/pt-BR/feedback-objective-selection.png)
+![Prévia dos componentes de seleção de objetivo para um feedback e uma integração, ambos definidos como Docs.](/documentation/pt-BR/feedback-objective-selection.webp)
 
 ## Unir feedback e conectar à entrega {#feedback-to-issue}
 
@@ -259,4 +259,4 @@ Abra o quadro sem fazer login. Percorra as abas e confira os títulos e o conte�
 
 Para remover uma aba, desative **Incluir no quadro de colaboração** nesse link. Isso remove a aba, não o link: pare de compartilhar para remover o acesso direto. Desativar o quadro remove todas as abas e as páginas de feedback; cada link continua abrindo pelo próprio endereço. Depois de uma alteração, confira tanto o quadro quanto o endereço do link.
 
-![Guia de feedback publicado e selecionado na navegação do mural, legível sem entrar na conta.](/documentation/pt-BR/feedback-pages-and-views-workflow.png)
+![Guia de feedback publicado e selecionado na navegação do mural, legível sem entrar na conta.](/documentation/pt-BR/feedback-pages-and-views-workflow.webp)

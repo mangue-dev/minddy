@@ -56,7 +56,7 @@
     {
       "id": "scheduled-routines-workflow",
       "kind": "screenshot",
-      "src": "/documentation/it/scheduled-routines-workflow.png",
+      "src": "/documentation/it/scheduled-routines-workflow.webp",
       "alt": "Modalità Programmato ed Evento, un gruppo di condizioni, icone dell’app e pulsanti informativi discreti.",
       "caption": "Dimostrazione locale dell’editor effettivo degli attivatori. Nessuna routine è stata salvata o eseguita.",
       "revision": 16,
@@ -100,7 +100,7 @@ Esempio: ingresso in Triage, con tutte le condizioni che richiedono la categoria
 
 Una voce senza la proprietà richiesta attende una modifica che soddisfi il filtro. Eliminare una proprietà referenziata o cambiarne il tipo mostra un errore di filtro: correggi le condizioni prima di proseguire. L’attesa si applica anche quando il filtro diventa vero più tardi. La ricezione di feedback include contenuti privati e in revisione; Numo non li pubblica e non aggira la moderazione.
 
-![Modalità Programmato ed Evento, un gruppo di condizioni, icone dell’app e pulsanti informativi discreti.](/documentation/it/scheduled-routines-workflow.png)
+![Modalità Programmato ed Evento, un gruppo di condizioni, icone dell’app e pulsanti informativi discreti.](/documentation/it/scheduled-routines-workflow.webp)
 
 ## Gestire e verificare le esecuzioni {#runs}
 

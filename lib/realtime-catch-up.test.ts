@@ -8,6 +8,7 @@ import {
   matchesCatchUpScope,
   CHANGED_TOPICS_MARGIN_MS,
   createInitialCatchUp,
+  changedTopicTables,
   refreshMissedQueries,
   trackFetchStarts,
 } from "./realtime-catch-up";
@@ -308,25 +309,28 @@ describe("createInitialCatchUp", () => {
   });
 
   const USER = "user:u1:v:1", PROJECT = "project:p1:v:2", OTHER = "project:p2:v:1";
-  const scopes: [string, unknown[][]][] = [[USER, [["notifications"]]], [PROJECT, [["issues", "p1"], ["comments"]]], [OTHER, [["issues", "p2"]]]];
+  const scopes: [string, unknown[][]][] = [[USER, [["notifications"], ["me", "board"]]], [PROJECT, [["issues", "p1"], ["comments"]]], [OTHER, [["issues", "p2"]]]];
 
-  async function run(check: (topics: string[], windowMs: number) => Promise<ReadonlySet<string> | null>) {
+  // The user scope knows which keys each of its tables feeds.
+  const userKeysForTable = (table: string) => table === "notifications" ? [["notifications"]] : [];
+
+  async function run(check: (topics: string[], windowMs: number) => Promise<ReadonlyMap<string, readonly string[]> | null>) {
     vi.useFakeTimers({ now: 50_000 });
     const refresh = vi.fn();
     const initial = createInitialCatchUp({ check: vi.fn(check), elapsedMs: () => 1_234.5, refresh });
-    for (const [topic, keys] of scopes) initial.push(topic, keys);
+    for (const [topic, keys] of scopes) initial.push(topic, keys, topic === USER ? userKeysForTable : undefined);
     await vi.advanceTimersByTimeAsync(INITIAL_CATCH_UP_COALESCE_MS);
     const covered = (key: unknown[]) => refresh.mock.calls.some(([matches]) => matches(key));
     return { refresh, covered };
   }
 
   it("re-reads nothing when no topic changed during the load", async () => {
-    const { refresh } = await run(async () => new Set());
+    const { refresh } = await run(async () => new Map());
     expect(refresh).not.toHaveBeenCalled();
   });
 
   it("re-reads only the scopes whose topic changed, since the latest join", async () => {
-    const { refresh, covered } = await run(async () => new Set([PROJECT]));
+    const { refresh, covered } = await run(async () => new Map([[PROJECT, ["issues"]]]));
     expect(refresh).toHaveBeenCalledOnce();
     expect(refresh.mock.calls[0][1]).toBe(50_000);
     expect(covered(["issues", "p1"])).toBe(true);
@@ -336,10 +340,26 @@ describe("createInitialCatchUp", () => {
   });
 
   it("asks once for every joined topic, over the whole load plus a margin", async () => {
-    const check = vi.fn(async () => new Set<string>());
+    const check = vi.fn(async () => new Map<string, string[]>());
     await run(check);
     expect(check).toHaveBeenCalledOnce();
     expect(check.mock.calls[0]).toEqual([[USER, PROJECT, OTHER], 1_235 + CHANGED_TOPICS_MARGIN_MS]);
+  });
+
+  it("re-reads only what a changed table feeds when the scope knows it", async () => {
+    const { covered } = await run(async () => new Map([[USER, ["notifications"]]]));
+    expect(covered(["notifications"])).toBe(true);
+    expect(covered(["me", "board"])).toBe(false);
+  });
+
+  it.each([
+    ["a table the scope does not know", ["notifications", "something_new"]],
+    ["a change of unknown table", [""]],
+  ])("re-reads the whole scope after %s", async (_, tables) => {
+    const { covered } = await run(async () => new Map([[USER, tables]]));
+    expect(covered(["notifications"])).toBe(true);
+    expect(covered(["me", "board"])).toBe(true);
+    expect(covered(["issues", "p1"])).toBe(false);
   });
 
   it.each([
@@ -352,15 +372,23 @@ describe("createInitialCatchUp", () => {
     expect(covered(["issues", "p2"])).toBe(true);
   });
 
+  it("reads the server's answer as tables per topic, and nothing else", () => {
+    expect(changedTopicTables({ [USER]: ["app_tabs"] })).toEqual(new Map([[USER, ["app_tabs"]]]));
+    expect(changedTopicTables({})).toEqual(new Map());
+    expect(changedTopicTables([USER])).toBeNull();
+    expect(changedTopicTables({ [USER]: "app_tabs" })).toBeNull();
+    expect(changedTopicTables(null)).toBeNull();
+  });
+
   it("does nothing once cancelled", async () => {
     vi.useFakeTimers();
     const refresh = vi.fn();
-    let answer!: (topics: ReadonlySet<string>) => void;
+    let answer!: (topics: ReadonlyMap<string, readonly string[]>) => void;
     const initial = createInitialCatchUp({ check: () => new Promise((r) => { answer = r; }), elapsedMs: () => 10, refresh });
     initial.push(USER, [["notifications"]]);
     await vi.advanceTimersByTimeAsync(INITIAL_CATCH_UP_COALESCE_MS);
     initial.cancel();
-    answer(new Set([USER]));
+    answer(new Map([[USER, ["notifications"]]]));
     await vi.advanceTimersByTimeAsync(0);
     expect(refresh).not.toHaveBeenCalled();
   });

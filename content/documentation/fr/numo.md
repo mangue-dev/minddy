@@ -135,7 +135,7 @@
     {
       "id": "work-with-numo-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-with-numo-workflow.png",
+      "src": "/documentation/fr/work-with-numo-workflow.webp",
       "alt": "Conversation de démonstration Numo avec contexte, demande de changement de priorité et réponse enregistrée.",
       "caption": "Fil de démonstration existant, localisé pour l’affichage. La réponse enregistrée cite AUR-11 et AUR-7 ; la capture ne prouve pas une nouvelle exécution.",
       "revision": 47,
@@ -245,7 +245,7 @@
     {
       "id": "numo-mcp-connections-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/numo-mcp-connections-workflow.png",
+      "src": "/documentation/fr/numo-mcp-connections-workflow.webp",
       "alt": "Réglages MCP personnels, liste vide et commande Ajouter un autre serveur MCP.",
       "caption": "Les connexions de Numo sont personnelles ; les routines utilisent celles du propriétaire du projet.",
       "revision": 47,
@@ -262,7 +262,7 @@
     {
       "id": "numo-mcp-connections-config-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/numo-mcp-connections-config-workflow.png",
+      "src": "/documentation/fr/numo-mcp-connections-config-workflow.webp",
       "alt": "Assistant de connexion à Notion affichant la méthode de connexion connue du catalogue.",
       "caption": "Étape de connexion d’un service du catalogue. Aucun identifiant n’a été saisi et aucun serveur n’a été contacté.",
       "revision": 47,
@@ -314,7 +314,7 @@ Quand vous demandez un suivi, ou une liste d’éléments qui partagent des cham
 
 Avec une clé personnelle, Numo utilise les trois modèles de **Modèle de langage** dans les paramètres IA du compte, enregistrés pour ce fournisseur : chaque demande s’exécute sur le modèle de sa difficulté, celui par défaut de l’app ou un modèle de votre choix, au niveau de raisonnement que vous avez réglé ; tant que vous n’en avez pas choisi, celui de l’administrateur pour ce fournisseur et cette difficulté s’applique, puis celui de l’instance. Les conversations suivent ce choix, et le composeur n’a aucun réglage de modèle. Sur minddy Cloud, il n’y a ni modèle ni niveau de raisonnement à choisir. Consultez [les paramètres IA et l’usage](/docs/ai-settings-and-usage#ai-keys-and-models).
 
-![Conversation de démonstration Numo avec contexte, demande de changement de priorité et réponse enregistrée.](/documentation/fr/work-with-numo-workflow.png)
+![Conversation de démonstration Numo avec contexte, demande de changement de priorité et réponse enregistrée.](/documentation/fr/work-with-numo-workflow.webp)
 
 ### Continuer une conversation {#continue}
 
@@ -430,7 +430,7 @@ Dans les paramètres du compte, ouvrez **MCP** et utilisez la carte **MCP pour N
 
 La connexion se fait dans un assistant en plusieurs étapes. Un serveur personnalisé ou issu du registre demande d’abord son nom et son adresse HTTPS ; un service du catalogue s’ouvre directement sur l’étape de connexion. Un service du catalogue, une connexion enregistrée ou une entrée du registre qui déclare un jeton connaît déjà sa méthode de connexion : l’étape l’affiche, et **Utiliser une autre méthode** permet d’en changer. Sinon, choisissez **Se connecter avec OAuth**, **Jeton Bearer** ou **Sans authentification**. Les **Paramètres avancés** contiennent le transport (Streamable HTTP par défaut, SSE historique pris en charge) et les en-têtes chiffrés. Placez les secrets dans les identifiants ou en-têtes, jamais l’URL. Les commandes locales et réseaux privés sont exclus. Pour une application OAuth existante, enregistrez l’URL de rappel affichée et saisissez son identifiant et secret. Après l’enregistrement, la dernière étape attend la connexion, puis teste le serveur et indique combien d’outils Numo a trouvés. Sur desktop, seule la page de connexion du fournisseur s’ouvre dans le navigateur système : inutile d’y être connecté à minddy, l’application finalise la connexion à votre retour.
 
-![Réglages MCP personnels, liste vide et commande Ajouter un autre serveur MCP.](/documentation/fr/numo-mcp-connections-workflow.png)
+![Réglages MCP personnels, liste vide et commande Ajouter un autre serveur MCP.](/documentation/fr/numo-mcp-connections-workflow.webp)
 
 ### Tester, reconnecter et supprimer {#manage}
 
@@ -438,7 +438,7 @@ Le menu permet test, modification, reconnexion, désactivation et suppression. U
 
 La désactivation bloque les nouveaux appels, pas ceux envoyés. Les limites sont 30 secondes, 1 MiB de transport et 64 KB de résultat. Vérifiez les écritures expirées chez le destinataire avant de réessayer. Les routines utilisent les connexions du propriétaire, sans prêt aux autres membres.
 
-![Assistant de connexion à Notion affichant la méthode de connexion connue du catalogue.](/documentation/fr/numo-mcp-connections-config-workflow.png)
+![Assistant de connexion à Notion affichant la méthode de connexion connue du catalogue.](/documentation/fr/numo-mcp-connections-config-workflow.webp)
 
 ## Reprendre un travail Numo arrêté ou en attente {#recover-numo-work}
 

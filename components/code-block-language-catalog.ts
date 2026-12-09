@@ -133,7 +133,16 @@ export function loadFullCodeLanguageCatalog(): Promise<CodeLanguageCatalog> {
   return fullCatalogLoad;
 }
 
-function subscribeToFullCatalog(listener: () => void): () => void {
+/**
+ * The catalog this browser has now: every grammar once the complete catalog
+ * is published, the common ones before. The editor's highlighter reads it on
+ * each pass (code-block-node-view.tsx).
+ */
+export function currentCodeLanguageCatalog(): { catalog: CodeLanguageCatalog; full: boolean } {
+  return fullCatalog ? { catalog: fullCatalog, full: true } : { catalog: getCommonCatalog(), full: false };
+}
+
+export function subscribeToFullCatalog(listener: () => void): () => void {
   fullCatalogListeners.add(listener);
   return () => fullCatalogListeners.delete(listener);
 }

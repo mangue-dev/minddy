@@ -265,7 +265,7 @@ export class CollabStream {
       this.reconcileTimer ??= setInterval(() => {
         // A hidden tab waits: the session catches up when it is shown again.
         if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-        void this.pull();
+        void this.catchUp();
       }, COLLAB_RECONCILE_MS);
       this.options.onAttached?.(true);
       void this.pull();
@@ -703,6 +703,15 @@ export class CollabStream {
   }
 
   /* ── Receiving ──────────────────────────────────────────────────────────── */
+
+  /**
+   * A recovery read (focus, reconnection, a timer, a surface mounting): it
+   * brings no new head, so a read already in flight answers it instead of a
+   * second one queued behind it. A wake-up that names a head uses `pull`.
+   */
+  catchUp(): Promise<void> {
+    return this.pulling ?? this.pull();
+  }
 
   /** Reads accepted steps until caught up. Single-flight; repeats if asked again. */
   pull(): Promise<void> {

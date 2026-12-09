@@ -10,9 +10,11 @@ import {
 import { CONSENT_CHANGED_EVENT, COOKIE_CONSENT_KEY, readConsent } from "@/lib/cookie-consent";
 import { analyticsConsentConfig, applyAnalyticsConsent } from "@/lib/analytics-consent";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
+import { afterFirstContentIdle, firstContentIsWatched, whenIdle } from "@/lib/first-content";
 
 /**
- * Load PostHog after idle without adding its SDK to the initial bundle.
+ * Load PostHog after idle, and in the app after the first content, without
+ * adding its SDK to the initial bundle.
  * Pending consent uses page memory, or server-hashed anonymous measurement when
  * explicitly enabled. Acceptance permits persistent account-linked measurement.
  * Refusal stops every browser event, including pageviews and Web Vitals.
@@ -21,11 +23,6 @@ import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 
 const IDLE_TIMEOUT_MS = 800;
 const FALLBACK_DELAY_MS = 600;
-
-type IdleWindow = typeof window & {
-  requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number;
-  cancelIdleCallback?: (id: number) => void;
-};
 
 export function PostHogInit() {
   const { posthog } = useRuntimeConfig();
@@ -110,24 +107,23 @@ export function PostHogInit() {
     window.addEventListener(CONSENT_CHANGED_EVENT, onConsentChanged);
     window.addEventListener("storage", onStorage);
 
-    const win = window as IdleWindow;
-    let idleHandle: number | null = null;
-    let timeoutHandle: number | null = null;
-
-    if (typeof win.requestIdleCallback === "function") {
-      idleHandle = win.requestIdleCallback(initPostHog, { timeout: IDLE_TIMEOUT_MS });
-    } else {
-      timeoutHandle = window.setTimeout(initPostHog, FALLBACK_DELAY_MS);
-    }
+    // In the app, the SDK (about 130 KB compressed) waits for the page's
+    // first content: on a slow first visit its idle timeout fired while the
+    // page still downloaded its own code and reads (MIN-910). The app's
+    // watcher starts before this effect runs, or at the latest by the first
+    // idle; a public page shows its content with the document and never
+    // waits.
+    let cancelSchedule = whenIdle(() => {
+      cancelSchedule = firstContentIsWatched()
+        ? afterFirstContentIdle(initPostHog, IDLE_TIMEOUT_MS, FALLBACK_DELAY_MS)
+        : (initPostHog(), () => {});
+    }, IDLE_TIMEOUT_MS, FALLBACK_DELAY_MS);
 
     return () => {
       cancelled = true;
       window.removeEventListener(CONSENT_CHANGED_EVENT, onConsentChanged);
       window.removeEventListener("storage", onStorage);
-      if (idleHandle !== null && typeof win.cancelIdleCallback === "function") {
-        win.cancelIdleCallback(idleHandle);
-      }
-      if (timeoutHandle !== null) window.clearTimeout(timeoutHandle);
+      cancelSchedule();
     };
   }, [posthog]);
 

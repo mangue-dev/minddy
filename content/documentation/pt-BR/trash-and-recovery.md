@@ -56,7 +56,7 @@
     {
       "id": "trash-and-recovery-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/reader-trash.png",
+      "src": "/documentation/pt-BR/reader-trash.webp",
       "alt": "Ticket AUR-20 recuperável na lixeira, com projeto, autor da exclusão e retenção restante.",
       "caption": "As ações da linha permitem restaurá-lo. Esvaziar a lixeira é uma operação permanente separada.",
       "revision": 9,
@@ -83,7 +83,7 @@ Abra a lixeira pelo menu da conta. Ela contém trabalho excluído recuperável, 
 
 Restaure primeiro o pai ou contêiner necessário quando o item depender dele. Por exemplo, restaure um banco de dados excluído antes de uma entrada excluída separadamente. Reabra o destino restaurado e inspecione conteúdo e propriedades. Itens excluídos permanecem recuperáveis por 30 dias antes de a retenção removê-los permanentemente. Somente o proprietário pode restaurar ou remover permanentemente um projeto ou uma rotina. O proprietário e os Membros podem restaurar ou remover os outros objetos compatíveis do projeto enquanto mantiverem acesso. Um Leitor não pode alterar um projeto, então os itens de um projeto que você apenas lê não aparecem na sua lixeira.
 
-![Ticket AUR-20 recuperável na lixeira, com projeto, autor da exclusão e retenção restante.](/documentation/pt-BR/reader-trash.png)
+![Ticket AUR-20 recuperável na lixeira, com projeto, autor da exclusão e retenção restante.](/documentation/pt-BR/reader-trash.webp)
 
 ## Exclusão permanente e recuperação com falha {#permanent-removal}
 

@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { commentsKey, issueCommentsOptions, issueEventsOptions } from "./issue-timeline-queries";
+import { commentsKey, issueCommentsOptions, issueEventsOptions, prefetchIssueTimeline } from "./issue-timeline-queries";
 import type { Comment } from "./types";
 
 const api = vi.hoisted(() => ({ comments: vi.fn(), events: vi.fn() }));
@@ -84,5 +84,55 @@ describe("timeline activation freshness", () => {
     const observer = new QueryObserver(cache, issueEventsOptions("issue-1")); const stop = observer.subscribe(() => {}); await tick();
     expect(api.events).toHaveBeenCalledWith("issue-1", expect.any(AbortSignal)); expect(cache.getQueryData(["events", "issue-1"])).toEqual([{ id: "new-event" }]);
     expect(issueEventsOptions(null).enabled).toBe(false); expect(issueCommentsOptions(cache, null).enabled).toBe(false); stop(); cache.clear();
+  });
+});
+
+describe("reads started on the mouse-down that opens an issue", () => {
+  const mount = (cache: QueryClient, issueId: string) => {
+    const stops = [
+      new QueryObserver(cache, issueCommentsOptions(cache, issueId)).subscribe(() => {}),
+      new QueryObserver(cache, issueEventsOptions(issueId)).subscribe(() => {}),
+    ];
+    return () => stops.forEach((stop) => stop());
+  };
+
+  it("lets the opening take the mouse-down reads instead of sending its own", async () => {
+    const cache = client();
+    api.comments.mockResolvedValue([original]); api.events.mockResolvedValue([{ id: "event" }]);
+    prefetchIssueTimeline("issue-2");
+    const stop = mount(cache, "issue-2"); await tick();
+    expect(api.comments).toHaveBeenCalledTimes(1); expect(api.events).toHaveBeenCalledTimes(1);
+    expect(cache.getQueryData(commentsKey("issue-2"))).toEqual([original]);
+    expect(cache.getQueryData(["events", "issue-2"])).toEqual([{ id: "event" }]);
+    stop(); cache.clear();
+  });
+
+  it("uses an early read once: reopening the issue reads again", async () => {
+    const cache = client();
+    api.comments.mockResolvedValue([original]); api.events.mockResolvedValue([]);
+    prefetchIssueTimeline("issue-3");
+    mount(cache, "issue-3")(); await tick();
+    const stop = mount(cache, "issue-3"); await tick();
+    expect(api.comments).toHaveBeenCalledTimes(2); expect(api.events).toHaveBeenCalledTimes(2);
+    stop(); cache.clear();
+  });
+
+  it("reads for itself when the early read failed or grew old", async () => {
+    vi.useFakeTimers();
+    try {
+      const cache = client();
+      api.comments.mockRejectedValueOnce(new Error("offline")).mockResolvedValue([original]);
+      api.events.mockResolvedValue([]);
+      prefetchIssueTimeline("issue-4");
+      await vi.advanceTimersByTimeAsync(5_000);
+      const stop = mount(cache, "issue-4"); await vi.advanceTimersByTimeAsync(0);
+      // Comments: the failed early read, then the opening's own. Events: the
+      // early read was too old to stand in, so the opening read again.
+      expect(api.comments).toHaveBeenCalledTimes(2); expect(api.events).toHaveBeenCalledTimes(2);
+      expect(cache.getQueryData(commentsKey("issue-4"))).toEqual([original]);
+      stop(); cache.clear();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

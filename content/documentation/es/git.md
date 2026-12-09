@@ -135,7 +135,7 @@
     {
       "id": "forge-issue-sync-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/forge-issue-sync-workflow.png",
+      "src": "/documentation/es/forge-issue-sync-workflow.webp",
       "alt": "Repositorio de demostración de GitHub vinculado, con la sincronización de incidencias desactivada.",
       "caption": "El repositorio de demostración está vinculado a GitHub. La sincronización de incidencias sigue desactivada; comprueba el alcance y el backlog existente antes de activarla. Esta captura no demuestra una importación sincronizada.",
       "revision": 9,
@@ -191,4 +191,4 @@ Eventos GitHub antiguos con fecha no sobrescriben cambios locales recientes. Ide
 
 ![Flujo de sincronización de GitHub con configuración, validación de eventos, importación y estados.](/documentation/es/forge-issue-sync-mapping.svg)
 
-![Repositorio de demostración de GitHub vinculado, con la sincronización de incidencias desactivada.](/documentation/es/forge-issue-sync-workflow.png)
+![Repositorio de demostración de GitHub vinculado, con la sincronización de incidencias desactivada.](/documentation/es/forge-issue-sync-workflow.webp)

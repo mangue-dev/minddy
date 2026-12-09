@@ -136,7 +136,7 @@
     {
       "id": "work-with-numo-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-with-numo-workflow.png",
+      "src": "/documentation/pt-BR/work-with-numo-workflow.webp",
       "alt": "Conversa de demonstração Numo com contexto, mudança de prioridade e resposta salva.",
       "caption": "Conversa de demonstração existente, traduzida para exibição. A resposta salva cita AUR-11 e AUR-7; a captura não comprova uma nova execução.",
       "revision": 47,
@@ -246,7 +246,7 @@
     {
       "id": "numo-mcp-connections-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/numo-mcp-connections-workflow.png",
+      "src": "/documentation/pt-BR/numo-mcp-connections-workflow.webp",
       "alt": "Configurações MCP pessoais, lista vazia e botão para adicionar outro servidor.",
       "caption": "As conexões de Numo são pessoais; as rotinas usam as do proprietário do projeto.",
       "revision": 47,
@@ -263,7 +263,7 @@
     {
       "id": "numo-mcp-connections-config-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/numo-mcp-connections-config-workflow.png",
+      "src": "/documentation/pt-BR/numo-mcp-connections-config-workflow.webp",
       "alt": "Assistente de conexão do Notion mostrando o método de login conhecido pelo catálogo.",
       "caption": "Etapa de login de um serviço do catálogo. Nenhuma credencial foi inserida e nenhum servidor foi contatado.",
       "revision": 47,
@@ -315,7 +315,7 @@ Quando você pede um acompanhamento, ou uma lista de itens que compartilham camp
 
 Com uma chave pessoal, o Numo usa os três modelos de **Modelo de linguagem** nas configurações de IA da conta, salvos para esse provedor: cada pedido roda no modelo da sua dificuldade, o padrão do app ou um que você escolher, no nível de raciocínio que você definiu; enquanto você não escolher um, vale o da administração para esse provedor e essa dificuldade e, depois, o da instância. As conversas seguem essa configuração, e o campo de composição não tem controle de modelo. No minddy Cloud não há modelo nem nível de raciocínio a escolher. Consulte [configurações de IA e uso](/docs/ai-settings-and-usage#ai-keys-and-models).
 
-![Conversa de demonstração Numo com contexto, mudança de prioridade e resposta salva.](/documentation/pt-BR/work-with-numo-workflow.png)
+![Conversa de demonstração Numo com contexto, mudança de prioridade e resposta salva.](/documentation/pt-BR/work-with-numo-workflow.webp)
 
 ### Continuar uma conversa {#continue}
 
@@ -431,7 +431,7 @@ Nas configurações da conta, abra **MCP** e use o cartão **MCP para o Numo**. 
 
 A conexão é feita em um assistente. Um servidor personalizado ou do registro pede primeiro o nome e o endereço HTTPS; um serviço do catálogo abre direto na etapa de login. Um serviço do catálogo, uma conexão salva ou uma entrada do registro que declara um token já conhece o método de login: a etapa o mostra, e **Usar outro método** permite trocá-lo. Caso contrário, escolha **Entrar com OAuth**, **Token Bearer** ou **Sem autenticação**. As **Configurações avançadas** reúnem o transporte (Streamable HTTP por padrão, SSE antigo também é compatível) e os cabeçalhos criptografados. Coloque segredos em credenciais ou cabeçalhos, nunca na URL. Comandos locais e redes privadas não são suportados. Para um app OAuth existente, registre a URL de retorno exibida e informe ID e segredo. Depois de salvar, a última etapa aguarda o login, testa a conexão e mostra quantas ferramentas o Numo encontrou. No desktop, só a página de login do provedor abre no navegador do sistema: você não precisa estar conectado ao minddy nele, e o app conclui a conexão quando você volta.
 
-![Configurações MCP pessoais, lista vazia e botão para adicionar outro servidor.](/documentation/pt-BR/numo-mcp-connections-workflow.png)
+![Configurações MCP pessoais, lista vazia e botão para adicionar outro servidor.](/documentation/pt-BR/numo-mcp-connections-workflow.webp)
 
 ### Testar e gerenciar {#manage}
 
@@ -439,7 +439,7 @@ O menu permite testar, editar, reconectar, desativar ou remover. Um aviso laranj
 
 Desativar bloqueia chamadas novas, não enviadas. Limites: 30 segundos, 1 MiB de transporte e 64 KB de resultado. Confira gravações com tempo esgotado no destino antes de repetir. Rotinas usam conexões do proprietário; outros membros não podem usá-las emprestadas.
 
-![Assistente de conexão do Notion mostrando o método de login conhecido pelo catálogo.](/documentation/pt-BR/numo-mcp-connections-config-workflow.png)
+![Assistente de conexão do Notion mostrando o método de login conhecido pelo catálogo.](/documentation/pt-BR/numo-mcp-connections-config-workflow.webp)
 
 ## Retomar trabalho do Numo interrompido ou pendente {#recover-numo-work}
 

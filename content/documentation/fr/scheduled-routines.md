@@ -56,7 +56,7 @@
     {
       "id": "scheduled-routines-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/scheduled-routines-workflow.png",
+      "src": "/documentation/fr/scheduled-routines-workflow.webp",
       "alt": "Modes « Programmé » et « Événement », un seul groupe de conditions, icônes de l’application et boutons d’information discrets.",
       "caption": "Démonstration locale du véritable éditeur de déclencheurs. Aucune routine n’a été enregistrée ou exécutée.",
       "revision": 14,
@@ -100,7 +100,7 @@ Exemple : entrée en Triage, avec toutes les conditions exigeant la catégorie B
 
 Une entrée créée sans sa propriété requise attend qu’une modification satisfasse le filtre. Supprimer une propriété référencée ou changer son type affiche une erreur de filtre : corrigez les conditions de la routine avant de poursuivre. Le délai reste respecté lorsqu’un filtre devient vrai. La réception d’un retour inclut les retours privés et en attente ; Numo ne les publie pas et ne contourne pas leur modération.
 
-![Modes « Programmé » et « Événement », un seul groupe de conditions, icônes de l’application et boutons d’information discrets.](/documentation/fr/scheduled-routines-workflow.png)
+![Modes « Programmé » et « Événement », un seul groupe de conditions, icônes de l’application et boutons d’information discrets.](/documentation/fr/scheduled-routines-workflow.webp)
 
 ## Gérer et vérifier les exécutions {#runs}
 

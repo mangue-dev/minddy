@@ -7,10 +7,12 @@ const state = vi.hoisted(() => ({
   stamp: vi.fn(),
   start: vi.fn(),
   execute: vi.fn(),
+  cleanup: vi.fn(),
 }));
 
 vi.mock("@/lib/server/routine-event-processing", () => ({
   processRoutineEvents: vi.fn(async () => ({ processed: 0 })),
+  cleanupRoutineEvents: state.cleanup,
 }));
 vi.mock("@/lib/server/routines", () => ({
   claimRoutine: state.claim,
@@ -50,6 +52,7 @@ beforeEach(() => {
     turn: { id: `turn-${due.id}`, status: "queued" },
   }));
   state.execute.mockReset();
+  state.cleanup.mockReset().mockResolvedValue(undefined);
 });
 
 // MIN-1008: two weekly routines due at the same time ran one after the other
@@ -72,4 +75,12 @@ it("records a launch failure when the occurrence cannot be admitted", async () =
   expect(body.results[0]).toEqual({ id: "posthog", outcome: "numo_unavailable" });
   expect(state.stamp).toHaveBeenCalledWith("posthog", "launchFailed");
   expect(body.results[1]).toEqual({ id: "supabase", outcome: "queued" });
+});
+
+// MIN-910: the journal cleanup moved here from the end of every write.
+it("cleans the routine journal once per tick, and a failure does not fail the tick", async () => {
+  state.cleanup.mockRejectedValueOnce(new Error("statement timeout"));
+  const response = await GET(request());
+  expect(response.status).toBe(200);
+  expect(state.cleanup).toHaveBeenCalledTimes(1);
 });

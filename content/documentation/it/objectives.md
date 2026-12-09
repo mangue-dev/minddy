@@ -93,7 +93,7 @@
     {
       "id": "objectives-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/reader-objectives.png",
+      "src": "/documentation/it/reader-objectives.webp",
       "alt": "Finestra di creazione obiettivo non inviata nel progetto Aurora con un nome di risultato d’esempio e il pulsante Crea obiettivo.",
       "caption": "Definisci il risultato prima di scegliere responsabile, data limite e stato. Questa finestra non ha creato un secondo obiettivo.",
       "revision": 26,
@@ -124,7 +124,7 @@ La descrizione dell’obiettivo e i suoi commenti usano lo stesso editor delle p
 
 Apri ogni ticket pertinente e scegli l’obiettivo nelle sue proprietà oppure usa i controlli dei ticket dell’obiettivo. Il selettore degli obiettivi mostra gli obiettivi aperti prima di quelli fatti e annullati; in ciascun gruppo vengono prima quelli che hanno ricevuto più ticket negli ultimi 30 giorni. Ognuno mostra il proprio stato e il proprio nome nel suo colore. Verifica che il lavoro previsto compaia sotto l’obiettivo. Usa discussione e risorse per decisioni e pagine di riferimento che riguardano l’intero risultato.
 
-![Finestra di creazione obiettivo non inviata nel progetto Aurora con un nome di risultato d’esempio e il pulsante Crea obiettivo.](/documentation/it/reader-objectives.png)
+![Finestra di creazione obiettivo non inviata nel progetto Aurora con un nome di risultato d’esempio e il pulsante Crea obiettivo.](/documentation/it/reader-objectives.webp)
 
 Nella pagina degli obiettivi, tieni premuto Maiusc e fai clic sugli obiettivi per selezionarne più di uno; un clic nello spazio vuoto dell’elenco annulla la selezione. **Azioni** nella barra mobile, o Command+K su macOS o Ctrl+K sugli altri sistemi, offre **Cambia stato**, **Cambia responsabile**, **Cambia colore** e **Sposta nel cestino**, che chiede prima una conferma. **Chiedi a Numo** apre Numo con tutti gli obiettivi selezionati nel suo contesto.
 

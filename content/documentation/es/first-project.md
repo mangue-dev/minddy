@@ -68,7 +68,7 @@
     {
       "id": "first-project-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/reader-first-project.png",
+      "src": "/documentation/es/reader-first-project.webp",
       "alt": "Incidencia AUR-3 en curso, con su descripción, responsable, esfuerzo y categoría.",
       "caption": "La incidencia muestra su identificador, estado y propiedades. Márcala como completada solo después de verificar el resultado esperado.",
       "revision": 14,
@@ -109,7 +109,7 @@ Una cuenta nueva pide primero tu nombre y tu imagen en **¿Cómo deberíamos lla
 
 Para traer las incidencias de otra herramienta, elígela en la lista de **Trae tus incidencias**: Linear, Jira, Notion, GitHub, Trello o minddy. **Cómo exportar desde …** despliega los pasos de exportación de la herramienta elegida. Exporta allí el CSV y luego elige **Elegir el archivo CSV**. El archivo elegido aparece con un botón para quitarlo. Se importa cuando el proyecto existe: el proyecto se abre con un diálogo de importación que contiene el archivo, donde asocias las columnas y confirmas la importación. Un borrador guardado del asistente no conserva el archivo; si retomas la creación más tarde, vuelve a elegirlo.
 
-![Incidencia AUR-3 en curso, con su descripción, responsable, esfuerzo y categoría.](/documentation/es/reader-first-project.png)
+![Incidencia AUR-3 en curso, con su descripción, responsable, esfuerzo y categoría.](/documentation/es/reader-first-project.webp)
 
 ## Resolver un resultado inesperado {#first-use-recovery}
 

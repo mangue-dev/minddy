@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /** Compile the pinned upstream main function without runtime registry access. */
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,8 +18,14 @@ export function bundleInputs(supabaseDir, root = ROOT) {
   if (!upstream) throw new Error("The release has no official Supabase compatibility pin.");
   const functionsDir = realpathSync(join(supabaseDir, "docker/volumes/functions"));
   const compose = readFileSync(join(supabaseDir, "docker/docker-compose.yml"), "utf8");
-  if (digest(compose) !== upstream.dockerComposeSha256 ||
-      digest(readFileSync(join(functionsDir, "main/index.ts"))) !== pin.upstreamMainSha256) {
+  // Every file of the upstream main function is pinned: index.ts imports its
+  // siblings (memory-pressure.ts since self-hosted/v0.8.4), and an unpinned
+  // file would reach the bundle unreviewed.
+  const pinned = Object.keys(pin.upstreamMainFiles ?? {}).sort();
+  const present = readdirSync(join(functionsDir, "main")).sort();
+  if (digest(compose) !== upstream.dockerComposeSha256 || !pinned.includes("index.ts") ||
+      JSON.stringify(pinned) !== JSON.stringify(present) ||
+      pinned.some((file) => digest(readFileSync(join(functionsDir, "main", file))) !== pin.upstreamMainFiles[file])) {
     throw new Error("Official Supabase Compose or main function differs from the verified release pin.");
   }
   const image = /^  functions:\s*\n[\s\S]*?^    image:\s*(\S+)/m.exec(compose)?.[1];
@@ -52,7 +58,9 @@ export function prepareFunctionsBundle({ supabaseDir, envFile, dryRun = false, r
     mkdirSync(input);
     mkdirSync(compiled);
     cpSync(inputs.joseDir, join(input, "vendor/jose"), { recursive: true });
-    writeFileSync(join(input, "index.ts"), readFileSync(join(inputs.functionsDir, "main/index.ts")));
+    for (const file of Object.keys(inputs.pin.upstreamMainFiles)) {
+      writeFileSync(join(input, file), readFileSync(join(inputs.functionsDir, "main", file)));
+    }
     writeFileSync(join(input, "deno.json"), JSON.stringify({ imports: {
       [inputs.pin.importSpecifier]: "./vendor/jose/dist/webapi/index.js",
     } }));

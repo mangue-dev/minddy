@@ -53,3 +53,15 @@ export function useStripInstructions(kind: "tab" | "view"): { draggable: string 
   const text = kind === "tab" ? t("tabInstructions") : t("viewInstructions");
   return useMemo(() => ({ draggable: text }), [text]);
 }
+
+/**
+ * Where a shell `DndContext` puts its live region and instructions:
+ * `document.body` (`accessibility={{ container: dragAnnouncementHost() }}`).
+ * Left inside the board or the tab strip, each live region is one more branch
+ * that every modal walks down to keep it announced, marking each sibling on
+ * the way hidden and back (MIN-910). dnd-kit renders the region only once
+ * mounted, so the server markup does not change.
+ */
+export function dragAnnouncementHost(): HTMLElement | undefined {
+  return typeof document === "undefined" ? undefined : document.body;
+}

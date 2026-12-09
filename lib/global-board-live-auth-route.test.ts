@@ -11,6 +11,7 @@ const PROJECT_ID = "33333333-3333-4333-8333-333333333333";
 const state = vi.hoisted(() => ({
   events: [] as string[],
   cycles: false,
+  issuesMoved: false,
   revokedReads: false,
   answerLive: (_body: unknown) => {},
 }));
@@ -20,7 +21,7 @@ vi.mock("./cycle-prefs", () => ({ resolveCyclePrefs: () => ({ enabled: state.cyc
 vi.mock("./server/cycles", () => ({
   ensureCycles: vi.fn(async () => {
     state.events.push("cycles");
-    return { current: null, upcoming: [], past: [] };
+    return { current: null, upcoming: [], past: [], issuesMoved: state.issuesMoved };
   }),
   toCycleInfo: vi.fn(),
   todayInTz: vi.fn(),
@@ -97,6 +98,7 @@ const RLS_READS = ["rls:issues", "rls:projects", "rls:categories", "rls:objectiv
 beforeEach(() => {
   state.events = [];
   state.cycles = false;
+  state.issuesMoved = false;
   state.revokedReads = false;
   vi.stubEnv("MINDDY_PUBLIC_SUPABASE_URL", "https://project.supabase.test");
   vi.stubEnv("MINDDY_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
@@ -144,16 +146,15 @@ describe("global board reads overlapped with the live session check", () => {
     } finally { log.mockRestore(); }
   });
 
-  it("keeps cycle reconciliation after the live check and the issues read after reconciliation", async () => {
+  it("runs cycle reconciliation after the live check, beside an issues read that needs no repeat", async () => {
     state.cycles = true;
     const pending = GET(new NextRequest("http://localhost/api/me/board"));
     await settle();
 
-    // Reconciliation writes only cycles and issues: the other RLS reads
-    // overlap the live check, the issues read and every service read wait.
+    // Every RLS read, the issues one included, overlaps the live check;
+    // reconciliation and every service read wait for it.
     expect(state.events).toContain("service:rpc/auth_authorization_state");
-    expect(state.events).toEqual(expect.arrayContaining(RLS_READS.filter((read) => read !== "rls:issues")));
-    expect(state.events).not.toContain("rls:issues");
+    expect(state.events).toEqual(expect.arrayContaining(RLS_READS));
     expect(state.events).not.toContain("cycles");
     expect(state.events).not.toContain("members");
 
@@ -161,7 +162,19 @@ describe("global board reads overlapped with the live session check", () => {
     const response = await pending;
     expect(response.status).toBe(200);
     expect(state.events.indexOf("cycles")).toBeGreaterThan(state.events.indexOf("live:answered"));
-    expect(state.events.indexOf("rls:issues")).toBeGreaterThan(state.events.indexOf("cycles"));
+    expect(state.events.lastIndexOf("rls:issues")).toBeLessThan(state.events.indexOf("cycles"));
+  });
+
+  it("reads the issues again after a reconciliation that moved some", async () => {
+    state.cycles = true;
+    state.issuesMoved = true;
+    const pending = GET(new NextRequest("http://localhost/api/me/board"));
+    await settle();
+    answerLive({ sessionActive: true, mfaAllowed: true });
+    const response = await pending;
+    expect(response.status).toBe(200);
+    expect(state.events.indexOf("rls:issues")).toBeLessThan(state.events.indexOf("cycles"));
+    expect(state.events.lastIndexOf("rls:issues")).toBeGreaterThan(state.events.indexOf("cycles"));
   });
 });
 

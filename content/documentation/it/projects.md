@@ -110,7 +110,7 @@
     {
       "id": "project-settings-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/project-general.png",
+      "src": "/documentation/it/project-general.webp",
       "alt": "Intestazione del progetto con l’icona e il suo badge di modifica, il nome, la chiave e le cifre Ticket, Membri, Obiettivi, Categorie e Creato.",
       "caption": "Seleziona l’icona, il nome o la chiave per cambiarli sul posto; spostare il progetto nel cestino resta un’azione separata, più in basso.",
       "revision": 29,
@@ -127,7 +127,7 @@
     {
       "id": "project-members-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/project-members.png",
+      "src": "/documentation/it/project-members.webp",
       "alt": "Scheda «Invita persone» sopra la scheda Membri, che elenca tre membri dimostrativi con il proprietario indicato.",
       "caption": "Invita con l’email dell’account e identifica il proprietario prima di rimuovere l’accesso di un membro.",
       "revision": 29,
@@ -144,7 +144,7 @@
     {
       "id": "project-statistics-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/project-statistics.png",
+      "src": "/documentation/it/project-statistics.webp",
       "alt": "Sezioni Ritmo, Situazione attuale e Collaboratori di un progetto con circa mille ticket: barre settimanali dei ticket creati e completati, una barra degli stati, indicatori di salute e una barra degli stati per persona.",
       "caption": "Lo slancio confronta le ultime quattro settimane con le quattro precedenti; i ticket in ritardo e fermi segnalano il lavoro da guardare.",
       "revision": 29,
@@ -161,7 +161,7 @@
     {
       "id": "project-issue-graph",
       "kind": "screenshot",
-      "src": "/documentation/it/project-issue-graph.png",
+      "src": "/documentation/it/project-issue-graph.webp",
       "alt": "Grafo dei ticket aperti raccolti in bolle colorate per obiettivo attorno ad ancore quadrate, con frecce grigie dal ticket padre al sottoticket, frecce rosse di blocco, collegamenti Correlati tratteggiati, linee grigie tra obiettivi, la legenda, l’interruttore Includi ticket e obiettivi chiusi e il pulsante Ingrandisci il grafo in alto a destra.",
       "caption": "Passa il cursore su un punto per leggere il suo ticket ed evidenziarne i collegamenti; selezionalo per aprire il ticket nel pannello laterale.",
       "revision": 29,
@@ -195,16 +195,16 @@ La scheda **Generale** si apre con l’identità del progetto: la sua icona, il 
 
 Sotto l’intestazione compaiono le statistiche del progetto, calcolate sui suoi dati e visibili a tutte le persone del progetto. **Ritmo** confronta i ticket completati nelle ultime quattro settimane con le quattro settimane precedenti, indica se il backlog è cresciuto o diminuito in quel periodo e mostra il tempo mediano di consegna dalla creazione a **Completato** negli ultimi 90 giorni; il suo grafico mostra i ticket creati e completati ogni settimana nell’arco di dodici settimane. **Situazione attuale** suddivide tutti i ticket per stato e conta i ticket aperti in ritardo, non assegnati o fermi, cioè in corso o in revisione senza modifiche da 14 giorni. Quando ai ticket del progetto sono collegate delle pull request, **Pull request** mostra quante sono state unite, il tempo mediano per unire, la quota di ticket completati consegnati tramite una pull request unita e le unioni per settimana. **Collaboratori** elenca chi ha completato più ticket negli ultimi 90 giorni e suddivide i ticket di ogni persona per stato: quelli aperti come sono adesso, quelli chiusi in quei 90 giorni. **Grafo dei ticket** disegna i ticket aperti collegati da una relazione o da un ticket padre, colorati in base allo stato, con frecce dal ticket padre al sottoticket e dal ticket che blocca a quello bloccato. I ticket si raccolgono in una bolla colorata per obiettivo, attorno a un quadrato che rappresenta l’obiettivo e porta le sue relazioni; una linea grigia tra due obiettivi riassume i collegamenti tra i loro ticket, che compaiono passando il cursore su uno di essi. Se i ticket sono molti, restano quelli più collegati di ogni obiettivo e la bolla indica quanti sono nascosti. Seleziona un ticket per aprirlo nel pannello laterale, o il quadrato di un obiettivo per aprire l’obiettivo; **Includi ticket e obiettivi chiusi** aggiunge il lavoro completato. **Ingrandisci il grafo**, in alto a destra del grafo, lo apre a schermo intero e disegna più ticket quando la scheda ne nasconde: usa la rotellina, un pizzico o i pulsanti per lo zoom, e trascina per spostarti. Passa il puntatore su un ticket per vederne la scheda completa e gli identificativi dei ticket collegati, o sul quadrato di un obiettivo per vederne la scheda. I ticket annullati e i duplicati non contano mai come completati. Passa il cursore su una barra o mettila a fuoco per leggerne i valori esatti. Numo e i client minddy MCP leggono gli stessi numeri, insieme ai ticket in ritardo e fermi stessi.
 
-![Sezioni Ritmo, Situazione attuale e Collaboratori di un progetto con circa mille ticket: barre settimanali dei ticket creati e completati, una barra degli stati, indicatori di salute e una barra degli stati per persona.](/documentation/it/project-statistics.png)
+![Sezioni Ritmo, Situazione attuale e Collaboratori di un progetto con circa mille ticket: barre settimanali dei ticket creati e completati, una barra degli stati, indicatori di salute e una barra degli stati per persona.](/documentation/it/project-statistics.webp)
 
-![Grafo dei ticket aperti raccolti in bolle colorate per obiettivo attorno ad ancore quadrate, con frecce grigie dal ticket padre al sottoticket, frecce rosse di blocco, collegamenti Correlati tratteggiati, linee grigie tra obiettivi, la legenda, l’interruttore Includi ticket e obiettivi chiusi e il pulsante Ingrandisci il grafo in alto a destra.](/documentation/it/project-issue-graph.png)
+![Grafo dei ticket aperti raccolti in bolle colorate per obiettivo attorno ad ancore quadrate, con frecce grigie dal ticket padre al sottoticket, frecce rosse di blocco, collegamenti Correlati tratteggiati, linee grigie tra obiettivi, la legenda, l’interruttore Includi ticket e obiettivi chiusi e il pulsante Ingrandisci il grafo in alto a destra.](/documentation/it/project-issue-graph.webp)
 
 Le altre schede sono **Categorie**, **Membri**, **Ricorrenze**, **Smart Assign**, **Istruzioni per l'IA**, **Feedback**, **Git**, **Importa**, **Integrazioni** ed **Condivisione**; tranne **Membri**, le vede solo il proprietario. Segui la guida dell’attività corrispondente prima di abilitare un fornitore o lavoro automatico. Le preferenze dell’account, come la lingua dell’interfaccia, sono separate dalla configurazione del progetto.
 
 In **Categorie**, il proprietario gestisce le categorie che classificano i ticket. Scegli **Nuova categoria** sulla riga del titolo della scheda: in cima all’elenco compare una riga con un punto colorato e un campo per il nome. Premi Invio o scegli **Aggiungi** per creare la categoria; Esc chiude la riga senza crearla. Seleziona il punto colorato di una categoria per aprire l’elenco dei colori, dove puoi digitare il nome di un colore per trovarlo; il colore scelto si applica subito (su un telefono l’elenco si apre in un pannello), oppure seleziona il nome per rinominarla sul posto. Il pulsante di eliminazione chiede conferma, poi rimuove la categoria da tutti i ticket. Quando il progetto ha almeno due categorie, ogni riga mostra una maniglia a sinistra: trascinala per spostare la categoria in su o in giù. Da tastiera, porta il focus sulla maniglia, premi Spazio, sposta la categoria con le frecce Su e Giù e premi di nuovo Spazio per rilasciarla; Esc annulla. Questo ordine è quello mostrato da tutti i menu e i filtri delle categorie, per tutto il progetto. Anche Numo e i client MCP di minddy possono leggerlo e modificarlo, per esempio quando chiedi a Numo di mettere una categoria per prima.
 
 
-![Intestazione del progetto con l’icona e il suo badge di modifica, il nome, la chiave e le cifre Ticket, Membri, Obiettivi, Categorie e Creato.](/documentation/it/project-general.png)
+![Intestazione del progetto con l’icona e il suo badge di modifica, il nome, la chiave e le cifre Ticket, Membri, Obiettivi, Categorie e Creato.](/documentation/it/project-general.webp)
 
 ### Orientare Smart Fill e Smart Assign {#ai-instructions}
 
@@ -254,7 +254,7 @@ Puoi anche invitare persone mentre crei il progetto. Nel passaggio **Invita il t
 Non parte nulla prima che tu scelga **Fine**: il progetto viene creato per primo, poi ogni persona riceve un invito con il ruolo **Membro**. Le persone scelte dai tuoi progetti vengono invitate tramite il loro account: minddy verifica di nuovo che siano entrate in uno dei tuoi progetti e usa il loro indirizzo verificato. Le altre vengono invitate per email. Questi inviti compaiono nel riquadro **Inviti in attesa**, dove puoi cambiarne il ruolo, e si accettano nella posta in arrivo come gli altri. Se alcuni vengono rifiutati, per esempio per il limite di ospiti del piano o perché qualcuno nel frattempo ha lasciato il progetto che condividevate («Questa persona non fa parte dei tuoi progetti.»), gli altri partono comunque e una notifica elenca ogni persona non invitata con il motivo. Controlla il riquadro **Inviti in attesa** prima di invitarle di nuovo. Un invito in attesa è registrato, il che non garantisce che la sua email sia stata recapitata.
 
 
-![Scheda «Invita persone» sopra la scheda Membri, che elenca tre membri dimostrativi con il proprietario indicato.](/documentation/it/project-members.png)
+![Scheda «Invita persone» sopra la scheda Membri, che elenca tre membri dimostrativi con il proprietario indicato.](/documentation/it/project-members.webp)
 
 ### Invitare e gestire i membri da qualsiasi schermata del progetto {#share-panel}
 

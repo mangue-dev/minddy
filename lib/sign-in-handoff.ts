@@ -1,4 +1,4 @@
-import { LOADING_CONTENT_SELECTOR } from "@/lib/first-content";
+import { documentShowsContent } from "@/lib/first-content";
 
 /**
  * The hand-off from a sign-in to the app.
@@ -49,10 +49,6 @@ export function endSignInHandoff(root: HTMLElement = document.documentElement): 
 
 export function signInHandoffPending(root: HTMLElement = document.documentElement): boolean {
   return root.hasAttribute(SIGN_IN_HANDOFF_ATTRIBUTE);
-}
-
-function documentShowsContent(): boolean {
-  return !document.querySelector(LOADING_CONTENT_SELECTOR);
 }
 
 /**

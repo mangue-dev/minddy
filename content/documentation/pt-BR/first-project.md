@@ -68,7 +68,7 @@
     {
       "id": "first-project-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/reader-first-project.png",
+      "src": "/documentation/pt-BR/reader-first-project.webp",
       "alt": "Ticket AUR-3 em andamento, com descrição, responsável, esforço e categoria.",
       "caption": "O ticket mostra identificador, status e propriedades. Marque-o como concluído só depois de verificar o resultado esperado.",
       "revision": 15,
@@ -109,7 +109,7 @@ Uma conta nova pede primeiro seu nome e sua imagem em **Como devemos chamar voc�
 
 Para trazer os tickets de outra ferramenta, escolha essa ferramenta na lista de **Traga seus tickets**: Linear, Jira, Notion, GitHub, Trello ou minddy. **Como exportar do …** abre as etapas de exportação da ferramenta escolhida. Exporte o CSV nela e escolha **Escolher o arquivo CSV**. O arquivo escolhido aparece com um botão para removê-lo. Ele é importado quando o projeto existe: o projeto abre com uma janela de importação que contém o arquivo, onde você associa as colunas e confirma a importação. Um rascunho salvo do assistente não guarda o arquivo; se você retomar a criação depois, escolha-o novamente.
 
-![Ticket AUR-3 em andamento, com descrição, responsável, esforço e categoria.](/documentation/pt-BR/reader-first-project.png)
+![Ticket AUR-3 em andamento, com descrição, responsável, esforço e categoria.](/documentation/pt-BR/reader-first-project.webp)
 
 ## Resolver um resultado inesperado {#first-use-recovery}
 

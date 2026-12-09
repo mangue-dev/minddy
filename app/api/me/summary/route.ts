@@ -158,6 +158,39 @@ export async function GET(request: NextRequest) {
   // An early error response leaves this read unawaited; it must not reject unhandled.
   newFeedbackPromise.catch(() => undefined);
 
+  // The deadline and triage lists overlap the cycle reconciliation too. Their
+  // rows carry `cycle_id`, so they are read again when it moved issues.
+  // Close deadlines (MIN-96): SQL prefilter on the largest window
+  // (XXL, 13 days) with no lower bound — an overdue ticket remains overdue —
+  // then isDueSoon tightens the window clean to everyone's effort. Sorting
+  // is already that of the section: the oldest deadline first.
+  const readDueSoon = () => Promise.resolve(
+    issueStore(auth.supabase).select(SUMMARY_ISSUE_COLUMNS)
+      .is("projects.deleted_at", null)
+      .is("deleted_at", null)
+      .not("due_date", "is", null)
+      .not("status", "in", `(${CLOSED_STATUSES.join(",")})`)
+      .lte("due_date", dueSoonUpperBound(today))
+      .order("due_date", { ascending: true })
+      .limit(DUE_SOON_LIMIT)
+  );
+  // “To be sorted” file (MIN-104): tickets in triage, the OLDEST
+  // first — in a queue, the one who waited the longest is the one who
+  // rots, and so this is what the section shows first.
+  const readTriage = () => Promise.resolve(
+    issueStore(auth.supabase).select(SUMMARY_ISSUE_COLUMNS, { count: "exact" })
+      .is("projects.deleted_at", null)
+      .is("deleted_at", null)
+      .eq("status", "triage")
+      .order("created_at", { ascending: true })
+      .limit(TRIAGE_LIMIT)
+  );
+  let dueSoonRead = readDueSoon();
+  let triageRead = readTriage();
+  // An early error response leaves these reads unawaited; they must not reject unhandled.
+  dueSoonRead.catch(() => undefined);
+  triageRead.catch(() => undefined);
+
   const prefs = resolveCyclePrefs(
     (auth.user.user_metadata ?? null) as Record<string, unknown> | null
   );
@@ -175,6 +208,10 @@ export async function GET(request: NextRequest) {
       upcoming: ensured.upcoming.map(toCycleInfo),
       past: ensured.past.slice(0, PAST_CYCLES_SHOWN).map(toCycleInfo),
     };
+    if (ensured.issuesMoved) {
+      dueSoonRead = readDueSoon();
+      triageRead = readTriage();
+    }
   }
 
   const currentCycleId = cycles.current?.id ?? null;
@@ -193,27 +230,8 @@ export async function GET(request: NextRequest) {
             .is("deleted_at", null)
             .eq("cycle_id", currentCycleId)
         : Promise.resolve({ data: [], error: null }),
-      // Close deadlines (MIN-96): SQL prefilter on the largest window
-      // (XXL, 13 days) with no lower bound — an overdue ticket remains overdue —
-      // then isDueSoon tightens the window clean to everyone's effort. Sorting
-      // is already that of the section: the oldest deadline first.
-      issueStore(auth.supabase).select(SUMMARY_ISSUE_COLUMNS)
-        .is("projects.deleted_at", null)
-        .is("deleted_at", null)
-        .not("due_date", "is", null)
-        .not("status", "in", `(${CLOSED_STATUSES.join(",")})`)
-        .lte("due_date", dueSoonUpperBound(today))
-        .order("due_date", { ascending: true })
-        .limit(DUE_SOON_LIMIT),
-      // “To be sorted” file (MIN-104): tickets in triage, the OLDEST
-      // first — in a queue, the one who waited the longest is the one who
-      // rots, and so this is what the section shows first.
-      issueStore(auth.supabase).select(SUMMARY_ISSUE_COLUMNS, { count: "exact" })
-        .is("projects.deleted_at", null)
-        .is("deleted_at", null)
-        .eq("status", "triage")
-        .order("created_at", { ascending: true })
-        .limit(TRIAGE_LIMIT),
+      dueSoonRead,
+      triageRead,
       myProjectsRead,
     ]);
 

@@ -28,4 +28,28 @@ describe("fetchAuthUsersById", () => {
     expect(fresh.get("reader-cache-test")?.user_metadata.display_name).toBe("Titeuf");
     expect(getUserById).toHaveBeenCalledTimes(2);
   });
+
+  // MIN-910: twenty people opening one project at once each asked GoTrue for
+  // every member, and the burst made Auth unhealthy.
+  it("shares a lookup already in flight and caps the lookups sent at once", async () => {
+    let running = 0;
+    let peak = 0;
+    const getUserById = vi.fn(async (id: string) => {
+      running++;
+      peak = Math.max(peak, running);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      running--;
+      return { data: { user: { id, user_metadata: {} } }, error: null };
+    });
+    const service = { auth: { admin: { getUserById } } } as never;
+    const members = Array.from({ length: 20 }, (_, i) => `burst-member-${i}`);
+
+    const pages = await Promise.all(
+      Array.from({ length: 10 }, () => fetchAuthUsersById(service, members)),
+    );
+
+    expect(pages.every((page) => page.size === members.length)).toBe(true);
+    expect(getUserById).toHaveBeenCalledTimes(members.length);
+    expect(peak).toBeLessThanOrEqual(8);
+  });
 });

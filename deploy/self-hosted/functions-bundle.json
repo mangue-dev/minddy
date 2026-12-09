@@ -1,5 +1,8 @@
 {
-  "upstreamMainSha256": "ed402c31abf346198d71cc7bab3b7eead03b91d6b9d638b30fc5e5fada25802b",
+  "upstreamMainFiles": {
+    "index.ts": "239b2dac871ec05baa2648196240ad3027ae0f6b5da71f4b45ff17df0f360fa2",
+    "memory-pressure.ts": "d4b193f43f81abc006a5aca1abc5a41f850800ad6b95370ddac39abef840c269"
+  },
   "importSpecifier": "jsr:@panva/jose@6",
   "joseVersion": "6.2.19"
 }

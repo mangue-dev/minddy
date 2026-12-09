@@ -160,7 +160,7 @@
     {
       "id": "create-and-organize-pages-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/page-create-menu.png",
+      "src": "/documentation/fr/page-create-menu.webp",
       "alt": "Menu de création proposant Nouvelle page et Nouvelle base de données.",
       "caption": "Les contrôles des pages du projet permettent de choisir un document ou une base de données.",
       "revision": 31,
@@ -176,7 +176,7 @@
     {
       "id": "page-editor-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/page-editor.png",
+      "src": "/documentation/fr/page-editor.webp",
       "alt": "Page de démonstration avec titres, paragraphes, cases de tâches et mention d’un ticket.",
       "caption": "Les titres, blocs de tâches et la mention AUR-2 structurent la page. Ce contenu est un exemple de démonstration.",
       "revision": 31,
@@ -193,7 +193,7 @@
     {
       "id": "page-comments-and-collaboration-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/page-comments.png",
+      "src": "/documentation/fr/page-comments.webp",
       "alt": "Fenêtre d’activité de la page avec modification de démonstration et champ de commentaire vide.",
       "caption": "Lisez l’activité et rédigez un commentaire dans le champ. Aucun commentaire n’a été envoyé dans cet exemple.",
       "revision": 31,
@@ -209,7 +209,7 @@
     {
       "id": "page-files-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/page-file-states.png",
+      "src": "/documentation/fr/page-file-states.webp",
       "alt": "Page de démonstration avec un envoi inachevé et un fichier enregistré de 67 octets proposant Télécharger.",
       "caption": "Vérifiez l’état réel du fichier : la seconde pièce jointe est disponible, contrairement au premier envoi inachevé.",
       "revision": 31,
@@ -225,7 +225,7 @@
     {
       "id": "page-history-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/page-history-preview.png",
+      "src": "/documentation/fr/page-history-preview.webp",
       "alt": "Onglet Versions avec un état antérieur déplié, son auteur, Restaurer et l’indication de conservation pendant 30 jours.",
       "caption": "Prévisualisez un état enregistré et comparez-le à la page actuelle avant de le restaurer.",
       "revision": 31,
@@ -241,7 +241,7 @@
     {
       "id": "publish-a-page-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/page-publish.png",
+      "src": "/documentation/fr/page-publish.webp",
       "alt": "Fenêtre Partager la page avec Privée sélectionné et options par mot de passe ou lien.",
       "caption": "Privée conserve la page dans le projet. Vérifiez le public souhaité avant de partager la page.",
       "revision": 31,
@@ -258,7 +258,7 @@
     {
       "id": "import-export-and-print-pages-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/page-export.png",
+      "src": "/documentation/fr/page-export.webp",
       "alt": "Menu d’export du document avec Markdown (.md) et Imprimer / PDF.",
       "caption": "Choisissez Markdown pour télécharger le document, ou Imprimer / PDF pour ouvrir la vue imprimable.",
       "revision": 31,
@@ -275,7 +275,7 @@
     {
       "id": "page-file-preview",
       "kind": "screenshot",
-      "src": "/documentation/fr/file-preview.png",
+      "src": "/documentation/fr/file-preview.webp",
       "alt": "Lecteur CSV sur toute la fenêtre avec des tâches de projet d’exemple, un grand bouton Fermer et le menu Actions du fichier proposant Télécharger, Renommer et Retirer.",
       "caption": "Le lecteur commun place Fermer sous l’aperçu. Le menu Actions du fichier propose Télécharger et, si les droits le permettent, Renommer et Retirer.",
       "revision": 31,
@@ -318,7 +318,7 @@ Ajoutez une page aux favoris pour la faire apparaître en haut de l’arbre du p
 La suppression envoie les pages prises en charge à la corbeille. Depuis un menu de page, **Déplacer vers la corbeille** demande d’abord une confirmation qui nomme la page et le nombre de sous-pages emportées ; elles restent restaurables depuis la corbeille pendant 30 jours. Supprimer une mention ne déplace jamais une page vers la corbeille. Déplacer une page enfant vers la corbeille depuis l’arbre retire de la page parente la ligne qui ne contient que sa mention ; restaurer la page rajoute cette ligne à la fin de la parente, sauf si celle-ci la mentionne encore ailleurs. Une mention au sein d’une phrase n’est jamais retirée. Vérifiez la branche avant de supprimer, puis utilisez la récupération lorsque le contenu doit être conservé. Une entrée avec des valeurs de colonnes peut être réordonnée dans sa base, mais pas déplacée à l’extérieur. Si un déplacement est refusé, vérifiez hiérarchie et type d’entrée plutôt que de le forcer.
 
 
-![Menu de création proposant Nouvelle page et Nouvelle base de données.](/documentation/fr/page-create-menu.png)
+![Menu de création proposant Nouvelle page et Nouvelle base de données.](/documentation/fr/page-create-menu.webp)
 
 Maintenez Maj et cliquez sur des pages de l’arborescence pour en sélectionner plusieurs ; le clic les sélectionne au lieu de les ouvrir dans une nouvelle fenêtre, et un clic dans l’espace vide de l’arborescence vide la sélection. **Actions** dans la barre flottante, ou Command+K sur macOS ou Ctrl+K ailleurs, les promeut en tickets dans une seule conversation avec Numo, qui crée un ticket par page, les ajoute aux favoris ou les en retire, ou les déplace vers la corbeille avec leurs sous-pages après confirmation. **Demander à Numo** ouvre Numo avec toutes les pages sélectionnées dans son contexte.
 
@@ -346,7 +346,7 @@ Dès que vous tapez `@`, le menu présente aussi le carnet de tâches et vos cyc
 Un clic sur la mention d’une page, un lien retour, une page jointe à un ticket ou à un objectif, ou un lien vers une page dans un commentaire ou une réponse de Numo ouvre cette page dans un panneau latéral, au-dessus de ce que vous lisiez. Lisez-la ou modifiez-la sur place, choisissez **Agrandir** pour ouvrir la page entière, ou fermez le panneau pour revenir. La flèche à côté d’**Agrandir** propose **Ouvrir dans un nouvel onglet**, qui enregistre d’abord vos modifications et laisse le panneau ouvert. Entre **Agrandir** et la fermeture, le menu **Options de la page** (`…`) du panneau propose les mêmes actions que sur la page entière ; déplacer la page vers la corbeille depuis ce menu ferme le panneau et vous laisse sur la page située dessous. Une base de données s’ouvre aussi dans le panneau, avec la barre d’outils compacte décrite dans le [guide des bases de données](/docs/databases#database-display) ; une entrée ouverte depuis son tableau prend sa place, et **Retour**, en haut à gauche du panneau, ramène au tableau.
 
 
-![Page de démonstration avec titres, paragraphes, cases de tâches et mention d’un ticket.](/documentation/fr/page-editor.png)
+![Page de démonstration avec titres, paragraphes, cases de tâches et mention d’un ticket.](/documentation/fr/page-editor.webp)
 
 ### Mettre en forme et écrire sur un téléphone {#editor-formatting}
 
@@ -381,7 +381,7 @@ Ouvrez une page du projet et ses commentaires. Sélectionnez le contenu concern�
 Les `avatars` de présence indiquent les personnes qui consultent la page. Pendant qu’une personne modifie la page, son curseur et sa sélection apparaissent dans le corps et dans le titre, dans une couleur qui lui est propre et accompagnés de son nom. Le curseur d’un lecteur n’est pas affiché. Un curseur montre où quelqu’un travaille, pas que son texte est enregistré : l’indicateur d’enregistrement ne reflète que vos propres modifications.
 
 
-![Fenêtre d’activité de la page avec modification de démonstration et champ de commentaire vide.](/documentation/fr/page-comments.png)
+![Fenêtre d’activité de la page avec modification de démonstration et champ de commentaire vide.](/documentation/fr/page-comments.webp)
 
 ### Résoudre un conflit d’enregistrement {#page-conflict}
 
@@ -399,7 +399,7 @@ Les images peuvent être insérées en blocs d’image et les autres documents e
 
 Dans l’éditeur du projet, cliquez sur une image ou sur le nom d’un bloc fichier pris en charge pour ouvrir le même lecteur sur toute la fenêtre que pour les pièces jointes des tickets. Markdown (`.md`), texte brut (`.txt`, `.text`), CSV, PDF et formats audio ou vidéo compatibles s’ouvrent dans des conteneurs dédiés. Utilisez Fermer ou Échap pour revenir à la page. Le menu Actions du fichier (`…`) propose Télécharger. Dans une page modifiable, un bloc fichier propose aussi Renommer, qui change le nom affiché dans la page, et les images comme les fichiers proposent Retirer : après confirmation, le bloc est retiré du document, et vous pouvez l’annuler dans l’éditeur. Le bloc fichier conserve aussi sa commande Télécharger directe. Les formats non pris en charge, les liens de fichiers externes et les blocs fichiers des pages partagées conservent leur téléchargement. Les images des pages partagées utilisent le lecteur sans action de retrait.
 
-![Lecteur CSV sur toute la fenêtre avec des tâches de projet d’exemple, un grand bouton Fermer et le menu Actions du fichier proposant Télécharger, Renommer et Retirer.](/documentation/fr/file-preview.png)
+![Lecteur CSV sur toute la fenêtre avec des tâches de projet d’exemple, un grand bouton Fermer et le menu Actions du fichier proposant Télécharger, Renommer et Retirer.](/documentation/fr/file-preview.webp)
 
 Vérifiez l’apparition du fichier, puis ouvrez-le ou téléchargez-le. Les octets sont dans Storage ; page et métadonnées déterminent l’accès. Une page enregistrée ne prouve pas à elle seule que les octets sont disponibles.
 
@@ -410,7 +410,7 @@ Un fichier référencé sur une page partagée peut être accessible à ses visi
 Si l’envoi échoue, vérifiez taille, quota et erreur. En auto-hébergement, l’opérateur doit aussi vérifier configuration et règles Storage. Après restauration, un fichier absent nécessite les octets Storage et métadonnées correspondants ; restaurer uniquement la base ne recrée pas le fichier. Les adresses de fichiers d’une page partagée sont signées pour une durée allant jusqu’à 24 heures lors de l’affichage de la page. Révoquer un partage arrête les nouvelles visites autorisées de la page, sans invalider immédiatement les adresses déjà transmises : elles peuvent rester utilisables jusqu’à expiration. Les copies téléchargées ne peuvent pas être rappelées.
 
 
-![Page de démonstration avec un envoi inachevé et un fichier enregistré de 67 octets proposant Télécharger.](/documentation/fr/page-file-states.png)
+![Page de démonstration avec un envoi inachevé et un fichier enregistré de 67 octets proposant Télécharger.](/documentation/fr/page-file-states.webp)
 
 ## Inspecter et restaurer une version de page {#page-history}
 
@@ -425,7 +425,7 @@ En tant que membre autorisé, restaurez uniquement après avoir examiné le cont
 Rouvrez ou actualisez l’éditeur et vérifiez le corps réel. Un éditeur resté ouvert contient une version périmée et ne doit pas écraser aveuglément la restauration. Les versions ne sont pas des sauvegardes d’instance : les octets des pièces jointes, les fichiers supprimés et les objets liés peuvent suivre d’autres cycles. Consultez la [section des fichiers de page](#page-files) et la [procédure de restauration d’instance](/fr/documentation/backups-and-restoration#restore-and-roll-back) lorsque l’information manque hors du corps du document.
 
 
-![Onglet Versions avec un état antérieur déplié, son auteur, Restaurer et l’indication de conservation pendant 30 jours.](/documentation/fr/page-history-preview.png)
+![Onglet Versions avec un état antérieur déplié, son auteur, Restaurer et l’indication de conservation pendant 30 jours.](/documentation/fr/page-history-preview.webp)
 
 ## Partager une page et révoquer son lien {#publish-a-page}
 
@@ -445,7 +445,7 @@ Quand le tableau de collaboration du projet est activé, **Inclure sur le tablea
 
 Ouvrez le lien dans une session sans votre compte. Testez mot de passe éventuel, contenu, sous-pages souhaitées et téléchargements. Une mention d’une page de l’ensemble partagé affiche son titre et l’ouvre sous le même lien ; une mention de toute autre page affiche **Indisponible** et ne s’ouvre pas. Vous vérifiez ainsi ce qu’obtient un visiteur plutôt que vos permissions de membre plus larges. Si le lien autorise les commentaires ou les modifications, saisissez aussi un nom, puis essayez de commenter ou de modifier.
 
-![Fenêtre Partager la page avec Privée sélectionné et options par mot de passe ou lien.](/documentation/fr/page-publish.png)
+![Fenêtre Partager la page avec Privée sélectionné et options par mot de passe ou lien.](/documentation/fr/page-publish.webp)
 
 ### Laisser des visiteurs commenter ou modifier {#page-guests}
 
@@ -480,7 +480,7 @@ Ouvrez le menu du document, puis Exporter. Choisissez Markdown pour une page (.m
 Ouvrez l’export pour vérifier titres, encadrés, liens et pièces jointes nécessaires au lecteur. Dans l’export, les mentions affichent les titres actuels des pages, et les mentions des pages incluses dans l’export deviennent des liens relatifs. L’action PDF ouvre une vue documentaire lisible. Utilisez les commandes d’impression du navigateur pour imprimer ou enregistrer un PDF. Le menu du document ne propose pas d’importation générale ; les imports pris en charge commencent depuis une base vide, selon la [section d’import des bases](/fr/documentation/databases#import-a-database).
 
 
-![Menu d’export du document avec Markdown (.md) et Imprimer / PDF.](/documentation/fr/page-export.png)
+![Menu d’export du document avec Markdown (.md) et Imprimer / PDF.](/documentation/fr/page-export.webp)
 
 ### Archives de bases et limites {#export-fidelity}
 

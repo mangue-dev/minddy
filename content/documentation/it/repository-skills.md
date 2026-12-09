@@ -50,7 +50,7 @@
     {
       "id": "repository-skills-workflow",
       "kind": "screenshot",
-      "src": "/documentation/it/repository-skills-workflow.png",
+      "src": "/documentation/it/repository-skills-workflow.webp",
       "alt": "Anteprima di una skill del repository con nome stabile, percorso e istruzioni complete.",
       "caption": "Leggi la skill prima di allegarla a un messaggio. Questa skill dimostrativa reale richiede `npm test` e vieta l’unione della pull request; l’anteprima non esegue nessuna di queste azioni.",
       "revision": 9,
@@ -83,4 +83,4 @@ Usa `/`, `@` o il menu `+` e leggi l’anteprima prima di inviare. Puoi selezion
 
 La scelta vale per quel turno dell’utente. Nelle routine vale per ogni esecuzione. Le skill sono file del repository, non installazioni globali dell’account, e non sostituiscono istruzioni di sistema o sicurezza. Per crearne o modificarne una, modifica i file del repository tu stesso o con il tuo agente di codice. Esegui il push prima di selezionare la nuova versione.
 
-![Anteprima di una skill del repository con nome stabile, percorso e istruzioni complete.](/documentation/it/repository-skills-workflow.png)
+![Anteprima di una skill del repository con nome stabile, percorso e istruzioni complete.](/documentation/it/repository-skills-workflow.webp)

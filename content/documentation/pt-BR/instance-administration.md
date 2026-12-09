@@ -80,7 +80,7 @@
     {
       "id": "instance-administration-flow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/instance-administration-overview.png",
+      "src": "/documentation/pt-BR/instance-administration-overview.webp",
       "alt": "Aba Contas com o número de contas e a busca de uma conta pelo e-mail exato.",
       "caption": "Contas mostra o número de contas e a busca de suporte; a captura vem de uma instância de demonstração.",
       "revision": 25,
@@ -97,7 +97,7 @@
     {
       "id": "instance-administration-models",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/instance-administration-models.png",
+      "src": "/documentation/pt-BR/instance-administration-models.webp",
       "alt": "Aba Modelos com um cartão por tipo de modelo: modelos de linguagem para tarefas simples, padrão e complexas, embeddings, voz e decisões.",
       "caption": "Modelos mostra os modelos de cada tipo para toda a instância, com um modelo de linguagem e um nível de raciocínio por dificuldade de tarefa. Nenhuma configuração de modelo ou provedor foi alterada para esta captura.",
       "revision": 25,
@@ -114,7 +114,7 @@
     {
       "id": "instance-administration-instance",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/instance-administration-instance.png",
+      "src": "/documentation/pt-BR/instance-administration-instance.webp",
       "alt": "Aba Instância com a origem de cada variável, uma chave do OpenRouter mascarada definida aqui e os endereços de administradores vindos do arquivo.",
       "caption": "Instância mostra de onde vem cada valor; os segredos mostram só os últimos caracteres. Esta captura vem de uma instância auto-hospedada local descartável.",
       "revision": 25,
@@ -140,9 +140,9 @@
 Administrar a instância é diferente de ser proprietário de um projeto. `ADMIN_EMAILS` lista as contas confirmadas autorizadas no servidor; `app_metadata.role=admin` assinado também é uma fonte válida. São exigidos `aal2`, MFA verificada e verificações atuais de conta e sessão. Se elas falham, o acesso é negado. Entre, complete TOTP e abra `/admin`. Não altere papéis no banco para contornar MFA. O console e as APIs privadas continuam `noindex`.
 
 
-![Aba Contas com o número de contas e a busca de uma conta pelo e-mail exato.](/documentation/pt-BR/instance-administration-overview.png)
+![Aba Contas com o número de contas e a busca de uma conta pelo e-mail exato.](/documentation/pt-BR/instance-administration-overview.webp)
 
-![Aba Modelos com um cartão por tipo de modelo: modelos de linguagem para tarefas simples, padrão e complexas, embeddings, voz e decisões.](/documentation/pt-BR/instance-administration-models.png)
+![Aba Modelos com um cartão por tipo de modelo: modelos de linguagem para tarefas simples, padrão e complexas, embeddings, voz e decisões.](/documentation/pt-BR/instance-administration-models.webp)
 
 ## Usar os controles disponíveis {#panels}
 
@@ -174,7 +174,7 @@ Em uma conversa do Numo iniciada a partir de uma sessão de administrador, o Num
 
 Em uma instância auto-hospedada cujo arquivo de ambiente define `MINDDY_CONFIG_OVERRIDES=1`, a aba **Instância** altera algumas das variáveis sem editar o arquivo: a chave do OpenRouter, os endereços dos administradores, o provedor e os remetentes de e-mail, seus próprios apps do GitHub e do GitLab, a análise, o nome e o endereço de contato da instância e a publicação da configuração de modelos. O guia de instalação pergunta se isso deve ser permitido, e o app para desktop ativa para a instância que ele instala no seu computador. Só o arquivo ativa ou desativa; o minddy Cloud nunca oferece.
 
-![Aba Instância com a origem de cada variável, uma chave do OpenRouter mascarada definida aqui e os endereços de administradores vindos do arquivo.](/documentation/pt-BR/instance-administration-instance.png)
+![Aba Instância com a origem de cada variável, uma chave do OpenRouter mascarada definida aqui e os endereços de administradores vindos do arquivo.](/documentation/pt-BR/instance-administration-instance.webp)
 
 O campo de busca acima da lista encontra uma variável pelo nome, pelo rótulo ou pela descrição. Um valor salvo na aba substitui o do arquivo, e **Remover** traz de volta o valor do arquivo. Cada variável mostra de onde vem o valor; os segredos mostram só os últimos caracteres. A maioria das mudanças vale em até um minuto; a aba indica as que valem depois que a instância reinicia, e o app para desktop oferece então **Reiniciar agora**. O acesso ao banco de dados, as chaves de criptografia, o endereço do app e os valores fixados no build só podem ser definidos no arquivo, então um valor errado na aba nunca bloqueia você: remova-o, ou defina `MINDDY_CONFIG_OVERRIDES=0` no arquivo para voltar aos valores dele.
 
