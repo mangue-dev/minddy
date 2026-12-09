@@ -56,7 +56,7 @@
     {
       "id": "trash-and-recovery-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/reader-trash.png",
+      "src": "/documentation/it/reader-trash.webp",
       "alt": "Ticket AUR-20 recuperabile nel cestino, con progetto, autore dell’eliminazione e conservazione residua.",
       "caption": "Le azioni della riga permettono di ripristinarlo. Svuotare il cestino è un’operazione definitiva separata.",
       "revision": 8,
@@ -83,7 +83,7 @@ Apri il cestino dal menu dell’account. Contiene lavoro eliminato recuperabile,
 
 Ripristina prima il padre o contenitore richiesto quando l’elemento ne dipende. Per esempio, ripristina un database eliminato prima di una voce eliminata separatamente. Riapri la destinazione ripristinata ed esamina contenuto e proprietà. Gli elementi eliminati restano recuperabili per 30 giorni prima che la conservazione li rimuova definitivamente. Solo il proprietario può ripristinare o rimuovere in modo permanente un progetto o una routine. Il proprietario e i Membri possono ripristinare o rimuovere gli altri oggetti supportati finché mantengono accesso. Un Lettore non può modificare un progetto, quindi gli elementi di un progetto che ti limiti a leggere non compaiono nel tuo cestino.
 
-![Ticket AUR-20 recuperabile nel cestino, con progetto, autore dell’eliminazione e conservazione residua.](/documentation/it/reader-trash.png)
+![Ticket AUR-20 recuperabile nel cestino, con progetto, autore dell’eliminazione e conservazione residua.](/documentation/it/reader-trash.webp)
 
 ## Eliminazione definitiva e recupero non riuscito {#permanent-removal}
 

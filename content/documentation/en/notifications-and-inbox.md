@@ -64,7 +64,7 @@
     {
       "id": "notifications-and-inbox-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/work-inbox.png",
+      "src": "/documentation/en/work-inbox.webp",
       "alt": "Inbox on the All view with demonstration mentions, assignments and comments: each row names who acted, the issue as a pill, and its title.",
       "caption": "Each row shows who acted, what happened with the issue, and its title. Read rows are dimmed; All lists read and unread notifications.",
       "revision": 15,
@@ -101,7 +101,7 @@ Delete, shown when you point at a row on a computer, removes that notification a
 
 Pending project invitations appear at the top of the Unread and All views, with Reject and Join buttons. Each asks for confirmation, so check the project and the inviter before you answer. Legacy Inbox links open the current entry point rather than establishing a separate page.
 
-![Inbox on the All view with demonstration mentions, assignments and comments: each row names who acted, the issue as a pill, and its title.](/documentation/en/work-inbox.png)
+![Inbox on the All view with demonstration mentions, assignments and comments: each row names who acted, the issue as a pill, and its title.](/documentation/en/work-inbox.webp)
 
 ## Choose notification channels {#notification-preferences}
 

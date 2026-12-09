@@ -65,7 +65,7 @@
     {
       "id": "personal-statistics-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/personal-statistics-workflow.png",
+      "src": "/documentation/it/personal-statistics-workflow.webp",
       "alt": "Statistiche del profilo con la striscia di cifre, la griglia di attività di 12 mesi, le ripartizioni per progetto e categoria e il ritmo di lavoro.",
       "caption": "Storico reale dell’account dimostrativo: sei ticket completati in due progetti, trenta ticket creati, nessuna attività del taccuino spuntata.",
       "revision": 13,
@@ -105,4 +105,4 @@ Un account che non ha ancora creato né completato un ticket, né spuntato un’
 Numo può leggere le tue statistiche con strumenti di sola lettura e spiegare gli stessi numeri. Anche l'accesso all'utilizzo del piano e alle esecuzioni recenti è di sola lettura: riferire il tuo budget non lo modifica. Per un problema di costi dell'IA, apri le schermate di utilizzo e le impostazioni dell'account invece di cambiare l'impegno di un ticket per nascondere la misurazione.
 
 
-![Statistiche del profilo con la striscia di cifre, la griglia di attività di 12 mesi, le ripartizioni per progetto e categoria e il ritmo di lavoro.](/documentation/it/personal-statistics-workflow.png)
+![Statistiche del profilo con la striscia di cifre, la griglia di attività di 12 mesi, le ripartizioni per progetto e categoria e il ritmo di lavoro.](/documentation/it/personal-statistics-workflow.webp)

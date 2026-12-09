@@ -73,7 +73,7 @@
     {
       "id": "task-notebook-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/work-task-notebook.png",
+      "src": "/documentation/de/work-task-notebook.webp",
       "alt": "Übersetzte persönliche Demo-Aufgaben im Notizbuch.",
       "caption": "Das Notizbuch hält persönliche Schritte außerhalb der Tickethierarchie des Projekts fest. Die Zustände der Beispielaufgaben bleiben unverändert.",
       "revision": 15,
@@ -108,7 +108,7 @@ Das Menü **Notizbuchaktionen** (`…`) bietet **Alle als Prompt kopieren**, das
 
 Das Aufgabenheft ist privat. Informationen, die Kollegen gemeinsam nutzen müssen, gehören auf eine Projektseite. Numo kann das Aufgabenheft auf deine Bitte lesen oder bearbeiten. Die Mitgliedschaft eines anderen Nutzers in deinem Projekt macht deine Notizen jedoch nicht zu einem gemeinsam genutzten Dokument.
 
-![Übersetzte persönliche Demo-Aufgaben im Notizbuch.](/documentation/de/work-task-notebook.png)
+![Übersetzte persönliche Demo-Aufgaben im Notizbuch.](/documentation/de/work-task-notebook.webp)
 
 ## Eine Aufgabe ins Projekt übernehmen {#promote-note}
 

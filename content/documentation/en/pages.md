@@ -160,7 +160,7 @@
     {
       "id": "create-and-organize-pages-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/page-create-menu.png",
+      "src": "/documentation/en/page-create-menu.webp",
       "alt": "Page creation menu offering New page and New database.",
       "caption": "Use the project page controls to choose a document or a database.",
       "revision": 31,
@@ -176,7 +176,7 @@
     {
       "id": "page-editor-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/page-editor.png",
+      "src": "/documentation/en/page-editor.webp",
       "alt": "Demonstration page with headings, paragraphs, task checkboxes and an issue mention.",
       "caption": "Headings, task blocks and the AUR-2 mention keep the page structured. This is demonstration content.",
       "revision": 31,
@@ -193,7 +193,7 @@
     {
       "id": "page-comments-and-collaboration-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/page-comments.png",
+      "src": "/documentation/en/page-comments.webp",
       "alt": "Page activity dialog with a demonstration edit event and an empty comment composer.",
       "caption": "Read page activity and write a comment in the composer. No comment has been submitted in this example.",
       "revision": 31,
@@ -210,7 +210,7 @@
     {
       "id": "page-files-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/page-file-states.png",
+      "src": "/documentation/en/page-file-states.webp",
       "alt": "Demo page with an unfinished upload and a saved 67-byte file offering Download.",
       "caption": "Check the actual file state: the second attachment is available, while the first unfinished upload is not.",
       "revision": 31,
@@ -226,7 +226,7 @@
     {
       "id": "page-history-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/page-history-preview.png",
+      "src": "/documentation/en/page-history-preview.webp",
       "alt": "Versions tab with an expanded earlier state, its author, Restore and the 30-day retention notice.",
       "caption": "Preview a saved state and compare it with the current page before restoring.",
       "revision": 31,
@@ -242,7 +242,7 @@
     {
       "id": "publish-a-page-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/page-publish.png",
+      "src": "/documentation/en/page-publish.webp",
       "alt": "Share page dialog with Private selected and password or bearer-link alternatives.",
       "caption": "Private keeps the page within the project. Review the intended audience before sharing the page.",
       "revision": 31,
@@ -259,7 +259,7 @@
     {
       "id": "import-export-and-print-pages-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/page-export.png",
+      "src": "/documentation/en/page-export.webp",
       "alt": "Document export menu with Markdown (.md) and Print / PDF.",
       "caption": "Choose Markdown to download the document, or Print / PDF to open the printable view.",
       "revision": 31,
@@ -276,7 +276,7 @@
     {
       "id": "page-file-preview",
       "kind": "screenshot",
-      "src": "/documentation/en/file-preview.png",
+      "src": "/documentation/en/file-preview.webp",
       "alt": "Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.",
       "caption": "The shared file reader keeps Close below the preview. The File actions menu offers Download and, when permitted, Rename and Remove.",
       "revision": 31,
@@ -319,7 +319,7 @@ Favorite a page to surface it at the top of the project's page tree. Drag a page
 Deletion sends supported page work to trash. From a page menu, **Move to trash** first asks for confirmation, naming the page and how many sub-pages go with it; they stay restorable from the trash for 30 days. Deleting a mention never moves a page to the trash. Moving a child page to the trash from the tree removes the parent's line that holds only its mention; restoring the page adds that line back at the end of the parent, unless the parent still mentions it elsewhere. A mention inside a sentence is never removed. Check the selected branch before deleting and use recovery rather than recreating a lost page when its content should be retained. Entries with stored database values can be reordered within their database but cannot be moved outside it. If a move is rejected, inspect the hierarchy and entry type instead of forcing it through repeated attempts.
 
 
-![Page creation menu offering New page and New database.](/documentation/en/page-create-menu.png)
+![Page creation menu offering New page and New database.](/documentation/en/page-create-menu.webp)
 
 Hold Shift and click pages in the tree to select several; the click selects them instead of opening them in a new window, and a click on the tree's empty space clears the selection. **Actions** in the floating bar, or Command+K on macOS or Ctrl+K on Windows/Linux, promotes them to issues in one Numo conversation that creates one issue per page, adds them to or removes them from favorites, or moves them to the trash with their subpages after a confirmation. **Ask Numo** opens Numo with every selected page in its context.
 
@@ -347,7 +347,7 @@ Once you type `@`, the menu also lists the task notebook and your current and up
 Clicking a page mention, a backlink, a page attached to an issue or objective, or a link to a page in a comment or a Numo answer opens that page in a side panel above what you were reading. Read or edit it there, choose **Expand** to open the full page, or close the panel to return. The arrow next to **Expand** offers **Open in a new tab**, which saves your edits first and keeps the panel open. Between **Expand** and close, the panel's **Page options** menu (`…`) offers the same actions as on the full page; moving the page to the trash from there closes the panel and leaves you on the page underneath. A database opens in the panel too, with the compact toolbar described in the [Databases guide](/docs/databases#database-display); an entry opened from its table takes its place, and **Back**, at the top left of the panel, returns to the table.
 
 
-![Demonstration page with headings, paragraphs, task checkboxes and an issue mention.](/documentation/en/page-editor.png)
+![Demonstration page with headings, paragraphs, task checkboxes and an issue mention.](/documentation/en/page-editor.webp)
 
 ### Format text and write on a phone {#editor-formatting}
 
@@ -382,7 +382,7 @@ Open a project page and its comment controls. Select relevant content when creat
 Presence `avatars` identify people viewing the page. While someone edits, their caret and selection appear in the body and in the title, in a color of their own and labeled with their name. A reader's caret is not shown. A caret shows where someone is working, not that their text is saved: the save indicator reflects your own changes only.
 
 
-![Page activity dialog with a demonstration edit event and an empty comment composer.](/documentation/en/page-comments.png)
+![Page activity dialog with a demonstration edit event and an empty comment composer.](/documentation/en/page-comments.webp)
 
 ### Recover a save conflict {#page-conflict}
 
@@ -400,7 +400,7 @@ Images can be inserted as image blocks, and other documents can be attached as f
 
 In the project editor, click an image or the name of a supported file block to open the same full-window reader used by issue attachments. Markdown (`.md`), plain text (`.txt`, `.text`), CSV, PDF and supported audio or video open in dedicated containers. Use Close or Escape to return to the page. The File actions (`…`) menu offers Download. In an editable page, a file block also offers Rename, which changes the name shown in the page, and images and files offer Remove: it asks for confirmation, then removes the block from the document, and you can undo it in the editor. The file block also keeps its direct Download control. Unsupported formats, external file links and file blocks on shared pages retain their download behavior. Images on shared pages use the reader without a removal action.
 
-![Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.](/documentation/en/file-preview.png)
+![Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.](/documentation/en/file-preview.webp)
 
 Check that the file appears in the page and open or download it. File bytes live in Storage, while the page and file metadata determine access. A successful page save alone does not prove the file bytes are available.
 
@@ -411,7 +411,7 @@ A file referenced on a shared page can be made available to that page's visitors
 If upload fails, check the size, quota and error message. A self-hosted operator should also verify Storage configuration and policies. For a missing file after restoration, recover the matching raw Storage bytes and metadata; a database-only restore cannot recreate the file. The file URLs of a shared page are signed for up to 24 hours when the page is rendered. Revoking a share stops new authorized page visits but does not immediately invalidate file URLs already delivered; those can remain usable until their expiry. Downloaded copies cannot be recalled.
 
 
-![Demo page with an unfinished upload and a saved 67-byte file offering Download.](/documentation/en/page-file-states.png)
+![Demo page with an unfinished upload and a saved 67-byte file offering Download.](/documentation/en/page-file-states.webp)
 
 ## Inspect and restore a page version {#page-history}
 
@@ -426,7 +426,7 @@ As an authorized project member, restore the selected version only after reviewi
 Reopen or refresh the page editor after restoration and check its actual body. A previously open editor holds an outdated version and must not blindly overwrite the restored state. Page versions are not complete instance backups: attachment bytes, deleted files or related objects can have separate lifecycles. Use the [page-file section](#page-files) and [instance restoration procedure](/docs/backups-and-restoration#restore-and-roll-back) when the missing information is outside the saved document body.
 
 
-![Versions tab with an expanded earlier state, its author, Restore and the 30-day retention notice.](/documentation/en/page-history-preview.png)
+![Versions tab with an expanded earlier state, its author, Restore and the 30-day retention notice.](/documentation/en/page-history-preview.webp)
 
 ## Share a page and revoke its link {#publish-a-page}
 
@@ -446,7 +446,7 @@ While the project's collaboration board is on, **Include on the collaboration bo
 
 Open the link in a separate browser session without your account. Test the password if enabled, page content, intended subpages and file downloads. A mention of a page in the shared set shows its title and opens it under the same link; a mention of any other page shows **Unavailable** and does not open. This verifies what a visitor gets rather than your broader member permissions. If the link allows comments or edits, also enter a name and try a comment or an edit.
 
-![Share page dialog with Private selected and password or bearer-link alternatives.](/documentation/en/page-publish.png)
+![Share page dialog with Private selected and password or bearer-link alternatives.](/documentation/en/page-publish.webp)
 
 ### Let visitors comment or edit {#page-guests}
 
@@ -481,7 +481,7 @@ Open the page’s document menu, then Export. Choose Markdown for a page (.md) o
 Open the resulting export and verify headings, callouts, links and attachments needed by its reader. In the export, mentions show the pages' current titles, and mentions of pages included in the export become relative links. The PDF action opens a readable print view rather than the entire application navigation. Use the browser’s print controls to print or save a PDF. There is no general import action in the document menu; supported imports are started from an empty database, as described in the [database import section](/docs/databases#import-a-database).
 
 
-![Document export menu with Markdown (.md) and Print / PDF.](/documentation/en/page-export.png)
+![Document export menu with Markdown (.md) and Print / PDF.](/documentation/en/page-export.webp)
 
 ### Database archives and limits {#export-fidelity}
 

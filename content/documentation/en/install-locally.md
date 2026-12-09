@@ -104,7 +104,7 @@
     {
       "id": "install-locally-wizard",
       "kind": "screenshot",
-      "src": "/documentation/en/install-locally-wizard.png",
+      "src": "/documentation/en/install-locally-wizard.webp",
       "alt": "Public installation wizard with the local computer profile selected.",
       "caption": "Choose the personal installation when the desktop app will manage the local services.",
       "revision": 13,
@@ -166,7 +166,7 @@ New local installations encrypt workspace content by default. To record an expli
 
 Open the **Self-host minddy** step as in the first step above, choose **Use an existing installation**, then **On this computer**, and select the clone root. The app invokes `self-host:local --no-open`, prepares minimal Supabase, applies migrations and Storage configuration, builds when needed and waits for `/api/health` before opening sign-up. The app binds to loopback port 6463, remembers the folder and owns both startup and shutdown. The public installation guide describes the same personal installation.
 
-![Public installation wizard with the local computer profile selected.](/documentation/en/install-locally-wizard.png)
+![Public installation wizard with the local computer profile selected.](/documentation/en/install-locally-wizard.webp)
 
 ## MCP availability and network access {#mcp-network-access}
 

@@ -56,7 +56,7 @@
     {
       "id": "scheduled-routines-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/scheduled-routines-workflow.png",
+      "src": "/documentation/de/scheduled-routines-workflow.webp",
       "alt": "Modi „Geplant“ und „Ereignis“, eine Bedingungsgruppe, App-Symbole und dezente Informationsschaltflächen.",
       "caption": "Lokale Demonstration des tatsächlichen Auslösereditors. Keine Routine wurde gespeichert oder ausgeführt.",
       "revision": 14,
@@ -100,7 +100,7 @@ Beispiel: Eintritt in Triage, wobei alle Bedingungen die Kategorie Backend und d
 
 Ein Eintrag ohne erforderliche Eigenschaft wartet auf eine passende Bearbeitung. Wird eine referenzierte Eigenschaft entfernt oder ihr Typ geändert, erscheint ein Filterfehler: korrigiere die Bedingungen vor dem Fortsetzen. Die Verzögerung gilt auch, wenn ein Filter später erfüllt wird. Feedbackeingänge umfassen private und noch nicht geprüfte Rückmeldungen; Numo veröffentlicht sie nicht und umgeht keine Moderation.
 
-![Modi „Geplant“ und „Ereignis“, eine Bedingungsgruppe, App-Symbole und dezente Informationsschaltflächen.](/documentation/de/scheduled-routines-workflow.png)
+![Modi „Geplant“ und „Ereignis“, eine Bedingungsgruppe, App-Symbole und dezente Informationsschaltflächen.](/documentation/de/scheduled-routines-workflow.webp)
 
 ## Ausführungen verwalten und prüfen {#runs}
 

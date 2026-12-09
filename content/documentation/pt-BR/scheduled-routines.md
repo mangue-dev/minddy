@@ -56,7 +56,7 @@
     {
       "id": "scheduled-routines-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/scheduled-routines-workflow.png",
+      "src": "/documentation/pt-BR/scheduled-routines-workflow.webp",
       "alt": "Modos Agendado e Evento, um grupo de condições, ícones do aplicativo e botões de informação discretos.",
       "caption": "Demonstração local do editor real de gatilhos. Nenhuma rotina foi salva ou executada.",
       "revision": 14,
@@ -100,7 +100,7 @@ Exemplo: entrada em Triage, com todas as condições exigindo a categoria Backen
 
 Uma entrada sem a propriedade exigida aguarda uma edição que satisfaça o filtro. Remover uma propriedade referenciada ou mudar seu tipo mostra um erro de filtro: corrija as condições antes de continuar. A espera configurada também é respeitada quando o filtro é satisfeito mais tarde. O recebimento de feedback inclui conteúdo privado e pendente; Numo não o publica nem contorna a moderação.
 
-![Modos Agendado e Evento, um grupo de condições, ícones do aplicativo e botões de informação discretos.](/documentation/pt-BR/scheduled-routines-workflow.png)
+![Modos Agendado e Evento, um grupo de condições, ícones do aplicativo e botões de informação discretos.](/documentation/pt-BR/scheduled-routines-workflow.webp)
 
 ## Gerenciar e verificar execuções {#runs}
 

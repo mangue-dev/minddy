@@ -113,6 +113,12 @@ export interface EnsuredCycles {
   current: CycleRow | null;
   upcoming: CycleRow[];
   past: CycleRow[];
+  /**
+   * Whether this pass may have changed issues (rollover, auto-fill, or a
+   * failure part way). A read of issues started beside the reconciliation is
+   * current only when this is false.
+   */
+  issuesMoved: boolean;
 }
 
 /** The ids, among these issues, whose project the user can write in. */
@@ -150,7 +156,7 @@ export async function ensureCycles({
     return await reconcileCycles({ service, userId, prefs, today });
   } catch (err) {
     console.error("[cycles] ensure failed:", (err as Error).message);
-    return { current: null, upcoming: [], past: [] };
+    return { current: null, upcoming: [], past: [], issuesMoved: true };
   }
 }
 
@@ -236,6 +242,7 @@ async function reconcileCyclesUntagged({
 
   const current =
     rows.find((r) => r.start_date <= today && today < r.end_date) ?? null;
+  let issuesMoved = false;
   const past = rows
     .filter((r) => r.end_date <= today)
     .sort((a, b) => (a.start_date < b.start_date ? 1 : -1));
@@ -259,6 +266,7 @@ async function reconcileCyclesUntagged({
         .is("deleted_at", null);
       const movable = await writableIssueIds(userId, leftovers ?? []);
       if (movable.length > 0) {
+        issuesMoved = true;
         await service
           .from("issues")
           .update({ cycle_id: current.id })
@@ -299,12 +307,13 @@ async function reconcileCyclesUntagged({
         .select("id")
         .maybeSingle();
       if (claimed) {
+        issuesMoved = true;
         await fillCycleForUser({ service, userId, actorId: null, cycle: current });
       }
     }
   }
 
-  return { current, upcoming, past };
+  return { current, upcoming, past, issuesMoved };
 }
 
 /**

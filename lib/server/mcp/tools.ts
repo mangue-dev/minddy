@@ -2087,10 +2087,8 @@ export function registerMinddyTools(
           .is("deleted_at", null)
           .eq("project_id", scope.access.project.id)
           .order("created_at", { ascending: true }),
-        issueStore(service).select("objective_id, status, effort")
-          .is("deleted_at", null)
-          .eq("project_id", scope.access.project.id)
-          .not("objective_id", "is", null),
+        // One row per objective, status and effort (MIN-910), not per ticket.
+        service.rpc("objective_issue_tally", { p_project_id: scope.access.project.id }),
         // Objective-level resources (comment_id null) — metadata only; a
         // file's bytes come from minddy_get_resource by id.
         service
@@ -2131,21 +2129,20 @@ export function registerMinddyTools(
           earnedPoints: number;
         }
       >();
-      for (const issue of linkedIssues ?? []) {
-        const id = issue.objective_id as string;
-        const entry = progress.get(id) ?? {
+      if (!Array.isArray(linkedIssues)) return fail("database_error", "Unable to read objective progress.");
+      for (const group of linkedIssues as { objective_id: string; status: IssueStatus; effort: IssueEffort | null; n: number }[]) {
+        const entry = progress.get(group.objective_id) ?? {
           done: 0,
           total: 0,
           totalPoints: 0,
           earnedPoints: 0,
         };
-        entry.total += 1;
-        if (isClosedStatus(issue.status as IssueStatus)) entry.done += 1;
-        const points = effortToPoints(issue.effort as IssueEffort | null);
+        entry.total += group.n;
+        if (isClosedStatus(group.status)) entry.done += group.n;
+        const points = effortToPoints(group.effort) * group.n;
         entry.totalPoints += points;
-        entry.earnedPoints +=
-          points * statusCompletionCredit(issue.status as IssueStatus);
-        progress.set(id, entry);
+        entry.earnedPoints += points * statusCompletionCredit(group.status);
+        progress.set(group.objective_id, entry);
       }
 
       const leads = await fetchAuthUsersById(

@@ -64,7 +64,7 @@
     {
       "id": "notifications-and-inbox-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-inbox.png",
+      "src": "/documentation/pt-BR/work-inbox.webp",
       "alt": "Caixa de entrada na visualização Todas com menções, atribuições e comentários de demonstração: cada linha diz quem agiu, o ticket como pílula e o título dele.",
       "caption": "Cada linha mostra quem agiu, o que aconteceu com o ticket e o título dele. Linhas lidas ficam esmaecidas; Todas lista as notificações lidas e não lidas.",
       "revision": 15,
@@ -101,7 +101,7 @@ Excluir, que aparece ao apontar para uma linha no computador, remove essa notifi
 
 Convites pendentes para projetos aparecem no topo das visualizações Não lidas e Todas, com os botões Rejeitar e Participar. Cada um pede uma confirmação: confira o projeto e quem convidou você antes de responder. Links antigos abrem o ponto de acesso atual, não uma página separada.
 
-![Caixa de entrada na visualização Todas com menções, atribuições e comentários de demonstração: cada linha diz quem agiu, o ticket como pílula e o título dele.](/documentation/pt-BR/work-inbox.png)
+![Caixa de entrada na visualização Todas com menções, atribuições e comentários de demonstração: cada linha diz quem agiu, o ticket como pílula e o título dele.](/documentation/pt-BR/work-inbox.webp)
 
 ## Escolher canais de notificação {#notification-preferences}
 

@@ -110,7 +110,7 @@
     {
       "id": "project-settings-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/project-general.png",
+      "src": "/documentation/de/project-general.webp",
       "alt": "Projektkopf mit Symbol und Bearbeitungssymbol, Name, Schlüssel sowie den Kennzahlen Tickets, Mitglieder, Ziele, Kategorien und Erstellt.",
       "caption": "Wähle Symbol, Namen oder Schlüssel, um sie direkt zu ändern; das Verschieben in den Papierkorb bleibt eine eigene Aktion weiter unten.",
       "revision": 29,
@@ -127,7 +127,7 @@
     {
       "id": "project-members-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/project-members.png",
+      "src": "/documentation/de/project-members.webp",
       "alt": "Karte „Personen einladen“ über der Karte Mitglieder mit drei Demo-Mitgliedern, der Eigentümer ist gekennzeichnet.",
       "caption": "Lade Mitglieder über ihre Konto-E-Mail ein und prüfe den Eigentümer, bevor du einen Zugang entfernst.",
       "revision": 29,
@@ -144,7 +144,7 @@
     {
       "id": "project-statistics-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/project-statistics.png",
+      "src": "/documentation/de/project-statistics.webp",
       "alt": "Abschnitte Dynamik, Aktueller Stand und Mitwirkende eines Projekts mit rund tausend Tickets: wöchentliche Balken für erstellte und erledigte Tickets, ein Statusbalken, Kennzahlen und ein Statusbalken pro Person.",
       "caption": "Die Dynamik vergleicht die letzten vier Wochen mit den vier davor; überfällige und stockende Tickets zeigen, wo du hinschauen solltest.",
       "revision": 29,
@@ -161,7 +161,7 @@
     {
       "id": "project-issue-graph",
       "kind": "screenshot",
-      "src": "/documentation/de/project-issue-graph.png",
+      "src": "/documentation/de/project-issue-graph.webp",
       "alt": "Ticket-Graph der offenen Tickets, in farbigen Blasen pro Ziel um quadratische Anker gruppiert, mit grauen Pfeilen vom übergeordneten Ticket zum Unterticket, roten Blockierpfeilen, gestrichelten Verwandt-Linien, grauen Verbindungslinien zwischen Zielen, der Legende, dem Schalter Abgeschlossene Tickets und Ziele einbeziehen und der Schaltfläche Graph vergrößern oben rechts.",
       "caption": "Fahre über einen Punkt, um sein Ticket zu lesen und seine Verknüpfungen hervorzuheben; wähle ihn aus, um das Ticket im Seitenbereich zu öffnen.",
       "revision": 29,
@@ -195,16 +195,16 @@ Der Tab **Allgemein** beginnt mit der Identität des Projekts: seinem Symbol, se
 
 Unter der Kopfzeile folgen die Statistiken des Projekts, berechnet aus seinen eigenen Daten und für alle im Projekt sichtbar. **Dynamik** vergleicht die in den letzten vier Wochen erledigten Tickets mit den vier Wochen davor, zeigt, ob der Backlog in diesem Zeitraum gewachsen oder geschrumpft ist, und nennt die mediane Durchlaufzeit von der Erstellung bis **Erledigt** in den letzten 90 Tagen; das Diagramm zeigt die pro Woche erstellten und erledigten Tickets über zwölf Wochen. **Aktueller Stand** teilt alle Tickets nach Status auf und zählt die offenen Tickets, die überfällig, nicht zugewiesen oder stockend sind, also in Bearbeitung oder in Prüfung und seit 14 Tagen ohne Änderung. Sind Pull Requests mit den Tickets des Projekts verknüpft, zeigt **Pull Requests**, wie viele zusammengeführt wurden, die mediane Zeit bis zur Zusammenführung, den Anteil der erledigten Tickets, die über einen zusammengeführten Pull Request geliefert wurden, und die Zusammenführungen pro Woche. **Mitwirkende** listet, wer in den letzten 90 Tagen die meisten Tickets erledigt hat, und teilt die Tickets jeder Person nach Status auf: offene im aktuellen Stand, abgeschlossene aus diesen 90 Tagen. **Ticket-Graph** zeichnet die offenen Tickets, die über eine Beziehung oder ein übergeordnetes Ticket verknüpft sind, nach Status eingefärbt, mit Pfeilen vom übergeordneten Ticket zum Unterticket und vom blockierenden zum blockierten Ticket. Die Tickets sammeln sich in einer farbigen Blase pro Ziel, um ein Quadrat, das für das Ziel steht und seine eigenen Beziehungen trägt; eine graue Linie zwischen zwei Zielen fasst die Verknüpfungen zwischen ihren Tickets zusammen, die erscheinen, wenn du mit der Maus über eines davon fährst. Bei sehr vielen Tickets bleiben die am stärksten vernetzten jedes Ziels, und die Blase zeigt, wie viele ausgeblendet sind. Wähle ein Ticket aus, um es im Seitenbereich zu öffnen, oder das Quadrat eines Ziels, um das Ziel zu öffnen; **Abgeschlossene Tickets und Ziele einbeziehen** fügt erledigte Arbeit hinzu. **Graph vergrößern** oben rechts im Graphen öffnet ihn im Vollbild und zeigt mehr Tickets, wenn die Karte welche ausblendet: Zoome mit dem Mausrad, einer Zwei-Finger-Geste oder den Schaltflächen und ziehe, um den Ausschnitt zu verschieben. Bewege den Mauszeiger auf ein Ticket, um seine vollständige Karte und die Kennungen der verknüpften Tickets zu sehen, oder auf das Quadrat eines Ziels, um die Karte des Ziels zu sehen. Abgebrochene Tickets und Duplikate zählen nie als erledigt. Fahre mit der Maus über einen Balken oder fokussiere ihn, um seine genauen Werte zu lesen. Numo und minddy-MCP-Clients lesen dieselben Zahlen, mit den überfälligen und stockenden Tickets selbst.
 
-![Abschnitte Dynamik, Aktueller Stand und Mitwirkende eines Projekts mit rund tausend Tickets: wöchentliche Balken für erstellte und erledigte Tickets, ein Statusbalken, Kennzahlen und ein Statusbalken pro Person.](/documentation/de/project-statistics.png)
+![Abschnitte Dynamik, Aktueller Stand und Mitwirkende eines Projekts mit rund tausend Tickets: wöchentliche Balken für erstellte und erledigte Tickets, ein Statusbalken, Kennzahlen und ein Statusbalken pro Person.](/documentation/de/project-statistics.webp)
 
-![Ticket-Graph der offenen Tickets, in farbigen Blasen pro Ziel um quadratische Anker gruppiert, mit grauen Pfeilen vom übergeordneten Ticket zum Unterticket, roten Blockierpfeilen, gestrichelten Verwandt-Linien, grauen Verbindungslinien zwischen Zielen, der Legende, dem Schalter Abgeschlossene Tickets und Ziele einbeziehen und der Schaltfläche Graph vergrößern oben rechts.](/documentation/de/project-issue-graph.png)
+![Ticket-Graph der offenen Tickets, in farbigen Blasen pro Ziel um quadratische Anker gruppiert, mit grauen Pfeilen vom übergeordneten Ticket zum Unterticket, roten Blockierpfeilen, gestrichelten Verwandt-Linien, grauen Verbindungslinien zwischen Zielen, der Legende, dem Schalter Abgeschlossene Tickets und Ziele einbeziehen und der Schaltfläche Graph vergrößern oben rechts.](/documentation/de/project-issue-graph.webp)
 
 Die weiteren Tabs sind **Kategorien**, **Mitglieder**, **Wiederholungen**, **Smart Assign**, **KI-Anweisungen**, **Feedback**, **Git**, **Importieren**, **Integrationen** und **Teilen**; außer **Mitglieder** sieht sie nur der Eigentümer. Lies die jeweilige Aufgabenanleitung, bevor du einen Anbieter oder automatische Arbeit aktivierst. Kontoeinstellungen wie deine Oberflächensprache sind von der Projektkonfiguration getrennt.
 
 Unter **Kategorien** verwaltet der Eigentümer die Kategorien, mit denen Tickets eingeordnet werden. Wähle **Neue Kategorie** in der Titelzeile der Karte: Oben in der Liste erscheint eine Zeile mit einem Farbpunkt und einem Namensfeld. Drücke Enter oder wähle **Hinzufügen**, um die Kategorie anzulegen; Escape schließt die Zeile, ohne sie anzulegen. Wähle den Farbpunkt einer Kategorie, um die Liste der Farben zu öffnen, in der du den Namen einer Farbe eintippen kannst, um sie zu finden; die gewählte Farbe gilt sofort (auf dem Telefon öffnet sich die Liste in einem Blatt), oder wähle ihren Namen, um sie direkt umzubenennen. Die Löschschaltfläche fragt nach einer Bestätigung und entfernt die Kategorie dann aus allen Tickets. Sobald das Projekt mindestens zwei Kategorien hat, trägt jede Zeile links einen Ziehgriff: Ziehe ihn, um die Kategorie nach oben oder unten zu verschieben. Mit der Tastatur setzt du den Fokus auf den Griff, drückst die Leertaste, verschiebst die Kategorie mit den Pfeiltasten nach oben und unten und drückst erneut die Leertaste, um sie abzulegen; Escape bricht ab. Diese Reihenfolge zeigen alle Kategoriemenüs und -filter für alle im Projekt. Numo und minddy-MCP-Clients können sie ebenfalls lesen und ändern, etwa wenn du Numo bittest, eine Kategorie an den Anfang zu stellen.
 
 
-![Projektkopf mit Symbol und Bearbeitungssymbol, Name, Schlüssel sowie den Kennzahlen Tickets, Mitglieder, Ziele, Kategorien und Erstellt.](/documentation/de/project-general.png)
+![Projektkopf mit Symbol und Bearbeitungssymbol, Name, Schlüssel sowie den Kennzahlen Tickets, Mitglieder, Ziele, Kategorien und Erstellt.](/documentation/de/project-general.webp)
 
 ### Smart Fill und Smart Assign anleiten {#ai-instructions}
 
@@ -254,7 +254,7 @@ Du kannst Personen auch schon beim Erstellen des Projekts einladen. Suche im Sch
 Verschickt wird nichts, bevor du **Fertigstellen** wählst: Zuerst wird das Projekt erstellt, dann erhält jede Person eine Einladung mit der Rolle **Mitglied**. Aus deinen Projekten gewählte Personen werden über ihr Konto eingeladen: minddy prüft erneut, dass sie einem deiner Projekte beigetreten sind, und verwendet ihre bestätigte Adresse. Die übrigen werden per E-Mail eingeladen. Diese Einladungen stehen in der Karte **Ausstehende Einladungen**, wo du ihre Rolle ändern kannst, und werden wie alle anderen im Posteingang angenommen. Werden einige abgelehnt, etwa wegen des Gästelimits des Plans oder weil jemand das gemeinsame Projekt inzwischen verlassen hat („Diese Person gehört zu keinem deiner Projekte.“), gehen die übrigen trotzdem hinaus, und eine Benachrichtigung nennt jede nicht eingeladene Person mit dem Grund. Prüfe die Karte **Ausstehende Einladungen**, bevor du sie erneut einlädst. Eine ausstehende Einladung ist gespeichert; das beweist nicht, dass ihre E-Mail zugestellt wurde.
 
 
-![Karte „Personen einladen“ über der Karte Mitglieder mit drei Demo-Mitgliedern, der Eigentümer ist gekennzeichnet.](/documentation/de/project-members.png)
+![Karte „Personen einladen“ über der Karte Mitglieder mit drei Demo-Mitgliedern, der Eigentümer ist gekennzeichnet.](/documentation/de/project-members.webp)
 
 ### Mitglieder von jedem Projektbildschirm aus einladen und verwalten {#share-panel}
 

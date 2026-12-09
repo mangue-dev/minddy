@@ -100,7 +100,7 @@
     {
       "id": "database-setup-cards-preview",
       "kind": "screenshot",
-      "src": "/documentation/en/database-setup-cards.png",
+      "src": "/documentation/en/database-setup-cards.webp",
       "alt": "Component preview of the new-database cards for Numo setup and importing an existing database.",
       "caption": "New-database suggestions, shown with demonstration data. Choose Numo setup or import, or dismiss the cards to continue manually.",
       "revision": 25,
@@ -117,7 +117,7 @@
     {
       "id": "create-a-database-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/database-property-types.png",
+      "src": "/documentation/en/database-property-types.webp",
       "alt": "Database column type picker with a search field, then text, number, selections, date, people, checkbox and the four read-only types.",
       "caption": "Choose a column type that matches the values to store.",
       "revision": 25,
@@ -134,7 +134,7 @@
     {
       "id": "database-cells-and-entries-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/database-entry.png",
+      "src": "/documentation/en/database-entry.webp",
       "alt": "Demonstration entry with a text description, duration 2.5, a checked checkbox and an empty selection.",
       "caption": "Open an entry to read its complete text and edit typed values.",
       "revision": 25,
@@ -150,7 +150,7 @@
     {
       "id": "change-a-database-schema-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/database-conversion-warning.png",
+      "src": "/documentation/en/database-conversion-warning.webp",
       "alt": "Conversion warning: changing Text to Number clears one incompatible cell, with Cancel and confirmation buttons.",
       "caption": "Review the real incompatible-cell count before confirming a type change. Cancel preserves the current values.",
       "revision": 25,
@@ -166,7 +166,7 @@
     {
       "id": "import-a-database-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/database-import-review.png",
+      "src": "/documentation/en/database-import-review.webp",
       "alt": "Import review for a local CSV: two entry pages and two property columns, with the Import database button.",
       "caption": "Review the parsed entries and column count before importing into the empty database.",
       "revision": 25,
@@ -182,7 +182,7 @@
     {
       "id": "database-options-preview",
       "kind": "screenshot",
-      "src": "/documentation/en/database-options.png",
+      "src": "/documentation/en/database-options.webp",
       "alt": "Component preview of Edit options with localized status options, drag handles, trash buttons and the deletion explanation.",
       "caption": "Edit option names, colors and order together. Drag a handle to reorder; the trash button removes an option from the draft; Save applies the changes. Shown with demonstration data.",
       "revision": 25,
@@ -199,7 +199,7 @@
     {
       "id": "database-date-time-preview",
       "kind": "screenshot",
-      "src": "/documentation/en/database-date-time.png",
+      "src": "/documentation/en/database-date-time.webp",
       "alt": "Component preview of the date picker, with the field to type a date above July 24, 2026 selected, Add a time enabled and Time set to 02:00 AM.",
       "caption": "Turn on Add a time to enter an hour. This component preview uses demonstration data and the device time zone.",
       "revision": 25,
@@ -234,7 +234,7 @@ As the project owner or a Member, open Pages, use + and choose a database. A new
 Open Columns and choose Add column, or use the + column at the table's right edge. Name the column and choose Text, Number, Select, Multi-select, Date, People, Checkbox, Created at, Last edited, Created by or Last edited by. Use the searchable type picker to find it. Save, add an entry and verify that the column appears in the table and entry page.
 
 
-![Component preview of the new-database cards for Numo setup and importing an existing database.](/documentation/en/database-setup-cards.png)
+![Component preview of the new-database cards for Numo setup and importing an existing database.](/documentation/en/database-setup-cards.webp)
 
 ### Choose types and respect limits {#database-types}
 
@@ -249,7 +249,7 @@ People selects project members rather than arbitrary account emails. Newly menti
 Advanced formulas are not available. Choose a text property or a linked document when the required data does not fit a supported type; do not describe an unsupported formula as a functioning column.
 
 
-![Database column type picker with a search field, then text, number, selections, date, people, checkbox and the four read-only types.](/documentation/en/database-property-types.png)
+![Database column type picker with a search field, then text, number, selections, date, people, checkbox and the four read-only types.](/documentation/en/database-property-types.webp)
 
 ## Edit database values and entry pages {#database-cells-and-entries}
 
@@ -269,9 +269,9 @@ Choose a day in Date. To include a time, turn on Add a time and fill Time. The v
 
 A date can repeat, like an issue's due date. In the date picker, choose **Recurring** instead of **Once**, then a rhythm: every day, week, month or year, or **Custom** for a step of several units, such as every 2 weeks or every 3 months. You can also type the date or the rhythm in the field at the top of the picker, as [for a due date](/docs/issues#typed-dates). The cell shows a repeat icon and the next occurrence, which moves forward by itself once the day has passed; sorting and filters use that occurrence. Choose **Once** to keep a single date again.
 
-![Component preview of Edit options with localized status options, drag handles, trash buttons and the deletion explanation.](/documentation/en/database-options.png)
+![Component preview of Edit options with localized status options, drag handles, trash buttons and the deletion explanation.](/documentation/en/database-options.webp)
 
-![Component preview of the date picker, with the field to type a date above July 24, 2026 selected, Add a time enabled and Time set to 02:00 AM.](/documentation/en/database-date-time.png)
+![Component preview of the date picker, with the field to type a date above July 24, 2026 selected, Add a time enabled and Time set to 02:00 AM.](/documentation/en/database-date-time.webp)
 
 ### Open, select and insert entries {#entry-actions}
 
@@ -306,7 +306,7 @@ On a phone, pick a view from the dropdown above the table; its menu offers **New
 A database opened in the side panel, from a mention, a backlink, a page attached to an issue or a link in a comment, uses that compact toolbar on a computer too: the view dropdown, whose menu offers **New view**, **Rename view** and **Delete view**, then search, **View settings** and **New**. Search opens a field in a popover. **View settings** opens a menu: **Sort by** lists the columns and the sort direction in a submenu, while **Filter** and **Columns** each open their popover under the button. The table scrolls sideways inside the panel, with its own scrollbar. An entry opened from that table takes its place in the panel; **Back**, at the top left of the panel, returns to the table, and **Expand** opens what the panel shows as a full page.
 
 
-![Demonstration entry with a text description, duration 2.5, a checked checkbox and an empty selection.](/documentation/en/database-entry.png)
+![Demonstration entry with a text description, duration 2.5, a checked checkbox and an empty selection.](/documentation/en/database-entry.webp)
 
 ### Undo and redo {#database-undo}
 
@@ -331,7 +331,7 @@ Changing to Created at, Last edited, Created by or Last edited by replaces exist
 Numo and MCP agents read and write the same columns: they can add the read-only columns, set a number format, and write a recurring date, including a step of several units such as every 3 months. Agent schema edits use the current database revision and a conversion preview token. Concurrent changes invalidate that preview. Re-read and preview again instead of forcing an old conversion; clearing incompatible values requires explicit confirmation.
 
 
-![Conversion warning: changing Text to Number clears one incompatible cell, with Cancel and confirmation buttons.](/documentation/en/database-conversion-warning.png)
+![Conversion warning: changing Text to Number clears one incompatible cell, with Cancel and confirmation buttons.](/documentation/en/database-conversion-warning.webp)
 
 ## Import a database with its entry content {#import-a-database}
 
@@ -348,7 +348,7 @@ Archives are limited to 20 MB compressed, 50 MB expanded, 1,000 pages and 100 at
 After success, inspect sample entries, values, nested pages and attachments. Keep the original archive until that check passes. If import fails, read the first error and correct the format or mapping before retrying; do not fill the destination manually and then assume it still meets the empty-database requirement.
 
 
-![Import review for a local CSV: two entry pages and two property columns, with the Import database button.](/documentation/en/database-import-review.png)
+![Import review for a local CSV: two entry pages and two property columns, with the Import database button.](/documentation/en/database-import-review.webp)
 
 
 ## Routines for new entries {#entry-routines}

@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => {
   ];
   return {
     unread: 0,
+    pending: null as { href: string } | null,
     renders: new Map<string, number>(),
     tabsValue: { tabs, activeId: "home-tab", session, busy: false, error: null, loading: false, loadError: false, reload: vi.fn() },
     none: [] as never[],
@@ -30,6 +31,7 @@ vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve()
 vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@/lib/app-tabs-context", () => ({ useAppTabs: () => mocks.tabsValue }));
+vi.mock("@/lib/pending-navigation", () => ({ usePendingNavigation: () => mocks.pending }));
 vi.mock("@/lib/projects-context", () => ({ useProjects: () => mocks.projects }));
 vi.mock("@/lib/use-app-tab-metadata", () => ({ useAppTabMetadata: () => mocks.metadata }));
 vi.mock("@/lib/use-agent-runs", () => ({ useOpenPullRequestCountQuery: () => 0 }));
@@ -39,7 +41,7 @@ vi.mock("@/lib/use-invitations-query", () => ({ useMyInvitations: () => ({ invit
 vi.mock("@/lib/use-smart-assign-warnings-query", () => ({ useSmartAssignWarningsQuery: () => ({ warnings: mocks.none }) }));
 vi.mock("@/lib/use-triage-counts-query", () => ({ useTriageCountsQuery: () => ({ counts: mocks.noCounts }) }));
 vi.mock("@/lib/keyboard/use-mod-shortcut", () => ({ useModKey: () => "⌘" }));
-vi.mock("@/lib/use-drag-announcements", () => ({ useDragAnnouncements: () => ({}), useStripInstructions: () => ({ draggable: "" }) }));
+vi.mock("@/lib/use-drag-announcements", () => ({ useDragAnnouncements: () => ({}), useStripInstructions: () => ({ draggable: "" }), dragAnnouncementHost: () => undefined }));
 vi.mock("@/lib/app-tab-location", () => ({ appTabRoute: (href: string) => ({ section: href.slice(1) }) }));
 vi.mock("@/components/drag-cursor", () => ({ DragCursor: () => null }));
 vi.mock("@/components/app-tab-icon", () => ({ AppTabIcon: () => null }));
@@ -63,6 +65,7 @@ const render = () => act(async () => root.render(
 
 beforeEach(() => {
   mocks.unread = 0;
+  mocks.pending = null;
   mocks.renders.clear();
   container = document.createElement("div");
   document.body.append(container);
@@ -100,4 +103,17 @@ it("keeps each memoized tab acting on its own tab", async () => {
   expect(mocks.tabsValue.session.activate).toHaveBeenLastCalledWith("inbox-tab");
   await act(async () => container.querySelector<HTMLElement>('[data-close="home-tab"]')?.click());
   expect(mocks.tabsValue.session.close).toHaveBeenLastCalledWith("home-tab");
+});
+
+it("names the pending destination on the active tab before the router commits it", async () => {
+  await render();
+  const tab = () => container.querySelector('[data-app-tab-id="home-tab"]')?.textContent;
+  const inbox = () => container.querySelector('[data-app-tab-id="inbox-tab"]')?.textContent;
+  const before = tab();
+  mocks.pending = { href: "/routines" };
+  await render();
+  expect(tab()).not.toBe(before);
+  expect(tab()).toContain("routines");
+  // Other tabs keep their own location.
+  expect(inbox()).toContain("inbox");
 });

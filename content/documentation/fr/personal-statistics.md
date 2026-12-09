@@ -65,7 +65,7 @@
     {
       "id": "personal-statistics-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/personal-statistics-workflow.png",
+      "src": "/documentation/fr/personal-statistics-workflow.webp",
       "alt": "Statistiques du profil : bandeau de chiffres, grille d’activité sur 12 mois, répartitions par projet et par catégorie, rythme de travail.",
       "caption": "Historique réel du compte de démonstration : six tickets terminés dans deux projets, trente tickets créés, aucune tâche du carnet cochée.",
       "revision": 12,
@@ -103,4 +103,4 @@ Un compte qui n’a encore créé ni terminé aucun ticket, ni coché aucune tâ
 Numo peut lire ces nombres avec ses outils de statistiques en lecture seule. Son accès à la consommation ou aux exécutions récentes est aussi en lecture seule ; les afficher ne change pas votre budget. Pour un problème de coût IA, ouvrez consommation et réglages plutôt que de modifier l’effort d’un ticket pour masquer la mesure.
 
 
-![Statistiques du profil : bandeau de chiffres, grille d’activité sur 12 mois, répartitions par projet et par catégorie, rythme de travail.](/documentation/fr/personal-statistics-workflow.png)
+![Statistiques du profil : bandeau de chiffres, grille d’activité sur 12 mois, répartitions par projet et par catégorie, rythme de travail.](/documentation/fr/personal-statistics-workflow.webp)

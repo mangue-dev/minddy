@@ -50,7 +50,7 @@
     {
       "id": "repository-skills-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/repository-skills-workflow.png",
+      "src": "/documentation/fr/repository-skills-workflow.webp",
       "alt": "Prévisualisation d’un skill du dépôt avec son nom stable, son chemin et ses instructions complètes.",
       "caption": "Relisez le skill avant de le joindre à un message. Ce vrai skill de démonstration demande `npm test` et interdit de fusionner la pull request ; sa prévisualisation n’exécute aucune de ces actions.",
       "revision": 8,
@@ -83,4 +83,4 @@ Utilisez `/`, `@` ou le menu `+` et prévisualisez les instructions avant l’en
 
 La sélection s’applique à ce tour utilisateur. Celle d’une routine s’applique à chaque occurrence. Ce sont des fichiers du dépôt, pas des installations globales du compte ; ils ne remplacent pas les consignes système ou de sécurité. Pour créer ou modifier un skill, modifiez ses fichiers vous-même ou avec votre propre agent de code, puis poussez avant de sélectionner la nouvelle version.
 
-![Prévisualisation d’un skill du dépôt avec son nom stable, son chemin et ses instructions complètes.](/documentation/fr/repository-skills-workflow.png)
+![Prévisualisation d’un skill du dépôt avec son nom stable, son chemin et ses instructions complètes.](/documentation/fr/repository-skills-workflow.webp)

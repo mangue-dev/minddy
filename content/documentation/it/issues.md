@@ -193,7 +193,7 @@
     {
       "id": "create-an-issue-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/new-issue.png",
+      "src": "/documentation/it/new-issue.webp",
       "alt": "Bozza non inviata nel progetto Aurora con titolo, descrizione, proprietà selezionabili manualmente e il pulsante Crea AUR-21.",
       "caption": "Descrivi il risultato atteso e scegli le proprietà utili prima di creare il ticket.",
       "revision": 57,
@@ -210,7 +210,7 @@
     {
       "id": "triage-incoming-work-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/triage-incoming.png",
+      "src": "/documentation/it/triage-incoming.webp",
       "alt": "Ticket dimostrativo AUR-19 in arrivo con segnalazione, proprietà e comandi per duplicato, Rifiuta e Accetta.",
       "caption": "Leggi la segnalazione ricevuta prima di accettarla, rifiutarla o collegare un duplicato.",
       "revision": 57,
@@ -227,7 +227,7 @@
     {
       "id": "issue-statuses-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/issue-statuses.png",
+      "src": "/documentation/it/issue-statuses.webp",
       "alt": "Gli otto stati del ticket nel selettore, con Backlog selezionato.",
       "caption": "La spunta indica lo stato attuale. Scegli quello che rispecchia lo stato effettivo del lavoro.",
       "revision": 57,
@@ -244,7 +244,7 @@
     {
       "id": "issue-discussion-and-resources-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/work-resources.png",
+      "src": "/documentation/it/work-resources.webp",
       "alt": "Finestra di aggiunta di un link con un indirizzo di contatto d’esempio.",
       "caption": "Controlla la destinazione prima di aggiungere la risorsa. Questo link d’esempio non è stato inviato.",
       "revision": 57,
@@ -261,7 +261,7 @@
     {
       "id": "issue-dependencies-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/work-dependencies.png",
+      "src": "/documentation/it/work-dependencies.webp",
       "alt": "La palette dei comandi mostra i ticket che possono bloccare questo, con la domanda della relazione nel campo di ricerca.",
       "caption": "Scegli la direzione della relazione prima della destinazione. Il selettore è mostrato senza inviare la relazione.",
       "revision": 57,
@@ -278,7 +278,7 @@
     {
       "id": "sub-issues-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/work-sub-issues.png",
+      "src": "/documentation/it/work-sub-issues.webp",
       "alt": "Sezione dei sottoticket di un ticket principale dimostrativo, con il pulsante Crea un sottoticket e la sua freccia delle opzioni.",
       "caption": "Crea un sottoticket apre la creazione con questo ticket come principale; ogni figlio conserva stato e discussione propri.",
       "revision": 57,
@@ -295,7 +295,7 @@
     {
       "id": "implementation-plans-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/work-implementation-plan.png",
+      "src": "/documentation/it/work-implementation-plan.webp",
       "alt": "Piano dimostrativo con due attività di lavoro completate su sei.",
       "caption": "Il piano salvato distingue passaggi completati, attivi e in attesa. L’avanzamento non dimostra l’esecuzione dell’attività di codice fittizia.",
       "revision": 57,
@@ -312,7 +312,7 @@
     {
       "id": "recurring-issues-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/issue-date-recurrence.png",
+      "src": "/documentation/it/issue-date-recurrence.webp",
       "alt": "Selettore di scadenza ricorrente, con il campo per scrivere una data sopra un’anteprima settimanale la domenica e un orario facoltativo.",
       "caption": "La modalità ricorrente mostra la cadenza settimanale. Conferma la prima scadenza prima di creare il ticket.",
       "revision": 57,
@@ -329,7 +329,7 @@
     {
       "id": "import-issues-workflow",
       "kind": "screenshot",
-      "src": "/documentation/it/import-issues-preview-workflow.png",
+      "src": "/documentation/it/import-issues-preview-workflow.webp",
       "alt": "Anteprima CSV di due righe dimostrative tradotte e delle colonne rilevate.",
       "caption": "Anteprima CSV di due righe dimostrative tradotte e delle colonne rilevate. L’importazione non è stata inviata; la pianificazione IA facoltativa è stata bloccata per la cattura.",
       "revision": 57,
@@ -346,7 +346,7 @@
     {
       "id": "issue-file-preview",
       "kind": "screenshot",
-      "src": "/documentation/it/file-preview.png",
+      "src": "/documentation/it/file-preview.webp",
       "alt": "Visualizzatore CSV a tutta finestra con attività di esempio, un grande pulsante Chiudi e il menu Azioni del file con Scarica, Rinomina e Rimuovi.",
       "caption": "Il visualizzatore condiviso colloca Chiudi sotto l’anteprima. Il menu Azioni del file offre Scarica e, con i permessi necessari, Rinomina e Rimuovi.",
       "revision": 57,
@@ -397,7 +397,7 @@ Conferma la creazione e apri il nuovo ticket. Controlla identificativo e progett
 Chiudere il modulo conserva ciò che hai scritto: riaprilo per riprendere da dove eri rimasto. Contano solo un titolo, una descrizione o un allegato: un modulo che contiene soltanto proprietà o relazioni riparte vuoto. Se non lo riapri entro due minuti, il suo contenuto viene salvato come bozza e il modulo successivo si apre vuoto; fino ad allora esiste solo in questa finestra, quindi ricaricare o chiudere la finestra lo fa perdere. Aprire una bozza o un modulo precompilato da un altro punto salva prima come bozza ciò che avevi lasciato. Per salvarlo tu, apri il menu accanto al pulsante di creazione e scegli **Salva come bozza**. Le bozze salvate di ticket e obiettivi si raccolgono in **Bozze**, in basso a destra nella finestra, tra Numo e il taccuino delle attività; il pulsante compare solo quando hai una bozza e ne indica il numero. Il suo elenco mostra il titolo e la prima riga della descrizione di ogni bozza. Scegli una bozza per riaprirla nel suo modulo di creazione e completarla; creare il ticket rimuove la bozza. Il pulsante di eliminazione accanto a una bozza chiede prima una conferma, e l’eliminazione non può essere annullata. Su un telefono, apri la palette dei comandi e cerca il titolo della bozza. Le bozze restano su questo dispositivo per 30 giorni, al massimo dieci per tipo; l’elenco mostra solo quelle dei progetti in cui puoi ancora creare ticket.
 
 
-![Bozza non inviata nel progetto Aurora con titolo, descrizione, proprietà selezionabili manualmente e il pulsante Crea AUR-21.](/documentation/it/new-issue.png)
+![Bozza non inviata nel progetto Aurora con titolo, descrizione, proprietà selezionabili manualmente e il pulsante Crea AUR-21.](/documentation/it/new-issue.webp)
 
 La descrizione, i commenti e la finestra di creazione del ticket usano lo stesso editor delle pagine del progetto, senza le maniglie dei blocchi. Digita `/` per inserire un titolo, un elenco, un'attività, una citazione, un **Riquadro**, un blocco di codice, un **Blocco a scomparsa** o un divisore, e `@` per menzionare una persona, un ticket, un obiettivo, una pagina, una pull request, una routine, un ciclo, una skill, un server MCP collegato, il taccuino delle attività o una data ([guida alle pagine](/docs/pages#page-editor)). Il menu `@` elenca anche le risorse allegate a ciò che stai scrivendo: il ticket o l’obiettivo per la descrizione e il piano, un commento per i propri file o una finestra di creazione per i file aggiunti lì. Una menzione di una risorsa allegata altrove appare come **Non disponibile**. Più persone possono modificare la stessa descrizione contemporaneamente: il cursore di ciascuna appare con il suo nome e il suo colore, e le modifiche di Numo o di un agente collegato appaiono appena salvate. Numo, gli agenti collegati e le esportazioni CSV leggono il testo in Markdown, che si aggiorna pochi secondi dopo la fine della digitazione. Seleziona del testo per metterlo in grassetto, corsivo, barrato o codice, o per aggiungere un link. Incolla o trascina un'immagine, oppure scegli **Immagine** nel menu `/`, per inserirla nella descrizione; gli altri tipi di file vanno nelle risorse del ticket. Una menzione punta alla sua destinazione, non al suo nome: segue una rinomina e resiste alle modifiche e al copia-incolla in un’altra descrizione, un commento, una pagina o il compositore di Numo. Chi non può aprire la destinazione vede una menzione **Non disponibile**, senza nome né progetto. Sul telefono, la barra sopra la tastiera sostituisce la barra di selezione e il menu `@` digitato; la [guida alle pagine](/it/documentazione/pages#editor-formatting) la descrive.
 
@@ -456,7 +456,7 @@ Smart Triage non è una modalità sperimentale di triage con IA. L’ordine aiut
 Se manca l’elemento previsto, controlla progetto attivo, stato e filtri, poi cerca il suo identificativo. Il lavoro importato o sincronizzato dall’esterno può arrivare nel triage; controlla la fonte originale e la mappatura dell’integrazione prima di cambiare campi sincronizzati. Una richiesta collegata dal feedback resta un oggetto di feedback distinto con una propria discussione pubblica.
 
 
-![Ticket dimostrativo AUR-19 in arrivo con segnalazione, proprietà e comandi per duplicato, Rifiuta e Accetta.](/documentation/it/triage-incoming.png)
+![Ticket dimostrativo AUR-19 in arrivo con segnalazione, proprietà e comandi per duplicato, Rifiuta e Accetta.](/documentation/it/triage-incoming.webp)
 
 ## Seguire il ciclo di vita di un ticket {#issue-statuses}
 
@@ -476,7 +476,7 @@ Apri il selettore di stato del ticket o usa le azioni di stato del tabellone. In
 Gli stati sono fissi e non vengono personalizzati per progetto. Triage e Duplicato sono disponibili nei selettori, ma sono deliberatamente assenti dalle normali colonne kanban. Per impostazione predefinita, i tabelloni nascondono anche le colonne **Completato** e **Annullato**; selezionale nel filtro **Stato** per mostrarle. Una colonna mancante non dimostra che lo stato o il ticket non esistano.
 
 
-![Gli otto stati del ticket nel selettore, con Backlog selezionato.](/documentation/it/issue-statuses.png)
+![Gli otto stati del ticket nel selettore, con Backlog selezionato.](/documentation/it/issue-statuses.webp)
 
 ### Stati finali e verifica {#closed-work}
 
@@ -492,9 +492,9 @@ Allega una pagina pertinente del progetto, un file o un collegamento attraverso 
 
 Le risorse appaiono come schede: l’immagine stessa o l’icona del tipo di file, il nome e la dimensione. Un link mostra l’immagine di anteprima della sua pagina quando il sito ne fornisce una, altrimenti la sua favicon. Fai clic o clic destro su una scheda per aprirne il menu: Anteprima, Apri collegamento o Apri pagina, poi Rinomina, Scarica e Rimuovi quando si applicano. Anteprima apre un file supportato su tutta la finestra. Immagini, PDF, Markdown (`.md`), testo semplice (`.txt`, `.text`), CSV e formati audio o video supportati usano lo stesso visualizzatore. Il Markdown viene formattato, il testo resta letterale e il CSV si apre come tabella scorrevole. Usa Chiudi o Escape per tornare al ticket. Quando le risorse contengono più file che il visualizzatore può mostrare, File precedente e File successivo, accanto a Chiudi, o le frecce sinistra e destra della tastiera passano dall’uno all’altro senza chiudere il visualizzatore. Il menu Azioni del file (`…`) offre Scarica e, se puoi modificare quella risorsa, Rinomina e Rimuovi. Un clic sulla menzione di un file in un testo apre lo stesso visualizzatore. minddy chiede una conferma prima di rimuovere una risorsa, che viene poi scollegata da questo contesto. Una risorsa pagina mantiene il titolo della sua pagina e non si può rinominare. I formati non supportati mantengono l’azione di download. **Apri pagina** la mostra in un pannello laterale, dove **Espandi** apre la pagina intera; un database si apre direttamente come pagina intera. Passando il puntatore sulla scheda di una pagina ne vedi le prime righe, o le prime voci di un database.
 
-![Visualizzatore CSV a tutta finestra con attività di esempio, un grande pulsante Chiudi e il menu Azioni del file con Scarica, Rinomina e Rimuovi.](/documentation/it/file-preview.png)
+![Visualizzatore CSV a tutta finestra con attività di esempio, un grande pulsante Chiudi e il menu Azioni del file con Scarica, Rinomina e Rimuovi.](/documentation/it/file-preview.webp)
 
-![Finestra di aggiunta di un link con un indirizzo di contatto d’esempio.](/documentation/it/work-resources.png)
+![Finestra di aggiunta di un link con un indirizzo di contatto d’esempio.](/documentation/it/work-resources.webp)
 
 ### Visibilità e caricamenti non riusciti {#resource-access}
 
@@ -508,7 +508,7 @@ Apri i controlli delle relazioni di un ticket e cerca l’altro per titolo o ide
 
 Leggi entrambi gli identificativi e la direzione visualizzata prima di confermare. Per esempio, «Preparare l’endpoint» blocca «Collegare il client», non il contrario. Una dipendenza non rende nessuno dei ticket un sottoticket e una relazione padre-figlio non sostituisce una relazione di blocco.
 
-![La palette dei comandi mostra i ticket che possono bloccare questo, con la domanda della relazione nel campo di ricerca.](/documentation/it/work-dependencies.png)
+![La palette dei comandi mostra i ticket che possono bloccare questo, con la domanda della relazione nel campo di ricerca.](/documentation/it/work-dependencies.webp)
 
 ### Blocchi risolti ed ereditati {#blocker-state}
 
@@ -540,7 +540,7 @@ La gerarchia consente un solo livello: il padre deve essere un ticket di primo l
 
 Un figlio resta un ticket con un proprio stato e una propria discussione. L’indicatore di progresso del padre è ponderato in base all’impegno dei figli e alla quota di completamento attribuita al loro stato. Il contatore completati/totale nell’elenco dei sottoticket è invece un conteggio separato, non ponderato. Leggi gli stati dei figli insieme a entrambe le misure. Usa una dipendenza per dire «deve terminare prima» e un padre per dire «fa parte di questa attività più grande».
 
-![Campo per creare un sottoticket in un ticket principale dimostrativo.](/documentation/it/work-sub-issues.png)
+![Campo per creare un sottoticket in un ticket principale dimostrativo.](/documentation/it/work-sub-issues.webp)
 
 ### Aprire o rimuovere la relazione con il padre {#change-parent}
 
@@ -558,7 +558,7 @@ Premi Tab in un’attività per annidarla sotto la precedente e Maiusc+Tab per r
 
 Il piano usa righe di attività Markdown: `- [ ]` per da fare, `- [~]` per in corso, `- [x]` per completata e `- [-]` per annullata. Scrivi il testo dopo il marcatore, per esempio `- [ ] Verificare il link di contatto su mobile`. Le attività annullate non rientrano nel conteggio del completamento. Le attività sotto un’intestazione Questions riconosciuta vengono trattate come domande ed escluse dal progresso; tieni quindi i passaggi di lavoro in una sezione separata allo stesso livello d’intestazione. L’intestazione riconosciuta è `Questions`, con questa parola inglese. L’editor mostra queste righe come attività e le riscrive nello stesso formato, quello che leggono Numo e gli agenti collegati. Usa da fare, in corso, completata e annullata per descrivere ciò che è avvenuto, senza implicare verifiche non eseguite.
 
-![Piano dimostrativo con due attività di lavoro completate su sei.](/documentation/it/work-implementation-plan.png)
+![Piano dimostrativo con due attività di lavoro completate su sei.](/documentation/it/work-implementation-plan.webp)
 
 ### Conservare progresso e modifiche simultanee {#plan-progress}
 
@@ -585,7 +585,7 @@ I ticket ricorrenti si ricreano dopo che il ticket è nello stato «Completato»
 La scadenza successiva deriva dalla scadenza precedente più un passo della ricorrenza, non dal giorno in cui hai completato l’attività: una serie ogni 3 mesi con scadenza il 31 gennaio torna il 30 aprile, poi il 31 luglio, il suo giorno. Il successore copia titolo, descrizione, priorità, impegno, assegnatario, obiettivo e categorie. Non copia il piano di implementazione, la relazione con il padre, le risorse o i commenti. La ricorrenza passa al successore; riaprire e completare di nuovo il vecchio ticket non crea un’altra occorrenza. Se la creazione del successore fallisce, la serie si interrompe invece di riprovare ripetutamente sul ticket completato. Esamina il risultato e configura la ricorrenza sulla prossima attività appropriata dopo aver risolto l’errore. Non supporre che un calendario esegua codice o completi il nuovo ticket per te.
 
 
-![Selettore di scadenza ricorrente, con il campo per scrivere una data sopra un’anteprima settimanale la domenica e un orario facoltativo.](/documentation/it/issue-date-recurrence.png)
+![Selettore di scadenza ricorrente, con il campo per scrivere una data sopra un’anteprima settimanale la domenica e un orario facoltativo.](/documentation/it/issue-date-recurrence.webp)
 
 ### Scrivere una data o un ritmo {#typed-dates}
 
@@ -621,7 +621,7 @@ Una proposta IA viene richiesta soltanto per le associazioni mancanti. Puoi modi
 
 Dopo ogni modifica delle associazioni, leggi il numero di ticket, la distribuzione degli stati e gli avvisi. Correggi le righe ignorate o non valide prima di confermare. L’importazione crea nuovi ticket: non presumere che caricare nuovamente il file aggiorni quelli esistenti eliminando i duplicati. Dopo il successo, verifica un campione di ticket, assegnazioni, date e collegamenti ai padri. Se la risposta va persa, controlla il progetto prima di ripetere l’intero file, per evitare lavoro duplicato.
 
-![Anteprima CSV di due righe dimostrative tradotte e delle colonne rilevate.](/documentation/it/import-issues-preview-workflow.png)
+![Anteprima CSV di due righe dimostrative tradotte e delle colonne rilevate.](/documentation/it/import-issues-preview-workflow.webp)
 
 ## Esportare i ticket in CSV {#export-issues}
 

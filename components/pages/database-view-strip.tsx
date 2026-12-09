@@ -23,7 +23,7 @@ import { SearchSelect } from "@/components/search-select";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { cn } from "@/lib/utils";
-import { useDragAnnouncements, useStripInstructions } from "@/lib/use-drag-announcements";
+import { useDragAnnouncements, useStripInstructions, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import {
   MAX_DATABASE_VIEWS,
   MAX_DATABASE_VIEW_NAME,
@@ -295,7 +295,7 @@ export function DatabaseViewStrip({ views, activeId, canWrite, compact = false, 
     <div ref={rowRef} className="flex min-w-0 flex-1 items-center overflow-hidden">
     <div ref={stripRef} role="group" aria-label={t("views")} className="flex shrink-0 items-center gap-0.5">
       {views.length ? (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} accessibility={{ announcements, screenReaderInstructions: viewInstructions }} modifiers={HORIZONTAL_DRAG}
+        <DndContext sensors={sensors} collisionDetection={closestCenter} accessibility={{ announcements, screenReaderInstructions: viewInstructions, container: dragAnnouncementHost() }} modifiers={HORIZONTAL_DRAG}
           onDragStart={({ active: dragged }) => setDraggedId(String(dragged.id))}
           onDragCancel={() => setDraggedId(null)}
           onDragEnd={({ active: dragged, over }) => {

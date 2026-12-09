@@ -140,7 +140,7 @@
     {
       "id": "install-a-server-wizard",
       "kind": "screenshot",
-      "src": "/documentation/en/install-a-server-wizard.png",
+      "src": "/documentation/en/install-a-server-wizard.webp",
       "alt": "Public installation wizard with Supabase on the same server selected.",
       "caption": "The full profile keeps the application and Supabase on your server. In this example, their private network access is restricted to the LAN.",
       "revision": 14,
@@ -273,7 +273,7 @@ Start from a verified tagged checkout and immutable image digest. Linux amd64 an
 ![Diagram: Verified release and protected environment. Installer: full reference profile. Official Supabase, app, scheduler. Account, file and recovery acceptance.](/documentation/en/install-a-server-flow.svg)
 
 
-![Public installation wizard with Supabase on the same server selected.](/documentation/en/install-a-server-wizard.png)
+![Public installation wizard with Supabase on the same server selected.](/documentation/en/install-a-server-wizard.webp)
 
 ### Configure and run the installer {#install}
 

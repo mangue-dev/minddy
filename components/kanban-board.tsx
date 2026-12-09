@@ -49,7 +49,7 @@ import {
   type BoardProjects,
 } from "@/lib/board-projects";
 import { useTranslations } from "next-intl";
-import { useBoardCardInstructions, useDragAnnouncements } from "@/lib/use-drag-announcements";
+import { useBoardCardInstructions, useDragAnnouncements, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import { useBulkSelectionActions } from "@/lib/use-bulk-selection-actions";
 import type { RelationKinds } from "@/lib/use-relation-mutations";
 import { boardComparatorFactory } from "@/lib/smart-triage";
@@ -554,7 +554,7 @@ export const KanbanBoard = memo(function KanbanBoard({
         {/* A picker on a selected card edits the whole selection (MIN-795). */}
         <IssueSelectionProvider selectedIssues={selectedIssues} relationsByIssue={relationsByIssue} copyActions={bulkPromptActions}>
           <DndContext
-            accessibility={{ announcements: dragAnnouncements, screenReaderInstructions: dragInstructions }}
+            accessibility={{ announcements: dragAnnouncements, screenReaderInstructions: dragInstructions, container: dragAnnouncementHost() }}
             sensors={readOnly ? NO_SENSORS : sensors}
             collisionDetection={boardCollision}
             onDragStart={handleDragStart}

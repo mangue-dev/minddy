@@ -112,7 +112,7 @@
     {
       "id": "web-and-mobile-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/web-and-mobile-workflow.png",
+      "src": "/documentation/pt-BR/web-and-mobile-workflow.webp",
       "alt": "Painel móvel de um ticket com título, descrição, propriedades e campo de comentário.",
       "caption": "Em uma tela estreita, os detalhes do ticket ocupam um painel adaptável. Use o botão de fechar para voltar ao projeto; Numo continua acessível pelo botão flutuante.",
       "revision": 24,
@@ -129,7 +129,7 @@
     {
       "id": "ios-app-sign-in",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/ios-app-sign-in.png",
+      "src": "/documentation/pt-BR/ios-app-sign-in.webp",
       "alt": "A tela Entre ou crie sua conta do app para iOS, com o campo de e-mail, os botões da Apple, do Google e do GitHub e Auto-hospedar o minddy.",
       "caption": "No app para iOS, Auto-hospedar o minddy vem depois dos serviços de login. As janelas de login da Apple e do sistema não aparecem nesta captura.",
       "revision": 24,
@@ -146,7 +146,7 @@
     {
       "id": "ios-app-ai-consent",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/ios-app-ai-consent.png",
+      "src": "/documentation/pt-BR/ios-app-ai-consent.webp",
       "alt": "A janela Usar os recursos de IA? do app para iOS, com Agora não e Permitir.",
       "caption": "A pergunta feita uma vez em cada dispositivo antes de qualquer recurso de IA. Agora não mantém os recursos de IA desativados no app.",
       "revision": 24,
@@ -163,7 +163,7 @@
     {
       "id": "ios-app-mobile-preferences",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/ios-app-mobile-preferences.png",
+      "src": "/documentation/pt-BR/ios-app-mobile-preferences.webp",
       "alt": "O grupo Aplicativo para celular das preferências do app para iOS, com os interruptores Vibração e Recursos de IA.",
       "caption": "Este grupo só aparece no app para iOS. Recursos de IA muda a resposta dada à pergunta da primeira abertura.",
       "revision": 24,
@@ -180,7 +180,7 @@
     {
       "id": "install-the-pwa-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/install-the-pwa-workflow.png",
+      "src": "/documentation/pt-BR/install-the-pwa-workflow.webp",
       "alt": "Guia ilustrado de instalação pelo Safari no minddy: Compartilhar, adicionar à Tela de Início e confirmar.",
       "caption": "O guia público ilustra as três etapas do Safari e a opção Abrir como App da Web que deve permanecer ativada. São ilustrações de instruções exibidas pelo minddy, não capturas de uma instalação do iOS concluída.",
       "revision": 24,
@@ -197,7 +197,7 @@
     {
       "id": "devices-and-notifications-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/devices-and-notifications-workflow.png",
+      "src": "/documentation/pt-BR/devices-and-notifications-workflow.webp",
       "alt": "Configurações push com permissão bloqueada no navegador e nenhum dispositivo registrado.",
       "caption": "Este navegador bloqueia notificações. Restaure a permissão do site antes de registrar este dispositivo.",
       "revision": 24,
@@ -214,7 +214,7 @@
     {
       "id": "devices-and-notifications-registered-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/devices-and-notifications-registered.png",
+      "src": "/documentation/pt-BR/devices-and-notifications-registered.webp",
       "alt": "Dispositivo de navegador registrado e ativo na conta, com a data real do último envio.",
       "caption": "A conta tem um dispositivo de navegador registrado e ativo. A lista mostra as datas de registro e do último envio. A exibição de um alerta continua dependendo da permissão do navegador e das configurações do sistema operacional.",
       "revision": 24,
@@ -231,7 +231,7 @@
     {
       "id": "desktop-renderer-recovery",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/desktop-renderer-recovery.png",
+      "src": "/documentation/pt-BR/desktop-renderer-recovery.webp",
       "alt": "Página local de recuperação após uma falha forçada do processo de renderização, com os controles Reload window e Check server settings.",
       "caption": "Página de recuperação no aplicativo de desenvolvimento para macOS, com um perfil isolado e um servidor de demonstração. A interface nativa usa rótulos em inglês em todos os idiomas.",
       "revision": 24,
@@ -275,7 +275,7 @@ Com o teclado, você pode focar os controles e usar a paleta de comandos para na
 
 O navegador e o aplicativo web instalado precisam de conexão de rede para consultar dados dos projetos e salvar alterações. O service worker gerencia notificações push sem implementar um cache de dados offline. Após uma falha de conexão, confira se a alteração foi salva antes de repeti-la. Instalar a PWA não cria outra conta nem contorna as permissões da instância.
 
-![Painel móvel de um ticket com título, descrição, propriedades e campo de comentário.](/documentation/pt-BR/web-and-mobile-workflow.png)
+![Painel móvel de um ticket com título, descrição, propriedades e campo de comentário.](/documentation/pt-BR/web-and-mobile-workflow.webp)
 
 ## Instalar o app para iOS {#ios-app}
 
@@ -287,7 +287,7 @@ Para usar uma instância auto-hospedada, toque em **Auto-hospedar o minddy** aba
 
 Se o servidor não responder, o app mostra **Não foi possível conectar ao servidor**, ou **Você está offline** quando o dispositivo está sem rede. **Tentar novamente** recarrega a página, e o app também tenta de novo sozinho quando a rede volta. **Trocar de servidor** abre **Conecte-se ao seu servidor**.
 
-![A tela Entre ou crie sua conta do app para iOS, com o campo de e-mail, os botões da Apple, do Google e do GitHub e Auto-hospedar o minddy.](/documentation/pt-BR/ios-app-sign-in.png)
+![A tela Entre ou crie sua conta do app para iOS, com o campo de e-mail, os botões da Apple, do Google e do GitHub e Auto-hospedar o minddy.](/documentation/pt-BR/ios-app-sign-in.webp)
 
 ### Links, notificações, vibração e cobrança {#ios-app-operation}
 
@@ -307,9 +307,9 @@ Se você recusar, o app não inicia nenhum trabalho de IA: enviar uma mensagem a
 
 Para mudar sua resposta, abra **Configurações da conta** → **Preferências** → **Aplicativo para celular** e ative ou desative **Recursos de IA**.
 
-![A janela Usar os recursos de IA? do app para iOS, com Agora não e Permitir.](/documentation/pt-BR/ios-app-ai-consent.png)
+![A janela Usar os recursos de IA? do app para iOS, com Agora não e Permitir.](/documentation/pt-BR/ios-app-ai-consent.webp)
 
-![O grupo Aplicativo para celular das preferências do app para iOS, com os interruptores Vibração e Recursos de IA.](/documentation/pt-BR/ios-app-mobile-preferences.png)
+![O grupo Aplicativo para celular das preferências do app para iOS, com os interruptores Vibração e Recursos de IA.](/documentation/pt-BR/ios-app-mobile-preferences.webp)
 
 ## Instalar o app web no celular ou tablet {#install-the-pwa}
 
@@ -325,7 +325,7 @@ No Android, use a sugestão de instalação ou escolha Instalar app ou Adicionar
 
 A instalação não cria uma cópia offline do projeto. O service worker do minddy só gerencia notificações push e não armazena as requisições do aplicativo em cache. Use uma conexão de rede e recarregue a página para obter o conteúdo web atual. As notificações também exigem um navegador compatível, sua permissão e a configuração push no servidor. No iOS, use o aplicativo instalado quando o processo solicitar. Se a opção de instalação não aparecer, abra um navegador completo compatível e confira se a instância já está instalada.
 
-![Guia ilustrado de instalação pelo Safari no minddy: Compartilhar, adicionar à Tela de Início e confirmar.](/documentation/pt-BR/install-the-pwa-workflow.png)
+![Guia ilustrado de instalação pelo Safari no minddy: Compartilhar, adicionar à Tela de Início e confirmar.](/documentation/pt-BR/install-the-pwa-workflow.webp)
 
 ## Instalar e gerenciar o app desktop {#desktop-app}
 
@@ -353,7 +353,7 @@ O cache de consultas salvo é opcional e tem um limite de 2 MiB de dados. Se o c
 
 Para reduzir o uso de memória em sessões longas, detalhes de PRs, diffs de commits e conteúdos de páginas inativos são liberados após um minuto e recarregados quando necessários. As consultas ativas são mantidas. Os rótulos das abas guardam apenas informações leves das PRs, portanto manter uma aba aberta não retém seus patches.
 
-![Página local de recuperação após uma falha forçada do processo de renderização, com os controles Reload window e Check server settings.](/documentation/pt-BR/desktop-renderer-recovery.png)
+![Página local de recuperação após uma falha forçada do processo de renderização, com os controles Reload window e Check server settings.](/documentation/pt-BR/desktop-renderer-recovery.webp)
 
 ## Ativar notificações em um dispositivo {#devices-and-notifications}
 
@@ -361,7 +361,7 @@ Abra as notificações nas configurações da conta no dispositivo que deseja re
 
 Confira se o dispositivo aparece na lista e use o controle de teste correspondente. Consulte as informações da última entrega. Você pode desativar ou remover registros individuais sem excluir a conta. Quando você sai da conta em um dispositivo, ou a sessão dele é encerrada a partir de outro dispositivo, ele sai da lista e deixa de receber as notificações desta conta. Ao entrar novamente nesse dispositivo, ele é registrado de novo. As categorias de **Configurações da conta** → **Notificações** determinam quais eventos geram notificações; a caixa de entrada do aplicativo continua disponível quando o push não está disponível.
 
-![Configurações push com permissão bloqueada no navegador e nenhum dispositivo registrado.](/documentation/pt-BR/devices-and-notifications-workflow.png)
+![Configurações push com permissão bloqueada no navegador e nenhum dispositivo registrado.](/documentation/pt-BR/devices-and-notifications-workflow.webp)
 
 ### Condições por plataforma {#platforms}
 
@@ -371,4 +371,4 @@ Se o servidor selecionado não tiver APNs ou WNS configurado, o aplicativo deskt
 
 Confira a permissão de notificações no sistema, o estado de instalação no navegador e a explicação exibida caso o recurso não esteja configurado ou não seja compatível. Um teste bem-sucedido não garante a entrega sem conexão ou sob todas as restrições de segundo plano do sistema. Mantenha disponível o aplicativo ou o serviço em segundo plano configurado, conforme os requisitos da plataforma.
 
-![Dispositivo de navegador registrado e ativo na conta, com a data real do último envio.](/documentation/pt-BR/devices-and-notifications-registered.png)
+![Dispositivo de navegador registrado e ativo na conta, com a data real do último envio.](/documentation/pt-BR/devices-and-notifications-registered.webp)

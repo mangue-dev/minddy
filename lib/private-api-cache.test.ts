@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import nextConfig, {
   PRIVATE_API_NO_STORE_SOURCE,
+  STATIC_ASSET_CACHE_CONTROL,
+  STATIC_ASSET_SOURCES,
   isPrivateApiNoStorePath,
 } from "../next.config.mjs";
 
@@ -40,5 +42,16 @@ describe("private API cache policy", () => {
         "Vercel-CDN-Cache-Control": "no-store",
         Pragma: "no-cache",
       });
+  });
+
+  it("lets browsers keep the unhashed manual and landing images", async () => {
+    const entries = await nextConfig.headers!();
+    for (const source of STATIC_ASSET_SOURCES) {
+      const entry = entries.find((candidate) => candidate.source === source);
+      expect(entry, source).toBeDefined();
+      expect(entry!.headers).toEqual([{ key: "Cache-Control", value: STATIC_ASSET_CACHE_CONTROL }]);
+    }
+    // Private API responses never match these sources.
+    expect(STATIC_ASSET_SOURCES.some((source) => source.startsWith("/api"))).toBe(false);
   });
 });

@@ -68,7 +68,7 @@
     {
       "id": "first-project-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/reader-first-project.png",
+      "src": "/documentation/de/reader-first-project.webp",
       "alt": "Ticket AUR-3 in Bearbeitung mit Beschreibung, zugewiesener Person, Aufwand und Kategorie.",
       "caption": "Das Ticket zeigt Kennung, Status und Eigenschaften. Setze es erst auf erledigt, wenn das erwartete Ergebnis geprüft ist.",
       "revision": 14,
@@ -109,7 +109,7 @@ Ein neues Konto fragt zuerst auf **Wie sollen wir dich nennen?** nach deinem Nam
 
 Um Tickets aus einem anderen Tool zu übernehmen, wähle dieses Tool in der Liste auf **Tickets übernehmen**: Linear, Jira, Notion, GitHub, Trello oder minddy. **So exportierst du aus …** klappt die Exportschritte des gewählten Tools auf. Exportiere dort die CSV-Datei und wähle dann **CSV-Datei auswählen**. Die gewählte Datei erscheint mit einer Schaltfläche zum Entfernen. Importiert wird sie, sobald das Projekt existiert: Das Projekt öffnet sich mit einem Importdialog, der die Datei enthält. Dort ordnest du die Spalten zu und bestätigst den Import. Ein gespeicherter Entwurf des Assistenten behält die Datei nicht; setzt du die Erstellung später fort, wähle sie erneut aus.
 
-![Ticket AUR-3 in Bearbeitung mit Beschreibung, zugewiesener Person, Aufwand und Kategorie.](/documentation/de/reader-first-project.png)
+![Ticket AUR-3 in Bearbeitung mit Beschreibung, zugewiesener Person, Aufwand und Kategorie.](/documentation/de/reader-first-project.webp)
 
 ## Unerwartete Ergebnisse klären {#first-use-recovery}
 

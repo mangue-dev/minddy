@@ -60,7 +60,7 @@
     {
       "id": "personal-cycle-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/reader-cycle.png",
+      "src": "/documentation/en/reader-cycle.webp",
       "alt": "Personal cycle for Nov 9 – 22 with Lumen, Aurora and Beacon issues from Backlog to In review.",
       "caption": "The cycle gathers issues assigned to you across projects. Adding an issue assigns it to the cycle owner without changing its status.",
       "revision": 9,
@@ -89,7 +89,7 @@ Choose a duration of one or two weeks, the starting weekday, one to four upcomin
 
 The current cycle is filled automatically once from eligible work. To add an issue manually, use its menu’s cycle action and choose the current or next period when available. Adding an issue assigns it to the cycle owner without changing its status. Triage, done, canceled and duplicate issues cannot be added through this action. Inspect the assignee and blockers after adding work; removing an issue from the cycle keeps the issue in its project.
 
-![Personal cycle for Nov 9 – 22 with Lumen, Aurora and Beacon issues from Backlog to In review.](/documentation/en/reader-cycle.png)
+![Personal cycle for Nov 9 – 22 with Lumen, Aurora and Beacon issues from Backlog to In review.](/documentation/en/reader-cycle.webp)
 
 ## Finish or adjust the period {#cycle-results}
 

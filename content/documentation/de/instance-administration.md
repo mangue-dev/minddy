@@ -80,7 +80,7 @@
     {
       "id": "instance-administration-flow",
       "kind": "screenshot",
-      "src": "/documentation/de/instance-administration-overview.png",
+      "src": "/documentation/de/instance-administration-overview.webp",
       "alt": "Tab Konten mit der Anzahl der Konten und der Kontosuche über die exakte E-Mail-Adresse.",
       "caption": "Konten zeigt die Anzahl der Konten und die Support-Suche; die Aufnahme stammt von einer Demo-Instanz.",
       "revision": 25,
@@ -97,7 +97,7 @@
     {
       "id": "instance-administration-models",
       "kind": "screenshot",
-      "src": "/documentation/de/instance-administration-models.png",
+      "src": "/documentation/de/instance-administration-models.webp",
       "alt": "Tab Modelle mit einer Karte je Modellart: Sprachmodelle für einfache, Standard- und komplexe Aufgaben, Embeddings, Sprache und Entscheidungen.",
       "caption": "Modelle zeigt die Modelle jeder Art für die ganze Instanz, mit einem Sprachmodell und einer Reasoning-Stufe je Schwierigkeit einer Aufgabe. Für diese Aufnahme wurde keine Modell- oder Anbietereinstellung geändert.",
       "revision": 25,
@@ -114,7 +114,7 @@
     {
       "id": "instance-administration-instance",
       "kind": "screenshot",
-      "src": "/documentation/de/instance-administration-instance.png",
+      "src": "/documentation/de/instance-administration-instance.webp",
       "alt": "Tab Instanz mit der Quelle jeder Variablen, einem hier gesetzten, maskierten OpenRouter-Schlüssel und den Administratoradressen aus der Datei.",
       "caption": "Instanz zeigt, woher jeder Wert stammt; Geheimnisse zeigen nur ihre letzten Zeichen. Diese Aufnahme stammt von einer lokalen selbst gehosteten Wegwerf-Instanz.",
       "revision": 25,
@@ -140,9 +140,9 @@
 Instanzadministration ist von Projekteigentum getrennt. `ADMIN_EMAILS` im Server enthält bestätigte autorisierte Kontoadressen. Serverseitig signiertes `app_metadata.role=admin` ist eine weitere zulässige Rollenzuweisung. Sitzungen verlangen zusätzlich `aal2`, verifizierte MFA und aktuelle Liveprüfungen von Konto und Sitzung. Schlagen diese fehl, bleibt Zugriff gesperrt. Melde dich an, bestätige TOTP und öffne `/admin`. Ändere keine Datenbankrollen zur Umgehung der MFA-Einrichtung. Konsole und private APIs bleiben `noindex`.
 
 
-![Tab Konten mit der Anzahl der Konten und der Kontosuche über die exakte E-Mail-Adresse.](/documentation/de/instance-administration-overview.png)
+![Tab Konten mit der Anzahl der Konten und der Kontosuche über die exakte E-Mail-Adresse.](/documentation/de/instance-administration-overview.webp)
 
-![Tab Modelle mit einer Karte je Modellart: Sprachmodelle für einfache, Standard- und komplexe Aufgaben, Embeddings, Sprache und Entscheidungen.](/documentation/de/instance-administration-models.png)
+![Tab Modelle mit einer Karte je Modellart: Sprachmodelle für einfache, Standard- und komplexe Aufgaben, Embeddings, Sprache und Entscheidungen.](/documentation/de/instance-administration-models.webp)
 
 ## Vorhandene Funktionen verwenden {#panels}
 
@@ -174,7 +174,7 @@ In einer Numo-Unterhaltung, die aus einer Administratorsitzung gestartet wurde, 
 
 Auf einer selbst gehosteten Instanz, deren Umgebungsdatei `MINDDY_CONFIG_OVERRIDES=1` setzt, ändert der Tab **Instanz** einige ihrer Variablen, ohne die Datei zu bearbeiten: den OpenRouter-Schlüssel, die Administratoradressen, den E-Mail-Anbieter und die Absender, deine eigenen GitHub- und GitLab-Apps, die Analysen, den Namen und die Kontaktadresse der Instanz sowie die Veröffentlichung der Modellkonfiguration. Die Installationsanleitung fragt, ob das erlaubt sein soll, und die Desktop-App schaltet es für die Instanz ein, die sie auf deinem Computer installiert. Nur die Datei schaltet es ein oder aus; minddy Cloud bietet es nie an.
 
-![Tab Instanz mit der Quelle jeder Variablen, einem hier gesetzten, maskierten OpenRouter-Schlüssel und den Administratoradressen aus der Datei.](/documentation/de/instance-administration-instance.png)
+![Tab Instanz mit der Quelle jeder Variablen, einem hier gesetzten, maskierten OpenRouter-Schlüssel und den Administratoradressen aus der Datei.](/documentation/de/instance-administration-instance.webp)
 
 Das Suchfeld über der Liste findet eine Variable über ihren Namen, ihre Bezeichnung oder ihre Beschreibung. Ein im Tab gespeicherter Wert ersetzt den der Datei, und **Entfernen** bringt den Wert der Datei zurück. Jede Variable zeigt, woher ihr Wert stammt; Geheimnisse zeigen nur ihre letzten Zeichen. Die meisten Änderungen gelten innerhalb einer Minute; der Tab nennt die, die erst nach einem Neustart der Instanz gelten, und die Desktop-App bietet dann **Jetzt neu starten** an. Datenbankzugang, Verschlüsselungsschlüssel, die App-Adresse und beim Build festgelegte Werte lassen sich nur in der Datei setzen, ein falscher Wert im Tab sperrt dich also nie aus: Entferne ihn oder setze `MINDDY_CONFIG_OVERRIDES=0` in der Datei, um zu ihren Werten zurückzukehren.
 

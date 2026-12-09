@@ -72,7 +72,7 @@ import { useMembersQuery } from "@/lib/use-members-query";
 import { usePageDatabase } from "@/lib/use-page-database";
 import { usePageDatabaseViews } from "@/lib/use-page-database-views";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
-import { useDragAnnouncements } from "@/lib/use-drag-announcements";
+import { useDragAnnouncements, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import { DatabaseViewStrip } from "./database-view-strip";
 import { trackRowDrag } from "./database-row-drag";
 import { cn } from "@/lib/utils";
@@ -303,7 +303,7 @@ function PropertySettings({
     <>
           {!sheet && <div className="px-2 py-1 text-sm font-medium">{t("properties")}</div>}
           <DndContext
-            accessibility={{ announcements, screenReaderInstructions: { draggable: t("reorderColumnHint") } }}
+            accessibility={{ announcements, screenReaderInstructions: { draggable: t("reorderColumnHint") }, container: dragAnnouncementHost() }}
             sensors={sensors}
             collisionDetection={closestCenter}
             modifiers={[verticalPropertyDrag]}
@@ -1355,7 +1355,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
           {propertySettings({ open: mobileSheet === "columns", onOpenChange: (open) => setMobileSheet(open ? "columns" : null) })}
         </>
       )}
-      <DndContext accessibility={{ announcements: columnAnnouncements, screenReaderInstructions: { draggable: t("dragColumnHint") } }} sensors={columnSensors} collisionDetection={closestCenter} modifiers={[horizontalColumnDrag]}
+      <DndContext accessibility={{ announcements: columnAnnouncements, screenReaderInstructions: { draggable: t("dragColumnHint") }, container: dragAnnouncementHost() }} sensors={columnSensors} collisionDetection={closestCenter} modifiers={[horizontalColumnDrag]}
         onDragStart={() => { columnBase.current = database; }}
         onDragCancel={() => { columnBase.current = null; }}
         onDragEnd={({ active, over }) => {

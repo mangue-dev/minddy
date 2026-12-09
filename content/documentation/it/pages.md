@@ -162,7 +162,7 @@
     {
       "id": "create-and-organize-pages-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/page-create-menu.png",
+      "src": "/documentation/it/page-create-menu.webp",
       "alt": "Menu di creazione con Nuova pagina e Nuovo database.",
       "caption": "Usa i controlli delle pagine del progetto per scegliere un documento o un database.",
       "revision": 33,
@@ -178,7 +178,7 @@
     {
       "id": "page-editor-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/page-editor.png",
+      "src": "/documentation/it/page-editor.webp",
       "alt": "Pagina dimostrativa con titoli, paragrafi, caselle delle attività e una menzione a un ticket.",
       "caption": "Titoli, blocchi di attività e la menzione AUR-2 organizzano la pagina. Il contenuto è un esempio dimostrativo.",
       "revision": 33,
@@ -195,7 +195,7 @@
     {
       "id": "page-comments-and-collaboration-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/page-comments.png",
+      "src": "/documentation/it/page-comments.webp",
       "alt": "Attività della pagina ancora senza eventi e campo del commento vuoto.",
       "caption": "Leggi l’attività e scrivi un commento nel campo. In questo esempio non è stato inviato alcun commento.",
       "revision": 33,
@@ -212,7 +212,7 @@
     {
       "id": "page-files-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/page-file-states.png",
+      "src": "/documentation/it/page-file-states.webp",
       "alt": "Pagina dimostrativa con un caricamento incompleto e un file salvato di 67 byte con il comando Scarica.",
       "caption": "Controlla lo stato effettivo del file: il secondo allegato è disponibile, il primo caricamento incompleto no.",
       "revision": 33,
@@ -228,7 +228,7 @@
     {
       "id": "page-history-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/page-history-preview.png",
+      "src": "/documentation/it/page-history-preview.webp",
       "alt": "Scheda Versioni con uno stato precedente espanso, autore, Ripristina e avviso di conservazione per 30 giorni.",
       "caption": "Esamina l’anteprima di uno stato salvato e confrontalo con la pagina attuale prima di ripristinarlo.",
       "revision": 33,
@@ -244,7 +244,7 @@
     {
       "id": "publish-a-page-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/page-publish.png",
+      "src": "/documentation/it/page-publish.webp",
       "alt": "Finestra Condividi pagina con Privato selezionato e opzioni con password o link.",
       "caption": "Privato mantiene la pagina nel progetto. Controlla chi deve leggerla prima di condividere la pagina.",
       "revision": 33,
@@ -261,7 +261,7 @@
     {
       "id": "import-export-and-print-pages-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/page-export.png",
+      "src": "/documentation/it/page-export.webp",
       "alt": "Menu di esportazione del documento con Markdown (.md) e Stampa / PDF.",
       "caption": "Scegli Markdown per scaricare il documento oppure Stampa / PDF per aprire la vista di stampa.",
       "revision": 33,
@@ -278,7 +278,7 @@
     {
       "id": "page-file-preview",
       "kind": "screenshot",
-      "src": "/documentation/it/file-preview.png",
+      "src": "/documentation/it/file-preview.webp",
       "alt": "Visualizzatore CSV a tutta finestra con attività di esempio, un grande pulsante Chiudi e il menu Azioni del file con Scarica, Rinomina e Rimuovi.",
       "caption": "Il visualizzatore condiviso colloca Chiudi sotto l’anteprima. Il menu Azioni del file offre Scarica e, con i permessi necessari, Rinomina e Rimuovi.",
       "revision": 33,
@@ -321,7 +321,7 @@ Segna una pagina come preferita per mostrarla in cima all’albero del progetto.
 L’eliminazione sposta nel cestino le pagine per cui è previsto il recupero. Da un menu di pagina, lo spostamento nel cestino chiede prima conferma, indicando la pagina e quante sottopagine la seguono; restano ripristinabili dal cestino per 30 giorni. Eliminare una menzione non sposta mai una pagina nel cestino. Spostare nel cestino una pagina figlia dall’albero rimuove dalla pagina madre la riga che contiene solo la sua menzione; ripristinando la pagina, quella riga torna alla fine della madre, a meno che questa non la menzioni ancora altrove. Una menzione all’interno di una frase non viene mai rimossa. Controlla il ramo selezionato prima di eliminare e usa il recupero invece di ricreare una pagina persa quando il contenuto va conservato. Le voci con valori di database memorizzati si possono riordinare nel proprio database, ma non spostare fuori. Se uno spostamento viene rifiutato, esamina gerarchia e tipo di voce invece di forzarlo con tentativi ripetuti.
 
 
-![Menu di creazione con Nuova pagina e Nuovo database.](/documentation/it/page-create-menu.png)
+![Menu di creazione con Nuova pagina e Nuovo database.](/documentation/it/page-create-menu.webp)
 
 Tieni premuto Maiusc e fai clic sulle pagine dell’albero per selezionarne più di una; il clic le seleziona invece di aprirle in una nuova finestra, e un clic nello spazio vuoto dell’albero annulla la selezione. **Azioni** nella barra mobile, o Command+K su macOS o Ctrl+K sugli altri sistemi, le promuove a ticket in un’unica conversazione con Numo, che crea un ticket per pagina, le aggiunge ai preferiti o le rimuove, oppure le sposta nel cestino con le loro sottopagine dopo una conferma. **Chiedi a Numo** apre Numo con tutte le pagine selezionate nel suo contesto.
 
@@ -349,7 +349,7 @@ Appena digiti `@`, il menu mostra anche il taccuino delle attività e il tuo cic
 Un clic sulla menzione di una pagina, su un rimando inverso, su una pagina allegata a un ticket o a un obiettivo, o su un collegamento a una pagina in un commento o in una risposta di Numo apre quella pagina in un pannello laterale sopra ciò che stavi leggendo. Leggila o modificala lì, scegli **Espandi** per aprire la pagina intera oppure chiudi il pannello per tornare indietro. La freccia accanto a **Espandi** offre **Apri in una nuova scheda**, che salva prima le tue modifiche e lascia aperto il pannello. Tra **Espandi** e la chiusura, il menu **Opzioni di pagina** (`…`) del pannello offre le stesse azioni della pagina intera; spostare la pagina nel cestino da lì chiude il pannello e ti lascia sulla pagina sottostante. Anche un database si apre nel pannello, con la barra degli strumenti compatta descritta nella [guida ai database](/docs/databases#database-display); una voce aperta dalla sua tabella ne prende il posto, e **Indietro**, in alto a sinistra nel pannello, torna alla tabella.
 
 
-![Pagina dimostrativa con titoli, paragrafi, caselle delle attività e una menzione a un ticket.](/documentation/it/page-editor.png)
+![Pagina dimostrativa con titoli, paragrafi, caselle delle attività e una menzione a un ticket.](/documentation/it/page-editor.webp)
 
 ### Formattare il testo e scrivere sul telefono {#editor-formatting}
 
@@ -384,7 +384,7 @@ Apri una pagina del progetto e i suoi controlli dei commenti. Seleziona il conte
 Gli avatar di presenza identificano chi sta guardando la pagina. Mentre qualcuno modifica, il suo cursore e la sua selezione compaiono nel corpo e nel titolo, in un colore proprio e con il suo nome. Il cursore di un lettore non viene mostrato. Un cursore indica dove qualcuno sta lavorando, non che il suo testo sia salvato: l’indicatore di salvataggio riflette solo le tue modifiche.
 
 
-![Attività della pagina ancora senza eventi e campo del commento vuoto.](/documentation/it/page-comments.png)
+![Attività della pagina ancora senza eventi e campo del commento vuoto.](/documentation/it/page-comments.webp)
 
 ### Recuperare un conflitto di salvataggio {#page-conflict}
 
@@ -402,7 +402,7 @@ Le immagini possono essere inserite come blocchi immagine e gli altri documenti 
 
 Nell’editor del progetto, fai clic su un’immagine o sul nome di un blocco file supportato per aprire lo stesso visualizzatore a tutta finestra usato dagli allegati dei ticket. Markdown (`.md`), testo semplice (`.txt`, `.text`), CSV, PDF e formati audio o video supportati si aprono in contenitori dedicati. Usa Chiudi o Escape per tornare alla pagina. Il menu Azioni del file (`…`) offre Scarica. In una pagina modificabile, un blocco file offre anche Rinomina, che cambia il nome mostrato nella pagina, e immagini e file offrono Rimuovi: chiede conferma, rimuove il blocco dal documento e puoi annullarlo nell’editor. Il blocco file mantiene anche il comando diretto Scarica. I formati non supportati, i collegamenti a file esterni e i blocchi file nelle pagine condivise mantengono il comportamento di download. Le immagini delle pagine condivise usano il visualizzatore senza l’azione di rimozione.
 
-![Visualizzatore CSV a tutta finestra con attività di esempio, un grande pulsante Chiudi e il menu Azioni del file con Scarica, Rinomina e Rimuovi.](/documentation/it/file-preview.png)
+![Visualizzatore CSV a tutta finestra con attività di esempio, un grande pulsante Chiudi e il menu Azioni del file con Scarica, Rinomina e Rimuovi.](/documentation/it/file-preview.webp)
 
 Verifica che il file compaia nella pagina e aprilo o scaricalo. I dati del file risiedono in Storage, mentre i metadati di pagina e file ne determinano l’accesso. Un salvataggio riuscito della pagina non dimostra da solo che i dati del file siano disponibili.
 
@@ -413,7 +413,7 @@ Un file citato su una pagina condivisa può essere reso disponibile ai suoi visi
 Se il caricamento fallisce, controlla dimensione, quota e messaggio di errore. Un operatore di istanza autonoma deve anche verificare configurazione e policy di Storage. Se manca un file dopo un ripristino, recupera i corrispondenti dati di Storage e metadati; un ripristino del solo database non può ricrearlo. Gli URL dei file di una pagina condivisa vengono firmati per un massimo di 24 ore al momento del rendering della pagina. Revocare una condivisione interrompe le nuove visite autorizzate alla pagina, ma non invalida immediatamente gli URL dei file già forniti; possono restare utilizzabili fino alla scadenza. Le copie scaricate non possono essere ritirate.
 
 
-![Pagina dimostrativa con un caricamento incompleto e un file salvato di 67 byte con il comando Scarica.](/documentation/it/page-file-states.png)
+![Pagina dimostrativa con un caricamento incompleto e un file salvato di 67 byte con il comando Scarica.](/documentation/it/page-file-states.webp)
 
 ## Esaminare e ripristinare una versione di pagina {#page-history}
 
@@ -428,7 +428,7 @@ Come membro autorizzato del progetto, ripristina la versione selezionata solo do
 Riapri o aggiorna l’editor dopo il ripristino e controlla il corpo effettivo della pagina. Un editor già aperto mantiene una versione superata e non deve sovrascrivere alla cieca lo stato ripristinato. Le versioni di pagina non sono backup completi dell’istanza: dati degli allegati, file eliminati e oggetti correlati possono avere cicli di vita separati. Usa le guide di recupero di file e operatori quando mancano informazioni esterne al corpo salvato.
 
 
-![Scheda Versioni con uno stato precedente espanso, autore, Ripristina e avviso di conservazione per 30 giorni.](/documentation/it/page-history-preview.png)
+![Scheda Versioni con uno stato precedente espanso, autore, Ripristina e avviso di conservazione per 30 giorni.](/documentation/it/page-history-preview.webp)
 
 ## Condividere una pagina e revocarne il collegamento {#publish-a-page}
 
@@ -448,7 +448,7 @@ Quando la bacheca di collaborazione del progetto è attiva, **Includi nella bach
 
 Apri il collegamento in una sessione separata del browser senza il tuo account. Prova la password se attiva, il contenuto, le sottopagine previste e i download. Una menzione di una pagina dell’insieme condiviso mostra il suo titolo e la apre con lo stesso link; una menzione di qualsiasi altra pagina mostra **Non disponibile** e non si apre. Questo verifica che cosa ottiene un visitatore, non i tuoi permessi più ampi di membro. Se il collegamento consente commenti o modifiche, inserisci anche un nome e prova un commento o una modifica.
 
-![Finestra Condividi pagina con Privato selezionato e opzioni con password o link.](/documentation/it/page-publish.png)
+![Finestra Condividi pagina con Privato selezionato e opzioni con password o link.](/documentation/it/page-publish.webp)
 
 ### Consentire ai visitatori di commentare o modificare {#page-guests}
 
@@ -483,7 +483,7 @@ Apri il menu del documento della pagina e scegli Esporta. Seleziona Markdown per
 Apri l’esportazione e verifica i titoli, i riquadri di avviso, i collegamenti e gli allegati necessari al lettore. Nell’esportazione, le menzioni mostrano i titoli attuali delle pagine, e le menzioni delle pagine incluse nell’esportazione diventano collegamenti relativi. L’azione PDF apre una vista di stampa leggibile senza tutta la navigazione dell’applicazione. Usa i controlli di stampa del browser per stampare o salvare un PDF. Nel menu del documento non c’è un’azione di importazione generica. Le importazioni supportate si avviano da un database vuoto, come descritto nella [guida all’importazione dei database](/it/documentazione/databases#import-a-database).
 
 
-![Menu di esportazione del documento con Markdown (.md) e Stampa / PDF.](/documentation/it/page-export.png)
+![Menu di esportazione del documento con Markdown (.md) e Stampa / PDF.](/documentation/it/page-export.webp)
 
 ### Archivi di database e limiti {#export-fidelity}
 

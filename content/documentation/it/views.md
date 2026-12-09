@@ -72,7 +72,7 @@
     {
       "id": "views-and-filters-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/work-view-filters.png",
+      "src": "/documentation/it/work-view-filters.webp",
       "alt": "Menu Filtri con il campo di ricerca, Crea con Numo, i sottomenu delle proprietà e Ordina.",
       "caption": "Cerca un valore di filtro, apri il sottomenu di una proprietà o scegli un ordine. Con Crea con Numo descrivi invece i filtri che vuoi.",
       "revision": 16,
@@ -89,7 +89,7 @@
     {
       "id": "share-a-view-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/work-share-view.png",
+      "src": "/documentation/it/work-share-view.webp",
       "alt": "Primo passaggio della condivisione di una vista: la scelta tra Password e Chiunque abbia il link.",
       "caption": "La condivisione di una vista inizia dalla scelta di chi può aprire il link. Le viste condivise sono sempre in sola lettura.",
       "revision": 16,
@@ -125,7 +125,7 @@ Nel menu **Filtri**, ogni proprietà apre un sottomenu. Scrivi nel campo di rice
 
 Salva la vista con un nome che ne descriva lo scopo, selezionala di nuovo nella barra delle viste in cima al tabellone (un menu su uno schermo stretto) e verifica i filtri. Modifica o rimuovi la vista salvata quando cambia il suo scopo. **Elimina vista** chiede una conferma, e un tabellone conserva sempre almeno una vista propria. Condividere una vista è un’operazione di pubblicazione separata con proprie regole di permessi e revoca.
 
-![Menu Filtri con il campo di ricerca, Crea con Numo, i sottomenu delle proprietà e Ordina.](/documentation/it/work-view-filters.png)
+![Menu Filtri con il campo di ricerca, Crea con Numo, i sottomenu delle proprietà e Ordina.](/documentation/it/work-view-filters.webp)
 
 ### Risolvere risultati vuoti o inattesi {#view-recovery}
 
@@ -141,7 +141,7 @@ Apri il link in una sessione del browser separata, senza il tuo account. Control
 
 Chi visita il link ottiene il tabellone del progetto in sola lettura, limitato ai ticket che i filtri della vista conservano. I ticket in **Triage** non compaiono mai. Può aprire un ticket e leggerne la descrizione insieme alle proprietà della scheda: categorie, nomi degli obiettivi, scadenze, ricorrenza ed eventuali link a piattaforme Git remote. Vede anche chi ha creato un ticket, a chi è assegnato e la sua attività: chi ha cambiato stato, priorità, impegno, assegnatario, categorie, scadenza o ricorrenza, e quando. Una modifica del titolo o della descrizione è elencata senza il testo. Piani di implementazione, commenti, risorse, pull request e indirizzi email dei membri restano nel progetto. Un link aperto segue il tabellone: ricarica i ticket, le colonne e l’ordine della vista ogni 15 secondi. Un ticket padre o una relazione compare solo se entrambi i ticket sono nella vista. Leggi le descrizioni dei ticket conservati dalla vista prima di condividerla; nascondere una proprietà della scheda non toglie quel contenuto dal link.
 
-![Primo passaggio della condivisione di una vista: la scelta tra Password e Chiunque abbia il link.](/documentation/it/work-share-view.png)
+![Primo passaggio della condivisione di una vista: la scelta tra Password e Chiunque abbia il link.](/documentation/it/work-share-view.webp)
 
 ### Revocare e verificare {#revoke-view}
 

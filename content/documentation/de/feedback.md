@@ -93,7 +93,7 @@
     {
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/publish-a-feedback-board-workflow.png",
+      "src": "/documentation/de/publish-a-feedback-board-workflow.webp",
       "alt": "Aktivierte Karte Kollaborations-Board mit ausgeblendeter öffentlicher URL und ihrer Schaltfläche Link kopieren, der Zeile Tab Feedback mit ihrer Schaltfläche Feedback-Einstellungen, der Reihenfolge der Tabs und dem Schalter für die Akzentfarbe.",
       "caption": "Im Tab Teilen aktiviert der Eigentümer das Kollaborations-Board. Die Zeile Tab Feedback führt zu den Feedback-Einstellungen. Die URL dieses Demo-Boards ist ausgeblendet.",
       "revision": 17,
@@ -110,7 +110,7 @@
     {
       "id": "submit-and-follow-feedback-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/submit-and-follow-feedback-workflow.png",
+      "src": "/documentation/de/submit-and-follow-feedback-workflow.webp",
       "alt": "Feedback-Formular für Besucher mit Titel, Beschreibung und aktivierter öffentlicher Sichtbarkeit.",
       "caption": "Ein angemeldeter Besucher reicht einen Bedarf ein und bestimmt die Sichtbarkeit. Das Beispiel wurde tatsächlich bei deaktivierter automatischer Prüfung eingereicht.",
       "revision": 17,
@@ -127,7 +127,7 @@
     {
       "id": "feedback-objective-selection",
       "kind": "screenshot",
-      "src": "/documentation/de/feedback-objective-selection.png",
+      "src": "/documentation/de/feedback-objective-selection.webp",
       "alt": "Komponentenvorschau der Zielauswahl für Feedback und einer Feedback-Integration, beide auf Docs eingestellt.",
       "caption": "Zielauswahl mit Demonstrationsdaten. Neues Feedback übernimmt die Integrationsvorgabe.",
       "revision": 17,
@@ -144,7 +144,7 @@
     {
       "id": "feedback-pages-and-views-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/feedback-pages-and-views-workflow.png",
+      "src": "/documentation/de/feedback-pages-and-views-workflow.webp",
       "alt": "Veröffentlichter Feedback-Leitfaden als ausgewählter Board-Tab, ohne Anmeldung lesbar.",
       "caption": "Teile eine Seite und aktiviere dann für ihren Link Auf dem Kollaborations-Board anzeigen. Die Demoseite wurde anonym geöffnet; ihre undurchsichtige URL behält `noindex`.",
       "revision": 17,
@@ -182,7 +182,7 @@ Wenn du das Board oder seinen Tab **Feedback** deaktivierst, sind die Feedback-S
 
 Der Eigentümer schaltet die **Numo-Überprüfung** in den Feedback-Einstellungen des Projekts ein oder aus; einen eigenen Schalter auf Instanzebene gibt es nicht. Bei aktiver Überprüfung warten Einreichungen über das öffentliche Board und über Integrationen vor der Veröffentlichung auf die Prüfung, während vom Team erstelltes Feedback nicht zurückgehalten wird. Als sensibel Erkanntes, etwa eine Sicherheitslücke oder personenbezogene Daten, wird privat und wartet unter **Zu prüfen**. Die Überprüfung nutzt den KI-Anbieter der Instanz und das KI-Budget des Projektinhabers: Ist das Budget aufgebraucht, wartet Feedback, nur für das Team sichtbar, sofern der Eigentümer nicht **Ohne Überprüfung veröffentlichen, wenn das KI-Budget aufgebraucht ist** aktiviert. Ohne Überprüfung wird Feedback so veröffentlicht, wie es eingereicht wurde, ohne automatische Kategorien, Scherzfilter oder Datenschutzprüfung. Prüfe die Warteschlange nach einer Demoeinreichung. Numo sendet öffentliche Antworten nur nach ausdrücklicher Aufforderung.
 
-![Aktivierte Karte Kollaborations-Board mit ausgeblendeter öffentlicher URL und ihrer Schaltfläche Link kopieren, der Zeile Tab Feedback mit ihrer Schaltfläche Feedback-Einstellungen, der Reihenfolge der Tabs und dem Schalter für die Akzentfarbe.](/documentation/de/publish-a-feedback-board-workflow.png)
+![Aktivierte Karte Kollaborations-Board mit ausgeblendeter öffentlicher URL und ihrer Schaltfläche Link kopieren, der Zeile Tab Feedback mit ihrer Schaltfläche Feedback-Einstellungen, der Reihenfolge der Tabs und dem Schalter für die Akzentfarbe.](/documentation/de/publish-a-feedback-board-workflow.webp)
 
 ## Feedback einreichen, abstimmen und verfolgen {#submit-and-follow-feedback}
 
@@ -200,7 +200,7 @@ Stimme für eine vorhandene Anfrage, statt sie zu duplizieren. Deine Identität 
 
 Öffne Mein Feedback, um deine Einreichungen und Stimmen im Rahmen deiner aktuellen Identität zu finden. Lies dort oder in der Anfrage den öffentlichen Status und die Teamantworten. Interne Teamnotizen sind keine öffentlichen Antworten. Ist das SSO abgelaufen, kehrst du über einen neuen Produktlink zurück. Ein anderer Browser oder eine andere Identität kann deine persönliche Liste verändern.
 
-![Feedback-Formular für Besucher mit Titel, Beschreibung und aktivierter öffentlicher Sichtbarkeit.](/documentation/de/submit-and-follow-feedback-workflow.png)
+![Feedback-Formular für Besucher mit Titel, Beschreibung und aktivierter öffentlicher Sichtbarkeit.](/documentation/de/submit-and-follow-feedback-workflow.webp)
 
 ## Feedback privat prüfen und öffentlich antworten {#moderate-feedback}
 
@@ -230,7 +230,7 @@ Bei der Umwandlung übernimmt das neue Ticket Ziel und Kategorien der Rückmeldu
 
 Eine zusammengeführte Gruppe teilt ein Ziel. Wenn du das Ziel der Hauptanfrage änderst, werden auch die aufgenommenen Anfragen aktualisiert, damit die Gruppe später erneut zusammengeführt werden kann.
 
-![Komponentenvorschau der Zielauswahl für Feedback und einer Feedback-Integration, beide auf Docs eingestellt.](/documentation/de/feedback-objective-selection.png)
+![Komponentenvorschau der Zielauswahl für Feedback und einer Feedback-Integration, beide auf Docs eingestellt.](/documentation/de/feedback-objective-selection.webp)
 
 ## Feedback zusammenführen und mit Umsetzung verbinden {#feedback-to-issue}
 
@@ -259,4 +259,4 @@ Ein passwortgeschützter Link kann auf dem Board liegen: Sein Tab zeigt seinen N
 
 Um einen Tab zu entfernen, deaktiviere **Auf dem Kollaborations-Board anzeigen** für diesen Link. Das entfernt den Tab, nicht den Link: Beende die Freigabe, um den direkten Zugriff zu entfernen. Wenn du das Board deaktivierst, verschwinden alle Tabs und die Feedback-Seiten; jeder Link bleibt über seine eigene Adresse erreichbar. Prüfe nach einer Änderung sowohl das Board als auch die Adresse des Links.
 
-![Veröffentlichter Feedback-Leitfaden als ausgewählter Board-Tab, ohne Anmeldung lesbar.](/documentation/de/feedback-pages-and-views-workflow.png)
+![Veröffentlichter Feedback-Leitfaden als ausgewählter Board-Tab, ohne Anmeldung lesbar.](/documentation/de/feedback-pages-and-views-workflow.webp)

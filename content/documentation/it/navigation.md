@@ -99,7 +99,7 @@
     {
       "id": "navigation-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/work-navigation.png",
+      "src": "/documentation/it/work-navigation.webp",
       "alt": "Navigazione del progetto accanto alla bacheca dei ticket dimostrativi.",
       "caption": "La barra del progetto permette di aprire ticket, obiettivi, pagine e triage.",
       "revision": 28,
@@ -116,7 +116,7 @@
     {
       "id": "search-and-shortcuts-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/work-search.png",
+      "src": "/documentation/it/work-search.webp",
       "alt": "Risultati della ricerca dell’identificativo di un ticket dimostrativo.",
       "caption": "La palette trova il ticket tramite identificativo insieme alle pagine del progetto; aprire un risultato conserva le sue regole di accesso.",
       "revision": 28,
@@ -150,7 +150,7 @@ Contatori e avvisi ti seguono da un livello all’altro. Il controllo che riport
 
 I cicli personali e le viste tra progetti comprendono i progetti a cui hai accesso. Obiettivi, pagine e feedback appartengono a un singolo progetto. Controlla il progetto attivo prima di creare lavoro o cambiare impostazioni.
 
-![Navigazione del progetto accanto alla bacheca dei ticket dimostrativi.](/documentation/it/work-navigation.png)
+![Navigazione del progetto accanto alla bacheca dei ticket dimostrativi.](/documentation/it/work-navigation.webp)
 
 ### Agire da una riga della barra laterale {#sidebar-menus}
 
@@ -193,7 +193,7 @@ Comando+F su macOS o Ctrl+F su Windows/Linux cerca nella pagina o nel taccuino d
 
 Usa la guida delle scorciatoie per esaminare i comandi disponibili sulla tua piattaforma. Aprila con `?`, dalla palette dei comandi o con **Scorciatoie da tastiera** nel menu **Aiuto** in fondo alla barra laterale. minddy distingue scorciatoie dell’applicazione, azioni sulle proprietà dei ticket e scorciatoie native per schede o finestre desktop. Controlla dove si trova il focus prima di usare un comando: scrivere dentro un editor e agire sul ticket circostante sono contesti diversi.
 
-![Risultati della ricerca dell’identificativo di un ticket dimostrativo.](/documentation/it/work-search.png)
+![Risultati della ricerca dell’identificativo di un ticket dimostrativo.](/documentation/it/work-search.webp)
 
 ### Ordine dei ticket nella ricerca {#issue-search-order}
 

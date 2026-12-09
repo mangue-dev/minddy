@@ -64,7 +64,7 @@
     {
       "id": "notifications-and-inbox-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/work-inbox.png",
+      "src": "/documentation/es/work-inbox.webp",
       "alt": "Bandeja de entrada en la vista Todos con menciones, asignaciones y comentarios de demostración: cada fila nombra quién actuó, la incidencia como píldora y su título.",
       "caption": "Cada fila muestra quién actuó, qué pasó con la incidencia y su título. Las filas leídas aparecen atenuadas; Todos lista las notificaciones leídas y sin leer.",
       "revision": 15,
@@ -101,7 +101,7 @@ Eliminar, que aparece al pasar el puntero por una fila en un ordenador, borra es
 
 Las invitaciones pendientes a proyectos aparecen al principio de las vistas Sin leer y Todos, con los botones Rechazar y Unirse. Cada uno pide una confirmación: comprueba el proyecto y quién te invita antes de responder. Los enlaces antiguos de la bandeja de entrada abren el acceso actual, no una página independiente.
 
-![Bandeja de entrada en la vista Todos con menciones, asignaciones y comentarios de demostración: cada fila nombra quién actuó, la incidencia como píldora y su título.](/documentation/es/work-inbox.png)
+![Bandeja de entrada en la vista Todos con menciones, asignaciones y comentarios de demostración: cada fila nombra quién actuó, la incidencia como píldora y su título.](/documentation/es/work-inbox.webp)
 
 ## Elegir canales de notificación {#notification-preferences}
 

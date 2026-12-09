@@ -50,7 +50,7 @@
     {
       "id": "repository-skills-workflow",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/repository-skills-workflow.png",
+      "src": "/documentation/pt-BR/repository-skills-workflow.webp",
       "alt": "Prévia de uma skill do repositório com nome estável, caminho e instruções completas.",
       "caption": "Leia a skill antes de anexá-la a uma mensagem. Esta skill real de demonstração solicita `npm test` e proíbe a mesclagem do pull request; a prévia não executa nenhuma dessas ações.",
       "revision": 8,
@@ -83,4 +83,4 @@ Use `/`, `@` ou o menu `+` e leia a prévia antes de enviar. Selecione até cinc
 
 A seleção vale para esse turno do usuário. Em rotinas vale para cada execução. Skills são arquivos do repositório, não instalações globais da conta, e não substituem instruções de sistema ou segurança. Para criar ou editar uma, altere os arquivos do repositório você mesmo ou com seu próprio agente de código. Faça push antes de selecionar a nova versão.
 
-![Prévia de uma skill do repositório com nome estável, caminho e instruções completas.](/documentation/pt-BR/repository-skills-workflow.png)
+![Prévia de uma skill do repositório com nome estável, caminho e instruções completas.](/documentation/pt-BR/repository-skills-workflow.webp)

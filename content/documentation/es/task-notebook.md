@@ -73,7 +73,7 @@
     {
       "id": "task-notebook-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/work-task-notebook.png",
+      "src": "/documentation/es/work-task-notebook.webp",
       "alt": "Tareas personales de demostración traducidas en el cuaderno.",
       "caption": "El cuaderno mantiene los pasos personales fuera de la jerarquía de incidencias del proyecto. Los estados del ejemplo no se modifican.",
       "revision": 14,
@@ -108,7 +108,7 @@ El menú **Acciones del cuaderno** (`…`) ofrece **Copiar todo como prompt**, q
 
 El cuaderno es privado. Utiliza una página del proyecto para la información que tus compañeros necesiten compartir. Numo puede leer o actualizar el cuaderno cuando se lo pidas, pero la pertenencia de otra persona a tu proyecto no convierte tus notas en un documento compartido.
 
-![Tareas personales de demostración traducidas en el cuaderno.](/documentation/es/work-task-notebook.png)
+![Tareas personales de demostración traducidas en el cuaderno.](/documentation/es/work-task-notebook.webp)
 
 ## Llevar una tarea al proyecto {#promote-note}
 

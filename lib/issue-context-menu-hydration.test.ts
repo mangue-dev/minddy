@@ -56,10 +56,40 @@ describe("pointer menu hydration", () => {
       });
       expect(onRecoverableError).not.toHaveBeenCalled();
       expect(host.querySelector("button")).toBe(row);
-      expect(document.querySelector('[data-slot="dropdown-menu-trigger"]')).not.toBeNull();
+      // A menu that never opened leaves nothing in <body> (MIN-910).
+      expect(Boolean(document.querySelector('[data-slot="dropdown-menu-trigger"]'))).toBe(Boolean(position));
       expect(Boolean(document.querySelector('[role="menu"]'))).toBe(Boolean(position));
     } finally {
       await act(() => root?.unmount());
+      host.remove();
+    }
+  });
+
+  it("mounts on its first opening and stays mounted once closed", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const render = (position: { x: number; y: number } | null) => act(async () => {
+      root.render(createElement(IssueContextMenu, {
+        position,
+        onClose: vi.fn(),
+        actions: [{ id: "edit", label: "Edit", onSelect: vi.fn() }],
+        searchable: false,
+      }));
+      await nextFrame();
+    });
+    const trigger = () => document.querySelector('[data-slot="dropdown-menu-trigger"]');
+    try {
+      await render(null);
+      expect(trigger()).toBeNull();
+      await render({ x: 10, y: 20 });
+      expect(trigger()).not.toBeNull();
+      expect(document.querySelector('[role="menu"]')).not.toBeNull();
+      await render(null);
+      // Kept for the close animation and the next opening.
+      expect(trigger()).not.toBeNull();
+    } finally {
+      await act(() => root.unmount());
       host.remove();
     }
   });

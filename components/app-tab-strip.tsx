@@ -22,7 +22,7 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useDragAnnouncements, useStripInstructions } from "@/lib/use-drag-announcements";
+import { useDragAnnouncements, useStripInstructions, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import { useStableCallback } from "@/lib/use-stable-callback";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useAppTabs } from "@/lib/app-tabs-context";
+import { usePendingNavigation } from "@/lib/pending-navigation";
 import { useProjects } from "@/lib/projects-context";
 import { appTabRoute } from "@/lib/app-tab-location";
 import { DEFAULT_ADMIN_TAB, resolveAdminTab } from "@/lib/admin-tabs";
@@ -92,7 +93,11 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
   const tFamily = useTranslations("IssueFamily");
   const tAdmin = useTranslations("Admin");
   const modKey = useModKey();
-  const hrefs = tabs.map((tab) => tab.id === activeId ? session.getActiveHref() ?? tab.href : tab.href);
+  // The active tab names the destination as soon as the shell shows it, like
+  // the sidebar and the skeleton, rather than once the router commits it.
+  const pendingHref = usePendingNavigation()?.href;
+  const activeHref = pendingHref ?? session.getActiveHref();
+  const hrefs = tabs.map((tab) => tab.id === activeId ? activeHref ?? tab.href : tab.href);
   const { pageById, objectiveById, prById, routineById, issueById } = useAppTabMetadata(hrefs);
 
   // Notification badges on the tabs follow the same rules as the sidebar
@@ -181,7 +186,7 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
   });
   const draggedTab = dragged ? tabs.find((tab) => tab.id === dragged) : undefined;
   const describe = (tab: AppTab) => {
-    const route = appTabRoute(tab.id === activeId ? session.getActiveHref() ?? tab.href : tab.href);
+    const route = appTabRoute(tab.id === activeId ? activeHref ?? tab.href : tab.href);
     const { section, projectId, objectiveId, familyId, view: viewParam, prId, routineId, adminTab } = route;
     const pageId = route.pageId;
     const project = projectId ? projectById.get(projectId) : undefined;
@@ -221,7 +226,7 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
     described.find(({ tab }) => tab.id === id)?.view.label);
   const tabInstructions = useStripInstructions("tab");
   const accessibility = useMemo(
-    () => ({ announcements: tabAnnouncements, screenReaderInstructions: tabInstructions }),
+    () => ({ announcements: tabAnnouncements, screenReaderInstructions: tabInstructions, container: dragAnnouncementHost() }),
     [tabAnnouncements, tabInstructions],
   );
   const startDrag = useCallback((event: DragStartEvent) => setDragged(String(event.active.id)), []);

@@ -5,7 +5,9 @@ export const ALL_STARTUP_DIAGNOSTIC_HEADER = "x-minddy-performance-diagnostic";
 export const ALL_STARTUP_DIAGNOSTIC_VALUE = "all-startup-v1";
 type Phase = "auth" | "cycles" | "issues" | "issues_db" | "issues_decode" | "projects" |
   "categories" | "objectives" | "relations" | "members" | "members_db" |
-  "members_identity" | "members_avatar" | "integrations" | "integrations_decode" | "json";
+  "members_identity" | "members_avatar" | "integrations" | "integrations_decode" | "json" |
+  // Project board and write routes (MIN-910).
+  "resources" | "write";
 
 export type AllStartupTiming = {
   span<T>(phase: Phase, operation: () => T | PromiseLike<T>): Promise<T>;
@@ -47,4 +49,16 @@ export function createAllStartupTiming(request: Pick<Request, "headers">): AllSt
 export function measureAllStartupPhase<T>(timing: AllStartupTiming | undefined, phase: Phase,
   operation: () => T | PromiseLike<T>): T | PromiseLike<T> {
   return timing ? timing.span(phase, operation) : operation();
+}
+
+/**
+ * Run a route handler with the same opt-in timing and decorate whatever
+ * response it returns, including early errors (MIN-910: the project board and
+ * the common writes report the phases the board already reports).
+ */
+export async function withRequestTiming<T extends Response>(request: Pick<Request, "headers">,
+  handler: (timing: AllStartupTiming | undefined) => Promise<T>): Promise<T> {
+  const timing = createAllStartupTiming(request);
+  const response = await handler(timing);
+  return timing ? timing.decorate(response) : response;
 }

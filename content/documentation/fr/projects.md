@@ -110,7 +110,7 @@
     {
       "id": "project-settings-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/project-general.png",
+      "src": "/documentation/fr/project-general.webp",
       "alt": "En-tête du projet avec l’icône et son badge de modification, le nom, la clé et les chiffres Tickets, Membres, Objectifs, Catégories et Créé en.",
       "caption": "Sélectionnez l’icône, le nom ou la clé pour les changer sur place ; la mise à la corbeille reste une action distincte, plus bas.",
       "revision": 28,
@@ -127,7 +127,7 @@
     {
       "id": "project-members-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/project-members.png",
+      "src": "/documentation/fr/project-members.webp",
       "alt": "Carte « Inviter des personnes » au-dessus de la carte Membres, qui liste trois membres de démonstration avec le propriétaire identifié.",
       "caption": "Invitez par l’adresse du compte et identifiez le propriétaire avant de retirer l’accès d’un membre.",
       "revision": 28,
@@ -144,7 +144,7 @@
     {
       "id": "project-statistics-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/project-statistics.png",
+      "src": "/documentation/fr/project-statistics.webp",
       "alt": "Sections Élan, Où en sont les tickets et Contributeurs d’un projet d’environ mille tickets : barres hebdomadaires des tickets créés et terminés, barre des statuts, compteurs de santé et une barre de statuts par personne.",
       "caption": "L’élan compare les quatre dernières semaines aux quatre précédentes ; les tickets en retard et au point mort signalent le travail à regarder.",
       "revision": 28,
@@ -161,7 +161,7 @@
     {
       "id": "project-issue-graph",
       "kind": "screenshot",
-      "src": "/documentation/fr/project-issue-graph.png",
+      "src": "/documentation/fr/project-issue-graph.webp",
       "alt": "Graphe des tickets ouverts regroupés dans des bulles colorées par objectif autour de carrés d’ancrage, avec des flèches grises du parent vers le sous-ticket, des flèches rouges de blocage, des liens « Lié à » en pointillés, des traits gris entre objectifs, la légende, l’interrupteur Inclure les tickets et objectifs fermés et le bouton Agrandir le graphe en haut à droite.",
       "caption": "Survolez un point pour lire son ticket et mettre ses liens en évidence ; sélectionnez-le pour ouvrir le ticket dans le panneau latéral.",
       "revision": 28,
@@ -195,16 +195,16 @@ L’onglet **Général** s’ouvre sur l’identité du projet : son icône, son
 
 Sous l’en-tête viennent les statistiques du projet, calculées à partir de ses propres données et visibles par toutes les personnes du projet. **Élan** compare les tickets terminés ces quatre dernières semaines avec les quatre semaines précédentes, indique si le backlog a grossi ou diminué sur cette période et donne le délai médian entre la création et **Terminé** sur les 90 derniers jours ; son graphique montre les tickets créés et terminés chaque semaine sur douze semaines. **Où en sont les tickets** répartit tous les tickets par statut et compte les tickets ouverts en retard, non assignés ou au point mort, c’est-à-dire en cours ou en revue sans aucun changement depuis 14 jours. Quand des pull requests sont liées aux tickets du projet, **Pull requests** indique combien ont été fusionnées, le délai médian de fusion, la part des tickets terminés livrés via une pull request fusionnée et les fusions par semaine. **Contributeurs** liste les personnes qui ont terminé le plus de tickets ces 90 derniers jours et répartit les tickets de chacune par statut : les ouverts tels qu’ils sont, les fermés sur ces 90 jours. **Graphe des tickets** dessine les tickets ouverts liés par une relation ou un parent, colorés selon leur statut, avec des flèches du parent vers le sous-ticket et du ticket bloquant vers le ticket bloqué. Les tickets se regroupent dans une bulle colorée par objectif, autour d’un carré qui représente l’objectif et porte ses propres relations ; un trait gris entre deux objectifs résume les liens entre leurs tickets, qui apparaissent au survol de l’un d’eux. S’il y a beaucoup de tickets, les plus connectés de chaque objectif sont gardés et la bulle indique combien sont masqués. Sélectionnez un ticket pour l’ouvrir dans le panneau latéral, ou le carré d’un objectif pour ouvrir l’objectif ; **Inclure les tickets et objectifs fermés** ajoute le travail terminé. **Agrandir le graphe**, en haut à droite du graphe, l’ouvre en plein écran et y dessine davantage de tickets lorsque la carte en masque : zoomez avec la molette, un pincement ou les boutons, et faites glisser pour vous déplacer. Survolez un ticket pour voir sa carte complète et les identifiants des tickets qui lui sont liés, ou le carré d’un objectif pour voir la carte de l’objectif. Les tickets annulés et les doublons ne comptent jamais comme terminés. Survolez une barre ou placez-y le focus pour lire ses chiffres exacts. Numo et les clients minddy MCP lisent les mêmes chiffres, avec les tickets en retard et au point mort eux-mêmes.
 
-![Sections Élan, Où en sont les tickets et Contributeurs d’un projet d’environ mille tickets : barres hebdomadaires des tickets créés et terminés, barre des statuts, compteurs de santé et une barre de statuts par personne.](/documentation/fr/project-statistics.png)
+![Sections Élan, Où en sont les tickets et Contributeurs d’un projet d’environ mille tickets : barres hebdomadaires des tickets créés et terminés, barre des statuts, compteurs de santé et une barre de statuts par personne.](/documentation/fr/project-statistics.webp)
 
-![Graphe des tickets ouverts regroupés dans des bulles colorées par objectif autour de carrés d’ancrage, avec des flèches grises du parent vers le sous-ticket, des flèches rouges de blocage, des liens « Lié à » en pointillés, des traits gris entre objectifs, la légende, l’interrupteur Inclure les tickets et objectifs fermés et le bouton Agrandir le graphe en haut à droite.](/documentation/fr/project-issue-graph.png)
+![Graphe des tickets ouverts regroupés dans des bulles colorées par objectif autour de carrés d’ancrage, avec des flèches grises du parent vers le sous-ticket, des flèches rouges de blocage, des liens « Lié à » en pointillés, des traits gris entre objectifs, la légende, l’interrupteur Inclure les tickets et objectifs fermés et le bouton Agrandir le graphe en haut à droite.](/documentation/fr/project-issue-graph.webp)
 
 Les autres onglets sont **Catégories**, **Membres**, **Récurrences**, **Smart Assign**, **Consignes de l'IA**, **Retours**, **Git**, **Import**, **Intégrations** et **Partage** ; seul le propriétaire les voit, à l’exception de **Membres**. Consultez le guide correspondant avant d’activer un fournisseur ou du travail automatique. Les préférences du compte, comme la langue de votre interface, restent distinctes de la configuration du projet.
 
 Dans **Catégories**, le propriétaire gère les catégories qui classent les tickets. Choisissez **Nouvelle catégorie** sur la ligne de titre de la carte : une ligne avec une pastille de couleur et un champ de nom apparaît en haut de la liste. Appuyez sur Entrée ou choisissez **Ajouter** pour créer la catégorie ; Échap referme la ligne sans la créer. Sélectionnez la pastille d’une catégorie pour ouvrir la liste des couleurs, où vous pouvez taper le nom d’une couleur pour la trouver ; la couleur choisie s’applique aussitôt (sur téléphone, la liste s’ouvre dans une feuille), ou sélectionnez son nom pour la renommer sur place. Le bouton de suppression demande une confirmation, puis retire la catégorie de tous les tickets. Dès que le projet compte au moins deux catégories, chaque ligne porte une poignée à gauche : faites-la glisser pour monter ou descendre la catégorie. Au clavier, placez le focus sur la poignée, appuyez sur Espace, déplacez la catégorie avec les flèches Haut et Bas, puis appuyez de nouveau sur Espace pour la déposer ; Échap annule. Cet ordre est celui de tous les menus et filtres de catégories, pour tout le projet. Numo et les clients MCP de minddy peuvent aussi le lire et le modifier, par exemple quand vous demandez à Numo de placer une catégorie en premier.
 
 
-![En-tête du projet avec l’icône et son badge de modification, le nom, la clé et les chiffres Tickets, Membres, Objectifs, Catégories et Créé en.](/documentation/fr/project-general.png)
+![En-tête du projet avec l’icône et son badge de modification, le nom, la clé et les chiffres Tickets, Membres, Objectifs, Catégories et Créé en.](/documentation/fr/project-general.webp)
 
 ### Orienter Smart Fill et Smart Assign {#ai-instructions}
 
@@ -254,7 +254,7 @@ Vous pouvez aussi inviter des personnes en créant le projet. À l’étape **In
 Rien n’est envoyé avant que vous choisissiez **Terminer** : le projet est d’abord créé, puis chaque personne reçoit une invitation avec le rôle **Membre**. Les personnes choisies parmi vos projets sont invitées par leur compte : minddy vérifie de nouveau qu’elles ont rejoint l’un de vos projets et utilise leur adresse vérifiée. Les autres sont invitées par e-mail. Ces invitations figurent dans la carte **Invitations en attente**, où vous pouvez modifier leur rôle, et s’acceptent dans la boîte de réception comme les autres. Si certaines sont refusées, par exemple à cause de la limite d’invités du plan ou parce qu’une personne a quitté entre-temps le projet que vous partagiez (« Cette personne ne fait pas partie de vos projets. »), les autres partent quand même et une notification indique chaque personne non invitée avec la raison. Vérifiez la carte **Invitations en attente** avant de les inviter à nouveau. Une invitation en attente est enregistrée, ce qui ne garantit pas que son e-mail a été remis.
 
 
-![Carte « Inviter des personnes » au-dessus de la carte Membres, qui liste trois membres de démonstration avec le propriétaire identifié.](/documentation/fr/project-members.png)
+![Carte « Inviter des personnes » au-dessus de la carte Membres, qui liste trois membres de démonstration avec le propriétaire identifié.](/documentation/fr/project-members.webp)
 
 ### Inviter et gérer les membres depuis n’importe quel écran du projet {#share-panel}
 

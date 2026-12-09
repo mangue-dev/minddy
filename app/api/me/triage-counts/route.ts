@@ -1,8 +1,8 @@
-import { issueStore } from "@/lib/server/issue-store";
 import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getAuthedUserWithRlsReads } from "@/lib/server/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
+import { parseCountMap } from "@/lib/server/project-issue-response";
 import type { ProjectTriageCount, TriageCountsResponse } from "@/lib/types";
 
 /**
@@ -12,8 +12,7 @@ import type { ProjectTriageCount, TriageCountsResponse } from "@/lib/types";
  * A separate route, based on the model of /api/me/smart-assign-warnings: the sidebar
  * carries these figures on ALL non-project pages, while
  * /api/me/summary — which reconciles the cycles timeline before reading —
- * is far too expensive to be mounted everywhere. Here, two `select` of ONE column,
- * on the only lines that expect something.
+ * is far too expensive to be mounted everywhere. Here, two grouped counts.
  *
  * The two halves are also the Triage and Feedback badges of the project's
  * own navigation (components/project-nav-model.tsx), so a project row's number
@@ -24,22 +23,17 @@ export async function GET(request: NextRequest) {
   // still gates the response. The service-role feedback read below depends on
   // the project ids and therefore waits for both.
   const readScope = (supabase: SupabaseClient) => Promise.all([
-    // Tickets go through the user's client: RLS (`can_access_project`) limits
-    // reading to my projects. This list ALSO serves as a scope: it excludes
-    // trashed projects, and the feedback read must exclude them with it.
+    // Tickets go through the user's client: RLS limits reading to my
+    // projects. This list ALSO serves as a scope: it excludes trashed
+    // projects, and the feedback read must exclude them with it.
     supabase.from("projects").select("id").is("deleted_at", null),
-    // `projects!inner(deleted_at)` is not a read column, it is the FILTER of
-    // the trash: throwing away a project does not affect its tickets (they come
-    // back with it), and `can_access_project` does not look at `deleted_at`, so
-    // the tickets of a trashed project continue to pass RLS. Without this
-    // filter, they fell in `counts` under the id of a project that the sidebar
-    // no longer lists, and the "Home" badge, which IS the table, counted them.
-    // Same join as the table edge (app/api/me/summary/route.ts) and cycle
-    // reconciliation.
-    issueStore(supabase).select("project_id, projects!inner(deleted_at)")
-      .eq("status", "triage")
-      .is("deleted_at", null)
-      .is("projects.deleted_at", null),
+    // Counted per project in SQL (MIN-910): one entry per project instead of
+    // one row per ticket, never cut by the row cap. The function joins the
+    // project to drop trashed ones: throwing away a project does not affect
+    // its tickets (they come back with it) and RLS does not look at the
+    // project's `deleted_at`, so without the join they fell in `counts` under
+    // the id of a project the sidebar no longer lists.
+    supabase.rpc("triage_issue_counts"),
   ]);
   const auth = await getAuthedUserWithRlsReads(request, ({ supabase }) => readScope(supabase));
   if (!auth.ok) return auth.response;
@@ -55,38 +49,35 @@ export async function GET(request: NextRequest) {
   }
 
   // The `feedback_*` tables are RLS deny-all (see
-  // supabase/migrations/…_feedback.sql), hence a service-role read limited to
-  // the ids read under RLS above. It cannot be expressed without them.
+  // supabase/migrations/…_feedback.sql), hence a service-role count limited
+  // to the ids read under RLS above. It cannot be expressed without them.
   const feedbackRes = await getServiceClient()
-    .from("feedback_posts")
-    .select("project_id")
-    .is("deleted_at", null)
-    .in("project_id", projectIds)
-    .is("merged_into_id", null)
-    .in("status", ["open", "planned"]);
+    .rpc("open_feedback_counts", { p_project_ids: projectIds });
 
   // A reading failure is not a 500 error: these numbers decorate a
   // sidebar mounted on all pages, and a 500 per navigation would
   // more noise than the badge provides service. We journal, and half
   // who responded is displayed alone.
-  if (triageRes.error) {
-    console.error("[api/me/triage-counts] triage load failed:", triageRes.error.message);
+  const triage = triageRes.error ? null : parseCountMap(triageRes.data);
+  if (!triage) {
+    console.error("[api/me/triage-counts] triage load failed:", triageRes.error?.message ?? "invalid counts");
   }
-  if (feedbackRes.error) {
-    console.error("[api/me/triage-counts] feedback load failed:", feedbackRes.error.message);
+  const feedback = feedbackRes.error ? null : parseCountMap(feedbackRes.data);
+  if (!feedback) {
+    console.error("[api/me/triage-counts] feedback load failed:", feedbackRes.error?.message ?? "invalid counts");
   }
 
+  // Only projects listed above: a count for any other id is dropped.
+  const listed = new Set(projectIds);
   const counts: Record<string, ProjectTriageCount> = {};
-  const bump = (projectId: string, half: keyof ProjectTriageCount) => {
-    const entry = (counts[projectId] ??= { triage: 0, feedback: 0 });
-    entry[half] += 1;
+  const add = (half: keyof ProjectTriageCount, tally: Map<string, number> | null) => {
+    for (const [projectId, n] of tally ?? []) {
+      if (!listed.has(projectId) || n === 0) continue;
+      (counts[projectId] ??= { triage: 0, feedback: 0 })[half] = n;
+    }
   };
-  for (const row of (triageRes.data ?? []) as { project_id: string }[]) {
-    bump(row.project_id, "triage");
-  }
-  for (const row of (feedbackRes.data ?? []) as { project_id: string }[]) {
-    bump(row.project_id, "feedback");
-  }
+  add("triage", triage);
+  add("feedback", feedback);
 
   return NextResponse.json({ counts } satisfies TriageCountsResponse);
 }

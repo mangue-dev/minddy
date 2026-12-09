@@ -73,7 +73,7 @@
     {
       "id": "task-notebook-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/work-task-notebook.png",
+      "src": "/documentation/it/work-task-notebook.webp",
       "alt": "Attività personali dimostrative tradotte nel taccuino.",
       "caption": "Il taccuino segue passaggi personali fuori dalla gerarchia dei ticket del progetto. Gli stati delle attività d’esempio restano invariati.",
       "revision": 14,
@@ -108,7 +108,7 @@ Il menu **Azioni del taccuino** (`…`) offre **Copia tutto come prompt**, che c
 
 Il taccuino è privato. Usa una pagina del progetto per le informazioni che i colleghi devono condividere. Numo può leggere o aggiornare il taccuino quando glielo chiedi, ma l'appartenenza di un'altra persona al tuo progetto non rende condivisi i tuoi appunti.
 
-![Attività personali dimostrative tradotte nel taccuino.](/documentation/it/work-task-notebook.png)
+![Attività personali dimostrative tradotte nel taccuino.](/documentation/it/work-task-notebook.webp)
 
 ## Portare un'attività nel progetto {#promote-note}
 

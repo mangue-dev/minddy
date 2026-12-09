@@ -121,7 +121,7 @@
     {
       "id": "account-security-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/account-security-workflow.png",
+      "src": "/documentation/es/account-security-workflow.webp",
       "alt": "Tarjeta de autenticación de dos factores con botón de activación.",
       "caption": "Empieza aquí, verifica después el autenticador y guarda los códigos de recuperación de forma privada.",
       "revision": 27,
@@ -138,7 +138,7 @@
     {
       "id": "profile-and-preferences-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/profile-and-preferences-workflow.png",
+      "src": "/documentation/es/profile-and-preferences-workflow.webp",
       "alt": "Cabecera del perfil con el avatar y su distintivo de edición, el nombre y el correo de solo lectura.",
       "caption": "Selecciona el avatar para generar o subir uno, o el nombre para cambiarlo; el correo sigue siendo de solo lectura.",
       "revision": 27,
@@ -155,7 +155,7 @@
     {
       "id": "profile-and-preferences-preferences-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/profile-and-preferences-preferences-workflow.png",
+      "src": "/documentation/es/profile-and-preferences-preferences-workflow.webp",
       "alt": "Selector de idioma, controles de tema claro, oscuro y del sistema, selectores de paleta de los modos claro y oscuro e interruptor de transparencia.",
       "caption": "El idioma de la cuenta se configura por separado del idioma del sitio público.",
       "revision": 27,
@@ -172,7 +172,7 @@
     {
       "id": "privacy-and-account-deletion-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/privacy-and-account-deletion-workflow.png",
+      "src": "/documentation/es/privacy-and-account-deletion-workflow.webp",
       "alt": "Vista previa de eliminación con proyectos propios, tickets y miembros que perderán acceso.",
       "caption": "Lee la vista previa y exporta los datos que quieras conservar antes de abrir la confirmación.",
       "revision": 27,
@@ -239,7 +239,7 @@ Abre la sección Seguridad en los ajustes de la cuenta y activa la autenticació
 
 La activación actualiza la sesión actual e intenta cerrar las demás sesiones. Si se solicita una nueva autenticación después de aceptar el código, vuelve a iniciar sesión y sigue las indicaciones mostradas.
 
-![Tarjeta de autenticación de dos factores con botón de activación.](/documentation/es/account-security-workflow.png)
+![Tarjeta de autenticación de dos factores con botón de activación.](/documentation/es/account-security-workflow.webp)
 
 ### Recuperación y cambios {#recovery}
 
@@ -267,7 +267,7 @@ Elige **Ajustes de la cuenta** en el menú de la cuenta, en el menú móvil o en
 
 La imagen fuente no debe superar 10 MiB. El servidor comprueba que la imagen pueda leerse, aplica su orientación y la recorta por el centro para crear un avatar WebP de 256 × 256 píxeles.
 
-![Cabecera del perfil con el avatar y su distintivo de edición, el nombre y el correo de solo lectura.](/documentation/es/profile-and-preferences-workflow.png)
+![Cabecera del perfil con el avatar y su distintivo de edición, el nombre y el correo de solo lectura.](/documentation/es/profile-and-preferences-workflow.webp)
 
 ### Elegir el comportamiento {#preferences}
 
@@ -281,7 +281,7 @@ Elige el atajo de envío en los ajustes de teclado. Se aplica a comentarios, a N
 
 **Tutoriales** contiene **Tutoriales de las funciones**. Un tutorial se abre la primera vez que te encuentras con una función como Smart Fill, Smart Assign, el plan de una incidencia o el vínculo entre incidencias y ramas: una animación corta, lo que hace la función y, cuando hay algo que hacer, un botón que lo hace. Cada tutorial se abre una vez por cuenta, sea cual sea el dispositivo. Selecciona **Mostrar de nuevo** para que cada uno se abra una vez más.
 
-![Selector de idioma, controles de tema claro, oscuro y del sistema, selectores de paleta de los modos claro y oscuro e interruptor de transparencia.](/documentation/es/profile-and-preferences-preferences-workflow.png)
+![Selector de idioma, controles de tema claro, oscuro y del sistema, selectores de paleta de los modos claro y oscuro e interruptor de transparencia.](/documentation/es/profile-and-preferences-preferences-workflow.webp)
 
 ## Controlar analítica y eliminar una cuenta {#privacy-and-account-deletion}
 
@@ -290,7 +290,7 @@ Cuando hay un servicio de analítica configurado, la pestaña **Privacidad y dat
 El consentimiento para analítica se distingue de los datos necesarios para utilizar la cuenta. Consulta la política de privacidad de la instancia y los proveedores externos que hayas activado. En una instalación self-hosted, la configuración y las políticas del operador determinan los destinos de los servicios; desactivar la analítica no elimina las integraciones de IA ni de Git.
 
 
-![Vista previa de eliminación con proyectos propios, tickets y miembros que perderán acceso.](/documentation/es/privacy-and-account-deletion-workflow.png)
+![Vista previa de eliminación con proyectos propios, tickets y miembros que perderán acceso.](/documentation/es/privacy-and-account-deletion-workflow.webp)
 
 ### Revisar la eliminación antes de confirmar {#deletion}
 

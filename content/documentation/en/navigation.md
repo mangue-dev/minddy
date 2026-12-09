@@ -99,7 +99,7 @@
     {
       "id": "navigation-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/work-navigation.png",
+      "src": "/documentation/en/work-navigation.webp",
       "alt": "Project navigation beside the demonstration issue board.",
       "caption": "Use the project sidebar to switch between issues, objectives, pages and triage.",
       "revision": 26,
@@ -116,7 +116,7 @@
     {
       "id": "search-and-shortcuts-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/work-search.png",
+      "src": "/documentation/en/work-search.webp",
       "alt": "Search results for a demonstration issue identifier.",
       "caption": "The palette finds the issue by identifier alongside project pages; opening a result preserves its access rules.",
       "revision": 26,
@@ -150,7 +150,7 @@ Counters and warnings follow you between levels. The control that leads back to 
 
 Personal cycles and cross-project views span projects you can access. Project objectives, pages and feedback belong to one project. Check the active project before creating work or changing settings.
 
-![Project navigation beside the demonstration issue board.](/documentation/en/work-navigation.png)
+![Project navigation beside the demonstration issue board.](/documentation/en/work-navigation.webp)
 
 ### Act from a sidebar row {#sidebar-menus}
 
@@ -193,7 +193,7 @@ Command+F on macOS or Ctrl+F on Windows/Linux searches the page or the task note
 
 Use the keyboard shortcuts help to inspect the commands available on your platform. Open it with `?`, from the command palette or with **Keyboard shortcuts** in the **Help** menu at the bottom of the sidebar. minddy distinguishes application shortcuts, issue-property actions and native desktop tab or window shortcuts. Check where focus is before using a command: typing inside an editor and acting on the surrounding issue are different contexts.
 
-![Search results for a demonstration issue identifier.](/documentation/en/work-search.png)
+![Search results for a demonstration issue identifier.](/documentation/en/work-search.webp)
 
 ### Order of issues in search {#issue-search-order}
 

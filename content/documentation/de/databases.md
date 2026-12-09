@@ -100,7 +100,7 @@
     {
       "id": "database-setup-cards-preview",
       "kind": "screenshot",
-      "src": "/documentation/de/database-setup-cards.png",
+      "src": "/documentation/de/database-setup-cards.webp",
       "alt": "Komponentenvorschau der Karten zur Einrichtung einer neuen Datenbank mit Numo oder zum Import einer vorhandenen Datenbank.",
       "caption": "Vorschläge für eine neue Datenbank mit Demonstrationsdaten. Wähle Numo oder Import, oder schließe die Karten, um manuell fortzufahren.",
       "revision": 27,
@@ -117,7 +117,7 @@
     {
       "id": "create-a-database-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/database-property-types.png",
+      "src": "/documentation/de/database-property-types.webp",
       "alt": "Auswahl des Spaltentyps mit Suchfeld sowie Text, Zahl, Auswahl, Datum, Personen, Kontrollkästchen und den vier schreibgeschützten Typen.",
       "caption": "Wähle einen Typ, der zu den gespeicherten Werten passt.",
       "revision": 27,
@@ -134,7 +134,7 @@
     {
       "id": "database-cells-and-entries-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/database-entry.png",
+      "src": "/documentation/de/database-entry.webp",
       "alt": "Demoeintrag mit Beschreibung, Dauer 2.5, aktiviertem Kontrollkästchen und leerer Auswahl.",
       "caption": "Öffne einen Eintrag, um den vollständigen Text zu lesen und typisierte Werte zu bearbeiten.",
       "revision": 27,
@@ -150,7 +150,7 @@
     {
       "id": "change-a-database-schema-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/database-conversion-warning.png",
+      "src": "/documentation/de/database-conversion-warning.webp",
       "alt": "Umwandlungswarnung: Der Wechsel von Text zu Zahl leert eine inkompatible Zelle; Abbrechen und Bestätigen sind verfügbar.",
       "caption": "Prüfe die tatsächliche Zahl inkompatibler Zellen vor der Bestätigung. Abbrechen erhält die bisherigen Werte.",
       "revision": 27,
@@ -166,7 +166,7 @@
     {
       "id": "import-a-database-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/database-import-review.png",
+      "src": "/documentation/de/database-import-review.webp",
       "alt": "Importprüfung einer lokalen CSV-Datei: zwei Eintragsseiten und zwei Eigenschaftsspalten mit der Importschaltfläche.",
       "caption": "Prüfe die eingelesenen Einträge und die Spaltenzahl vor dem Import in die leere Datenbank.",
       "revision": 27,
@@ -182,7 +182,7 @@
     {
       "id": "database-options-preview",
       "kind": "screenshot",
-      "src": "/documentation/de/database-options.png",
+      "src": "/documentation/de/database-options.webp",
       "alt": "Komponentenvorschau von Optionen bearbeiten mit deutschen Statusoptionen, Ziehgriffen, Papierkörben und einer Erklärung zum Löschen.",
       "caption": "Bearbeite Namen, Farben und Reihenfolge der Optionen gemeinsam. Ziehe einen Griff, um die Reihenfolge zu ändern; der Papierkorb entfernt eine Option aus dem Entwurf; Speichern übernimmt die Änderungen. Mit Demonstrationsdaten.",
       "revision": 27,
@@ -199,7 +199,7 @@
     {
       "id": "database-date-time-preview",
       "kind": "screenshot",
-      "src": "/documentation/de/database-date-time.png",
+      "src": "/documentation/de/database-date-time.webp",
       "alt": "Komponentenvorschau der Datumsauswahl, mit dem Feld zum Eingeben eines Datums über dem ausgewählten 24. Juli 2026, aktivierter Uhrzeit und Zeit auf 02:00 AM.",
       "caption": "Aktiviere „Uhrzeit hinzufügen“, um eine Uhrzeit einzugeben. Diese Komponentenvorschau verwendet Demonstrationsdaten und die Zeitzone des Geräts.",
       "revision": 27,
@@ -234,7 +234,7 @@ Der Einrichtungsbereich einer neuen Datenbank bietet zwei Karten: **Mit Numo ers
 Öffne „Spalten“ und wähle „Spalte hinzufügen“ oder verwende die +-Spalte am rechten Tabellenrand. Benenne die Spalte und wähle Text, Zahl, Auswahl, Mehrfachauswahl, Datum, Personen, Kontrollkästchen, Erstellt am, Zuletzt bearbeitet, Erstellt von oder Zuletzt bearbeitet von. Finde den Typ über die durchsuchbare Auswahl. Speichere, füge einen Eintrag hinzu und prüfe, ob die Spalte in Tabelle und Eintragsseite erscheint.
 
 
-![Komponentenvorschau der Karten zur Einrichtung einer neuen Datenbank mit Numo oder zum Import einer vorhandenen Datenbank.](/documentation/de/database-setup-cards.png)
+![Komponentenvorschau der Karten zur Einrichtung einer neuen Datenbank mit Numo oder zum Import einer vorhandenen Datenbank.](/documentation/de/database-setup-cards.webp)
 
 ### Typen wählen und Grenzen beachten {#database-types}
 
@@ -249,7 +249,7 @@ Personen wählt Projektmitglieder statt beliebiger Konto-E-Mail-Adressen aus. Ne
 Erweiterte Formeln sind nicht verfügbar. Wähle eine Texteigenschaft oder ein verknüpftes Dokument, wenn die Daten nicht in einen unterstützten Typ passen. Beschreibe keine nicht unterstützte Formel als funktionierende Spalte.
 
 
-![Auswahl des Spaltentyps mit Suchfeld sowie Text, Zahl, Auswahl, Datum, Personen, Kontrollkästchen und den vier schreibgeschützten Typen.](/documentation/de/database-property-types.png)
+![Auswahl des Spaltentyps mit Suchfeld sowie Text, Zahl, Auswahl, Datum, Personen, Kontrollkästchen und den vier schreibgeschützten Typen.](/documentation/de/database-property-types.webp)
 
 ## Datenbankwerte und Eintragsseiten bearbeiten {#database-cells-and-entries}
 
@@ -269,9 +269,9 @@ Wähle unter Datum einen Tag. Aktiviere „Uhrzeit hinzufügen“ und fülle Zei
 
 Ein Datum kann sich wiederholen, wie das Fälligkeitsdatum eines Tickets. Wähle in der Datumsauswahl **Wiederkehrend** statt **Einmal** und dann einen Rhythmus: jeden Tag, jede Woche, jeden Monat oder jedes Jahr, oder **Benutzerdefiniert** für einen Schritt von mehreren Einheiten, etwa alle 2 Wochen oder alle 3 Monate. Du kannst das Datum oder den Rhythmus auch in das Feld oben in der Auswahl eingeben, wie [bei einem Fälligkeitsdatum](/docs/issues#typed-dates). Die Zelle zeigt ein Wiederholungssymbol und den nächsten Termin, der von selbst weiterrückt, sobald der Tag vorbei ist; Sortierung und Filter verwenden diesen Termin. Wähle **Einmal**, um wieder ein einzelnes Datum zu behalten.
 
-![Komponentenvorschau von Optionen bearbeiten mit deutschen Statusoptionen, Ziehgriffen, Papierkörben und einer Erklärung zum Löschen.](/documentation/de/database-options.png)
+![Komponentenvorschau von Optionen bearbeiten mit deutschen Statusoptionen, Ziehgriffen, Papierkörben und einer Erklärung zum Löschen.](/documentation/de/database-options.webp)
 
-![Komponentenvorschau der Datumsauswahl, mit dem Feld zum Eingeben eines Datums über dem ausgewählten 24. Juli 2026, aktivierter Uhrzeit und Zeit auf 02:00 AM.](/documentation/de/database-date-time.png)
+![Komponentenvorschau der Datumsauswahl, mit dem Feld zum Eingeben eines Datums über dem ausgewählten 24. Juli 2026, aktivierter Uhrzeit und Zeit auf 02:00 AM.](/documentation/de/database-date-time.webp)
 
 ### Einträge öffnen, auswählen und einfügen {#entry-actions}
 
@@ -306,7 +306,7 @@ Auf dem Smartphone wählst du eine Ansicht aus dem Dropdown über der Tabelle; s
 Eine im Seitenpanel geöffnete Datenbank, etwa über eine Erwähnung, einen Rückverweis, eine an ein Ticket angehängte Seite oder einen Link in einem Kommentar, nutzt diese kompakte Symbolleiste auch am Computer: das Dropdown der Ansichten, dessen Menü **Neue Ansicht**, **Ansicht umbenennen** und **Ansicht löschen** bietet, dann die Suche, **Ansichtseinstellungen** und **Neu**. Die Suche öffnet ein Feld in einem Popover. **Ansichtseinstellungen** öffnet ein Menü: **Sortieren nach** zeigt die Spalten und die Sortierrichtung in einem Untermenü, während **Filtern** und **Spalten** jeweils ihr Popover unter der Schaltfläche öffnen. Die Tabelle scrollt im Panel seitlich, mit einer eigenen Bildlaufleiste. Ein aus dieser Tabelle geöffneter Eintrag tritt im Panel an ihre Stelle; **Zurück** oben links im Panel führt zur Tabelle zurück, und **Vergrößern** öffnet das, was das Panel zeigt, als ganze Seite.
 
 
-![Demoeintrag mit Beschreibung, Dauer 2.5, aktiviertem Kontrollkästchen und leerer Auswahl.](/documentation/de/database-entry.png)
+![Demoeintrag mit Beschreibung, Dauer 2.5, aktiviertem Kontrollkästchen und leerer Auswahl.](/documentation/de/database-entry.webp)
 
 ### Rückgängig machen und wiederholen {#database-undo}
 
@@ -331,7 +331,7 @@ Der Wechsel zu Erstellt am, Zuletzt bearbeitet, Erstellt von oder Zuletzt bearbe
 Numo und MCP-Agenten lesen und schreiben dieselben Spalten: Sie können die schreibgeschützten Spalten hinzufügen, ein Zahlenformat festlegen und ein wiederkehrendes Datum schreiben, auch mit einem Schritt von mehreren Einheiten wie alle 3 Monate. Schemaänderungen durch einen Agenten verwenden die aktuelle Datenbankrevision und ein Token für die Umwandlungsvorschau. Gleichzeitige Änderungen machen diese Vorschau ungültig. Lies den aktuellen Stand erneut ein und erstelle eine neue Vorschau, statt eine veraltete Umwandlung zu erzwingen. Das Löschen inkompatibler Werte erfordert eine ausdrückliche Bestätigung.
 
 
-![Umwandlungswarnung: Der Wechsel von Text zu Zahl leert eine inkompatible Zelle; Abbrechen und Bestätigen sind verfügbar.](/documentation/de/database-conversion-warning.png)
+![Umwandlungswarnung: Der Wechsel von Text zu Zahl leert eine inkompatible Zelle; Abbrechen und Bestätigen sind verfügbar.](/documentation/de/database-conversion-warning.webp)
 
 ## Eine Datenbank samt Eintragsinhalten importieren {#import-a-database}
 
@@ -348,7 +348,7 @@ Die Grenzen für Archive liegen bei 20 MB komprimiert, 50 MB entpackt, 1.000 Sei
 Prüfe nach einem erfolgreichen Import einige Einträge, Werte, verschachtelte Seiten und Anhänge. Bewahre das ursprüngliche Archiv auf, bis diese Prüfung abgeschlossen ist. Lies bei einem Fehler zuerst die erste Fehlermeldung und korrigiere Format oder Zuordnung, bevor du es erneut versuchst. Fülle die Zieldatenbank nicht manuell und gehe danach davon aus, dass sie weiterhin die Voraussetzung einer leeren Datenbank erfüllt.
 
 
-![Importprüfung einer lokalen CSV-Datei: zwei Eintragsseiten und zwei Eigenschaftsspalten mit der Importschaltfläche.](/documentation/de/database-import-review.png)
+![Importprüfung einer lokalen CSV-Datei: zwei Eintragsseiten und zwei Eigenschaftsspalten mit der Importschaltfläche.](/documentation/de/database-import-review.webp)
 
 
 ## Routinen für neue Einträge {#entry-routines}

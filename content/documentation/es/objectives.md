@@ -93,7 +93,7 @@
     {
       "id": "objectives-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/reader-objectives.png",
+      "src": "/documentation/es/reader-objectives.webp",
       "alt": "Diálogo de creación de objetivo sin enviar en el proyecto Aurora con un nombre de resultado de ejemplo y el botón Crear objetivo.",
       "caption": "Nombra el resultado antes de elegir responsable, fecha objetivo y estado. Este diálogo no ha creado un segundo objetivo.",
       "revision": 26,
@@ -124,7 +124,7 @@ La descripción del objetivo y sus comentarios usan el mismo editor que las pág
 
 Abre cada incidencia relevante y elige el objetivo en sus propiedades, o utiliza los controles de incidencias del objetivo. El selector de objetivos muestra los objetivos abiertos antes que los hechos y cancelados; dentro de cada grupo, primero aparecen los que recibieron más incidencias en los últimos 30 días. Cada uno muestra su estado y su nombre en su color. Comprueba que el trabajo previsto aparezca bajo el objetivo. Usa su discusión y recursos para decisiones y páginas de referencia que se apliquen al resultado completo.
 
-![Diálogo de creación de objetivo sin enviar en el proyecto Aurora con un nombre de resultado de ejemplo y el botón Crear objetivo.](/documentation/es/reader-objectives.png)
+![Diálogo de creación de objetivo sin enviar en el proyecto Aurora con un nombre de resultado de ejemplo y el botón Crear objetivo.](/documentation/es/reader-objectives.webp)
 
 En la página de objetivos, mantén pulsada Mayús y haz clic en objetivos para seleccionar varios; un clic en el espacio vacío de la lista borra la selección. **Acciones** en la barra flotante, o Command+K en macOS o Ctrl+K en otros sistemas, ofrece **Cambiar estado**, **Cambiar responsable**, **Cambiar color** y **Mover a la papelera**, que primero pide confirmación. **Pregúntale a Numo** abre Numo con todos los objetivos seleccionados en su contexto.
 

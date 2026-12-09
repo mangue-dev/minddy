@@ -104,7 +104,7 @@
     {
       "id": "install-locally-wizard",
       "kind": "screenshot",
-      "src": "/documentation/fr/install-locally-wizard.png",
+      "src": "/documentation/fr/install-locally-wizard.webp",
       "alt": "Assistant public d’installation avec le profil sur cet ordinateur sélectionné.",
       "caption": "Choisissez l’installation personnelle lorsque l’application de bureau doit gérer les services locaux.",
       "revision": 13,
@@ -166,7 +166,7 @@ Les nouvelles installations locales chiffrent le contenu de l’espace de travai
 
 Ouvrez l’étape **Auto-héberger minddy** comme à la première étape ci-dessus, choisissez **Utiliser une installation existante**, puis **Sur cet ordinateur**, et sélectionnez la racine du clone. L’application lance `self-host:local --no-open`, prépare Supabase minimal, applique les migrations et la configuration Storage, construit l’application si nécessaire et attend `/api/health` avant d’ouvrir l’inscription. Elle écoute uniquement sur la boucle locale, au port 6463, mémorise le dossier et gère le démarrage comme l’arrêt. Le guide public d’installation décrit la même installation personnelle.
 
-![Assistant public d’installation avec le profil sur cet ordinateur sélectionné.](/documentation/fr/install-locally-wizard.png)
+![Assistant public d’installation avec le profil sur cet ordinateur sélectionné.](/documentation/fr/install-locally-wizard.webp)
 
 ## Disponibilité du MCP et accès réseau {#mcp-network-access}
 

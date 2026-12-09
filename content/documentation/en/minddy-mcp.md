@@ -83,7 +83,7 @@
     {
       "id": "external-minddy-mcp-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/external-minddy-mcp-workflow.png",
+      "src": "/documentation/en/external-minddy-mcp-workflow.webp",
       "alt": "minddy MCP client picker for Claude, Codex and other assistants.",
       "caption": "Select your client to open its two connection steps.",
       "revision": 24,
@@ -100,7 +100,7 @@
     {
       "id": "external-minddy-mcp-install-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/external-minddy-mcp-install-workflow.png",
+      "src": "/documentation/en/external-minddy-mcp-install-workflow.webp",
       "alt": "Codex install step of the minddy MCP connection wizard, showing the minddy Cloud endpoint.",
       "caption": "This example connects to minddy Cloud. For self-hosting, use your own instance origin; the displayed command was not executed for this capture.",
       "revision": 24,
@@ -134,7 +134,7 @@ In account settings, the minddy MCP section opens a two-step wizard for each cli
 
 The client list ends with **Other**, for a client that is not listed. It opens no wizard: it copies a general prompt that asks the client to add the minddy MCP server, a remote server over HTTP at this instance's address ending in `/api/mcp`, with OAuth sign-in. Paste it into the client; the first time the client uses minddy, approve its sign-in in your browser. In the getting-started steps, **Connect a coding agent** opens the same list in a sheet on a phone and in a dialog on a computer, with the clients as square cards in two columns; account settings keep the compact list.
 
-![minddy MCP client picker for Claude, Codex and other assistants.](/documentation/en/external-minddy-mcp-workflow.png)
+![minddy MCP client picker for Claude, Codex and other assistants.](/documentation/en/external-minddy-mcp-workflow.webp)
 
 ### MCP availability and network access {#network-access}
 
@@ -154,7 +154,7 @@ External clients can use available minddy tools for issues, plans, comments, pag
 
 Account settings' minddy MCP section lists external client access and its revocation controls. Revoke a client when you no longer trust or use it. This is separate from the **MCP for Numo** card in the **MCP** tab, which connects Numo to other services. Never paste access tokens into issues, public feedback or screenshots.
 
-![Codex install step of the minddy MCP connection wizard, showing the minddy Cloud endpoint.](/documentation/en/external-minddy-mcp-install-workflow.png)
+![Codex install step of the minddy MCP connection wizard, showing the minddy Cloud endpoint.](/documentation/en/external-minddy-mcp-install-workflow.webp)
 
 
 ## Use minddy MCP safely and discover its current tools {#mcp-tool-reference}

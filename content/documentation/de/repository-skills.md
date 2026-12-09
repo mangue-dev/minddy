@@ -50,7 +50,7 @@
     {
       "id": "repository-skills-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/repository-skills-workflow.png",
+      "src": "/documentation/de/repository-skills-workflow.webp",
       "alt": "Vorschau eines Repository-Skills mit stabilem Namen, Dateipfad und vollständigen Anweisungen.",
       "caption": "Prüfe den Skill, bevor du ihn an eine Nachricht anhängst. Dieser echte Demonstrationsskill verlangt `npm test` und untersagt das Mergen des Pull Requests. Die Vorschau führt keine dieser Aktionen aus.",
       "revision": 8,
@@ -83,4 +83,4 @@ Nutze `/`, `@` oder das `+`-Menü und prüfe die Vorschau vor dem Senden. Bis zu
 
 Die Auswahl gilt für diesen Benutzerbeitrag. Bei Routinen gilt sie für jeden Durchlauf. Skills sind Repository-Dateien, keine globalen Kontoinstallationen, und überschreiben keine System- oder Sicherheitsanweisungen. Zum Erstellen oder Ändern bearbeitest du die Repository-Dateien selbst oder mit deinem eigenen Coding-Agenten. Pushe vor Auswahl der neuen Version.
 
-![Vorschau eines Repository-Skills mit stabilem Namen, Dateipfad und vollständigen Anweisungen.](/documentation/de/repository-skills-workflow.png)
+![Vorschau eines Repository-Skills mit stabilem Namen, Dateipfad und vollständigen Anweisungen.](/documentation/de/repository-skills-workflow.webp)

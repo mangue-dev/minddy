@@ -60,7 +60,7 @@
     {
       "id": "personal-cycle-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/reader-cycle.png",
+      "src": "/documentation/pt-BR/reader-cycle.webp",
       "alt": "Ticket de demonstração no backlog do ciclo pessoal.",
       "caption": "A inclusão atribuiu o ticket ao titular do ciclo e preservou o status backlog.",
       "revision": 10,
@@ -89,7 +89,7 @@ Escolha a duração de uma ou duas semanas, o dia de início, de um a quatro cic
 
 O ciclo atual é preenchido automaticamente uma vez com trabalho elegível. Para adicionar um ticket manualmente, use a ação de ciclo no menu dele e escolha o período atual ou o próximo, quando disponível. A adição atribui o ticket ao proprietário do ciclo sem alterar seu estado. Tickets em Triagem, Concluído, Cancelado ou Duplicado não podem ser adicionados por essa ação. Confira o responsável e os bloqueios depois de adicionar trabalho. Remover um ticket do ciclo o mantém no projeto.
 
-![Ticket de demonstração no backlog do ciclo pessoal.](/documentation/pt-BR/reader-cycle.png)
+![Ticket de demonstração no backlog do ciclo pessoal.](/documentation/pt-BR/reader-cycle.webp)
 
 ## Concluir ou ajustar o período {#cycle-results}
 

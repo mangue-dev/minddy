@@ -1,0 +1,11 @@
+{
+  "$comment": "First-load JavaScript per route, in KB of gzip, from .next/diagnostics/route-bundle-stats.json. Set at the measured size plus 5 % (MIN-910); lower a budget when a change frees room, raise it only with a reason in the pull request.",
+  "routes": {
+    "/": 540,
+    "/home": 1330,
+    "/all": 1050,
+    "/projects/[id]": 1050,
+    "/projects/[id]/pages/[pageId]": 1685,
+    "/pull-requests": 960
+  }
+}

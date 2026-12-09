@@ -65,7 +65,7 @@
     {
       "id": "personal-statistics-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/personal-statistics-workflow.png",
+      "src": "/documentation/pt-BR/personal-statistics-workflow.webp",
       "alt": "Estatísticas do perfil com a faixa de números, a grade de atividade de 12 meses, as distribuições por projeto e categoria e o ritmo de trabalho.",
       "caption": "Histórico real da conta de demonstração: seis tickets concluídos em dois projetos, trinta tickets criados e nenhuma tarefa do caderno marcada.",
       "revision": 13,
@@ -105,4 +105,4 @@ Uma conta que ainda não criou nem concluiu nenhum ticket, nem marcou nenhuma ta
 O Numo pode consultar suas estatísticas com ferramentas somente de leitura e explicar os mesmos números. O acesso ao uso do plano e às execuções recentes também é somente de leitura: informar seu orçamento não o altera. Para um problema com custos de IA, abra as telas de uso e as configurações da conta em vez de mudar o esforço de um ticket para esconder a medição.
 
 
-![Estatísticas do perfil com a faixa de números, a grade de atividade de 12 meses, as distribuições por projeto e categoria e o ritmo de trabalho.](/documentation/pt-BR/personal-statistics-workflow.png)
+![Estatísticas do perfil com a faixa de números, a grade de atividade de 12 meses, as distribuições por projeto e categoria e o ritmo de trabalho.](/documentation/pt-BR/personal-statistics-workflow.webp)

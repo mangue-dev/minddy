@@ -56,7 +56,7 @@
     {
       "id": "scheduled-routines-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/scheduled-routines-workflow.png",
+      "src": "/documentation/es/scheduled-routines-workflow.webp",
       "alt": "Modos Programado y Evento, un grupo de condiciones, iconos de la aplicación y botones de información discretos.",
       "caption": "Demostración local del editor real de desencadenantes. No se guardó ni ejecutó ninguna rutina.",
       "revision": 15,
@@ -100,7 +100,7 @@ Ejemplo: entrada en Clasificación, con todas las condiciones exigiendo la categ
 
 Una entrada sin su propiedad obligatoria espera hasta que una edición cumpla el filtro. Eliminar una propiedad referenciada o cambiar su tipo muestra un error de filtro: corrige las condiciones antes de continuar. La espera configurada se respeta aunque el filtro se cumpla más tarde. La recepción de feedback incluye contenido privado y pendiente; Numo no lo publica ni evita su moderación.
 
-![Modos Programado y Evento, un grupo de condiciones, iconos de la aplicación y botones de información discretos.](/documentation/es/scheduled-routines-workflow.png)
+![Modos Programado y Evento, un grupo de condiciones, iconos de la aplicación y botones de información discretos.](/documentation/es/scheduled-routines-workflow.webp)
 
 ## Gestionar y comprobar ejecuciones {#runs}
 

@@ -104,7 +104,7 @@
     {
       "id": "install-locally-wizard",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/install-locally-wizard.png",
+      "src": "/documentation/pt-BR/install-locally-wizard.webp",
       "alt": "Assistente público de instalação com o perfil deste computador selecionado.",
       "caption": "Escolha a instalação pessoal quando o aplicativo de desktop for gerenciar os serviços locais.",
       "revision": 15,
@@ -166,7 +166,7 @@ As novas instalações locais criptografam o conteúdo do espaço de trabalho po
 
 Abra a etapa **Auto-hospedar o minddy** como no primeiro passo acima, escolha **Usar uma instalação existente**, depois **Neste computador**, e selecione a raiz do clone. O aplicativo executa `self-host:local --no-open`, prepara Supabase mínimo, aplica migrações e Storage, compila quando necessário e aguarda `/api/health` antes de abrir o cadastro. Ele escuta apenas em loopback na porta 6463, lembra a pasta e controla inicialização e encerramento. O guia público de instalação descreve a mesma instalação pessoal.
 
-![Assistente público de instalação com o perfil deste computador selecionado.](/documentation/pt-BR/install-locally-wizard.png)
+![Assistente público de instalação com o perfil deste computador selecionado.](/documentation/pt-BR/install-locally-wizard.webp)
 
 ## Disponibilidade do MCP e acesso à rede {#mcp-network-access}
 

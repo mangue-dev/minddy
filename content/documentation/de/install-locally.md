@@ -104,7 +104,7 @@
     {
       "id": "install-locally-wizard",
       "kind": "screenshot",
-      "src": "/documentation/de/install-locally-wizard.png",
+      "src": "/documentation/de/install-locally-wizard.webp",
       "alt": "Öffentlicher Installationsassistent mit ausgewähltem Profil für diesen Computer.",
       "caption": "Wähle die persönliche Installation, wenn die Desktop-App die lokalen Dienste verwalten soll.",
       "revision": 13,
@@ -166,7 +166,7 @@ Neue lokale Installationen verschlüsseln Inhalte des Arbeitsbereichs standardm�
 
 Öffne den Schritt **minddy selbst hosten** wie im ersten Schritt oben, wähle **Bestehende Installation verwenden**, dann **Auf diesem Computer**, und wähle den Stammordner des Klons. Die App startet `self-host:local --no-open`, bereitet minimales Supabase vor, führt Migrationen und Storage-Konfiguration aus, erstellt bei Bedarf den Build und wartet auf `/api/health`, bevor sie die Registrierung öffnet. Sie lauscht ausschließlich auf Loopback-Port 6463, merkt sich den Ordner und steuert Start und Beenden beider Dienste. Die öffentliche Installationsanleitung beschreibt dieselbe persönliche Installation.
 
-![Öffentlicher Installationsassistent mit ausgewähltem Profil für diesen Computer.](/documentation/de/install-locally-wizard.png)
+![Öffentlicher Installationsassistent mit ausgewähltem Profil für diesen Computer.](/documentation/de/install-locally-wizard.webp)
 
 ## MCP-Verfügbarkeit und Netzwerkzugriff {#mcp-network-access}
 

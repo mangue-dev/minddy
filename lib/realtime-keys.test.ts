@@ -304,9 +304,20 @@ describe("keysForProjectEvent — remote tickets", () => {
       .toEqual([{ key: ["me", "board"], refetch: "active", issueId: ISSUE }]);
     expect(board(change("issue_categories", { operation: "DELETE", old_record: { issue_id: ISSUE, category_id: "c" } })))
       .toEqual([{ key: ["me", "board"], refetch: "active", issueId: ISSUE }]);
-    expect(hasKey(keysForProjectEvent(change("issues", { record: metadata }), PROJECT), ["issues", PROJECT])).toBe(true);
     // Without a ticket id the whole board is still refetched.
     expect(board(change("issue_categories", { record: { category_id: "c" } }))).toEqual([{ key: ["me", "board"], refetch: "active" }]);
+  });
+
+  it("reads the changed ticket into the project list instead of refetching it whole", () => {
+    const metadata = { id: ISSUE, project_id: PROJECT, updated_at: "2026-10-15T10:00:00.000Z" };
+    const list = (event: BroadcastChange) => keysForProjectEvent(event, PROJECT)
+      .filter((k) => JSON.stringify(k.key) === JSON.stringify(["issues", PROJECT]));
+    expect(list(change("issues", { operation: "UPDATE", record: metadata, old_record: metadata })))
+      .toEqual([{ key: ["issues", PROJECT], refetch: "active", issueId: ISSUE }]);
+    expect(list(change("issue_categories", { record: { issue_id: ISSUE, category_id: "c" } })))
+      .toEqual([{ key: ["issues", PROJECT], refetch: "active", issueId: ISSUE }]);
+    expect(list(change("issue_categories", { record: { category_id: "c" } })))
+      .toEqual([{ key: ["issues", PROJECT], refetch: "active" }]);
   });
 });
 

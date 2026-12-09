@@ -15,8 +15,17 @@ import {
   isDatabaseSetupPending,
 } from "@/lib/page-database-setup";
 import { waitForPageCreation } from "@/lib/page-creation-settlement";
-import { DatabaseImportDialog } from "./database-import-dialog";
+import dynamic from "next/dynamic";
 import type { PageSummary } from "@/lib/pages-api";
+
+// The import reads archives (papaparse, fflate): ~65 KB gzip that every Page
+// loaded up front (MIN-910). It loads when the button is pointed at or
+// focused, so the dialog still opens on the click.
+const loadImportDialog = () => import("./database-import-dialog");
+const DatabaseImportDialog = dynamic(
+  () => loadImportDialog().then((module) => module.DatabaseImportDialog),
+  { ssr: false },
+);
 
 export function DatabaseSetupBanner({
   projectId,
@@ -89,6 +98,8 @@ export function DatabaseSetupBanner({
             variant="outline"
             className="h-auto min-h-32 w-full flex-col items-start justify-between gap-8 rounded-xl px-5 py-5 text-left whitespace-normal"
             onClick={() => setImporting(true)}
+            onPointerEnter={() => void loadImportDialog()}
+            onFocus={() => void loadImportDialog()}
           >
             <HugeiconsIcon icon={Upload01Icon} className="size-4 shrink-0" />
             {t("importAction")}

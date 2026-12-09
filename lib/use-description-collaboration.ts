@@ -290,7 +290,7 @@ export function useDescriptionCollaboration({
     // Recovery: a lost broadcast, a dead socket, a sleeping laptop.
     const catchUp = () => {
       if (document.visibilityState === "hidden") return;
-      void stream.pull();
+      void stream.catchUp();
     };
     // Leaving the tab with unsent typing: deliver it with keepalive, and warn.
     const beforeUnload = (event: BeforeUnloadEvent) => {

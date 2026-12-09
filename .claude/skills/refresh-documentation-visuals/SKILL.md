@@ -68,7 +68,9 @@ CAPTURE_BASE_URL=http://localhost:3000 CAPTURE_LOCALES=en DOC_CAPTURE_SCREENS=ne
 Substitute the verified server URL and a screen supported by that script.
 Check resume behavior against the target commit: an existing image does not
 prove it reflects the current UI. A zero exit code does not prove capture
-success; inspect recorded errors and open the PNG.
+success; inspect recorded errors and open the PNG. Once a capture is reviewed,
+run `node scripts/documentation-figures-webp.mjs` to publish it as lossless
+WebP and update the article references.
 
 Inspect live controls before choosing semantic locators. Use the existing
 demo account/session and guarded fixtures from `captures/lib/`. A hosted demo

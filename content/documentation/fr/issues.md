@@ -193,7 +193,7 @@
     {
       "id": "create-an-issue-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/new-issue.png",
+      "src": "/documentation/fr/new-issue.webp",
       "alt": "Brouillon de ticket non envoyé dans le projet Aurora, avec titre, description, propriétés manuelles et le bouton Créer AUR-21.",
       "caption": "Décrivez le résultat attendu, puis choisissez les propriétés utiles avant de créer le ticket.",
       "revision": 57,
@@ -209,7 +209,7 @@
     {
       "id": "triage-incoming-work-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/triage-incoming.png",
+      "src": "/documentation/fr/triage-incoming.webp",
       "alt": "Ticket de démonstration AUR-19 reçu dans le triage, avec son signalement, ses propriétés et les commandes Doublon, Refuser et Accepter.",
       "caption": "Lisez le signalement reçu avant de l’accepter, de le refuser ou de le relier à un doublon.",
       "revision": 57,
@@ -226,7 +226,7 @@
     {
       "id": "issue-statuses-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/issue-statuses.png",
+      "src": "/documentation/fr/issue-statuses.webp",
       "alt": "Les huit statuts du ticket dans le sélecteur, avec Backlog sélectionné.",
       "caption": "La coche indique le statut actuel. Choisissez celui qui reflète l’état réel du travail.",
       "revision": 57,
@@ -243,7 +243,7 @@
     {
       "id": "issue-discussion-and-resources-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-resources.png",
+      "src": "/documentation/fr/work-resources.webp",
       "alt": "Dialogue d’ajout de lien avec une adresse de contact d’exemple.",
       "caption": "Vérifiez la destination avant d’ajouter la ressource. Ce lien d’exemple n’a pas été envoyé.",
       "revision": 57,
@@ -260,7 +260,7 @@
     {
       "id": "issue-dependencies-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-dependencies.png",
+      "src": "/documentation/fr/work-dependencies.webp",
       "alt": "La palette de commandes liste les tickets qui peuvent bloquer celui-ci, avec la question de la relation dans son champ de recherche.",
       "caption": "Choisissez le sens de la relation avant sa destination. Aucune relation n’a été envoyée dans ce sélecteur.",
       "revision": 57,
@@ -277,7 +277,7 @@
     {
       "id": "sub-issues-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-sub-issues.png",
+      "src": "/documentation/fr/work-sub-issues.webp",
       "alt": "Section des sous-tickets d’un ticket parent de démonstration, avec le bouton Créer un sous-ticket et son chevron d’options.",
       "caption": "Créer un sous-ticket ouvre la création avec ce ticket comme parent ; chaque enfant conserve son état et sa discussion.",
       "revision": 57,
@@ -294,7 +294,7 @@
     {
       "id": "implementation-plans-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-implementation-plan.png",
+      "src": "/documentation/fr/work-implementation-plan.webp",
       "alt": "Plan de démonstration avec deux tâches de travail terminées sur six.",
       "caption": "Le plan enregistré distingue les étapes terminées, actives et en attente. Sa progression ne prouve pas l’exécution de la tâche de code fictive.",
       "revision": 57,
@@ -311,7 +311,7 @@
     {
       "id": "recurring-issues-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/issue-date-recurrence.png",
+      "src": "/documentation/fr/issue-date-recurrence.webp",
       "alt": "Sélecteur d’échéance en mode récurrent, avec le champ de saisie d’une date au-dessus d’un aperçu hebdomadaire le dimanche et d’une heure optionnelle.",
       "caption": "Le mode récurrent prévisualise la cadence hebdomadaire. Confirmez la première échéance avant de créer le ticket.",
       "revision": 57,
@@ -328,7 +328,7 @@
     {
       "id": "import-issues-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/import-issues-preview-workflow.png",
+      "src": "/documentation/fr/import-issues-preview-workflow.webp",
       "alt": "Aperçu CSV de deux lignes de démonstration localisées et des colonnes détectées.",
       "caption": "Aperçu CSV de deux lignes de démonstration localisées et des colonnes détectées. Aucun import n’a été lancé ; la préparation IA optionnelle a été bloquée pour la capture.",
       "revision": 57,
@@ -345,7 +345,7 @@
     {
       "id": "issue-file-preview",
       "kind": "screenshot",
-      "src": "/documentation/fr/file-preview.png",
+      "src": "/documentation/fr/file-preview.webp",
       "alt": "Lecteur CSV sur toute la fenêtre avec des tâches de projet d’exemple, un grand bouton Fermer et le menu Actions du fichier proposant Télécharger, Renommer et Retirer.",
       "caption": "Le lecteur commun place Fermer sous l’aperçu. Le menu Actions du fichier propose Télécharger et, si les droits le permettent, Renommer et Retirer.",
       "revision": 57,
@@ -396,7 +396,7 @@ Confirmez la création et ouvrez le ticket. Vérifiez son identifiant et son pro
 Fermer le formulaire conserve ce que vous avez écrit : rouvrez-le pour reprendre là où vous en étiez. Seuls un titre, une description ou une pièce jointe comptent : un formulaire qui ne contient que des propriétés ou des relations repart vide. Si vous ne le rouvrez pas dans les deux minutes, son contenu est enregistré comme brouillon et le formulaire suivant s’ouvre vide ; jusque-là, il n’existe que dans cette fenêtre, et recharger ou fermer la fenêtre le fait perdre. Ouvrir un brouillon ou un formulaire prérempli depuis un autre endroit enregistre d’abord ce que vous aviez laissé comme brouillon. Pour l’enregistrer vous-même, ouvrez le menu à côté du bouton de création et choisissez **Enregistrer en brouillon**. Les brouillons de tickets et d’objectifs enregistrés se retrouvent dans **Brouillons**, en bas à droite de la fenêtre, entre Numo et le carnet de tâches ; le bouton n’apparaît que si vous avez un brouillon et en indique le nombre. Sa liste donne le titre et la première ligne de description de chaque brouillon. Choisissez un brouillon pour le rouvrir dans son formulaire de création et le terminer ; créer le ticket supprime le brouillon. Le bouton de suppression à côté d’un brouillon demande d’abord une confirmation, et la suppression est irréversible. Sur un téléphone, ouvrez la palette de commandes et cherchez le titre du brouillon. Les brouillons sont conservés sur cet appareil pendant 30 jours, dix de chaque type au plus ; la liste ne montre que ceux des projets où vous pouvez encore créer des tickets.
 
 
-![Brouillon de ticket non envoyé dans le projet Aurora, avec titre, description, propriétés manuelles et le bouton Créer AUR-21.](/documentation/fr/new-issue.png)
+![Brouillon de ticket non envoyé dans le projet Aurora, avec titre, description, propriétés manuelles et le bouton Créer AUR-21.](/documentation/fr/new-issue.webp)
 
 La description, les commentaires et la fenêtre de création utilisent le même éditeur que les pages du projet, sans les poignées de bloc. Tapez `/` pour insérer un titre, une liste, une tâche, une citation, un **Encadré**, un bloc de code, un **Dépliant** ou un séparateur, et `@` pour mentionner une personne, un ticket, un objectif, une page, une pull request, une routine, un cycle, une skill, un serveur MCP connecté, le carnet de tâches ou une date ([guide des pages](/docs/pages#page-editor)). Le menu `@` propose aussi les ressources jointes à ce que vous rédigez : le ticket ou l’objectif pour sa description et son plan, un commentaire pour ses propres fichiers, ou une fenêtre de création pour les fichiers ajoutés. Une mention d’une ressource jointe ailleurs s’affiche **Indisponible**. Plusieurs personnes peuvent modifier la même description en même temps : le curseur de chacune s’affiche avec son nom et sa couleur, et les modifications de Numo ou d’un agent connecté apparaissent dès leur enregistrement. Numo, les agents connectés et les exports CSV lisent le texte en Markdown, qui suit quelques secondes après la fin de la saisie. Sélectionnez du texte pour le mettre en gras, en italique, barré ou en code, ou pour ajouter un lien. Collez ou déposez une image, ou choisissez **Image** dans le menu `/`, pour l’insérer dans la description ; les autres types de fichiers vont dans les ressources du ticket. Une mention désigne sa cible, et non son nom : elle suit un renommage et résiste aux modifications comme au copier-coller vers une autre description, un commentaire, une page ou le compositeur de Numo. Un lecteur qui ne peut pas ouvrir la cible voit une mention **Indisponible**, sans son nom ni son projet. Sur un téléphone, la barre au-dessus du clavier remplace la barre de sélection et le menu `@` à la saisie ; le [guide des pages](/fr/documentation/pages#editor-formatting) la décrit.
 
@@ -458,7 +458,7 @@ Une relation associée ne modifie pas ce classement. Smart Triage n’est pas un
 Si une entrée manque, vérifiez projet, état et filtres, puis recherchez son identifiant. Du travail importé ou synchronisé peut arriver dans le triage ; inspectez sa source et la correspondance de l’intégration avant de modifier des champs répliqués. Une demande liée depuis les retours reste un objet feedback distinct, avec sa discussion publique.
 
 
-![Ticket de démonstration AUR-19 reçu dans le triage, avec son signalement, ses propriétés et les commandes Doublon, Refuser et Accepter.](/documentation/fr/triage-incoming.png)
+![Ticket de démonstration AUR-19 reçu dans le triage, avec son signalement, ses propriétés et les commandes Doublon, Refuser et Accepter.](/documentation/fr/triage-incoming.webp)
 
 ## Faire évoluer l’état d’un ticket {#issue-statuses}
 
@@ -478,7 +478,7 @@ Ouvrez le sélecteur d’état du ticket ou les actions d’état du tableau. En
 Les états sont fixes et ne se personnalisent pas par projet. Triage et doublon existent dans les sélecteurs, mais sont volontairement absents des colonnes kanban ordinaires. Par défaut, les tableaux masquent aussi les colonnes **Terminé** et **Annulé** ; sélectionnez-les dans le filtre **Statut** pour les afficher. Une colonne absente ne signifie pas que l’état ou le ticket n’existe pas.
 
 
-![Les huit statuts du ticket dans le sélecteur, avec Backlog sélectionné.](/documentation/fr/issue-statuses.png)
+![Les huit statuts du ticket dans le sélecteur, avec Backlog sélectionné.](/documentation/fr/issue-statuses.webp)
 
 ### États terminaux et vérification {#closed-work}
 
@@ -494,9 +494,9 @@ Joignez une page du projet, un fichier ou un lien depuis les ressources. Une pag
 
 Les ressources s’affichent en cartes : l’image elle-même ou l’icône du type de fichier, le nom et le poids. Un lien affiche l’image d’aperçu de sa page quand le site en fournit une, sinon son favicon. Cliquez ou faites un clic droit sur une carte pour ouvrir son menu : Aperçu, Ouvrir le lien ou Ouvrir la page, puis Renommer, Télécharger et Retirer quand ils s’appliquent. Aperçu ouvre un fichier pris en charge sur toute la fenêtre. Images, PDF, Markdown (`.md`), texte brut (`.txt`, `.text`), CSV et formats audio ou vidéo compatibles utilisent le même lecteur. Le Markdown est mis en forme, le texte reste littéral et le CSV s’ouvre dans un tableau défilant. Utilisez Fermer ou Échap pour revenir au ticket. Lorsque les ressources comptent plusieurs fichiers que le lecteur sait afficher, Fichier précédent et Fichier suivant, de part et d’autre de Fermer, ou les flèches gauche et droite du clavier, passent de l’un à l’autre sans fermer le lecteur. Le menu Actions du fichier (`…`) propose Télécharger et, si vous pouvez modifier cette ressource, Renommer et Retirer. Un clic sur la mention d’un fichier dans un texte ouvre le même lecteur. minddy demande une confirmation avant de retirer une ressource, qui est alors détachée de ce contexte. Une ressource page garde le titre de sa page et ne se renomme pas. Les formats non pris en charge conservent leur action de téléchargement. **Ouvrir la page** l’affiche dans un panneau latéral, où **Agrandir** ouvre la page entière ; une base de données s’ouvre directement en page entière. Survoler la carte d’une page montre ses premières lignes, ou les premières entrées d’une base de données.
 
-![Lecteur CSV sur toute la fenêtre avec des tâches de projet d’exemple, un grand bouton Fermer et le menu Actions du fichier proposant Télécharger, Renommer et Retirer.](/documentation/fr/file-preview.png)
+![Lecteur CSV sur toute la fenêtre avec des tâches de projet d’exemple, un grand bouton Fermer et le menu Actions du fichier proposant Télécharger, Renommer et Retirer.](/documentation/fr/file-preview.webp)
 
-![Dialogue d’ajout de lien avec une adresse de contact d’exemple.](/documentation/fr/work-resources.png)
+![Dialogue d’ajout de lien avec une adresse de contact d’exemple.](/documentation/fr/work-resources.webp)
 
 ### Visibilité et envoi échoué {#resource-access}
 
@@ -510,7 +510,7 @@ Ouvrez les relations du ticket et recherchez l’autre par titre ou identifiant.
 
 Lisez les deux identifiants et le sens affiché avant de confirmer. Par exemple, « Préparer le point d’accès » bloque « Connecter le client », pas l’inverse. Une dépendance ne transforme pas un ticket en sous-ticket, et la relation parent-enfant ne remplace pas un blocage.
 
-![La palette de commandes liste les tickets qui peuvent bloquer celui-ci, avec la question de la relation dans son champ de recherche.](/documentation/fr/work-dependencies.png)
+![La palette de commandes liste les tickets qui peuvent bloquer celui-ci, avec la question de la relation dans son champ de recherche.](/documentation/fr/work-dependencies.webp)
 
 ### Blocages résolus ou hérités {#blocker-state}
 
@@ -542,7 +542,7 @@ La hiérarchie accepte un seul niveau : le parent doit être un ticket de premie
 
 Un enfant reste un ticket avec son état et sa discussion. L’indicateur de progrès du parent est pondéré par l’effort des enfants et le crédit de progression de leurs états. Le compteur terminé/total de la liste des sous-tickets est un décompte brut distinct. Lisez les états des enfants avec ces deux mesures. Utilisez une dépendance pour « doit finir avant » et un parent pour « fait partie de cette tâche plus large ».
 
-![Champ de création d’un sous-ticket dans un parent de démonstration.](/documentation/fr/work-sub-issues.png)
+![Champ de création d’un sous-ticket dans un parent de démonstration.](/documentation/fr/work-sub-issues.webp)
 
 ### Ouvrir ou retirer le parent {#change-parent}
 
@@ -560,7 +560,7 @@ Appuyez sur Tab dans une tâche pour l’imbriquer sous la précédente, et sur 
 
 Le plan utilise des lignes de tâches Markdown : `- [ ]` pour une tâche en attente, `- [~]` pour une tâche en cours, `- [x]` pour une tâche terminée et `- [-]` pour une tâche annulée. Placez le texte après le marqueur, par exemple `- [ ] Vérifier le lien de contact sur mobile`. Les tâches annulées ne comptent pas dans la progression. Les tâches sous un titre Questions reconnu sont traitées comme des questions et sont aussi exclues du calcul ; placez donc le travail dans une autre section de même niveau de titre. L’éditeur affiche ces lignes comme des tâches et les réécrit dans le même format, celui que lisent Numo et les agents connectés. Utilisez les états en attente, en cours, terminé et annulé pour refléter ce qui s’est passé, sans suggérer une vérification qui n’a pas été exécutée.
 
-![Plan de démonstration avec deux tâches de travail terminées sur six.](/documentation/fr/work-implementation-plan.png)
+![Plan de démonstration avec deux tâches de travail terminées sur six.](/documentation/fr/work-implementation-plan.webp)
 
 ### Conserver le progrès et les changements concurrents {#plan-progress}
 
@@ -587,7 +587,7 @@ Un ticket récurrent se recrée lorsqu’il est terminé ; le suivant arrive dan
 L’échéance suivante reprend l’échéance précédente augmentée d’un pas de la récurrence, pas le jour de réalisation : une série tous les 3 mois échue le 31 janvier revient le 30 avril, puis le 31 juillet, son propre jour. Le nouveau ticket reprend titre, description, priorité, effort, responsable, objectif et catégories. Il ne copie ni plan d’implémentation, ni parent, ni ressources, ni commentaires. La récurrence passe au ticket suivant ; rouvrir et terminer de nouveau l’ancien ne crée pas une autre occurrence. Si la création suivante échoue, la série s’arrête plutôt que de réessayer en boucle sur le ticket terminé. Examinez le résultat et configurez la récurrence sur la prochaine tâche appropriée après résolution de l’échec. Une récurrence calendaire ne signifie pas qu’un code sera exécuté ou que le nouveau ticket sera accompli automatiquement.
 
 
-![Sélecteur d’échéance en mode récurrent, avec le champ de saisie d’une date au-dessus d’un aperçu hebdomadaire le dimanche et d’une heure optionnelle.](/documentation/fr/issue-date-recurrence.png)
+![Sélecteur d’échéance en mode récurrent, avec le champ de saisie d’une date au-dessus d’un aperçu hebdomadaire le dimanche et d’une heure optionnelle.](/documentation/fr/issue-date-recurrence.webp)
 
 ### Saisir une date ou un rythme {#typed-dates}
 
@@ -623,7 +623,7 @@ Une proposition IA n’est demandée que pour les correspondances manquantes. El
 
 Après chaque modification des correspondances, lisez le nombre de tickets, la répartition des états et les avertissements. Corrigez les lignes ignorées ou invalides avant de confirmer. L’import crée de nouveaux tickets ; ne supposez pas que renvoyer le fichier effectue une mise à jour qui élimine les doublons. Après réussite, vérifiez des tickets représentatifs, leurs responsables, leurs dates et leurs parents. Si la réponse est perdue, examinez le projet avant de renvoyer le fichier entier pour éviter le travail en double.
 
-![Aperçu CSV de deux lignes de démonstration localisées et des colonnes détectées.](/documentation/fr/import-issues-preview-workflow.png)
+![Aperçu CSV de deux lignes de démonstration localisées et des colonnes détectées.](/documentation/fr/import-issues-preview-workflow.webp)
 
 ## Exporter les tickets en CSV {#export-issues}
 

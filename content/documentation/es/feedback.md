@@ -93,7 +93,7 @@
     {
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/publish-a-feedback-board-workflow.png",
+      "src": "/documentation/es/publish-a-feedback-board-workflow.webp",
       "alt": "Tarjeta Tablero de colaboración activada, con la URL pública oculta y su botón Copiar enlace, la fila Pestaña Sugerencias con su botón Ajustes de sugerencias, el orden de las pestañas y el interruptor del color de acento.",
       "caption": "En la pestaña Compartir, el propietario activa el tablero de colaboración. La fila Pestaña Sugerencias lleva a los ajustes de sugerencias. La URL de este tablero de demostración está oculta.",
       "revision": 17,
@@ -110,7 +110,7 @@
     {
       "id": "submit-and-follow-feedback-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/submit-and-follow-feedback-workflow.png",
+      "src": "/documentation/es/submit-and-follow-feedback-workflow.webp",
       "alt": "Formulario de una solicitud de feedback con título, descripción y visibilidad pública activada.",
       "caption": "Un visitante identificado envía una solicitud y elige su visibilidad. El ejemplo se envió realmente con la revisión automática desactivada.",
       "revision": 17,
@@ -127,7 +127,7 @@
     {
       "id": "feedback-objective-selection",
       "kind": "screenshot",
-      "src": "/documentation/es/feedback-objective-selection.png",
+      "src": "/documentation/es/feedback-objective-selection.webp",
       "alt": "Vista previa de los componentes de selección de objetivo para un comentario y una integración, ambos con Docs.",
       "caption": "Selectores de objetivo con datos de demostración. Los nuevos comentarios heredan el ajuste de la integración.",
       "revision": 17,
@@ -144,7 +144,7 @@
     {
       "id": "feedback-pages-and-views-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/feedback-pages-and-views-workflow.png",
+      "src": "/documentation/es/feedback-pages-and-views-workflow.webp",
       "alt": "Guía de feedback publicada y seleccionada en la navegación del tablero, legible sin iniciar sesión.",
       "caption": "Comparte una página y activa después Incluir en el tablero de colaboración en su enlace. Esta página de demostración se abrió de forma anónima; su URL opaca conserva `noindex`.",
       "revision": 17,
@@ -182,7 +182,7 @@ Desactivar el tablero, o su pestaña **Sugerencias**, deja las páginas de suger
 
 El propietario activa o desactiva la **Revisión de Numo** en los ajustes de Sugerencias del proyecto; no hay un interruptor aparte para la instancia. Con la revisión activada, los envíos del tablero público y de las integraciones esperan la revisión antes de publicarse, mientras que el feedback creado por el equipo no queda retenido. Lo que se marca como sensible, como una vulnerabilidad o datos personales, pasa a privado y espera en **Por revisar**. La revisión usa el proveedor de IA de la instancia y el presupuesto de IA del propietario del proyecto: cuando el presupuesto se agota, el feedback espera, visible solo para el equipo, salvo que el propietario active **Publicar sin revisión cuando se agote el presupuesto de IA**. Con la revisión desactivada, el feedback se publica tal como se envió, sin categorías automáticas, filtro de bromas ni control de privacidad. Comprueba la cola después de enviar una solicitud de demostración. Numo solo envía respuestas públicas cuando se le solicita expresamente.
 
-![Tarjeta Tablero de colaboración activada, con la URL pública oculta y su botón Copiar enlace, la fila Pestaña Sugerencias con su botón Ajustes de sugerencias, el orden de las pestañas y el interruptor del color de acento.](/documentation/es/publish-a-feedback-board-workflow.png)
+![Tarjeta Tablero de colaboración activada, con la URL pública oculta y su botón Copiar enlace, la fila Pestaña Sugerencias con su botón Ajustes de sugerencias, el orden de las pestañas y el interruptor del color de acento.](/documentation/es/publish-a-feedback-board-workflow.webp)
 
 ## Enviar, votar y seguir feedback {#submit-and-follow-feedback}
 
@@ -200,7 +200,7 @@ Vota por una solicitud existente en lugar de duplicarla. Cada identidad tiene un
 
 Abre Mis sugerencias para encontrar tus solicitudes y votos según lo que permita tu identidad actual. Lee allí, o en la solicitud, el estado público y las respuestas del equipo. Las notas internas del equipo no son respuestas públicas. Si el SSO ha caducado, vuelve mediante un nuevo enlace del producto; cambiar de navegador o identidad puede cambiar tu lista personal.
 
-![Formulario de una solicitud de feedback con título, descripción y visibilidad pública activada.](/documentation/es/submit-and-follow-feedback-workflow.png)
+![Formulario de una solicitud de feedback con título, descripción y visibilidad pública activada.](/documentation/es/submit-and-follow-feedback-workflow.webp)
 
 ## Revisar feedback en privado y responder públicamente {#moderate-feedback}
 
@@ -230,7 +230,7 @@ Al convertir el comentario, el nuevo ticket hereda su objetivo y categorías. Pu
 
 Un grupo fusionado comparte un único objetivo. Cambiar el objetivo de la solicitud principal también actualiza las solicitudes absorbidas, para que el grupo pueda volver a fusionarse.
 
-![Vista previa de los componentes de selección de objetivo para un comentario y una integración, ambos con Docs.](/documentation/es/feedback-objective-selection.png)
+![Vista previa de los componentes de selección de objetivo para un comentario y una integración, ambos con Docs.](/documentation/es/feedback-objective-selection.webp)
 
 ## Fusionar feedback y vincularlo a entregas {#feedback-to-issue}
 
@@ -259,4 +259,4 @@ Abre el tablero sin iniciar sesión. Recorre las pestañas y comprueba sus títu
 
 Para quitar una pestaña, desactiva **Incluir en el tablero de colaboración** en ese enlace. Eso quita la pestaña, no el enlace: deja de compartir para retirar el acceso directo. Al desactivar el tablero desaparecen todas las pestañas y las páginas de sugerencias; cada enlace sigue abriéndose desde su propia dirección. Tras un cambio, comprueba tanto el tablero como la dirección del enlace.
 
-![Guía de feedback publicada y seleccionada en la navegación del tablero, legible sin iniciar sesión.](/documentation/es/feedback-pages-and-views-workflow.png)
+![Guía de feedback publicada y seleccionada en la navegación del tablero, legible sin iniciar sesión.](/documentation/es/feedback-pages-and-views-workflow.webp)

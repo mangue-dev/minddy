@@ -72,7 +72,7 @@
     {
       "id": "views-and-filters-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-view-filters.png",
+      "src": "/documentation/fr/work-view-filters.webp",
       "alt": "Menu Filtres avec son champ de recherche, Créer avec Numo, les sous-menus des propriétés et Trier.",
       "caption": "Recherchez une valeur de filtre, ouvrez le sous-menu d’une propriété ou choisissez un ordre. Créer avec Numo vous permet plutôt de décrire les filtres voulus.",
       "revision": 15,
@@ -89,7 +89,7 @@
     {
       "id": "share-a-view-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-share-view.png",
+      "src": "/documentation/fr/work-share-view.webp",
       "alt": "Première étape du partage d’une vue : le choix entre Mot de passe et Toute personne ayant le lien.",
       "caption": "Le partage d’une vue commence par le choix de qui peut ouvrir le lien. Les vues partagées sont toujours en lecture seule.",
       "revision": 15,
@@ -125,7 +125,7 @@ Dans le menu **Filtres**, chaque propriété ouvre un sous-menu. Saisissez du te
 
 Enregistrez la vue avec un nom qui décrit son usage, sélectionnez-la de nouveau dans la barre des vues en haut du tableau (un menu sur un écran étroit) et vérifiez ses filtres. Modifiez-la ou supprimez-la lorsque son usage change. **Supprimer la vue** demande une confirmation, et un tableau garde toujours au moins une vue qui lui est propre. Pour les permissions de publication et la révocation, consultez le [partage d’une vue](#share-a-view).
 
-![Menu Filtres avec son champ de recherche, Créer avec Numo, les sous-menus des propriétés et Trier.](/documentation/fr/work-view-filters.png)
+![Menu Filtres avec son champ de recherche, Créer avec Numo, les sous-menus des propriétés et Trier.](/documentation/fr/work-view-filters.webp)
 
 ### Résultat vide ou inattendu {#view-recovery}
 
@@ -141,7 +141,7 @@ Ouvrez-le dans une session de navigateur sans votre compte. Inspectez tickets, c
 
 Un visiteur obtient le tableau du projet en lecture seule, limité aux tickets que les filtres de la vue retiennent. Les tickets en **Triage** n’apparaissent jamais. Il peut ouvrir un ticket et lire sa description ainsi que les propriétés de sa carte : catégories, noms des objectifs, échéances, récurrences et éventuels liens de forge. Il voit aussi qui a créé un ticket, à qui il est assigné et son activité : qui a changé le statut, la priorité, l’effort, l’assigné, les catégories, l’échéance ou la récurrence, et quand. Une modification du titre ou de la description est listée sans le texte. Les plans d’implémentation, les commentaires, les ressources, les pull requests et les e-mails des membres restent dans le projet. Un lien ouvert suit le tableau : il recharge les tickets, les colonnes et l’ordre de la vue toutes les 15 secondes. Un parent ou une relation n’apparaît que si les deux tickets sont dans la vue. Relisez les descriptions des tickets retenus par la vue avant de la partager ; masquer une propriété de carte ne retire pas ce contenu du lien.
 
-![Première étape du partage d’une vue : le choix entre Mot de passe et Toute personne ayant le lien.](/documentation/fr/work-share-view.png)
+![Première étape du partage d’une vue : le choix entre Mot de passe et Toute personne ayant le lien.](/documentation/fr/work-share-view.webp)
 
 ### Révoquer et vérifier {#revoke-view}
 

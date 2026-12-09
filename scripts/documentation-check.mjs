@@ -14,6 +14,22 @@ const coverage = JSON.parse(fs.readFileSync(path.join(corpusRoot, "coverage.json
 const articles = [];
 const errors = [];
 const fail = message => errors.push(message);
+
+/** Pixel width and height from a WebP header (lossy, lossless or extended), or null. */
+function webpDimensions(filename) {
+  const header = Buffer.alloc(30);
+  const descriptor = fs.openSync(filename, "r");
+  try { fs.readSync(descriptor, header, 0, 30, 0); } finally { fs.closeSync(descriptor); }
+  if (header.toString("ascii", 0, 4) !== "RIFF" || header.toString("ascii", 8, 12) !== "WEBP") return null;
+  const chunk = header.toString("ascii", 12, 16);
+  if (chunk === "VP8X") return [header.readUIntLE(24, 3) + 1, header.readUIntLE(27, 3) + 1];
+  if (chunk === "VP8L" && header[20] === 0x2f) {
+    const bits = header.readUInt32LE(21);
+    return [(bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1];
+  }
+  if (chunk === "VP8 ") return [header.readUInt16LE(26) & 0x3fff, header.readUInt16LE(28) & 0x3fff];
+  return null;
+}
 const required = ["id", "locale", "title", "summary", "topic", "type", "audiences", "workflows", "visibility", "status", "revision", "sourceRevision", "owner", "updatedAt", "compatibility", "review", "related", "aliases", "tags", "figures", "requiredFigures"];
 const text = value => typeof value === "string" && value.trim().length > 0;
 const date = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -74,6 +90,7 @@ for (const locale of documentationLocales) {
         if (!Number.isInteger(figure.revision) || figure.revision < 1 || typeof figure.reviewed !== "boolean" || (figure.kind && !["diagram", "screenshot"].includes(figure.kind))) fail(`${context}: invalid figure state`);
         if (!figure.id || !figure.alt || !figure.caption || !date(figure.capturedAt) || !["light", "dark", "neutral"].includes(figure.theme) || figure.viewport?.length !== 2) fail(`${context}: incomplete figure metadata`);
         if (!figure.src?.startsWith(`/documentation/${locale}/`) || figure.src.includes("..") || !fs.existsSync(path.join(root, "public", figure.src))) fail(`${context}: missing or unsafe locale figure ${figure.src}`);
+        if (figure.src?.endsWith(".png")) fail(`${context}: manual figures ship as lossless WebP; run node scripts/documentation-figures-webp.mjs: ${figure.id}`);
         if (!article.content.includes(figure.src)) fail(`${context}: unused figure ${figure.id}`);
         if (!figure.viewport?.every(value => Number.isInteger(value) && value > 0)) fail(`${context}: invalid figure viewport`);
         if (figure.diagram !== undefined && (figure.kind !== "diagram" || !validDiagram(figure.diagram))) fail(`${context}: invalid responsive diagram ${figure.id}`);
@@ -83,11 +100,8 @@ for (const locale of documentationLocales) {
           if (figure.kind !== "screenshot" || !Number.isInteger(figure.deviceScaleFactor) || figure.deviceScaleFactor < 2) {
             fail(`${context}: screenshots require native density of at least 2: ${figure.id}`);
           } else if (figure.src && fs.existsSync(path.join(root, "public", figure.src))) {
-            const descriptor = fs.openSync(path.join(root, "public", figure.src), "r");
-            const header = Buffer.alloc(24);
-            try { fs.readSync(descriptor, header, 0, 24, 0); } finally { fs.closeSync(descriptor); }
-            const png = header.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-            if (!png || figure.viewport.some((dimension, index) => Math.abs(header.readUInt32BE(16 + index * 4) - dimension * figure.deviceScaleFactor) > figure.deviceScaleFactor)) {
+            const pixels = webpDimensions(path.join(root, "public", figure.src));
+            if (!pixels || figure.viewport.some((dimension, index) => Math.abs(pixels[index] - dimension * figure.deviceScaleFactor) > figure.deviceScaleFactor)) {
               fail(`${context}: screenshot pixels do not match declared density: ${figure.id}`);
             }
           }

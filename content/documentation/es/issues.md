@@ -193,7 +193,7 @@
     {
       "id": "create-an-issue-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/new-issue.png",
+      "src": "/documentation/es/new-issue.webp",
       "alt": "Borrador sin enviar en el proyecto Aurora con título, descripción, propiedades que se pueden elegir manualmente y el botón Crear AUR-21.",
       "caption": "Describe el resultado esperado y elige las propiedades útiles antes de crear el ticket.",
       "revision": 57,
@@ -210,7 +210,7 @@
     {
       "id": "triage-incoming-work-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/triage-incoming.png",
+      "src": "/documentation/es/triage-incoming.webp",
       "alt": "Incidencia entrante de demostración AUR-19 con informe, propiedades y controles de duplicado, Rechazar y Aceptar.",
       "caption": "Lee el informe recibido antes de aceptarlo, rechazarlo o enlazar un duplicado.",
       "revision": 57,
@@ -227,7 +227,7 @@
     {
       "id": "issue-statuses-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/issue-statuses.png",
+      "src": "/documentation/es/issue-statuses.webp",
       "alt": "Los ocho estados del ticket en el selector, con el estado de backlog seleccionado.",
       "caption": "La marca indica el estado actual. Elige el que corresponda al estado real del trabajo.",
       "revision": 57,
@@ -244,7 +244,7 @@
     {
       "id": "issue-discussion-and-resources-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/work-resources.png",
+      "src": "/documentation/es/work-resources.webp",
       "alt": "Diálogo para añadir un enlace con una dirección de contacto de ejemplo.",
       "caption": "Revisa el destino antes de añadir el recurso. Este enlace de ejemplo no se ha enviado.",
       "revision": 57,
@@ -261,7 +261,7 @@
     {
       "id": "issue-dependencies-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/work-dependencies.png",
+      "src": "/documentation/es/work-dependencies.webp",
       "alt": "La paleta de comandos muestra las incidencias que pueden bloquear esta, con la pregunta de la relación en su campo de búsqueda.",
       "caption": "Elige el sentido de la relación antes de su destino. El selector se muestra sin enviar la relación.",
       "revision": 57,
@@ -278,7 +278,7 @@
     {
       "id": "sub-issues-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/work-sub-issues.png",
+      "src": "/documentation/es/work-sub-issues.webp",
       "alt": "Sección de subincidencias de una incidencia principal de demostración, con el botón Crear una subincidencia y su flecha de opciones.",
       "caption": "Crear una subincidencia abre la creación con esta incidencia como principal; cada hija conserva su estado y conversación.",
       "revision": 57,
@@ -295,7 +295,7 @@
     {
       "id": "implementation-plans-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/work-implementation-plan.png",
+      "src": "/documentation/es/work-implementation-plan.webp",
       "alt": "Plan de demostración con dos tareas de trabajo completadas de seis.",
       "caption": "El plan guardado distingue pasos completados, activos y pendientes. Su progreso no demuestra que se ejecutara la tarea de código ficticia.",
       "revision": 57,
@@ -312,7 +312,7 @@
     {
       "id": "recurring-issues-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/issue-date-recurrence.png",
+      "src": "/documentation/es/issue-date-recurrence.webp",
       "alt": "Selector de fecha en modo recurrente, con el campo para escribir una fecha sobre una vista previa semanal los domingos y hora opcional.",
       "caption": "El modo recurrente muestra la frecuencia semanal. Confirma la primera fecha antes de crear el ticket.",
       "revision": 57,
@@ -329,7 +329,7 @@
     {
       "id": "import-issues-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/import-issues-preview-workflow.png",
+      "src": "/documentation/es/import-issues-preview-workflow.webp",
       "alt": "Vista previa CSV de dos filas de demostración traducidas y las columnas detectadas.",
       "caption": "Vista previa CSV de dos filas de demostración traducidas y las columnas detectadas. No se envió la importación; la planificación opcional con IA se bloqueó para la captura.",
       "revision": 57,
@@ -346,7 +346,7 @@
     {
       "id": "issue-file-preview",
       "kind": "screenshot",
-      "src": "/documentation/es/file-preview.png",
+      "src": "/documentation/es/file-preview.webp",
       "alt": "Visor CSV a toda ventana con tareas de ejemplo, un botón Cerrar grande y el menú Acciones del archivo con Descargar, Cambiar nombre y Eliminar.",
       "caption": "El visor compartido coloca Cerrar debajo de la vista previa. El menú Acciones del archivo ofrece Descargar y, con los permisos necesarios, Cambiar nombre y Eliminar.",
       "revision": 57,
@@ -397,7 +397,7 @@ Confirma la creación y abre la nueva incidencia. Comprueba su identificador y p
 Al cerrar el formulario se conserva lo que escribiste: vuelve a abrirlo para seguir donde lo dejaste. Solo cuentan un título, una descripción o un adjunto: un formulario que solo contiene propiedades o relaciones vuelve a empezar vacío. Si no lo reabres en dos minutos, su contenido se guarda como borrador y el siguiente formulario empieza vacío; hasta entonces solo existe en esta ventana, así que recargar o cerrar la ventana lo pierde. Abrir un borrador o un formulario rellenado desde otro lugar guarda antes como borrador lo que habías dejado. Para guardarlo tú mismo, abre el menú junto al botón de crear y elige **Guardar como borrador**. Los borradores guardados de incidencias y objetivos se reúnen en **Borradores**, abajo a la derecha de la ventana, entre Numo y el cuaderno de tareas; el botón solo aparece mientras tienes un borrador e indica cuántos hay. Su lista muestra el título y la primera línea de la descripción de cada borrador. Elige un borrador para reabrirlo en su formulario de creación y terminarlo; crear la incidencia elimina el borrador. El botón de eliminar junto a un borrador pide confirmación antes, y la eliminación no se puede deshacer. En un teléfono, abre la paleta de comandos y busca el título del borrador. Los borradores se guardan en este dispositivo durante 30 días, diez de cada tipo como máximo; la lista solo muestra los de proyectos en los que todavía puedes crear incidencias.
 
 
-![Borrador sin enviar en el proyecto Aurora con título, descripción, propiedades que se pueden elegir manualmente y el botón Crear AUR-21.](/documentation/es/new-issue.png)
+![Borrador sin enviar en el proyecto Aurora con título, descripción, propiedades que se pueden elegir manualmente y el botón Crear AUR-21.](/documentation/es/new-issue.webp)
 
 La descripción, los comentarios y el diálogo de nueva incidencia usan el mismo editor que las páginas del proyecto, sin los controles de bloque. Escribe `/` para insertar un encabezado, una lista, una tarea, una cita, un **Destacado**, un bloque de código, un **Desplegable** o un divisor, y `@` para mencionar a una persona, una incidencia, un objetivo, una página, una pull request, una rutina, un ciclo, una skill, un servidor MCP conectado, el cuaderno de tareas o una fecha ([guía de páginas](/docs/pages#page-editor)). El menú `@` también muestra los recursos adjuntos a lo que escribes: la incidencia o el objetivo para su descripción y su plan, un comentario para sus propios archivos o un diálogo de creación para los archivos añadidos en él. Una mención de un recurso adjunto en otro lugar aparece como **No disponible**. Varias personas pueden editar la misma descripción a la vez: el cursor de cada una aparece con su nombre y su color, y los cambios de Numo o de un agente conectado aparecen en cuanto se guardan. Numo, los agentes conectados y las exportaciones CSV leen el texto en Markdown, que se actualiza unos segundos después de dejar de escribir. Selecciona texto para ponerlo en negrita, cursiva, tachado o código, o para añadir un enlace. Pega o suelta una imagen, o elige **Imagen** en el menú `/`, para insertarla en la descripción; los demás tipos de archivo van en los recursos de la incidencia. Una mención apunta a su destino, no a su nombre: sigue un cambio de nombre y resiste las ediciones y el copiar y pegar en otra descripción, un comentario, una página o el compositor de Numo. Quien no puede abrir el destino ve una mención **No disponible**, sin su nombre ni su proyecto. En un teléfono, la barra encima del teclado sustituye a la barra de selección y al menú `@` al escribir; la [guía de páginas](/es/documentacion/pages#editor-formatting) la describe.
 
@@ -452,7 +452,7 @@ Dentro de cada columna de estado, las incidencias abiertas que bloquean otro tra
 Si falta el elemento esperado, comprueba el proyecto activo, estado y filtros, y busca su identificador. El trabajo importado o sincronizado externamente puede entrar en clasificación; revisa la fuente original y el mapeo de la integración antes de modificar campos sincronizados. Una solicitud vinculada desde feedback sigue siendo un objeto de feedback independiente con su propia discusión pública.
 
 
-![Incidencia entrante de demostración AUR-19 con informe, propiedades y controles de duplicado, Rechazar y Aceptar.](/documentation/es/triage-incoming.png)
+![Incidencia entrante de demostración AUR-19 con informe, propiedades y controles de duplicado, Rechazar y Aceptar.](/documentation/es/triage-incoming.webp)
 
 ## Mover una incidencia por su ciclo de vida {#issue-statuses}
 
@@ -472,7 +472,7 @@ Abre el selector de estado de la incidencia o utiliza las acciones de estado del
 Los estados son fijos y no se personalizan por proyecto. Clasificación y Duplicada están disponibles en los selectores, pero se omiten deliberadamente de las columnas kanban normales. De forma predeterminada, los tableros también ocultan las columnas **Hecha** y **Cancelada**; selecciónalas en el filtro **Estado** para mostrarlas. Que falte una columna no demuestra que el estado o la incidencia no existan.
 
 
-![Los ocho estados del ticket en el selector, con el estado de backlog seleccionado.](/documentation/es/issue-statuses.png)
+![Los ocho estados del ticket en el selector, con el estado de backlog seleccionado.](/documentation/es/issue-statuses.webp)
 
 ### Estados finales y comprobación {#closed-work}
 
@@ -488,9 +488,9 @@ Adjunta una página relevante del proyecto, un archivo o un enlace mediante los 
 
 Los recursos aparecen como tarjetas: la propia imagen o el icono del tipo de archivo, el nombre y el tamaño. Un enlace muestra la imagen de vista previa de su página cuando el sitio la ofrece; si no, su favicon. Haz clic o clic derecho en una tarjeta para abrir su menú: Vista previa, Abrir enlace o Abrir la página, y después Cambiar nombre, Descargar y Eliminar cuando correspondan. Vista previa abre un archivo compatible en toda la ventana. Las imágenes, los PDF, Markdown (`.md`), el texto sin formato (`.txt`, `.text`), los CSV y los formatos de audio o vídeo compatibles usan el mismo visor. Markdown se muestra con formato, el texto se mantiene literal y el CSV se abre como una tabla desplazable. Usa Cerrar o Escape para volver al ticket. Cuando los recursos incluyen varios archivos que el visor puede mostrar, Archivo anterior y Archivo siguiente, junto a Cerrar, o las flechas izquierda y derecha del teclado pasan de uno a otro sin cerrar el visor. El menú Acciones del archivo (`…`) ofrece Descargar y, si puedes modificar ese recurso, Cambiar nombre y Eliminar. Al hacer clic en la mención de un archivo en un texto se abre el mismo visor. minddy pide confirmación antes de quitar un recurso, que entonces se desvincula de este contexto. Un recurso de página conserva el título de su página y no se puede renombrar. Los formatos no compatibles conservan su acción de descarga. **Abrir la página** la muestra en un panel lateral, donde **Ampliar** abre la página completa; una base de datos se abre directamente como página completa. Al pasar el puntero sobre la tarjeta de una página ves sus primeras líneas, o las primeras filas de una base de datos.
 
-![Visor CSV a toda ventana con tareas de ejemplo, un botón Cerrar grande y el menú Acciones del archivo con Descargar, Cambiar nombre y Eliminar.](/documentation/es/file-preview.png)
+![Visor CSV a toda ventana con tareas de ejemplo, un botón Cerrar grande y el menú Acciones del archivo con Descargar, Cambiar nombre y Eliminar.](/documentation/es/file-preview.webp)
 
-![Diálogo para añadir un enlace con una dirección de contacto de ejemplo.](/documentation/es/work-resources.png)
+![Diálogo para añadir un enlace con una dirección de contacto de ejemplo.](/documentation/es/work-resources.webp)
 
 ### Visibilidad y cargas fallidas {#resource-access}
 
@@ -504,7 +504,7 @@ Abre los controles de relaciones de una incidencia y busca la otra por título o
 
 Lee los dos identificadores y la dirección mostrada antes de confirmar. Por ejemplo, «Preparar el punto de acceso» bloquea «Conectar el cliente», y no al revés. Una dependencia no convierte ninguna de las incidencias en subincidencia; una relación de padre e hija no sustituye a una relación de bloqueo.
 
-![La paleta de comandos muestra las incidencias que pueden bloquear esta, con la pregunta de la relación en su campo de búsqueda.](/documentation/es/work-dependencies.png)
+![La paleta de comandos muestra las incidencias que pueden bloquear esta, con la pregunta de la relación en su campo de búsqueda.](/documentation/es/work-dependencies.webp)
 
 ### Bloqueos resueltos y heredados {#blocker-state}
 
@@ -536,7 +536,7 @@ La jerarquía admite un nivel: la incidencia principal debe ser una incidencia d
 
 Una hija sigue siendo una incidencia con estado y discusión propios. El indicador de progreso de la principal pondera el esfuerzo de las hijas y la proporción de avance que corresponde a su estado. El contador de completadas sobre el total de la lista de subincidencias es un recuento separado, sin ponderar. Lee los estados de las hijas junto con ambas medidas. Usa una dependencia para expresar «debe terminar antes» y una principal para expresar «forma parte de esta tarea mayor».
 
-![Campo para crear una subincidencia en una incidencia principal de demostración.](/documentation/es/work-sub-issues.png)
+![Campo para crear una subincidencia en una incidencia principal de demostración.](/documentation/es/work-sub-issues.webp)
 
 ### Abrir o retirar la relación con la principal {#change-parent}
 
@@ -554,7 +554,7 @@ Pulsa Tab en una tarea para anidarla bajo la anterior y Mayús+Tab para devolver
 
 El plan utiliza líneas de tareas Markdown: `- [ ]` para pendientes, `- [~]` para en curso, `- [x]` para completadas y `- [-]` para canceladas. Escribe el texto después del marcador, por ejemplo `- [ ] Comprobar el enlace de contacto en móvil`. Las tareas canceladas no cuentan en el progreso. Las tareas bajo un encabezado Questions reconocido se tratan como preguntas y también quedan fuera del progreso; mantén los pasos de trabajo en otra sección con el mismo nivel de encabezado. El encabezado reconocido es `Questions`, con esa palabra en inglés. El editor muestra estas líneas como tareas y las vuelve a escribir en el mismo formato, el que leen Numo y los agentes conectados. Utiliza pendiente, en curso, completada y cancelada para reflejar lo ocurrido, sin dar por realizadas comprobaciones que aún no se han ejecutado.
 
-![Plan de demostración con dos tareas de trabajo completadas de seis.](/documentation/es/work-implementation-plan.png)
+![Plan de demostración con dos tareas de trabajo completadas de seis.](/documentation/es/work-implementation-plan.webp)
 
 ### Conservar el progreso y las ediciones simultáneas {#plan-progress}
 
@@ -581,7 +581,7 @@ Las incidencias recurrentes se recrean cuando la anterior queda en «Hecha»; la
 La siguiente fecha límite se calcula sumando un paso de la recurrencia a la fecha límite anterior, no desde el día en que terminaste la tarea: una serie cada 3 meses con fecha límite el 31 de enero vuelve el 30 de abril y después el 31 de julio, su propio día. La sucesora copia título, descripción, prioridad, esfuerzo, responsable, objetivo y categorías. No copia el plan de implementación, la relación con la principal, los recursos ni los comentarios. La recurrencia pasa a la sucesora; reabrir y completar de nuevo la incidencia antigua no crea otra repetición. Si falla la creación de la sucesora, la serie se detiene en lugar de reintentar repetidamente sobre la incidencia completada. Examina el resultado y configura la recurrencia en la siguiente tarea adecuada después de resolver el fallo. No supongas que un calendario ejecuta código o completa la nueva incidencia por ti.
 
 
-![Selector de fecha en modo recurrente, con el campo para escribir una fecha sobre una vista previa semanal los domingos y hora opcional.](/documentation/es/issue-date-recurrence.png)
+![Selector de fecha en modo recurrente, con el campo para escribir una fecha sobre una vista previa semanal los domingos y hora opcional.](/documentation/es/issue-date-recurrence.webp)
 
 ### Escribir una fecha o un ritmo {#typed-dates}
 
@@ -617,7 +617,7 @@ Solo se solicita una propuesta de IA para los huecos del mapeo. Puedes editarla;
 
 Tras cada cambio de mapeo, lee las cantidades de incidencias, la distribución de estados y los avisos. Corrige las filas omitidas o inválidas antes de confirmar. La importación crea incidencias nuevas; no supongas que reenviar el archivo sea una actualización que elimina duplicados. Después del éxito, comprueba incidencias representativas, responsables, fechas y vínculos con padres. Si se pierde la respuesta, revisa el proyecto antes de reenviar el archivo completo para evitar trabajo duplicado.
 
-![Vista previa CSV de dos filas de demostración traducidas y las columnas detectadas.](/documentation/es/import-issues-preview-workflow.png)
+![Vista previa CSV de dos filas de demostración traducidas y las columnas detectadas.](/documentation/es/import-issues-preview-workflow.webp)
 
 ## Exportar incidencias a CSV {#export-issues}
 

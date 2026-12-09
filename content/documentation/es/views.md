@@ -72,7 +72,7 @@
     {
       "id": "views-and-filters-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/work-view-filters.png",
+      "src": "/documentation/es/work-view-filters.webp",
       "alt": "Menú Filtros con su campo de búsqueda, Crear con Numo, los submenús de propiedades y Ordenar.",
       "caption": "Busca cualquier valor de filtro, abre el submenú de una propiedad o elige un orden. Con Crear con Numo describes en su lugar los filtros que quieres.",
       "revision": 16,
@@ -89,7 +89,7 @@
     {
       "id": "share-a-view-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/work-share-view.png",
+      "src": "/documentation/es/work-share-view.webp",
       "alt": "Primer paso para compartir una vista: la elección entre Contraseña y Cualquiera con el enlace.",
       "caption": "Compartir una vista empieza por elegir quién puede abrir el enlace. Las vistas compartidas son siempre de solo lectura.",
       "revision": 16,
@@ -125,7 +125,7 @@ En el menú **Filtros**, cada propiedad abre un submenú. Escribe en el campo de
 
 Guarda la vista con un nombre que describa su propósito, selecciónala de nuevo en la barra de vistas de la parte superior del tablero (un menú en una pantalla estrecha) y verifica sus filtros. Edítala o retírala cuando cambie su propósito. **Eliminar vista** pide confirmación, y un tablero conserva siempre al menos una vista propia. Compartir una vista es una publicación aparte con sus propias reglas de permisos y revocación.
 
-![Menú Filtros con su campo de búsqueda, Crear con Numo, los submenús de propiedades y Ordenar.](/documentation/es/work-view-filters.png)
+![Menú Filtros con su campo de búsqueda, Crear con Numo, los submenús de propiedades y Ordenar.](/documentation/es/work-view-filters.webp)
 
 ### Resolver resultados vacíos o inesperados {#view-recovery}
 
@@ -141,7 +141,7 @@ Abre el enlace en una sesión de navegador aparte sin tu cuenta. Comprueba el su
 
 Quien visita el enlace obtiene el tablero del proyecto en modo de solo lectura, limitado a las incidencias que conservan los filtros de la vista. Las incidencias en **Clasificación** nunca aparecen. Puede abrir una incidencia y leer su descripción junto con las propiedades de su tarjeta: categorías, nombres de objetivos, fechas límite, recurrencia y enlaces a plataformas Git remotas. También ve quién creó una incidencia, a quién está asignada y su actividad: quién cambió el estado, la prioridad, el esfuerzo, la asignación, las categorías, la fecha límite o la recurrencia, y cuándo. Un cambio de título o de descripción aparece sin el texto. Los planes de implementación, los comentarios, los recursos, las pull requests y los correos de los miembros se quedan en el proyecto. Un enlace abierto sigue el tablero: recarga las incidencias, las columnas y el orden de la vista cada 15 segundos. Una incidencia principal o una relación solo aparece cuando ambas incidencias están en la vista. Lee las descripciones de las incidencias que conserva la vista antes de compartirla; ocultar una propiedad de tarjeta no retira ese contenido del enlace.
 
-![Primer paso para compartir una vista: la elección entre Contraseña y Cualquiera con el enlace.](/documentation/es/work-share-view.png)
+![Primer paso para compartir una vista: la elección entre Contraseña y Cualquiera con el enlace.](/documentation/es/work-share-view.webp)
 
 ### Revocar y comprobar {#revoke-view}
 

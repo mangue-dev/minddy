@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveCyclePrefs } from "../cycle-prefs";
-import { fillCycleForUser, getCycleOverview, runCycleBlockerPull } from "./cycles";
+import { ensureCycles, fillCycleForUser, getCycleOverview, runCycleBlockerPull } from "./cycles";
 
 const mocks = vi.hoisted(() => ({ getServiceClient: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => mocks);
@@ -216,5 +216,29 @@ describe("project roles (MIN-693)", () => {
     const { writes } = database(tables);
     await runCycleBlockerPull({ blockerId: "pull", blockedId: "blocked", actorId: "user" });
     expect(writes).toEqual([]);
+  });
+});
+
+describe("ensureCycles reports moved issues", () => {
+  const prefs = { ...resolveCyclePrefs(null), upcomingCount: 0 };
+  const closed = {
+    ...cycle(), id: "old", start_date: "2026-09-07", end_date: "2026-09-14", completed_points: 5,
+  };
+
+  it("moves nothing on a current timeline, so reads started beside it stay valid", async () => {
+    const { service, writes } = database({ cycles: [cycle(), closed], issues: [issue("done", { cycle_id: "old", status: "done" })] });
+    const ensured = await ensureCycles({ service, userId: "user", prefs, today: "2026-09-17" });
+    expect(ensured.current?.id).toBe("cycle");
+    expect(ensured.issuesMoved).toBe(false);
+    expect(writes.filter((write) => write.table === "issues")).toEqual([]);
+  });
+
+  it("flags the rollover of an unfinished issue into the current cycle", async () => {
+    const { service, writes } = database({ cycles: [cycle(), closed], issues: [issue("left", { cycle_id: "old" })] });
+    const ensured = await ensureCycles({ service, userId: "user", prefs, today: "2026-09-17" });
+    expect(ensured.issuesMoved).toBe(true);
+    expect(writes.filter((write) => write.table === "issues")).toEqual([
+      { table: "issues", ids: ["left"], values: { cycle_id: "cycle" } },
+    ]);
   });
 });

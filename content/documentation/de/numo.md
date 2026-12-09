@@ -135,7 +135,7 @@
     {
       "id": "work-with-numo-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/work-with-numo-workflow.png",
+      "src": "/documentation/de/work-with-numo-workflow.webp",
       "alt": "Numo-Demonstrationsgespräch mit Seitenkontext, Prioritätsänderung und gespeicherter Antwort.",
       "caption": "Vorhandener Demonstrationsverlauf, für die Anzeige übersetzt. Die gespeicherte Antwort nennt AUR-11 und AUR-7. Die Aufnahme belegt keine neue Ausführung.",
       "revision": 47,
@@ -245,7 +245,7 @@
     {
       "id": "numo-mcp-connections-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/numo-mcp-connections-workflow.png",
+      "src": "/documentation/de/numo-mcp-connections-workflow.webp",
       "alt": "Persönliche MCP-Einstellungen mit leerer Liste und Schaltfläche zum Hinzufügen eines Servers.",
       "caption": "Numo-Verbindungen sind persönlich. Projektroutinen verwenden die Verbindungen des Projektinhabers.",
       "revision": 47,
@@ -262,7 +262,7 @@
     {
       "id": "numo-mcp-connections-config-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/numo-mcp-connections-config-workflow.png",
+      "src": "/documentation/de/numo-mcp-connections-config-workflow.webp",
       "alt": "Notion-Verbindungsassistent mit der aus dem Katalog bekannten Anmeldemethode.",
       "caption": "Anmeldeschritt eines Katalogdienstes. Es wurden keine Zugangsdaten eingegeben und kein Server kontaktiert.",
       "revision": 47,
@@ -314,7 +314,7 @@ Bittest du um etwas zum Nachverfolgen oder um eine Liste von Einträgen mit geme
 
 Mit einem persönlichen Schlüssel nutzt Numo die drei Modelle, die unter **Sprachmodell** in den KI-Einstellungen des Kontos für diesen Anbieter gespeichert sind: Jede Anfrage läuft auf dem Modell ihrer Schwierigkeit, dem Standardmodell der App oder einem Modell deiner Wahl, mit der Reasoning-Stufe, die du eingestellt hast; solange du keine gewählt hast, gilt die Stufe der Administration für diesen Anbieter und diese Schwierigkeit, dann die der Instanz. Gespräche folgen dieser Einstellung, und das Eingabefeld hat keine Modellauswahl. Auf minddy Cloud gibt es weder Modell noch Reasoning-Stufe zu wählen. Siehe [KI-Einstellungen und Nutzung](/docs/ai-settings-and-usage#ai-keys-and-models).
 
-![Numo-Demonstrationsgespräch mit Seitenkontext, Prioritätsänderung und gespeicherter Antwort.](/documentation/de/work-with-numo-workflow.png)
+![Numo-Demonstrationsgespräch mit Seitenkontext, Prioritätsänderung und gespeicherter Antwort.](/documentation/de/work-with-numo-workflow.webp)
 
 ### Ein Gespräch fortsetzen {#continue}
 
@@ -430,7 +430,7 @@ Wenn du Numo stoppst, endet sein Turn. Eine bereits gesendete externe Aktion kan
 
 Die Verbindung läuft in einem Assistenten. Ein eigener oder im Verzeichnis gefundener Server fragt zuerst Name und HTTPS-Adresse ab; ein Katalogdienst öffnet direkt beim Anmeldeschritt. Ein Katalogdienst, eine gespeicherte Verbindung oder ein Verzeichniseintrag, der ein Token angibt, kennt seine Anmeldemethode bereits: Der Schritt zeigt sie an, und **Andere Methode verwenden** ändert sie. Andernfalls wählst du **Mit OAuth anmelden**, **Bearer-Token** oder **Keine Authentifizierung**. Unter **Erweiterte Einstellungen** liegen Transport (standardmäßig Streamable HTTP, älteres SSE wird unterstützt) und verschlüsselte Header. Geheimnisse gehören in Zugangsdaten oder Header, nie in die URL. Lokale Befehle und private Netzwerkziele sind ausgeschlossen. Bei einer bestehenden OAuth-App registrierst du die angezeigte Callback-URL und trägst Client-ID und Geheimnis ein. Nach dem Speichern wartet der letzte Schritt auf die Anmeldung, testet dann die Verbindung und zeigt, wie viele Tools Numo gefunden hat. In der Desktop-App öffnet sich im Systembrowser nur die Anmeldeseite des Anbieters: Dort musst du nicht bei minddy angemeldet sein, und die App schließt die Verbindung ab, wenn du zurückkehrst.
 
-![Persönliche MCP-Einstellungen mit leerer Liste und Schaltfläche zum Hinzufügen eines Servers.](/documentation/de/numo-mcp-connections-workflow.png)
+![Persönliche MCP-Einstellungen mit leerer Liste und Schaltfläche zum Hinzufügen eines Servers.](/documentation/de/numo-mcp-connections-workflow.webp)
 
 ### Prüfen und verwalten {#manage}
 
@@ -438,7 +438,7 @@ Das Verbindungsmenü erlaubt Test, Bearbeitung, erneute Verbindung, Deaktivierun
 
 Deaktivierung stoppt neue Aufrufe, keine gesendeten. Grenzen: 30 Sekunden, 1 MiB Transport und 64 KB Ergebnis. Prüfe Schreibaktionen nach Timeouts beim Ziel. Routinen verwenden Eigentümerverbindungen; andere Mitglieder können sie nicht übernehmen.
 
-![Notion-Verbindungsassistent mit der aus dem Katalog bekannten Anmeldemethode.](/documentation/de/numo-mcp-connections-config-workflow.png)
+![Notion-Verbindungsassistent mit der aus dem Katalog bekannten Anmeldemethode.](/documentation/de/numo-mcp-connections-config-workflow.webp)
 
 ## Gestoppte oder wartende Numo-Arbeit fortsetzen {#recover-numo-work}
 

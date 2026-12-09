@@ -160,7 +160,7 @@
     {
       "id": "create-and-organize-pages-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/page-create-menu.png",
+      "src": "/documentation/es/page-create-menu.webp",
       "alt": "Menú de creación con Nueva página y Nueva base de datos.",
       "caption": "Utiliza los controles de páginas del proyecto para elegir un documento o una base de datos.",
       "revision": 32,
@@ -176,7 +176,7 @@
     {
       "id": "page-editor-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/page-editor.png",
+      "src": "/documentation/es/page-editor.webp",
       "alt": "Página de demostración con títulos, párrafos, casillas de tareas y una mención a un ticket.",
       "caption": "Los títulos, las tareas y la mención AUR-2 estructuran la página. El contenido es un ejemplo de demostración.",
       "revision": 32,
@@ -193,7 +193,7 @@
     {
       "id": "page-comments-and-collaboration-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/page-comments.png",
+      "src": "/documentation/es/page-comments.webp",
       "alt": "Actividad de la página todavía sin eventos y el campo de comentario vacío.",
       "caption": "Consulta la actividad y escribe un comentario en el campo. En este ejemplo no se ha enviado ninguno.",
       "revision": 32,
@@ -210,7 +210,7 @@
     {
       "id": "page-files-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/page-file-states.png",
+      "src": "/documentation/es/page-file-states.webp",
       "alt": "Página de demostración con una carga incompleta y un archivo guardado de 67 bytes que ofrece Descargar.",
       "caption": "Comprueba el estado real del archivo: el segundo adjunto está disponible y la primera carga incompleta no.",
       "revision": 32,
@@ -226,7 +226,7 @@
     {
       "id": "page-history-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/page-history-preview.png",
+      "src": "/documentation/es/page-history-preview.webp",
       "alt": "Pestaña Versiones con un estado anterior desplegado, su autor, Restaurar y el aviso de conservación durante 30 días.",
       "caption": "Previsualiza un estado guardado y compáralo con la página actual antes de restaurarlo.",
       "revision": 32,
@@ -242,7 +242,7 @@
     {
       "id": "publish-a-page-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/page-publish.png",
+      "src": "/documentation/es/page-publish.webp",
       "alt": "Diálogo Compartir página con Privado seleccionado y opciones de contraseña o enlace.",
       "caption": "Privado mantiene la página dentro del proyecto. Revisa quién debe verla antes de compartir la página.",
       "revision": 32,
@@ -259,7 +259,7 @@
     {
       "id": "import-export-and-print-pages-steps",
       "kind": "screenshot",
-      "src": "/documentation/es/page-export.png",
+      "src": "/documentation/es/page-export.webp",
       "alt": "Menú de exportación del documento con Markdown (.md) e Imprimir / PDF.",
       "caption": "Elige Markdown para descargar el documento o Imprimir / PDF para abrir la vista de impresión.",
       "revision": 32,
@@ -276,7 +276,7 @@
     {
       "id": "page-file-preview",
       "kind": "screenshot",
-      "src": "/documentation/es/file-preview.png",
+      "src": "/documentation/es/file-preview.webp",
       "alt": "Visor CSV a toda ventana con tareas de ejemplo, un botón Cerrar grande y el menú Acciones del archivo con Descargar, Cambiar nombre y Eliminar.",
       "caption": "El visor compartido coloca Cerrar debajo de la vista previa. El menú Acciones del archivo ofrece Descargar y, con los permisos necesarios, Cambiar nombre y Eliminar.",
       "revision": 32,
@@ -319,7 +319,7 @@ Marca una página como favorita para mostrarla al principio del árbol del proye
 La eliminación envía a la papelera las páginas para las que se admite la recuperación. Desde un menú de página, **Mover a la papelera** pide confirmación antes, nombrando la página y cuántas subpáginas se van con ella; se pueden restaurar desde la papelera durante 30 días. Borrar una mención nunca mueve una página a la papelera. Mover una página hija a la papelera desde el árbol quita de la página principal la línea que solo contiene su mención; al restaurar la página, esa línea vuelve al final de la página principal, salvo que esta aún la mencione en otro lugar. Una mención dentro de una frase nunca se quita. Comprueba la rama seleccionada antes de eliminar y recupera una página perdida en lugar de recrearla cuando quieras conservar su contenido. Las entradas con valores de base de datos guardados se pueden reordenar dentro de su base, pero no mover fuera de ella. Si se rechaza un movimiento, examina jerarquía y tipo de entrada en lugar de forzarlo con intentos repetidos.
 
 
-![Menú de creación con Nueva página y Nueva base de datos.](/documentation/es/page-create-menu.png)
+![Menú de creación con Nueva página y Nueva base de datos.](/documentation/es/page-create-menu.webp)
 
 Mantén pulsada Mayús y haz clic en páginas del árbol para seleccionar varias; el clic las selecciona en lugar de abrirlas en una ventana nueva, y un clic en el espacio vacío del árbol borra la selección. **Acciones** en la barra flotante, o Command+K en macOS o Ctrl+K en otros sistemas, las convierte en incidencias en una sola conversación con Numo, que crea una incidencia por página, las añade a favoritos o las quita, o las mueve a la papelera con sus subpáginas tras una confirmación. **Pregúntale a Numo** abre Numo con todas las páginas seleccionadas en su contexto.
 
@@ -347,7 +347,7 @@ En cuanto escribes `@`, el menú también muestra el cuaderno de tareas y tus ci
 Al hacer clic en la mención de una página, un enlace inverso, una página adjunta a una incidencia o a un objetivo, o un enlace a una página en un comentario o una respuesta de Numo, esa página se abre en un panel lateral sobre lo que estabas leyendo. Léela o edítala ahí, elige **Ampliar** para abrir la página completa o cierra el panel para volver. La flecha junto a **Ampliar** ofrece **Abrir en una pestaña nueva**, que guarda primero tus cambios y deja el panel abierto. Entre **Ampliar** y cerrar, el menú **Opciones de la página** (`…`) del panel ofrece las mismas acciones que en la página completa; mover la página a la papelera desde ahí cierra el panel y te deja en la página de debajo. Una base de datos también se abre en el panel, con la barra de herramientas compacta que describe la [guía de bases de datos](/docs/databases#database-display); una entrada abierta desde su tabla ocupa su lugar, y **Volver**, arriba a la izquierda del panel, regresa a la tabla.
 
 
-![Página de demostración con títulos, párrafos, casillas de tareas y una mención a un ticket.](/documentation/es/page-editor.png)
+![Página de demostración con títulos, párrafos, casillas de tareas y una mención a un ticket.](/documentation/es/page-editor.webp)
 
 ### Dar formato al texto y escribir en el teléfono {#editor-formatting}
 
@@ -382,7 +382,7 @@ Abre una página del proyecto y sus controles de comentarios. Selecciona el cont
 Los avatares de presencia identifican a las personas que ven la página. Mientras alguien edita, su cursor y su selección aparecen en el cuerpo y en el título, con un color propio y una etiqueta con su nombre. El cursor de un lector no se muestra. Un cursor indica dónde está trabajando alguien, no que su texto esté guardado: el indicador de guardado solo refleja tus propios cambios.
 
 
-![Actividad de la página todavía sin eventos y el campo de comentario vacío.](/documentation/es/page-comments.png)
+![Actividad de la página todavía sin eventos y el campo de comentario vacío.](/documentation/es/page-comments.webp)
 
 ### Recuperarte de un conflicto de guardado {#page-conflict}
 
@@ -400,7 +400,7 @@ Las imágenes pueden insertarse como bloques de imagen y los demás documentos c
 
 En el editor del proyecto, haz clic en una imagen o en el nombre de un bloque de archivo compatible para abrir el mismo visor a toda ventana que usan los adjuntos de los tickets. Markdown (`.md`), texto sin formato (`.txt`, `.text`), CSV, PDF y los formatos de audio o vídeo compatibles se abren en contenedores específicos. Usa Cerrar o Escape para volver a la página. El menú Acciones del archivo (`…`) ofrece Descargar. En una página editable, un bloque de archivo ofrece también Cambiar nombre, que cambia el nombre mostrado en la página, y las imágenes y los archivos ofrecen Eliminar: pide confirmación, quita el bloque del documento y puedes deshacerlo en el editor. El bloque de archivo conserva también su control directo Descargar. Los formatos no compatibles, los enlaces a archivos externos y los bloques de archivo de páginas compartidas conservan su comportamiento de descarga. Las imágenes de páginas compartidas usan el visor sin la acción de eliminación.
 
-![Visor CSV a toda ventana con tareas de ejemplo, un botón Cerrar grande y el menú Acciones del archivo con Descargar, Cambiar nombre y Eliminar.](/documentation/es/file-preview.png)
+![Visor CSV a toda ventana con tareas de ejemplo, un botón Cerrar grande y el menú Acciones del archivo con Descargar, Cambiar nombre y Eliminar.](/documentation/es/file-preview.webp)
 
 Comprueba que aparezca en la página y ábrelo o descárgalo. Los bytes están en Storage, mientras que los metadatos de página y archivo determinan el acceso. Que la página se guarde correctamente no demuestra por sí solo que estén disponibles los bytes.
 
@@ -411,7 +411,7 @@ Un archivo referenciado en una página compartida puede quedar disponible para s
 Si falla la carga, comprueba tamaño, cuota y mensaje de error. Un operador autoalojado también debe verificar configuración y políticas de Storage. Si falta un archivo después de restaurar, recupera sus bytes de Storage y metadatos correspondientes; una restauración solo de la base de datos no puede recrearlo. Las URL de archivos de una página compartida se firman por un máximo de 24 horas al renderizar la página. Revocar un enlace compartido detiene las nuevas visitas autorizadas a la página, pero no invalida inmediatamente las URL de archivos ya entregadas; pueden seguir utilizándose hasta que caduquen. Las copias descargadas no se pueden recuperar.
 
 
-![Página de demostración con una carga incompleta y un archivo guardado de 67 bytes que ofrece Descargar.](/documentation/es/page-file-states.png)
+![Página de demostración con una carga incompleta y un archivo guardado de 67 bytes que ofrece Descargar.](/documentation/es/page-file-states.webp)
 
 ## Examinar y restaurar una versión de página {#page-history}
 
@@ -426,7 +426,7 @@ Como miembro autorizado, restaura la versión seleccionada solo después de revi
 Vuelve a abrir o actualiza el editor después de restaurar y comprueba el cuerpo real de la página. Un editor ya abierto mantiene una versión anticuada y no debe sobrescribir a ciegas el estado restaurado. Las versiones de página no son copias completas de la instancia: los bytes de adjuntos, archivos eliminados u objetos relacionados pueden tener ciclos de vida separados. Usa las guías de archivos y recuperación del operador cuando falte información fuera del cuerpo guardado.
 
 
-![Pestaña Versiones con un estado anterior desplegado, su autor, Restaurar y el aviso de conservación durante 30 días.](/documentation/es/page-history-preview.png)
+![Pestaña Versiones con un estado anterior desplegado, su autor, Restaurar y el aviso de conservación durante 30 días.](/documentation/es/page-history-preview.webp)
 
 ## Compartir una página y revocar su enlace {#publish-a-page}
 
@@ -446,7 +446,7 @@ Mientras el tablero de colaboración del proyecto está activado, **Incluir en e
 
 Abre el enlace en una sesión separada del navegador sin tu cuenta. Prueba la contraseña si está activada, el contenido, las subpáginas previstas y las descargas. Una mención de una página del conjunto compartido muestra su título y la abre con el mismo enlace; una mención de cualquier otra página muestra **No disponible** y no se abre. Esto verifica lo que obtiene un visitante, no tus permisos más amplios de miembro. Si el enlace permite comentarios o ediciones, escribe también un nombre y prueba un comentario o una edición.
 
-![Diálogo Compartir página con Privado seleccionado y opciones de contraseña o enlace.](/documentation/es/page-publish.png)
+![Diálogo Compartir página con Privado seleccionado y opciones de contraseña o enlace.](/documentation/es/page-publish.webp)
 
 ### Permitir que los visitantes comenten o editen {#page-guests}
 
@@ -481,7 +481,7 @@ Abre el menú del documento de la página y elige Exportar. Selecciona Markdown 
 Abre la exportación y comprueba los encabezados, avisos, enlaces y adjuntos que necesite el lector. En la exportación, las menciones muestran los títulos actuales de las páginas, y las menciones de páginas incluidas en la exportación se convierten en enlaces relativos. La acción PDF abre una vista de impresión legible sin toda la navegación de la aplicación. Usa los controles de impresión del navegador para imprimir o guardar un PDF. El menú del documento no ofrece una acción de importación general. Las importaciones compatibles se inician desde una base vacía, como explica la guía de importación de bases de datos.
 
 
-![Menú de exportación del documento con Markdown (.md) e Imprimir / PDF.](/documentation/es/page-export.png)
+![Menú de exportación del documento con Markdown (.md) e Imprimir / PDF.](/documentation/es/page-export.webp)
 
 ### Archivos de base de datos y límites {#export-fidelity}
 

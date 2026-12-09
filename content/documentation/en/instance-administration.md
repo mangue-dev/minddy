@@ -80,7 +80,7 @@
     {
       "id": "instance-administration-flow",
       "kind": "screenshot",
-      "src": "/documentation/en/instance-administration-overview.png",
+      "src": "/documentation/en/instance-administration-overview.webp",
       "alt": "Accounts tab with the number of accounts and the exact-email account lookup.",
       "caption": "Accounts shows the number of accounts and the support lookup; this capture comes from a demonstration instance.",
       "revision": 25,
@@ -97,7 +97,7 @@
     {
       "id": "instance-administration-models",
       "kind": "screenshot",
-      "src": "/documentation/en/instance-administration-models.png",
+      "src": "/documentation/en/instance-administration-models.webp",
       "alt": "Models tab with one card per kind of model: language models for simple, standard and complex tasks, embeddings, voice and decisions.",
       "caption": "Models shows the models of each kind for the whole instance, with one language model and reasoning level per task difficulty. No model or provider setting was changed for this capture.",
       "revision": 25,
@@ -114,7 +114,7 @@
     {
       "id": "instance-administration-instance",
       "kind": "screenshot",
-      "src": "/documentation/en/instance-administration-instance.png",
+      "src": "/documentation/en/instance-administration-instance.webp",
       "alt": "Instance tab with each variable's source, a masked OpenRouter key set here and the administrator addresses from the file.",
       "caption": "Instance shows where each value comes from; secrets keep only their last characters. This capture comes from a disposable local self-hosted instance.",
       "revision": 25,
@@ -140,9 +140,9 @@
 Instance administration is separate from project ownership. Set `ADMIN_EMAILS` to authorized confirmed account addresses in the server environment. Server-signed `app_metadata.role=admin` is another accepted role source. A valid administrator session also requires `aal2`, enrolled verified MFA and current live account/session checks. The server fails closed when those checks fail. Sign in, complete TOTP and open `/admin`. Do not edit database roles to bypass enrollment. The administrator console and its private APIs remain `noindex`.
 
 
-![Accounts tab with the number of accounts and the exact-email account lookup.](/documentation/en/instance-administration-overview.png)
+![Accounts tab with the number of accounts and the exact-email account lookup.](/documentation/en/instance-administration-overview.webp)
 
-![Models tab with one card per kind of model: language models for simple, standard and complex tasks, embeddings, voice and decisions.](/documentation/en/instance-administration-models.png)
+![Models tab with one card per kind of model: language models for simple, standard and complex tasks, embeddings, voice and decisions.](/documentation/en/instance-administration-models.webp)
 
 ## Use only capabilities present on the instance {#panels}
 
@@ -174,7 +174,7 @@ In a Numo conversation started from an administrator session, Numo can read the 
 
 On a self-hosted instance whose environment file sets `MINDDY_CONFIG_OVERRIDES=1`, the **Instance** tab changes some of its variables without editing the file: the OpenRouter key, the administrator addresses, the email provider and senders, your own GitHub and GitLab apps, analytics, the instance name and contact address, and the publication of the model configuration. The installation guide asks whether to allow it, and the desktop app turns it on for the instance it installs on your computer. Only the file turns it on or off; minddy Cloud never offers it.
 
-![Instance tab with each variable's source, a masked OpenRouter key set here and the administrator addresses from the file.](/documentation/en/instance-administration-instance.png)
+![Instance tab with each variable's source, a masked OpenRouter key set here and the administrator addresses from the file.](/documentation/en/instance-administration-instance.webp)
 
 The search field above the list finds a variable by its name, label or description. A value saved in the tab overrides the file, and **Remove** brings the file value back. Each variable shows where its value comes from; secrets show only their last characters. Most changes apply within a minute; the tab names those that apply after the instance restarts, and the desktop app then offers **Restart now**. Database access, encryption keys, the app address and build-time values can only be set in the file, so a wrong value in the tab never locks you out: remove it, or set `MINDDY_CONFIG_OVERRIDES=0` in the file to go back to the file values.
 

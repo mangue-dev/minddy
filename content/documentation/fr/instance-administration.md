@@ -80,7 +80,7 @@
     {
       "id": "instance-administration-flow",
       "kind": "screenshot",
-      "src": "/documentation/fr/instance-administration-overview.png",
+      "src": "/documentation/fr/instance-administration-overview.webp",
       "alt": "Onglet Comptes avec le nombre de comptes et la recherche d’un compte par adresse e-mail exacte.",
       "caption": "Comptes affiche le nombre de comptes et la recherche de support ; la capture provient d’une instance de démonstration.",
       "revision": 25,
@@ -97,7 +97,7 @@
     {
       "id": "instance-administration-models",
       "kind": "screenshot",
-      "src": "/documentation/fr/instance-administration-models.png",
+      "src": "/documentation/fr/instance-administration-models.webp",
       "alt": "Onglet Modèles avec une carte par sorte de modèle : modèles de langage des tâches simples, standard et complexes, embeddings, voix et décisions.",
       "caption": "Modèles affiche les modèles de chaque sorte pour toute l’instance, avec un modèle de langage et un niveau de raisonnement par difficulté de tâche. Aucun réglage de modèle ou de fournisseur n’a été modifié pour cette capture.",
       "revision": 25,
@@ -114,7 +114,7 @@
     {
       "id": "instance-administration-instance",
       "kind": "screenshot",
-      "src": "/documentation/fr/instance-administration-instance.png",
+      "src": "/documentation/fr/instance-administration-instance.webp",
       "alt": "Onglet Instance avec la source de chaque variable, une clé OpenRouter masquée définie ici et les adresses des administrateurs issues du fichier.",
       "caption": "Instance indique d’où vient chaque valeur ; les secrets ne gardent que leurs derniers caractères. Cette capture provient d’une instance auto-hébergée locale jetable.",
       "revision": 25,
@@ -140,9 +140,9 @@
 L’administration de l’instance est distincte de la propriété d’un projet. Définissez `ADMIN_EMAILS` dans l’environnement serveur avec les adresses confirmées des comptes autorisés. Le rôle `app_metadata.role=admin` signé côté serveur est aussi accepté. Une session administrateur exige `aal2`, une MFA inscrite et vérifiée, ainsi que les contrôles courants du compte et de la session. L’accès est refusé si ces contrôles échouent. Connectez-vous, validez le code TOTP et ouvrez `/admin`. Ne modifiez pas les rôles de la base pour contourner l’inscription MFA. La console et ses API privées restent `noindex`.
 
 
-![Onglet Comptes avec le nombre de comptes et la recherche d’un compte par adresse e-mail exacte.](/documentation/fr/instance-administration-overview.png)
+![Onglet Comptes avec le nombre de comptes et la recherche d’un compte par adresse e-mail exacte.](/documentation/fr/instance-administration-overview.webp)
 
-![Onglet Modèles avec une carte par sorte de modèle : modèles de langage des tâches simples, standard et complexes, embeddings, voix et décisions.](/documentation/fr/instance-administration-models.png)
+![Onglet Modèles avec une carte par sorte de modèle : modèles de langage des tâches simples, standard et complexes, embeddings, voix et décisions.](/documentation/fr/instance-administration-models.webp)
 
 ## Utiliser les capacités présentes {#panels}
 
@@ -174,7 +174,7 @@ Dans une conversation Numo ouverte depuis une session administrateur, Numo peut 
 
 Sur une instance auto-hébergée dont le fichier d’environnement définit `MINDDY_CONFIG_OVERRIDES=1`, l’onglet **Instance** modifie certaines de ses variables sans toucher au fichier : la clé OpenRouter, les adresses des administrateurs, le fournisseur et les expéditeurs d’e-mail, vos propres apps GitHub et GitLab, les statistiques, le nom et l’adresse de contact de l’instance, et la publication de la configuration des modèles. Le guide d’installation demande s’il faut l’autoriser, et l’app desktop l’active pour l’instance qu’elle installe sur votre ordinateur. Seul le fichier l’active ou le désactive ; minddy Cloud ne le propose jamais.
 
-![Onglet Instance avec la source de chaque variable, une clé OpenRouter masquée définie ici et les adresses des administrateurs issues du fichier.](/documentation/fr/instance-administration-instance.png)
+![Onglet Instance avec la source de chaque variable, une clé OpenRouter masquée définie ici et les adresses des administrateurs issues du fichier.](/documentation/fr/instance-administration-instance.webp)
 
 Le champ de recherche au-dessus de la liste retrouve une variable par son nom, son libellé ou sa description. Une valeur enregistrée dans l’onglet remplace celle du fichier, et **Retirer** ramène la valeur du fichier. Chaque variable indique d’où vient sa valeur ; les secrets n’affichent que leurs derniers caractères. La plupart des changements s’appliquent en une minute ; l’onglet signale ceux qui s’appliquent après le redémarrage de l’instance, et l’app desktop propose alors **Redémarrer maintenant**. L’accès à la base, les clés de chiffrement, l’adresse de l’app et les valeurs fixées à la compilation ne se définissent que dans le fichier : une mauvaise valeur dans l’onglet ne vous bloque donc jamais. Retirez-la, ou définissez `MINDDY_CONFIG_OVERRIDES=0` dans le fichier pour revenir à ses valeurs.
 

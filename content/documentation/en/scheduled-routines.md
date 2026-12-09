@@ -56,7 +56,7 @@
     {
       "id": "scheduled-routines-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/scheduled-routines-workflow.png",
+      "src": "/documentation/en/scheduled-routines-workflow.webp",
       "alt": "Scheduled and event modes, one condition group, app icons and discreet information buttons.",
       "caption": "Local demonstration of the actual trigger editor. No routine was saved or executed.",
       "revision": 14,
@@ -100,7 +100,7 @@ For example: entry into Triage, with all conditions requiring category Backend a
 
 An entry created without its required property stays waiting until an edit satisfies the filter. Removing a referenced property or changing its type shows a filter error: correct the routine's conditions before continuing. The delay is also respected when a filter becomes true. Feedback receipt includes private and pending feedback; running Numo does not publish it or bypass moderation.
 
-![Scheduled and event modes, one condition group, app icons and discreet information buttons.](/documentation/en/scheduled-routines-workflow.png)
+![Scheduled and event modes, one condition group, app icons and discreet information buttons.](/documentation/en/scheduled-routines-workflow.webp)
 
 ## Manage and verify runs {#runs}
 

@@ -99,7 +99,7 @@
     {
       "id": "navigation-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-navigation.png",
+      "src": "/documentation/fr/work-navigation.webp",
       "alt": "Navigation du projet à côté du tableau de tickets de démonstration.",
       "caption": "La barre du projet donne accès aux tickets, objectifs, pages et arrivées en triage.",
       "revision": 26,
@@ -116,7 +116,7 @@
     {
       "id": "search-and-shortcuts-steps",
       "kind": "screenshot",
-      "src": "/documentation/fr/work-search.png",
+      "src": "/documentation/fr/work-search.webp",
       "alt": "Résultats de recherche pour l’identifiant d’un ticket de démonstration.",
       "caption": "La palette retrouve le ticket par identifiant avec les pages du projet ; ouvrir un résultat conserve ses règles d’accès.",
       "revision": 26,
@@ -150,7 +150,7 @@ Les compteurs et les alertes vous suivent d’un niveau à l’autre. Le contrô
 
 Les cycles personnels et les vues transversales couvrent les projets accessibles à votre compte. Les objectifs, les pages et les retours appartiennent à un projet précis. Vérifiez le projet actif avant de créer du travail ou de modifier ses réglages.
 
-![Navigation du projet à côté du tableau de tickets de démonstration.](/documentation/fr/work-navigation.png)
+![Navigation du projet à côté du tableau de tickets de démonstration.](/documentation/fr/work-navigation.webp)
 
 ### Agir depuis une ligne de la barre latérale {#sidebar-menus}
 
@@ -193,7 +193,7 @@ Commande+F sur macOS ou Ctrl+F sur Windows/Linux recherche dans la page ou le ca
 
 Consultez l’aide des raccourcis pour votre plateforme. Ouvrez-la avec `?`, depuis la palette de commandes ou avec **Raccourcis clavier** dans le menu **Aide**, en bas de la barre latérale. minddy distingue raccourcis de l’application, actions de propriétés des tickets et commandes natives d’onglets ou de fenêtres desktop. Vérifiez le focus avant une commande : saisir dans un éditeur et agir sur le ticket environnant sont des contextes différents.
 
-![Résultats de recherche pour l’identifiant d’un ticket de démonstration.](/documentation/fr/work-search.png)
+![Résultats de recherche pour l’identifiant d’un ticket de démonstration.](/documentation/fr/work-search.webp)
 
 ### Ordre des tickets dans la recherche {#issue-search-order}
 

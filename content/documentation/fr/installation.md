@@ -140,7 +140,7 @@
     {
       "id": "install-a-server-wizard",
       "kind": "screenshot",
-      "src": "/documentation/fr/install-a-server-wizard.png",
+      "src": "/documentation/fr/install-a-server-wizard.webp",
       "alt": "Assistant public d’installation avec Supabase sur le même serveur sélectionné.",
       "caption": "Le profil full conserve l’application et Supabase sur votre serveur. Dans cet exemple, leur accès par réseau privé est limité au réseau local.",
       "revision": 15,
@@ -273,7 +273,7 @@ Partez d’un tag vérifié et du digest immuable de son image. Linux amd64 et a
 ![Schéma: Release vérifiée et environnement protégé. Installateur : profil full de référence. Supabase officiel, app, jobs. Validation compte, fichiers et récupération.](/documentation/fr/install-a-server-flow.svg)
 
 
-![Assistant public d’installation avec Supabase sur le même serveur sélectionné.](/documentation/fr/install-a-server-wizard.png)
+![Assistant public d’installation avec Supabase sur le même serveur sélectionné.](/documentation/fr/install-a-server-wizard.webp)
 
 ### Configurer et lancer l’installateur {#install}
 

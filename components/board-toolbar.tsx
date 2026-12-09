@@ -60,7 +60,7 @@ import { projectLinkQuery } from "@/lib/project-share-panel";
 import { fetchViewShareApi } from "@/lib/views-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormDialog } from "@/components/form-dialog";
-import { useDragAnnouncements, useStripInstructions } from "@/lib/use-drag-announcements";
+import { useDragAnnouncements, useStripInstructions, dragAnnouncementHost } from "@/lib/use-drag-announcements";
 import {
   PRIORITIES,
   EFFORTS,
@@ -914,7 +914,7 @@ export function BoardToolbar({
         <div className="hidden shrink-0 items-center gap-1 app-desktop:flex">
           <DndContext
             sensors={tabSensors}
-            accessibility={{ announcements: tabAnnouncements, screenReaderInstructions: viewInstructions }}
+            accessibility={{ announcements: tabAnnouncements, screenReaderInstructions: viewInstructions, container: dragAnnouncementHost() }}
             collisionDetection={closestCenter}
             // Along the strip only, like the app's tabs.
             modifiers={HORIZONTAL_DRAG}

@@ -135,7 +135,7 @@
     {
       "id": "work-with-numo-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/work-with-numo-workflow.png",
+      "src": "/documentation/en/work-with-numo-workflow.webp",
       "alt": "Numo demonstration conversation with page context, a priority-change request and its saved answer.",
       "caption": "Existing demonstration thread, localized for display. The saved answer names AUR-11 and AUR-7; this capture does not prove a new execution.",
       "revision": 47,
@@ -245,7 +245,7 @@
     {
       "id": "numo-mcp-connections-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/numo-mcp-connections-workflow.png",
+      "src": "/documentation/en/numo-mcp-connections-workflow.webp",
       "alt": "Personal MCP settings, empty connection list and Add another MCP server control.",
       "caption": "Numo connections are personal; project routines use the project owner’s connections.",
       "revision": 47,
@@ -262,7 +262,7 @@
     {
       "id": "numo-mcp-connections-config-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/numo-mcp-connections-config-workflow.png",
+      "src": "/documentation/en/numo-mcp-connections-config-workflow.webp",
       "alt": "Notion connection wizard showing the sign-in method known from the catalog.",
       "caption": "Sign-in step for a catalog service. No credentials were entered and no server was contacted.",
       "revision": 47,
@@ -314,7 +314,7 @@ When you ask for something to track, or for a list of items that share fields, s
 
 With a personal key, Numo uses the three models of **Language model** in account AI settings, saved for that provider: each request runs the model of its difficulty, the app's default model or one you choose, at the reasoning level you set; until you choose one, the administrator's level for that provider and difficulty applies, then the instance's. Conversations follow them, and the composer has no model control. On minddy Cloud there is no model or reasoning level to choose. See [AI settings and usage](/docs/ai-settings-and-usage#ai-keys-and-models).
 
-![Numo demonstration conversation with page context, a priority-change request and its saved answer.](/documentation/en/work-with-numo-workflow.png)
+![Numo demonstration conversation with page context, a priority-change request and its saved answer.](/documentation/en/work-with-numo-workflow.webp)
 
 ### Continue a conversation {#continue}
 
@@ -430,7 +430,7 @@ In account settings, open **MCP** and use the **MCP for Numo** card. Links to th
 
 Connecting runs as a wizard. A custom or registry server first asks for its name and HTTPS address; a catalog service opens on the sign-in step. A catalog service, a saved connection or a registry entry that declares a token already knows its sign-in method: the step shows it, and **Use another method** changes it. Otherwise, choose **Sign in with OAuth**, **Bearer token** or **No authentication**. **Advanced settings** hold the transport (Streamable HTTP by default, legacy SSE supported) and encrypted custom headers. Put secrets in credentials or headers, never the URL. Local commands and private-network endpoints are unsupported. For an existing OAuth app, register the displayed callback URL and enter its client ID and secret. After saving, the last step waits for sign-in, then tests the connection and shows how many tools Numo found. In the desktop app, only the provider's sign-in page opens in the system browser: you don't need to be signed in to minddy there, and the app finishes the connection when you return.
 
-![Personal MCP settings, empty connection list and Add another MCP server control.](/documentation/en/numo-mcp-connections-workflow.png)
+![Personal MCP settings, empty connection list and Add another MCP server control.](/documentation/en/numo-mcp-connections-workflow.webp)
 
 ### Test, reconnect and remove {#manage}
 
@@ -438,7 +438,7 @@ Use the connection menu to test, edit, reconnect, disable or remove it. An orang
 
 Disabling stops new calls, not requests already sent. Calls have a 30-second deadline, 1 MiB transport limit and 64 KB result limit. Verify timed-out writes remotely before retrying. Project routines use the owner's connections; other members cannot borrow them.
 
-![Notion connection wizard showing the sign-in method known from the catalog.](/documentation/en/numo-mcp-connections-config-workflow.png)
+![Notion connection wizard showing the sign-in method known from the catalog.](/documentation/en/numo-mcp-connections-config-workflow.webp)
 
 ## Recover stopped or waiting Numo work {#recover-numo-work}
 

@@ -58,9 +58,9 @@ export interface Invalidation {
   key: QueryKey;
   refetch: RefetchMode;
   /**
-   * Set on the aggregate board for a remote ticket change: the provider may
-   * read only this ticket instead of the whole board
-   * (lib/global-issues-api.ts refreshBoardIssues).
+   * Set on a project's ticket list and on the aggregate board for a remote
+   * ticket change: the provider may read only this ticket instead of the whole
+   * list (lib/global-issues-api.ts refreshProjectIssues, refreshBoardIssues).
    */
   issueId?: string;
 }
@@ -325,10 +325,15 @@ export function keysForProjectEvent(
       // unchanged, like derived views that are not patched.
       if (isOwnEcho(change)) return ISSUE_DERIVED_KEYS;
       // Protected broadcasts carry metadata only, so the changed ticket is
-      // read back; the board itself is refetched only when that cannot work.
+      // read back once and patched into both lists; the project list and the
+      // board are refetched whole only when that cannot work (MIN-910).
       const issueId = change.table === "issues" ? routingRecord(change)?.id : issueIdOf(change);
       return typeof issueId === "string" && issueId
-        ? [active(issuesKey(projectId)), { key: GLOBAL_BOARD_KEY, refetch: "active", issueId }, ...ISSUE_DERIVED_KEYS]
+        ? [
+            { key: issuesKey(projectId), refetch: "active", issueId },
+            { key: GLOBAL_BOARD_KEY, refetch: "active", issueId },
+            ...ISSUE_DERIVED_KEYS,
+          ]
         : [active(issuesKey(projectId)), ...ISSUE_AGGREGATE_KEYS];
     }
     case "issue_relations":

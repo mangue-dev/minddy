@@ -10,7 +10,8 @@ import { ISSUE_SELECT } from "./issue-mapper";
 import { issueStore } from "./issue-store";
 import { objectiveStore } from "./objective-store";
 import { memberRoleFromRow, projectCapabilities } from "@/lib/project-roles";
-import { buildProjectIssueResponse } from "./project-issue-response";
+import { buildProjectIssueResponse, parseCountMap } from "./project-issue-response";
+import { measureAllStartupPhase, type AllStartupTiming } from "./all-startup-timing";
 import {
   decryptInvitationEmail, legacyInvitationEmailColumns, missingInvitationEncryptionSchema,
   type InvitationEmailColumns,
@@ -36,26 +37,28 @@ function compareNumber(a: unknown, b: unknown): number {
 function compareDate(a: string, b: string): number { return a < b ? -1 : a > b ? 1 : 0; }
 
 /** The ordinary project issue DTO, including complete issue-level resource counts. */
-export async function loadProjectIssues(auth: ProjectWorkingSetAuth, projectId: string): Promise<ProjectWorkingSetReadResult<Issue[]>> {
+export async function loadProjectIssues(auth: ProjectWorkingSetAuth, projectId: string,
+  timing?: AllStartupTiming): Promise<ProjectWorkingSetReadResult<Issue[]>> {
   try {
     // Keep the existing independent issue/count reads parallel. Resource counts
     // deliberately remain best effort; unavailable counts do not hide a board.
     const [issues, resources] = await Promise.all([
       readCompleteScopedRows<IdentifiedRow>((after) => {
-        let query = issueStore(auth.supabase, auth.user.id).select(ISSUE_SELECT, { count: "exact" })
+        let query = issueStore(auth.supabase, auth.user.id, timing).select(ISSUE_SELECT, { count: "exact" })
           .eq("project_id", projectId).order("id", { ascending: true }).limit(BATCH_SIZE);
         if (after) query = query.gt("id", after);
         return query;
       }, (row) => row.id),
-      readCompleteScopedRows<{ id: string; issue_id: string | null }>((after) => {
-        let query = auth.supabase.from("attachments").select("id, issue_id", { count: "exact" })
-          .eq("project_id", projectId).is("comment_id", null).order("id", { ascending: true }).limit(BATCH_SIZE);
-        if (after) query = query.gt("id", after);
-        return query;
-      }, (row) => row.id).catch(() => {
+      // One grouped count per ticket instead of one row per resource.
+      Promise.resolve(measureAllStartupPhase(timing, "resources", async () => {
+        try {
+          const { data, error } = await auth.supabase.rpc("issue_resource_counts", { p_project_id: projectId });
+          const counts = error ? null : parseCountMap(data);
+          if (counts) return counts;
+        } catch { /* reported below, like a failed read */ }
         console.error("[api/issues] resource counts unavailable");
-        return [];
-      }),
+        return new Map<string, number>();
+      })),
     ]);
     issues.sort((a, b) => compareNumber(a.position, b.position) || compareNumber(a.number, b.number) || compareDate(a.id, b.id));
     return { ok: true, data: buildProjectIssueResponse(issues, resources) as unknown as Issue[] };

@@ -60,7 +60,7 @@
     {
       "id": "personal-cycle-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/reader-cycle.png",
+      "src": "/documentation/de/reader-cycle.webp",
       "alt": "Demo-Ticket im Backlog des persönlichen Zyklus.",
       "caption": "Das Hinzufügen hat das Ticket dem Zyklusinhaber zugewiesen und seinen Backlog-Status beibehalten.",
       "revision": 10,
@@ -89,7 +89,7 @@ Wähle eine Dauer von einer oder zwei Wochen, den Startwochentag, ein bis vier k
 
 Der aktuelle Zyklus wird einmal automatisch aus geeigneter Arbeit gefüllt. Um ein Ticket manuell hinzuzufügen, verwende seine Zyklusaktion im Menü und wähle den aktuellen oder nächsten Zeitraum, sofern verfügbar. Das Hinzufügen weist das Ticket dem Zyklusinhaber zu, ohne seinen Status zu ändern. Tickets mit dem Status Triage, Erledigt, Abgebrochen oder Duplikat lassen sich mit dieser Aktion nicht hinzufügen. Prüfe danach die zuständige Person und Blocker. Das Entfernen aus dem Zyklus lässt das Ticket im Projekt bestehen.
 
-![Demo-Ticket im Backlog des persönlichen Zyklus.](/documentation/de/reader-cycle.png)
+![Demo-Ticket im Backlog des persönlichen Zyklus.](/documentation/de/reader-cycle.webp)
 
 ## Den Zeitraum abschließen oder anpassen {#cycle-results}
 

@@ -68,7 +68,7 @@
     {
       "id": "first-project-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/reader-first-project.png",
+      "src": "/documentation/en/reader-first-project.webp",
       "alt": "Issue AUR-3 in progress, with its description, assignee, effort and category.",
       "caption": "The issue shows its identifier, status and properties. Move it to done only after the expected result is verified.",
       "revision": 13,
@@ -109,7 +109,7 @@ A new account first asks for your name and picture on **What should we call you?
 
 To bring issues over from another tool, choose that tool in the list on **Bring your issues over**: Linear, Jira, Notion, GitHub, Trello or minddy. **How to export from …** unfolds the export steps for the chosen tool. Export the CSV there, then choose **Choose the CSV file**. The chosen file appears with a button to remove it. It is imported once the project exists: the project opens with an import dialog holding the file, where you match the columns and confirm the import. A saved draft of the wizard does not keep the file; if you resume creation later, choose it again.
 
-![Issue AUR-3 in progress, with its description, assignee, effort and category.](/documentation/en/reader-first-project.png)
+![Issue AUR-3 in progress, with its description, assignee, effort and category.](/documentation/en/reader-first-project.webp)
 
 ## Recover from an unexpected result {#first-use-recovery}
 

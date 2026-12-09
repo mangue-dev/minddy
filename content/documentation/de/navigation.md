@@ -99,7 +99,7 @@
     {
       "id": "navigation-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/work-navigation.png",
+      "src": "/documentation/de/work-navigation.webp",
       "alt": "Projektnavigation neben dem Demo-Ticketboard.",
       "caption": "Über die Projektseitenleiste erreichst du Tickets, Ziele, Seiten und Triage.",
       "revision": 27,
@@ -116,7 +116,7 @@
     {
       "id": "search-and-shortcuts-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/work-search.png",
+      "src": "/documentation/de/work-search.webp",
       "alt": "Suchergebnisse für die Kennung eines Demo-Tickets.",
       "caption": "Die Palette findet das Ticket über seine Kennung neben Projektseiten; beim Öffnen bleiben die Zugriffsregeln bestehen.",
       "revision": 27,
@@ -150,7 +150,7 @@ Zähler und Warnungen begleiten dich zwischen den Ebenen. Das Element, das zur *
 
 Persönliche Zyklen und projektübergreifende Ansichten umfassen Projekte, auf die du zugreifen kannst. Ziele, Seiten und Feedback eines Projekts gehören zu einem einzelnen Projekt. Prüfe das aktive Projekt, bevor du Arbeit erstellst oder Einstellungen änderst.
 
-![Projektnavigation neben dem Demo-Ticketboard.](/documentation/de/work-navigation.png)
+![Projektnavigation neben dem Demo-Ticketboard.](/documentation/de/work-navigation.webp)
 
 ### Aus einer Zeile der Seitenleiste handeln {#sidebar-menus}
 
@@ -193,7 +193,7 @@ Command+F unter macOS oder Strg+F unter Windows/Linux durchsucht die Seite oder 
 
 Lies in der Tastenkürzelhilfe die Befehle für deine Plattform. Öffne sie mit `?`, über die Befehlspalette oder mit **Tastaturkürzel** im Menü **Hilfe** unten in der Seitenleiste. minddy unterscheidet Anwendungskürzel, Aktionen für Ticketeigenschaften und native Desktop-Kürzel für Tabs oder Fenster. Prüfe vor einem Befehl den Fokus: Schreiben im Editor und Handeln am umgebenden Ticket sind verschiedene Kontexte.
 
-![Suchergebnisse für die Kennung eines Demo-Tickets.](/documentation/de/work-search.png)
+![Suchergebnisse für die Kennung eines Demo-Tickets.](/documentation/de/work-search.webp)
 
 ### Reihenfolge der Tickets in der Suche {#issue-search-order}
 

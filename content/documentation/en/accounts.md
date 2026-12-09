@@ -121,7 +121,7 @@
     {
       "id": "account-security-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/account-security-workflow.png",
+      "src": "/documentation/en/account-security-workflow.webp",
       "alt": "Two-factor authentication card with the Turn on button.",
       "caption": "Start enrollment here, then verify the authenticator and store recovery codes privately.",
       "revision": 26,
@@ -138,7 +138,7 @@
     {
       "id": "profile-and-preferences-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/profile-and-preferences-workflow.png",
+      "src": "/documentation/en/profile-and-preferences-workflow.webp",
       "alt": "Profile header with the avatar and its edit badge, the name and the read-only email.",
       "caption": "Select the avatar to generate or upload one, or the name to rename yourself; the email address stays read-only.",
       "revision": 26,
@@ -155,7 +155,7 @@
     {
       "id": "profile-and-preferences-preferences-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/profile-and-preferences-preferences-workflow.png",
+      "src": "/documentation/en/profile-and-preferences-preferences-workflow.webp",
       "alt": "Language selector, light, dark and system theme controls, the light and dark mode palette selectors and the transparency switch.",
       "caption": "Account appearance preferences are separate from the public website language.",
       "revision": 26,
@@ -172,7 +172,7 @@
     {
       "id": "privacy-and-account-deletion-workflow",
       "kind": "screenshot",
-      "src": "/documentation/en/privacy-and-account-deletion-workflow.png",
+      "src": "/documentation/en/privacy-and-account-deletion-workflow.webp",
       "alt": "Deletion preview listing owned projects, issues and members who lose access.",
       "caption": "Read the preview and export wanted data before opening the deletion confirmation.",
       "revision": 26,
@@ -239,7 +239,7 @@ Open account settings' Security section and turn on two-factor authentication. T
 
 Activation refreshes the current session and attempts to sign out other sessions. If activation asks for fresh authentication after accepting a code, sign in again and follow the displayed advice.
 
-![Two-factor authentication card with the Turn on button.](/documentation/en/account-security-workflow.png)
+![Two-factor authentication card with the Turn on button.](/documentation/en/account-security-workflow.webp)
 
 ### Recovery and changes {#recovery}
 
@@ -265,7 +265,7 @@ Choose **Account settings** from your account menu, the mobile menu or the comma
 
 Uploaded source images must be no larger than 10 MiB. The server validates readable image bytes, applies orientation and center-crops to a 256 × 256 WebP avatar.
 
-![Profile header with the avatar and its edit badge, the name and the read-only email.](/documentation/en/profile-and-preferences-workflow.png)
+![Profile header with the avatar and its edit badge, the name and the read-only email.](/documentation/en/profile-and-preferences-workflow.webp)
 
 ### Choose how the interface behaves {#preferences}
 
@@ -279,7 +279,7 @@ Choose the message-send shortcut in Keyboard. This preference governs comments, 
 
 **Tutorials** holds **Feature tutorials**. A tutorial opens the first time you meet a feature such as Smart Fill, Smart Assign, an issue's plan or the link between issues and branches: a short animation, what the feature does and, where there is something to do, a button that does it. Each tutorial opens once per account, whatever the device. Select **Show again** to have each one open once more.
 
-![Language selector, light, dark and system theme controls, the light and dark mode palette selectors and the transparency switch.](/documentation/en/profile-and-preferences-preferences-workflow.png)
+![Language selector, light, dark and system theme controls, the light and dark mode palette selectors and the transparency switch.](/documentation/en/profile-and-preferences-preferences-workflow.webp)
 
 ## Control analytics and delete an account carefully {#privacy-and-account-deletion}
 
@@ -287,7 +287,7 @@ When analytics is configured, the **Privacy & data** tab of account settings sho
 
 Consent is distinct from data needed to operate the account. Review the instance's privacy policy and the external providers you enabled. On self-hosted minddy, the operator's configuration and policies determine service destinations; disabling analytics does not remove AI or Git integrations.
 
-![Deletion preview listing owned projects, issues and members who lose access.](/documentation/en/privacy-and-account-deletion-workflow.png)
+![Deletion preview listing owned projects, issues and members who lose access.](/documentation/en/privacy-and-account-deletion-workflow.webp)
 
 ### Preview deletion before confirming {#deletion}
 

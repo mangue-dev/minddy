@@ -47,7 +47,7 @@ import {
   type ChangedTopicsCheck,
   type InitialCatchUp,
 } from "./realtime-catch-up";
-import { refreshBoardIssues } from "./global-issues-api";
+import { refreshBoardIssues, refreshProjectIssues } from "./global-issues-api";
 import { trace } from "./desktop/trace";
 import { openRealtimeCoverage } from "./realtime-coverage";
 import { getDesktopBridge } from "./desktop/bridge";
@@ -187,7 +187,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   // Trailing per-key coalescing: the first event schedules the invalidation,
   // followers within the window ride along.
   // `echoes` is null as soon as one coalesced event is not a possible own echo.
-  // `issueIds` is null as soon as one coalesced board event names no ticket.
+  // `issueIds` is null as soon as one coalesced ticket-list event names no ticket.
   const timers = useRef(new Map<string, {
     timer: ReturnType<typeof setTimeout>;
     echoes: ((client: QueryClient) => boolean)[] | null;
@@ -225,9 +225,14 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
           // Every coalesced event must echo an accepted own write; one remote
           // change in the window keeps the refetch.
           if (entry.echoes?.every((echo) => echo(queryClient))) return;
-          // Remote ticket changes only: read those tickets, not the whole board.
+          // Remote ticket changes only: read those tickets, not the whole list.
           if (entry.issueIds) {
-            void refreshBoardIssues(queryClient, [...entry.issueIds]);
+            const ids = [...entry.issueIds];
+            if (key[0] === "issues" && typeof key[1] === "string") {
+              void refreshProjectIssues(queryClient, key[1], ids);
+            } else {
+              void refreshBoardIssues(queryClient, ids);
+            }
             return;
           }
           void queryClient.invalidateQueries({

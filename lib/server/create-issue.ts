@@ -183,23 +183,6 @@ export async function createIssueForProject({
     return { ok: false, status: 400, errorKey: "titleRequired" };
   }
 
-  // Owner Plan Issues/Draft Limit (MIN-72) — checked here to cover
-  // all creation paths (UI, API v1, MCP, Numo, CSV import, triage).
-  try {
-    await ensureIssueLimit(projectId);
-  } catch (err) {
-    if (isPlanLimitError(err)) {
-      // `params` carries the plan limit — the message displays it.
-      return {
-        ok: false,
-        status: err.status,
-        errorKey: "issueLimitReached",
-        params: err.params,
-      };
-    }
-    throw err;
-  }
-
   // Resources for the new issue: files the client already uploaded under this
   // project's storage prefix, and links /link-preview already resolved.
   const parsedResources = parseResourcesInput(
@@ -289,36 +272,82 @@ export async function createIssueForProject({
 
   const service = getServiceClient();
 
-  // An assignee must be assignable in the target project (owner or member
-  // role; readers are never assignees, MIN-693). Cross-project creation may
-  // carry an assignee_id whose user isn't a member here — drop it rather than
-  // assign a stranger. (Same-project assignees are picked from the project's
-  // own member list, so this is a no-op there.)
-  if (typeof row.assignee_id === "string") {
-    const assignable = await userCanBeAssigned(service, row.assignee_id, projectId);
-    if (!assignable) row.assignee_id = null;
+  // The database checks below are reads that do not depend on one another:
+  // they run side by side, and their outcomes are read in a fixed order, so a
+  // request that fails several of them always gets the same refusal.
+  const checks = await Promise.allSettled([
+    // Owner plan issue limit (MIN-72), checked here to cover every creation
+    // path (UI, API v1, MCP, Numo, CSV import, triage).
+    ensureIssueLimit(projectId),
+    // An assignee must be assignable in the target project (owner or member
+    // role; readers are never assignees, MIN-693).
+    typeof row.assignee_id === "string"
+      ? userCanBeAssigned(service, row.assignee_id, projectId)
+      : true,
+    // The objective must live in this project (MIN-339).
+    typeof row.objective_id === "string"
+      ? objectiveInProject(service, row.objective_id, projectId)
+      : true,
+    typeof input.parent_id === "string"
+      ? service
+          .from("issues")
+          .select("id, project_id, parent_id, objective_id")
+          .is("deleted_at", null)
+          .eq("id", input.parent_id)
+          .maybeSingle()
+      : null,
+    // Who pays for Smart Fill: a read with no effect, started with the checks
+    // whenever the author left a field Smart Fill may set. Its answer is used
+    // only once every check has passed, and only if a field is still empty.
+    smartFillMayRun(row, title, input)
+      ? resolveSmartFillPayer({
+          projectId,
+          actorId,
+          integrationId,
+          mcpKeyId,
+          status: row.status,
+          explicit: input.smart_fill,
+          ownerBilledTriage: smartFillOwnerTriage,
+          excluded: remote !== null || recurrenceSeriesId !== null,
+        })
+      : null,
+  ]);
+  const [limitChecked, assigneeChecked, objectiveChecked, parentRead, payerRead] = checks;
+
+  if (limitChecked.status === "rejected") {
+    const err = limitChecked.reason;
+    if (isPlanLimitError(err)) {
+      // `params` carries the plan limit — the message displays it.
+      return {
+        ok: false,
+        status: err.status,
+        errorKey: "issueLimitReached",
+        params: err.params,
+      };
+    }
+    throw err;
   }
 
-  // Same requirement for the OBJECTIVE (MIN-339): it must live in this project.
-  // Explicit refusal, unlike the assignee just above — an assignee
-  // stranger legitimately arrives from a cross-project copy and drops himself,
-  // where a foreign objective has no use case AND triggers the trigger
-  // `SECURITY DEFINER` for recalculation of status on the objective of another tenant.
-  if (typeof row.objective_id === "string") {
-    if (!(await objectiveInProject(service, row.objective_id, projectId))) {
-      return { ok: false, status: 400, errorKey: "objectiveNotFound" };
-    }
+  // Cross-project creation may carry an assignee_id whose user isn't a member
+  // here — drop it rather than assign a stranger. (Same-project assignees are
+  // picked from the project's own member list, so this is a no-op there.)
+  if (assigneeChecked.status === "rejected") throw assigneeChecked.reason;
+  if (!assigneeChecked.value) row.assignee_id = null;
+
+  // Unlike the assignee just above, a foreign objective is an explicit
+  // refusal: a stranger assignee legitimately arrives from a cross-project
+  // copy, where a foreign objective has no use case AND fires the
+  // `SECURITY DEFINER` status recalculation on another tenant's objective.
+  if (objectiveChecked.status === "rejected") throw objectiveChecked.reason;
+  if (!objectiveChecked.value) {
+    return { ok: false, status: 400, errorKey: "objectiveNotFound" };
   }
 
   // Sub-issue: validate the parent (same project, top-level) and, unless an
   // objective was explicitly set, inherit the parent's objective (plan §4).
+  if (parentRead.status === "rejected") throw parentRead.reason;
   if (typeof input.parent_id === "string") {
-    const { data: parent } = await service
-      .from("issues")
-      .select("id, project_id, parent_id, objective_id")
-      .is("deleted_at", null)
-      .eq("id", input.parent_id)
-      .maybeSingle();
+    const parent = parentRead.value?.data;
     if (!parent || parent.project_id !== projectId) {
       return { ok: false, status: 400, errorKey: "parentIssueNotFound" };
     }
@@ -363,18 +392,9 @@ export async function createIssueForProject({
   ) {
     emptySmartFillFields.push("category_ids");
   }
-  const smartFillPayer = emptySmartFillFields.length > 0
-    ? await resolveSmartFillPayer({
-        projectId,
-        actorId,
-        integrationId,
-        mcpKeyId,
-        status: row.status,
-        explicit: input.smart_fill,
-        ownerBilledTriage: smartFillOwnerTriage,
-        excluded: remote !== null || recurrenceSeriesId !== null,
-      })
-    : null;
+  // resolveSmartFillPayer answers null rather than throwing.
+  const smartFillPayer =
+    emptySmartFillFields.length > 0 && payerRead.status === "fulfilled" ? payerRead.value : null;
   // No title and nobody to write it: the creator turned titles off, or Smart
   // Fill is off for this issue.
   if (!title && !smartFillPayer?.title) {
@@ -387,6 +407,10 @@ export async function createIssueForProject({
   const smartFillOwned = smartFillPayer
     ? emptySmartFillFields.filter((field) => inferObjective || field !== "objective_id")
     : [];
+  // The issue number is drawn while the model writes: nothing between here
+  // and the insert can refuse the creation (both model passes answer empty
+  // rather than throw), so a number drawn early is never one skipped.
+  const numberDrawn = drawIssueNumber(service, projectId);
   if (smartFillPayer) {
     const description = (row.description as string | null) ?? null;
     // The title and the properties are two calls side by side, so writing the
@@ -435,9 +459,7 @@ export async function createIssueForProject({
     if (patch.category_ids?.length) smartFillCategoryIds = patch.category_ids;
   }
 
-  const { data: number, error: counterError } = await service.rpc("next_issue_number", {
-    p_project_id: projectId,
-  });
+  const { data: number, error: counterError } = await numberDrawn;
   if (counterError || typeof number !== "number") {
     console.error("[create-issue] counter failed:", counterError?.message);
     return { ok: false, status: 500, errorKey: "databaseError" };
@@ -815,4 +837,34 @@ export async function createIssueForProject({
     },
     smartFilled: smartFillCategoriesApplied ? [...smartFilled, "category_ids"] : [...smartFilled],
   }; }
+}
+
+/**
+ * Whether Smart Fill may have a field to set on this issue, before a parent's
+ * objective is inherited: the payer is read speculatively only then. The
+ * exact list of empty fields is computed once every check has passed.
+ */
+function smartFillMayRun(row: Record<string, unknown>, title: string, input: Record<string, unknown>): boolean {
+  return (
+    !title ||
+    row.priority == null ||
+    row.priority === "none" ||
+    row.effort == null ||
+    row.objective_id == null ||
+    ((!Array.isArray(input.category_ids) || input.category_ids.length === 0) &&
+      (!Array.isArray(input.category_names) || input.category_names.length === 0))
+  );
+}
+
+/** Allocate the project's next issue number (KEY-n) atomically, now. */
+function drawIssueNumber(
+  service: ReturnType<typeof getServiceClient>,
+  projectId: string,
+): Promise<{ data: unknown; error: { message: string } | null }> {
+  // A Supabase query starts only once it is awaited: resolving it here sends
+  // it at once. A network failure answers like a refused call.
+  return Promise.resolve(service.rpc("next_issue_number", { p_project_id: projectId })).then(
+    ({ data, error }) => ({ data, error }),
+    (err: unknown) => ({ data: null, error: { message: (err as Error).message } }),
+  );
 }

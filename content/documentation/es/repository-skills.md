@@ -50,7 +50,7 @@
     {
       "id": "repository-skills-workflow",
       "kind": "screenshot",
-      "src": "/documentation/es/repository-skills-workflow.png",
+      "src": "/documentation/es/repository-skills-workflow.webp",
       "alt": "Vista previa de una skill del repositorio con su nombre estable, ruta e instrucciones completas.",
       "caption": "Revisa la skill antes de adjuntarla a un mensaje. Esta skill real de demostración solicita `npm test` y prohíbe fusionar la pull request; la vista previa no ejecuta ninguna de estas acciones.",
       "revision": 8,
@@ -83,4 +83,4 @@ Usa `/`, `@` o el menú `+` y revisa la vista previa antes de enviar. Puedes sel
 
 La selección se aplica a ese turno del usuario. En rutinas se aplica a cada ejecución. Son archivos del repositorio, no instalaciones globales de cuenta, y no sustituyen instrucciones de sistema o seguridad. Para crear o editar una, cambia los archivos del repositorio tú mismo o con tu propio agente de código. Haz push antes de seleccionar la nueva versión.
 
-![Vista previa de una skill del repositorio con su nombre estable, ruta e instrucciones completas.](/documentation/es/repository-skills-workflow.png)
+![Vista previa de una skill del repositorio con su nombre estable, ruta e instrucciones completas.](/documentation/es/repository-skills-workflow.webp)

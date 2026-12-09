@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { getAuthedUser, getAuthedUserWithRlsReads } from "@/lib/server/api-auth";
 import { getProjectAccess } from "@/lib/server/project-access";
+import { measureAllStartupPhase, withRequestTiming, type AllStartupTiming } from "@/lib/server/all-startup-timing";
 import { createIssueForProject } from "@/lib/server/create-issue";
 import { MAX_DESCRIPTION_LENGTH } from "@/lib/server/update-issue";
 import { takeRichDocumentInput } from "@/lib/server/rich-documents";
@@ -27,19 +28,27 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
     if ("response" in shared) return shared.response;
     return NextResponse.json(await listGuestIssues(shared.guest), { headers: { "Cache-Control": "no-store" } });
   }
-  // The RLS reads overlap the live session check. Their responses, and so
-  // every decryption and the response body, still wait for it.
-  const auth = await getAuthedUserWithRlsReads(request, ({ user, supabase }) => loadProjectIssues({ supabase, user }, id));
-  if (!auth.ok) return auth.response;
-  const [t, result] = await Promise.all([getTranslations("ApiErrors"), auth.reads ?? loadProjectIssues(auth, id)]);
-  if (!result.ok) return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
-  return NextResponse.json(result.data);
+  return withRequestTiming(request, async (timing) => {
+    // The RLS reads overlap the live session check. Their responses, and so
+    // every decryption and the response body, still wait for it.
+    const auth = await measureAllStartupPhase(timing, "auth", () =>
+      getAuthedUserWithRlsReads(request, ({ user, supabase }) => loadProjectIssues({ supabase, user }, id, timing)));
+    if (!auth.ok) return auth.response;
+    const [t, result] = await Promise.all([getTranslations("ApiErrors"), auth.reads ?? loadProjectIssues(auth, id, timing)]);
+    if (!result.ok) return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
+    const serialize = () => NextResponse.json(result.data);
+    return timing ? timing.sync("json", serialize) : serialize();
+  });
 }
 
 /** POST /api/projects/[id]/issues — create an issue (assigns KEY-number atomically). */
-export async function POST(request: NextRequest, { params }: RouteContext) {
+export function POST(request: NextRequest, context: RouteContext) {
+  return withRequestTiming(request, (timing) => createIssue(request, context, timing));
+}
+
+async function createIssue(request: NextRequest, { params }: RouteContext, timing: AllStartupTiming | undefined) {
   const { id } = await params;
-  const auth = await getAuthedUser(request);
+  const auth = await measureAllStartupPhase(timing, "auth", () => getAuthedUser(request));
   if (!auth.ok) return auth.response;
   const t = await getTranslations("ApiErrors");
 
@@ -67,7 +76,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   if (!document.ok) {
     return NextResponse.json({ error: t(document.errorKey) }, { status: 400 });
   }
-  const result = await createIssueForProject({
+  const result = await measureAllStartupPhase(timing, "write", () => createIssueForProject({
     projectId: id,
     projectName: access.project.name,
     actorId: auth.user.id,
@@ -77,7 +86,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     // like his and the map appears in duplicate (lib/optimistic-issue.ts).
     // Validated as UUID by the core, which otherwise ignores it.
     rowId: typeof payload.id === "string" ? payload.id : null,
-  });
+  }));
   if (!result.ok) {
     const message =
       result.rawMessage ?? t(result.errorKey ?? "databaseError", result.params);

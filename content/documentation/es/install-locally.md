@@ -104,7 +104,7 @@
     {
       "id": "install-locally-wizard",
       "kind": "screenshot",
-      "src": "/documentation/es/install-locally-wizard.png",
+      "src": "/documentation/es/install-locally-wizard.webp",
       "alt": "Asistente público de instalación con el perfil de este ordenador seleccionado.",
       "caption": "Elige la instalación personal cuando la aplicación de escritorio deba gestionar los servicios locales.",
       "revision": 14,
@@ -166,7 +166,7 @@ Las nuevas instalaciones locales cifran el contenido del espacio de trabajo de f
 
 Abre el paso **Autoalojar minddy** como en el primer paso anterior, elige **Usar una instalación existente**, luego **En este equipo**, y selecciona la raíz del clon. La aplicación ejecuta `self-host:local --no-open`, prepara un Supabase mínimo, aplica las migraciones y la configuración de Storage, compila cuando hace falta y espera a que `/api/health` responda antes de abrir el registro. Solo escucha en loopback, en el puerto 6463, recuerda la carpeta y controla tanto el inicio como la parada. La guía pública de instalación describe la misma instalación personal.
 
-![Asistente público de instalación con el perfil de este ordenador seleccionado.](/documentation/es/install-locally-wizard.png)
+![Asistente público de instalación con el perfil de este ordenador seleccionado.](/documentation/es/install-locally-wizard.webp)
 
 ## Disponibilidad de MCP y acceso a la red {#mcp-network-access}
 

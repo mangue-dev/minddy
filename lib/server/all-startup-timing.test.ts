@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createAllStartupTiming, measureAllStartupPhase } from "./all-startup-timing";
+import { createAllStartupTiming, measureAllStartupPhase, withRequestTiming } from "./all-startup-timing";
 
 describe("explicit All startup timing admission", () => {
   it("stays disabled without the exact diagnostic header and preserves the original promise", () => {
@@ -35,5 +35,19 @@ describe("explicit All startup timing admission", () => {
       await timing.span("issues_decode", async () => ({ content: "Private content" }));
       expect(log).not.toHaveBeenCalled(); expect(error).not.toHaveBeenCalled();
     } finally { log.mockRestore(); error.mockRestore(); }
+  });
+
+  it("decorates every response a timed route returns, and only when asked", async () => {
+    const asked = new Headers({ "x-minddy-performance-diagnostic": "all-startup-v1" });
+    const early = await withRequestTiming({ headers: asked }, async (timing) => {
+      await measureAllStartupPhase(timing, "auth", async () => null);
+      return Response.json({ error: "Not found" }, { status: 404 });
+    });
+    expect(early.headers.get("Server-Timing")).toMatch(/^all_total;dur=\d+\.\d, all_auth;/);
+    const plain = await withRequestTiming({ headers: new Headers() }, async (timing) => {
+      expect(timing).toBeUndefined();
+      return Response.json({ ok: true });
+    });
+    expect(plain.headers.has("Server-Timing")).toBe(false);
   });
 });

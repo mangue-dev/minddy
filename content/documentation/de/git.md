@@ -135,7 +135,7 @@
     {
       "id": "forge-issue-sync-workflow",
       "kind": "screenshot",
-      "src": "/documentation/de/forge-issue-sync-workflow.png",
+      "src": "/documentation/de/forge-issue-sync-workflow.webp",
       "alt": "Verknüpftes GitHub-Demonstrationsrepository mit deaktivierter Issue-Synchronisierung.",
       "caption": "Das Demonstrationsrepository ist mit GitHub verknüpft. Die Issue-Synchronisierung ist noch ausgeschaltet. Prüfe den Umfang und den vorhandenen Backlog vor der Aktivierung. Diese Aufnahme belegt keinen synchronisierten Import.",
       "revision": 9,
@@ -191,4 +191,4 @@ Die GitHub App braucht Issues-Lese-/Schreibrechte und Abonnements für Issues, I
 
 ![GitHub-Synchronisierung mit Einrichtung, Ereignisprüfung, Import und Statusabgleich.](/documentation/de/forge-issue-sync-mapping.svg)
 
-![Verknüpftes GitHub-Demonstrationsrepository mit deaktivierter Issue-Synchronisierung.](/documentation/de/forge-issue-sync-workflow.png)
+![Verknüpftes GitHub-Demonstrationsrepository mit deaktivierter Issue-Synchronisierung.](/documentation/de/forge-issue-sync-workflow.webp)

@@ -93,7 +93,7 @@
     {
       "id": "objectives-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/reader-objectives.png",
+      "src": "/documentation/de/reader-objectives.webp",
       "alt": "Noch nicht gesendeter Zieldialog im Projekt Aurora mit einem Beispielnamen und der Schaltfläche Ziel erstellen.",
       "caption": "Benenne das Ergebnis, bevor du Verantwortung, Zieldatum und Status festlegst. Dieser Dialog hat kein zweites Ziel erstellt.",
       "revision": 28,
@@ -124,7 +124,7 @@ Die Zielbeschreibung und ihre Kommentare verwenden denselben Editor wie Projekts
 
 Öffne jedes passende Ticket und wähle das Ziel in seinen Eigenschaften oder verwende die Ticketfunktionen des Ziels. Die Zielauswahl zeigt offene Ziele vor erledigten und abgebrochenen; innerhalb jeder Gruppe stehen die Ziele vorn, die in den letzten 30 Tagen die meisten Tickets erhalten haben. Jedes Ziel zeigt seinen Status und seinen Namen in seiner Farbe. Prüfe, ob die vorgesehene Arbeit beim Ziel erscheint. Nutze dessen Diskussion und Ressourcen für Entscheidungen und Referenzseiten, die für das gesamte Ergebnis gelten.
 
-![Noch nicht gesendeter Zieldialog im Projekt Aurora mit einem Beispielnamen und der Schaltfläche Ziel erstellen.](/documentation/de/reader-objectives.png)
+![Noch nicht gesendeter Zieldialog im Projekt Aurora mit einem Beispielnamen und der Schaltfläche Ziel erstellen.](/documentation/de/reader-objectives.webp)
 
 Halte auf der Zielseite die Umschalttaste gedrückt und klicke auf Ziele, um mehrere auszuwählen; ein Klick auf eine leere Stelle der Liste hebt die Auswahl auf. **Aktionen** in der schwebenden Leiste oder Command+K unter macOS bzw. Strg+K auf anderen Systemen bietet **Status ändern**, **Lead ändern**, **Farbe ändern** und **In den Papierkorb verschieben**, das vorher eine Bestätigung verlangt. **Numo fragen** öffnet Numo mit allen ausgewählten Zielen im Kontext.
 

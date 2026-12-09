@@ -56,7 +56,7 @@
     {
       "id": "trash-and-recovery-steps",
       "kind": "screenshot",
-      "src": "/documentation/de/reader-trash.png",
+      "src": "/documentation/de/reader-trash.webp",
       "alt": "Wiederherstellbares Ticket AUR-20 im Papierkorb mit Projekt, löschender Person und verbleibender Aufbewahrungsdauer.",
       "caption": "Über die Zeilenaktionen stellst du das Ticket wieder her. Das Leeren des Papierkorbs ist ein eigener endgültiger Vorgang.",
       "revision": 9,
@@ -83,7 +83,7 @@
 
 Stelle zuerst das erforderliche übergeordnete Objekt oder den Container wieder her, falls der Eintrag davon abhängt. Stelle beispielsweise eine gelöschte Datenbank vor einem separat gelöschten Eintrag wieder her. Öffne das wiederhergestellte Ziel und prüfe Inhalt und Eigenschaften. Gelöschte Einträge bleiben 30 Tage wiederherstellbar, bevor die Aufbewahrungsroutine sie endgültig entfernt. Nur der Projekteigentümer darf ein Projekt oder eine Routine wiederherstellen oder endgültig löschen. Der Eigentümer und Mitglieder können andere unterstützte Projektobjekte wiederherstellen oder entfernen, solange sie Zugriff haben. Ein Leser kann ein Projekt nicht ändern, daher erscheinen Einträge aus einem Projekt, das du nur liest, nicht in deinem Papierkorb.
 
-![Wiederherstellbares Ticket AUR-20 im Papierkorb mit Projekt, löschender Person und verbleibender Aufbewahrungsdauer.](/documentation/de/reader-trash.png)
+![Wiederherstellbares Ticket AUR-20 im Papierkorb mit Projekt, löschender Person und verbleibender Aufbewahrungsdauer.](/documentation/de/reader-trash.webp)
 
 ## Endgültiges Löschen und fehlgeschlagene Wiederherstellung {#permanent-removal}
 

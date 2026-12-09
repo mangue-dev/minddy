@@ -40,7 +40,7 @@ const marks: Record<string, BrandMark> = {
   wix: { logo: "/mcp-providers/wix.png" },
   gitlab: { logo: "/mcp-providers/gitlab.png" },
   grafana: { logo: "/mcp-providers/grafana.ico" },
-  huggingface: { logo: "/mcp-providers/huggingface.ico" },
+  huggingface: { logo: "/mcp-providers/huggingface.png" },
   "cloudflare-docs": { logo: "/mcp-providers/cloudflare-docs.png" },
   "cloudflare-bindings": { logo: "/mcp-providers/cloudflare-bindings.png" },
   exa: { logo: "/mcp-providers/exa.ico" },

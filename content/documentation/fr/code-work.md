@@ -90,7 +90,7 @@
     {
       "id": "review-pull-requests-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/review-pull-requests-workflow.png",
+      "src": "/documentation/fr/review-pull-requests-workflow.webp",
       "alt": "Onglet Changements de la PR de démonstration ouverte, avec le diff de greeting et un avis d’autorisation GitHub indisponible.",
       "caption": "PR de démonstration qui reste ouverte, sans fusion. Le diff supprime les espaces autour du nom et utilise World pour une valeur vide. Cette instance ne peut pas demander l’autorisation utilisateur GitHub ; le libellé de disponibilité ne donne pas le droit de fusionner et ne prouve pas que la CI du fournisseur a réussi.",
       "revision": 29,
@@ -170,7 +170,7 @@ Mentionnez `@numo` dans un commentaire de pull request pour demander à Numo une
 
 Ce qui est écrit sur une pull request ou une merge request liée apparaît aussi dans les commentaires de chaque ticket auquel elle est liée : les commentaires de la conversation, le message d’une revue soumise et les commentaires sur le code avec le fichier, la ligne et, sur GitHub, l’extrait qu’ils visent, les réponses regroupées dessous. Les commentaires des bots restent sur la pull request, sauf ceux qui portent sur le code. Une modification met la copie à jour, et un commentaire supprimé sur GitHub apparaît comme supprimé ; GitLab ne signale pas les suppressions. Chaque fois qu’une pull request est liée à un ticket, à la main ou parce que sa branche, son titre ou sa description nomme le ticket, les commentaires qu’elle porte déjà sont repris avec la date à laquelle ils ont été écrits, même antérieure à la création du ticket. Répondez sous l’un de ces commentaires pour répondre sur la pull request avec votre propre compte Git, comme dans la vue de la pull request ; une conversation sur le code affiche aussi **Résolu** ou **Périmé** et propose **Résoudre** ou **Rouvrir**. Les copies elles-mêmes ne se modifient pas dans minddy.
 
-![Onglet Changements de la PR de démonstration ouverte, avec le diff de greeting et un avis d’autorisation GitHub indisponible.](/documentation/fr/review-pull-requests-workflow.png)
+![Onglet Changements de la PR de démonstration ouverte, avec le diff de greeting et un avis d’autorisation GitHub indisponible.](/documentation/fr/review-pull-requests-workflow.webp)
 
 ### Revue et fusion {#decision}
 

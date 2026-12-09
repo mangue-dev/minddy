@@ -478,6 +478,12 @@ export function IssueContextMenu({
   const transferringFocus = React.useRef(false);
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => setMounted(true), []);
+  // The desktop menu mounts on its first opening, then stays for its close
+  // animation and later openings. Every tab, row and card carries one, and a
+  // closed menu left in <body> is one more node each modal has to mark
+  // hidden and back (MIN-910).
+  const opened = React.useRef(false);
+  if (position) opened.current = true;
   // Portals have no server markup. Keep the first client render identical
   // before attaching the pointer anchor, including when the menu is closed.
   if (!mounted) return null;
@@ -488,6 +494,7 @@ export function IssueContextMenu({
       onClose();
       requestAnimationFrame(() => action.onSelect?.());
     }} />;
+  if (!opened.current) return null;
   // The whole menu — trigger included — is portaled to <body>. The invisible
   // trigger carries the anchor coordinates; inside any transformed or
   // clipped ancestor (drag-and-drop items, overflow-hidden strips) a `fixed`

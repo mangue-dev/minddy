@@ -80,7 +80,7 @@
     {
       "id": "instance-administration-flow",
       "kind": "screenshot",
-      "src": "/documentation/it/instance-administration-overview.png",
+      "src": "/documentation/it/instance-administration-overview.webp",
       "alt": "Scheda Account con il numero di account e la ricerca di un account tramite email esatta.",
       "caption": "Account mostra il numero di account e la ricerca per il supporto; l’immagine proviene da un’istanza dimostrativa.",
       "revision": 25,
@@ -97,7 +97,7 @@
     {
       "id": "instance-administration-models",
       "kind": "screenshot",
-      "src": "/documentation/it/instance-administration-models.png",
+      "src": "/documentation/it/instance-administration-models.webp",
       "alt": "Scheda Modelli con una scheda per tipo di modello: modelli linguistici per attività semplici, standard e complesse, embedding, voce e decisioni.",
       "caption": "Modelli mostra i modelli di ogni tipo per tutta l’istanza, con un modello linguistico e un livello di ragionamento per difficoltà di attività. Per questa immagine non è stata modificata alcuna impostazione di modello o fornitore.",
       "revision": 25,
@@ -114,7 +114,7 @@
     {
       "id": "instance-administration-instance",
       "kind": "screenshot",
-      "src": "/documentation/it/instance-administration-instance.png",
+      "src": "/documentation/it/instance-administration-instance.webp",
       "alt": "Scheda Istanza con l’origine di ogni variabile, una chiave OpenRouter mascherata impostata qui e gli indirizzi degli amministratori presi dal file.",
       "caption": "Istanza mostra da dove viene ogni valore; i segreti mostrano solo gli ultimi caratteri. Questa cattura proviene da un’istanza self-hosted locale usa e getta.",
       "revision": 25,
@@ -140,9 +140,9 @@
 Amministrare l’istanza è diverso da possedere un progetto. `ADMIN_EMAILS` elenca gli account confermati autorizzati lato server; anche `app_metadata.role=admin` firmato è una fonte valida. Sono richiesti `aal2`, MFA verificata e controlli aggiornati su account e sessione. Se questi controlli falliscono, l’accesso viene negato. Accedi, completa TOTP e apri `/admin`. Non alterare i ruoli nel database per aggirare MFA. La console e le API private rimangono `noindex`.
 
 
-![Scheda Account con il numero di account e la ricerca di un account tramite email esatta.](/documentation/it/instance-administration-overview.png)
+![Scheda Account con il numero di account e la ricerca di un account tramite email esatta.](/documentation/it/instance-administration-overview.webp)
 
-![Scheda Modelli con una scheda per tipo di modello: modelli linguistici per attività semplici, standard e complesse, embedding, voce e decisioni.](/documentation/it/instance-administration-models.png)
+![Scheda Modelli con una scheda per tipo di modello: modelli linguistici per attività semplici, standard e complesse, embedding, voce e decisioni.](/documentation/it/instance-administration-models.webp)
 
 ## Usare i controlli disponibili {#panels}
 
@@ -174,7 +174,7 @@ In una conversazione Numo avviata da una sessione di amministratore, Numo può l
 
 Su un’istanza self-hosted il cui file d’ambiente imposta `MINDDY_CONFIG_OVERRIDES=1`, la scheda **Istanza** cambia alcune delle sue variabili senza modificare il file: la chiave OpenRouter, gli indirizzi degli amministratori, il fornitore e i mittenti email, le tue app GitHub e GitLab, le statistiche, il nome e l’indirizzo di contatto dell’istanza e la pubblicazione della configurazione dei modelli. La guida d’installazione chiede se consentirlo, e l’app desktop lo attiva per l’istanza che installa sul tuo computer. Solo il file lo attiva o lo disattiva; minddy Cloud non lo offre mai.
 
-![Scheda Istanza con l’origine di ogni variabile, una chiave OpenRouter mascherata impostata qui e gli indirizzi degli amministratori presi dal file.](/documentation/it/instance-administration-instance.png)
+![Scheda Istanza con l’origine di ogni variabile, una chiave OpenRouter mascherata impostata qui e gli indirizzi degli amministratori presi dal file.](/documentation/it/instance-administration-instance.webp)
 
 Il campo di ricerca sopra l’elenco trova una variabile per nome, etichetta o descrizione. Un valore salvato nella scheda sostituisce quello del file, e **Rimuovi** riporta il valore del file. Ogni variabile indica da dove viene il suo valore; i segreti mostrano solo gli ultimi caratteri. La maggior parte delle modifiche si applica entro un minuto; la scheda segnala quelle che si applicano dopo il riavvio dell’istanza, e l’app desktop propone allora **Riavvia ora**. L’accesso al database, le chiavi di cifratura, l’indirizzo dell’app e i valori fissati in compilazione si impostano solo nel file, quindi un valore sbagliato nella scheda non ti blocca mai fuori: rimuovilo, oppure imposta `MINDDY_CONFIG_OVERRIDES=0` nel file per tornare ai suoi valori.
 

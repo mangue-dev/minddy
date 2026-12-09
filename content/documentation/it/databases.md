@@ -100,7 +100,7 @@
     {
       "id": "database-setup-cards-preview",
       "kind": "screenshot",
-      "src": "/documentation/it/database-setup-cards.png",
+      "src": "/documentation/it/database-setup-cards.webp",
       "alt": "Anteprima del componente con le schede per configurare una nuova banca dati con Numo o importarne una esistente.",
       "caption": "Suggerimenti per una nuova banca dati con dati dimostrativi. Scegli Numo o l’importazione, oppure chiudi le schede per continuare manualmente.",
       "revision": 26,
@@ -117,7 +117,7 @@
     {
       "id": "create-a-database-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/database-property-types.png",
+      "src": "/documentation/it/database-property-types.webp",
       "alt": "Selettore del tipo di colonna con un campo di ricerca, testo, numero, selezioni, data, persone, casella di controllo e i quattro tipi in sola lettura.",
       "caption": "Scegli un tipo adatto ai valori da conservare.",
       "revision": 26,
@@ -134,7 +134,7 @@
     {
       "id": "database-cells-and-entries-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/database-entry.png",
+      "src": "/documentation/it/database-entry.webp",
       "alt": "Voce dimostrativa con descrizione, durata 2.5, casella selezionata e selezione vuota.",
       "caption": "Apri una voce per leggere il testo completo e modificare i valori in base al tipo.",
       "revision": 26,
@@ -150,7 +150,7 @@
     {
       "id": "change-a-database-schema-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/database-conversion-warning.png",
+      "src": "/documentation/it/database-conversion-warning.webp",
       "alt": "Avviso di conversione: il passaggio da Testo a Numero svuota una cella incompatibile, con pulsanti per annullare o confermare.",
       "caption": "Controlla il numero effettivo di celle incompatibili prima di confermare. Annulla conserva i valori attuali.",
       "revision": 26,
@@ -166,7 +166,7 @@
     {
       "id": "import-a-database-steps",
       "kind": "screenshot",
-      "src": "/documentation/it/database-import-review.png",
+      "src": "/documentation/it/database-import-review.webp",
       "alt": "Verifica di un CSV locale: due pagine di voci e due colonne, con il pulsante Importa database.",
       "caption": "Controlla le voci analizzate e il numero di colonne prima di importare nel database vuoto.",
       "revision": 26,
@@ -182,7 +182,7 @@
     {
       "id": "database-options-preview",
       "kind": "screenshot",
-      "src": "/documentation/it/database-options.png",
+      "src": "/documentation/it/database-options.webp",
       "alt": "Anteprima del componente Modifica opzioni con stati in italiano, maniglie di trascinamento, cestini e la spiegazione dell’eliminazione.",
       "caption": "Modifica insieme nomi, colori e ordine delle opzioni. Trascina una maniglia per riordinare; il cestino rimuove un’opzione dalla bozza; Salva applica le modifiche. Sono mostrati dati dimostrativi.",
       "revision": 26,
@@ -199,7 +199,7 @@
     {
       "id": "database-date-time-preview",
       "kind": "screenshot",
-      "src": "/documentation/it/database-date-time.png",
+      "src": "/documentation/it/database-date-time.webp",
       "alt": "Anteprima del selettore di data, con il campo per scrivere una data sopra il 24 luglio 2026 selezionato, Aggiungi un orario attivo e Orario impostato su 02:00 AM.",
       "caption": "Attiva Aggiungi un orario per inserire un orario. Questa anteprima del componente usa dati dimostrativi e il fuso orario del dispositivo.",
       "revision": 26,
@@ -234,7 +234,7 @@ Come proprietario o Membro del progetto, apri Pagine, usa + e scegli un database
 Apri «Colonne» e scegli «Aggiungi colonna» oppure usa la colonna + sul bordo destro della tabella. Dai un nome alla colonna e scegli Testo, Numero, Selezione, Selezione multipla, Data, Persone, Casella di controllo, Data di creazione, Ultima modifica, Creato da o Ultima modifica di. Usa il selettore ricercabile per trovare il tipo. Salva, aggiungi una voce e verifica che la colonna appaia in tabella e nella pagina della voce.
 
 
-![Anteprima del componente con le schede per configurare una nuova banca dati con Numo o importarne una esistente.](/documentation/it/database-setup-cards.png)
+![Anteprima del componente con le schede per configurare una nuova banca dati con Numo o importarne una esistente.](/documentation/it/database-setup-cards.webp)
 
 ### Scegliere i tipi e rispettare i limiti {#database-types}
 
@@ -249,7 +249,7 @@ Persone seleziona membri del progetto, non indirizzi email arbitrari. I membri a
 Formule avanzate e automazioni non sono disponibili. Scegli una proprietà di testo o un documento collegato quando i dati non rientrano in un tipo supportato; non descrivere una formula non supportata come una colonna funzionante.
 
 
-![Selettore del tipo di colonna con un campo di ricerca, testo, numero, selezioni, data, persone, casella di controllo e i quattro tipi in sola lettura.](/documentation/it/database-property-types.png)
+![Selettore del tipo di colonna con un campo di ricerca, testo, numero, selezioni, data, persone, casella di controllo e i quattro tipi in sola lettura.](/documentation/it/database-property-types.webp)
 
 ## Modificare valori e pagine delle voci di database {#database-cells-and-entries}
 
@@ -269,9 +269,9 @@ Scegli un giorno in Data. Per includere un’ora, attiva Aggiungere un’ora e c
 
 Una data può ripetersi, come la scadenza di un ticket. Nel selettore di data, scegli **Ricorrente** invece di **Una volta**, poi un ritmo: ogni giorno, settimana, mese o anno, oppure **Personalizzato** per un passo di più unità, per esempio ogni 2 settimane o ogni 3 mesi. Puoi anche scrivere la data o il ritmo nel campo in cima al selettore, come [per una scadenza](/docs/issues#typed-dates). La cella mostra un’icona di ripetizione e la prossima occorrenza, che avanza da sola una volta passato il giorno; l’ordinamento e i filtri usano quell’occorrenza. Scegli **Una volta** per tornare a una data singola.
 
-![Anteprima del componente Modifica opzioni con stati in italiano, maniglie di trascinamento, cestini e la spiegazione dell’eliminazione.](/documentation/it/database-options.png)
+![Anteprima del componente Modifica opzioni con stati in italiano, maniglie di trascinamento, cestini e la spiegazione dell’eliminazione.](/documentation/it/database-options.webp)
 
-![Anteprima del selettore di data, con il campo per scrivere una data sopra il 24 luglio 2026 selezionato, Aggiungi un orario attivo e Orario impostato su 02:00 AM.](/documentation/it/database-date-time.png)
+![Anteprima del selettore di data, con il campo per scrivere una data sopra il 24 luglio 2026 selezionato, Aggiungi un orario attivo e Orario impostato su 02:00 AM.](/documentation/it/database-date-time.webp)
 
 ### Aprire, selezionare e inserire voci {#entry-actions}
 
@@ -306,7 +306,7 @@ Sul telefono, scegli una vista dal menu a discesa sopra la tabella; il suo menu 
 Un database aperto nel pannello laterale, da una menzione, un rimando inverso, una pagina allegata a un ticket o un collegamento in un commento, usa questa barra degli strumenti compatta anche sul computer: l’elenco a discesa delle viste, il cui menu offre **Nuova vista**, **Rinomina vista** ed **Elimina vista**, poi la ricerca, **Impostazioni della vista** e **Nuovo**. La ricerca apre un campo in un popover. **Impostazioni della vista** apre un menu: **Ordina per** mostra le colonne e la direzione dell’ordinamento in un sottomenu, mentre **Filtra** e **Colonne** aprono ciascuno il proprio popover sotto il pulsante. La tabella scorre in orizzontale all’interno del pannello, con una propria barra di scorrimento. Una voce aperta da quella tabella ne prende il posto nel pannello; **Indietro**, in alto a sinistra nel pannello, torna alla tabella, ed **Espandi** apre come pagina intera ciò che il pannello mostra.
 
 
-![Voce dimostrativa con descrizione, durata 2.5, casella selezionata e selezione vuota.](/documentation/it/database-entry.png)
+![Voce dimostrativa con descrizione, durata 2.5, casella selezionata e selezione vuota.](/documentation/it/database-entry.webp)
 
 ### Annullare e ripetere {#database-undo}
 
@@ -331,7 +331,7 @@ Il passaggio a Data di creazione, Ultima modifica, Creato da o Ultima modifica d
 Numo e gli agenti MCP leggono e scrivono le stesse colonne: possono aggiungere le colonne in sola lettura, impostare un formato numerico e scrivere una data ricorrente, anche con un passo di più unità come ogni 3 mesi. Le modifiche allo schema eseguite da un agente usano la revisione attuale del database e un token per l’anteprima della conversione. Le modifiche simultanee invalidano l’anteprima. Rileggi lo stato attuale e genera una nuova anteprima invece di forzare una conversione obsoleta. Per svuotare i valori incompatibili serve una conferma esplicita.
 
 
-![Avviso di conversione: il passaggio da Testo a Numero svuota una cella incompatibile, con pulsanti per annullare o confermare.](/documentation/it/database-conversion-warning.png)
+![Avviso di conversione: il passaggio da Testo a Numero svuota una cella incompatibile, con pulsanti per annullare o confermare.](/documentation/it/database-conversion-warning.webp)
 
 ## Importare un database con il contenuto delle sue voci {#import-a-database}
 
@@ -348,7 +348,7 @@ Gli archivi possono contenere al massimo 20 MB compressi, 50 MB estratti, 1.000 
 Dopo il completamento, controlla alcune voci, i valori, le pagine annidate e gli allegati. Conserva l’archivio originale finché la verifica non è conclusa. Se l’importazione fallisce, leggi il primo errore e correggi il formato o la corrispondenza prima di riprovare. Non compilare manualmente il database di destinazione presumendo che continui a soddisfare il requisito di essere vuoto.
 
 
-![Verifica di un CSV locale: due pagine di voci e due colonne, con il pulsante Importa database.](/documentation/it/database-import-review.png)
+![Verifica di un CSV locale: due pagine di voci e due colonne, con il pulsante Importa database.](/documentation/it/database-import-review.webp)
 
 
 ## Routine per nuove voci {#entry-routines}

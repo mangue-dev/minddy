@@ -2,6 +2,7 @@
 
 import { objectiveHref, pullRequestHref } from "@/lib/app-urls";
 import { prefetchDescriptionSnapshot } from "@/lib/description-collaboration";
+import { prefetchIssueTimeline } from "@/lib/issue-timeline-queries";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { HierarchySquare01Icon } from "@hugeicons/core-free-icons";
 import {
@@ -1143,8 +1144,12 @@ const IssueCardContent = memo(function IssueCardContent({
         prefetchIssuePromptContext([issue.id]);
       }}
       onFocus={() => prefetchIssuePromptContext([issue.id])}
-      // A click opens the issue: its live description starts loading now.
-      onMouseDown={guest ? undefined : () => prefetchDescriptionSnapshot("issue", issue.id)}
+      // A click opens the issue: its live description, comments and activity
+      // start loading now.
+      onMouseDown={guest ? undefined : () => {
+        prefetchDescriptionSnapshot("issue", issue.id);
+        prefetchIssueTimeline(issue.id);
+      }}
       onClick={(e) => {
         if (e.shiftKey && onSelect) {
           e.preventDefault();

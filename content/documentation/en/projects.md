@@ -110,7 +110,7 @@
     {
       "id": "project-settings-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/project-general.png",
+      "src": "/documentation/en/project-general.webp",
       "alt": "Project header with the icon and its edit badge, the name, the key and the Issues, Members, Objectives, Categories and Created figures.",
       "caption": "Select the icon, the name or the key to change it in place; moving the project to trash stays a separate action below.",
       "revision": 28,
@@ -127,7 +127,7 @@
     {
       "id": "project-members-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/project-members.png",
+      "src": "/documentation/en/project-members.webp",
       "alt": "Invite people card above the Members card, which lists three demonstration members with the owner identified.",
       "caption": "Invite by account email and check who owns the project before removing another member’s access.",
       "revision": 28,
@@ -144,7 +144,7 @@
     {
       "id": "project-statistics-steps",
       "kind": "screenshot",
-      "src": "/documentation/en/project-statistics.png",
+      "src": "/documentation/en/project-statistics.webp",
       "alt": "Momentum, Where things stand and Contributors sections of a project with about a thousand issues: weekly created and completed bars, a status bar, health counts and one status bar per person.",
       "caption": "The momentum compares the last four weeks with the four before; overdue and stalled counts flag the work to look at.",
       "revision": 28,
@@ -161,7 +161,7 @@
     {
       "id": "project-issue-graph",
       "kind": "screenshot",
-      "src": "/documentation/en/project-issue-graph.png",
+      "src": "/documentation/en/project-issue-graph.webp",
       "alt": "Issue graph of the open issues gathered in colored bubbles per objective around square anchors, with gray arrows from parent to sub-issue, red blocking arrows, dashed related links, gray summary lines between objectives, the legend, the Include closed issues and objectives switch and the Enlarge the graph button at the top right.",
       "caption": "Hover over a dot to read its issue and highlight its links; select it to open the issue in the side panel.",
       "revision": 28,
@@ -195,16 +195,16 @@ The **General** tab opens with the project's identity: its icon, its name and ke
 
 Below the header come the project's statistics, built from its own data and visible to everyone in the project. **Momentum** compares the issues completed over the last four weeks with the four weeks before, shows whether the backlog grew or shrank over that span, and gives the median lead time from creation to **Done** over the last 90 days; its chart shows the issues created and completed each week over twelve weeks. **Where things stand** splits every issue by status and counts the open issues that are overdue, unassigned or stalled, that is in progress or in review with no change for 14 days. When pull requests are linked to the project's issues, **Pull requests** shows how many were merged, the median time to merge, the share of completed issues shipped through a merged pull request and the merges per week. **Contributors** lists who completed the most issues over the last 90 days and splits each person's issues by status: the open ones as they stand, the closed ones over those 90 days. **Issue graph** draws the open issues linked by a relation or a parent, colored by status, with arrows from parent to sub-issue and from blocker to blocked. Issues gather in a colored bubble per objective, around a square that stands for the objective and carries its own relations; a gray line between two objectives sums up the links between their issues, which show when you hover one of them. When there are many issues, the most connected ones of each objective are kept, and the bubble shows how many were left out. Select an issue to open it in the side panel, or an objective's square to open the objective; **Include closed issues and objectives** adds finished work. **Enlarge the graph**, at the top right of the graph, opens it full screen and draws more issues when the card leaves some out: zoom with the wheel, a pinch or the buttons, and drag to move around. Hover an issue to see its full card and the identifiers of the issues linked to it, or an objective's square to see the objective's card. Canceled and duplicate issues never count as completed. Hover over or focus a bar to read its exact figures. Numo and minddy MCP clients read the same numbers, with the overdue and stalled issues themselves.
 
-![Momentum, Where things stand and Contributors sections of a project with about a thousand issues: weekly created and completed bars, a status bar, health counts and one status bar per person.](/documentation/en/project-statistics.png)
+![Momentum, Where things stand and Contributors sections of a project with about a thousand issues: weekly created and completed bars, a status bar, health counts and one status bar per person.](/documentation/en/project-statistics.webp)
 
-![Issue graph of the open issues gathered in colored bubbles per objective around square anchors, with gray arrows from parent to sub-issue, red blocking arrows, dashed related links, gray summary lines between objectives, the legend, the Include closed issues and objectives switch and the Enlarge the graph button at the top right.](/documentation/en/project-issue-graph.png)
+![Issue graph of the open issues gathered in colored bubbles per objective around square anchors, with gray arrows from parent to sub-issue, red blocking arrows, dashed related links, gray summary lines between objectives, the legend, the Include closed issues and objectives switch and the Enlarge the graph button at the top right.](/documentation/en/project-issue-graph.webp)
 
 The other tabs are **Categories**, **Members**, **Recurrences**, **Smart Assign**, **AI instructions**, **Feedback**, **Git**, **Import**, **Integrations** and **Sharing**; only the owner sees them, except **Members**. Follow the corresponding task guide before enabling a provider or automatic work. Account preferences such as your interface language are separate from project configuration.
 
 In **Categories**, the owner manages the categories used to label issues. Choose **New category** on the card's title line: a row with a color dot and a name field appears at the top of the list. Press Enter or choose **Add** to create the category; Escape leaves without creating it. Select a category's color dot to open the list of colors, where you can type a color's name to find it; the color you choose applies at once (on a phone the list opens in a sheet), or select its name to rename it in place. The delete button asks for confirmation, then removes the category from every issue. Once the project has two categories or more, each row has a handle on its left: drag it to move the category up or down. From the keyboard, focus the handle, press Space, move the category with the Up and Down arrows and press Space again to drop it; Escape cancels. This order is the one every category menu and filter shows to everyone in the project. Numo and minddy MCP clients can read and change it too, for example when you ask Numo to put a category first.
 
 
-![Project header with the icon and its edit badge, the name, the key and the Issues, Members, Objectives, Categories and Created figures.](/documentation/en/project-general.png)
+![Project header with the icon and its edit badge, the name, the key and the Issues, Members, Objectives, Categories and Created figures.](/documentation/en/project-general.webp)
 
 ### Guide Smart Fill and Smart Assign {#ai-instructions}
 
@@ -254,7 +254,7 @@ You can also invite people while creating the project. In the wizard's **Invite 
 Nothing is sent before you choose **Finish**: the project is created first, then each person receives an invitation with the **Member** role. People chosen from your projects are invited by account: minddy checks again that they joined one of your projects and uses their verified address. The others are invited by email. These invitations appear in the **Pending invitations** card, where you can change their role, and are accepted in Inbox like any other. If some are refused, for example because of the plan's guest limit or because someone left your shared project in the meantime (“This person is not part of your projects.”), the others still go out and a notification lists each person who was not invited with the reason. Check the **Pending invitations** card before inviting them again. A pending invitation is recorded, which does not prove that its email was delivered.
 
 
-![Invite people card above the Members card, which lists three demonstration members with the owner identified.](/documentation/en/project-members.png)
+![Invite people card above the Members card, which lists three demonstration members with the owner identified.](/documentation/en/project-members.webp)
 
 ### Invite and manage members from any project screen {#share-panel}
 

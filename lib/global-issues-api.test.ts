@@ -6,6 +6,7 @@ import {
   reconcileGlobalIssueSnapshot,
   reconcileProjectIssuesInGlobalCache,
   refreshBoardIssues,
+  refreshProjectIssues,
   MAX_BOARD_ISSUE_READS,
   refreshGlobalIssueSnapshot,
   GLOBAL_ISSUES_KEY,
@@ -428,6 +429,94 @@ describe("refreshBoardIssues", () => {
     idle.setQueryData(GLOBAL_BOARD_KEY, board([issue("x", "p1", "todo", 1)]));
     await refreshBoardIssues(idle, ["x"]);
     expect(idle.getQueryState(GLOBAL_BOARD_KEY)?.isInvalidated).toBe(true);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("refreshProjectIssues", () => {
+  // Every member watching a project board reads the changed ticket alone.
+  function observedProject(rows: Issue[]) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(["issues", "p1"], rows);
+    const stop = new QueryObserver(client, {
+      queryKey: ["issues", "p1"],
+      queryFn: async () => (await (await fetch("/api/projects/p1/issues")).json()) as Issue[],
+      staleTime: Infinity,
+    }).subscribe(() => {});
+    return { client, close: () => { stop(); client.clear(); } };
+  }
+  const later = "2026-08-26T12:00:05.000Z";
+  const projectReads = (fetch: ReturnType<typeof vi.fn>) =>
+    fetch.mock.calls.filter(([path]) => String(path).startsWith("/api/projects/"));
+
+  it("patches the ticket, keeps the list-only fields and leaves the other rows untouched", async () => {
+    const { client, close } = observedProject([
+      { ...issue("a", "p1", "todo", 1), resource_count: 2 },
+      issue("b", "p1", "todo", 2),
+    ]);
+    const untouched = client.getQueryData<Issue[]>(["issues", "p1"])![1];
+    const fetch = vi.fn(async (path: string) => path === "/api/issues/a"
+      ? Response.json({ ...issue("a", "p1", "done", 1), updated_at: later, github_metadata: null })
+      : Response.json({ error: "Unexpected" }, { status: 500 }));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      await refreshProjectIssues(client, "p1", ["a"]);
+      const rows = client.getQueryData<Issue[]>(["issues", "p1"])!;
+      expect(rows.map((row) => [row.id, row.status])).toEqual([["a", "done"], ["b", "todo"]]);
+      expect(rows[0].resource_count).toBe(2);
+      expect(rows[0]).not.toHaveProperty("github_metadata");
+      expect(rows[1]).toBe(untouched);
+      expect(projectReads(fetch)).toHaveLength(0);
+      expect(client.getQueryState(["issues", "p1"])?.isInvalidated).toBe(false);
+    } finally { close(); }
+  });
+
+  it("adds a new ticket and drops a trashed or moved one", async () => {
+    const { client, close } = observedProject([issue("gone", "p1", "todo", 1), issue("moved", "p1", "todo", 2)]);
+    vi.stubGlobal("fetch", vi.fn(async (path: string) => path === "/api/issues/gone"
+      ? Response.json({ error: "Not found" }, { status: 404 })
+      : path === "/api/issues/moved"
+        ? Response.json({ ...issue("moved", "p2", "todo", 2), updated_at: later })
+        : Response.json({ ...issue("new", "p1", "todo", 3), updated_at: later })));
+    try {
+      await refreshProjectIssues(client, "p1", ["gone", "moved", "new"]);
+      expect(client.getQueryData<Issue[]>(["issues", "p1"])!.map((row) => row.id)).toEqual(["new"]);
+    } finally { close(); }
+  });
+
+  it("shares one ticket read with the aggregate board refreshed in the same window", async () => {
+    const { client, close } = observedProject([issue("a", "p1", "todo", 1)]);
+    client.setQueryData(GLOBAL_BOARD_KEY, board([issue("a", "p1", "todo", 1)]));
+    const stop = new QueryObserver(client, { queryKey: GLOBAL_BOARD_KEY, queryFn: globalBoardQueryFn, staleTime: Infinity }).subscribe(() => {});
+    const fetch = vi.fn(async () => Response.json({ ...issue("a", "p1", "done", 1), updated_at: later }));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      await Promise.all([refreshProjectIssues(client, "p1", ["a"]), refreshBoardIssues(client, ["a"])]);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(client.getQueryData<Issue[]>(["issues", "p1"])![0].status).toBe("done");
+      expect(client.getQueryData<GlobalBoardResponse>(GLOBAL_BOARD_KEY)!.issues[0].status).toBe("done");
+    } finally { stop(); close(); }
+  });
+
+  it("falls back to the full project read after a failed ticket read", async () => {
+    const { client, close } = observedProject([issue("x", "p1", "todo", 1)]);
+    const fetch = vi.fn(async (path: string) => path === "/api/projects/p1/issues"
+      ? Response.json([issue("x", "p1", "done", 1)])
+      : Response.json({ error: "Read failed" }, { status: 500 }));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      await refreshProjectIssues(client, "p1", ["x"]);
+      await vi.waitFor(() => expect(client.getQueryData<Issue[]>(["issues", "p1"])![0].status).toBe("done"));
+      expect(projectReads(fetch)).toHaveLength(1);
+    } finally { close(); }
+  });
+
+  it("only marks an unobserved project list stale", async () => {
+    const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
+    const idle = new QueryClient();
+    idle.setQueryData(["issues", "p1"], [issue("x", "p1", "todo", 1)]);
+    await refreshProjectIssues(idle, "p1", ["x"]);
+    expect(idle.getQueryState(["issues", "p1"])?.isInvalidated).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
   });
 });

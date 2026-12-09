@@ -73,7 +73,7 @@
     {
       "id": "task-notebook-steps",
       "kind": "screenshot",
-      "src": "/documentation/pt-BR/work-task-notebook.png",
+      "src": "/documentation/pt-BR/work-task-notebook.webp",
       "alt": "Tarefas pessoais de demonstração traduzidas no caderno.",
       "caption": "O caderno acompanha etapas pessoais fora da hierarquia de tickets do projeto. Os status das tarefas de exemplo permanecem iguais.",
       "revision": 14,
@@ -108,7 +108,7 @@ O menu **Ações do caderno** (`…`) oferece **Copiar tudo como prompt**, que c
 
 O caderno é privado. Use uma página do projeto para informações que seus colegas precisam compartilhar. O Numo pode ler ou atualizar o caderno quando você pedir, mas a participação de outra pessoa no seu projeto não transforma suas anotações em um documento compartilhado.
 
-![Tarefas pessoais de demonstração traduzidas no caderno.](/documentation/pt-BR/work-task-notebook.png)
+![Tarefas pessoais de demonstração traduzidas no caderno.](/documentation/pt-BR/work-task-notebook.webp)
 
 ## Levar uma tarefa para o projeto {#promote-note}
 

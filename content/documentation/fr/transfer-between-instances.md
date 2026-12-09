@@ -51,7 +51,7 @@
     {
       "id": "transfer-between-instances-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/transfer-between-instances-workflow.png",
+      "src": "/documentation/fr/transfer-between-instances-workflow.webp",
       "alt": "Réglages du transfert avec le bouton d’importation de fichier.",
       "caption": "Choisissez le JSON intact exporté depuis le compte source ; vérifiez le résultat avant de fermer.",
       "revision": 9,
@@ -68,7 +68,7 @@
     {
       "id": "transfer-between-instances-export-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/transfer-between-instances-export-workflow.png",
+      "src": "/documentation/fr/transfer-between-instances-export-workflow.webp",
       "alt": "Commande d’export du compte.",
       "caption": "Commande d’export du compte. L’export exclut les clés et les jetons ; la capture montre le bouton avant téléchargement.",
       "revision": 9,
@@ -96,7 +96,7 @@ Connectez-vous à l’instance source et ouvrez l’onglet **Confidentialité et
 
 L’import ajoute des données au lieu de remplacer la destination. Les identifiants sont conservés lorsqu’ils peuvent être réutilisés sans risque ; les conflits reçoivent de nouveaux identifiants. Le résultat indique les identifiants remappés et les adhésions ignorées. Les références d’adhésion à des projets existants ne sont restaurées que si le projet cible existe déjà et que la référence est autorisée. Après le rechargement de la page, vérifiez les projets, tickets, pages et données personnelles.
 
-![Réglages du transfert avec le bouton d’importation de fichier.](/documentation/fr/transfer-between-instances-workflow.png)
+![Réglages du transfert avec le bouton d’importation de fichier.](/documentation/fr/transfer-between-instances-workflow.webp)
 
 ## Reconnecter les services {#exclusions}
 
@@ -104,6 +104,6 @@ Les mots de passe, clés API, tokens OAuth, identifiants de dépôt et abonnemen
 
 Gardez l’instance d’origine jusqu’à la vérification du travail transféré. Si l’import échoue, conservez le message d’erreur et contrôlez l’état de la destination avant de répéter. Supprimez ou protégez les fichiers de transfert lorsqu’ils ne servent plus ; ne les joignez jamais à un signalement d’erreur public.
 
-![Commande d’export du compte.](/documentation/fr/transfer-between-instances-export-workflow.png)
+![Commande d’export du compte.](/documentation/fr/transfer-between-instances-export-workflow.webp)
 
 Le résultat reste affiché jusqu’à ce que vous choisissiez Recharger le compte ou fermiez la boîte de dialogue. Ces deux actions rechargent le compte après consultation des compteurs.

@@ -93,7 +93,7 @@
     {
       "id": "publish-a-feedback-board-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/publish-a-feedback-board-workflow.png",
+      "src": "/documentation/fr/publish-a-feedback-board-workflow.webp",
       "alt": "Carte Tableau de collaboration activée, avec l’URL publique masquée et son bouton Copier le lien, la ligne Onglet Retours avec son bouton Paramètres des retours, l’ordre des onglets et l’interrupteur de la couleur d’accent.",
       "caption": "Dans l’onglet Partage, le propriétaire active le tableau de collaboration. La ligne Onglet Retours mène aux paramètres des retours. L’URL de ce tableau de démonstration est masquée.",
       "revision": 17,
@@ -110,7 +110,7 @@
     {
       "id": "submit-and-follow-feedback-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/submit-and-follow-feedback-workflow.png",
+      "src": "/documentation/fr/submit-and-follow-feedback-workflow.webp",
       "alt": "Formulaire visiteur avec titre, description et visibilité publique activée.",
       "caption": "Un visiteur identifié soumet un besoin et choisit sa visibilité. L’exemple a été réellement envoyé avec la revue automatique désactivée.",
       "revision": 17,
@@ -127,7 +127,7 @@
     {
       "id": "feedback-objective-selection",
       "kind": "screenshot",
-      "src": "/documentation/fr/feedback-objective-selection.png",
+      "src": "/documentation/fr/feedback-objective-selection.webp",
       "alt": "Aperçu des composants de sélection d’objectif pour un retour et une intégration, tous deux réglés sur Docs.",
       "caption": "Sélecteurs d’objectif avec des données de démonstration. Les nouveaux retours héritent du réglage de l’intégration.",
       "revision": 17,
@@ -144,7 +144,7 @@
     {
       "id": "feedback-pages-and-views-workflow",
       "kind": "screenshot",
-      "src": "/documentation/fr/feedback-pages-and-views-workflow.png",
+      "src": "/documentation/fr/feedback-pages-and-views-workflow.webp",
       "alt": "Guide des retours publié, sélectionné dans la navigation du board et lisible sans connexion.",
       "caption": "Partagez une page, puis activez Inclure sur le tableau de collaboration pour son lien. Cette page de démonstration a été ouverte anonymement ; son URL opaque conserve `noindex`.",
       "revision": 17,
@@ -182,7 +182,7 @@ Désactiver le tableau, ou son onglet **Retours**, rend les pages de retours ind
 
 Le propriétaire active ou désactive la **Revue par Numo** dans les réglages Retours du projet ; il n’y a pas de réglage distinct au niveau de l’instance. Revue activée, les soumissions du tableau public et des intégrations attendent leur revue avant publication, tandis que les retours créés par l’équipe ne sont pas retenus. Tout ce qui est signalé comme sensible, par exemple une vulnérabilité ou des données personnelles, devient privé et attend sous **À revoir**. La revue s’appuie sur le fournisseur IA de l’instance et sur le budget IA du propriétaire du projet : quand ce budget est épuisé, les retours attendent, visibles de l’équipe seulement, sauf si le propriétaire active **Publier sans revue si le budget IA est épuisé**. Revue désactivée, les retours sont publiés tels quels, sans catégories automatiques, filtrage des canulars ni contrôle de confidentialité. Vérifiez la file de revue après une soumission de démonstration. Numo n’envoie une réponse publique que sur demande explicite.
 
-![Carte Tableau de collaboration activée, avec l’URL publique masquée et son bouton Copier le lien, la ligne Onglet Retours avec son bouton Paramètres des retours, l’ordre des onglets et l’interrupteur de la couleur d’accent.](/documentation/fr/publish-a-feedback-board-workflow.png)
+![Carte Tableau de collaboration activée, avec l’URL publique masquée et son bouton Copier le lien, la ligne Onglet Retours avec son bouton Paramètres des retours, l’ordre des onglets et l’interrupteur de la couleur d’accent.](/documentation/fr/publish-a-feedback-board-workflow.webp)
 
 ## Soumettre, voter et suivre un retour {#submit-and-follow-feedback}
 
@@ -200,7 +200,7 @@ Votez pour une demande existante plutôt que de la dupliquer. Votre identité di
 
 Ouvrez Mes retours pour retrouver vos demandes et vos votes, selon les droits de votre identité actuelle. Consultez leur statut public et les réponses de l’équipe à cet endroit ou sur la demande. Les notes réservées à l’équipe ne sont pas des réponses publiques. Si le SSO a expiré, revenez par un nouveau lien du produit ; un changement de navigateur ou d’identité peut modifier cette liste personnelle.
 
-![Formulaire visiteur avec titre, description et visibilité publique activée.](/documentation/fr/submit-and-follow-feedback-workflow.png)
+![Formulaire visiteur avec titre, description et visibilité publique activée.](/documentation/fr/submit-and-follow-feedback-workflow.webp)
 
 ## Examiner les retours en privé et répondre publiquement {#moderate-feedback}
 
@@ -230,7 +230,7 @@ La conversion en ticket reprend l’objectif et les catégories du retour. Vous 
 
 Un groupe fusionné partage un seul objectif. Modifier l’objectif du retour principal met aussi à jour les retours absorbés, pour permettre une nouvelle fusion du groupe.
 
-![Aperçu des composants de sélection d’objectif pour un retour et une intégration, tous deux réglés sur Docs.](/documentation/fr/feedback-objective-selection.png)
+![Aperçu des composants de sélection d’objectif pour un retour et une intégration, tous deux réglés sur Docs.](/documentation/fr/feedback-objective-selection.webp)
 
 ## Fusionner des retours et les relier à la livraison {#feedback-to-issue}
 
@@ -259,4 +259,4 @@ Ouvrez le tableau sans être connecté. Parcourez les onglets et vérifiez leurs
 
 Pour retirer un onglet, désactivez **Inclure sur le tableau de collaboration** pour ce lien. Cela retire l’onglet, pas le lien : arrêtez le partage pour retirer l’accès direct. Désactiver le tableau retire tous les onglets et les pages de retours ; chaque lien reste accessible par sa propre adresse. Après un changement, vérifiez à la fois le tableau et l’adresse du lien.
 
-![Guide des retours publié, sélectionné dans la navigation du board et lisible sans connexion.](/documentation/fr/feedback-pages-and-views-workflow.png)
+![Guide des retours publié, sélectionné dans la navigation du board et lisible sans connexion.](/documentation/fr/feedback-pages-and-views-workflow.webp)
