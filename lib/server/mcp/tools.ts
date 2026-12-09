@@ -234,6 +234,7 @@ import { inlineImageFromResource, storeInlineImage } from "@/lib/server/inline-i
 import { MCP_IMAGES_IN_MARKDOWN, MCP_MENTIONS_IN_MARKDOWN } from "./instructions";
 import { registerPageTools } from "@/lib/server/mcp/page-tools";
 import { registerTrashTools } from "@/lib/server/mcp/trash-tools";
+import { agentSetupGuide } from "@/lib/server/mcp/setup-guide";
 import { captureServerEvent } from "@/lib/server/posthog";
 import { durationBucket } from "@/lib/analytics-sanitize";
 import { isKnownTimezone } from "@/lib/routine-schedule";
@@ -1344,6 +1345,29 @@ export function registerMinddyTools(
   registerTrashTools(server);
 
   // ── Lectures ──────────────────────────────────────────────────────────
+
+  // The agent setup (MIN-1101): the prompt copied from minddy sends an agent
+  // here once it is connected. Static, so every agent gets the same text.
+  server.registerTool(
+    "minddy_get_setup_guide",
+    {
+      title: "Get setup guide",
+      description:
+        "Return the setup that makes minddy the shared memory of the user's " +
+        "projects for you: a `guide` to follow with them now, and a versioned " +
+        "`memory_block` of standing instructions to save in your persistent " +
+        "instructions, so you read and update their pages and issues as you " +
+        "work. Call it when a prompt asks you to set up minddy, or to check " +
+        "whether your saved block is current.",
+      inputSchema: z.object({}),
+      annotations: READ_ONLY,
+    },
+    async (_args, extra) => {
+      const auth = requireUser(extra);
+      if ("error" in auth) return auth.error;
+      return ok(agentSetupGuide());
+    },
+  );
 
   server.registerTool(
     "minddy_list_projects",

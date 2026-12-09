@@ -140,14 +140,22 @@ function McpAgentWizard({
       // is just leaving the sign-in for later.
       submitLabel: connected ? t("mcpDialogDone") : t("mcpWizardDone"),
       content: connected ? (
-        <p className="flex items-center gap-2 text-sm" role="status">
-          <HugeiconsIcon
-            icon={CheckmarkCircle02Icon}
-            className="size-5 shrink-0 text-success"
-            aria-hidden
-          />
-          {t("mcpConnectedStatus", { name: agent.label })}
-        </p>
+        <div className="flex min-w-0 flex-col gap-4">
+          <p className="flex items-center gap-2 text-sm" role="status">
+            <HugeiconsIcon
+              icon={CheckmarkCircle02Icon}
+              className="size-5 shrink-0 text-success"
+              aria-hidden
+            />
+            {t("mcpConnectedStatus", { name: agent.label })}
+          </p>
+          {/* The next step, offered once the agent is in (MIN-1101): the
+              getting-started tour introduces it here. */}
+          <div className="flex min-w-0 flex-col gap-2 border-t border-border pt-4">
+            <p className="text-sm text-muted-foreground">{t("agentSetupNext", { name: agent.label })}</p>
+            <AgentSetupPromptButton className="self-start" />
+          </div>
+        </div>
       ) : (
         <p className="text-shimmer text-sm text-muted-foreground" role="status">
           {t("mcpWaitingStatus", { name: agent.label })}
@@ -243,5 +251,33 @@ function McpAgentInstall({ agent }: { agent: McpAgent }) {
         </CollapsibleContent>
       </Collapsible>
     </div>
+  );
+}
+
+/**
+ * Copies the prompt that makes minddy the shared memory of an agent's
+ * projects (MIN-1101). The prompt is the same for every agent: it adds the
+ * MCP server when the agent lacks it, then sends it to
+ * `minddy_get_setup_guide`, which carries the procedure and the instructions
+ * the agent saves.
+ */
+export function AgentSetupPromptButton({ className }: { className?: string }) {
+  const t = useTranslations("Account");
+  const tc = useTranslations("Common");
+
+  const copy = async () => {
+    const prompt = t("agentSetupPrompt", { url: `${window.location.origin}/api/mcp` });
+    if (!(await writeClipboardText(prompt))) {
+      toast.error(tc("copyFailed"));
+      return;
+    }
+    toast.success(t("agentSetupPromptCopied"));
+  };
+
+  return (
+    <Button type="button" variant="outline" className={className} onClick={() => void copy()}>
+      <HugeiconsIcon icon={Copy01Icon} />
+      {t("copyAgentSetupPrompt")}
+    </Button>
   );
 }

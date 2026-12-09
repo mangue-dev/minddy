@@ -27,6 +27,8 @@ export type McpToolCapability = ProjectCapability | "user";
 export const MCP_TOOL_CAPABILITIES = {
   // Personal, cross-project.
   minddy_list_projects: "user",
+  // Static text: the agent setup (MIN-1101), the same for every account.
+  minddy_get_setup_guide: "user",
   minddy_list_inbox: "user",
   minddy_get_scratchpad: "user",
   minddy_set_scratchpad: "user",

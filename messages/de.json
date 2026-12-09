@@ -3407,7 +3407,13 @@
     "mcpInstallPromptHint": "Füge den Prompt in {name} ein oder richte es manuell ein.",
     "mcpOtherAgent": "Andere",
     "agentPromptGenericCopied": "Prompt kopiert. Füge ihn in deinen Agenten ein.",
-    "agentPromptGeneric": "Füge den minddy-MCP-Server zu deiner MCP-Konfiguration hinzu. Es ist ein entfernter Server unter {url}, über HTTP, mit OAuth-Anmeldung. Falls du dafür neu gestartet werden musst, sag es mir. Beim ersten Einsatz öffnet minddy eine Anmeldeseite in meinem Browser, die ich bestätige."
+    "agentPromptGeneric": "Füge den minddy-MCP-Server zu deiner MCP-Konfiguration hinzu. Es ist ein entfernter Server unter {url}, über HTTP, mit OAuth-Anmeldung. Falls du dafür neu gestartet werden musst, sag es mir. Beim ersten Einsatz öffnet minddy eine Anmeldeseite in meinem Browser, die ich bestätige.",
+    "agentSetupTitle": "Gemeinsames Gedächtnis für deine Agenten",
+    "agentSetupDesc": "Ein Prompt richtet einen Agenten so ein, dass er vor der Arbeit die Seiten und Tickets deiner Projekte liest und dort Entscheidungen und Fortschritte festhält. Füge denselben Prompt in jeden Agenten ein, den du nutzt.",
+    "copyAgentSetupPrompt": "Einrichtungs-Prompt kopieren",
+    "agentSetupPromptCopied": "Einrichtungs-Prompt kopiert. Füge ihn in deinen Agenten ein.",
+    "agentSetupNext": "{name} kann beim Arbeiten auch die Seiten und Tickets deiner Projekte lesen und aktualisieren.",
+    "agentSetupPrompt": "Richte minddy als gemeinsames Gedächtnis meiner Projekte ein. Falls die minddy-MCP-Tools (minddy_*) noch nicht verfügbar sind, füge zuerst den minddy-MCP-Server zu deiner MCP-Konfiguration hinzu: ein entfernter Server unter {url}, über HTTP, mit OAuth-Anmeldung. Falls du dafür neu gestartet werden musst, sag es mir, dann füge ich diese Nachricht erneut ein. Beim ersten Einsatz öffnet minddy eine Anmeldeseite in meinem Browser, die ich bestätige. Ruf danach minddy_get_setup_guide auf und folge der Anleitung, die es zurückgibt."
   },
   "AccountData": {
     "importTitle": "Daten von einer anderen minddy-Instanz übertragen",

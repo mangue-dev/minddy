@@ -3407,7 +3407,13 @@
     "mcpInstallPromptHint": "Collez le prompt dans {name}, ou configurez-le à la main.",
     "mcpOtherAgent": "Autre",
     "agentPromptGenericCopied": "Prompt copié. Collez-le dans votre agent.",
-    "agentPromptGeneric": "Ajoute le serveur MCP minddy à ta configuration MCP. C’est un serveur distant à l’adresse {url}, en HTTP, avec une connexion OAuth. S’il faut te redémarrer pour le charger, dis-le-moi. À la première utilisation, minddy ouvre une page de connexion dans mon navigateur pour que je l’approuve."
+    "agentPromptGeneric": "Ajoute le serveur MCP minddy à ta configuration MCP. C’est un serveur distant à l’adresse {url}, en HTTP, avec une connexion OAuth. S’il faut te redémarrer pour le charger, dis-le-moi. À la première utilisation, minddy ouvre une page de connexion dans mon navigateur pour que je l’approuve.",
+    "agentSetupTitle": "Une mémoire partagée pour vos agents",
+    "agentSetupDesc": "Un seul prompt configure un agent pour qu’il lise les pages et les tickets de vos projets avant de travailler, et qu’il y consigne décisions et avancées. Collez le même prompt dans chacun de vos agents.",
+    "copyAgentSetupPrompt": "Copier le prompt de configuration",
+    "agentSetupPromptCopied": "Prompt de configuration copié. Collez-le dans votre agent.",
+    "agentSetupNext": "{name} peut aussi lire et mettre à jour les pages et les tickets de vos projets en travaillant.",
+    "agentSetupPrompt": "Configure minddy comme mémoire partagée de mes projets. Si les outils MCP de minddy (minddy_*) ne sont pas encore disponibles, ajoute d’abord le serveur MCP minddy à ta configuration MCP : un serveur distant à l’adresse {url}, en HTTP, avec une connexion OAuth. S’il faut te redémarrer pour le charger, dis-le-moi et je recollerai ce message. À la première utilisation, minddy ouvre une page de connexion dans mon navigateur pour que je l’approuve. Ensuite, appelle minddy_get_setup_guide et suis le guide qu’il renvoie."
   },
   "AccountData": {
     "importTitle": "Transférer des données depuis une autre instance minddy",

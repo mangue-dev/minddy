@@ -16,10 +16,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 24,
-  "sourceRevision": 24,
+  "revision": 25,
+  "sourceRevision": 25,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-03",
+  "updatedAt": "2026-12-09",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -58,14 +58,16 @@
       "lib/server/project-stats.ts",
       "lib/project-stats.ts",
       "lib/server/database-view-tools.ts",
-      "components/first-run/onboarding-screen.tsx"
+      "components/first-run/onboarding-screen.tsx",
+      "lib/server/mcp/setup-guide.ts",
+      "components/settings/account-mcp-section.tsx"
     ]
   },
   "review": {
-    "revision": 24,
-    "fact": "agent:claude-code (MIN-1049: minddy_delete_comment (author only, permanent, a root takes its replies, issue comments only, comment capability, not_found/forbidden codes) checked against lib/server/mcp/tools.ts, lib/server/mcp/tool-capabilities.ts and lib/server/delete-comment.ts; covered by lib/server/delete-comment.test.ts and lib/server/mcp/tool-capabilities.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en MIN-1049 sentences written from the code; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-05"
+    "revision": 25,
+    "fact": "agent:claude-code (MIN-1049: minddy_delete_comment (author only, permanent, a root takes its replies, issue comments only, comment capability, not_found/forbidden codes) checked against lib/server/mcp/tools.ts, lib/server/mcp/tool-capabilities.ts and lib/server/delete-comment.ts; covered by lib/server/delete-comment.test.ts and lib/server/mcp/tool-capabilities.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1101: setup prompt in the connection wizard's last step and in the MCP tab's Shared memory for your agents group, and minddy_get_setup_guide (static guide and versioned memory block, user capability, read-only) checked against lib/server/mcp/setup-guide.ts, lib/server/mcp/tools.ts, components/settings/mcp-connect-panel.tsx and components/settings/account-mcp-section.tsx; covered by lib/server/mcp/setup-guide.test.ts and lib/server/mcp/discovery.test.ts; existing figures unchanged, the new step not captured; agent review, not human acceptance)",
+    "language": "agent:claude-code (en MIN-1101 sentences written from the code; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-09"
   },
   "related": [
     "numo",
@@ -86,7 +88,7 @@
       "src": "/documentation/en/external-minddy-mcp-workflow.webp",
       "alt": "minddy MCP client picker for Claude, Codex and other assistants.",
       "caption": "Select your client to open its two connection steps.",
-      "revision": 24,
+      "revision": 25,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -103,7 +105,7 @@
       "src": "/documentation/en/external-minddy-mcp-install-workflow.webp",
       "alt": "Codex install step of the minddy MCP connection wizard, showing the minddy Cloud endpoint.",
       "caption": "This example connects to minddy Cloud. For self-hosting, use your own instance origin; the displayed command was not executed for this capture.",
-      "revision": 24,
+      "revision": 25,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -135,6 +137,19 @@ In account settings, the minddy MCP section opens a two-step wizard for each cli
 The client list ends with **Other**, for a client that is not listed. It opens no wizard: it copies a general prompt that asks the client to add the minddy MCP server, a remote server over HTTP at this instance's address ending in `/api/mcp`, with OAuth sign-in. Paste it into the client; the first time the client uses minddy, approve its sign-in in your browser. In the getting-started steps, **Connect a coding agent** opens the same list in a sheet on a phone and in a dialog on a computer, with the clients as square cards in two columns; account settings keep the compact list.
 
 ![minddy MCP client picker for Claude, Codex and other assistants.](/documentation/en/external-minddy-mcp-workflow.webp)
+
+### Make minddy your agents' shared memory {#agent-setup}
+
+Once an agent is connected, the last step of its wizard offers **Copy the setup prompt**. Paste the prompt into the agent: it sets the agent up to read your project pages and issues before it works, and to record decisions, plans and progress in them as it goes. Account settings keep the same button in the **Shared memory for your agents** group of the **MCP** tab, for the agents you add later.
+
+The prompt is the same for every agent. If the agent does not have the minddy MCP server yet, the prompt first asks it to add it, like the **Other** prompt; if the agent needs a restart to load it, paste the prompt again afterwards. The agent then calls `minddy_get_setup_guide`, which returns the procedure and a block of standing instructions, and goes through the setup with you:
+
+1. It lists the projects it can see, so you can check the account.
+2. It asks which projects it works on, unless you have only one, and matches the current folder or repository to a project.
+3. It saves the instructions where it reads them at the start of every session, for example `~/.claude/CLAUDE.md` for Claude Code or `~/.codex/AGENTS.md` for Codex. It does not write them in a file the repository commits unless you ask. An agent that cannot write them shows the block and tells you where to paste it.
+4. It offers to move what it already knows about these projects into their pages, and asks before doing so.
+
+The saved instructions tell the agent to search the pages before working, update the page that covers a subject rather than create a duplicate, keep the plan and status of its issue current, file the work it finds but does not do, and attach the pages, links and files an issue relies on. It never saves secrets and asks you before trashing, moving or reorganizing anything. To set up another agent, paste the same prompt into it. Running the setup again replaces the agent's minddy block instead of adding a second one; the block carries a version, so the agent can offer an update when minddy changes it.
 
 ### MCP availability and network access {#network-access}
 

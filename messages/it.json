@@ -3407,7 +3407,13 @@
     "mcpInstallPromptHint": "Incolla il prompt in {name} oppure configuralo a mano.",
     "mcpOtherAgent": "Altro",
     "agentPromptGenericCopied": "Prompt copiato. Incollalo nel tuo agente.",
-    "agentPromptGeneric": "Aggiungi il server MCP di minddy alla tua configurazione MCP. È un server remoto all’indirizzo {url}, via HTTP, con accesso OAuth. Se devi riavviarti per caricarlo, dimmelo. Al primo utilizzo, minddy apre una pagina di accesso nel mio browser che approverò."
+    "agentPromptGeneric": "Aggiungi il server MCP di minddy alla tua configurazione MCP. È un server remoto all’indirizzo {url}, via HTTP, con accesso OAuth. Se devi riavviarti per caricarlo, dimmelo. Al primo utilizzo, minddy apre una pagina di accesso nel mio browser che approverò.",
+    "agentSetupTitle": "Memoria condivisa per i tuoi agenti",
+    "agentSetupDesc": "Un solo prompt configura un agente perché legga le pagine e i ticket dei tuoi progetti prima di lavorare e vi annoti decisioni e progressi. Incolla lo stesso prompt in ogni agente che usi.",
+    "copyAgentSetupPrompt": "Copia il prompt di configurazione",
+    "agentSetupPromptCopied": "Prompt di configurazione copiato. Incollalo nel tuo agente.",
+    "agentSetupNext": "{name} può anche leggere e aggiornare le pagine e i ticket dei tuoi progetti mentre lavora.",
+    "agentSetupPrompt": "Configura minddy come memoria condivisa dei miei progetti. Se gli strumenti MCP di minddy (minddy_*) non sono ancora disponibili, aggiungi prima il server MCP di minddy alla tua configurazione MCP: un server remoto all’indirizzo {url}, via HTTP, con accesso OAuth. Se devi riavviarti per caricarlo, dimmelo e incollerò di nuovo questo messaggio. Al primo utilizzo, minddy apre una pagina di accesso nel mio browser che approverò. Poi chiama minddy_get_setup_guide e segui la guida che restituisce."
   },
   "AccountData": {
     "importTitle": "Trasferisci i dati da un'altra istanza minddy",
