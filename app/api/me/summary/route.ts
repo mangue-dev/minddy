@@ -143,9 +143,12 @@ export async function GET(request: NextRequest) {
   const totalRead = Promise.resolve(
     // All statuses combined: onboarding asks “have you already created a
     // ticket? ”, to which a completed ticket answers yes (lib/use-onboarding.ts).
+    // Only the person's own: a project they joined already has tickets, and
+    // those must not tick the step for them (MIN-1105).
     issueStore(auth.supabase).select("id, projects!inner(deleted_at)", { count: "exact", head: true })
       .is("projects.deleted_at", null)
       .is("deleted_at", null)
+      .eq("created_by", auth.user.id)
   );
   // My projects, for the sole purpose of limiting the service-role reading of feedback
   // (loadNewFeedback): RLS `projects_select` = owner ∪ member.
@@ -300,7 +303,7 @@ export async function GET(request: NextRequest) {
   const newFeedback = await newFeedbackPromise;
 
   const body: HomeSummaryResponse = {
-    counts: { total: totalRes.count ?? 0 },
+    counts: { created: totalRes.count ?? 0 },
     cycles,
     cycleIssues,
     dueSoon,

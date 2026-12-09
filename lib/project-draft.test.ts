@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   draftIconUrl,
   draftOrbSeed,
-  normalizeInvitees,
-  normalizeInviteeUsers,
   projectDraftFromRow,
   projectDraftToRow,
   stepIndexOf,
@@ -18,8 +16,7 @@ const draft: ProjectDraftInput = {
   key: "COM",
   keyTouched: true,
   step: "git",
-  origin: "new",
-  seed: { kind: "brief", text: "un board pour l'équipe" },
+  seed: { kind: "import" },
   icon: { kind: "site", previewUrl: "https://x.test/f.png", siteUrl: "https://x.test" },
   repo: {
     connectionId: "c1",
@@ -28,8 +25,6 @@ const draft: ProjectDraftInput = {
     fullName: "mangue-dev/comete",
   },
   smartAssignEnabled: false,
-  invitees: ["ana@example.com", "li@example.com"],
-  inviteeUsers: [{ userId: "u-1", email: "bo@example.com", name: "Bo", avatarSeed: "seed-1" }],
 };
 
 /** What the route returns for this draft. */
@@ -65,7 +60,6 @@ describe("projectDraftFromRow / projectDraftToRow", () => {
       updated_at: "2026-08-04T10:00:00Z",
     });
     expect(back.key).toBe("");
-    expect(back.origin).toBeNull();
     expect(back.seed).toBeNull();
     expect(back.icon).toEqual({ kind: "none" });
     expect(back.repo).toBeNull();
@@ -75,22 +69,17 @@ describe("projectDraftFromRow / projectDraftToRow", () => {
     // Smart Assign is proposed ACTIVATED by the wizard: a silent draft must
     // fall back on this default, not on `false`.
     expect(back.smartAssignEnabled).toBe(true);
-    // Written before the members step existed: nobody to invite.
-    expect(back.invitees).toEqual([]);
-    expect(back.inviteeUsers).toEqual([]);
   });
 
-  it("cleans a malformed invitee list instead of replaying it", () => {
+  it("reopens a draft saved at the retired members step at the next one (MIN-1105)", () => {
     const row = rowFor(draft);
-    expect(
-      projectDraftFromRow({ ...row, data: { ...row.data, invitees: "ana@example.com" } }).invitees,
-    ).toEqual([]);
-    expect(
-      projectDraftFromRow({
-        ...row,
-        data: { ...row.data, invitees: [" Ana@Example.com ", 42, "", "ana@example.com", null, "li@example.com"] },
-      }).invitees,
-    ).toEqual(["ana@example.com", "li@example.com"]);
+    const back = projectDraftFromRow({
+      ...row,
+      step: "members",
+      data: { ...row.data, invitees: ["ana@example.com"] },
+    });
+    expect(back.step).toBe("seed");
+    expect(back).not.toHaveProperty("invitees");
   });
 
   it("rejects a step it does not know", () => {
@@ -111,48 +100,20 @@ describe("projectDraftFromRow / projectDraftToRow", () => {
     expect(back.repo).toBeNull();
   });
 
-  it("preserves a 50,000-character page brief through a database round trip", () => {
-    const text = "# Initial brief\n\n".padEnd(50_000, "x");
-    const back = projectDraftFromRow(rowFor({ ...draft, seed: { kind: "brief", text } }));
-    expect(back.seed).toEqual({ kind: "brief", text });
-  });
-
-  it("discards the retired Numo choice when reading an older draft", () => {
+  it("discards the retired brief and Numo choices when reading an older draft", () => {
     const row = rowFor(draft);
     const back = projectDraftFromRow({ ...row, data: { ...row.data, seed: { kind: "numo" } } });
     expect(back.seed).toBeNull();
+    expect(projectDraftFromRow({ ...row, data: { ...row.data, seed: { kind: "brief", text: "x" } } }).seed).toBeNull();
     expect(back.name).toBe(draft.name);
     expect(back.repo).toEqual(draft.repo);
   });
 });
 
-describe("normalizeInvitees", () => {
-  it("trims, lowercases and removes duplicates while keeping the order", () => {
-    expect(normalizeInvitees(["B@example.com", " a@example.com", "b@example.com "])).toEqual(["b@example.com", "a@example.com"]);
-  });
-});
-
-describe("normalizeInviteeUsers", () => {
-  it("keeps well-formed picks once each and fills the display fallbacks", () => {
-    expect(normalizeInviteeUsers([
-      { userId: "u-1", email: " Bo@Example.com ", name: "Bo", avatarSeed: "s" },
-      { userId: "u-1", email: "bo@example.com", name: "Bo again", avatarSeed: "s" },
-      { userId: "u-2", email: "cy@example.com", name: "  ", avatarSeed: 7 },
-      { email: "no-id@example.com" },
-      "u-3",
-      null,
-    ])).toEqual([
-      { userId: "u-1", email: "bo@example.com", name: "Bo", avatarSeed: "s" },
-      { userId: "u-2", email: "cy@example.com", name: null, avatarSeed: "u-2" },
-    ]);
-    expect(normalizeInviteeUsers({ userId: "u-1" })).toEqual([]);
-  });
-});
 
 describe("PROJECT_WIZARD_STEPS", () => {
-  it("invites the team before importing its issues, right before the finishing touches", () => {
-    expect(PROJECT_WIZARD_STEPS.indexOf("members")).toBeLessThan(PROJECT_WIZARD_STEPS.indexOf("seed"));
-    expect(PROJECT_WIZARD_STEPS.at(-1)).toBe("finish");
+  it("imports issues right before the finishing touches, with no invitation step (MIN-1105)", () => {
+    expect(PROJECT_WIZARD_STEPS).toEqual(["project", "icon", "git", "seed", "finish"]);
   });
 
   it("no longer asks where the project starts from", () => {
@@ -174,8 +135,8 @@ describe("stepIndexOf", () => {
   });
 
   it("still reopens a draft saved at the final step on the final step", () => {
-    // Drafts saved before the members step existed point at `finish` by name:
-    // they keep landing there, now one index further.
+    // Drafts point at their step by name, so a step added or removed before
+    // `finish` does not move them.
     expect(stepIndexOf({ ...draft, step: "finish", updatedAt: "" })).toBe(PROJECT_WIZARD_STEPS.length - 1);
   });
 });

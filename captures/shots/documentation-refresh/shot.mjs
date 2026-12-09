@@ -116,13 +116,26 @@ for (const locale of locales) {
       await page.getByRole("region", { name: messages.Stats.yearStory, exact: true }).first().waitFor();
     }, { width: 1440, height: 2200 });
     // Project settings (MIN-737): the identity header of General, and the
-    // Members tab (invite card and member list). Nothing is edited.
+    // Members tab (invite card, invite link and member list). Nothing is edited.
     await capture("project-general", `/projects/${fixture.projectId}/settings?tab=general`, () => page.locator("#settings-section-project-general"), async () => {
       await page.getByRole("button", { name: messages.Settings.changeProjectIcon, exact: true }).waitFor();
     }, { width: 1440, height: 1100 });
     await capture("project-members", `/projects/${fixture.projectId}/settings?tab=members`, () => page.locator("#settings-section-project-members").locator("../.."), async () => {
       await page.locator("#settings-section-project-members").getByRole("img").first().waitFor();
-    }, { width: 1440, height: 1100 });
+      // The invite link field holds a working join token for the demo project
+      // (MIN-1105): the figure shows a placeholder on the canonical origin.
+      const link = page.getByRole("textbox", { name: messages.PublishPage.linkTitle, exact: true });
+      await link.waitFor();
+      // React rewrites a controlled field on every render, so the shown
+      // value is pinned on the element itself.
+      await link.evaluate((node) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set
+          .call(node, "https://www.minddy.app/join/your-invite-link");
+        Object.defineProperty(node, "value", { configurable: true, get: () => node.getAttribute("data-shown"), set: () => {} });
+        node.setAttribute("data-shown", "https://www.minddy.app/join/your-invite-link");
+        node.blur();
+      });
+    }, { width: 1440, height: 1300 });
     // The Collaboration board card of the Sharing tab (MIN-1060). The board's public
     // address is concealed with a neutral bar, as in the previous capture;
     // nothing is toggled.

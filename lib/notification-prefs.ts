@@ -111,6 +111,11 @@ export function categoryOfNotificationType(
     // no switch can mute it.
     case "instance_config_changed":
       return null;
+    // The answer to an invitation the user sent (MIN-1105): rare, and the
+    // reply to their own gesture, so no switch hides it.
+    case "invitation_accepted":
+    case "invitation_declined":
+      return null;
     // A note Numo chose to write (MIN-914) is not a run report: it has its
     // own switch, whatever it links to.
     case "numo_message":

@@ -57,6 +57,7 @@ function insertInvitationRow(payload: Record<string, unknown>) {
     created_at: new Date().toISOString(),
     token: `tok-${newId()}`,
     expires_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    encryption_version: 0,
     ...payload,
   };
   invitationRows.push(row);
@@ -186,7 +187,12 @@ vi.mock("@/lib/supabase-service", () => ({
       const project = projectRows.find(
         (row) => row.id === args.p_project_id && row.deleted_at == null
       );
-      if (!project || project.owner_id !== args.p_actor_id) {
+      // `guard_project_actor(..., false)`: the owner, or a member whose role
+      // is `member` (MIN-1105).
+      const actorIsWriter = project && (project.owner_id === args.p_actor_id ||
+        memberRows.some((row) => row.project_id === args.p_project_id &&
+          row.user_id === args.p_actor_id && row.role === "member"));
+      if (!project || !actorIsWriter) {
         return {
           data: null,
           error: { code: "42501", message: "tenant_guard_forbidden" },
@@ -260,8 +266,13 @@ vi.mock("@/lib/server/avatar-seeds", () => ({
   findAvatarSeed: async (_service: unknown, id: string) => `seed-${id}`,
 }));
 
+/** Whose plan each invitation was counted against. */
+let memberLimitAccounts: string[] = [];
 vi.mock("@/lib/server/entitlements", () => ({
-  getMemberLimit: async () => memberLimit,
+  getMemberLimit: async (userId: string) => {
+    memberLimitAccounts.push(userId);
+    return memberLimit;
+  },
 }));
 
 // Push notification is off topic here: cut, `pushInvitation` does nothing.
@@ -289,9 +300,11 @@ vi.mock("@/lib/server/after-safe", () => ({
 
 import {
   attachPendingInvitations,
+  cancelInvitation,
   claimPendingInvitationsLate,
   inviteMember,
   removeMember,
+  resendInvitation,
   transferProjectOwnership,
   updateInvitationRole,
   updateMemberRole,
@@ -317,6 +330,7 @@ beforeEach(() => {
   memberRows = [];
   invitationRows = [];
   memberLimit = null;
+  memberLimitAccounts = [];
   rpcCalls = [];
   permissionRpcResults = {};
   accounts = new Map();
@@ -872,13 +886,13 @@ describe("inviting a collaborator by account (MIN-689)", () => {
     expect(invitationRows).toHaveLength(0);
   });
 
-  it("checks ownership of the target project before anything else", async () => {
+  it("refuses a reader of the target project before anything else", async () => {
     memberRows = [
       { id: "m1", project_id: OTHER_PROJECT, user_id: MEMBER, role: "member" },
-      { id: "m2", project_id: PROJECT, user_id: MEMBER, role: "member" },
+      { id: "m2", project_id: PROJECT, user_id: MEMBER, role: "reader" },
     ];
     await expect(inviteMember({ projectId: PROJECT, actorId: MEMBER, userId: OWNER }))
-      .resolves.toMatchObject({ ok: false, status: 403, errorKey: "ownerOnlyInvite" });
+      .resolves.toMatchObject({ ok: false, status: 403, errorKey: "readerCannotInvite" });
   });
 
   it("lists joined collaborators only, verified, without the caller, by name", async () => {
@@ -899,5 +913,71 @@ describe("inviting a collaborator by account (MIN-689)", () => {
       { user_id: MEMBER, email: "ana@example.test", full_name: null, avatar_seed: `seed-${MEMBER}` },
       { user_id: STRANGER, email: "zed@example.test", full_name: null, avatar_seed: `seed-${STRANGER}` },
     ]);
+  });
+});
+
+describe("members invite (MIN-1105)", () => {
+  const READER = "44444444-4444-4444-8444-444444444444";
+
+  beforeEach(() => {
+    memberRows = [
+      { id: "m1", project_id: PROJECT, user_id: MEMBER, role: "member" },
+      { id: "m2", project_id: PROJECT, user_id: READER, role: "reader" },
+    ];
+  });
+
+  it("lets a member invite, counted against the owner's plan", async () => {
+    const result = await inviteMember({ projectId: PROJECT, actorId: MEMBER, email: "new@example.test" });
+    expect(result).toMatchObject({ ok: true });
+    expect(invitationRows).toEqual([expect.objectContaining({ invited_by: MEMBER })]);
+    expect(memberLimitAccounts).toEqual([OWNER]);
+  });
+
+  it("refuses a reader without writing anything", async () => {
+    await expect(inviteMember({ projectId: PROJECT, actorId: READER, email: "new@example.test" }))
+      .resolves.toMatchObject({ ok: false, status: 403, errorKey: "readerCannotInvite" });
+    expect(rpcCalls).toHaveLength(0);
+    expect(invitationRows).toHaveLength(0);
+  });
+
+  it("lets a member cancel only the invitations they sent", async () => {
+    await inviteMember({ projectId: PROJECT, actorId: OWNER, email: "owner-guest@example.test" });
+    await inviteMember({ projectId: PROJECT, actorId: MEMBER, email: "member-guest@example.test" });
+    const [byOwner, byMember] = invitationRows;
+
+    await expect(cancelInvitation({ projectId: PROJECT, actorId: MEMBER, invitationId: byOwner!.id }))
+      .resolves.toEqual({ ok: true });
+    expect(byOwner!.status).toBe("pending");
+    await cancelInvitation({ projectId: PROJECT, actorId: MEMBER, invitationId: byMember!.id });
+    expect(byMember!.status).toBe("cancelled");
+    await expect(cancelInvitation({ projectId: PROJECT, actorId: READER, invitationId: byOwner!.id }))
+      .resolves.toMatchObject({ ok: false, errorKey: "readerCannotInvite" });
+    await cancelInvitation({ projectId: PROJECT, actorId: OWNER, invitationId: byOwner!.id });
+    expect(byOwner!.status).toBe("cancelled");
+  });
+
+  it("resends with 30 more days and a new link", async () => {
+    await inviteMember({ projectId: PROJECT, actorId: MEMBER, email: "slow@example.test" });
+    await settle();
+    sendInvitationEmail.mockClear();
+    const row = invitationRows[0]!;
+    row.expires_at = new Date(Date.now() + 86_400_000).toISOString();
+    const oldToken = row.token;
+
+    const result = await resendInvitation({ projectId: PROJECT, actorId: MEMBER, invitationId: row.id });
+    expect(result).toMatchObject({ ok: true, emailed: true });
+    expect(Date.parse(String(row.expires_at))).toBeGreaterThan(Date.now() + 29 * 86_400_000);
+    expect(row.token).not.toBe(oldToken);
+    expect(sendInvitationEmail).toHaveBeenCalledTimes(1);
+    expect(sendInvitationEmail.mock.calls[0]![0]).toMatchObject({ to: "slow@example.test", token: row.token });
+  });
+
+  it("does not resend someone else's invitation for a member", async () => {
+    await inviteMember({ projectId: PROJECT, actorId: OWNER, email: "owner-guest@example.test" });
+    const row = invitationRows[0]!;
+    await expect(resendInvitation({ projectId: PROJECT, actorId: MEMBER, invitationId: row.id }))
+      .resolves.toMatchObject({ ok: false, status: 404, errorKey: "invitationNotFound" });
+    await expect(resendInvitation({ projectId: PROJECT, actorId: OWNER, invitationId: row.id }))
+      .resolves.toMatchObject({ ok: true });
   });
 });

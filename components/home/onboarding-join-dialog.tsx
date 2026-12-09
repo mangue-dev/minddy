@@ -11,36 +11,33 @@ import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth-context";
 import { AppTooltip } from "@/components/ui/app-tooltip";
+import { useAnalytics } from "@/lib/use-analytics";
 
 /**
- * “Join a project”, from step 1 of onboarding and from step
- * “name” of the creation wizard (“existing project” path) — this is where we
- * realizes that we were about to create a duplicate of what the team already has.
+ * “Join a project”, from the onboarding tour and from the project creation
+ * wizard, where the person may realize they were about to duplicate what
+ * their team already has.
  *
- * You don't join a project on your own in minddy: it's your
- * owner who invites, by email address. The dialog therefore says two things,
- * in this order: the address to transmit — the only thing to DO here, hence
- * the insert at the head and the two buttons — then the procedure to follow on the host side,
- * so that we can dictate it to him.
+ * Nobody joins a project on their own: a member invites them by email. The
+ * dialog says two things, in this order: the address to send, which is the
+ * only thing to do here, then what the other person does with it, so it can
+ * be passed on to them.
  */
 export function OnboardingJoinDialog({
   open,
   onOpenChange,
-  outro = "home",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /**
-   * Where the invitation will wait, said from the place where we open: the welcome
-   * the door at the top of the page, but the wizard opens from anywhere — there, the
-   * only true place is the inbox.
-   */
-  outro?: "home" | "inbox";
 }) {
   const t = useTranslations("Onboarding");
   const tc = useTranslations("Common");
   const { user } = useAuth();
   const email = user?.email ?? "";
+  const { track } = useAnalytics();
+  useEffect(() => {
+    if (open) track("onboarding_join_opened", {});
+  }, [open, track]);
 
   // `navigator.share` does not exist on most desktop browsers:
   // the button only appears where a share sheet will actually open.
@@ -107,11 +104,10 @@ export function OnboardingJoinDialog({
         <ol className="ml-4 flex list-decimal flex-col gap-1.5 text-sm text-muted-foreground marker:text-muted-foreground/70">
           <li>{t("joinStep1")}</li>
           <li>{t("joinStep2")}</li>
-          <li>{t("joinStep3")}</li>
         </ol>
 
         <p className="text-xs text-muted-foreground">
-          {t(outro === "home" ? "joinOutro" : "joinOutroInbox")}
+          {t("joinOutroInbox")}
         </p>
       </DialogContent>
     </Dialog>

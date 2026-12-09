@@ -13,6 +13,7 @@ import { WizardDialog, type WizardStep } from "@/components/wizard/wizard-dialog
 import { MCP_AGENTS, type McpAgent } from "@/lib/mcp-agents";
 import { useOAuthGrantsQuery } from "@/lib/use-oauth-grants-query";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
+import { useAnalytics } from "@/lib/use-analytics";
 
 type StepId = "install" | "authorize";
 
@@ -24,10 +25,13 @@ type StepId = "install" | "authorize";
 export function McpConnectPanel({
   className,
   layout = "list",
+  source = "settings",
   onSelect,
   onConnected,
 }: {
   className?: string;
+  /** Where the panel is offered, for analytics: the onboarding tour or the settings. */
+  source?: "onboarding" | "settings";
   /**
    * `cards`: square cards in two columns, logo in the middle and name under
    * it, for the phone's getting-started sheet. `list`: compact rows, for the
@@ -44,8 +48,16 @@ export function McpConnectPanel({
   const [agent, setAgent] = useState<McpAgent | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const cards = layout === "cards";
+  const { track } = useAnalytics();
+
+  /** Which agent people pick, and from where: tells whose setup to document first. */
+  const trackPick = (client: string) => {
+    track("mcp_connect_opened", { source });
+    if (source === "onboarding") track("onboarding_mcp_agent_selected", { agent: client });
+  };
 
   const select = (next: McpAgent) => {
+    trackPick(next.id);
     onSelect?.(next);
     setAgent(next);
     setStepIndex(0);
@@ -54,10 +66,12 @@ export function McpConnectPanel({
   // Any other MCP client: no setup of its own to show, only a prompt that
   // names the server and how it signs in.
   const copyGenericPrompt = async () => {
+    trackPick("other");
     if (!(await writeClipboardText(t("agentPromptGeneric", { url: `${window.location.origin}/api/mcp` })))) {
       toast.error(tc("copyFailed"));
       return;
     }
+    track("mcp_install_copied", { client: "other", method: "prompt" });
     toast.success(t("agentPromptGenericCopied"));
   };
 
@@ -185,6 +199,7 @@ function McpAgentWizard({
 function McpAgentInstall({ agent }: { agent: McpAgent }) {
   const t = useTranslations("Account");
   const tc = useTranslations("Common");
+  const { track } = useAnalytics();
 
   // window only exists on the client; rendered after mount to avoid any mismatch.
   const [origin, setOrigin] = useState<string | null>(null);
@@ -201,6 +216,7 @@ function McpAgentInstall({ agent }: { agent: McpAgent }) {
       toast.error(tc("copyFailed"));
       return;
     }
+    track("mcp_install_copied", { client: agent.id, method: "prompt" });
     toast.success(t("agentPromptCopied", { name: agent.label }));
   };
 
@@ -209,6 +225,7 @@ function McpAgentInstall({ agent }: { agent: McpAgent }) {
       toast.error(tc("copyFailed"));
       return;
     }
+    track("mcp_install_copied", { client: agent.id, method: agent.kind });
     toast.success(
       agent.kind === "config"
         ? t("configCopied")

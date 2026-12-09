@@ -52,6 +52,7 @@ import {
 } from "@/lib/assistant-panel-context";
 import { issuesPageContext } from "@/lib/assistant-issue-context";
 import { NumoIcon } from "@/components/numo-icon";
+import { ProjectWelcomeCard } from "@/components/project-welcome-card";
 import { EmptyScene } from "@/components/empty-scene";
 import { KanbanBoard } from "@/components/kanban-board";
 import { singleProjectBoard } from "@/lib/board-projects";
@@ -475,46 +476,21 @@ function ProjectBoard() {
     }
   }, [newParam, pathname, router]);
 
-  // End of the creation wizard: /projects/[id]?setup=numo|import opens the
-  // starting point the user chose (MIN-171). The URL only carries the choice;
-  // what was entered travels in memory (project-seed-handoff), since a `File`
+  // End of the creation wizard: /projects/[id]?setup=import opens the import
+  // with the CSV chosen in the wizard (MIN-171). The URL only carries the
+  // choice; the file travels in memory (project-seed-handoff), since a `File`
   // does not serialize. Single-use, like `?new=`: closing it must not reopen
   // it on the next render.
   useEffect(() => {
-    if (setupParam !== "import" && setupParam !== "numo") return;
-    // The first message NAMES the project, so wait until it is known.
-    if (setupParam === "numo" && !project) return;
+    if (setupParam !== "import") return;
     if (!handoffTaken.current) {
       handoffTaken.current = true;
       takenHandoff.current = takeSeedHandoff();
       setHandoff(takenHandoff.current);
     }
-    if (setupParam === "numo") {
-      // A pasted brief (MIN-173) OPENS THE CONVERSATION — the same screen as
-      // "Talk it through with Numo", only the first message differs: without a
-      // brief Numo starts with questions, with one it starts from the text,
-      // and both can go back and forth before a single issue exists.
-      const taken = takenHandoff.current;
-      const brief = taken?.kind === "numo" ? taken.brief?.trim() : null;
-      openAssistant({
-        projectId,
-        prompt: brief
-          ? tProjects("wizardSeedBriefPrompt", { name: project!.name, brief })
-          : tProjects("wizardSeedNumoPrompt", { name: project!.name }),
-      });
-    } else {
-      setImportOpen(true);
-    }
+    setImportOpen(true);
     router.replace(pathname);
-  }, [
-    setupParam,
-    pathname,
-    router,
-    project,
-    projectId,
-    openAssistant,
-    tProjects,
-  ]);
+  }, [setupParam, pathname, router]);
 
   // `C` (new issue) is an app-wide shortcut now (see CreateProvider). The column
   // "+" still opens this local dialog with its status/objective/assignee presets.
@@ -542,6 +518,8 @@ function ProjectBoard() {
       {objectiveParam && !activeFamily ? (
         <ObjectivesBoardSidebar projectId={projectId} objectiveId={objectiveParam} />
       ) : null}
+      {/* Someone who just joined: who invited them and what they can do. */}
+      {!objectiveParam && !activeFamily && <ProjectWelcomeCard project={project} />}
       {issuesLoading ? (
         <BoardLoadingSkeleton position={boardScrollPosition} />
       ) : issues.length === 0 ? (

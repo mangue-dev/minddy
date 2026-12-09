@@ -47,7 +47,7 @@ function seedProjectBoard() {
   client.setQueryData(issuesKey(PROJECT), [issue]);
   client.setQueryData(issueRelationsKey(PROJECT), [relation]);
   client.setQueryData<MembersResponse>(membersKey(PROJECT), {
-    members: [member], invitations: [], isOwner: true, myRole: "owner", canComment: true,
+    members: [member], invitations: [], isOwner: true, canInvite: true, myRole: "owner", canComment: true,
   } as MembersResponse);
   client.setQueryData(categoriesKey(PROJECT), [category]);
   client.setQueryData(objectivesKey(PROJECT), [objective]);

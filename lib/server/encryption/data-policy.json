@@ -3078,6 +3078,33 @@
       ]
     }
   },
+  "project_invite_links": {
+    "scope": {
+      "kind": "project",
+      "column": "project_id"
+    },
+    "encrypted": [
+      "token"
+    ],
+    "clear": {
+      "operational_configuration": [
+        "role",
+        "can_comment"
+      ],
+      "routing_identity": [
+        "project_id",
+        "updated_by"
+      ],
+      "timestamp": [
+        "created_at",
+        "rotated_at",
+        "updated_at"
+      ],
+      "token_digest": [
+        "token_lookup"
+      ]
+    }
+  },
   "project_members": {
     "scope": {
       "kind": "project",

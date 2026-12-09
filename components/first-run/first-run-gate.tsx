@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect } from "react";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import {
   FIRST_RUN_PENDING_ATTRIBUTE,
@@ -38,7 +39,8 @@ const OnboardingScreen = dynamic(
 export function FirstRunGate() {
   const { user, loading } = useAuth();
   const onboarding = useOnboardingChecklist();
-  const screen = firstRunScreen(user, onboarding);
+  const pathname = usePathname();
+  const screen = firstRunScreen(user, onboarding, answersInvitation(pathname));
 
   // The app must not show for a moment before a first-run screen (MIN-964).
   // Until the session is known, the cover (`<html data-first-run-pending>`,
@@ -64,12 +66,22 @@ export function FirstRunGate() {
   return screen === "tour" ? <OnboardingScreen /> : null;
 }
 
+/**
+ * The pages that answer an invitation or an invite link (MIN-1105). A new
+ * account usually arrives on them straight from sign-up: the tour waits
+ * until the question is answered, then picks up on the project.
+ */
+function answersInvitation(pathname: string | null): boolean {
+  return !!pathname && /^\/(join|invitations)\/[^/]+$/.test(pathname);
+}
+
 function firstRunScreen(
   user: ReturnType<typeof useAuth>["user"],
   onboarding: ReturnType<typeof useOnboardingChecklist>,
+  deferTour: boolean,
 ): "profile" | "blank" | "tour" | null {
   if (needsProfileSetup(user)) return "profile";
-  if (!isFirstRunAccount(user) || onboarding.dismissed) return null;
+  if (!isFirstRunAccount(user) || onboarding.dismissed || deferTour) return null;
   // The tour's state is still loading for an account that has not left it.
   if (onboarding.loading) return "blank";
   return onboarding.showChecklist ? "tour" : null;

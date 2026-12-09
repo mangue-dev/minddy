@@ -7,6 +7,7 @@ const allowedInvitationAccess = new Set([
   "app/api/projects/invitations/route.ts",
   "lib/server/encryption/invitation-backfill.ts",
   "lib/server/invitation-access.ts",
+  "lib/server/invitation-response.ts",
   "lib/server/invitation-token.ts",
   "lib/server/members.ts",
   "lib/server/project-working-set-readers.ts",

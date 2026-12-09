@@ -12,6 +12,8 @@ import { useShare } from "@/lib/share-context";
 import type { Member } from "@/lib/types";
 import { useMembersQuery } from "@/lib/use-members-query";
 import { useProjectPresence } from "@/lib/use-project-presence";
+import { useProjectCapabilities } from "@/lib/use-project-capabilities";
+import { FeatureTutorial } from "@/components/tutorials/feature-tutorial";
 import { cn } from "@/lib/utils";
 
 /** Faces shown before the rest is counted, on a desktop. A phone shows one. */
@@ -99,16 +101,28 @@ export function ProjectShareButton({
   className?: string;
 }) {
   const tc = useTranslations("Common");
+  const tOnboarding = useTranslations("Onboarding");
   const guest = !!useShare();
   const usable = !!projectId && !guest;
   const present = useProjectPresence(usable && faces ? projectId : null);
-  const { members } = useMembersQuery(projectId ?? null, usable && faces);
+  // Read even without faces: the share tutorial needs the member count.
+  const { members, loading } = useMembersQuery(projectId ?? null, usable);
+  const { canWrite: canInvite } = useProjectCapabilities(projectId);
   if (!projectId || guest) return null;
+  const open = () => openProjectSharePanel({ projectId, linkShare });
 
   return (
     <div className={cn("flex shrink-0 items-center gap-1.5", className)}>
       {faces && <ProjectPresenceFaces userIds={present} members={members} />}
-      {/* One of the header's quiet icon buttons, placed just before its menu. */}
+      {/* One of the header's quiet icon buttons, placed just before its menu.
+          Its tutorial (MIN-1105) is for someone who may invite, alone in the
+          project so far. */}
+      <FeatureTutorial
+        id="share"
+        enabled={canInvite && !loading && members.length === 1}
+        align="end"
+        action={{ label: tOnboarding("inviteCta"), run: open }}
+      >
       <Tooltip disableHoverableContent>
         <TooltipTrigger asChild>
           <Button
@@ -117,13 +131,14 @@ export function ProjectShareButton({
             size="icon-sm"
             aria-label={tc("share")}
             className="text-muted-foreground hover:text-foreground"
-            onClick={() => openProjectSharePanel({ projectId, linkShare })}
+            onClick={open}
           >
             <HugeiconsIcon icon={Share03Icon} className="size-3.5" />
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom">{tc("share")}</TooltipContent>
       </Tooltip>
+      </FeatureTutorial>
     </div>
   );
 }

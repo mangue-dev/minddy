@@ -42,6 +42,8 @@ beforeEach(() => {
     project: { id: PROJECT, key: "MIN", owner_id: "owner-1" },
     isOwner: true,
     role: "owner",
+    canWrite: true,
+    canComment: true,
   });
 });
 
@@ -134,5 +136,30 @@ describe("invite_member with a role (MIN-955)", () => {
     });
     await executeTool("invite_member", { project_id: PROJECT, email: "sam@example.test", can_comment: true }, context());
     expect(H.inviteMember).toHaveBeenCalledWith(expect.objectContaining({ role: "member", canComment: false }));
+  });
+});
+
+describe("invite_member for members and readers (MIN-1105)", () => {
+  it("lets a member invite", async () => {
+    H.getProjectAccess.mockResolvedValue({
+      project: { id: PROJECT, key: "MIN", owner_id: "owner-1" },
+      isOwner: false, role: "member", canWrite: true, canComment: true,
+    });
+    H.inviteMember.mockResolvedValue({
+      ok: true,
+      invitation: { id: INVITATION, invited_email: "sam@example.test", role: "member", can_comment: false },
+    });
+    await executeTool("invite_member", { project_id: PROJECT, email: "sam@example.test" }, context());
+    expect(H.inviteMember).toHaveBeenCalledOnce();
+  });
+
+  it("tells a reader why it cannot invite", async () => {
+    H.getProjectAccess.mockResolvedValue({
+      project: { id: PROJECT, key: "MIN", owner_id: "owner-1" },
+      isOwner: false, role: "reader", canWrite: false, canComment: false,
+    });
+    const result = await executeTool("invite_member", { project_id: PROJECT, email: "sam@example.test" }, context());
+    expect(H.inviteMember).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).toContain("Readers cannot invite");
   });
 });

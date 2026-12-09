@@ -1436,12 +1436,15 @@ export function IssueSidePanel({
                 which put the follow-up button under or beside the composer. */}
               <div className="flex w-full flex-col gap-2">
                 <CommentFollowUpButton followUp={followUp} onCopy={copyCommentsPrompt} />
-                <CommentComposer
-                  members={members}
-                  projectId={issue.project_id}
-                  commentTarget={commentTarget("issue", issue.id)}
-                  onSubmit={compose}
-                />
+                {/* Mentions are worth a word once someone else is in the project. */}
+                <FeatureTutorial id="mentions" enabled={open && members.length >= 2} side="top">
+                  <CommentComposer
+                    members={members}
+                    projectId={issue.project_id}
+                    commentTarget={commentTarget("issue", issue.id)}
+                    onSubmit={compose}
+                  />
+                </FeatureTutorial>
               </div>
             </SidePanelFooter>
           )}

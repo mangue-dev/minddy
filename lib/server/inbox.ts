@@ -18,6 +18,7 @@ import { feedbackPostStore } from "@/lib/server/feedback-post-store";
 import { displayName } from "@/lib/display-name";
 import { shareGuestNamesOfRows } from "@/lib/server/share-guests";
 import type { MyNotification } from "@/lib/types";
+import { isProjectWideNotification } from "@/lib/notification-target";
 import type { IssueStatus } from "@/lib/issue-constants";
 
 /** Maximum comment excerpt shown in the inbox and exposed to Numo. */
@@ -289,7 +290,7 @@ export async function readInboxNotifications({
   // still open.
   const batchProjectNames = await readProjectNames(
     service,
-    readable.filter((n) => n.type === "smart_assign_batch" || n.feedback_post_id)
+    readable.filter((n) => isProjectWideNotification(n.type) || n.feedback_post_id)
       .map((n) => n.project_id as string | null),
     userId,
   );
@@ -419,8 +420,10 @@ export async function readInboxNotifications({
   };
   // An instance-wide notification (MIN-847) has no project: its actor is an
   // instance administrator, and only administrators receive it.
+  // Whoever declined an invitation (MIN-1105) never joined, and the
+  // recipient invited them: their name is the line.
   const actorAllowedFor = (n: (typeof scopedNotifications)[number]) =>
-    n.type === "instance_config_changed" && !n.project_id
+    (n.type === "instance_config_changed" && !n.project_id) || n.type === "invitation_declined"
       ? Boolean(n.actor_id)
       : userBelongsToProject(n.actor_id as string | null, n.project_id);
   const keyIdFor = (n: (typeof scopedNotifications)[number]) =>
@@ -520,7 +523,7 @@ export async function readInboxNotifications({
           : null,
         issue_count: typeof n.issue_count === "number" ? n.issue_count : null,
         project_name:
-          (n.type === "smart_assign_batch" || n.feedback_post_id) && n.project_id
+          (isProjectWideNotification(n.type) || n.feedback_post_id) && n.project_id
             ? batchProjectNames.get(n.project_id) ?? null
             : null,
       };

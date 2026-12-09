@@ -7,6 +7,7 @@ import "server-only";
 import { decodeRoutineTitle } from "@/lib/server/routine-content";
 import { decodePageProjection } from "@/lib/server/page-content";
 import { readProjectNames } from "@/lib/server/project-content";
+import { isProjectWideNotification } from "@/lib/notification-target";
 import { readNumoNotes, type NumoNoteContent } from "@/lib/server/numo-note-content";
 
 import { createTranslator } from "next-intl";
@@ -247,7 +248,7 @@ export async function loadPushContext(
   ctx.apiKeyActors = keyActors;
   ctx.projectNames = await readProjectNames(
     service,
-    rows.filter((row) => row.type === "smart_assign_batch" || row.feedback_post_id)
+    rows.filter((row) => isProjectWideNotification(row.type) || row.feedback_post_id)
       .map((row) => row.project_id),
   );
   // Each note is read for its own recipient, the only user it is sent to,
@@ -281,6 +282,8 @@ function notificationOf(ctx: PushContext, row: NotificationRow): MyNotification 
     if (!note) return null;
   } else if (row.type === "smart_assign_batch") {
     if (!projectName || !row.issue_count) return null;
+  } else if (isProjectWideNotification(row.type)) {
+    if (!projectName) return null;
   } else if (row.objective_id) {
     if (!ctx.objectives.has(row.objective_id)) return null;
   } else if (row.feedback_post_id) {

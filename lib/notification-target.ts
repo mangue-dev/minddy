@@ -9,6 +9,17 @@
 import { feedbackPostHref, issueHref, objectiveHref, pagePath, projectPath, pullRequestHref, routineHref } from "./app-urls";
 import type { NotificationType } from "./types";
 
+/**
+ * The notifications about a project as a whole: a backfill's assignments
+ * (MIN-903) and the answer to an invitation (MIN-1105). Their pill is the
+ * project, and they open it.
+ */
+export function isProjectWideNotification(type: NotificationType | undefined): boolean {
+  return type === "smart_assign_batch" ||
+    type === "invitation_accepted" ||
+    type === "invitation_declined";
+}
+
 /** The target of a notification, reduced to what decides its destination. */
 export interface NotificationTarget {
   /** The instance-wide notification (MIN-847) and the ones that open the
@@ -66,8 +77,9 @@ export function notificationTargetPath(n: NotificationTarget): string | null {
   if (n.issue_id) return issueHref(n.project_id, { id: n.issue_id });
   // A Numo note about the project as a whole (MIN-914) opens the project.
   if (n.type === "numo_message") return projectPath(n.project_id);
-  // A backfill assigned several issues (MIN-903): the project holds them all.
-  if (n.type === "smart_assign_batch") return projectPath(n.project_id);
+  // A backfill assigned several issues (MIN-903), an invitation was answered
+  // (MIN-1105): the project holds them.
+  if (isProjectWideNotification(n.type)) return projectPath(n.project_id);
   return null;
 }
 

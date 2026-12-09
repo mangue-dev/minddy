@@ -45,7 +45,8 @@ export type MetaPageKey =
   | "emailConfirmed"
   | "confirmSignIn"
   | "forgotPassword"
-  | "resetPassword";
+  | "resetPassword"
+  | "joinProject";
 
 /**
  * @param scope Dynamic context attached to the title — the name of the project on the

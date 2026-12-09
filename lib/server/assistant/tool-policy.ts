@@ -336,6 +336,11 @@ export const NUMO_TOOL_POLICY = {
   edit_own_pull_request_comment: { scope: "project", capability: "write", sensitive: "pull_request" },
   resolve_pull_request_threads: { scope: "project", capability: "write", sensitive: "pull_request" },
 
+  // Members invite and cancel their own invitations (MIN-1105). Inviting
+  // stays guarded in the background like administration.
+  invite_member: { scope: "project", capability: "write", sensitive: "administration" },
+  cancel_invitation: { scope: "project", capability: "write", sensitive: "delete" },
+
   // ── Owner-only administration ───────────────────────────────────────
   // Writes nothing: the thread shows the proposal, which the user creates.
   propose_backlog: { scope: "project", capability: "admin", replay: "retry", waitsForUser: true },
@@ -345,10 +350,10 @@ export const NUMO_TOOL_POLICY = {
   update_integration_webhook: { scope: "project", capability: "admin" },
   revoke_integration: { scope: "project", capability: "admin", sensitive: "delete" },
   update_project: { scope: "project", capability: "admin" },
-  invite_member: { scope: "project", capability: "admin" },
+
   remove_member: { scope: "project", capability: "admin", sensitive: "delete" },
   update_member_role: { scope: "project", capability: "admin" },
-  cancel_invitation: { scope: "project", capability: "admin", sensitive: "delete" },
+
   create_routine: { scope: "project", capability: "admin" },
   update_routine: { scope: "project", capability: "admin" },
 } as const satisfies Record<string, NumoToolPolicy>;

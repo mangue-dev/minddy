@@ -3,7 +3,7 @@
 import { projectPath } from "@/lib/app-urls";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, FileUploadIcon, Mail01Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, FileUploadIcon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { createUuid } from "@/lib/create-uuid";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -27,31 +27,15 @@ import {
   importProjectIconApi,
   uploadProjectIconDataUrlApi,
 } from "@/lib/projects-api";
-import { inviteCollaboratorApi, inviteMemberApi } from "@/lib/members-api";
-import { useCollaboratorsQuery } from "@/lib/use-collaborators-query";
-import { matchCollaborators } from "@/lib/collaborator-search";
-import { displayName } from "@/lib/display-name";
-import { UserAvatar } from "@/components/user-avatar";
-import {
-  CollaboratorName,
-  CollaboratorSuggestions,
-} from "@/components/collaborator-suggestions";
-import { usePlanGates } from "@/lib/use-billing-query";
-import { isValidEmail } from "@/lib/auth-entry";
 import {
   clearPendingDraftId,
-  normalizeInviteEmail,
-  normalizeInvitees,
-  normalizeInviteeUsers,
   setPendingDraftId,
   stepIndexOf,
   PROJECT_WIZARD_STEPS,
-  type DraftInviteeUser,
   type DraftRepo,
   type DraftSeed,
   type ProjectDraft,
   type ProjectDraftInput,
-  type ProjectOrigin,
   type ProjectWizardStep,
 } from "@/lib/project-draft";
 import { putSeedHandoff } from "@/lib/project-seed-handoff";
@@ -73,14 +57,12 @@ import { CloseProjectDraftDialog } from "@/components/close-project-draft-dialog
 import { OnboardingJoinDialog } from "@/components/home/onboarding-join-dialog";
 import { useAnalytics } from "@/lib/use-analytics";
 import { useTrackView } from "@/lib/use-track-view";
-import type { Collaborator } from "@/lib/types";
 import { TruncatedText } from "@/components/ui/truncated-text";
-import { PROJECTS_KEY, membersKey } from "@/lib/query-keys";
-import { isImeComposing } from "@/lib/keyboard/ime";
+import { PROJECTS_KEY } from "@/lib/query-keys";
 
 /**
- * Project creation wizard (MIN-62, MIN-171, MIN-689): Where do we start? →
- * Project → Icon → Git repository → Primer → Members → Finishings.
+ * Project creation wizard (MIN-62, MIN-171): Project → Icon → Git
+ * repository → Import → Finishings.
  * The form is that of all minddy wizards — modal, progression,
  * animation, and buttons: `WizardDialog` (components/wizard/wizard-dialog.tsx).
  * This file only describes its steps and what they trigger.
@@ -109,14 +91,10 @@ import { isImeComposing } from "@/lib/keyboard/ime";
  *
  * The import step collects a CSV without writing anything; after project
  * creation the import continues on the new project board through
- * `?setup=import`. It comes after the members step (MIN-907): the team is
- * invited before its issues arrive.
+ * `?setup=import`.
  *
- * The members step only queues people: an address, or someone who already
- * joined another of the owner's projects, found by name. The invitations go
- * out once the project exists, through the same endpoint as the members
- * settings, which stays the judge of limits, duplicates and who counts as a
- * collaborator.
+ * Inviting people is not a step here (MIN-1105): the getting-started tour
+ * and the project's Share button do it once the project exists.
  */
 
 /** Resumption of the wizard on a draft — resumed manually, or after a redirect. */
@@ -149,7 +127,6 @@ export function CreateProjectWizard({
   const tSettings = useTranslations("Settings");
   const tCommon = useTranslations("Common");
   const tIssue = useTranslations("Issue");
-  const tMembers = useTranslations("Members");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -161,7 +138,6 @@ export function CreateProjectWizard({
     deleteProjectDraft,
   } = useProjects();
   const { track } = useAnalytics();
-  const { maxMembersPerProject } = usePlanGates();
   const createdProjectRef = useRef<Awaited<ReturnType<typeof createProject>> | null>(null);
   /** One number per opening of the wizard, bumped by `reset()`. The close
       button stays live while `finish()` runs: a result that comes back after
@@ -179,13 +155,6 @@ export function CreateProjectWizard({
   const [draftExists, setDraftExists] = useState(false);
   const [closePromptOpen, setClosePromptOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
-
-  // Step “Where do we start from?” » — the answer decides what the bootstrap step
-  // request, and nothing else: the project is created in the same way from both
-  // sides.
-  // One route since MIN-907: the project carries existing work over, its
-  // issues imported from a CSV when there are any. The draft keeps the field.
-  const [origin, setOrigin] = useState<ProjectOrigin | null>("existing");
 
   // “Project” stage. `draftId` is the id of the future project: the seed of the orb
   // must be known before creation, otherwise the preview lies.
@@ -228,21 +197,6 @@ export function CreateProjectWizard({
   // that we want by default on a new project, and unchecking it remains one click away.
   const [smartAssignEnabled, setSmartAssignEnabled] = useState(true);
 
-  // “Members” stage. Addresses and picked collaborators wait here until the
-  // project exists; `inviteeInput` is the name or address being typed.
-  const [invitees, setInvitees] = useState<string[]>([]);
-  const [inviteeUsers, setInviteeUsers] = useState<DraftInviteeUser[]>([]);
-  const [inviteeInput, setInviteeInput] = useState("");
-  const [inviteeError, setInviteeError] = useState<string | null>(null);
-  // The owner takes no guest slot: the plan limit counts invitees only, as the
-  // server counts non-owner members plus pending invitations.
-  const queuedCount = invitees.length + inviteeUsers.length;
-  const inviteLimitReached =
-    maxMembersPerProject != null && queuedCount >= maxMembersPerProject;
-  // People who joined another of my projects, proposed by name. Read only:
-  // picking one sends nothing until Finish, where the server checks again.
-  const collaborators = useCollaboratorsQuery(open);
-
   const steps = PROJECT_WIZARD_STEPS;
   const step: ProjectWizardStep = steps[Math.min(stepIndex, steps.length - 1)];
 
@@ -267,7 +221,6 @@ export function CreateProjectWizard({
     setJoinOpen(false);
     setDraftId(createUuid());
     setOrbSeed(null);
-    setOrigin("existing");
     setName("");
     setKey("");
     setKeyTouched(false);
@@ -278,10 +231,6 @@ export function CreateProjectWizard({
     setCsvFile(null);
     setCsvLost(false);
     setSmartAssignEnabled(true);
-    setInvitees([]);
-    setInviteeUsers([]);
-    setInviteeInput("");
-    setInviteeError(null);
   }, []);
 
   // Resumption of a draft: it takes its place again, and we reopen where we
@@ -294,7 +243,6 @@ export function CreateProjectWizard({
     createdProjectRef.current = null;
     setDraftId(draft.id);
     setOrbSeed(draft.orbSeed);
-    setOrigin("existing");
     setName(draft.name);
     setKey(draft.key);
     setKeyTouched(draft.keyTouched);
@@ -305,10 +253,6 @@ export function CreateProjectWizard({
     setCsvFile(null);
     setCsvLost(draft.seed?.kind === "import");
     setSmartAssignEnabled(draft.smartAssignEnabled);
-    setInvitees(draft.invitees);
-    setInviteeUsers(draft.inviteeUsers);
-    setInviteeInput("");
-    setInviteeError(null);
     setDraftExists(true);
     setStepIndex(
       resume.fromGit
@@ -339,13 +283,10 @@ export function CreateProjectWizard({
     key,
     keyTouched,
     step,
-    origin,
     seed,
     icon,
     repo,
     smartAssignEnabled,
-    invitees,
-    inviteeUsers,
   });
 
   /** Closes for good: nothing left waiting, everything reset. */
@@ -418,82 +359,6 @@ export function CreateProjectWizard({
    * “Skip”, the link to Numo): the choice is counted once, there. */
   const leaveSeedStep = (chosen: DraftSeed | null) => {
     track("project_wizard_seed_chosen", { seed: chosen?.kind ?? "none" });
-    setStepIndex((i) => i + 1);
-  };
-
-  // ── “Members” stage ──────────────────────────────────────────────────────
-  /** Who may be queued by address: plausible, and not the owner. */
-  const isInvitable = (email: string) =>
-    isValidEmail(email) &&
-    email !== normalizeInviteEmail(user?.email ?? "");
-
-  const isQueued = (email: string) =>
-    invitees.includes(email) || inviteeUsers.some((u) => u.email === email);
-
-  /** Collaborators matching what is typed, minus those already queued. */
-  const suggestions = inviteLimitReached
-    ? []
-    : matchCollaborators(collaborators, inviteeInput, {
-        userIds: inviteeUsers.map((u) => u.userId),
-        emails: invitees,
-      });
-
-  const pickCollaborator = (c: Collaborator) => {
-    if (inviteLimitReached) return;
-    setInviteeUsers((list) => [
-      ...list,
-      { userId: c.user_id, email: c.email, name: c.full_name, avatarSeed: c.avatar_seed },
-    ]);
-    setInviteeInput("");
-    setInviteeError(null);
-  };
-
-  /**
-   * Adds what is typed to the queue. Returns `false` when it is refused, with
-   * the reason shown under the field — so that “Continue” never drops what the
-   * user typed without saying so. An address that belongs to a collaborator,
-   * or a name only one collaborator matches, queues that person.
-   */
-  const addInvitee = (): boolean => {
-    const email = normalizeInviteEmail(inviteeInput);
-    if (!email) return true;
-    const known = collaborators.find((c) => c.email === email);
-    if (isQueued(email)) {
-      setInviteeError(
-        t("wizardMembersDuplicate", { email: known ? displayName(known, email) : email }),
-      );
-      return false;
-    }
-    if (inviteLimitReached) {
-      setInviteeError(
-        tMembers("inviteLimitReached", { limit: maxMembersPerProject ?? 0 }),
-      );
-      return false;
-    }
-    if (known) {
-      pickCollaborator(known);
-      return true;
-    }
-    if (!isValidEmail(email)) {
-      if (suggestions.length === 1) {
-        pickCollaborator(suggestions[0]);
-        return true;
-      }
-      setInviteeError(t("wizardMembersInvalid"));
-      return false;
-    }
-    if (email === normalizeInviteEmail(user?.email ?? "")) {
-      setInviteeError(t("wizardMembersSelf"));
-      return false;
-    }
-    setInvitees((list) => [...list, email]);
-    setInviteeInput("");
-    setInviteeError(null);
-    return true;
-  };
-
-  const leaveMembersStep = () => {
-    if (!addInvitee()) return;
     setStepIndex((i) => i + 1);
   };
 
@@ -646,61 +511,12 @@ export function CreateProjectWizard({
         updateProject(created.id, { smart_assign_enabled: smartAssignEnabled }),
       );
     }
-    // Invitations go out last, one by one: a refusal (plan limit, rate limit,
-    // already invited) does not stop the next ones, and none of them undoes
-    // the project. A success means an invitation was recorded, not that its
-    // email was delivered.
-    // Picked collaborators go by account: the server resolves their address
-    // and checks again that they joined one of my projects.
-    const toInvite = [
-      ...normalizeInviteeUsers(inviteeUsers).map((u) => ({
-        label: displayName({ full_name: u.name, email: u.email }, u.email),
-        send: () => inviteCollaboratorApi(created.id, u.userId),
-      })),
-      ...normalizeInvitees(invitees).filter(isInvitable).map((email) => ({
-        label: email,
-        send: () => inviteMemberApi(created.id, email),
-      })),
-    ];
-    if (toInvite.length > 0) {
-      const failed: { label: string; message: string }[] = [];
-      for (const { label, send } of toInvite) {
-        try {
-          await send();
-        } catch (err) {
-          console.error("[create-project-wizard] invitation failed:", err);
-          failed.push({ label, message: (err as Error).message });
-        }
-      }
-      void queryClient.invalidateQueries({ queryKey: membersKey(created.id) });
-      if (failed.length > 0) {
-        // Persistent: it names who was not invited, and the wizard is about
-        // to close — a toast that fades would leave no trace of it.
-        toast.error(t("wizardMembersFailedTitle", { count: failed.length }), {
-          description: (
-            <div className="flex flex-col gap-1">
-              <ul className="flex flex-col gap-0.5">
-                {failed.map(({ label, message }) => (
-                  <li key={label} className="break-words">
-                    {label} — {message}
-                  </li>
-                ))}
-              </ul>
-              <p>{t("wizardMembersFailedHint")}</p>
-            </div>
-          ),
-          duration: Infinity,
-        });
-      }
-    }
-
     // The icon and settings are applied after creation: the cached list
     // already dates back before.
     void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY });
     track("project_wizard_completed", {
       has_git_link: !!repo,
       smart_assign_enabled: smartAssignEnabled,
-      invitations: toInvite.length,
     });
     toast.success(t("wizardDoneToast", { name: created.name }));
     if (stale()) return;
@@ -709,7 +525,7 @@ export function CreateProjectWizard({
     // no more draft to offer to keep.
     closeWizard();
 
-    // CSV imports continue on the board; a brief only creates its page.
+    // A CSV import continues on the new project's board.
     if (seed?.kind === "import" && csvFile) {
       putSeedHandoff({ kind: "import", file: csvFile });
       router.push(`${projectPath(created)}?setup=import`);
@@ -721,8 +537,7 @@ export function CreateProjectWizard({
   const RepoIcon = repo ? PROVIDER_ICON[repo.provider] : null;
 
   /**
-   * The steps, described. The chosen route is `steps` (the start depends on
-   * origin): what is not there is neither returned nor counted.
+   * The steps, described, in the order of `PROJECT_WIZARD_STEPS`.
    */
   const stepDefs: Record<
     ProjectWizardStep,
@@ -902,135 +717,6 @@ export function CreateProjectWizard({
       ),
     },
 
-    members: {
-      id: "members",
-      title: t("wizardMembersTitle"),
-      subtitle: t("wizardMembersDesc"),
-      submitLabel: skipLabel(queuedCount === 0 && !inviteeInput.trim()),
-      content: (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-end gap-2">
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <label htmlFor="project-invitee" className="sr-only">
-                {t("wizardMembersFieldLabel")}
-              </label>
-              <Input
-                id="project-invitee"
-                type="text"
-                autoComplete="off"
-                autoFocus={allowInputAutoFocus()}
-                value={inviteeInput}
-                onChange={(e) => {
-                  setInviteeInput(e.target.value);
-                  setInviteeError(null);
-                }}
-                onKeyDown={(e) => {
-                  // Enter adds the address and stays: the wizard's own Enter
-                  // would move on before the next address is typed.
-                  if (e.key === "Enter" && inviteeInput.trim()) {
-                    e.preventDefault();
-                    if (isImeComposing(e)) return;
-                    addInvitee();
-                  }
-                }}
-                placeholder={t("wizardMembersPlaceholder")}
-                role="combobox"
-                aria-expanded={suggestions.length > 0}
-                aria-controls="project-invitee-suggestions"
-                aria-autocomplete="list"
-                aria-invalid={inviteeError ? true : undefined}
-                aria-describedby={inviteeError ? "project-invitee-error" : undefined}
-                disabled={inviteLimitReached}
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => addInvitee()}
-              disabled={inviteLimitReached || !inviteeInput.trim()}
-            >
-              <HugeiconsIcon icon={UserAdd01Icon} />
-              {tCommon("add")}
-            </Button>
-          </div>
-          {inviteeError && (
-            <p role="alert" id="project-invitee-error" className="text-xs text-destructive">
-              {inviteeError}
-            </p>
-          )}
-          <CollaboratorSuggestions
-            id="project-invitee-suggestions"
-            label={t("wizardMembersSuggestionsLabel")}
-            suggestions={suggestions}
-            onPick={pickCollaborator}
-          />
-          {queuedCount > 0 && (
-            <ul
-              className="flex flex-col divide-y divide-border rounded-2xl border border-border"
-              aria-label={t("wizardMembersListLabel")}
-            >
-              {inviteeUsers.map((u) => (
-                <li key={u.userId} className="flex items-center gap-3 py-2 pl-4 pr-2">
-                  <UserAvatar seed={u.avatarSeed} className="size-7" />
-                  <CollaboratorName collaborator={{ email: u.email, full_name: u.name }} />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("wizardMembersRemove", {
-                      email: displayName({ full_name: u.name, email: u.email }, u.email),
-                    })}
-                    onClick={() => {
-                      setInviteeUsers((list) => list.filter((x) => x.userId !== u.userId));
-                      setInviteeError(null);
-                    }}
-                  >
-                    <HugeiconsIcon icon={Cancel01Icon} />
-                  </Button>
-                </li>
-              ))}
-              {invitees.map((email) => (
-                <li key={email} className="flex items-center gap-3 py-2 pl-4 pr-2">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                    <HugeiconsIcon icon={Mail01Icon} className="size-3.5" aria-hidden />
-                  </span>
-                  <TruncatedText text={email} className="min-w-0 flex-1 truncate text-left text-sm" />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("wizardMembersRemove", { email })}
-                    onClick={() => {
-                      setInvitees((list) => list.filter((e) => e !== email));
-                      setInviteeError(null);
-                    }}
-                  >
-                    <HugeiconsIcon icon={Cancel01Icon} />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="text-left text-xs text-muted-foreground">
-            {t("wizardMembersHint")}
-            {maxMembersPerProject != null && (
-              <>
-                {" "}
-                <span className="tabular-nums">
-                  {inviteLimitReached
-                    ? tMembers("inviteLimitReached", { limit: maxMembersPerProject })
-                    : tMembers("guestCount", {
-                        used: queuedCount,
-                        limit: maxMembersPerProject,
-                      })}
-                </span>
-              </>
-            )}
-          </p>
-        </div>
-      ),
-    },
-
     finish: {
       id: "finish",
       title: t("wizardFinishTitle"),
@@ -1053,11 +739,6 @@ export function CreateProjectWizard({
                 <span className="font-mono">{key}</span>
                 {repo ? ` · ${repo.fullName}` : ` · ${t("wizardNoRepo")}`}
               </p>
-              {queuedCount > 0 && (
-                <p className="truncate text-xs text-muted-foreground">
-                  {t("wizardMembersSummary", { count: queuedCount })}
-                </p>
-              )}
             </div>
           </div>
           <label className="flex items-start justify-between gap-4 rounded-2xl border border-border p-4">
@@ -1093,7 +774,6 @@ export function CreateProjectWizard({
         onSubmit={(id) => {
           if (id === "project") submitProjectStep();
           else if (id === "seed") leaveSeedStep(seed);
-          else if (id === "members") leaveMembersStep();
           else if (id === "finish") void finish();
           else setStepIndex((i) => i + 1);
         }}
@@ -1127,11 +807,7 @@ export function CreateProjectWizard({
         resumeConnectionId={gitResumeConnectionId}
       />
 
-      <OnboardingJoinDialog
-        open={joinOpen}
-        onOpenChange={setJoinOpen}
-        outro="inbox"
-      />
+      <OnboardingJoinDialog open={joinOpen} onOpenChange={setJoinOpen} />
     </>
   );
 }

@@ -30,6 +30,7 @@ import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
 import { Spinner } from "@/components/ui/spinner";
 import { keepOverlayOpenForPopper } from "@/lib/overlay-dismiss";
+import { FeatureTutorial } from "@/components/tutorials/feature-tutorial";
 import {
   CommentBlock,
   CommentComposer,
@@ -276,22 +277,24 @@ export function NewThreadComposer({
 }) {
   const tTimeline = useTranslations("Timeline");
   return (
-    <CommentComposer
-      members={members}
-      projectId={projectId}
-      allowAttachments={false}
-      autoFocus
-      submitLabel={tTimeline("comment")}
-      onSubmit={async (body, mentionedUserIds) => {
-        await onAdd({
-          body,
-          mentionedUserIds,
-          blockId: target.blockId,
-          quote: target.quote ?? null,
-        });
-        onDone();
-      }}
-    />
+    <FeatureTutorial id="mentions" enabled={members.length >= 2} side="top">
+      <CommentComposer
+        members={members}
+        projectId={projectId}
+        allowAttachments={false}
+        autoFocus
+        submitLabel={tTimeline("comment")}
+        onSubmit={async (body, mentionedUserIds) => {
+          await onAdd({
+            body,
+            mentionedUserIds,
+            blockId: target.blockId,
+            quote: target.quote ?? null,
+          });
+          onDone();
+        }}
+      />
+    </FeatureTutorial>
   );
 }
 

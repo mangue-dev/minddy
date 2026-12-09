@@ -4,13 +4,15 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Cancel01Icon,
   CrownIcon,
+  MailSend01Icon,
   MoreHorizontalIcon,
+  RefreshIcon,
   UserAdd01Icon,
   UserRemove01Icon,
 } from "@hugeicons/core-free-icons";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import Link from "@/components/app-link";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -55,6 +57,9 @@ import { CollaboratorSuggestions } from "@/components/collaborator-suggestions";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { AppTooltip } from "@/components/ui/app-tooltip";
+import { ShareLinkField } from "@/components/pages/share-choices";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useInviteLinkQuery } from "@/lib/use-invite-link-query";
 
 function displayName(m: Pick<Member, "email" | "full_name">): string {
   return resolveDisplayName(m);
@@ -201,6 +206,105 @@ function MembersSection({
 }
 
 /**
+ * The project's invite link (MIN-1105): always there, created on this first
+ * read. The owner and members choose the role it grants and can reset it
+ * when it got out; resetting is confirmed because the old link stops working.
+ */
+function InviteLinkSection({
+  projectId,
+  layout,
+  enabled,
+  onShared,
+}: {
+  projectId: string;
+  layout: MembersLayout;
+  enabled: boolean;
+  onShared?: () => void;
+}) {
+  const t = useTranslations("Members");
+  const tc = useTranslations("Common");
+  const { link: data, isPending, changeRole, changingRole, reset, resetting } =
+    useInviteLinkQuery(projectId, enabled);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const setRole = (role: MemberRole, canComment: boolean) => {
+    changeRole({ role, can_comment: canComment }).catch((err: Error) => toast.error(err.message));
+  };
+  const confirmResetLink = () => {
+    reset().then(
+      () => {
+        setConfirmReset(false);
+        toast.success(t("inviteLinkReset"));
+      },
+      (err: Error) => toast.error(err.message),
+    );
+  };
+  const url = data && typeof window !== "undefined"
+    ? `${window.location.origin}/join/${data.token}`
+    : "";
+
+  return (
+    <MembersSection layout={layout} title={t("inviteLinkTitle")} help={t("inviteLinkHint")} variant="block">
+      {isPending || !data ? (
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-9 w-full" />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">{t("inviteLinkJoinsAs")}</span>
+            <RoleSelect
+              value={data.role}
+              disabled={changingRole}
+              ariaLabel={t("inviteLinkRoleAria")}
+              onChange={(role) => setRole(role, false)}
+            />
+            {changingRole && <Spinner />}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="ml-auto"
+                  aria-label={t("inviteLinkMenuAria")}
+                >
+                  <HugeiconsIcon icon={MoreHorizontalIcon} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem variant="destructive" onSelect={() => setConfirmReset(true)}>
+                  <HugeiconsIcon icon={RefreshIcon} />
+                  {t("resetInviteLink")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          {data.role === "reader" && (
+            <CanCommentToggle
+              checked={data.canComment}
+              disabled={changingRole}
+              onChange={(value) => setRole("reader", value)}
+            />
+          )}
+          <ShareLinkField url={url} title={t("inviteLinkTitle")} onShared={onShared} />
+        </div>
+      )}
+      <ConfirmDeleteDialog
+        open={confirmReset}
+        onOpenChange={setConfirmReset}
+        title={t("resetInviteLinkTitle")}
+        description={t("resetInviteLinkDescription")}
+        confirmLabel={t("resetInviteLink")}
+        cancelLabel={tc("cancel")}
+        isLoading={resetting}
+        closeOnConfirm={false}
+        onConfirm={confirmResetLink}
+      />
+    </MembersSection>
+  );
+}
+
+/**
  * Everything a project's members need: inviting, roles, removal and pending
  * invitations. The settings page and the share panel (MIN-1089) show this one
  * component, so neither can do less than the other.
@@ -210,10 +314,13 @@ export function ProjectMembers({
   enabled,
   layout = "settings",
   presentIds,
+  onInvited,
 }: {
   projectId: string;
   enabled: boolean;
   layout?: MembersLayout;
+  /** Someone was invited, by email or by copying the invite link. */
+  onInvited?: () => void;
   /**
    * Members in the project right now. When given, every member carries a dot,
    * green when present and gray otherwise, and the present ones come first.
@@ -224,16 +331,20 @@ export function ProjectMembers({
   const t = useTranslations("Members");
   const tc = useTranslations("Common");
   const tb = useTranslations("Billing");
+  const format = useFormatter();
   const purchasesHidden = usePurchasesHidden();
   const { user } = useAuth();
   const {
     members,
     invitations,
     isOwner,
+    canInvite,
+    seats,
     loading,
     invite,
     inviteCollaborator,
     cancelInvitation,
+    resendInvitation,
     removeMember,
     updateMemberRole,
     updateInvitationRole,
@@ -242,10 +353,13 @@ export function ProjectMembers({
   // The plan caps project guests rather than collaboration itself (MIN-199),
   // so the form remains visible with a counter and disables only when the last
   // slot is occupied. This mirrors the server RPC: non-owner members (readers
-  // included) plus live pending invitations.
-  const { maxMembersPerProject } = usePlanGates();
-  const guestsUsed =
-    members.filter((m) => !m.is_owner).length + invitations.length;
+  // included) plus live pending invitations. A member invites against the
+  // owner's plan, which the server counts for them (MIN-1105).
+  const planGates = usePlanGates();
+  const maxMembersPerProject = seats ? seats.limit : planGates.maxMembersPerProject;
+  const guestsUsed = seats
+    ? seats.used
+    : members.filter((m) => !m.is_owner).length + invitations.length;
   // The panel answers "who is here": present members lead, in their usual order.
   const listedMembers = useMemo(
     () =>
@@ -275,7 +389,7 @@ export function ProjectMembers({
   // Someone from my other projects, picked by name (MIN-689): invited by
   // account, the server resolving and checking their address.
   const [selected, setSelected] = useState<Collaborator | null>(null);
-  const collaborators = useCollaboratorsQuery(enabled && isOwner);
+  const collaborators = useCollaboratorsQuery(enabled && canInvite);
   const suggestions =
     selected || limitReached || !email.trim()
       ? []
@@ -318,6 +432,7 @@ export function ProjectMembers({
       if (selected) {
         await inviteCollaborator(selected.user_id, access);
         toast.success(t("invitationSent", { email: displayName(selected) }));
+        onInvited?.();
         setSelected(null);
         setEmail("");
         return;
@@ -335,6 +450,7 @@ export function ProjectMembers({
           toast.error(`${address}: ${(err as Error).message}`);
         }
       }
+      if (sent.length > 0) onInvited?.();
       if (sent.length === 1) toast.success(t("invitationSent", { email: sent[0] }));
       else if (sent.length > 1) toast.success(t("invitationsSent", { count: sent.length }));
       // The refused addresses stay in the field, ready to be corrected.
@@ -373,9 +489,17 @@ export function ProjectMembers({
 
   const isBusy = (id: string | undefined) => id !== undefined && busyId === id;
 
+  const resend = (id: string, email: string) =>
+    void withBusy(id, async () => {
+      const { emailed } = await resendInvitation(id);
+      toast.success(emailed ? t("invitationResent", { email }) : t("invitationExtended", { email }));
+    });
+
+  const day = (iso: string) => format.dateTime(new Date(iso), { day: "numeric", month: "short" });
+
   return (
     <>
-      {isOwner && (
+      {canInvite && (
         <MembersSection
           layout={layout}
           title={panel ? t("inviteToProject") : t("inviteCardTitle")}
@@ -470,7 +594,9 @@ export function ProjectMembers({
               disabled form. */}
           {!loading && maxMembersPerProject != null && (!panel || limitReached) && (
             <p className={cn("text-xs text-muted-foreground", panel ? "mt-2" : "mt-1")}>
-              {limitReached ? (
+              {limitReached && !isOwner ? (
+                t("inviteLimitReachedOwner", { limit: maxMembersPerProject })
+              ) : limitReached ? (
                 <>
                   {t("inviteLimitReached", { limit: maxMembersPerProject })}
                   {!purchasesHidden && (
@@ -496,6 +622,10 @@ export function ProjectMembers({
             </p>
           )}
         </MembersSection>
+      )}
+
+      {canInvite && (
+        <InviteLinkSection projectId={projectId} layout={layout} enabled={enabled} onShared={onInvited} />
       )}
 
       <MembersSection
@@ -617,7 +747,7 @@ export function ProjectMembers({
         )}
       </MembersSection>
 
-      {isOwner && invitations.length > 0 && (
+      {canInvite && invitations.length > 0 && (
         <MembersSection
           layout={layout}
           title={t("pendingInvitations")}
@@ -636,37 +766,66 @@ export function ProjectMembers({
                 <div key={inv.id} className="flex flex-col">
                   <SettingsListRow
                     // The panel is one narrow column on every screen: the
-                    // address, its role and the cancel button share one line.
+                    // address, its role and its menu share one line.
                     stackOnPhone={!panel}
                     title={inv.invited_email}
+                    subtitle={inv.expires_at
+                      ? t("invitationDates", { sent: day(inv.created_at), expires: day(inv.expires_at) })
+                      : undefined}
                     action={
                       <>
+                        {busy && <Spinner />}
                         {/* The section's title already says these are pending. */}
                         {!panel && <Badge variant="outline">{t("pending")}</Badge>}
-                        <RoleSelect
-                          value={role}
-                          disabled={busy}
-                          ariaLabel={t("invitationRoleAria", { email: inv.invited_email })}
-                          onChange={(next) =>
-                            void withBusy(inv.id, () =>
-                              updateInvitationRole(inv.id, { role: next, can_comment: false })
-                            )
-                          }
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={t("cancelInvitationAria")}
-                          disabled={busy}
-                          onClick={() => setCancelInvitationTarget({ id: inv.id, email: inv.invited_email })}
-                        >
-                          <HugeiconsIcon icon={Cancel01Icon} />
-                        </Button>
+                        {/* Only the owner changes the role an invitation grants. */}
+                        {isOwner ? (
+                          <RoleSelect
+                            value={role}
+                            disabled={busy}
+                            ariaLabel={t("invitationRoleAria", { email: inv.invited_email })}
+                            onChange={(next) =>
+                              void withBusy(inv.id, () =>
+                                updateInvitationRole(inv.id, { role: next, can_comment: false })
+                              )
+                            }
+                          />
+                        ) : (
+                          <Badge variant="secondary" className={PROJECT_ROLE_BADGE_CLASS[role]}>
+                            {role === "reader" && inv.can_comment
+                              ? t("roleReaderCanComment")
+                              : roleLabel(t, role)}
+                          </Badge>
+                        )}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={busy}
+                              aria-label={t("manageInvitationAria", { email: inv.invited_email })}
+                            >
+                              <HugeiconsIcon icon={MoreHorizontalIcon} />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => resend(inv.id, inv.invited_email)}>
+                              <HugeiconsIcon icon={MailSend01Icon} />
+                              {t("resendInvitation")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              variant="destructive"
+                              onSelect={() => setCancelInvitationTarget({ id: inv.id, email: inv.invited_email })}
+                            >
+                              <HugeiconsIcon icon={Cancel01Icon} />
+                              {t("cancelInvitationConfirm")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </>
                     }
                   />
-                  {role === "reader" && (
+                  {isOwner && role === "reader" && (
                     <CanCommentToggle
                       checked={inv.can_comment}
                       disabled={busy}

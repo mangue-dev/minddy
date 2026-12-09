@@ -38,6 +38,7 @@ const META_PAGE_KEYS = [
   "confirmSignIn",
   "forgotPassword",
   "resetPassword",
+  "joinProject",
 ] as const;
 
 /** Paths of all directions rendered in HTML (`page.tsx`). */

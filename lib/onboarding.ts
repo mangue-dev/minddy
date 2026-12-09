@@ -1,20 +1,34 @@
+import { projectPath } from "./app-urls";
+import type { Project } from "./types";
+
 // Account onboarding combines real project/issue signals with optional acknowledgments.
 // Metadata remains compatible with the previous home onboarding; no migration is needed.
 
 // Cycles left the journey (MIN-907): they are a planning habit to find later,
 // not a first step. A stored "cycles" acknowledgment is ignored.
-export const ONBOARDING_STEPS = ["project", "tickets", "numo", "mcp"] as const;
+// Inviting someone joined in version 3 (MIN-1105), right after the first
+// tickets: a project with work in it is worth sharing.
+export const ONBOARDING_STEPS = ["project", "tickets", "invite", "numo", "mcp"] as const;
 export type OnboardingStepId = (typeof ONBOARDING_STEPS)[number];
 
 export const ONBOARDING_STEPS_META_KEY = "onboarding_steps";
 export const ONBOARDING_DISMISSED_META_KEY = "onboarding_dismissed";
-export const ONBOARDING_CURRENT_VERSION = 2;
+export const ONBOARDING_CURRENT_VERSION = 3;
 export const ONBOARDING_VERSION_META_KEY = "onboarding_version";
 export const ONBOARDING_STARTED_META_KEY = "onboarding_started";
+/** When the tour was completed: `onboarding_completed` is sent once, then this is written. */
+export const ONBOARDING_COMPLETED_AT_META_KEY = "onboarding_completed_at";
 
 export interface OnboardingSignals {
   projectCount: number;
+  /** Tickets the person created; tickets of a project they joined do not count. */
   issueCount: number;
+  /**
+   * Whether the account may write in at least one of its projects, or has
+   * none yet (MIN-1105). An account that is only a reader somewhere skips
+   * the steps it could not do: creating tickets and connecting an agent.
+   */
+  canContribute?: boolean;
   /** Accepted for callers resolving historical account signals. Numo needs no BYOK key. */
   hasAiKey?: boolean;
 }
@@ -42,13 +56,19 @@ function readRawAcknowledged(meta: Record<string, unknown> | null | undefined): 
   return new Set(Array.isArray(raw) ? raw.filter((v): v is string => typeof v === "string") : []);
 }
 
+/** A journey stamped before version 2, or never stamped. */
+function beforeVersion(meta: Record<string, unknown> | null | undefined, version: number): boolean {
+  const stamped = meta?.[ONBOARDING_VERSION_META_KEY];
+  return typeof stamped !== "number" || stamped < version;
+}
+
 /** Translate retired steps before writing progress, so older accounts keep their place. */
 export function readAcknowledgedSteps(
   meta: Record<string, unknown> | null | undefined,
 ): Set<OnboardingStepId> {
   const raw = readRawAcknowledged(meta);
   if (raw.has("key")) raw.add("numo");
-  if (raw.has("issue") || raw.has("import") || (raw.has("mcp") && meta?.[ONBOARDING_VERSION_META_KEY] !== ONBOARDING_CURRENT_VERSION)) raw.add("tickets");
+  if (raw.has("issue") || raw.has("import") || (raw.has("mcp") && beforeVersion(meta, 2))) raw.add("tickets");
   return new Set(ONBOARDING_STEPS.filter((id) => raw.has(id)));
 }
 
@@ -74,23 +94,32 @@ export function onboardingNeedsIssueCount(
   return projectCount === 0;
 }
 
+/** The steps a reader cannot do, left out of their journey. */
+const CONTRIBUTOR_STEPS: readonly OnboardingStepId[] = ["tickets", "invite", "mcp"];
+
 export function resolveOnboardingState({
-  meta, projectCount, issueCount,
+  meta, projectCount, issueCount, canContribute = true,
 }: OnboardingSignals & { meta: Record<string, unknown> | null | undefined }): OnboardingState {
   const acknowledged = readAcknowledgedSteps(meta);
   const completed: Record<OnboardingStepId, boolean> = {
     project: acknowledged.has("project") || projectCount > 0,
     tickets: acknowledged.has("tickets") || issueCount > 0,
+    invite: acknowledged.has("invite"),
     numo: acknowledged.has("numo"),
     mcp: acknowledged.has("mcp"),
   };
-  // Accounts that finished the old four- or five-step journey stay finished.
-  const legacySteps: OnboardingStepId[] = ["project", "tickets", "mcp"];
-  if (meta?.[ONBOARDING_VERSION_META_KEY] !== ONBOARDING_CURRENT_VERSION && legacySteps.every((id) => completed[id])) {
+  // Accounts that finished an older journey stay finished: the steps added
+  // since then (Numo in version 2, inviting in version 3) count as done.
+  if (beforeVersion(meta, 2) && (["project", "tickets", "mcp"] as const).every((id) => completed[id])) {
     completed.numo = true;
   }
+  if (beforeVersion(meta, 3) && (["project", "tickets", "numo", "mcp"] as const).every((id) => completed[id])) {
+    completed.invite = true;
+  }
 
-  const steps = ONBOARDING_STEPS.map((id) => ({ id, completed: completed[id] }));
+  const steps = ONBOARDING_STEPS
+    .filter((id) => canContribute || !CONTRIBUTOR_STEPS.includes(id))
+    .map((id) => ({ id, completed: completed[id] }));
   const currentIndex = steps.findIndex((step) => !step.completed);
   const completedCount = steps.filter((step) => step.completed).length;
   const allComplete = currentIndex === -1;
@@ -107,4 +136,31 @@ export function resolveOnboardingState({
     needsStartStamp: visible && !started,
     visible,
   };
+}
+
+/**
+ * The project the tour is about: the one joined from it, else the newest
+ * project the person owns (the one they just created), else the newest they
+ * are in. Null without a project.
+ */
+export function tourProjectId(
+  projects: readonly Pick<Project, "id" | "owner_id" | "created_at">[],
+  joinedProjectId: string | null,
+  userId: string | undefined,
+): string | null {
+  if (joinedProjectId) return joinedProjectId;
+  const newest = (list: typeof projects) =>
+    [...list].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  return (newest(projects.filter((project) => project.owner_id === userId)) ?? newest(projects))?.id ?? null;
+}
+
+/** Where the tour ends (MIN-1105): in the tour's project, else on Home. */
+export function tourDestination(
+  projects: readonly Pick<Project, "id" | "key" | "owner_id" | "created_at">[],
+  joinedProjectId: string | null,
+  userId: string | undefined,
+): string {
+  const id = tourProjectId(projects, joinedProjectId, userId);
+  if (!id) return "/home";
+  return projectPath(projects.find((project) => project.id === id) ?? id);
 }

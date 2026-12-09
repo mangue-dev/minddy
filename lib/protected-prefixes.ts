@@ -30,6 +30,11 @@ export const PROTECTED_PREFIXES = [
   "/statistics",
   "/library",
   "/trash",
+  // An invitation email's link opened by someone signed in
+  // (`app/(app)/invitations/[token]/`).
+  "/invitations",
+  // A project's invite link (`app/(app)/join/[token]/`, MIN-1105).
+  "/join",
   // Retired pages kept as compat surfaces (components/assistant/
   // numo-compat-redirect.tsx): their links are already in circulation and
   // open the Numo panel instead of 404ing. Still authenticated-only.

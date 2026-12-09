@@ -45,6 +45,10 @@ vi.mock("@/lib/mobile/use-keyboard-frame", () => ({ useKeyboardFrame: () => ({ h
 vi.mock("@/components/home/onboarding-join-dialog", () => ({ OnboardingJoinDialog: () => null }));
 vi.mock("@/components/first-run/confetti-burst", () => ({ ConfettiBurst: () => null }));
 vi.mock("@/components/first-run/profile-setup-screen", () => ({ ProfileSetupScreen: () => null }));
+vi.mock("@/components/project-members", () => ({
+  ProjectMembers: ({ projectId, onInvited }: { projectId: string; onInvited: () => void }) =>
+    createElement("button", { "data-testid": "invite-card", "data-project": projectId, onClick: onInvited }, "invite-card"),
+}));
 vi.mock("@/components/settings/mcp-connect-panel", () => ({
   McpConnectPanel: ({ layout }: { layout: string }) => createElement("div", { "data-testid": "mcp-panel", "data-layout": layout }),
 }));
@@ -89,6 +93,18 @@ describe("first-run gate (MIN-964)", () => {
     expect(container.querySelector('[data-testid="tour"]')).not.toBeNull();
   });
 
+  it("waits on the pages that answer an invitation or an invite link (MIN-1105)", () => {
+    mocks.pathname = "/join/abc_123";
+    render(createElement(FirstRunGate));
+    expect(container.querySelector('[data-testid="tour"]')).toBeNull();
+    mocks.pathname = "/invitations/abc_123";
+    render(createElement(FirstRunGate));
+    expect(container.querySelector('[data-testid="tour"]')).toBeNull();
+    mocks.pathname = "/projects/min-3f2a9c81";
+    render(createElement(FirstRunGate));
+    expect(container.querySelector('[data-testid="tour"]')).not.toBeNull();
+  });
+
   it("leaves accounts older than the first-run screens alone", () => {
     mocks.user = { id: "user", created_at: "2026-10-01T10:00:00Z", user_metadata: {} };
     render(createElement(FirstRunGate));
@@ -125,7 +141,7 @@ describe("getting-started tour on a computer (MIN-964)", () => {
   });
 
   it("opens the agent connection in a dialog, not a navigation", async () => {
-    checklistAt({ onboarding_steps: ["project", "tickets", "numo"] }, 1);
+    checklistAt({ onboarding_steps: ["project", "tickets", "invite", "numo"] }, 1);
     render(createElement(OnboardingScreen));
     await click(messages.Onboarding.mcpCta);
     const panel = document.querySelector('[data-testid="mcp-panel"]');
@@ -147,7 +163,7 @@ describe("getting-started tour on a computer (MIN-964)", () => {
 
   it("keeps the tour usable while a step acknowledgment never returns (MIN-1064)", async () => {
     mocks.acknowledge.mockImplementationOnce(() => new Promise<void>(() => {}));
-    checklistAt({ onboarding_steps: ["project", "tickets"] }, 1);
+    checklistAt({ onboarding_steps: ["project", "tickets", "invite"] }, 1);
     render(createElement(OnboardingScreen));
     await click(messages.Onboarding.numoCta);
     for (const label of [messages.Onboarding.numoCta, messages.Common.back, messages.Common.skip, messages.Onboarding.skip]) {
@@ -155,8 +171,31 @@ describe("getting-started tour on a computer (MIN-964)", () => {
     }
   });
 
-  it("opens Numo over the page and moves on", async () => {
+  it("opens the invite card on the project the person can invite into (MIN-1105)", async () => {
+    mocks.projects = [{ id: "p", owner_id: "user" }];
     checklistAt({ onboarding_steps: ["project", "tickets"] }, 1);
+    render(createElement(OnboardingScreen));
+    await click(messages.Onboarding.inviteCta);
+    const card = document.querySelector('[data-testid="invite-card"]');
+    expect(card?.getAttribute("data-project")).toBe("p");
+    await act(async () => (card as HTMLButtonElement).click());
+    expect(mocks.acknowledge).toHaveBeenCalledWith("invite");
+  });
+
+  it("lets the person invite no one, or create a project first", async () => {
+    mocks.projects = [{ id: "p", owner_id: "user" }];
+    checklistAt({ onboarding_steps: ["project", "tickets"] }, 1);
+    render(createElement(OnboardingScreen));
+    await click(messages.Onboarding.inviteNobody);
+    expect(mocks.acknowledge).toHaveBeenCalledWith("invite");
+    mocks.projects = [];
+    render(createElement(OnboardingScreen));
+    expect(button(messages.Onboarding.inviteCta)).toBeUndefined();
+    expect(button(messages.Onboarding.projectCta)).toBeDefined();
+  });
+
+  it("opens Numo over the page and moves on", async () => {
+    checklistAt({ onboarding_steps: ["project", "tickets", "invite"] }, 1);
     render(createElement(OnboardingScreen));
     await click(messages.Onboarding.numoCta);
     expect(mocks.openNumo).toHaveBeenCalledWith({ projectId: null, focusComposer: false });

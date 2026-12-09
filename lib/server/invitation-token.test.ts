@@ -20,6 +20,11 @@ vi.mock("@/lib/supabase-service", () => ({
           filters.push((row: Record<string, unknown>) => row[column] === value);
           return query;
         },
+        in(column: string, values: unknown[]) {
+          filters.push((row: Record<string, unknown>) => values.includes(row[column]));
+          return query;
+        },
+        limit() { return query; },
         gt(column: string, value: number) {
           if (column === "encryption_version") needsEncryptionSchema = true;
           filters.push((row: Record<string, unknown>) => Number(row[column]) > value);
@@ -52,7 +57,7 @@ vi.mock("./encryption/invitation-email", () => ({
   }),
 }));
 
-const { resolveInvitationToken } = await import("./invitation-token");
+const { acceptedInvitationProject, resolveInvitationToken } = await import("./invitation-token");
 
 beforeEach(() => {
   state.rows = [];
@@ -95,5 +100,41 @@ describe("invitation preview tokens", () => {
     expect(await resolveInvitationToken("legacy-token")).toMatchObject({ invitedEmail: "legacy@example.test" });
     state.schemaReady = false;
     expect(await resolveInvitationToken("legacy-token")).toMatchObject({ invitedEmail: "legacy@example.test" });
+  });
+});
+
+describe("an invitation link that was already accepted (MIN-1105)", () => {
+  const accepted = (token: string) => ({
+    id: "invite",
+    project_id: "project",
+    token,
+    status: "accepted",
+    invited_user_id: "guest",
+  });
+
+  it("opens the project for the account that accepted it", async () => {
+    state.rows = [accepted(digestInvitationToken("raw-secret-token"))];
+
+    expect(await acceptedInvitationProject(" raw-secret-token ", "guest")).toBe("project");
+    expect(await acceptedInvitationProject("raw-secret-token", "someone-else")).toBeNull();
+  });
+
+  it("also finds a legacy row that stored the token itself", async () => {
+    state.rows = [accepted("legacy-token")];
+
+    expect(await acceptedInvitationProject("legacy-token", "guest")).toBe("project");
+  });
+
+  it("ignores an invitation that is still pending or was declined", async () => {
+    state.rows = [{ ...accepted(digestInvitationToken("raw-secret-token")), status: "rejected" }];
+
+    expect(await acceptedInvitationProject("raw-secret-token", "guest")).toBeNull();
+  });
+
+  it("rejects an empty or oversized token without a lookup", async () => {
+    state.rows = [accepted("x".repeat(129))];
+
+    expect(await acceptedInvitationProject("   ", "guest")).toBeNull();
+    expect(await acceptedInvitationProject("x".repeat(129), "guest")).toBeNull();
   });
 });

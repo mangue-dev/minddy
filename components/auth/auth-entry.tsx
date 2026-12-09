@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { authReturnPath } from "@/lib/auth-return";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,7 +96,11 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
   const { track } = useAnalytics();
   const inDesktopApp = useInDesktopApp();
 
-  const redirectTo = sanitizeInternalRedirectPath(searchParams.get("redirect"));
+  // An invitation or invite link returns to the page that answers it
+  // (MIN-1105), unless the link already names where to go.
+  const redirectTo = searchParams.get("redirect")
+    ? sanitizeInternalRedirectPath(searchParams.get("redirect"))
+    : authReturnPath(searchParams) ?? sanitizeInternalRedirectPath(null);
   const sessionExpired = searchParams.get(SESSION_EXPIRED_PARAM) === SESSION_EXPIRED_VALUE;
   // Preview closes sign-ups in Supabase Auth (MIN-766).
   const signupOpen = !isPreviewEnv();

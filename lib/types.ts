@@ -241,7 +241,10 @@ export type NotificationType =
   | "smart_assign_batch"
   /** A note Numo wrote for the user it works for (MIN-914): its own title and
       body, sealed in `numo_notes`, and an optional link to what it is about. */
-  | "numo_message";
+  | "numo_message"
+  /** Someone joined, or declined, a project through my invitation (MIN-1105). */
+  | "invitation_accepted"
+  | "invitation_declined";
 
 /** A notification enriched for the Inbox UI. */
 export interface MyNotification {
@@ -814,7 +817,8 @@ export interface HomeSummaryResponse {
    * statuses combined — onboarding asks “have you already created a ticket?” »,
    * not “do you have one open?” .
    */
-  counts: { total: number };
+  /** Tickets the person created, in every status (the onboarding's tickets step). */
+  counts: { created: number };
   cycles: BoardCycles;
   /** Tickets in the current cycle (empty when there is no active cycle). */
   cycleIssues: HomeSummaryIssue[];
@@ -999,12 +1003,27 @@ export interface Invitation {
   role: MemberRole;
   /** Reader-only comment option granted on acceptance. */
   can_comment: boolean;
+  /** When it stops being valid unless it is sent again (MIN-1105). */
+  expires_at?: string | null;
 }
 
 export interface MembersResponse {
   members: Member[];
+  /** The owner's view: every pending invitation; a member's: the ones they sent. */
   invitations: Invitation[];
   isOwner: boolean;
+  /** The owner and members invite; readers do not (MIN-1105). */
+  canInvite: boolean;
+  /**
+   * For a member who invites: the guest seats of the OWNER's plan, every
+   * pending invitation counted. The owner reads their own plan instead.
+   */
+  seats?: { used: number; limit: number | null };
+  /**
+   * When the viewer joined, and who added them (null through the invite
+   * link, or for an older membership). Absent for the owner.
+   */
+  joined?: { at: string; invitedBy: string | null };
   /** The viewer's own role and comment capability in this project. */
   myRole: ProjectRole;
   canComment: boolean;

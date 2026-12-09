@@ -25,22 +25,18 @@ import type { RepoProviderId } from "./repo-providers";
  */
 
 /**
- * The wizard stages, in order (MIN-907): one route, no "where do we start
- * from" question any more, and the team invited before the issues are
- * imported. A draft saved at the retired "origin" step reopens at the start.
+ * The wizard stages, in order (MIN-907). A draft saved at the retired
+ * "origin" step reopens at the start; one saved at the retired "members"
+ * step (MIN-1105) reopens at the next one.
  */
 export const PROJECT_WIZARD_STEPS = [
   "project",
   "icon",
   "git",
-  "members",
   "seed",
   "finish",
 ] as const;
 export type ProjectWizardStep = (typeof PROJECT_WIZARD_STEPS)[number];
-
-/** Where do we start from (MIN-171) — the wizard's first question. */
-export type ProjectOrigin = "new" | "existing";
 
 
 /** The index to reopen the wizard for this draft (0 if the step is unknown). */
@@ -57,22 +53,14 @@ export interface DraftRepo {
 }
 
 /**
- * The retained primer, played AFTER creation (the project does not yet exist).
+ * The issue import chosen in the wizard, played AFTER creation (the project
+ * does not yet exist).
  *
- * `import` does NOT carry the CSV: the file weighs up to `MAX_IMPORT_CSV_BYTES`
+ * It does NOT carry the CSV: the file weighs up to `MAX_IMPORT_CSV_BYTES`
  * (5 MB) and is not serialized. The recovery asks for it again, saying it.
+ * Older drafts may hold a retired `brief` or `numo` choice: they read as none.
  */
-export type DraftSeed =
-  | { kind: "brief"; text: string }
-  | { kind: "import" };
-
-/** A collaborator queued in the members step (see `ProjectDraft.inviteeUsers`). */
-export interface DraftInviteeUser {
-  userId: string;
-  email: string;
-  name: string | null;
-  avatarSeed: string;
-}
+export type DraftSeed = { kind: "import" };
 
 export interface ProjectDraft {
   /** Id of the future project, taken from the client side: this is the seed of the default orb. */
@@ -89,7 +77,6 @@ export interface ProjectDraft {
   /** The step where we stopped, by its id — an index would not survive a
  journey whose steps depend on the answers. */
   step: ProjectWizardStep;
-  origin: ProjectOrigin | null;
   seed: DraftSeed | null;
   /**
  * The chosen icon, to be replayed upon creation. A file travels there in data URL
@@ -98,17 +85,6 @@ export interface ProjectDraft {
   icon: ProjectIconChoice;
   repo: DraftRepo | null;
   smartAssignEnabled: boolean;
-  /**
-   * Addresses to invite, normalized (trimmed, lowercased, unique). Nothing is
-   * sent while the project is a draft: the invitations go out once it exists.
-   */
-  invitees: string[];
-  /**
-   * People picked by name among those who joined another of the owner's
-   * projects. Only `userId` is sent: the server resolves their address. The
-   * name and avatar are kept for display when the draft is resumed.
-   */
-  inviteeUsers: DraftInviteeUser[];
   /** Last written (ISO) — the order of the sidebar, from most recent. */
   updatedAt: string;
 }
@@ -139,15 +115,12 @@ export function projectDraftFromRow(row: ProjectDraftRow): ProjectDraft {
     key: typeof data.key === "string" ? data.key : "",
     keyTouched: data.keyTouched === true,
     step: normalizeStep(row.step),
-    origin: normalizeOrigin(data.origin),
     seed: normalizeSeed(data.seed),
     icon: normalizeIconChoice(data.icon),
     repo: normalizeRepo(data.repo),
     // Smart Assign is proposed ACTIVATED by the wizard: a silent draft must
     // fall back on the same default, not on `false`.
     smartAssignEnabled: data.smartAssignEnabled !== false,
-    invitees: normalizeInvitees(data.invitees),
-    inviteeUsers: normalizeInviteeUsers(data.inviteeUsers),
     updatedAt: row.updated_at,
   };
 }
@@ -167,13 +140,10 @@ export function projectDraftToRow(draft: ProjectDraftInput): {
       orbSeed: draft.orbSeed,
       key: draft.key,
       keyTouched: draft.keyTouched,
-      origin: draft.origin,
       seed: draft.seed,
       icon: draft.icon,
       repo: draft.repo,
       smartAssignEnabled: draft.smartAssignEnabled,
-      invitees: normalizeInvitees(draft.invitees),
-      inviteeUsers: normalizeInviteeUsers(draft.inviteeUsers),
     },
   };
 }
@@ -188,45 +158,8 @@ export function draftOrbSeed(draft: ProjectDraft): string {
   return draft.orbSeed || draft.id;
 }
 
-/** The form an address is compared and stored in, as the server does. */
-export function normalizeInviteEmail(value: string): string {
-  return value.trim().toLowerCase();
-}
-
-/**
- * A clean invitee list from whatever the draft holds: strings only, normalized,
- * without blanks or duplicates. A draft from before the step reads as empty.
- */
-export function normalizeInvitees(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const emails = value
-    .filter((email): email is string => typeof email === "string")
-    .map(normalizeInviteEmail)
-    .filter(Boolean);
-  return [...new Set(emails)];
-}
-
-/** Picked collaborators from whatever the draft holds: well-formed and unique. */
-export function normalizeInviteeUsers(value: unknown): DraftInviteeUser[] {
-  if (!Array.isArray(value)) return [];
-  const seen = new Set<string>();
-  const users: DraftInviteeUser[] = [];
-  for (const item of value) {
-    const user = item as Partial<DraftInviteeUser> | null;
-    if (!user || typeof user.userId !== "string" || !user.userId || typeof user.email !== "string") continue;
-    if (seen.has(user.userId)) continue;
-    seen.add(user.userId);
-    users.push({
-      userId: user.userId,
-      email: normalizeInviteEmail(user.email),
-      name: typeof user.name === "string" && user.name.trim() ? user.name : null,
-      avatarSeed: typeof user.avatarSeed === "string" && user.avatarSeed ? user.avatarSeed : user.userId,
-    });
-  }
-  return users;
-}
-
 function normalizeStep(value: unknown): ProjectWizardStep {
+  if (value === "members") return "seed";
   return PROJECT_WIZARD_STEPS.includes(value as ProjectWizardStep)
     ? (value as ProjectWizardStep)
     : "project";
@@ -239,13 +172,8 @@ function normalizeIconChoice(value: unknown): ProjectIconChoice {
   return { kind: "none" };
 }
 
-function normalizeOrigin(value: unknown): ProjectOrigin | null {
-  return value === "new" || value === "existing" ? value : null;
-}
-
 function normalizeSeed(value: unknown): DraftSeed | null {
-  const seed = value as DraftSeed | undefined;
-  if (seed?.kind === "brief" && typeof seed.text === "string") return seed;
+  const seed = value as { kind?: unknown } | null | undefined;
   if (seed?.kind === "import") return { kind: "import" };
   return null;
 }

@@ -130,6 +130,8 @@ tutorial in the same pull request:
 | `smart-assign` | assignment rules, the assignee control of the creation dialog (`components/create-issue-dialog.tsx`) |
 | `git-link` | the branch and pull request rules (`lib/server/git/commit-ingest.ts`), the issue menu |
 | `issue-plan` | the plan prompt and the Plan tab (`components/issue-plan.tsx`) |
+| `share` | the Share button (`components/project-share-button.tsx`), who may invite, the invite form and link of `components/project-members.tsx` |
+| `mentions` | mention suggestions and mention notifications, the comment field of an issue (`components/issue-side-panel.tsx`) and of a page (`components/pages/page-comment-thread.tsx`) |
 
 Check that the body still states what the code does, that the figure still
 draws the control as it looks, and that the action still does the feature.

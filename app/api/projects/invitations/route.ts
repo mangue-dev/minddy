@@ -8,13 +8,7 @@ import { displayName } from "@/lib/display-name";
 import { decodeProjectName } from "@/lib/server/project-content";
 import { claimPendingInvitationsLate } from "@/lib/server/members";
 import type { MyInvitation } from "@/lib/types";
-import {
-  decryptInvitationEmail,
-  legacyInvitationEmailColumns,
-  missingInvitationEncryptionSchema,
-  isInvitationEncryptionEnabled,
-  type InvitationEmailColumns,
-} from "@/lib/server/encryption/invitation-email";
+import { respondToInvitation } from "@/lib/server/invitation-response";
 
 /** GET /api/projects/invitations — the caller's own pending invitations (Home banner). */
 export async function GET(request: NextRequest) {
@@ -115,140 +109,9 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
   }
 
-  const service = getServiceClient();
-  const loadInvitation = (columns: string) => service
-    .from("project_invitations")
-    .select(columns)
-    .eq("id", invitationId)
-    .maybeSingle();
-  const loadCompatibleInvitation = async () => {
-    const current = await loadInvitation(
-      "id, project_id, invited_by, invited_user_id, invited_email, invited_email_ciphertext, invited_email_blind_index, encryption_version, status, expires_at"
-    );
-    if (!missingInvitationEncryptionSchema(current.error)) return current;
-    const legacy = await loadInvitation("id, project_id, invited_by, invited_user_id, invited_email, status, expires_at");
-    return { ...legacy, data: legacy.data &&
-      legacyInvitationEmailColumns(legacy.data as unknown as { invited_email: string | null }) };
-  };
-  const { data: invitationRaw, error: invitationError } = await loadCompatibleInvitation();
-  if (invitationError) {
-    console.error("[api/invitations] load failed:", invitationError.message);
-    return NextResponse.json({ error: t("databaseError") }, { status: 500 });
+  const result = await respondToInvitation(auth.user, invitationId, action);
+  if (!result.ok) {
+    return NextResponse.json({ error: t(result.error) }, { status: result.status });
   }
-  const invitation = invitationRaw as InvitationEmailColumns & {
-    id: string;
-    project_id: string;
-    invited_by: string;
-    invited_user_id: string | null;
-    status: string;
-    expires_at: string;
-  } | null;
-
-  // Expired = not found. This is the ONLY place where exhalation decides a
-  // access: `attachPendingInvitations` already respects it for addresses without
-  // account, but an invitation born with its `invited_user_id` (the address had
-  // already an account) never goes there — without this guard, it still accepts itself
-  // thirty days after his death.
-  const expired =
-    invitation?.expires_at != null &&
-    Date.parse(invitation.expires_at as string) <= Date.now();
-  if (!invitation || invitation.status !== "pending" || expired) {
-    return NextResponse.json({ error: t("invitationNotFound") }, { status: 404 });
-  }
-  if (invitation.invited_user_id !== auth.user.id) {
-    return NextResponse.json({ error: t("invitationNotForYou") }, { status: 403 });
-  }
-
-  // Depth guard (MIN-325). The invitation line was editable by
-  // his guest via PostgREST — `project_id` included — which was enough to
-  // redirect an invitation to someone else's project and register there by
-  // this road. The faulty policy is deleted (20261215090000), but a
-  // policy is reintroduced by distraction: we recheck here that the line IS
-  // the one that the application wrote.
-  //
-  // - the invited address is that of the account: an invitation is born either with
-  // the `invited_user_id` of the account which bears this address, is attached
-  // later on the VERIFIED email of the session — in both cases the
-  // two columns designate the same person, and a discrepancy cannot
-  // come only from a writing that is not ours;
-  // - who invites owns the project: inviting is reserved for the owner
-  // (`inviteMember`), therefore a `invited_by` which is not the owner of the
-  // `project_id` of the line signs exactly the diverted invitation.
-  const sessionEmail = auth.user.email?.trim().toLowerCase();
-  let invitedEmail: string;
-  try {
-    invitedEmail = (await decryptInvitationEmail(invitation as InvitationEmailColumns & {
-      id: string;
-      project_id: string;
-    }, { actorId: auth.user.id, reason: "invitation_response" })).trim().toLowerCase();
-  } catch (error) {
-    console.error("[api/invitations] email decrypt failed:", error);
-    return NextResponse.json({ error: t("databaseError") }, { status: 500 });
-  }
-  if (!sessionEmail || !invitedEmail || sessionEmail !== invitedEmail) {
-    return NextResponse.json({ error: t("invitationNotForYou") }, { status: 403 });
-  }
-
-  const now = new Date().toISOString();
-
-  if (action === "accept") {
-    const { data: project } = await service
-      .from("projects")
-      .select("owner_id")
-      .eq("id", invitation.project_id)
-      .maybeSingle();
-    if (!project || project.owner_id !== invitation.invited_by) {
-      return NextResponse.json(
-        { error: t("invitationNotForYou") },
-        { status: 403 }
-      );
-    }
-
-    // Locked re-check and insert with the invitation's stored role (MIN-693):
-    // a client never chooses its role, and an existing membership is never
-    // overwritten. The project's current owner must still be the inviter.
-    const { error: acceptError } = await service.rpc(
-      "accept_project_invitation_guarded",
-      { p_invitation_id: invitation.id, p_user_id: auth.user.id }
-    );
-    if (acceptError) {
-      if (acceptError.message.includes("invitation_not_found")) {
-        return NextResponse.json({ error: t("invitationNotFound") }, { status: 404 });
-      }
-      if (acceptError.message.includes("invitation_not_for_you")) {
-        return NextResponse.json({ error: t("invitationNotForYou") }, { status: 403 });
-      }
-      console.error("[api/invitations] add member failed:", acceptError.message);
-      return NextResponse.json({ error: t("databaseError") }, { status: 500 });
-    }
-  }
-
-  const currentUpdate = await service
-    .from("project_invitations")
-    .update({
-      status: action === "accept" ? "accepted" : "rejected",
-      responded_at: now,
-      invited_email: null,
-      invited_email_ciphertext: null,
-      invited_email_blind_index: null,
-    })
-    .eq("id", invitationId);
-  const updateError = missingInvitationEncryptionSchema(currentUpdate.error) &&
-    !isInvitationEncryptionEnabled()
-    ? (await service.from("project_invitations")
-      .update({
-        status: action === "accept" ? "accepted" : "rejected",
-        responded_at: now,
-      })
-      .eq("id", invitationId)).error
-    : currentUpdate.error;
-  if (updateError) {
-    console.error("[api/invitations] respond failed:", updateError.message);
-    return NextResponse.json({ error: t("databaseError") }, { status: 500 });
-  }
-
-  return NextResponse.json({
-    ok: true,
-    acceptedProjectId: action === "accept" ? invitation.project_id : null,
-  });
+  return NextResponse.json({ ok: true, acceptedProjectId: result.acceptedProjectId });
 }

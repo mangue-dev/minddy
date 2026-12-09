@@ -55,7 +55,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   return NextResponse.json(result.data);
 }
 
-/** POST /api/projects/[id]/members — owner invites by email, or by `user_id`
+/** POST /api/projects/[id]/members — the owner or a member invites by email, or by `user_id`
  * for someone who already joined another of the owner's projects (MIN-689). The address does not require
  * an existing minddy account: the durable invitation attaches when that address
  * later completes registration. Email delivery is optional. */
@@ -204,7 +204,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   const invitationId = searchParams.get("invitationId");
   const userId = searchParams.get("userId");
 
-  // Cancel a pending invitation (owner only).
+  // Cancel a pending invitation: the owner, or the member who sent it.
   if (invitationId) {
     const result = await cancelInvitation({
       projectId: id,

@@ -13,6 +13,7 @@ import { AssistantChatProvider, useAssistantChatContext } from "@/lib/assistant-
 import { AssistantComposerProvider } from "@/lib/assistant-composer-context";
 import { useAiSurfaceAvailability } from "@/lib/use-ai-surface-availability";
 import { useHomeBriefQuery } from "@/lib/use-home-brief-query";
+import { useMyInvitations } from "@/lib/use-invitations-query";
 import { mentionsSettled } from "@/lib/mention-resolution";
 import { mediaSettled } from "@/lib/media-settled";
 import { markPageContentShown } from "@/lib/mobile/launch-cover";
@@ -23,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { HomeNumoBrief } from "@/components/home/home-numo-brief";
 import { NumoIntro } from "@/components/assistant/numo-intro";
-import { PendingInvitationsBanner } from "@/components/pending-invitations-banner";
+import { HomeInvitations } from "@/components/home/home-invitations";
 import { HomeSmartAssignWarning } from "@/components/home/home-smart-assign-warning";
 import { HomeAiInstructionProposals } from "@/components/home/home-ai-instruction-proposals";
 import { DesktopInstallBanner } from "@/components/home/desktop-install-banner";
@@ -154,6 +155,9 @@ function HomeConversation() {
   );
   const { greeting, settled: greetingSettled } = useGreeting(name);
   const { brief, loading: briefLoading } = useHomeBriefQuery(!!user);
+  // The shell already reads them for its badge: Home waits for them so the
+  // invitations arrive with Numo's word, not one beat after.
+  const { loading: invitationsLoading } = useMyInvitations();
   const shellRef = useRef<AssistantShellHandle>(null);
   // The page IS the conversation: the floating button would open it twice.
   useSuppressAssistantFab(true);
@@ -165,7 +169,7 @@ function HomeConversation() {
   const aiAvailability = useAiSurfaceAvailability("assistant");
   const aiUnavailable = !aiAvailability.loading && !aiAvailability.available;
   const introRef = useRef<HTMLDivElement>(null);
-  const { revealed, complete } = useHomeReveal(!!user && greetingSettled && !briefLoading && !aiAvailability.loading, introRef);
+  const { revealed, complete } = useHomeReveal(!!user && greetingSettled && !briefLoading && !invitationsLoading && !aiAvailability.loading, introRef);
   // Complete: the mobile app's launch screen need not wait for the shell's
   // other startup reads (lib/mobile/launch-cover.ts). Revealed by the cap,
   // Home is still missing a part (the name, Numo's word): the launch screen
@@ -231,6 +235,9 @@ function HomeConversation() {
               {welcome}
               {/* Until Numo has a word of its own, it introduces itself. */}
               {brief ? <HomeNumoBrief brief={brief} /> : briefLoading ? null : <NumoIntro underGreeting />}
+              {/* Under Numo's word, never inside it: the model does not get
+                  to leave an invitation out. */}
+              <HomeInvitations />
             </div>
           }
           // Once you write, Numo's word stays as the opening message of the
@@ -256,7 +263,7 @@ function HomeConversation() {
               >
                 {welcome}
                 <div className="flex flex-col gap-3">
-                  <PendingInvitationsBanner />
+                  <HomeInvitations />
                   <HomeSmartAssignWarning />
                   <HomeAiInstructionProposals />
                   <DesktopInstallBanner />
