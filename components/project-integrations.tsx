@@ -53,8 +53,8 @@ import { TruncatedText } from "@/components/ui/truncated-text";
 const KIND_STYLES: Record<IntegrationKind, { badge: string; avatar: string }> =
   {
     issues: {
-      badge: "bg-brand/10 text-brand",
-      avatar: "bg-brand/10 text-brand",
+      badge: "bg-primary/10 text-primary",
+      avatar: "bg-primary/10 text-primary",
     },
     feedback: {
       badge:

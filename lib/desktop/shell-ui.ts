@@ -22,6 +22,8 @@ export function desktopShellBrandHtml(): string {
  * These documents cannot load the product stylesheet because they are rendered
  * precisely when the selected server is unavailable. Keep this small token and
  * primitive set aligned with app/globals.css and the button/input styles of components/ui.
+ * No account is loaded here, so the accent is minddy's default lavender, not
+ * the account's palette: these screens show before any server answers.
  */
 export function desktopShellStyles(interFontDataUrl?: string): string {
   const fontFace =
@@ -44,8 +46,7 @@ export function desktopShellStyles(interFontDataUrl?: string): string {
       --border: oklch(0.895 0.012 268);
       --input: oklch(0.91 0.012 268);
       --ring: #7059c4;
-      --brand: #7059c4;
-      --destructive: oklch(0.58 0.22 27);
+      --destructive: oklch(0.55 0.22 27);
       font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
     * { box-sizing: border-box; }
@@ -77,13 +78,12 @@ export function desktopShellStyles(interFontDataUrl?: string): string {
         --primary: #b6a5f0;
         --primary-foreground: #1b1530;
         --muted: oklch(0.236 0.005 264);
-        --muted-foreground: oklch(0.62 0.003 250);
+        --muted-foreground: oklch(0.66 0.003 250);
         --control: oklch(0.240 0.005 264);
         --control-hover: oklch(0.270 0.005 264);
         --border: oklch(1 0 0 / 8%);
         --input: oklch(1 0 0 / 12%);
         --ring: #b6a5f0;
-        --brand: #b6a5f0;
         --destructive: oklch(0.704 0.191 22.216);
       }
     }`;

@@ -480,7 +480,7 @@ export function AccountSecuritySection() {
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-medium">{t("recommendTitle")}</p>
-                <Badge variant="secondary" className="border-brand/30 text-brand">
+                <Badge variant="secondary" className="border-primary/30 text-primary">
                   {t("recommendedBadge")}
                 </Badge>
               </div>

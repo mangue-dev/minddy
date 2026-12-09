@@ -2226,7 +2226,7 @@ export function PrDetail({
                     key={choice.verdict}
                     className={cn(
                       "flex items-start gap-3 rounded-md border px-3 py-2.5 text-left outline-none transition-colors hover:bg-muted/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                      selected ? "border-brand bg-brand/5" : "border-border",
+                      selected ? "border-primary bg-primary/5" : "border-border",
                     )}
                   >
                     <input
@@ -2241,7 +2241,7 @@ export function PrDetail({
                       className={cn(
                         "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
                         selected
-                          ? "border-brand bg-brand text-brand-foreground"
+                          ? "border-primary bg-primary text-primary-foreground"
                           : "border-border text-muted-foreground",
                       )}
                     >
@@ -2260,7 +2260,7 @@ export function PrDetail({
           <div
             className={cn(
               "relative min-w-0 max-w-full overflow-clip rounded-md bg-control transition-colors",
-              reviewDrop.dragging && "ring-2 ring-brand/20",
+              reviewDrop.dragging && "ring-2 ring-primary/20",
             )}
             onPaste={pasteFileHandler(reviewUploads.addFiles)}
             {...reviewDrop.handlers}

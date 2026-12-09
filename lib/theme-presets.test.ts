@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { CATEGORY_COLORS, categoryLightShade } from "./category-colors";
+import { oklabToRgb, oklchToRgb } from "./project-orb-colors";
 import {
   DARK_THEME_PRESETS,
   DEFAULT_THEME_APPEARANCE,
@@ -17,27 +19,151 @@ import {
 
 const CSS = readFileSync(join(__dirname, "../app/theme-presets.css"), "utf8");
 const TOKENS_CSS = readFileSync(join(__dirname, "../app/tokens.css"), "utf8");
+const GLOBALS_CSS = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
 
-/** Minddy's own values (app/tokens.css and the globals.css shell
- * overrides, converted from oklch): what a preset block leaves undeclared. */
-const MINDDY_TOKENS = {
+type Declarations = Record<string, string>;
+type Mode = "light" | "dark";
+
+/** The custom properties declared in the block that opens with `selector`
+ * at or after `from` in `css` (comments stripped, nested rules included). */
+function blockDeclarations(css: string, selector: string, from = 0): Declarations {
+  const start = css.indexOf(selector, from);
+  if (start < 0) throw new Error(`missing block ${selector.trim()}`);
+  let depth = 0;
+  let end = start + selector.length - 1;
+  for (; end < css.length; end++) {
+    if (css[end] === "{") depth++;
+    if (css[end] === "}" && --depth === 0) break;
+  }
+  const body = css.slice(start + selector.length, end).replace(/\/\*[\s\S]*?\*\//g, "");
+  return Object.fromEntries(
+    [...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()]),
+  );
+}
+
+const SUPPORTS = TOKENS_CSS.indexOf("@supports (color: color-mix");
+const SHELL = GLOBALS_CSS.indexOf("── Shell surfaces");
+
+/** Minddy's own declarations in cascade order: app/tokens.css, its
+ * `color-mix` layer, then the globals.css shell overrides. Read from the
+ * stylesheets, so a token edit is measured as shipped. */
+const MINDDY_DECLARATIONS: Record<Mode, Declarations> = {
   light: {
-    "--background": "#ffffff", "--card": "#ffffff", "--popover": "#f4f6f9", "--sidebar": "#f3f4f6",
-    "--foreground": "#0a0a0a", "--muted-foreground": "#606369", "--muted": "#e7e9ef",
-    "--accent": "#eaedf4", "--control": "#f4f6f9", "--primary": "#7059c4", "--primary-foreground": "#ffffff",
-    "--ring": "#7059c4", "--border": "#d9dce5",
+    ...blockDeclarations(TOKENS_CSS, "\n:root {"),
+    ...blockDeclarations(TOKENS_CSS, ":root {", SUPPORTS),
+    ...blockDeclarations(GLOBALS_CSS, "\n:root {", SHELL),
   },
   dark: {
-    "--background": "#0f0f0f", "--card": "#0f0f0f", "--popover": "#232427", "--sidebar": "#0d0e10",
-    "--foreground": "#fafafa", "--muted-foreground": "#858688", "--muted": "#1d1e21",
-    "--accent": "#222326", "--control": "#232427", "--primary": "#b6a5f0", "--primary-foreground": "#1b1530",
-    "--ring": "#b6a5f0", "--border": "#1e1e1e",
+    ...blockDeclarations(TOKENS_CSS, "\n:root {"),
+    ...blockDeclarations(TOKENS_CSS, "\n.dark {"),
+    ...blockDeclarations(TOKENS_CSS, ":root {", SUPPORTS),
+    ...blockDeclarations(TOKENS_CSS, ".dark {", SUPPORTS),
+    ...blockDeclarations(GLOBALS_CSS, "\n:root {", SHELL),
+    ...blockDeclarations(GLOBALS_CSS, "\n.dark {", SHELL),
+    // (0,2,0): outranks `.dark` wherever it sits.
+    ...blockDeclarations(GLOBALS_CSS, "\n.dark[data-app-shell] {", SHELL),
   },
-} as const;
+};
 
-/** The tokens in force under a preset: its own block over Minddy's values. */
+/** Gamma-encoded sRGB in [0, 1] with an alpha. */
+type Rgba = [number, number, number, number];
+
+const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+
+function rgbToOklab([r, g, b]: Rgba): [number, number, number] {
+  const [lr, lg, lb] = [r, g, b].map(toLinear);
+  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+/** The OKLCH chroma and hue of a color, to tell an accent from an ink. */
+function chromaHue(color: Rgba): { chroma: number; hue: number } {
+  const [, a, b] = rgbToOklab(color);
+  return { chroma: Math.hypot(a, b), hue: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
+}
+
+/** The top-level comma-separated arguments of a CSS function. */
+function cssArguments(inner: string): string[] {
+  return topLevelSelectors(inner).map((part) => part.trim());
+}
+
+/** A token's color, resolving `var()`, hex, `oklch()` and `color-mix(in oklab, …)`
+ * the way the browser does for the values this design system uses. */
+function parseColor(value: string, decls: Declarations, depth = 0): Rgba | undefined {
+  if (depth > 20) return undefined;
+  const v = value.trim();
+  if (v === "transparent") return [0, 0, 0, 0];
+  const hex = v.match(/^#([0-9a-f]{6})$/i);
+  if (hex) {
+    const n = Number.parseInt(hex[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => c / 255).concat(1) as Rgba;
+  }
+  const reference = v.match(/^var\((--[\w-]+)(?:,\s*(.+))?\)$/);
+  if (reference) {
+    const declared = decls[reference[1]] ?? reference[2];
+    return declared === undefined ? undefined : parseColor(declared, decls, depth + 1);
+  }
+  const oklch = v.match(/^oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+)(%?))?\)$/);
+  if (oklch) {
+    const [l, c, h] = [oklch[1], oklch[2], oklch[3]].map(Number);
+    const alpha = oklch[4] === undefined ? 1 : Number(oklch[4]) / (oklch[5] ? 100 : 1);
+    return [...oklchToRgb(l, c, h), alpha] as Rgba;
+  }
+  const mixed = v.match(/^color-mix\(in oklab,\s*([\s\S]+)\)$/);
+  if (mixed) {
+    const [first, second] = cssArguments(mixed[1]).map((arg) => {
+      const share = arg.match(/^(.*?)\s+([\d.]+)%$/);
+      return { color: parseColor(share ? share[1] : arg, decls, depth + 1), share: share ? Number(share[2]) / 100 : undefined };
+    });
+    if (!first?.color || !second?.color) return undefined;
+    const p = first.share ?? (second.share === undefined ? 0.5 : 1 - second.share);
+    const alpha = first.color[3] * p + second.color[3] * (1 - p);
+    if (alpha === 0) return [0, 0, 0, 0];
+    // Premultiplied interpolation in OKLab, as CSS Color 5 specifies.
+    const [a, b] = [first.color, second.color].map((color) => rgbToOklab(color).map((x) => x * color[3]));
+    const lab = a.map((x, i) => (x * p + b[i] * (1 - p)) / alpha);
+    return [...oklabToRgb(lab[0], lab[1], lab[2]), alpha] as Rgba;
+  }
+  return undefined;
+}
+
+function toHex([r, g, b]: Rgba): string {
+  return `#${[r, g, b].map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Every color token of a declaration set, as the opaque hex a reader sees:
+ * translucent values are laid over the page's own background. */
+function resolveTokens(decls: Declarations): Record<string, string> {
+  const background = parseColor(decls["--background"], decls);
+  const resolved: Record<string, string> = {};
+  for (const name of Object.keys(decls)) {
+    const color = parseColor(decls[name], decls);
+    if (!color || !background) continue;
+    const a = color[3];
+    resolved[name] = toHex([0, 1, 2].map((i) => color[i] * a + background[i] * (1 - a)).concat(1) as Rgba);
+  }
+  return resolved;
+}
+
+const MINDDY_TOKENS: Record<Mode, Record<string, string>> = {
+  light: resolveTokens(MINDDY_DECLARATIONS.light),
+  dark: resolveTokens(MINDDY_DECLARATIONS.dark),
+};
+
+/** The declarations in force under a preset: its own block over Minddy's. */
+function presetDeclarations(id: ThemePresetId): Declarations {
+  return { ...MINDDY_DECLARATIONS[THEME_PRESETS[id].mode], ...declaredTokens(id) };
+}
+
+/** The tokens in force under a preset, resolved to hex. */
 function presetTokens(id: ThemePresetId): Record<string, string> {
-  return { ...MINDDY_TOKENS[THEME_PRESETS[id].mode], ...declaredTokens(id) };
+  return resolveTokens(presetDeclarations(id));
 }
 
 /** The custom properties a preset's own block declares, by token name. */
@@ -95,14 +221,6 @@ function topLevelSelectors(list: string): string[] {
   return [...parts, current];
 }
 
-/** The value app/tokens.css declares for a token in its first `:root` or `.dark` block. */
-function tokensCssValue(mode: "light" | "dark", token: string): string | undefined {
-  const selector = mode === "light" ? "\n:root {" : "\n.dark {";
-  const start = TOKENS_CSS.indexOf(selector);
-  const body = TOKENS_CSS.slice(start, TOKENS_CSS.indexOf("\n}", start));
-  return body.match(new RegExp(`\\n\\s*${token}:\\s*([^;]+);`))?.[1].trim();
-}
-
 const ALL_PRESETS = Object.keys(THEME_PRESETS) as ThemePresetId[];
 const CUSTOM_PRESETS = ALL_PRESETS.filter((id) => !id.startsWith("minddy-"));
 
@@ -131,14 +249,17 @@ describe("theme preset catalog", () => {
 });
 
 describe("minddy's default accent (MIN-840)", () => {
-  it.each(["light", "dark"] as const)("%s: app/tokens.css carries the lavender accent the tests measure", (mode) => {
-    for (const token of ["--primary", "--primary-foreground", "--ring"] as const) {
-      expect(tokensCssValue(mode, token), token).toBe(MINDDY_TOKENS[mode][token]);
+  it.each(["light", "dark"] as const)("%s: app/tokens.css carries the lavender accent", (mode) => {
+    const expected = { light: ["#7059c4", "#ffffff"], dark: ["#b6a5f0", "#1b1530"] }[mode];
+    const tokens = MINDDY_TOKENS[mode];
+    expect(tokens["--primary"]).toBe(expected[0]);
+    expect(tokens["--primary-foreground"]).toBe(expected[1]);
+    for (const token of ["--ring", "--sidebar-primary", "--brand"]) {
+      expect(tokens[token], token).toBe(expected[0]);
     }
-    for (const token of ["--brand", "--sidebar-primary"]) {
-      expect(tokensCssValue(mode, token), token).toBe(MINDDY_TOKENS[mode]["--primary"]);
-    }
-    expect(tokensCssValue(mode, "--brand-foreground")).toBe(MINDDY_TOKENS[mode]["--primary-foreground"]);
+    // The brand is the accent in force, not a second lavender (MIN-1102).
+    expect(MINDDY_DECLARATIONS[mode]["--brand"]).toBe("var(--primary)");
+    expect(MINDDY_DECLARATIONS[mode]["--brand-foreground"]).toBe("var(--primary-foreground)");
   });
 
   it("keeps ink actions as the Noir / Blanc presets and retires Violet", () => {
@@ -257,5 +378,80 @@ describe("app/theme-presets.css", () => {
     // can float above: the page's own text color.
     const glass = mix(t["--popover"], t["--foreground"], 0.84);
     expect(contrast(t["--foreground"], glass), "text on a translucent menu").toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("minddy's own tokens (MIN-1102)", () => {
+  const STATUS_TOKENS = [
+    "--status-triage", "--status-in-progress", "--status-in-review", "--status-done", "--status-canceled",
+    "--status-duplicate", "--priority-low", "--priority-medium", "--priority-high", "--priority-urgent",
+  ];
+
+  it.each(["light", "dark"] as const)("%s: secondary text stays readable", (mode) => {
+    const t = MINDDY_TOKENS[mode];
+    for (const surface of ["--background", "--card", "--sidebar"]) {
+      expect(contrast(t["--text-tertiary"], t[surface]), `tertiary text on ${surface}`).toBeGreaterThanOrEqual(4.5);
+    }
+    // Placeholders and field labels sit on the borderless field fill.
+    expect(contrast(t["--muted-foreground"], t["--control"]), "muted text on --control").toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["light", "dark"] as const)("%s: errors and success read on their own surfaces", (mode) => {
+    const t = MINDDY_TOKENS[mode];
+    expect(contrast(t["--destructive"], t["--background"]), "error text").toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t["--destructive"], t["--surface-danger"]), "error on its surface").toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t["--success"], t["--background"]), "success text").toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["light", "dark"] as const)("%s: status and priority glyphs hold 3:1", (mode) => {
+    const t = MINDDY_TOKENS[mode];
+    for (const token of STATUS_TOKENS) {
+      for (const surface of ["--background", "--card"]) {
+        expect(contrast(t[token], t[surface]), `${token} on ${surface}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("draws every category color at 3:1 in both modes", () => {
+    const { light, dark } = MINDDY_TOKENS;
+    for (const color of CATEGORY_COLORS) {
+      expect(contrast(categoryLightShade(color), light["--background"]), `${color} light`).toBeGreaterThanOrEqual(3);
+      expect(contrast(color, dark["--background"]), `${color} dark`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("tints every shadow with the page's cool near-black, never pure black", () => {
+    const shadows = [...TOKENS_CSS.matchAll(/--shadow[\w-]*:\s*([^;]+);/g)].map(([, value]) => value);
+    expect(shadows.length).toBeGreaterThan(5);
+    for (const css of [TOKENS_CSS, GLOBALS_CSS]) {
+      expect(css).not.toMatch(/rgba?\(0,?\s+0,?\s+0\s*[/,]/);
+    }
+  });
+});
+
+describe("the chosen accent leaves no lavender behind (MIN-1102)", () => {
+  /** Tokens tinted from the accent: they must carry the preset's hue. */
+  const ACCENT_DERIVED = ["--brand", "--surface-brand", "--surface-brand-hover", "--surface-info",
+    "--canvas-glow-1", "--canvas-glow-2", "--sidebar-primary"];
+  const isLavender = (color: Rgba | undefined) => {
+    if (!color) return false;
+    const { chroma, hue } = chromaHue(color);
+    return chroma > 0.03 && hue >= 280 && hue <= 305;
+  };
+
+  it.each(CUSTOM_PRESETS)("%s: accent-tinted tokens follow its primary", (id) => {
+    const decls = presetDeclarations(id);
+    const primary = parseColor(decls["--primary"], decls);
+    if (isLavender(primary)) return; // A purple accent of its own (Catppuccin).
+    for (const token of ACCENT_DERIVED) {
+      const color = parseColor(decls[token], decls);
+      expect(color, token).toBeDefined();
+      expect(isLavender(color), `${token} stays lavender under ${id}`).toBe(false);
+    }
+  });
+
+  it("draws the diff's modified mark with the accent", () => {
+    expect(GLOBALS_CSS).toMatch(/--diffs-light-modified-color:\s*var\(--primary\);/);
+    expect(GLOBALS_CSS).toMatch(/--diffs-dark-modified-color:\s*var\(--primary\);/);
   });
 });

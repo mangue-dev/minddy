@@ -80,7 +80,7 @@ describe("palette field options (MIN-820)", () => {
       ["c1"]
     );
     expect(options.map((o) => o.label)).toEqual(["Bug", "Feature"]);
-    expect(html(options[0].icon)).toContain("background-color:#ff0000");
+    expect(html(options[0].icon)).toContain("--dot-dark:#ff0000");
     expect(options.map((o) => o.selected)).toEqual([false, true]);
   });
 

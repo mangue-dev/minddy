@@ -26,11 +26,12 @@ rules.
   white (or near-black) floating pane; navigation lives on the quieter
   sidebar chrome around it. Decoration never competes with the work.
 - **Restraint in type and color.** Hierarchy comes from size, weight and
-  spacing, not from color. minddy's color is lavender (`#7059C4` in light
-  mode, `#B6A5F0` in dark mode): it is the default accent (`primary`, the focus
-  ring, switches and segmented controls) and the identity color (`brand`). Keep
-  one accent action per view; secondary actions stay outline or ghost, so the
-  lavender stays light.
+  spacing, not from color. The accent is the interface's one color: the
+  palette the account picks, lavender by default (`#7059C4` in light mode,
+  `#B6A5F0` in dark mode). It paints `primary`, the focus ring, switches,
+  segmented controls and the surfaces tinted from it. Keep one accent action
+  per view; secondary actions stay outline or ghost, so the accent stays
+  light. The logo stays in ink.
 - **Details never move the layout.** Hover states, loading and
   disclosures appear in place without shifting what the reader is looking at.
 - **Every gesture has one home.** A command lives in the place where it acts,
@@ -41,7 +42,9 @@ rules.
 
 Use semantic Tailwind utilities generated from the tokens; raw hex, `oklch()`
 or Tailwind palette colors (`bg-blue-500`) belong only in the token files,
-where `lib/theme-presets.test.ts` measures their contrast.
+where `lib/theme-presets.test.ts` measures their contrast: 4.5:1 for text,
+3:1 for a glyph or a dot. `lib/color-usage-contract.test.ts` keeps raw palette
+classes from spreading and the lavender out of the code.
 
 | Need | Use |
 | --- | --- |
@@ -49,7 +52,10 @@ where `lib/theme-presets.test.ts` measures their contrast.
 | Borderless controls (inputs, selects, outline buttons, chips) | `bg-control`, `hover:bg-control-hover` |
 | Cards and raised or sunken areas | `bg-card`, `bg-surface-raised`, `bg-surface-sunken` |
 | Status surfaces | `bg-surface-info`, `-success`, `-warning`, `-danger` |
-| Identity accent | `bg-brand`, `text-brand`, `text-brand-foreground` |
+| Success and warning text | `text-success`, `text-warning-strong` |
+| Accent | `bg-primary`, `text-primary`, `bg-surface-brand` (an accent tint) |
+| Issue status and priority | `fill-status-done`, `bg-status-in-review`, `fill-priority-high`… |
+| Category colors | `Dot` (`components/ui/color-dot.tsx`), which darkens the pale hues in light mode |
 | Danger | `text-destructive`, `bg-destructive-surface`, `bg-destructive-button` |
 | Lines | `border-border`, `border-border-subtle` |
 | Page and mention palettes | named attributes such as `data-page-text="blue"` |
@@ -59,9 +65,10 @@ where `lib/theme-presets.test.ts` measures their contrast.
   Style dark mode with the `dark:` variant only when a token cannot express
   the difference.
 - **Palettes.** Each mode has its own palette (`lib/theme-presets.ts`). Accent
-  palettes change only `primary`, `ring` and the sidebar accent, never
-  `brand`; "Noir" (light) and "Blanc" (dark) give ink actions instead of
-  lavender. Full palettes (Solarized, Catppuccin, Nord) recolor neutrals,
+  palettes change only `primary`, `ring` and the sidebar accent; `brand` is an
+  alias of `primary`, so every accent tint follows and no lavender remains
+  under another accent. "Noir" (light) and "Blanc" (dark) give ink actions
+  instead of lavender. Full palettes (Solarized, Catppuccin, Nord) recolor neutrals,
   text, borders and primary.
   Status, priority, destructive, project and mention colors never change with
   the palette, so never encode meaning in a token a palette recolors.
@@ -92,7 +99,9 @@ where `lib/theme-presets.test.ts` measures their contrast.
   (`components/entity-pill.tsx`).
 - **Spacing tokens.** `h-header` (60px), `w-sidebar` (256px), `size-icon`
   (16px) and the dialog sizes `--spacing-dialog-w/h`. There are no custom
-  shadow tokens: use `shadow-sm`, `shadow-md` or `shadow-lg`.
+  shadow tokens: use `shadow-sm`, `shadow-md` or `shadow-lg`. Shadows are
+  tinted with the page's cool near-black (`oklch(0.2 0.02 266 / …)`), never
+  pure black.
 - **Cursor.** The default arrow everywhere, never the pointer hand (MIN-587);
   text fields, drag handles and disabled controls keep their own cursor.
 

@@ -619,7 +619,7 @@ export function AccountMcpClients() {
             // The method is known: shown, not asked. Its description is the
             // provider's own setup note when there is one.
             <div className="flex items-start gap-3 rounded-lg border border-border p-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <HugeiconsIcon icon={knownAuth.icon} className="size-4" aria-hidden />
               </span>
               <div className="min-w-0 flex-1 space-y-0.5">

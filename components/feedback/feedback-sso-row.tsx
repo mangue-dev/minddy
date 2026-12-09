@@ -58,7 +58,7 @@ export function FeedbackSsoRow({
       <>
         {/* A plain label, not a pill: next to the button a pill read as a
             second button. */}
-        <span className="text-xs font-medium text-brand">{t("feedbackSsoRecommended")}</span>
+        <span className="text-xs font-medium text-primary">{t("feedbackSsoRecommended")}</span>
         <Button
           variant="outline"
           size="sm"
@@ -185,7 +185,7 @@ function CopyButton({ value }: { value: string }) {
           if (!(await copy(value))) toast.error(tc("copyFailed"));
         }}
       >
-        <CopyStateIcon copied={copied} checkClassName="text-emerald-500" />
+        <CopyStateIcon copied={copied} checkClassName="text-success" />
       </Button>
       <CopyStatus state={state} copiedLabel={tc("copied")} />
     </>

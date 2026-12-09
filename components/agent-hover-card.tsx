@@ -41,7 +41,7 @@ export function AgentHoverCard({
         <div className="flex flex-col gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             {/* Round, as the agent's avatar is everywhere in the activity. */}
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
               <McpAgentLogo agent={agent} size={18} />
             </span>
             <div className="min-w-0">

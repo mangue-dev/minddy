@@ -18,7 +18,7 @@ import { SMART_ASSIGN_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
 
 const disc = (className?: string) =>
   cn(
-    "flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand",
+    "flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary",
     className
   );
 

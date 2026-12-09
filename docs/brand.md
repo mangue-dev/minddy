@@ -106,16 +106,19 @@ font.
 
 ## 4. Color
 
-The brand color is **lavender**. It is the default accent of the app (primary
-actions, selected controls, focus) and the identity color everywhere else.
-Ink and paper carry everything else; pastels belong to marketing.
+The brand color is **lavender**. In the app it is the default accent (primary
+actions, selected controls, focus, accent tints). An account that picks
+another accent sees that accent instead, and no lavender anywhere in the app;
+the logo stays in ink. Outside the app (marketing, emails, the desktop shell
+before it reaches a server) lavender is the brand color. Ink and paper carry
+everything else; pastels belong to marketing.
 
 ### Core
 
 | Role | Light | Dark | Note |
 | --- | --- | --- | --- |
 | Lavender, accent | `#7059C4` | `#B6A5F0` | Buttons, toggles, segmented controls, focus ring. Text on it: white in light (5.4:1), `#1B1530` in dark (8.1:1) |
-| Lavender, tint | `#DED5F2` | `#29233D` | Icon tiles, brand surfaces |
+| Lavender, tint | `#DED5F2` | `#29233D` | Icon tiles, brand surfaces (in the app, a tint of the accent in force) |
 | Lavender, wash | `#F0ECF6` | `#211C31` | Large quiet areas (cards, banners) |
 | Lavender, ink | `#3F2F63` | `#CBBCF3` | Mark and text on lavender surfaces |
 | Ink | `#111111` | `#0A0A0B` (night) | Text, the mark, the "Noir" theme |

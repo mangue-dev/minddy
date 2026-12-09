@@ -13,10 +13,10 @@ function render(priority: IssuePriority) {
 describe("PriorityIndicator", () => {
   it.each([
     ["none", 0, ""],
-    ["low", 1, "#1DD82C"],
-    ["medium", 2, "#FADB28"],
-    ["high", 3, "#FA8028"],
-  ] as const)("draws %s as three rising bars with %i filled", (priority, filled, color) => {
+    ["low", 1, "fill-priority-low"],
+    ["medium", 2, "fill-priority-medium"],
+    ["high", 3, "fill-priority-high"],
+  ] as const)("draws %s as three rising bars with %i filled", (priority, filled, fill) => {
     const bars = render(priority);
     expect(bars).toHaveLength(3);
 
@@ -28,14 +28,14 @@ describe("PriorityIndicator", () => {
     expect(new Set(bottoms).size).toBe(1);
 
     // The filled bars are the shortest ones, from the left.
-    const fills = bars.map((bar) => bar.getAttribute("fill"));
-    expect(fills).toEqual([0, 1, 2].map((i) => (i < filled ? color : null)));
+    const fills = bars.map((bar) => bar.getAttribute("class"));
+    expect(fills).toEqual([0, 1, 2].map((i) => (i < filled ? fill : "fill-foreground/20")));
   });
 
   it("keeps urgent as a red square with an exclamation mark", () => {
     const [square] = render("urgent");
     expect(square.getAttribute("width")).toBe("14");
     expect(square.getAttribute("height")).toBe("14");
-    expect(square.getAttribute("fill")).toBe("#FA2828");
+    expect(square.getAttribute("class")).toBe("fill-priority-urgent");
   });
 });

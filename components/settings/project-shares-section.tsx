@@ -79,7 +79,7 @@ function VisitsSparkline({ days, label }: { days: ShareDayStats[]; label: string
       viewBox={`0 0 ${width} ${height}`}
       width={width}
       height={height}
-      className="shrink-0 text-brand app-mobile:hidden"
+      className="shrink-0 text-primary app-mobile:hidden"
     >
       <polyline
         points={points}

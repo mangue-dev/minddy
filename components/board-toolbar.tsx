@@ -28,6 +28,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Button } from "@/components/ui/button";
+import { Dot } from "@/components/ui/color-dot";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -370,11 +371,7 @@ function FiltersPopover({
             id: o.key,
             label: o.label,
             icon: (
-              <span
-                className="size-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: o.color ?? "var(--muted-foreground)" }}
-                aria-hidden
-              />
+              <Dot color={o.color} />
             ),
             active: facetActive(f.category, o.ids),
             onToggle: () => setFilters({ ...f, category: toggleFacet(f.category, o.ids) }),

@@ -264,7 +264,7 @@ export function ProjectIconPicker({
           onClick={() => fileInputRef.current?.click()}
           className={cn(
             "group relative shrink-0 overflow-hidden outline-none",
-            "focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+            "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             centered ? "size-16 rounded-2xl ring-1 ring-border" : "size-9 rounded-[10px]"
           )}
         >

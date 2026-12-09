@@ -845,7 +845,7 @@ const PrDiffFile = memo(function PrDiffFile({
                   href={prUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-brand hover:underline"
+                  className="text-primary hover:underline"
                 >
                   {t(provider === "gitlab" ? "viewOnGitlab" : "viewOnGithub")}
                 </a>
@@ -1109,7 +1109,7 @@ export function PrDiff({
                   className={cn(
                     "flex size-7 items-center justify-center rounded-md border transition-colors",
                     wrap
-                      ? "border-brand/40 bg-brand/10 text-brand"
+                      ? "border-primary/40 bg-primary/10 text-primary"
                       : "border-border text-muted-foreground hover:bg-muted",
                   )}
                 >

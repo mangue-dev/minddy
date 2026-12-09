@@ -34,7 +34,7 @@ export async function OAuthSuccessCard({
         <AutoRedirect url={continueUrl} delayMs={1400} />
         <a
           href={continueUrl}
-          className="text-center text-xs font-medium text-brand underline-offset-4 hover:underline"
+          className="text-center text-xs font-medium text-primary underline-offset-4 hover:underline"
         >
           {t("successContinue", { name: clientName })}
         </a>

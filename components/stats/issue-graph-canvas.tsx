@@ -35,7 +35,7 @@ const LABEL_SUFFIX = 4;
  */
 const EDGE_STYLE: Record<GraphEdgeKind, { className: string; dash?: string; arrow?: string }> = {
   parent: { className: "stroke-muted-foreground/60", arrow: "fill-muted-foreground/70" },
-  blocks: { className: "stroke-[#D62115]/70", arrow: "fill-[#D62115]/70" },
+  blocks: { className: "stroke-status-canceled/70", arrow: "fill-status-canceled/70" },
   related: { className: "stroke-muted-foreground/45", dash: "4 3" },
 };
 const DIRECTED = ["parent", "blocks"] as const;

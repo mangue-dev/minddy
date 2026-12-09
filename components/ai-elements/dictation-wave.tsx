@@ -15,9 +15,9 @@ import { DictateWaveform } from "./dictate-waveform";
  *
  * The canvas is transparent (alpha follows the glow), so the pill keeps the
  * app's theme. The four chromatic lines are built around the accent colour
- * (the palette's primary, or minddy's brand blue when the primary is a plain
- * ink) with the colour scheme of the brand blue, replayed in OKLCH (see
- * WAVE_LINES). The glow's core stays a light tint of that accent.
+ * (the palette's primary; neutral grays when the primary is a plain ink) with
+ * the colour scheme of the brand blue, replayed in OKLCH (see WAVE_LINES).
+ * The glow's core stays a light tint of that accent.
  *
  * Without WebGL — old GPUs, jsdom — the classic bars take its place.
  */
@@ -133,7 +133,8 @@ const WAVE_LINES = [
 // The glow's core: a near-white tint of the accent.
 const WAVE_CORE = { lightness: 0.93, chroma: 0.035 } as const;
 // Below this chroma the primary is an ink (black, white, grey), not an accent:
-// the brand colour stands in for it.
+// the wave turns neutral rather than borrowing a colour the account did not
+// pick (MIN-1102).
 const MIN_ACCENT_CHROMA = 0.05;
 
 function bandEnergy(data: Uint8Array, [from, to]: readonly [number, number]): number {
@@ -200,16 +201,14 @@ function inGamut(L: number, C: number, h: number): Rgb {
 /** The wave's colours from the current theme: four lines and the core. */
 function waveColors(): { hues: Float32Array; core: Rgb } {
   const styles = getComputedStyle(document.documentElement);
-  let accent = rgbToOklch(cssColorToRgb(styles.getPropertyValue("--primary")));
-  if (accent[1] < MIN_ACCENT_CHROMA) {
-    accent = rgbToOklch(cssColorToRgb(styles.getPropertyValue("--brand")));
-  }
+  const accent = rgbToOklch(cssColorToRgb(styles.getPropertyValue("--primary")));
+  const neutral = accent[1] < MIN_ACCENT_CHROMA;
   const hue = accent[2];
   const hues = new Float32Array(WAVE_LINES.length * 3);
   WAVE_LINES.forEach(({ hueOffset, lightness, chroma }, i) => {
-    hues.set(inGamut(lightness, chroma, (hue + hueOffset + 360) % 360), i * 3);
+    hues.set(inGamut(lightness, neutral ? 0 : chroma, (hue + hueOffset + 360) % 360), i * 3);
   });
-  return { hues, core: inGamut(WAVE_CORE.lightness, WAVE_CORE.chroma, hue) };
+  return { hues, core: inGamut(WAVE_CORE.lightness, neutral ? 0 : WAVE_CORE.chroma, hue) };
 }
 
 /** A CSS colour (oklch included) as linear 0–1 RGB, through a 1×1 canvas. */

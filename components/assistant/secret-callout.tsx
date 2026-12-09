@@ -81,7 +81,7 @@ export function SecretCallout({ envLine }: { envLine: string }) {
   const { state, copied, copy } = useCopyFeedback(1500);
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-brand/25 bg-brand/5 p-3">
+    <div className="flex flex-col gap-2 rounded-lg border border-primary/25 bg-primary/5 p-3">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <HugeiconsIcon icon={Key02Icon} className="size-3.5 shrink-0" />
         {t("secretShownOnce")}

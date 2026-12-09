@@ -18,7 +18,7 @@ interface DictateWaveformProps {
   barClassName?: string;
 }
 
-export function DictateWaveform({ stream, className, barClassName = "bg-brand" }: DictateWaveformProps) {
+export function DictateWaveform({ stream, className, barClassName = "bg-primary" }: DictateWaveformProps) {
   const barRefs = useRef<Array<HTMLDivElement | null>>([]);
 
   useEffect(() => {

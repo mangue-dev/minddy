@@ -57,7 +57,7 @@ export async function OAuthConsentCard({
             t("scopeAgents"),
           ].map((scope) => (
             <li key={scope} className="flex items-start gap-2.5">
-              <HugeiconsIcon icon={CheckIcon} className="mt-0.5 size-4 shrink-0 text-brand" strokeWidth={2.5} />
+              <HugeiconsIcon icon={CheckIcon} className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={2.5} />
               <span className="text-foreground/90">{scope}</span>
             </li>
           ))}

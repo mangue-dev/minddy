@@ -896,7 +896,7 @@ function ComposerDialog({
                 key={s.id}
                 href={`${basePath}/p/${s.id}`}
                 onClick={() => onOpenChange(false)}
-                className="flex items-center justify-between gap-2 text-sm transition-colors hover:text-brand"
+                className="flex items-center justify-between gap-2 text-sm transition-colors hover:text-primary"
               >
                 <TruncatedText text={s.title} className="min-w-0 truncate" />
                 <span className="shrink-0 text-xs tabular-nums text-muted-foreground">

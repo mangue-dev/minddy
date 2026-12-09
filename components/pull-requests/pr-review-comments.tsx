@@ -551,7 +551,7 @@ export function LineComposer({
 }) {
   const t = useTranslations("PullRequests");
   return (
-    <div className="border-l-2 border-brand/40 bg-muted/30 px-3 py-2.5">
+    <div className="border-l-2 border-primary/40 bg-muted/30 px-3 py-2.5">
       <Composer
         autoFocus
         value={value}

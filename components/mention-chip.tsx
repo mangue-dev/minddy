@@ -416,7 +416,7 @@ function mentionTone(
     case "forge":
       return "var(--mention-person)";
     case "numo":
-      return "var(--brand)";
+      return "var(--primary)";
     case "issue":
       return "var(--mention-issue)";
     case "page":

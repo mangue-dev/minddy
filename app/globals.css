@@ -484,8 +484,8 @@ a.markdown-link[data-documentation-citation]::before {
 }
 
 /* A pill placed on a TINTED surface: the bubble of a message sent to Numo,
-   in the brand's lavender. The pill's translucent tint would mix with it —
-   a person's purple or an issue's blue all but vanish on lavender — so it is
+   in the accent color. The pill's translucent tint would mix with it —
+   a person's purple or an issue's blue all but vanish on the accent — so it is
    laid over the page's own background first, and reads exactly as it does
    on the page (MIN-879). */
 .mention-on-tint [style*="--mention-tone:"] {
@@ -549,7 +549,7 @@ a.markdown-link[data-documentation-citation]::before {
 /* Fixed shades of mentions. An objective and a project do not have one here:
    they wear their own (the color of the objective, that of the project orb).
    Blue and indigo are those that the pastilles on the ticket and the page had;
-   purple is people, and Numo takes --brand. */
+   purple is people, and Numo takes the accent, --primary. */
 :root {
   --mention-person: oklch(0.55 0.2 305);
   --mention-issue: oklch(0.55 0.2 258);
@@ -636,8 +636,8 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
   --diffs-dark-addition-color: rgb(57 208 78);
   --diffs-light-deletion-color: rgb(255 65 55);
   --diffs-dark-deletion-color: rgb(255 71 62);
-  --diffs-light-modified-color: var(--brand);
-  --diffs-dark-modified-color: var(--brand);
+  --diffs-light-modified-color: var(--primary);
+  --diffs-dark-modified-color: var(--primary);
 }
 
 /* A snippet of code placed IN a map rather than in the map of a file:
@@ -1877,7 +1877,7 @@ html[data-app-shell] textarea {
   border: 1px solid var(--border);
   background: var(--popover);
   color: var(--popover-foreground);
-  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  box-shadow: 0 4px 6px -1px oklch(0.2 0.02 266 / 0.1), 0 2px 4px -2px oklch(0.2 0.02 266 / 0.1);
   font-size: 0.75rem;
   line-height: 1rem;
   white-space: nowrap;
@@ -2569,7 +2569,7 @@ html.marquee-drawing * {
   overflow: hidden;
   border-radius: 0.5rem;
   background: var(--background);
-  box-shadow: var(--shadow-md, 0 4px 12px rgb(0 0 0 / 0.12));
+  box-shadow: var(--shadow-md);
   opacity: 0.6;
   pointer-events: none;
 }

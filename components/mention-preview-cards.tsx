@@ -533,7 +533,7 @@ function McpPreviewCard({ preview }: { preview: Extract<MentionPreview, { type: 
 }
 
 const MCP_STATE_STYLES = {
-  ok: "bg-green-600/10 text-green-700 dark:bg-green-500/15 dark:text-green-400",
-  warn: "bg-amber-500/10 text-amber-700 dark:bg-amber-400/10 dark:text-amber-400",
+  ok: "bg-success/10 text-success",
+  warn: "bg-warning/10 text-warning-strong",
   off: "bg-muted text-muted-foreground",
 } as const;

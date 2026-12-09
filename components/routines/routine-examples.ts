@@ -67,7 +67,7 @@ export const ROUTINE_EXAMPLES: readonly RoutineExample[] = [
   { id: "stale", categories: ["featured", "followUp"], icon: AlarmClockIcon, tone: "text-warning", trigger: "schedule", actionIcon: MailSend01Icon },
   { id: "dueDates", categories: ["featured", "followUp"], icon: Clock01Icon, tone: "text-destructive", trigger: "schedule", actionIcon: Notification01Icon },
   { id: "reviews", categories: ["followUp"], icon: Comment01Icon, tone: "text-chart-3", trigger: "schedule", actionIcon: Comment01Icon },
-  { id: "weeklyWrap", categories: ["featured", "reports"], icon: FileEditIcon, tone: "text-brand", trigger: "schedule", actionIcon: FileEditIcon },
+  { id: "weeklyWrap", categories: ["featured", "reports"], icon: FileEditIcon, tone: "text-primary", trigger: "schedule", actionIcon: FileEditIcon },
   { id: "objectives", categories: ["reports"], icon: Target02Icon, tone: "text-success", trigger: "schedule", actionIcon: MailSend01Icon },
   { id: "feedback", categories: ["reports", "triage"], icon: MessageMultiple01Icon, tone: "text-chart-4", trigger: "event", actionIcon: Link01Icon },
   { id: "cycle", categories: ["featured", "planning"], icon: TaskDaily01Icon, tone: "text-chart-5", trigger: "schedule", actionIcon: CheckListIcon },

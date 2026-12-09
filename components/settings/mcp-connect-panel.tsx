@@ -62,8 +62,8 @@ export function McpConnectPanel({
   };
 
   const itemClass = cards
-    ? "flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-background p-3 text-sm font-medium text-foreground transition-colors hover:border-brand/40 hover:bg-brand/8 focus-visible:border-ring focus-visible:outline-none"
-    : "flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-brand/40 hover:bg-brand/8 focus-visible:border-ring focus-visible:outline-none";
+    ? "flex aspect-square flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-background p-3 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-primary/8 focus-visible:border-ring focus-visible:outline-none"
+    : "flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-primary/8 focus-visible:border-ring focus-visible:outline-none";
   const logoClass = cards ? "size-9" : "size-4";
 
   return (

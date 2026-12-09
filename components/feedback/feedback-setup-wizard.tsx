@@ -522,7 +522,7 @@ export function FeedbackSetupWizard({
           {/* The prompt no longer carries a credential: here it is, separately, under the
  only form that serves — the line of the .env file. */}
           {env && (
-            <div className="flex flex-col gap-2 rounded-2xl border border-brand/25 bg-brand/5 p-4">
+            <div className="flex flex-col gap-2 rounded-2xl border border-primary/25 bg-primary/5 p-4">
               <div className="flex flex-col gap-0.5">
                 <p className="text-sm font-medium">
                   {t("feedbackWizardEnvTitle")}

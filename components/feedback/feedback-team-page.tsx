@@ -247,11 +247,7 @@ function CategorySummary({
           A category fits into one or two words and trimming them makes them
           unreadable, where a cut email remains recognizable at its beginning. */}
       <span className="flex shrink-0 items-center gap-1">
-        <span
-          className="size-2 shrink-0 rounded-full"
-          style={{ backgroundColor: first.color }}
-          aria-hidden
-        />
+        <Dot color={first.color} className="size-2" />
         <span className="max-w-[7rem] truncate">{first.name}</span>
         {rest.length > 0 && <span className="shrink-0">+{rest.length}</span>}
       </span>
@@ -593,7 +589,7 @@ function FeedbackRow({
           <HugeiconsIcon icon={Link02Icon} className="size-3 shrink-0 text-muted-foreground" aria-hidden />
         ) : null}
         {post.suggested_merge_into_id ? (
-          <HugeiconsIcon icon={SparklesIcon} className="size-3 shrink-0 text-brand" aria-hidden />
+          <HugeiconsIcon icon={SparklesIcon} className="size-3 shrink-0 text-primary" aria-hidden />
         ) : null}
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           <FeedbackStatusBadge status={post.status} className={LIST_BADGE} />
@@ -1936,7 +1932,7 @@ function FeedbackDetail({
           // invitation): a neutral surface, the sentence, then the answers,
           // refusing first and accepting last.
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
-            <HugeiconsIcon icon={SparklesIcon} className="size-4 shrink-0 text-brand" />
+            <HugeiconsIcon icon={SparklesIcon} className="size-4 shrink-0 text-primary" />
             <p className="min-w-0 flex-1 text-sm">
               {t("suggestionBanner", {
                 title: post.suggested_title,

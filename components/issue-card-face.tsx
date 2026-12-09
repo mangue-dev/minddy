@@ -29,6 +29,7 @@ import { RemoteIssueIndicator } from "@/components/remote-issue-indicator";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TruncatedText } from "@/components/ui/truncated-text";
+import { Dot } from "@/components/ui/color-dot";
 import { UserAvatar } from "@/components/user-avatar";
 import { isPrWorthShowing, type IssuePr } from "@/lib/issue-pr";
 import type { CommentFollowUp } from "@/lib/comment-follow-up";
@@ -130,11 +131,7 @@ export function IssueCardCategories({
   const extra = Math.max(0, selected.length - 1);
   return first ? (
     <span className="flex min-w-0 items-center gap-1.5 text-xs">
-      <span
-        className="size-2.5 shrink-0 rounded-full"
-        style={{ backgroundColor: first.color }}
-        aria-hidden
-      />
+      <Dot color={first.color} />
       <span className="truncate">{first.name}</span>
       {extra > 0 && <span className="shrink-0 text-muted-foreground">+{extra}</span>}
     </span>
@@ -264,7 +261,7 @@ export function IssueCardCommentFollowUp({ followUp }: { followUp: CommentFollow
 }
 
 export const COMMENT_FOLLOW_UP_CLASS =
-  "flex items-center gap-1 rounded-md px-1 py-0.5 text-[0.6875rem] font-medium text-brand";
+  "flex items-center gap-1 rounded-md px-1 py-0.5 text-[0.6875rem] font-medium text-primary";
 
 export function IssueCardCommentFollowUpContent({ count }: { count: number }) {
   return (
