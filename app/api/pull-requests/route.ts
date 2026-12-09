@@ -22,6 +22,7 @@ import { sweepRepo } from "@/lib/server/agent/pull-requests-sweep";
 import { listUserIdentities } from "@/lib/server/git/user-identities";
 import { readReviewQueue } from "@/lib/server/agent/pull-request-review-queue";
 import { logForgeFailure } from "@/lib/server/agent/forge-error";
+import { afterOrNow } from "@/lib/server/after-safe";
 import { COMPLETED_PULL_REQUESTS_PAGE } from "@/lib/pull-request-sections";
 
 /**
@@ -131,15 +132,31 @@ export async function GET(request: NextRequest) {
   ]);
   const seen = new Set<string>();
   let sweptTruncated = false;
+  // A repository never scanned has nothing stored: its first list waits for
+  // the scan. One scanned before is answered from its rows and caught up
+  // after the response (MIN-910): a scan that changes a visible column
+  // broadcasts it, and the open list reads it again (lib/realtime-keys.ts).
   const staleRepos: VisibleRepo[] = [];
+  const laterRepos: VisibleRepo[] = [];
   for (const repo of repos) {
     const key = repoSyncKey(repo.provider, repo.repoFullName);
     if (seen.has(key)) continue;
     seen.add(key);
     const state = syncs.get(key);
     if (!needsRepoSync(state)) continue;
-    staleRepos.push(repo);
+    (state ? laterRepos : staleRepos).push(repo);
   }
+  const sweepAll = async (targets: VisibleRepo[]) => {
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(3, targets.length) }, async () => {
+      while (next < targets.length) {
+        const repo = targets[next++];
+        const key = repoSyncKey(repo.provider, repo.repoFullName);
+        if (await sweepRepo(auth.user.id, repo, syncs.get(key))) sweptTruncated = true;
+      }
+    }));
+  };
+
   // Only authorized repositories with visible active PRs need review metadata.
   // Discovery sweeps populate the same cache, avoiding a second forge scan.
   const reviewQueues = new Map<string, Map<number, string[]>>();
@@ -171,15 +188,16 @@ export async function GET(request: NextRequest) {
     ? Promise.resolve()
     : readReviewQueues(reviewRepos(rowsBeforeSweep));
 
-  // Keep catch-up latency bounded without flooding the forge with scans.
-  let nextRepo = 0;
-  await Promise.all(Array.from({ length: Math.min(3, staleRepos.length) }, async () => {
-    while (nextRepo < staleRepos.length) {
-      const repo = staleRepos[nextRepo++];
-      const key = repoSyncKey(repo.provider, repo.repoFullName);
-      if (await sweepRepo(auth.user.id, repo, syncs.get(key))) sweptTruncated = true;
-    }
-  }));
+  // Keep catch-up latency bounded without flooding the forge with scans: the
+  // deferred scans start once the blocking ones are done.
+  const blocking = sweepAll(staleRepos);
+  if (laterRepos.length > 0) {
+    afterOrNow(async () => {
+      await blocking.catch(() => undefined);
+      await sweepAll(laterRepos);
+    });
+  }
+  await blocking;
   // ── PR ──────────────────────────────── ────────────────────────────────
   let rows: PullRequestWithIssue[];
   if (staleRepos.length > 0) {
