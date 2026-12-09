@@ -58,8 +58,8 @@ export async function inviteMemberApi(
 }
 
 /**
- * Owner-only: invite someone who already joined another of your projects, by
- * account (MIN-689). The server resolves and checks their address.
+ * The owner or a member invites someone who already joined another of their
+ * projects, by account (MIN-689). The server resolves and checks their address.
  */
 export async function inviteCollaboratorApi(
   projectId: string,
@@ -147,6 +147,19 @@ export async function cancelInvitationApi(
   );
 }
 
+/** Send a pending invitation again: 30 more days and a new email link (MIN-1105). */
+export async function resendInvitationApi(
+  projectId: string,
+  invitationId: string
+): Promise<{ expires_at: string; emailed: boolean }> {
+  return parseJson(
+    await fetch(
+      `/api/projects/${projectId}/invitations/${encodeURIComponent(invitationId)}/resend`,
+      { method: "POST" }
+    )
+  );
+}
+
 export async function removeMemberApi(projectId: string, userId: string): Promise<void> {
   trackEvent("project_member_removed", {});
   await parseJson(
@@ -155,4 +168,30 @@ export async function removeMemberApi(projectId: string, userId: string): Promis
       { method: "DELETE" }
     )
   );
+}
+
+/** A project's invite link (MIN-1105): the token, and the role it grants. */
+export interface InviteLinkInfo {
+  token: string;
+  role: MemberRole;
+  canComment: boolean;
+}
+
+export async function fetchInviteLinkApi(projectId: string): Promise<InviteLinkInfo> {
+  return parseJson(await fetch(`/api/projects/${projectId}/invite-link`, { cache: "no-store" }));
+}
+
+export async function updateInviteLinkRoleApi(
+  projectId: string,
+  access: MemberAccessInput,
+): Promise<InviteLinkInfo> {
+  return parseJson(await fetch(`/api/projects/${projectId}/invite-link`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(access),
+  }));
+}
+
+export async function resetInviteLinkApi(projectId: string): Promise<InviteLinkInfo> {
+  return parseJson(await fetch(`/api/projects/${projectId}/invite-link`, { method: "POST" }));
 }

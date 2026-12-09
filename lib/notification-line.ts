@@ -18,6 +18,7 @@
  */
 
 import { mcpActorLabel } from "./mcp-agents";
+import { isProjectWideNotification } from "./notification-target";
 import { splitMentionLinks, type MentionLinkType } from "./mention-link";
 import type { MessageKey } from "./i18n-keys";
 import type { MyNotification, NotificationType } from "./types";
@@ -112,7 +113,7 @@ export function notificationTargetMention(
   if (n.type === "instance_config_changed" || n.type === "numo_message") return null;
   // A backfill (MIN-903) and the board's posts are about the project as a
   // whole: a feedback post has no mention of its own.
-  if (n.type === "smart_assign_batch" || n.feedback_post_id) {
+  if (isProjectWideNotification(n.type) || n.feedback_post_id) {
     return n.project_id
       ? { type: "project", id: n.project_id, label: n.project_name ?? n.project_key ?? "" }
       : null;
@@ -151,6 +152,8 @@ export const NOTIFICATION_TITLE_KEYS: Record<NotificationType, MessageKey<"Inbox
   page_comment: "titleComment",
   smart_assign_batch: "titleSmartAssignBatch",
   numo_message: "titleNumoMessage",
+  invitation_accepted: "titleInvitationAccepted",
+  invitation_declined: "titleInvitationDeclined",
 };
 
 /**
@@ -198,7 +201,7 @@ export function mentionsAsPlainText(markdown: string): string {
 export function notificationContext(n: MyNotification): string | null {
   if (n.type === "numo_message") return n.numo_note_body || null;
   if (n.comment_excerpt) return n.comment_excerpt;
-  if (n.type === "smart_assign_batch" || n.type === "instance_config_changed") return null;
+  if (isProjectWideNotification(n.type) || n.type === "instance_config_changed") return null;
   if (n.feedback_post_id) return n.feedback_title || null;
   if (n.routine_id || n.objective_id || n.page_id) return null;
   if (n.pull_request_id) return n.pull_request_title || null;

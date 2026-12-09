@@ -626,14 +626,14 @@
     "file": "app/api/me/summary/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 153,
+    "line": 156,
     "storage": false
   },
   {
     "file": "app/api/me/summary/route.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 272,
+    "line": 275,
     "storage": false
   },
   {
@@ -850,49 +850,14 @@
     "file": "app/api/projects/invitations/route.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 27,
+    "line": 21,
     "storage": false
   },
   {
     "file": "app/api/projects/invitations/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 63,
-    "storage": false
-  },
-  {
-    "file": "app/api/projects/invitations/route.ts",
-    "operation": "from",
-    "resource": "project_invitations",
-    "line": 119,
-    "storage": false
-  },
-  {
-    "file": "app/api/projects/invitations/route.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 195,
-    "storage": false
-  },
-  {
-    "file": "app/api/projects/invitations/route.ts",
-    "operation": "rpc",
-    "resource": "accept_project_invitation_guarded",
-    "line": 210,
-    "storage": false
-  },
-  {
-    "file": "app/api/projects/invitations/route.ts",
-    "operation": "from",
-    "resource": "project_invitations",
-    "line": 226,
-    "storage": false
-  },
-  {
-    "file": "app/api/projects/invitations/route.ts",
-    "operation": "from",
-    "resource": "project_invitations",
-    "line": 238,
+    "line": 57,
     "storage": false
   },
   {
@@ -2663,70 +2628,70 @@
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "views",
-    "line": 854,
+    "line": 858,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "views",
-    "line": 877,
+    "line": 881,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 930,
+    "line": 934,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 935,
+    "line": 939,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 953,
+    "line": 957,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 993,
+    "line": 997,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 2009,
+    "line": 2016,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 2058,
+    "line": 2065,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2564,
+    "line": 2571,
     "storage": false
   },
   {
     "file": "lib/server/assistant/execute-tool.ts",
     "operation": "from",
     "resource": "numo_routine_occurrences",
-    "line": 2736,
+    "line": 2743,
     "storage": false
   },
   {
@@ -7423,56 +7388,56 @@
     "file": "lib/server/inbox.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 59,
+    "line": 60,
     "storage": false
   },
   {
     "file": "lib/server/inbox.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 150,
+    "line": 151,
     "storage": false
   },
   {
     "file": "lib/server/inbox.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 169,
+    "line": 170,
     "storage": false
   },
   {
     "file": "lib/server/inbox.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 226,
+    "line": 227,
     "storage": false
   },
   {
     "file": "lib/server/inbox.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 235,
+    "line": 236,
     "storage": false
   },
   {
     "file": "lib/server/inbox.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 249,
+    "line": 250,
     "storage": false
   },
   {
     "file": "lib/server/inbox.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 259,
+    "line": 260,
     "storage": false
   },
   {
     "file": "lib/server/inbox.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 267,
+    "line": 268,
     "storage": false
   },
   {
@@ -7574,17 +7539,108 @@
     "storage": false
   },
   {
-    "file": "lib/server/invitation-token.ts",
+    "file": "lib/server/invitation-response.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 41,
+    "line": 54,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invitation-response.ts",
+    "operation": "rpc",
+    "resource": "accept_project_invitation_guarded",
+    "line": 129,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invitation-response.ts",
+    "operation": "from",
+    "resource": "project_invitations",
+    "line": 146,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invitation-response.ts",
+    "operation": "from",
+    "resource": "project_invitations",
+    "line": 158,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invitation-response.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 183,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invitation-response.ts",
+    "operation": "from",
+    "resource": "project_members",
+    "line": 184,
     "storage": false
   },
   {
     "file": "lib/server/invitation-token.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 52,
+    "line": 62,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invitation-token.ts",
+    "operation": "from",
+    "resource": "project_invitations",
+    "line": 73,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invitation-token.ts",
+    "operation": "from",
+    "resource": "project_invitations",
+    "line": 148,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invite-link.ts",
+    "operation": "from",
+    "resource": "project_invite_links",
+    "line": 113,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invite-link.ts",
+    "operation": "from",
+    "resource": "project_invite_links",
+    "line": 119,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invite-link.ts",
+    "operation": "from",
+    "resource": "project_invite_links",
+    "line": 150,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invite-link.ts",
+    "operation": "from",
+    "resource": "project_invite_links",
+    "line": 173,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invite-link.ts",
+    "operation": "from",
+    "resource": "project_invite_links",
+    "line": 203,
+    "storage": false
+  },
+  {
+    "file": "lib/server/invite-link.ts",
+    "operation": "rpc",
+    "resource": "join_project_by_invite_link",
+    "line": 242,
     "storage": false
   },
   {
@@ -8151,49 +8207,49 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 885,
+    "line": 886,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1366,
+    "line": 1390,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1376,
+    "line": 1400,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "rpc",
     "resource": "objective_issue_tally",
-    "line": 2091,
+    "line": 2115,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 2094,
+    "line": 2118,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 3318,
+    "line": 3342,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3557,
+    "line": 3581,
     "storage": false
   },
   {
@@ -8207,91 +8263,98 @@
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 153,
+    "line": 163,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "create_project_invitation_encrypted_role_guarded",
-    "line": 186,
+    "line": 198,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "create_project_invitation_role_guarded",
-    "line": 200,
+    "line": 212,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 321,
+    "line": 310,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 381,
+    "line": 370,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 476,
+    "line": 465,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 512,
+    "line": 504,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 525,
+    "line": 611,
+    "storage": false
+  },
+  {
+    "file": "lib/server/members.ts",
+    "operation": "from",
+    "resource": "project_invitations",
+    "line": 649,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "update_project_member_role_guarded",
-    "line": 585,
+    "line": 723,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "update_project_invitation_role_guarded",
-    "line": 626,
+    "line": 764,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "transfer_project_ownership_guarded",
-    "line": 663,
+    "line": 801,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 713,
+    "line": 853,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 753,
+    "line": 895,
     "storage": false
   },
   {
@@ -8508,35 +8571,35 @@
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 445,
+    "line": 448,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 480,
+    "line": 483,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 491,
+    "line": 494,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 566,
+    "line": 569,
     "storage": false
   },
   {
     "file": "lib/server/notifications.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 567,
+    "line": 570,
     "storage": false
   },
   {
@@ -10916,28 +10979,28 @@
     "file": "lib/server/project-working-set-readers.ts",
     "operation": "rpc",
     "resource": "issue_resource_counts",
-    "line": 55,
+    "line": 56,
     "storage": false
   },
   {
     "file": "lib/server/project-working-set-readers.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 108,
+    "line": 111,
     "storage": false
   },
   {
     "file": "lib/server/project-working-set-readers.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 123,
+    "line": 126,
     "storage": false
   },
   {
     "file": "lib/server/project-working-set-readers.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 125,
+    "line": 128,
     "storage": false
   },
   {
@@ -10979,28 +11042,28 @@
     "file": "lib/server/push/payload.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 192,
+    "line": 193,
     "storage": false
   },
   {
     "file": "lib/server/push/payload.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 200,
+    "line": 201,
     "storage": false
   },
   {
     "file": "lib/server/push/payload.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 207,
+    "line": 208,
     "storage": false
   },
   {
     "file": "lib/server/push/payload.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 214,
+    "line": 215,
     "storage": false
   },
   {

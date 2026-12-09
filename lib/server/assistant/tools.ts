@@ -2093,7 +2093,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
     function: {
       name: "invite_member",
       description:
-        "Invite someone to the project by email. OWNER ONLY. Any valid email address works — the person does NOT need an existing minddy account: once they sign up or sign in with that address, the pending invitation is waiting in their Home. minddy also emails them the invitation when the instance's transactional email is configured (best-effort, sent after the response — without it, the in-app invitation is the only delivery).",
+        "Invite someone to the project by email. The owner and members can invite; readers cannot. Any valid email address works — the person does NOT need an existing minddy account: once they sign up or sign in with that address, the pending invitation is waiting in their Home. minddy also emails them the invitation when the instance's transactional email is configured (best-effort, sent after the response — without it, the in-app invitation is the only delivery).",
       parameters: {
         type: "object",
         properties: {
@@ -2171,7 +2171,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
     function: {
       name: "cancel_invitation",
       description:
-        "Cancel a still-pending project invitation. OWNER ONLY. Pass the invitation's id (from list_members, which lists pending invitations).",
+        "Cancel a still-pending project invitation. The owner cancels any invitation, a member only the ones they sent. Pass the invitation's id (from list_members, which lists the pending invitations the user may cancel).",
       parameters: {
         type: "object",
         properties: {

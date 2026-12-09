@@ -11,21 +11,36 @@ const mocks = vi.hoisted(() => ({
   invite: vi.fn(), inviteCollaborator: vi.fn(), toastError: vi.fn(), toastSuccess: vi.fn(),
   collaborators: [] as Collaborator[], members: [] as Member[], invitations: [] as Invitation[],
   isOwner: true,
+  canInvite: true,
+  seats: undefined as { used: number; limit: number | null } | undefined,
   maxMembers: null as number | null,
   userId: "u-other",
+  inviteLink: { token: "link-tok", role: "member", canComment: false } as
+    { token: string; role: "member" | "reader"; canComment: boolean } | null,
 }));
 vi.mock("next-intl", () => ({
+  useFormatter: () => ({ dateTime: (date: Date) => date.toISOString().slice(0, 10) }),
   useTranslations: (namespace: keyof typeof en) => (key: string, values: Record<string, unknown> = {}) =>
     Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
       (en[namespace] as Record<string, string>)[key] ?? key),
 }));
 vi.mock("@/lib/use-members-query", () => ({
   useMembersQuery: () => ({
-    members: mocks.members, invitations: mocks.invitations, isOwner: mocks.isOwner, loading: false,
+    members: mocks.members, invitations: mocks.invitations, isOwner: mocks.isOwner,
+    canInvite: mocks.canInvite, seats: mocks.seats, loading: false,
     invite: mocks.invite, inviteCollaborator: mocks.inviteCollaborator,
-    cancelInvitation: vi.fn(), removeMember: vi.fn(), updateMemberRole: vi.fn(),
+    cancelInvitation: vi.fn(), resendInvitation: vi.fn(), removeMember: vi.fn(), updateMemberRole: vi.fn(),
     updateInvitationRole: vi.fn(), transferOwnership: vi.fn(),
   }),
+}));
+vi.mock("@/lib/use-invite-link-query", () => ({
+  useInviteLinkQuery: () => ({
+    link: mocks.inviteLink, isPending: false, changeRole: vi.fn(), changingRole: false,
+    reset: vi.fn(), resetting: false,
+  }),
+}));
+vi.mock("@/components/pages/share-choices", () => ({
+  ShareLinkField: ({ url }: { url: string }) => <input readOnly value={url} data-invite-link />,
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
 vi.mock("@/lib/use-billing-query", () => ({ usePlanGates: () => ({ maxMembersPerProject: mocks.maxMembers }) }));
@@ -62,11 +77,14 @@ beforeEach(async () => {
     addListener: () => {}, removeListener: () => {}, onchange: null, dispatchEvent: () => false,
   }));
   mocks.isOwner = true;
+  mocks.canInvite = true;
+  mocks.seats = undefined;
   mocks.maxMembers = null;
   mocks.userId = "u-other";
+  mocks.inviteLink = { token: "link-tok", role: "member", canComment: false };
   mocks.collaborators = [ana, bo, cy];
   mocks.members = [owner, { ...owner, user_id: "u-bo", email: "bo@example.com", full_name: "Bo Lind", role: "member", is_owner: false, can_comment: false }];
-  mocks.invitations = [{ id: "i1", project_id: "p", invited_email: "cy@example.com", status: "pending", created_at: "", role: "member", can_comment: false }];
+  mocks.invitations = [{ id: "i1", project_id: "p", invited_email: "cy@example.com", status: "pending", created_at: "2026-12-01T10:00:00Z", expires_at: "2026-12-31T10:00:00Z", role: "member", can_comment: false }];
   mocks.invite.mockResolvedValue(undefined);
   mocks.inviteCollaborator.mockResolvedValue(undefined);
   host = document.createElement("div");
@@ -171,9 +189,9 @@ describe("share panel — the same member management in a narrow column (MIN-108
   it("keeps roles, removal and pending invitations", async () => {
     await renderPanel();
     const headings = [...host.querySelectorAll("h3")].map((heading) => heading.textContent);
-    expect(headings).toEqual([en.Members.inviteToProject, `${en.Members.membersLabel} · 2`, en.Members.pendingInvitations]);
+    expect(headings).toEqual([en.Members.inviteToProject, en.Members.inviteLinkTitle, `${en.Members.membersLabel} · 2`, en.Members.pendingInvitations]);
     expect(host.textContent).toContain("cy@example.com");
-    expect(host.querySelector(`[aria-label="${en.Members.cancelInvitationAria}"]`)).toBeTruthy();
+    expect(host.textContent).toContain("Sent 2026-12-01 · expires 2026-12-31");
   });
 
   it("lists the members who are in the project first, and says of each whether they are there", async () => {
@@ -183,12 +201,42 @@ describe("share panel — the same member management in a narrow column (MIN-108
     expect(dots(en.Members.offline)).toHaveLength(1);
   });
 
-  it("shows a member who cannot manage the list without the invitation", async () => {
+  it("shows a reader the list without the invitation", async () => {
     mocks.isOwner = false;
+    mocks.canInvite = false;
     await renderPanel();
     expect(host.querySelector("form")).toBeNull();
     expect(host.textContent).not.toContain(en.Members.pendingInvitations);
+    expect(host.querySelector("[data-invite-link]")).toBeNull();
     expect([...memberNames()].map((name) => name.textContent)).toEqual(["Owner", "Bo Lind"]);
+  });
+
+  it("lets a member invite against the owner's plan, without choosing an invitation's role later", async () => {
+    mocks.isOwner = false;
+    mocks.seats = { used: 3, limit: 3 };
+    mocks.maxMembers = 10;
+    await renderPanel();
+    expect(host.querySelector("form")).toBeTruthy();
+    expect(host.textContent).toContain(en.Members.pendingInvitations);
+    expect(host.textContent).toContain(en.Members.inviteLimitReachedOwner.replace("{limit}", "3"));
+    expect(host.textContent).not.toContain(en.Billing.membersGateCta);
+    // The role it grants is shown, not offered: only the owner changes it.
+    const pending = [...host.querySelectorAll("section")]
+      .find((section) => section.querySelector("h3")?.textContent === en.Members.pendingInvitations)!;
+    expect(pending.textContent).toContain(en.Members.roleMember);
+  });
+
+  it("gives a member the project's invite link, with the role it grants (MIN-1105)", async () => {
+    mocks.isOwner = false;
+    mocks.inviteLink = { token: "link-tok", role: "reader", canComment: true };
+    await renderPanel();
+    const field = host.querySelector<HTMLInputElement>("[data-invite-link]");
+    expect(field?.value).toBe(`${window.location.origin}/join/link-tok`);
+    const section = [...host.querySelectorAll("section")]
+      .find((candidate) => candidate.querySelector("h3")?.textContent === en.Members.inviteLinkTitle)!;
+    expect(section.textContent).toContain(en.Members.inviteLinkJoinsAs);
+    // A reader link says whether its readers may comment.
+    expect(section.querySelector("[role=switch]")).toBeTruthy();
   });
 
   it("counts a capped project's guests beside the member title instead of a sentence", async () => {

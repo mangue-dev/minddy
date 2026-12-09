@@ -64,13 +64,20 @@ describe("useProjectContextActions", () => {
     expect(menu[0].children?.map((entry) => entry.id)).toEqual(["project-new-issue", "project-new-objective", "project-new-page"]);
   });
 
-  it("hides Move to trash from members but keeps their personal Hide entry", async () => {
+  it("hides Move to trash from members but keeps Invite and their personal Hide entry", async () => {
     state.user = { id: "member" };
     await render();
     const ids = actions.projectActions(project("b", "owner")).map((entry) => entry.id);
     expect(ids).not.toContain("project-trash");
-    expect(ids).not.toContain("project-invite");
+    expect(ids).toContain("project-invite");
     expect(ids).toContain("project-hide");
+  });
+
+  it("offers no Invite to a reader (MIN-1105)", async () => {
+    state.user = { id: "reader" };
+    await render();
+    const reader = { ...project("b", "owner"), my_role: "reader" } as Project;
+    expect(actions.projectActions(reader).map((entry) => entry.id)).not.toContain("project-invite");
   });
 
   it("asks before hiding the right-clicked project, and shows a hidden one at once", async () => {

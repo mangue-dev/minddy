@@ -21,6 +21,8 @@ export const categoriesKey = (projectId: string) => ["categories", projectId] as
 /** Prefix of every project's member list. */
 export const ALL_MEMBERS_KEY = ["members"] as const;
 export const membersKey = (projectId: string) => ["members", projectId] as const;
+/** A project's invite link (MIN-1105). */
+export const inviteLinkKey = (projectId: string) => ["invite-link", projectId] as const;
 export const integrationsKey = (projectId: string) => ["integrations", projectId] as const;
 
 /** Saved views of one project, or the project-less views under `"global"`. */

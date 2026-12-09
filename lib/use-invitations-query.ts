@@ -3,7 +3,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { projectPath } from "./app-urls";
 import { useAuth } from "./auth-context";
 import { myInvitationsQueryOptions, respondInvitationApi } from "./invitations-api";
 import { PROJECTS_KEY } from "./query-keys";
@@ -42,30 +44,38 @@ export function useMyInvitations() {
 }
 
 /**
- * Pending invitations AND the gesture to respond to them — including busy state and toasts
- *. Three places offer it (the home banner, the inbox, step 1
- * of onboarding): they say the same thing with the same words.
+ * Pending invitations AND the gesture to respond to them, including busy
+ * state and toasts. Home, the inbox and the onboarding tour offer it: they
+ * say the same thing with the same words.
+ *
+ * Joining opens the project, since the person accepted in order to work in
+ * it. The onboarding tour keeps the person on its screen (`openOnAccept:
+ * false`) and decides where the tour ends itself.
  */
-export function useInvitationResponder() {
+export function useInvitationResponder({ openOnAccept = true }: { openOnAccept?: boolean } = {}) {
   const t = useTranslations("Projects");
+  const router = useRouter();
   const { invitations, loading, respond } = useMyInvitations();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const answer = useCallback(
-    async (invitationId: string, action: "accept" | "reject") => {
+    async (invitationId: string, action: "accept" | "reject"): Promise<string | null> => {
       setBusyId(invitationId);
       try {
-        await respond(invitationId, action);
+        const { acceptedProjectId } = await respond(invitationId, action);
         toast.success(
           action === "accept" ? t("invitationAccepted") : t("invitationRejected")
         );
+        if (acceptedProjectId && openOnAccept) router.push(projectPath(acceptedProjectId));
+        return acceptedProjectId;
       } catch (err) {
         toast.error((err as Error).message);
+        return null;
       } finally {
         setBusyId(null);
       }
     },
-    [respond, t]
+    [openOnAccept, respond, router, t]
   );
 
   return { invitations, loading, busyId, answer };

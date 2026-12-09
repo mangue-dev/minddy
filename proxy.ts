@@ -1,4 +1,5 @@
 import { sanitizeInternalRedirectPath } from "@/lib/auth-redirect";
+import { AUTH_RETURN_COOKIE, AUTH_RETURN_MAX_AGE, authReturnPath, parseAuthReturn } from "@/lib/auth-return";
 import { isMarketingRouteKey, isMobileAppUserAgent } from "@/lib/mobile/app-request";
 import { supabaseServerFetchWithTimeout as supabaseServerFetch } from "@/lib/server/supabase-fetch";
 import { createServerClient } from "@supabase/ssr";
@@ -502,6 +503,19 @@ async function routeRequest(request: NextRequest) {
       );
       applySession = applyCookies;
       if (session && !awaitsMfaChallenge(session)) {
+        // An invitation or invite link opened by someone already signed in,
+        // now or before confirming their address: the page that answers it,
+        // instead of `/home` dropping the token (MIN-1105).
+        const answer = authReturnPath(request.nextUrl.searchParams) ??
+          parseAuthReturn(request.cookies.get(AUTH_RETURN_COOKIE)?.value);
+        if (answer) {
+          const bounce = NextResponse.redirect(new URL(
+            answer,
+            process.env.MINDDY_PUBLIC_APP_URL || request.url,
+          ));
+          bounce.cookies.set(AUTH_RETURN_COOKIE, "", { path: "/", maxAge: 0 });
+          return applySession(bounce);
+        }
         const redirect = sanitizeInternalRedirectPath(request.nextUrl.searchParams.get("redirect"));
         const targetPath = new URL(redirect, request.url).pathname;
         const guideRoute = routeByPath(targetPath)?.key;
@@ -514,6 +528,20 @@ async function routeRequest(request: NextRequest) {
     const response = isPublicSite
       ? nextClean(request, { [PUBLIC_THEME_HEADER]: "1" })
       : nextClean(request);
+    // Signing in from an invitation: remembered for the email confirmation,
+    // which loses the query on its way back (lib/auth-return.ts).
+    const returnPath = pathname === "/login" || pathname === "/signup"
+      ? authReturnPath(request.nextUrl.searchParams)
+      : null;
+    if (returnPath) {
+      response.cookies.set(AUTH_RETURN_COOKIE, returnPath, {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: request.nextUrl.protocol === "https:",
+        maxAge: AUTH_RETURN_MAX_AGE,
+      });
+    }
 
     // Feedback boards and shared views: outside the index whatever happens. THE
     // `metadata.robots` of pages only covers HTML — not responses
@@ -569,7 +597,12 @@ async function routeRequest(request: NextRequest) {
   // presented (MIN-132): in both cases the destination is /login, which renders
   // the form or the challenge screen depending on what it finds.
   if (!session || awaitsMfaChallenge(session)) {
-    const loginUrl = new URL("/login", process.env.MINDDY_PUBLIC_APP_URL || request.url);
+    // An invite link is mostly opened by someone without an account yet: it
+    // starts on sign-up, which keeps the link through the email confirmation
+    // (MIN-1105). Sign-up offers to sign in instead.
+    const joinToken = !session ? /^\/join\/([A-Za-z0-9_-]{1,128})$/.exec(pathname)?.[1] : undefined;
+    const loginUrl = new URL(joinToken ? "/signup" : "/login", process.env.MINDDY_PUBLIC_APP_URL || request.url);
+    if (joinToken) loginUrl.searchParams.set("join", joinToken);
     // pathname + search: /oauth/authorize must find its parameters
     // (client_id, code_challenge…) after passing through /login.
     loginUrl.searchParams.set("redirect", pathname + request.nextUrl.search);
@@ -583,6 +616,22 @@ async function routeRequest(request: NextRequest) {
       redirect.cookies.set(name, value, { ...options, ...SESSION_COOKIE_OPTIONS });
     }
     return redirect;
+  }
+
+  // A password sign-in without a destination of its own lands on /home, so
+  // an invitation or invite link remembered on the sign-in pages is spent on
+  // the first arrival there: someone who confirmed their address on another
+  // device and signed in here still reaches it (MIN-1105).
+  const pendingReturn = pathname === "/home"
+    ? parseAuthReturn(request.cookies.get(AUTH_RETURN_COOKIE)?.value)
+    : null;
+  if (pendingReturn) {
+    const bounce = NextResponse.redirect(new URL(pendingReturn, process.env.MINDDY_PUBLIC_APP_URL || request.url));
+    bounce.cookies.set(AUTH_RETURN_COOKIE, "", { path: "/", maxAge: 0 });
+    for (const { name, value, options } of refreshedCookies) {
+      bounce.cookies.set(name, value, { ...options, ...SESSION_COOKIE_OPTIONS });
+    }
+    return bounce;
   }
 
   // Cross-device theme (account settings): the chosen appearance travels

@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 47,
-  "sourceRevision": 47,
+  "revision": 48,
+  "sourceRevision": 48,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-08",
+  "updatedAt": "2026-12-09",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -105,10 +105,10 @@
     ]
   },
   "review": {
-    "revision": 47,
-    "fact": "agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1097 Auto router: Numo's model on minddy Cloud follows the sorted difficulty of each request, source audit against lib/server/assistant/conversation-config.ts and lib/server/ai-router.ts; no figure shows this; existing figures kept, not recaptured); agent:claude-code (MIN-1097 tiers: personal-key requests are sorted and run the model and reasoning level of their difficulty, source audit against lib/server/assistant/conversation-config.ts and lib/server/assistant/model-preferences.ts; no figure shows this)",
-    "language": "agent:claude-code (fr MIN-1092 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1097 Auto router passages with catalog UI labels, translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-08"
+    "revision": 48,
+    "fact": "agent:claude-code (MIN-1105 translation of the English revision; facts as reviewed in en); agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1097 Auto router: Numo's model on minddy Cloud follows the sorted difficulty of each request, source audit against lib/server/assistant/conversation-config.ts and lib/server/ai-router.ts; no figure shows this; existing figures kept, not recaptured); agent:claude-code (MIN-1097 tiers: personal-key requests are sorted and run the model and reasoning level of their difficulty, source audit against lib/server/assistant/conversation-config.ts and lib/server/assistant/model-preferences.ts; no figure shows this)",
+    "language": "agent:claude-code (fr MIN-1105 passages translated from en with catalog UI labels from messages/fr.json; self-reviewed key by key; agent review, not human acceptance); agent:claude-code (fr MIN-1092 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1097 Auto router passages with catalog UI labels, translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-09"
   },
   "related": [
     "code-work",
@@ -138,7 +138,7 @@
       "src": "/documentation/fr/work-with-numo-workflow.webp",
       "alt": "Conversation de démonstration Numo avec contexte, demande de changement de priorité et réponse enregistrée.",
       "caption": "Fil de démonstration existant, localisé pour l’affichage. La réponse enregistrée cite AUR-11 et AUR-7 ; la capture ne prouve pas une nouvelle exécution.",
-      "revision": 47,
+      "revision": 48,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -155,7 +155,7 @@
       "src": "/documentation/fr/numo-permissions-and-approvals-workflow.svg",
       "alt": "Matrice des permissions Numo pour les actions du projet, connexions personnelles et routines.",
       "caption": "Les accès du projet et les demandes explicites bornent les actions de Numo ; un contenu externe ne donne pas de permission.",
-      "revision": 47,
+      "revision": 48,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -216,7 +216,7 @@
       "src": "/documentation/fr/numo-execution-model-flow.svg",
       "alt": "Schéma: Persister intention, message et UUID. Prendre le tour, enregistrer outils et résultats. Attendre votre réponse si une précision est requise. Relire les événements ; réconcilier les écritures.",
       "caption": "Lisez les étapes dans cet ordre. Persister intention, message et UUID. Prendre le tour, enregistrer outils et résultats. Attendre votre réponse si une précision est requise. Relire les événements ; réconcilier les écritures.",
-      "revision": 47,
+      "revision": 48,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -248,7 +248,7 @@
       "src": "/documentation/fr/numo-mcp-connections-workflow.webp",
       "alt": "Réglages MCP personnels, liste vide et commande Ajouter un autre serveur MCP.",
       "caption": "Les connexions de Numo sont personnelles ; les routines utilisent celles du propriétaire du projet.",
-      "revision": 47,
+      "revision": 48,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -265,7 +265,7 @@
       "src": "/documentation/fr/numo-mcp-connections-config-workflow.webp",
       "alt": "Assistant de connexion à Notion affichant la méthode de connexion connue du catalogue.",
       "caption": "Étape de connexion d’un service du catalogue. Aucun identifiant n’a été saisi et aucun serveur n’a été contacté.",
-      "revision": 47,
+      "revision": 48,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -371,6 +371,8 @@ Numo tient un journal de ce qui vous attend et de ce qu'il a fait pour vous en v
 Quand l'**Accueil** ouvre sa nouvelle conversation, Numo écrit le premier, sous la salutation : quelques phrases qui résument son journal, avec d'abord ce qui vous attend, puis ce qu'il a fait qui touche votre contenu, puis ce qu'il propose de faire seul. Les éléments qu'il cite, comme un ticket ou une page, s'ouvrent en un clic. Quand Numo a produit quelque chose pour vous, comme un résumé de vos projets ou une recherche, le mot en donne l'essentiel et les chiffres au lieu de vous renvoyer vers une conversation. Numo réécrit le mot en arrière-plan après chaque tour qui écrit ou clôt une entrée du journal : il est à jour avant que vous ouvriez l'**Accueil**, et l'ouverture de la page ne fait pas appel à l'IA. Quand une entrée qu'il couvre est réglée entre-temps, ou qu'un ticket ou une pull request qu'il cite change d'état, par exemple un ticket terminé ou une pull request fusionnée, l'**Accueil** masque le mot jusqu'à ce que Numo ait écrit le suivant. Vos souvenirs décident aussi de ce que le mot aborde : avec un souvenir comme « ne me parle pas des pull requests », Numo les laisse de côté. Afficher le mot marque comme vues les entrées qu'il couvre : un mot suivant laisse de côté ce qui a été réglé et ne reprend que ce qui vous attend encore. Quand votre budget IA est en voie d'être épuisé avant son renouvellement, le mot commence par là : le jour où il le sera au rythme actuel et la part déjà consommée, en pourcentage. Quand rien n'est ouvert ni non vu dans le journal et que le budget tiendra, il n'y a pas de mot.
 
 Quand il n'y a pas de mot, Numo se présente à sa place sous la salutation : un court message qui vous nomme, cite le premier projet où vous pouvez créer des tickets et dit ce que Numo peut y faire. Sans un tel projet, il dit ce que Numo fera dès que vous en aurez un. Un panneau Numo vide s'ouvre sur la même présentation. minddy l'écrit sans appeler l'IA et ne l'enregistre jamais : elle disparaît quand vous envoyez votre premier message, et le mot la remplace dès que Numo en a écrit un.
+
+Quand une invitation à un projet vous attend, une ligne sous le message de Numo indique qui vous invite et dans quel projet, avec **Rejoindre** et **Refuser** ; **Rejoindre** ouvre le projet. minddy écrit cette ligne lui-même : elle est toujours là tant que l’invitation attend, et le mot de Numo ne la répète pas. Consultez [Inviter des personnes dans un projet](/docs/projects#project-members).
 
 Dès que vous écrivez, la salutation et le mot restent en haut de la conversation que vous commencez en dessous sur l'**Accueil**, le mot comme premier message de Numo ; sans mot, la conversation commence par votre message. Il est enregistré comme premier message de Numo dans cette conversation : Numo le lit pour vous répondre, comme la suite de ce qu'il a dit, et le panneau et l'historique l'affichent aussi. Au-dessus du champ de saisie, jusqu'à quatre suggestions écrites avec le mot remplacent les lignes habituelles, ou aucune quand rien de précis ne convient. Elles servent aussi de réponses rapides, par exemple **Oui, fais-le seul désormais**, et chacune est une demande complète. Choisir une suggestion remplit le champ de saisie sans l'envoyer. Quand Numo en arrière-plan est désactivé, l'**Accueil** s'ouvre sur la salutation, la présentation de Numo et les lignes habituelles, sans mot. Sur une instance sans IA, il n'y a pas de conversation : l'**Accueil** affiche la salutation et les avis de votre compte, comme les invitations en attente ou l'application de bureau.
 

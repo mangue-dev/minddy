@@ -8,6 +8,7 @@ import {
   inviteCollaboratorApi,
   inviteMemberApi,
   removeMemberApi,
+  resendInvitationApi,
   transferOwnershipApi,
   updateInvitationRoleApi,
   updateMemberRoleApi,
@@ -22,6 +23,7 @@ const NO_MEMBERS: MembersResponse = {
   members: [],
   invitations: [],
   isOwner: false,
+  canInvite: false,
   myRole: "member",
   canComment: true,
 };
@@ -64,6 +66,15 @@ export function useMembersQuery(projectId: string | null, enabled: boolean) {
     async (invitationId: string) => {
       await cancelInvitationApi(projectId as string, invitationId);
       invalidate();
+    },
+    [projectId, invalidate]
+  );
+
+  const resendInvitation = useCallback(
+    async (invitationId: string) => {
+      const result = await resendInvitationApi(projectId as string, invitationId);
+      invalidate();
+      return result;
     },
     [projectId, invalidate]
   );
@@ -116,12 +127,16 @@ export function useMembersQuery(projectId: string | null, enabled: boolean) {
     members: value.members,
     invitations: value.invitations,
     isOwner: value.isOwner,
+    canInvite: value.canInvite,
+    seats: value.seats,
+    joined: value.joined,
     myRole: value.myRole,
     canComment: value.canComment,
     loading: on && isPending,
     invite,
     inviteCollaborator,
     cancelInvitation,
+    resendInvitation,
     removeMember,
     updateMemberRole,
     updateInvitationRole,

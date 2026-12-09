@@ -33,6 +33,27 @@ import { digestInvitationToken } from "@/lib/server/encryption/invitation-token-
 export async function resolveInvitationToken(
   token: string
 ): Promise<InvitationPreview | null> {
+  const found = await findInvitationByToken(token);
+  return found && {
+    projectName: found.projectName,
+    inviterName: found.inviterName,
+    invitedEmail: found.invitedEmail,
+  };
+}
+
+/**
+ * The invitation behind a token, with the ids the server needs to answer it
+ * for a signed-in person (`/invitations/<token>`). Never sent to a browser:
+ * the preview above is what the token shows.
+ */
+export interface InvitationByToken extends InvitationPreview {
+  invitationId: string;
+  projectId: string;
+}
+
+export async function findInvitationByToken(
+  token: string
+): Promise<InvitationByToken | null> {
   const normalized = token.trim();
   if (!normalized || normalized.length > 128) return null;
 
@@ -103,8 +124,38 @@ export async function resolveInvitationToken(
   }
 
   return {
+    invitationId: data.id as string,
+    projectId: data.project_id as string,
     projectName,
     inviterName: displayName(toNamed(inviters.get(inviterId)), ""),
     invitedEmail,
   };
+}
+
+/**
+ * The project of an invitation this account already accepted through the
+ * same token (MIN-1105). The email link's page accepts on its first render;
+ * a second render (a reload, the back button, or the router replaying the
+ * address after a redirect) then finds nothing pending, and must open the
+ * project rather than call the link invalid.
+ */
+export async function acceptedInvitationProject(
+  token: string,
+  userId: string,
+): Promise<string | null> {
+  const normalized = token.trim();
+  if (!normalized || normalized.length > 128) return null;
+  const { data, error } = await getServiceClient()
+    .from("project_invitations")
+    .select("project_id")
+    .in("token", [digestInvitationToken(normalized), normalized])
+    .eq("status", "accepted")
+    .eq("invited_user_id", userId)
+    .limit(1)
+    .maybeSingle();
+  if (error) {
+    console.error("[invitation-token] accepted lookup failed:", error.message);
+    return null;
+  }
+  return (data?.project_id as string | undefined) ?? null;
 }

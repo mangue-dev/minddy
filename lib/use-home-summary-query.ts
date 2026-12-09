@@ -45,7 +45,7 @@ export function useHomeSummaryQuery({ enabled = true }: { enabled?: boolean } = 
   });
 
   return {
-    counts: data?.counts ?? { total: 0 },
+    counts: data?.counts ?? { created: 0 },
     cycles: data?.cycles ?? null,
     cycleIssues: data?.cycleIssues ?? [],
     dueSoon: data?.dueSoon ?? [],

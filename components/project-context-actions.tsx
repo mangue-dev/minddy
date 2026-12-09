@@ -183,9 +183,9 @@ export function useProjectContextActions({
             children: [create.tickets, create.objectives, create.pages],
           }]
           : []),
-        // Only the owner invites; the share panel holds the whole of member
-        // management (MIN-1089), for the project under the pointer.
-        ...(user && project.owner_id === user.id
+        // The owner and members invite (MIN-1105); the share panel holds the
+        // whole of member management (MIN-1089), for the project under the pointer.
+        ...(writable
           ? [{
             id: "project-invite",
             label: tMembers("inviteToProject"),

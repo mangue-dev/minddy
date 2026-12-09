@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
     loading: true,
   },
   summary: {
-    counts: { total: 0 },
+    counts: { created: 0 },
     loading: true,
   },
   analytics: {
@@ -57,12 +57,12 @@ describe("useOnboarding", () => {
       .IS_REACT_ACT_ENVIRONMENT = true;
     mocks.auth.user = {
       id: "user-1",
-      user_metadata: { onboarding_started: true, onboarding_version: 2 },
+      user_metadata: { onboarding_started: true, onboarding_version: 3 },
     };
     mocks.auth.updateUserMetadata.mockReset().mockResolvedValue(undefined);
     mocks.projects.projects = [];
     mocks.projects.loading = true;
-    mocks.summary.counts = { total: 0 };
+    mocks.summary.counts = { created: 0 };
     mocks.summary.loading = true;
     mocks.analytics.track.mockClear();
     mocks.analytics.setPersonProperties.mockClear();
@@ -108,7 +108,7 @@ describe("useOnboarding", () => {
     await act(async () => { await latest!.acknowledgeStep("mcp"); });
     await act(async () => { await latest!.acknowledgeStep("numo"); });
     expect(mocks.auth.updateUserMetadata).toHaveBeenLastCalledWith({
-      onboarding_version: 2, onboarding_steps: ["numo", "mcp"],
+      onboarding_version: 3, onboarding_steps: ["numo", "mcp"],
     });
     expect(latest!.steps.find((step) => step.id === "tickets")!.completed).toBe(false);
   });
@@ -116,7 +116,7 @@ describe("useOnboarding", () => {
   it("rolls back the completion screen when saving the last step fails", async () => {
     mocks.projects.loading = false;
     mocks.summary.loading = false;
-    mocks.auth.user!.user_metadata.onboarding_steps = ["project", "tickets", "numo"];
+    mocks.auth.user!.user_metadata.onboarding_steps = ["project", "tickets", "invite", "numo"];
     let rejectWrite!: (error: Error) => void;
     mocks.auth.updateUserMetadata.mockImplementationOnce(() => new Promise((_, reject) => { rejectWrite = reject; }));
     renderHook();
@@ -156,7 +156,7 @@ describe("useOnboarding", () => {
   it("brings the completion screen back if its dismissal cannot be saved", async () => {
     mocks.projects.loading = false;
     mocks.summary.loading = false;
-    mocks.auth.user!.user_metadata.onboarding_steps = ["project", "tickets", "numo"];
+    mocks.auth.user!.user_metadata.onboarding_steps = ["project", "tickets", "invite", "numo"];
     renderHook();
     await act(async () => { await latest!.acknowledgeStep("mcp"); });
     expect(latest!.finalScreen).toBe(true);
@@ -169,7 +169,7 @@ describe("useOnboarding", () => {
   it("shows completion once and closes it without a dismissal analytics event", async () => {
     mocks.projects.loading = false;
     mocks.summary.loading = false;
-    mocks.auth.user!.user_metadata.onboarding_steps = ["project", "tickets", "numo"];
+    mocks.auth.user!.user_metadata.onboarding_steps = ["project", "tickets", "invite", "numo"];
     renderHook();
     await act(async () => { await latest!.acknowledgeStep("mcp"); });
     expect(latest!.finalScreen).toBe(true);
@@ -180,13 +180,38 @@ describe("useOnboarding", () => {
   });
 
 
+  it("sends onboarding_completed once per account, not once per load of the app", async () => {
+    mocks.projects.loading = false;
+    mocks.summary.loading = false;
+    mocks.auth.user!.user_metadata = {
+      onboarding_started: true,
+      onboarding_version: 3,
+      onboarding_steps: ["project", "tickets", "invite", "numo", "mcp"],
+    };
+    renderHook();
+    expect(mocks.analytics.track.mock.calls.filter(([event]) => event === "onboarding_completed")).toHaveLength(1);
+    const stamp = mocks.auth.updateUserMetadata.mock.calls
+      .map(([patch]) => patch as Record<string, unknown>)
+      .find((patch) => "onboarding_completed_at" in patch);
+    expect(stamp?.onboarding_completed_at).toEqual(expect.any(String));
+
+    // The next load of the app reads the stamp back from the account.
+    act(() => root.unmount());
+    mocks.analytics.track.mockClear();
+    mocks.auth.user = { id: "user-1", user_metadata: { ...mocks.auth.user!.user_metadata, ...stamp } };
+    root = createRoot(container);
+    renderHook();
+    expect(mocks.analytics.track.mock.calls.some(([event]) => event === "onboarding_completed")).toBe(false);
+  });
+
+
   it("stamps a fresh account with the current onboarding version", async () => {
     mocks.projects.loading = false;
     mocks.summary.loading = false;
     mocks.auth.user!.user_metadata = {};
     await act(async () => { renderHook(); });
     expect(mocks.auth.updateUserMetadata).toHaveBeenCalledWith({
-      onboarding_started: true, onboarding_version: 2, onboarding_steps: [],
+      onboarding_started: true, onboarding_version: 3, onboarding_steps: [],
     });
     expect(latest!.showChecklist).toBe(true);
   });
@@ -197,7 +222,7 @@ describe("useOnboarding", () => {
     mocks.auth.user!.user_metadata = { onboarding_steps: ["mcp"] };
     await act(async () => { renderHook(); });
     expect(mocks.auth.updateUserMetadata).toHaveBeenCalledWith({
-      onboarding_started: true, onboarding_version: 2, onboarding_steps: ["tickets", "mcp"],
+      onboarding_started: true, onboarding_version: 3, onboarding_steps: ["tickets", "mcp"],
     });
     expect(latest!.steps.find((step) => step.id === "tickets")!.completed).toBe(true);
   });

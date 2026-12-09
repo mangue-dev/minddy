@@ -6,10 +6,12 @@ import { toast } from "sonner";
 import { captureClientException } from "./analytics";
 import { useAuth } from "./auth-context";
 import { useProjects } from "./projects-context";
+import { capabilitiesForProject } from "./use-project-capabilities";
 import { useHomeSummaryQuery } from "./use-home-summary-query";
 import { useAnalytics } from "./use-analytics";
 import { ISSUE_SUBMITTED_EVENT } from "./issue-submitted-event";
 import {
+  ONBOARDING_COMPLETED_AT_META_KEY,
   ONBOARDING_CURRENT_VERSION,
   ONBOARDING_DISMISSED_META_KEY,
   ONBOARDING_STARTED_META_KEY,
@@ -76,6 +78,11 @@ export function useOnboarding(): UseOnboardingResult {
 
   // The dashboard payload supplies only the issue count here. Keep it, and its
   // realtime refetches, off the shell once the count cannot change the outcome.
+  // A reader everywhere skips the steps they could not do (MIN-1105). No
+  // project yet: the journey is the creator's.
+  const canContribute = projects.length === 0 ||
+    projects.some((project) => capabilitiesForProject(project, user?.id).canWrite);
+
   const { counts, loading: summaryLoading } = useHomeSummaryQuery({
     enabled: !!user && onboardingNeedsIssueCount(effectiveMeta, projectsLoading ? null : projects.length),
   });
@@ -85,9 +92,10 @@ export function useOnboarding(): UseOnboardingResult {
       resolveOnboardingState({
         meta: effectiveMeta,
         projectCount: projects.length,
-        issueCount: counts.total,
+        issueCount: counts.created,
+        canContribute,
       }),
-    [effectiveMeta, projects.length, counts.total],
+    [effectiveMeta, projects.length, counts.created, canContribute],
   );
 
   const loading = !user || projectsLoading || summaryLoading;
@@ -133,13 +141,21 @@ export function useOnboarding(): UseOnboardingResult {
     track,
   ]);
 
+  // Completion is an event of the account, not of the page: the stamp in the
+  // metadata keeps every later load of the app from sending it again.
   const completionSentRef = useRef(false);
+  const completionStamped = !!meta?.[ONBOARDING_COMPLETED_AT_META_KEY];
   useEffect(() => {
-    if (loading || !state.eligible || !state.allComplete || completionSentRef.current) return;
+    if (loading || !state.eligible || !state.allComplete || completionStamped || completionSentRef.current) return;
     completionSentRef.current = true;
+    const completedAt = new Date().toISOString();
     track("onboarding_completed", { steps_acknowledged: state.completedCount });
-    setPersonProperties(undefined, { onboarding_completed_at: new Date().toISOString() });
-  }, [loading, state.eligible, state.allComplete, state.completedCount, track, setPersonProperties]);
+    setPersonProperties(undefined, { onboarding_completed_at: completedAt });
+    void updateUserMetadata({ [ONBOARDING_COMPLETED_AT_META_KEY]: completedAt }).catch(() => {
+      // Unsaved, the stamp is written again on a later load; the event of this
+      // load was already sent.
+    });
+  }, [loading, state.eligible, state.allComplete, state.completedCount, completionStamped, track, setPersonProperties, updateUserMetadata]);
 
   const wasVisibleRef = useRef(false);
   const [finalScreen, setFinalScreen] = useState(false);

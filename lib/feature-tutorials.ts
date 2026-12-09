@@ -13,7 +13,14 @@
  */
 
 /** Every tutorial of the app. Adding an id here is the first step of adding one. */
-export const FEATURE_TUTORIAL_IDS = ["smart-fill", "smart-assign", "git-link", "issue-plan"] as const;
+export const FEATURE_TUTORIAL_IDS = [
+  "smart-fill",
+  "smart-assign",
+  "git-link",
+  "issue-plan",
+  "share",
+  "mentions",
+] as const;
 
 export type FeatureTutorialId = (typeof FEATURE_TUTORIAL_IDS)[number];
 

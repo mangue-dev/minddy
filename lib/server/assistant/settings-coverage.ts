@@ -103,6 +103,8 @@ export const ACCOUNT_METADATA_COVERAGE: Readonly<Record<string, AccountKeyCovera
   onboarding_dismissed: { humanOnly: "Onboarding checklist state, not a setting." },
   onboarding_version: { humanOnly: "Onboarding checklist state, not a setting." },
   onboarding_started: { humanOnly: "Onboarding checklist state, not a setting." },
+  welcomed_projects: { humanOnly: "Projects whose welcome card the person already closed (MIN-1105): interface state." },
+  onboarding_completed_at: { humanOnly: "When the onboarding checklist was finished, recorded once for analytics." },
   profile_setup_done: { humanOnly: "Whether a new account confirmed its name and picture on the first-run screen: interface state." },
   desktop_prompt_dismissed: { humanOnly: "Whether the desktop app banner was dismissed: interface state." },
   pwa_prompt_dismissed: { humanOnly: "Whether the install hint was dismissed: interface state." },

@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createTranslator } from "next-intl";
 
 import { getServiceClient } from "@/lib/supabase-service";
-import { getProjectAccess } from "@/lib/server/project-access";
+import { getProjectAccess, type ProjectAccess } from "@/lib/server/project-access";
 import {
   fetchAuthUsersById,
   findAuthUserByEmail,
@@ -43,8 +43,10 @@ import { resolveCollaborator } from "@/lib/server/collaborators";
 /**
  * Shared project-membership cores, used by /api/projects/[id]/members and the
  * assistant's member tools. Writes go through the customer service (RLS bypassed),
- * so access is enforced HERE: inviting, canceling an invitation and removing
- * another member are owner-only; a member may remove only themselves (leave).
+ * so access is enforced HERE: the owner and members invite, readers do not
+ * (MIN-1105); an invitation is cancelled or resent by the owner or by whoever
+ * sent it; removing another member is owner-only, and a member may remove only
+ * themselves (leave).
  *
  * **We invite an ADDRESS, not an account** (MIN-197). The invitation is a line
  * `project_invitations` that the guest accepts from his inbox; it can be born
@@ -58,9 +60,17 @@ import { resolveCollaborator } from "@/lib/server/collaborators";
  * the guest (PATCH /api/projects/invitations).
  */
 
+/**
+ * Who may invite into a project (MIN-1105): the owner and members, the same
+ * people who may write. A reader only reads, invitations included.
+ */
+export function canInvite(access: Pick<ProjectAccess, "canWrite">): boolean {
+  return access.canWrite;
+}
+
 type InviteError =
   | "projectNotFound"
-  | "ownerOnlyInvite"
+  | "readerCannotInvite"
   | "invalidEmail"
   | "collaboratorNotFound"
   | "invalidRole"
@@ -110,8 +120,8 @@ export async function inviteMember({
 > {
   const access = await getProjectAccess(actorId, projectId);
   if (!access) return { ok: false, status: 404, errorKey: "projectNotFound" };
-  if (!access.isOwner) {
-    return { ok: false, status: 403, errorKey: "ownerOnlyInvite" };
+  if (!canInvite(access)) {
+    return { ok: false, status: 403, errorKey: "readerCannotInvite" };
   }
 
   if (!isMemberRole(role) || typeof canComment !== "boolean") {
@@ -161,7 +171,9 @@ export async function inviteMember({
     }
   }
 
-  const memberLimit = await getMemberLimit(actorId);
+  // The seats are the owner's: a member inviting fills the owner's plan, not
+  // their own.
+  const memberLimit = await getMemberLimit(access.project.owner_id);
 
   // The RPC locks the project before re-checking ownership, deleting an expired
   // invitation for this address, counting occupied slots, and inserting. Two
@@ -260,37 +272,14 @@ export async function inviteMember({
     invited_email: normalized,
     status: raw.status,
     created_at: raw.created_at,
+    expires_at: raw.expires_at ?? null,
     role,
     can_comment: invitedCanComment,
   };
-  const consoleEmail =
-    process.env.EMAIL_PROVIDER?.trim() === "console" &&
-    process.env.NODE_ENV !== "production";
-  if (capability("transactionalEmail").configured || consoleEmail) {
-    const token = invitationToken?.raw ?? raw.token;
+  const token = invitationToken?.raw ?? raw.token;
+  if (invitationEmailAvailable()) {
     afterOrNow(async () => {
-      const service = getServiceClient();
-      // `findAvatarSeed`, not `fetchAvatarSeed`: the latter falls back to the
-      // account id, which would then appear in the email's image URL.
-      const [inviters, inviterAvatar, projectIconImage] = await Promise.all([
-        fetchAuthUsersById(service, [actorId]),
-        findAvatarSeed(service, actorId),
-        loadInvitationProjectIcon(access.project.id, access.project.icon_url),
-      ]);
-      const named = toNamed(inviters.get(actorId));
-      await sendInvitationEmail({
-        to: normalized,
-        inviterName: displayName(named, ""),
-        inviterAvatar,
-        projectName: access.project.name,
-        projectId: access.project.id,
-        projectOrbSeed: access.project.orb_seed,
-        projectIconUrl: access.project.icon_url,
-        projectIconImage,
-        token,
-        locale,
-        origin,
-      });
+      await deliverInvitationEmail({ access, actorId, to: normalized, token, locale, origin });
     });
   }
 
@@ -486,7 +475,9 @@ export async function removeMember({
   return { ok: true };
 }
 
-/** Cancel a still-pending invitation (owner only). */
+/** Cancel a still-pending invitation: the owner cancels any, a member only
+    those they sent (MIN-1105). Someone else's invitation answers like an
+    unknown one, so an id does not tell who invited whom. */
 export async function cancelInvitation({
   projectId,
   actorId,
@@ -500,39 +491,186 @@ export async function cancelInvitation({
   | {
       ok: false;
       status: number;
-      errorKey: "projectNotFound" | "ownerOnly" | "databaseError";
+      errorKey: "projectNotFound" | "readerCannotInvite" | "databaseError";
     }
 > {
   const access = await getProjectAccess(actorId, projectId);
   if (!access) return { ok: false, status: 404, errorKey: "projectNotFound" };
-  if (!access.isOwner) return { ok: false, status: 403, errorKey: "ownerOnly" };
+  if (!canInvite(access)) return { ok: false, status: 403, errorKey: "readerCannotInvite" };
 
   const service = getServiceClient();
   const respondedAt = new Date().toISOString();
-  const current = await service
-    .from("project_invitations")
-    .update({
-      status: "cancelled",
-      responded_at: respondedAt,
-      invited_email: null,
-      invited_email_ciphertext: null,
-      invited_email_blind_index: null,
-    })
-    .eq("id", invitationId)
-    .eq("project_id", projectId)
-    .eq("status", "pending");
-  const error = missingInvitationEncryptionSchema(current.error) && !isInvitationEncryptionEnabled()
-    ? (await service.from("project_invitations")
-      .update({ status: "cancelled", responded_at: respondedAt })
+  const cancel = (patch: Record<string, unknown>) => {
+    const query = service
+      .from("project_invitations")
+      .update(patch)
       .eq("id", invitationId)
       .eq("project_id", projectId)
-      .eq("status", "pending")).error
+      .eq("status", "pending");
+    return access.isOwner ? query : query.eq("invited_by", actorId);
+  };
+  const current = await cancel({
+    status: "cancelled",
+    responded_at: respondedAt,
+    invited_email: null,
+    invited_email_ciphertext: null,
+    invited_email_blind_index: null,
+  });
+  const error = missingInvitationEncryptionSchema(current.error) && !isInvitationEncryptionEnabled()
+    ? (await cancel({ status: "cancelled", responded_at: respondedAt })).error
     : current.error;
   if (error) {
     console.error("[members] cancel invite failed:", error.message);
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
   return { ok: true };
+}
+
+/** Whether an invitation email can go out: a provider, or the console in development. */
+function invitationEmailAvailable(): boolean {
+  const consoleEmail =
+    process.env.EMAIL_PROVIDER?.trim() === "console" &&
+    process.env.NODE_ENV !== "production";
+  return capability("transactionalEmail").configured || consoleEmail;
+}
+
+/** The invitation email, signed with the inviter's name and the project's icon. */
+async function deliverInvitationEmail({
+  access,
+  actorId,
+  to,
+  token,
+  locale,
+  origin,
+}: {
+  access: ProjectAccess;
+  actorId: string;
+  to: string;
+  token: string;
+  locale: Locale;
+  origin?: string;
+}): Promise<boolean> {
+  const service = getServiceClient();
+  // `findAvatarSeed`, not `fetchAvatarSeed`: the latter falls back to the
+  // account id, which would then appear in the email's image URL.
+  const [inviters, inviterAvatar, projectIconImage] = await Promise.all([
+    fetchAuthUsersById(service, [actorId]),
+    findAvatarSeed(service, actorId),
+    loadInvitationProjectIcon(access.project.id, access.project.icon_url),
+  ]);
+  const named = toNamed(inviters.get(actorId));
+  return sendInvitationEmail({
+    to,
+    inviterName: displayName(named, ""),
+    inviterAvatar,
+    projectName: access.project.name,
+    projectId: access.project.id,
+    projectOrbSeed: access.project.orb_seed,
+    projectIconUrl: access.project.icon_url,
+    projectIconImage,
+    token,
+    locale,
+    origin,
+  });
+}
+
+const INVITATION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Send a pending invitation again (MIN-1105): it lives 30 more days from now
+ * and the email goes out with a NEW link, since the old token is only stored
+ * as a digest. The owner resends any invitation, a member those they sent.
+ * The in-app inbox line needs nothing: it is the same row.
+ */
+export async function resendInvitation({
+  projectId,
+  actorId,
+  invitationId,
+  origin,
+  locale = "en",
+}: {
+  projectId: string;
+  actorId: string;
+  invitationId: string;
+  origin?: string;
+  locale?: Locale;
+}): Promise<
+  | { ok: true; expiresAt: string; emailed: boolean }
+  | {
+      ok: false;
+      status: number;
+      errorKey: "projectNotFound" | "readerCannotInvite" | "invitationNotFound" | "databaseError";
+    }
+> {
+  const access = await getProjectAccess(actorId, projectId);
+  if (!access) return { ok: false, status: 404, errorKey: "projectNotFound" };
+  if (!canInvite(access)) return { ok: false, status: 403, errorKey: "readerCannotInvite" };
+
+  const service = getServiceClient();
+  const select = (columns: string) => {
+    const query = service
+      .from("project_invitations")
+      .select(columns)
+      .eq("id", invitationId)
+      .eq("project_id", projectId)
+      .eq("status", "pending");
+    return (access.isOwner ? query : query.eq("invited_by", actorId)).maybeSingle();
+  };
+  const current = await select("id, project_id, invited_email, invited_email_ciphertext, invited_email_blind_index, encryption_version, invited_user_id");
+  const loaded = missingInvitationEncryptionSchema(current.error)
+    ? await select("id, project_id, invited_email, invited_user_id").then((legacy) => ({
+      ...legacy,
+      data: legacy.data && legacyInvitationEmailColumns(legacy.data as unknown as { invited_email: string | null }),
+    }))
+    : current;
+  if (loaded.error) {
+    console.error("[members] resend lookup failed:", loaded.error.message);
+    return { ok: false, status: 500, errorKey: "databaseError" };
+  }
+  const row = loaded.data as (InvitationEmailColumns & {
+    id: string;
+    project_id: string;
+    invited_user_id?: string | null;
+  }) | null;
+  if (!row) return { ok: false, status: 404, errorKey: "invitationNotFound" };
+
+  let email: string;
+  try {
+    email = await decryptInvitationEmail(row, { actorId, reason: "invitation_resend" });
+  } catch (error) {
+    console.error("[members] resend decrypt failed:", error);
+    return { ok: false, status: 503, errorKey: "databaseError" };
+  }
+
+  // A versioned row stores the token's digest; a legacy one, the token itself
+  // (`findInvitationByToken` reads both).
+  const token = createInvitationToken();
+  const expiresAt = new Date(Date.now() + INVITATION_LIFETIME_MS).toISOString();
+  const { data: updated, error } = await service
+    .from("project_invitations")
+    .update({
+      token: row.encryption_version > 0 ? token.digest : token.raw,
+      expires_at: expiresAt,
+    })
+    .eq("id", row.id)
+    .eq("status", "pending")
+    .select("id")
+    .maybeSingle();
+  if (error) {
+    console.error("[members] resend failed:", error.message);
+    return { ok: false, status: 500, errorKey: "databaseError" };
+  }
+  if (!updated) return { ok: false, status: 404, errorKey: "invitationNotFound" };
+
+  if (row.invited_user_id) pushInvitation(row.invited_user_id, actorId, projectId);
+  const emailed = invitationEmailAvailable()
+    ? await deliverInvitationEmail({ access, actorId, to: email, token: token.raw, locale, origin })
+      .catch((sendError: unknown) => {
+        console.error("[members] resend email failed:", sendError);
+        return false;
+      })
+    : false;
+  return { ok: true, expiresAt, emailed };
 }
 
 type PermissionChangeError =
@@ -708,15 +846,19 @@ function permissionRpcError(error: { message: string; code?: string }): {
 export async function listPendingInvitations(
   projectId: string,
   actorId: string,
+  { invitedBy }: { invitedBy?: string } = {},
 ): Promise<Array<{ id: string; email: string; created_at: string }>> {
   const service = getServiceClient();
-  const query = (columns: string) => service
-    .from("project_invitations")
-    .select(columns)
-    .eq("project_id", projectId)
-    .eq("status", "pending")
-    .gt("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: false });
+  const query = (columns: string) => {
+    const pending = service
+      .from("project_invitations")
+      .select(columns)
+      .eq("project_id", projectId)
+      .eq("status", "pending")
+      .gt("expires_at", new Date().toISOString());
+    return (invitedBy ? pending.eq("invited_by", invitedBy) : pending)
+      .order("created_at", { ascending: false });
+  };
   const loadCompatibleInvitations = async () => {
     const current = await query("id, project_id, invited_email, invited_email_ciphertext, invited_email_blind_index, encryption_version, created_at");
     if (!missingInvitationEncryptionSchema(current.error)) return current;

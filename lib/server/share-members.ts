@@ -47,5 +47,5 @@ export async function projectMembersForGuest(projectId: string): Promise<Members
     can_comment: false,
     is_owner: false,
   }));
-  return { members, invitations: [], isOwner: false, myRole: "reader", canComment: false };
+  return { members, invitations: [], isOwner: false, canInvite: false, myRole: "reader", canComment: false };
 }

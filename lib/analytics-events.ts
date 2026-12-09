@@ -104,7 +104,6 @@ export interface AnalyticsEventProps {
   onboarding_mcp_agent_selected: { agent: string };
   /** "Your API key" step (MIN-149): The account has arrived with its key.
  * This is the measure of the BYOK argument — how many new accounts are already paying for their tokens elsewhere and don't have to be counted here. */
-  onboarding_ai_key_added: NoProps;
   onboarding_dismissed: { last_step: string; completed_count: number };
   onboarding_completed: { steps_acknowledged: number };
   /** Feature tutorials (MIN-1034). `shown` is the denominator: `action` over
@@ -135,7 +134,7 @@ export interface AnalyticsEventProps {
   project_wizard_join_opened: NoProps;
   /** What the seed step collected, including “nothing”: the gap between
  * the chosen origin and the retained seed says whether the step keeps its promise. */
-  project_wizard_seed_chosen: { seed: "brief" | "numo" | "import" | "none" };
+  project_wizard_seed_chosen: { seed: "import" | "none" };
   project_wizard_completed: {
     has_git_link: boolean;
     smart_assign_enabled: boolean;
@@ -147,7 +146,6 @@ export interface AnalyticsEventProps {
   project_icon_changed: { kind: "favicon" | "upload" | "orb" };
   /** Restart drawing of the generated orb (no property: it's a gesture). */
   project_orb_rerolled: NoProps;
-  project_setup_resumed: { step: string };
 
   // ── Tickets: creation ──
   issue_created: {
@@ -382,7 +380,6 @@ export interface AnalyticsEventProps {
   // Connections / integrations
   mcp_connect_opened: { source: string };
   mcp_install_copied: { client: string; method: string };
-  mcp_client_link_opened: { client: string };
   ai_key_added: { provider: string };
   ai_key_removed: NoProps;
   git_connection_started: { provider: "github" | "gitlab" };
@@ -581,7 +578,6 @@ const EVENT_NAMES = [
   "onboarding_import_provider_selected",
   "onboarding_join_opened",
   "onboarding_mcp_agent_selected",
-  "onboarding_ai_key_added",
   "onboarding_dismissed",
   "onboarding_completed",
   "feature_tutorial_shown",
@@ -601,7 +597,6 @@ const EVENT_NAMES = [
   "project_updated",
   "project_icon_changed",
   "project_orb_rerolled",
-  "project_setup_resumed",
   // Tickets: creation
   "issue_created",
   "issue_create_dialog_opened",
@@ -754,7 +749,6 @@ const EVENT_NAMES = [
   "settings_assistant_prompt_sent",
   "mcp_connect_opened",
   "mcp_install_copied",
-  "mcp_client_link_opened",
   "ai_key_added",
   "ai_key_removed",
   "git_connection_started",

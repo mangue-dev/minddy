@@ -29,7 +29,9 @@ import { McpConnectPanel } from "@/components/settings/mcp-connect-panel";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useAuth } from "@/lib/auth-context";
 import { useCreate } from "@/lib/create-context";
-import type { OnboardingStepId } from "@/lib/onboarding";
+import { tourDestination, tourProjectId, type OnboardingStepId } from "@/lib/onboarding";
+import { ProjectMembers } from "@/components/project-members";
+import { capabilitiesForProject } from "@/lib/use-project-capabilities";
 import { useProjects } from "@/lib/projects-context";
 import { useInvitationResponder } from "@/lib/use-invitations-query";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
@@ -57,7 +59,7 @@ export function OnboardingScreen() {
   const { projects, openCreateProject } = useProjects();
   const { openCreateIssue } = useCreate();
   const { open: openAssistant } = useAssistantPanelActions();
-  const { invitations, busyId, answer } = useInvitationResponder();
+  const { invitations, busyId, answer } = useInvitationResponder({ openOnAccept: false });
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useAuth();
@@ -65,7 +67,10 @@ export function OnboardingScreen() {
   const [busy, setBusy] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [skipOpen, setSkipOpen] = useState(false);
+  /** The project joined from the tour, where the tour ends (MIN-1105). */
+  const [joinedProjectId, setJoinedProjectId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   // Mounted on first opening, then kept so it can animate out.
   const [importMounted, setImportMounted] = useState(false);
@@ -90,12 +95,12 @@ export function OnboardingScreen() {
   };
 
   const titles: Record<OnboardingStepId, string> = {
-    project: t("projectTitle"), tickets: t("ticketsTitle"), numo: t("numoTitle"),
-    mcp: t("mcpTitle"),
+    project: t("projectTitle"), tickets: t("ticketsTitle"), invite: t("inviteTitle"),
+    numo: t("numoTitle"), mcp: t("mcpTitle"),
   };
   const descriptions: Record<OnboardingStepId, string> = {
-    project: t("projectDesc"), tickets: t("ticketsDesc"), numo: t("numoDesc"),
-    mcp: t("mcpDesc"),
+    project: t("projectDesc"), tickets: t("ticketsDesc"), invite: t("inviteDesc"),
+    numo: t("numoDesc"), mcp: t("mcpDesc"),
   };
 
   /**
@@ -107,31 +112,42 @@ export function OnboardingScreen() {
   const [editingProfile, setEditingProfile] = useState(false);
   const step = viewing ?? onboarding.currentStepId;
   const stepIndex = step ? onboarding.steps.findIndex((item) => item.id === step) : -1;
-  const invitation = invitations[0];
   // Importing writes into a project of one's own; a computer has the CSV.
   const canImport = !mobile && projects.some((project) => project.owner_id === user?.id);
 
   /*
-   * The tour ends on Home, whatever page creating a project opened under it.
-   * Home loads under the last screen, or under the skip confirmation, so the
-   * app shows up ready when the tour closes, with no loading in between
-   * (MIN-964).
+   * The tour ends in the project the person created or joined (MIN-1105),
+   * on Home when there is none. That page loads under the last screen, or
+   * under the skip confirmation, so the app shows up ready when the tour
+   * closes, with no loading in between (MIN-964).
    */
-  const onHome = pathname === "/home";
+  const destination = tourDestination(projects, joinedProjectId, user?.id);
+  // Inviting happens in a project the person may invite into (MIN-1105).
+  const inviteProjectId = tourProjectId(
+    projects.filter((project) => capabilitiesForProject(project, user?.id).canWrite),
+    joinedProjectId,
+    user?.id,
+  );
+  const invited = () => {
+    setInviteOpen(false);
+    setViewing(null);
+    void onboarding.acknowledgeStep("invite");
+  };
+  const onDestination = pathname === destination || pathname.startsWith(`${destination}/`);
   const ending = onboarding.finalScreen || !step || skipOpen;
   useEffect(() => {
-    if (ending && !onHome) router.push("/home");
-  }, [ending, onHome, router]);
-  const homeWaiters = useRef<Array<() => void>>([]);
+    if (ending && !onDestination) router.push(destination);
+  }, [ending, onDestination, destination, router]);
+  const destinationWaiters = useRef<Array<() => void>>([]);
   useEffect(() => {
-    if (onHome) for (const resolve of homeWaiters.current.splice(0)) resolve();
-  }, [onHome]);
-  const reachHome = () => {
-    if (onHome) return Promise.resolve();
-    router.push("/home");
+    if (onDestination) for (const resolve of destinationWaiters.current.splice(0)) resolve();
+  }, [onDestination]);
+  const reachDestination = () => {
+    if (onDestination) return Promise.resolve();
+    router.push(destination);
     // A navigation that never lands must not keep the tour open.
     return new Promise<void>((resolve) => {
-      homeWaiters.current.push(resolve);
+      destinationWaiters.current.push(resolve);
       setTimeout(resolve, 5000);
     });
   };
@@ -174,7 +190,7 @@ export function OnboardingScreen() {
   );
 
   const leave = (action: () => Promise<void>) => run(async () => {
-    await reachHome();
+    await reachDestination();
     await action();
   });
 
@@ -203,6 +219,7 @@ export function OnboardingScreen() {
   const mcpPanel = (
     <McpConnectPanel
       layout="cards"
+      source="onboarding"
       onConnected={() => {
         setMcpOpen(false);
         setViewing(null);
@@ -248,12 +265,22 @@ export function OnboardingScreen() {
         <div className="space-y-3">
           {step === "project" && (
             <>
-              {invitation && (
-                <Button className={AUTH_SUBMIT_CLASS} disabled={busy || busyId !== null} onClick={() => void run(() => answer(invitation.id, "accept"))}>
+              {/* Every invitation waiting, not only the first (MIN-1105). */}
+              {invitations.map((invitation) => (
+                <Button
+                  key={invitation.id}
+                  className={AUTH_SUBMIT_CLASS}
+                  disabled={busy || busyId !== null}
+                  onClick={() => void run(async () => {
+                    const joined = await answer(invitation.id, "accept");
+                    if (joined) setJoinedProjectId(joined);
+                  })}
+                >
+                  {busyId === invitation.id && <Spinner />}
                   {t("joinProjectCta", { project: invitation.project_name })}
                 </Button>
-              )}
-              {invitation ? secondary(t("projectCta"), openCreateProject) : primary(t("projectCta"), openCreateProject)}
+              ))}
+              {invitations.length > 0 ? secondary(t("projectCta"), openCreateProject) : primary(t("projectCta"), openCreateProject)}
               {secondary(t("joinCta"), () => setJoinOpen(true))}
             </>
           )}
@@ -265,6 +292,14 @@ export function OnboardingScreen() {
                 {canImport && secondary(t("ticketsImportCta"), () => setImportOpen(true))}
               </>
             ))}
+          {step === "invite" && (inviteProjectId
+            ? (
+              <>
+                {primary(t("inviteCta"), () => setInviteOpen(true))}
+                {secondary(t("inviteNobody"), invited)}
+              </>
+            )
+            : primary(t("projectCta"), openCreateProject))}
           {step === "numo" && primary(t("numoCta"), () => {
             openAssistant({ projectId: null, focusComposer: false });
             setViewing(null);
@@ -295,7 +330,22 @@ export function OnboardingScreen() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <OnboardingJoinDialog open={joinOpen} onOpenChange={setJoinOpen} outro="inbox" />
+      <OnboardingJoinDialog open={joinOpen} onOpenChange={setJoinOpen} />
+      {/* The same member management as the Share panel, over the tour: an
+          invitation sent or the invite link copied completes the step. */}
+      {inviteProjectId && (
+        <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+          <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+            <DialogTitle>{t("inviteTitle")}</DialogTitle>
+            <ProjectMembers
+              projectId={inviteProjectId}
+              enabled={inviteOpen}
+              layout="panel"
+              onInvited={invited}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
       {importMounted && (
         <OnboardingImportDialog
           open={importOpen}

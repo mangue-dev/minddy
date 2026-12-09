@@ -4711,7 +4711,7 @@
       "functionReferences": []
     },
     "accept_project_invitation_guarded(uuid,uuid)": {
-      "sha256": "1a80bf6331269d3989f97bd55805ebffa2823e518daf7b2cab8d1fd3c51b8a9c",
+      "sha256": "861bbbdd867a72b9ef19d5c341476b5a780dd40af8e169ebffe80cba3171e67a",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -5050,6 +5050,26 @@
       ],
       "protectedRelations": [
         "comments"
+      ],
+      "functionReferences": []
+    },
+    "join_project_by_invite_link(text,uuid,integer)": {
+      "sha256": "9dd0b75ddbf101c7d09373a23fbcc93e0c72b66d0a98cf61f56b697a794ece4f",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "projects",
+        "project_members",
+        "project_invitations",
+        "project_invite_links"
+      ],
+      "protectedRelations": [
+        "projects",
+        "project_invitations",
+        "project_invite_links"
       ],
       "functionReferences": []
     },
@@ -6248,7 +6268,7 @@
       "functionReferences": []
     },
     "create_project_invitation_guarded(uuid,uuid,text,uuid,integer)": {
-      "sha256": "108d873bd70245379899ef4129eb9ed9ff2c3de9d817ab722f3769db8c4d49c7",
+      "sha256": "a24268758702fcb42b50aa8bf59bf436912574ad57f3dc4fb7288751e402b77d",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -7248,7 +7268,7 @@
       "functionReferences": []
     },
     "create_project_invitation_encrypted_guarded(uuid,uuid,uuid,text,text,text,integer,text,uuid,integer)": {
-      "sha256": "7a7c5ba8c807a23e14aa6ade3e04fdd9eb0720fa07eaa110e4e654aed74f751d",
+      "sha256": "01237d2df28c9194900d5e48fddec6e3d80ffac5381f5ea71a93d6bc8b188e9d",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""

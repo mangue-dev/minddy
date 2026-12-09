@@ -14,6 +14,8 @@ const mocks = vi.hoisted(() => ({
   members: [] as Member[],
   presenceFor: [] as (string | null | undefined)[],
   open: vi.fn(),
+  canWrite: true,
+  tutorial: null as null | { id: string; enabled: boolean; action?: { label: string; run: () => void } },
 }));
 vi.mock("next-intl", () => ({
   useTranslations: (namespace: keyof typeof en) => (key: string, values: Record<string, unknown> = {}) =>
@@ -27,7 +29,14 @@ vi.mock("@/lib/use-project-presence", () => ({
     return projectId ? mocks.present : [];
   },
 }));
-vi.mock("@/lib/use-members-query", () => ({ useMembersQuery: () => ({ members: mocks.members }) }));
+vi.mock("@/lib/use-members-query", () => ({ useMembersQuery: () => ({ members: mocks.members, loading: false }) }));
+vi.mock("@/lib/use-project-capabilities", () => ({ useProjectCapabilities: () => ({ canWrite: mocks.canWrite }) }));
+vi.mock("@/components/tutorials/feature-tutorial", () => ({
+  FeatureTutorial: ({ children, ...props }: { children: React.ReactNode; id: string; enabled: boolean; action?: { label: string; run: () => void } }) => {
+    mocks.tutorial = props;
+    return <>{children}</>;
+  },
+}));
 vi.mock("@/lib/project-share-panel", () => ({ openProjectSharePanel: mocks.open }));
 vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
 vi.mock("@/components/user-avatar", () => ({
@@ -51,6 +60,8 @@ beforeEach(() => {
   mocks.presenceFor = [];
   mocks.members = Array.from({ length: 10 }, (_, index) => member(index));
   mocks.present = [];
+  mocks.canWrite = true;
+  mocks.tutorial = null;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -113,6 +124,23 @@ describe("ProjectShareButton", () => {
     expect([desktop.textContent, phone.textContent]).toEqual(["+7", "+9"]);
     expect(desktop.className).toContain("app-mobile:hidden");
     expect(phone.className).toContain("app-desktop:hidden");
+  });
+
+  it("offers the share tutorial to someone who may invite, while alone in the project (MIN-1105)", async () => {
+    mocks.members = [member(0)];
+    await render();
+    expect(mocks.tutorial).toMatchObject({ id: "share", enabled: true });
+    await act(() => mocks.tutorial!.action!.run());
+    expect(mocks.open).toHaveBeenCalledExactlyOnceWith({ projectId: "p", linkShare: undefined });
+
+    mocks.members = [member(0), member(1)];
+    await render();
+    expect(mocks.tutorial!.enabled).toBe(false);
+
+    mocks.members = [member(0)];
+    mocks.canWrite = false;
+    await render();
+    expect(mocks.tutorial!.enabled).toBe(false);
   });
 
   it("leaves the faces to a header that already shows who is on the element", async () => {

@@ -66,6 +66,14 @@ async function exchangeAuthLink(link: DesktopAuthLink): Promise<string> {
     });
     if (error) throw error;
   }
+  // The arrival the web's /auth/callback runs on the server (MIN-1105):
+  // pending invitations attached and the sign-up counted before the app
+  // reads them. Best-effort: the session is open either way.
+  await fetch("/api/auth/arrival", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ channel: link.kind === "code" ? "oauth" : "email_confirmation" }),
+  }).catch((err: unknown) => console.error("[auth] arrival not recorded:", err));
   return link.next;
 }
 

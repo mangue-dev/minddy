@@ -13,15 +13,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * these tests pinpoint is therefore the in-depth guard, the one which remains true
  * even if the base becomes permissive again: an acceptable invitation is a
  * CONSISTENT invitation — its address is that of the account, and who issued it
- * owns the project to which it leads. Both discrepancies do not occur in normal usage; they only sign a doctored line.
+ * may still invite into the project to which it leads: its owner, or one of
+ * its members since MIN-1105, never a reader. Both discrepancies do not occur in normal usage; they only sign a doctored line.
  */
 
 const getAuthedUser = vi.fn();
 const acceptMember = vi.fn();
 const updateInvitation = vi.fn();
+const notify = vi.fn();
 
 let invitation: Record<string, unknown> | null = null;
 let project: Record<string, unknown> | null = null;
+let membership: Record<string, unknown> | null = null;
 let legacySchema = false;
 
 vi.mock("next-intl/server", () => ({
@@ -34,6 +37,12 @@ vi.mock("@/lib/server/api-auth", () => ({
 // `members.ts` (email, push, entitlements), which this test does not need.
 vi.mock("@/lib/server/members", () => ({
   claimPendingInvitationsLate: async () => false,
+}));
+vi.mock("@/lib/server/notifications", () => ({
+  insertNotifications: async (_client: unknown, rows: unknown) => notify(rows),
+}));
+vi.mock("@/lib/server/after-safe", () => ({
+  afterOrNow: (work: () => Promise<void>) => work(),
 }));
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
@@ -60,6 +69,13 @@ vi.mock("@/lib/supabase-service", () => ({
         return {
           select: () => ({
             eq: () => ({ maybeSingle: async () => ({ data: project }) }),
+          }),
+        };
+      }
+      if (table === "project_members") {
+        return {
+          select: () => ({
+            eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: membership }) }) }),
           }),
         };
       }
@@ -109,6 +125,7 @@ beforeEach(() => {
     expires_at: new Date(Date.now() + 86_400_000).toISOString(),
   };
   project = { owner_id: OWNER };
+  membership = null;
 });
 
 describe("PATCH /api/projects/invitations", () => {
@@ -172,6 +189,27 @@ describe("PATCH /api/projects/invitations", () => {
     expect(updateInvitation).not.toHaveBeenCalled();
   });
 
+  it("accepts an invitation a member of the project sent (MIN-1105)", async () => {
+    const MEMBER = "33333333-3333-4333-8333-333333333333";
+    invitation!.invited_by = MEMBER;
+    membership = { role: "member" };
+    const response = await PATCH(request("accept"));
+    expect(response.status).toBe(200);
+    expect(acceptMember).toHaveBeenCalledOnce();
+    expect(notify).toHaveBeenCalledWith([
+      expect.objectContaining({ user_id: MEMBER, type: "invitation_accepted", actor_id: USER }),
+    ]);
+  });
+
+  it("rejects an invitation whose author is only a reader", async () => {
+    invitation!.invited_by = "33333333-3333-4333-8333-333333333333";
+    membership = { role: "reader" };
+    const response = await PATCH(request("accept"));
+    expect(response.status).toBe(403);
+    expect(acceptMember).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
   it("rejects without adding a member", async () => {
     const response = await PATCH(request("reject"));
     expect(response.status).toBe(200);
@@ -181,6 +219,9 @@ describe("PATCH /api/projects/invitations", () => {
       expect.objectContaining({ status: "rejected" }),
       INVITATION
     );
+    expect(notify).toHaveBeenCalledWith([
+      expect.objectContaining({ user_id: OWNER, type: "invitation_declined", actor_id: USER }),
+    ]);
   });
 
   it("does not accept an expired invitation", async () => {

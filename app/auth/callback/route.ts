@@ -59,14 +59,11 @@ export async function GET(request: NextRequest) {
    * The marker is in the URL because it can't be anywhere else: the user
    * agent here is that of Safari or Chrome, never that of the window.
    *
-   * What this branch DOES NOT do, and which is covered elsewhere: the account
-   * does not yet exist from our point of view when we redirect, so
-   * `completeAuthArrival` cannot rotate. Attaching invitations
-   * is taken over by `claimPendingInvitationsLate`, which /home triggers when
-   * first read (app/api/projects/invitations) — this is exactly the net
-   * intended for sessions that do not pass through here. PostHog events
-   * of connection, they are indeed lost on this path; the `identify`
-   * client continues as usual.
+   * What this branch DOES NOT do, and which is covered elsewhere: no session
+   * exists here yet, so `completeAuthArrival` cannot run. The window runs
+   * it once its own session is open, through `POST /api/auth/arrival`
+   * (MIN-1105): sign-up event, invitations attached, avatar claimed.
+   * `claimPendingInvitationsLate` stays the net if that call fails.
    *
    * This link is linked in turn on the APP side, not here: the `turn` set by
    * `signInWithOAuth` passes through the provider and returns to the deep link, where the

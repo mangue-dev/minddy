@@ -49,6 +49,7 @@ import { useAdminCapabilities } from "@/lib/use-admin-capabilities";
 import { useAllDrafts } from "@/lib/use-all-drafts";
 import { useAppRouter } from "@/lib/use-app-router";
 import { usePlanGates } from "@/lib/use-billing-query";
+import { capabilitiesForProject } from "@/lib/use-project-capabilities";
 import { useIsAdmin } from "@/lib/use-is-admin";
 
 /** Right-aligned project tag shown on palette rows (orb + name), AutoKap-style. */
@@ -170,9 +171,10 @@ export function useShellCommandGroups({
         onSelect: () => createPageFromPalette(currentProject.id),
         onSelectInNewTab: () => createPageInNewTab(currentProject.id),
       });
-      // Inviting is the owner's; the share panel holds the whole of member
-      // management, so the palette opens it rather than the settings (MIN-1089).
-      if (currentProject.owner_id === user?.id) {
+      // The owner and members invite (MIN-1105); the share panel holds the
+      // whole of member management, so the palette opens it rather than the
+      // settings (MIN-1089).
+      if (capabilitiesForProject(currentProject, user?.id).canWrite) {
         createItems.push({
           key: "invite-to-project",
           label: tMembers("inviteToProject"),

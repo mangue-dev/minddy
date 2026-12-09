@@ -227,6 +227,46 @@ describe("cookies refreshed while reading the session (MIN-293)", () => {
     expect(response.cookies.get("sb-access-token")?.value).toBe("neuf");
   });
 
+  it.each(["/login", "/signup"])(
+    "sends a signed-in visitor holding an invitation link from %s to the invitation page",
+    async (pathname) => {
+      session = { user: { id: "u1" } };
+
+      const response = await proxy(request(`${pathname}?invite=tok_123`));
+
+      expect(response.status).toBe(307);
+      expect(new URL(response.headers.get("location")!).pathname).toBe("/invitations/tok_123");
+    },
+  );
+
+  it("remembers an invite link through the email confirmation, then spends it once (MIN-1105)", async () => {
+    const signedOut = await proxy(request("/signup?join=link_456"));
+    expect(signedOut.cookies.get("minddy_auth_return")?.value).toBe("/join/link_456");
+
+    session = { user: { id: "u1" } };
+    const back = await proxy(request("/login", { cookie: "minddy_auth_return=%2Fjoin%2Flink_456" }));
+    expect(new URL(back.headers.get("location")!).pathname).toBe("/join/link_456");
+    expect(back.cookies.get("minddy_auth_return")?.value).toBe("");
+  });
+
+  it("spends it on the first arrival on Home after a password sign-in (MIN-1105)", async () => {
+    // Confirmed on another device, then signed in here: the form itself
+    // goes to /home and never comes back through /login.
+    session = { user: { id: "u1" } };
+    const home = await proxy(request("/home", { cookie: "minddy_auth_return=%2Finvitations%2Ftok_789" }));
+    expect(new URL(home.headers.get("location")!).pathname).toBe("/invitations/tok_789");
+    expect(home.cookies.get("minddy_auth_return")?.value).toBe("");
+
+    const other = await proxy(request("/inbox", { cookie: "minddy_auth_return=%2Finvitations%2Ftok_789" }));
+    expect(other.headers.get("location")).toBeNull();
+  });
+
+  it("ignores a stored destination that is not an invitation page", async () => {
+    session = { user: { id: "u1" } };
+    const response = await proxy(request("/login", { cookie: "minddy_auth_return=https%3A%2F%2Fevil.test" }));
+    expect(new URL(response.headers.get("location")!).pathname).toBe("/home");
+  });
+
   it("returns the landing page served to a signed-out visitor", async () => {
     const response = await proxy(request("/"));
 

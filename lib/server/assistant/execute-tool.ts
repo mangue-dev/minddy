@@ -540,12 +540,16 @@ function libError(r: {
 
 /** The refusal for a tool whose capability the user lacks in the project. */
 function capabilityDenied(toolName: string, capability: string): ToolExecution {
+  // Inviting is a write since MIN-1105: a reader is told why, not that the
+  // project is read-only.
+  if (toolName === "invite_member" || toolName === "cancel_invitation") {
+    return settingsError("readerCannotInvite");
+  }
   if (capability === "comment") return toolError(COMMENT_NOT_ALLOWED_MESSAGE);
   if (capability === "write") return toolError(READ_ONLY_PROJECT_MESSAGE);
   if (toolName === "create_routine" || toolName === "update_routine") {
     return toolError(routineErrorMessage({ errorKey: "ownerOnly" }));
   }
-  if (toolName === "invite_member") return settingsError("ownerOnlyInvite");
   if (toolName === "propose_backlog") {
     return toolError("Only the project owner can seed the backlog of this project.");
   }
@@ -600,7 +604,7 @@ function numberList(value: unknown): number[] {
     run these through i18n, so it needs plain sentences to relay to the user. */
 const SETTINGS_ERROR_MESSAGES: Record<string, string> = {
   ownerOnly: "Only the project owner can change this.",
-  ownerOnlyInvite: "Only the project owner can invite members.",
+  readerCannotInvite: "Readers cannot invite people or manage invitations. The owner and members can.",
   projectNotFound: "Project not found or not accessible.",
   nameRequired: "A name is required.",
   invalidProjectKey: "The project key must be 2 to 5 letters (A–Z).",
@@ -1924,10 +1928,13 @@ async function executeProjectTool(
         access.project.owner_id,
       );
       if ("error" in r) return toolError(r.error);
-      // Owners also see pending invitations (for cancel_invitation).
+      // Pending invitations, for cancel_invitation: every one for the owner,
+      // the ones they sent for a member (MIN-1105), none for a reader.
       const pending_invitations = access.isOwner
-        ? await listPendingInvitations(projectId, access.project.owner_id)
-        : [];
+        ? await listPendingInvitations(projectId, ctx.userId)
+        : access.canWrite
+          ? await listPendingInvitations(projectId, ctx.userId, { invitedBy: ctx.userId })
+          : [];
       return {
         result: { ...r, pending_invitations },
         success: true,

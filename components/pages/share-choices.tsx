@@ -145,12 +145,15 @@ export function ShareLinkButton({
   title,
   size = "default",
   className,
+  onShared,
 }: {
   url: string;
   /** What the share sheet names. */
   title: string;
   size?: "sm" | "default";
   className?: string;
+  /** Called once the link was copied or handed to the share sheet. */
+  onShared?: () => void;
 }) {
   const t = useTranslations("PublishPage");
   const tc = useTranslations("Common");
@@ -165,10 +168,16 @@ export function ShareLinkButton({
         className={className}
         menuLabel={t("shareOptions")}
         onClick={() => {
-          if (canShare) void nativeShare.share({ title, url });
+          if (canShare) {
+            void nativeShare.share({ title, url });
+            onShared?.();
+          }
           // The confirmation is the live region below: a modal hides the
           // toaster from screen readers.
-          else void linkCopy.copy(url).then((copied) => { if (!copied) toast.error(tc("copyFailed")); });
+          else void linkCopy.copy(url).then((copied) => {
+            if (copied) onShared?.();
+            else toast.error(tc("copyFailed"));
+          });
         }}
         menu={
           <>
@@ -177,8 +186,10 @@ export function ShareLinkButton({
                 onSelect={() => {
                   // The menu closes on the choice: nothing on screen says it worked.
                   void linkCopy.copy(url).then((copied) => {
-                    if (copied) toast.success(t("linkCopied"));
-                    else toast.error(tc("copyFailed"));
+                    if (copied) {
+                      toast.success(t("linkCopied"));
+                      onShared?.();
+                    } else toast.error(tc("copyFailed"));
                   });
                 }}
               >
@@ -206,7 +217,11 @@ export function ShareLinkButton({
 }
 
 /** The link, readable and selectable, next to the button that hands it over. */
-export function ShareLinkField({ url, title }: { url: string; title: string }) {
+export function ShareLinkField({ url, title, onShared }: {
+  url: string;
+  title: string;
+  onShared?: () => void;
+}) {
   const t = useTranslations("PublishPage");
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -217,7 +232,7 @@ export function ShareLinkField({ url, title }: { url: string; title: string }) {
         onFocus={(event) => event.currentTarget.select()}
         className="min-w-40 flex-1 font-mono text-xs"
       />
-      <ShareLinkButton url={url} title={title} className="shrink-0" />
+      <ShareLinkButton url={url} title={title} className="shrink-0" onShared={onShared} />
     </div>
   );
 }

@@ -374,7 +374,10 @@ async function currentlyPushableRows(
       pullRequestMatches;
     if (!targetsMatch) return [];
 
-    const actorId = belongsToProject(row.actor_id, row.project_id)
+    // Whoever declined an invitation (MIN-1105) never joined: the line is
+    // about them, and the recipient invited them.
+    const actorId = belongsToProject(row.actor_id, row.project_id) ||
+      row.type === "invitation_declined"
       ? row.actor_id
       : null;
     const apiKeyId =

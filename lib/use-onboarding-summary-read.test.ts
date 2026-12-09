@@ -41,7 +41,7 @@ beforeEach(() => {
   mocks.auth.updateUserMetadata.mockReset().mockResolvedValue(undefined);
   mocks.projects.projects = [];
   mocks.projects.loading = true;
-  fetchMock = vi.fn(async () => Response.json({ counts: { total: 3 } }));
+  fetchMock = vi.fn(async () => Response.json({ counts: { created: 3 } }));
   vi.stubGlobal("fetch", fetchMock);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   latest = null;
@@ -75,7 +75,7 @@ describe("onboarding issue-count read", () => {
   });
 
   it("waits for projects before reading it to admit an empty account", async () => {
-    fetchMock.mockImplementation(async () => Response.json({ counts: { total: 0 } }));
+    fetchMock.mockImplementation(async () => Response.json({ counts: { created: 0 } }));
     await render();
     expect(summaryReads()).toBe(0);
     mocks.projects.loading = false;

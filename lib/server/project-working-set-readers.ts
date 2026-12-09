@@ -5,6 +5,7 @@ import type { Invitation, Issue, Member, MembersResponse, Objective } from "@/li
 import { getServiceClient } from "@/lib/supabase-service";
 import { fetchAuthUsersById, toNamed } from "./auth-users";
 import { fetchAvatarSeeds } from "./avatar-seeds";
+import { getMemberLimit } from "./entitlements";
 import { CompleteScopedRowsError, readCompleteScopedRows } from "./complete-scoped-rows";
 import { ISSUE_SELECT } from "./issue-mapper";
 import { issueStore } from "./issue-store";
@@ -85,8 +86,10 @@ export async function loadProjectObjectives(auth: ProjectWorkingSetAuth, project
   }
 }
 
-type InvitationRow = InvitationEmailColumns & { id: string; project_id: string; status: string; created_at: string; role?: string | null; can_comment?: boolean | null };
-type MembershipRow = { user_id: string; role: string; can_comment: boolean | null; created_at: string };
+type InvitationRow = InvitationEmailColumns & { id: string; project_id: string; status: string; created_at: string; expires_at?: string | null; invited_by?: string | null; role?: string | null; can_comment?: boolean | null };
+type MembershipRow = {
+  user_id: string; role: string; can_comment: boolean | null; created_at: string; added_by?: string | null;
+};
 
 /**
  * What the member list needs before any decryption or write: the project, its
@@ -113,16 +116,16 @@ export async function readProjectMembersSource(userId: string, projectId: string
     }, (row) => row.id);
     const loadInvitations = async () => {
       try {
-        return await invitations("id, project_id, invited_email, invited_email_ciphertext, invited_email_blind_index, encryption_version, status, created_at, role, can_comment");
+        return await invitations("id, project_id, invited_email, invited_email_ciphertext, invited_email_blind_index, encryption_version, status, created_at, expires_at, invited_by, role, can_comment");
       } catch (error) {
         if (!(error instanceof CompleteScopedRowsError) || !missingInvitationEncryptionSchema(error.databaseError)) throw error;
-        return (await invitations("id, project_id, invited_email, status, created_at, role, can_comment")).map(legacyInvitationEmailColumns);
+        return (await invitations("id, project_id, invited_email, status, created_at, expires_at, invited_by, role, can_comment")).map(legacyInvitationEmailColumns);
       }
     };
     const [projectResult, memberRows, inviteRows] = await Promise.all([
       service.from("projects").select("owner_id, deleted_at").eq("id", projectId).maybeSingle(),
       readCompleteScopedRows<MembershipRow>((after) => {
-        let query = service.from("project_members").select("user_id, role, can_comment, created_at", { count: "exact" })
+        let query = service.from("project_members").select("user_id, role, can_comment, created_at, added_by", { count: "exact" })
           .eq("project_id", projectId).order("user_id", { ascending: true }).limit(BATCH_SIZE);
         if (after) query = query.gt("user_id", after);
         return query;
@@ -155,14 +158,21 @@ export async function buildProjectMembers(
   try {
     const { ownerId, memberRows, inviteRows, users } = source;
     const isOwner = ownerId === auth.user.id;
+    // Members invite too (MIN-1105); readers do not.
+    const canInvite = isOwner || memberRows.some((member) =>
+      member.user_id === auth.user.id && memberRoleFromRow(member.role) === "member");
     memberRows.sort((a, b) => compareDate(a.created_at, b.created_at) || compareDate(a.user_id, b.user_id));
     inviteRows.sort((a, b) => compareDate(b.created_at, a.created_at) || compareDate(a.id, b.id));
-    const pending: Invitation[] = isOwner ? await Promise.all(inviteRows.map(async (row) => ({
+    // The owner sees every pending invitation; a member sees the ones they
+    // sent, and no one else's addresses.
+    const visibleInvites = isOwner ? inviteRows
+      : canInvite ? inviteRows.filter((row) => row.invited_by === auth.user.id) : [];
+    const pending: Invitation[] = await Promise.all(visibleInvites.map(async (row) => ({
       id: row.id, project_id: row.project_id,
       invited_email: await decryptInvitationEmail(row, { actorId: auth.user.id, reason: "invitation_list" }),
-      status: row.status, created_at: row.created_at,
+      status: row.status, created_at: row.created_at, expires_at: row.expires_at ?? null,
       role: memberRoleFromRow(row.role), can_comment: row.role === "reader" && row.can_comment === true,
-    }))) : [];
+    })));
     const memberIds = [ownerId, ...memberRows.map((member) => member.user_id)];
     const seeds = await fetchAvatarSeeds(getServiceClient(), memberIds);
     const members: Member[] = [{ user_id: ownerId, ...toNamed(users.get(ownerId)), avatar_seed: seeds.get(ownerId) ?? ownerId,
@@ -175,7 +185,17 @@ export async function buildProjectMembers(
     })];
     const me = members.find((member) => member.user_id === auth.user.id);
     const myCapabilities = projectCapabilities(me?.role ?? "reader", me?.can_comment === true);
-    return { ok: true, data: { members, invitations: pending, isOwner,
+    // A member invites against the owner's plan, which their own client
+    // does not load: the count and the ceiling come from here.
+    const seats = canInvite && !isOwner
+      ? { used: memberRows.length + inviteRows.length, limit: await getMemberLimit(ownerId) }
+      : undefined;
+    // When and through whom the viewer joined, for the welcome card (MIN-1105).
+    const myRow = memberRows.find((member) => member.user_id === auth.user.id);
+    const joined = myRow
+      ? { at: myRow.created_at, invitedBy: myRow.added_by ?? null }
+      : undefined;
+    return { ok: true, data: { members, invitations: pending, isOwner, canInvite, seats, joined,
       myRole: myCapabilities.role, canComment: myCapabilities.canComment } };
   } catch {
     console.error("[api/members] complete list failed");
