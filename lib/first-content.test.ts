@@ -80,8 +80,9 @@ describe("first content", () => {
     // Home's intro carries `data-pending-content` until it is revealed.
     let homePending = true;
     vi.stubGlobal("document", {
-      querySelector: (selector: string) =>
-        homePending && selector.split(",").map((part) => part.trim()).includes("[data-pending-content]") ? {} : null,
+      querySelectorAll: (selector: string) =>
+        homePending && selector.split(",").map((part) => part.trim()).includes("[data-pending-content]")
+          ? [{ closest: () => null }] : [],
     });
     try {
       const client = reads();
@@ -92,6 +93,23 @@ describe("first content", () => {
       expect(hasReachedFirstContent()).toBe(false);
       homePending = false;
       vi.advanceTimersByTime(100);
+      expect(hasReachedFirstContent()).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not wait for loading content in a hidden view (MIN-910)", () => {
+    // Home stays mounted, inert, behind a restored tab, its intro pending: the
+    // person sees the restored tab, not Home. Hidden by CSS counts the same.
+    const inHiddenHome = { closest: (selector: string) => (selector === "[inert]" ? {} : null) };
+    const collapsed = { closest: () => null, checkVisibility: () => false };
+    vi.stubGlobal("document", { querySelectorAll: () => [inHiddenHome, collapsed] });
+    try {
+      const client = reads();
+      watchFirstContent({ ...client, target: undefined });
+      client.set(1);
+      client.set(0);
       expect(hasReachedFirstContent()).toBe(true);
     } finally {
       vi.unstubAllGlobals();

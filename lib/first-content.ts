@@ -72,8 +72,25 @@ export const LOADING_CONTENT_SELECTOR = "[data-slot=skeleton], [data-pending-rou
 
 const CONTENT_RECHECK_MS = 100;
 
-function documentShowsContent(): boolean {
-  return typeof document === "undefined" || !document.querySelector(LOADING_CONTENT_SELECTOR);
+/**
+ * Loading content the person can see. A retained view of another tab stays
+ * mounted, `inert` and hidden, and may hold its own loading content for as
+ * long as it is not shown: Home behind a restored tab keeps its intro pending.
+ * Counted, it kept every cold start that opened on such a tab waiting for
+ * {@link FIRST_CONTENT_MAX_WAIT_MS} (MIN-910).
+ */
+function showsLoading(element: Element): boolean {
+  if (element.closest("[inert]")) return false;
+  return typeof element.checkVisibility !== "function" || element.checkVisibility();
+}
+
+/** Whether the page has left its loading state, for what the person sees. */
+export function documentShowsContent(): boolean {
+  if (typeof document === "undefined") return true;
+  for (const element of document.querySelectorAll(LOADING_CONTENT_SELECTOR)) {
+    if (showsLoading(element)) return false;
+  }
+  return true;
 }
 
 /**

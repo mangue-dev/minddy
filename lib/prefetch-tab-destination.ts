@@ -7,7 +7,7 @@ import { pagesKey, pageKey, fetchPageNavigationData } from "./use-pages-query";
 import { issuesQueryFn } from "./issues-api";
 import type { FetchQueryOptions, QueryClient, QueryFunction, QueryKey } from "@tanstack/react-query";
 
-import { appTabRoute } from "./app-tab-location";
+import { appTabRoute, rawAppTabRoute } from "./app-tab-location";
 import { prefetchPageNavigation } from "./use-pages-query";
 import { prefetchProjectQueries, projectPreparationQueries } from "./use-prefetch-project";
 import { routinesQueryKey, routineRunsQueryKey } from "./use-routines-query";
@@ -206,6 +206,12 @@ export function appTabSelectionSources(href: string): (readonly unknown[])[] {
   if (route.section === "triage") return [issuesKey(route.projectId)];
   if (route.section === "objectives") return [objectivesKey(route.projectId)];
   if (route.section === "feedback") return feedbackDestinationSourceKeys(route.projectId, href);
+  // A Page tab names its page by short code, which this client only resolves
+  // once the project's tree has loaded: until then it prepares as the Pages
+  // root. The tree is its source, so the page body joins once it lands: the
+  // registry, installed with the query client, has learned its ids by then
+  // (MIN-910: restored Page tabs were never prepared on a cold start).
+  if (route.section === "pages" && !route.pageId && rawAppTabRoute(href).pageId) return [pagesKey(route.projectId)];
   return [];
 }
 

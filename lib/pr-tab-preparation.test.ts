@@ -13,6 +13,7 @@ import { issueWrites, mergeServerIssue, removeIssueEverywhere } from "./optimist
 import type { Issue } from "./types";
 import { navigationWorkingSetQueryHashes } from "./navigation-working-set";
 import { feedbackQueryOptions } from "./feedback-query";
+import { installRefRegistry, resetRefRegistry } from "./ref-registry";
 
 vi.mock("./app-tab-surfaces", () => ({ prepareAppTabSurface: vi.fn(), isAppTabSurfaceReady: () => true }));
 
@@ -40,12 +41,13 @@ vi.mock("./supabase", () => ({ getSupabase: () => ({ auth: {
 
 afterEach(() => vi.unstubAllGlobals());
 
-function setup() {
+function setup(onClient?: (client: QueryClient) => void) {
   vi.mocked(prepareAppTabSurface).mockClear();
   // Most cases describe a page that has shown its content (lib/first-content.ts).
   resetFirstContentForTests();
   markFirstContent();
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  onClient?.(client);
   const tasks = new Set<() => void>();
   const preparation = createPrTabPreparation(client, (task) => {
     tasks.add(task); return () => { tasks.delete(task); };
@@ -950,6 +952,28 @@ describe("account-owned PR preparation", () => {
     expect(prepared.client.getQueryData(["views", "new"])).toEqual([]);
     prepared.flush(); expect(prepared.tasks.size).toBe(0);
     prepared.preparation.dispose(); prepared.client.clear();
+  });
+
+  it("prepares a Page tab named by a short code once the project's tree teaches its id (MIN-910)", async () => {
+    // As in lib/query-provider.tsx: the registry listens to the cache before
+    // any preparation does, so a tree's ids are known when it reacts.
+    let stopRegistry = () => {};
+    const prepared = setup((client) => { stopRegistry = installRefRegistry(client); });
+    const pageId = "68e04b7a-a512-426e-a841-743e3075ef7a";
+    prepared.fetch.mockImplementation(async (url) => {
+      const path = String(url);
+      if (path.endsWith("/pages")) return Response.json([{ id: pageId, project_id: "new", parent_id: null, position: 0, title: "Spec" }]);
+      if (path.endsWith(`/pages/${pageId}`)) return Response.json({ id: pageId, project_id: "new", version: 1, content: { type: "doc", content: [] } });
+      return fixtureResponse(path);
+    });
+    try {
+      prepared.preparation.visit("/home", ["/home", "/projects/new/pages/68e04b7a"]);
+      await drain(prepared);
+      const paths = prepared.fetch.mock.calls.map(([url]) => String(url));
+      expect(paths[0]).toBe("/api/projects/new/pages");
+      expect(paths).toContain(`/api/projects/new/pages/${pageId}`);
+      expect(prepared.client.getQueryData(pageKey(pageId))).toBeDefined();
+    } finally { stopRegistry(); resetRefRegistry(); prepared.preparation.dispose(); prepared.client.clear(); }
   });
 
   it("bounds large accounts at ten listed tabs and finishes their boards before PR reads", async () => {
