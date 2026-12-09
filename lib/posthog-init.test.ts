@@ -148,6 +148,20 @@ describe("PostHogInit lifecycle", () => {
     expect(client?.is_capturing()).toBe(true);
   });
 
+  it("waits in the app for the first content before loading the SDK (MIN-910)", async () => {
+    const firstContent = await import("./first-content");
+    firstContent.watchFirstContent({ isFetching: () => 1, subscribe: () => () => {}, target: undefined });
+    const act = await mount();
+    await loadSdk(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    await vi.dynamicImportSettled();
+    // The app's reads are still in flight: no SDK download yet.
+    expect(client).toBeUndefined();
+    await act(async () => firstContent.markFirstContent());
+    await loadSdk();
+    expect(client?.__loaded).toBe(true);
+  });
+
   it("does not initialize after the component unmounts before idle", async () => {
     const act = await mount();
     await act(async () => root.unmount());

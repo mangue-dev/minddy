@@ -24,10 +24,20 @@ import { useSyncExternalStore } from "react";
 export const FIRST_CONTENT_MAX_WAIT_MS = 5_000;
 
 let reached = false;
+let watched = false;
 let listeners = new Set<() => void>();
 
 export function hasReachedFirstContent(): boolean {
   return reached;
+}
+
+/**
+ * Whether this page waits for a first content: the app watches for it
+ * ({@link watchFirstContent}); a public page shows its content with the
+ * document and never marks it.
+ */
+export function firstContentIsWatched(): boolean {
+  return watched || reached;
 }
 
 export function markFirstContent(): void {
@@ -82,6 +92,7 @@ export function watchFirstContent({
   target?: Pick<Window, "addEventListener" | "removeEventListener">;
 }): () => void {
   if (reached) return () => {};
+  watched = true;
   let started = false;
   let recheck: ReturnType<typeof setTimeout> | undefined;
   const stops: (() => void)[] = [];
@@ -123,16 +134,21 @@ export function watchFirstContent({
  */
 export function afterFirstContentIdle(run: () => void, timeout: number, fallbackMs: number): () => void {
   let cancelIdle = () => {};
-  const stop = onFirstContent(() => {
-    if (typeof window.requestIdleCallback === "function") {
-      const handle = window.requestIdleCallback(run, { timeout });
-      cancelIdle = () => window.cancelIdleCallback(handle);
-    } else {
-      const handle = window.setTimeout(run, fallbackMs);
-      cancelIdle = () => window.clearTimeout(handle);
-    }
-  });
+  const stop = onFirstContent(() => { cancelIdle = whenIdle(run, timeout, fallbackMs); });
   return () => { stop(); cancelIdle(); };
+}
+
+/**
+ * `requestIdleCallback(run, { timeout })`, or `setTimeout(run, fallbackMs)`
+ * where idle callbacks do not exist. Returns a cancel function.
+ */
+export function whenIdle(run: () => void, timeout: number, fallbackMs: number): () => void {
+  if (typeof window.requestIdleCallback === "function") {
+    const handle = window.requestIdleCallback(run, { timeout });
+    return () => window.cancelIdleCallback(handle);
+  }
+  const handle = window.setTimeout(run, fallbackMs);
+  return () => window.clearTimeout(handle);
 }
 
 const subscribeFirstContent = (notify: () => void) => onFirstContent(notify);
