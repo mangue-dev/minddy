@@ -34,6 +34,7 @@ import type { IssueDraftPatch } from "@/lib/types";
 import { responseLanguageInstruction } from "@/lib/locale-language";
 import { normalizeDictationText } from "@/lib/dictation-context";
 import { aiConsentRefusal } from "@/lib/server/ai-consent";
+import { parseToolCallArguments } from "@/lib/tool-call-arguments";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -591,10 +592,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         if (call.function.name !== "update_draft") {
           result = JSON.stringify({ error: `Unknown tool ${call.function.name}` });
         } else {
-          let args: Record<string, unknown> = {};
-          try {
-            args = JSON.parse(call.function.arguments || "{}");
-          } catch {
+          const args = parseToolCallArguments(call.function.arguments || "{}");
+          if (!args) {
             result = JSON.stringify({ error: "Invalid JSON arguments" });
             messages.push({ role: "tool", tool_call_id: call.id, content: result });
             continue;
