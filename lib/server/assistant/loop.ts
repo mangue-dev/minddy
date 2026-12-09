@@ -3,6 +3,7 @@ import { ADMIN_READ_TOOLS } from "./admin-tools";
 import { withConversationAttachmentPreviews } from "./conversation-attachments";
 import { visibleAssistantContent } from "./visible-content";
 import { hasSerializedToolCall, looksLikePendingAction } from "@/lib/ai-completion";
+import { repairToolCallArguments } from "@/lib/tool-call-arguments";
 import { randomUUID } from "node:crypto";
 import { encodeNumoToolMessage,
   shouldProtectNumoToolContent } from "@/lib/server/numo/tool-content";
@@ -1046,6 +1047,13 @@ export async function processChat(
         break;
       }
 
+      // A long call whose values are intact but whose closing brackets are
+      // wrong is repaired here, before it is judged, run and kept in the
+      // history: asking for it again repeats the same mistake.
+      for (const acc of toolCallAccumulators.values()) {
+        const repaired = repairToolCallArguments(acc.arguments);
+        if (repaired !== null) acc.arguments = repaired;
+      }
       const serializedCall = hasSerializedToolCall(rawContent);
       const pendingAction = toolCallAccumulators.size === 0 && looksLikePendingAction(fullContent);
       const truncated = terminalFinish === "length" || terminalFinish === "max_tokens";

@@ -32,6 +32,7 @@ import {
   normalizeDictationText,
   resolvePolishedDictation,
 } from "@/lib/dictation-context";
+import { parseToolCallArguments } from "@/lib/tool-call-arguments";
 
 /**
  * Dictate a return — the core shared by the TWO surfaces (MIN-37).
@@ -410,12 +411,8 @@ export async function runFeedbackVoicePass({
   if (!call || call.function.name !== "update_feedback") {
     throw new Error("no update_feedback call");
   }
-  let args: Record<string, unknown> = {};
-  try {
-    args = JSON.parse(call.function.arguments || "{}");
-  } catch {
-    throw new Error("invalid update_feedback arguments");
-  }
+  const args = parseToolCallArguments(call.function.arguments || "{}");
+  if (!args) throw new Error("invalid update_feedback arguments");
   const { patch } = sanitizeFeedbackPatch(args, draft);
   const reply = typeof args.reply === "string" ? args.reply.trim().slice(0, 300) : "";
   return { patch, reply, usage };

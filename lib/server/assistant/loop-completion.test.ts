@@ -428,6 +428,25 @@ describe("Numo completion contract", () => {
     expect(h.executeTool).not.toHaveBeenCalled();
   });
 
+  // Claude Haiku 5.5 ended long update calls with "})}" or "}}}" and failed
+  // the turn after three identical corrections.
+  it.each(['{"title":"Correct translations"})}', '{"title":"Correct translations"}}}'])(
+    "runs a call whose only error is its closing brackets (%s) without a correction", async (args) => {
+      h.fetchModel.mockResolvedValueOnce({ model: "model", response: response([
+        { delta: { tool_calls: [{ ...CALL, function: { ...CALL.function, arguments: args } }] }, finish_reason: "tool_calls" },
+      ]) }).mockResolvedValueOnce({ model: "model", response: textResponse("The issue was created.") });
+      const ctx = context();
+      const result = await run(ctx);
+      expect(h.fetchModel).toHaveBeenCalledTimes(2);
+      expect(h.executeTool).toHaveBeenCalledTimes(1);
+      expect(h.executeTool.mock.calls[0][1]).toEqual({ title: "Correct translations" });
+      expect(h.fetchModel.mock.calls[1][2]("model").messages).toContainEqual(expect.objectContaining({
+        role: "assistant",
+        tool_calls: [expect.objectContaining({ function: { name: "create_issue", arguments: '{"title":"Correct translations"}' } })],
+      }));
+      expect(result.fullContent).toBe("The issue was created.");
+    });
+
   it("repairs a protocol error with the tools still offered, however long the turn", async () => {
     h.fetchModel.mockResolvedValueOnce({ model: "model", response: textResponse(INCIDENT_TEXT) })
       .mockResolvedValueOnce({ model: "model", response: textResponse("The issue was created.") });

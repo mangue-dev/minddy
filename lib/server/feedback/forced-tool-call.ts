@@ -23,6 +23,7 @@ import {
 import { getServiceClient } from "@/lib/supabase-service";
 import { getCachedOpenRouterModelInfo, loadOpenRouterIndex } from "@/lib/server/agent/openrouter-index";
 import { aiDeclinedInBackground } from "@/lib/server/ai-consent";
+import { parseToolCallArguments } from "@/lib/tool-call-arguments";
 
 /**
  * OpenRouter call to forced structured output (tools + tool_choice) — the
@@ -347,12 +348,9 @@ export async function forcedToolCall(
       console.error(`${logPrefix} LLM call failed: ${truncated ? "output_truncated" : "expected_tool_missing"}`);
       return truncated ? null : "missing";
     }
-    try {
-      return JSON.parse(toolCall.arguments || "{}") as Record<string, unknown>;
-    } catch {
-      console.error(`${logPrefix} LLM call failed: tool_arguments_invalid`);
-      return null;
-    }
+    const args = parseToolCallArguments(toolCall.arguments || "{}");
+    if (!args) console.error(`${logPrefix} LLM call failed: tool_arguments_invalid`);
+    return args;
     }
   } catch {
     logRequestFailure();
