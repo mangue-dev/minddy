@@ -144,6 +144,7 @@ export const SETTINGS_SECTIONS = {
   accountNotifications: "account-notifications",
   accountPushDevices: "account-push-devices",
   accountMcp: "account-mcp",
+  accountAgentSetup: "account-agent-setup",
   accountMcpClients: "account-mcp-clients",
   accountConnectedApps: "account-connected-apps",
   accountGitConnections: "account-git-connections",
@@ -724,6 +725,16 @@ export function useSettingsSections(): SettingsSection[] {
         keywords: [
           "mcp", "agent", "claude", "cursor", "windsurf", "codex", "opencode",
           "connecter", "connect", "serveur", "server", "oauth",
+        ],
+      }),
+      account({
+        id: SETTINGS_SECTIONS.accountAgentSetup,
+        tab: "mcp",
+        icon: Plug,
+        title: tAccount("agentSetupTitle"),
+        keywords: [
+          "mcp", "agent", "mémoire", "memoire", "memory", "documentation",
+          "pages", "prompt", "setup", "configurer", "claude", "codex", "cursor",
         ],
       }),
       account({

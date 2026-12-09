@@ -19,6 +19,7 @@ import { AccountNotificationsSection } from "@/components/settings/account-notif
 import { AccountPushDevicesSection } from "@/components/settings/account-push-devices-section";
 import {
   AccountMcpSection,
+  AccountAgentSetupSection,
   AccountMcpClientsSection,
 } from "@/components/settings/account-mcp-section";
 import { AccountConnectedAppsSection } from "@/components/settings/account-connected-apps-section";
@@ -155,6 +156,7 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
       content: (
         <>
           <AccountMcpSection />
+          <AccountAgentSetupSection />
           <AccountConnectedAppsSection />
           <AccountMcpClientsSection />
         </>
