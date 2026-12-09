@@ -8,6 +8,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { sendableUpload } from "@/lib/mobile/upload-body";
+import { needsStagedUpload, stageUpload, StagedUploadRequestError } from
+  "@/lib/staged-upload-client";
 import { normalizeResourceName } from "@/lib/resource-name";
 import type { LinkResourceInput, ResourceInput, ResourceKind } from "@/lib/types";
 import { trackEvent } from "./analytics";
@@ -150,7 +152,14 @@ export function useAttachmentUploads(
             const fileName = entry.file_name;
             const form = new FormData();
             form.set("prefix", prefix);
-            form.set("file", blob, fileName.slice(0, 200));
+            if (needsStagedUpload(blob.size)) {
+              // Too large for one request (MIN-1103): the parts go first,
+              // and this request only names them.
+              const staged = await stageUpload(blob, fileName.slice(0, 200), { signal });
+              form.set("staged", JSON.stringify(staged));
+            } else {
+              form.set("file", blob, fileName.slice(0, 200));
+            }
             signal.throwIfAborted();
             const response = await fetch("/api/attachments/upload", {
               method: "POST", body: form, signal,
@@ -209,9 +218,10 @@ export function useAttachmentUploads(
             inFlightRef.current.delete(localId);
             // The toast names the file only; the cause is for whoever debugs it.
             console.error("[attachments] upload failed:", String(error));
-            toast.error(error instanceof StorageFullError && error.message
-              ? error.message
-              : t("uploadFailed", { name: entry.file_name }));
+            const full = error instanceof StorageFullError ||
+              (error instanceof StagedUploadRequestError && error.status === 507)
+              ? error.message : "";
+            toast.error(full || t("uploadFailed", { name: entry.file_name }));
             setPending((prev) => prev.filter((p) => p.localId !== localId));
           }
         })();

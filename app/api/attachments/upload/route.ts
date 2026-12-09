@@ -9,6 +9,8 @@ import { resolveUploadedMimeType } from "@/lib/inline-safe";
 import { MAX_ATTACHMENT_UPLOAD_BYTES } from "@/lib/attachment-upload-limits";
 import { opaqueAttachmentPath,
   uploadPrivateAttachmentObject } from "@/lib/server/attachments";
+import { discardStagedUpload, incomingUpload, StagedUploadError,
+  type IncomingUpload } from "@/lib/server/staged-uploads";
 
 export const runtime = "nodejs";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,16 +26,25 @@ async function storageFull() {
     { status: 507 });
 }
 
-/** Authenticated upload door for private attachment object bytes. */
+/**
+ * Authenticated upload door for private attachment object bytes. The file
+ * comes in the `file` field, or, when it is too large for one request, as a
+ * `staged` reference to parts the same user sent to `/api/uploads/parts`.
+ */
 export async function POST(request: NextRequest) {
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
   const form = await request.formData().catch(() => null);
   const prefix = form?.get("prefix");
-  const file = form?.get("file");
-  if (typeof prefix !== "string" || !(file instanceof File) ||
-      !Number.isSafeInteger(file.size) || file.size > MAX_ATTACHMENT_UPLOAD_BYTES ||
-      !file.name.trim()) {
+  const service = getServiceClient();
+  let file: IncomingUpload;
+  try {
+    if (!form) throw new StagedUploadError("Invalid attachment", 400);
+    file = incomingUpload(service, form, auth.user.id, MAX_ATTACHMENT_UPLOAD_BYTES);
+  } catch {
+    return NextResponse.json({ error: "Invalid attachment" }, { status: 400 });
+  }
+  if (typeof prefix !== "string" || !file.name.trim()) {
     return NextResponse.json({ error: "Invalid attachment" }, { status: 400 });
   }
   const segments = prefix.split("/");
@@ -41,7 +52,6 @@ export async function POST(request: NextRequest) {
       (segments[0] !== "projects" && segments[0] !== "chat")) {
     return NextResponse.json({ error: "Invalid attachment scope" }, { status: 400 });
   }
-  const service = getServiceClient();
   if (segments[0] === "projects") {
     // Comment capability, not write: a reader allowed to comment attaches
     // files to their own comment. Standalone resources are refused to them
@@ -63,7 +73,14 @@ export async function POST(request: NextRequest) {
     });
     if (quota.error || quota.data !== true) return storageFull();
   }
-  const bytes = Buffer.from(await file.arrayBuffer());
+  let bytes: Buffer;
+  try {
+    bytes = await file.read();
+  } catch (error) {
+    return error instanceof StagedUploadError
+      ? NextResponse.json({ error: "Invalid attachment" }, { status: 400 })
+      : NextResponse.json({ error: "Attachment upload failed" }, { status: 500 });
+  }
   const mimeType = resolveUploadedMimeType(file.type, bytes).slice(0, 120);
   const path = opaqueAttachmentPath(prefix);
   try {
@@ -71,6 +88,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Attachment upload failed" }, { status: 500 });
   }
+  if (file.staged) await discardStagedUpload(service, auth.user.id, file.staged);
   return NextResponse.json({ storage_path: path,
     file_name: file.name.trim().slice(0, 200), mime_type: mimeType,
     size_bytes: bytes.byteLength });

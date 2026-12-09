@@ -163,7 +163,10 @@ describe("GET /api/objectives/[id]/forecast", () => {
   });
 
   it("serves the estimate without caching it", async () => {
-    const response = await call();
+    // The route reads the clock: pin it to the fixture's history.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    const response = await call().finally(() => vi.useRealTimers());
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect((await response.json()).basis).toBe("contributors");

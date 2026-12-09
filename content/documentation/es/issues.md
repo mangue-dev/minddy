@@ -496,7 +496,7 @@ Los recursos aparecen como tarjetas: la propia imagen o el icono del tipo de arc
 
 La pertenencia y el acceso al proyecto regulan la discusión y los recursos internos. Añadir un recurso a una incidencia no lo publica para visitantes anónimos. Al referirte a comentarios públicos, distingue la discusión interna del equipo de una respuesta pública antes de enviar texto.
 
-Comprueba que un recurso cargado aparezca y pueda abrirse después de la operación. Si falla, conserva el archivo original, lee el error y verifica el límite aplicable de tamaño de archivo o almacenamiento de la cuenta. Los operadores autoalojados también necesitan metadatos, políticas y bytes de Storage que funcionen. Evita adjuntar credenciales o volcados privados de diagnóstico.
+Comprueba que un recurso cargado aparezca y pueda abrirse después de la operación. Si falla, conserva el archivo original, lee el error y comprueba que el archivo pese menos de 20 MB y quepa en el almacenamiento de la cuenta. Los operadores autoalojados también necesitan metadatos, políticas y bytes de Storage que funcionen. Evita adjuntar credenciales o volcados privados de diagnóstico.
 
 ## Enlazar dependencias e incidencias relacionadas {#issue-dependencies}
 

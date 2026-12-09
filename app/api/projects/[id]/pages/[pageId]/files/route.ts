@@ -7,6 +7,8 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { MAX_PAGE_FILE_BYTES, pageFileUrl } from "@/lib/page-files";
 import { createPageFile, PageFileError } from "@/lib/server/page-files";
 import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
+import { discardStagedUpload, incomingUpload, StagedUploadError,
+  type IncomingUpload } from "@/lib/server/staged-uploads";
 
 type RouteContext = { params: Promise<{ id: string; pageId: string }> };
 
@@ -59,21 +61,20 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: t("pageNotFound") }, { status: 404 });
   }
 
-  let file: File | null = null;
+  // A member's file too large for one request arrives as staged parts
+  // (MIN-1103); a share guest has no account to stage them under.
+  const stagingUser = actor.kind === "guest" ? null : actor.id;
+  let file: IncomingUpload;
   try {
     const form = await request.formData();
-    const candidate = form.get("file");
-    if (candidate instanceof File) file = candidate;
-  } catch {
+    file = incomingUpload(service, form, stagingUser, MAX_PAGE_FILE_BYTES);
+  } catch (e) {
+    // The size is rechecked HERE and not only at the customer: the customer
+    // renders the service of an immediate message, the server renders the guarantee.
+    if (e instanceof StagedUploadError && e.status === 413) {
+      return NextResponse.json({ error: t("pageFileTooLarge") }, { status: 413 });
+    }
     return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
-  }
-  if (!file) {
-    return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
-  }
-  // The size is rechecked HERE and not only at the customer: the customer
-  // renders the service of an immediate message, the server renders the guarantee.
-  if (file.size > MAX_PAGE_FILE_BYTES) {
-    return NextResponse.json({ error: t("pageFileTooLarge") }, { status: 413 });
   }
   if (file.size === 0) {
     return NextResponse.json({ error: t("pageFileEmpty") }, { status: 400 });
@@ -86,8 +87,11 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       createdBy: actor.id,
       fileName: file.name,
       mimeType: file.type,
-      data: Buffer.from(await file.arrayBuffer()),
+      data: await file.read(),
     });
+    if (file.staged && stagingUser) {
+      await discardStagedUpload(service, stagingUser, file.staged);
+    }
     return NextResponse.json({
       id: row.id,
       // The address that the block will store in the document. It is rendered by the
@@ -99,6 +103,9 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       size_bytes: row.size_bytes,
     });
   } catch (e) {
+    if (e instanceof StagedUploadError) {
+      return NextResponse.json({ error: t("invalidRequest") }, { status: 400 });
+    }
     if (e instanceof PageFileError) {
       const key =
         e.status === 413
