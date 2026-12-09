@@ -265,6 +265,15 @@ export async function processRoutineEvents(limit = 20, limits: RoutineEventLimit
     console.error("[routine-events] numo routing sweep failed:", error.message);
     return 0;
   });
-  check((await service.rpc("cleanup_routine_events")).error);
   return { events, retries: retry.data?.length ?? 0, routed };
+}
+
+/**
+ * Cancel armings whose routine changed or went away, and drop journal rows
+ * older than 30 days. Only the routines clock calls it: run after every write
+ * (MIN-910), its scan of the whole journal took two thirds of the database's
+ * statement time under load, for rows that only expire by the day.
+ */
+export async function cleanupRoutineEvents(): Promise<void> {
+  check((await getServiceClient().rpc("cleanup_routine_events")).error);
 }

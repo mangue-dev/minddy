@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { RoutineEventRow } from "./routine-event-processing";
 
-const h = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, owner: true, roles: {} as Record<string, string>, start: vi.fn(), execute: vi.fn(), launchFailure: vi.fn(), claims: [] as string[], route: vi.fn(), sweep: vi.fn() }));
+const h = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, unknown>[]>, owner: true, roles: {} as Record<string, string>, start: vi.fn(), execute: vi.fn(), launchFailure: vi.fn(), claims: [] as string[], rpcs: [] as string[], route: vi.fn(), sweep: vi.fn() }));
 vi.mock("@/lib/server/project-access", () => ({
   getProjectAccess: async () => h.owner ? { isOwner: true } : null,
   hasProjectAccess: async (userId: string) => h.roles[userId] ? { role: h.roles[userId] } : null,
@@ -32,6 +32,7 @@ vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({
     return q;
   },
   rpc: async (name: string, args: Record<string, unknown> = {}) => {
+    h.rpcs.push(name);
     if (name === "claim_routine_events") {
       const e = h.tables.routine_events.find(row => !row.processed_at && !row.claimed);
       if (e) e.claimed = true;
@@ -50,14 +51,14 @@ vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({
     return { data: null, error: null };
   },
 }) }));
-const { processRoutineEvents, eventMatchesTrigger } = await import("./routine-event-processing");
+const { cleanupRoutineEvents, processRoutineEvents, eventMatchesTrigger } = await import("./routine-event-processing");
 const project = randomUUID(), subject = randomUUID(), routine = randomUUID(), database = randomUUID(), property = randomUUID();
 function emit(id: number, event = "issue.status_changed", after: Record<string, unknown> = { status: "triage" }) {
   h.tables.routine_events.push({ id, project_id: project, subject_id: subject, subject_type: "issue", event, before_state: {}, after_state: after, cause_routine_id: null, cause_routine_ids: [], lease_token: String(id), attempts: 1 });
 }
 beforeEach(() => {
   h.tables = { agent_routines: [{ id: routine,project_id:project,owner_id:"owner",enabled:true,deleted_at:null,last_error:null,trigger_revision:1,trigger_type:"event",trigger:{type:"event",event:"issue.status_changed",status:"triage",conditions:{field:"assignee",operator:"present"}} }],routine_events:[],routine_armings:[],issues:[{id:subject,project_id:project,status:"triage",assignee_id:null,deleted_at:null}],issue_categories:[],pages:[] };
-  h.owner=true; h.roles={}; h.claims=[]; h.start.mockReset().mockResolvedValue({turn:{id:"turn"}}); h.execute.mockReset().mockResolvedValue({}); h.launchFailure.mockReset(); h.route.mockReset().mockResolvedValue(0); h.sweep.mockReset().mockResolvedValue(0);
+  h.owner=true; h.roles={}; h.claims=[]; h.rpcs=[]; h.start.mockReset().mockResolvedValue({turn:{id:"turn"}}); h.execute.mockReset().mockResolvedValue({}); h.launchFailure.mockReset(); h.route.mockReset().mockResolvedValue(0); h.sweep.mockReset().mockResolvedValue(0);
 });
 describe("durable routine orchestration", () => {
   it("bounds fan-out admissions, finishes the event and lets the Numo drain execute queued turns", async () => {
@@ -293,6 +294,17 @@ describe("Numo event batches (MIN-926)", () => {
     expect(h.route).not.toHaveBeenCalled();
     expect(h.sweep).not.toHaveBeenCalled();
     expect(h.tables.routine_events[0].processed_at).toBeUndefined();
+  });
+
+  // MIN-910: the cleanup scanned the whole journal and ran after every write,
+  // where it took two thirds of the database's statement time under load.
+  it("leaves the journal cleanup to the routines clock", async () => {
+    emit(1);
+    await processRoutineEvents();
+    expect(h.rpcs).toContain("claim_routine_events");
+    expect(h.rpcs).not.toContain("cleanup_routine_events");
+    await cleanupRoutineEvents();
+    expect(h.rpcs).toContain("cleanup_routine_events");
   });
 
   it("keeps routines away from events only background Numo reads", async () => {
