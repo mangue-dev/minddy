@@ -48,9 +48,61 @@ const IDENTITY_TTL_MS = 60_000;
 const identityCache = new Map<string, { user: User; expires: number }>();
 
 /**
+ * Lookups already on their way to GoTrue, by id. Twenty people opening the
+ * same project at once all miss the cache for the same members; without this
+ * each of their requests asked GoTrue for every member, and the burst made
+ * Auth unhealthy (sign-ins timed out, MIN-910). Concurrent requests now share
+ * one lookup per id.
+ */
+const inFlight = new Map<string, Promise<User | null>>();
+
+/**
+ * Admin lookups this instance sends to GoTrue at the same time, whatever the
+ * number of requests: enough to resolve a project's members quickly, few
+ * enough that a burst queues here instead of on Auth.
+ */
+const GOTRUE_LOOKUP_CONCURRENCY = 8;
+let lookupsRunning = 0;
+const lookupQueue: Array<() => void> = [];
+
+async function withLookupSlot<T>(run: () => Promise<T>): Promise<T> {
+  if (lookupsRunning >= GOTRUE_LOOKUP_CONCURRENCY) {
+    await new Promise<void>((resolve) => lookupQueue.push(resolve));
+  } else {
+    lookupsRunning++;
+  }
+  try {
+    return await run();
+  } finally {
+    // The slot passes straight to the next waiter, so the count stays put.
+    const next = lookupQueue.shift();
+    if (next) next();
+    else lookupsRunning--;
+  }
+}
+
+function lookUpUser(service: SupabaseClient, id: string, fresh: boolean): Promise<User | null> {
+  // A fresh read must not take an answer that left before the reader's
+  // rename; it still shares its own lookup with those that come after it.
+  const pending = fresh ? undefined : inFlight.get(id);
+  if (pending) return pending;
+  const lookup = withLookupSlot(async () => {
+    const { data, error } = await service.auth.admin.getUserById(id);
+    return error ? null : data.user;
+  })
+    .catch(() => null)
+    .finally(() => {
+      if (inFlight.get(id) === lookup) inFlight.delete(id);
+    });
+  inFlight.set(id, lookup);
+  return lookup;
+}
+
+/**
  * Resolve auth users by id (best-effort; missing ids are skipped), served from
- * a short TTL memory cache. Only missing or expired ids affect the API
- * admin, and in parallel — instead of a round-trip per id on each call.
+ * a short TTL memory cache. Only missing or expired ids reach the admin API,
+ * at most `GOTRUE_LOOKUP_CONCURRENCY` at a time per instance, and a lookup
+ * already in flight for an id is shared rather than repeated.
  *
  * `fresh` ids skip the cache: the reader's own account, whose name changes in
  * the browser straight through Supabase Auth, out of this cache's sight
@@ -77,15 +129,11 @@ export async function fetchAuthUsersById(
   }
 
   if (misses.length > 0) {
-    const fetched = await Promise.all(
-      misses.map(async (id) => {
-        const { data, error } = await service.auth.admin.getUserById(id);
-        return error ? null : data.user;
-      })
-    );
+    const fetched = await Promise.all(misses.map((id) => lookUpUser(service, id, fresh.includes(id))));
+    const expires = Date.now() + IDENTITY_TTL_MS;
     for (const user of fetched) {
       if (!user) continue;
-      identityCache.set(user.id, { user, expires: now + IDENTITY_TTL_MS });
+      identityCache.set(user.id, { user, expires });
       result.set(user.id, user);
     }
   }
