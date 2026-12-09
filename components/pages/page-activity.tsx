@@ -287,7 +287,7 @@ function ThreadHeader({ thread, onResolve }: { thread: PageThread; onResolve?: R
         {root.block_id && !root.quote && !detached ? null : root.block_id ? (
           <p
             className={cn(
-              "border-l-2 border-brand/50 pl-2 text-xs italic text-muted-foreground line-clamp-2",
+              "border-l-2 border-primary/50 pl-2 text-xs italic text-muted-foreground line-clamp-2",
               (detached || resolved) && "mt-1"
             )}
           >

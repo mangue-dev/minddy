@@ -148,7 +148,7 @@ export function PlanSection() {
     const expiresAt = adminOverride.expiresAt;
 
     // A plain inventory row (DESIGN.md): a neutral card and icon, the state
-    // below the title, the gesture on the right. The lavender stays for the
+    // below the title, the gesture on the right. The accent stays for the
     // actions; a gift is information, not a call to act.
     const description = expiresAt
       ? t("adminOverrideTemporaryDescription", {

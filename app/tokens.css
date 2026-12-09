@@ -10,12 +10,13 @@
 
    ── Brand color ────────────────────────────────────────────────────────────
    minddy's color is lavender (MIN-840): `#7059C4` in light mode, `#B6A5F0` in
-   dark mode. It is both the default accent (`--primary`, `--ring` and the
-   sidebar's: the primary button, segmented controls, switches, the focus
-   ring) and the identity color (`--brand` and the surfaces derived from it).
-   The account palettes of app/theme-presets.css override the accent per mode
-   (MIN-696); the "Noir" / "Blanc" presets bring back ink actions. `--brand`
-   stays lavender under every accent preset.
+   dark mode. In the app it is only the DEFAULT accent (`--primary`, `--ring`
+   and the sidebar's: the primary button, segmented controls, switches, the
+   focus ring). The account palettes of app/theme-presets.css override the
+   accent per mode (MIN-696); the "Noir" / "Blanc" presets bring back ink
+   actions. The chosen accent is the interface's one color (MIN-1102):
+   `--brand` and every surface tinted from it follow `--primary`, so no
+   lavender is left once another accent is picked. The logo stays in ink.
    ============================================================================ */
 
 @import "tw-animate-css";
@@ -150,14 +151,14 @@
    soft, with no band at the edge. The small steps stay for the few raised
    controls (a switch thumb) and are nearly flat. */
 @theme {
-  --shadow-2xs: 0 1px 2px rgb(0 0 0 / 0.03);
-  --shadow-xs: 0 1px 3px rgb(0 0 0 / 0.04);
-  --shadow-sm: 0 1px 4px rgb(0 0 0 / 0.06), 0 2px 8px -4px rgb(0 0 0 / 0.04);
-  --shadow: 0 1px 4px rgb(0 0 0 / 0.06), 0 2px 8px -4px rgb(0 0 0 / 0.04);
-  --shadow-md: 0 8px 24px -6px rgb(0 0 0 / 0.1), 0 2px 10px -4px rgb(0 0 0 / 0.04);
-  --shadow-lg: 0 14px 36px -10px rgb(0 0 0 / 0.14), 0 4px 14px -6px rgb(0 0 0 / 0.05);
-  --shadow-xl: 0 22px 48px -14px rgb(0 0 0 / 0.18), 0 6px 18px -8px rgb(0 0 0 / 0.06);
-  --shadow-2xl: 0 30px 70px -18px rgb(0 0 0 / 0.24);
+  --shadow-2xs: 0 1px 2px oklch(0.2 0.02 266 / 0.03);
+  --shadow-xs: 0 1px 3px oklch(0.2 0.02 266 / 0.04);
+  --shadow-sm: 0 1px 4px oklch(0.2 0.02 266 / 0.06), 0 2px 8px -4px oklch(0.2 0.02 266 / 0.04);
+  --shadow: 0 1px 4px oklch(0.2 0.02 266 / 0.06), 0 2px 8px -4px oklch(0.2 0.02 266 / 0.04);
+  --shadow-md: 0 8px 24px -6px oklch(0.2 0.02 266 / 0.1), 0 2px 10px -4px oklch(0.2 0.02 266 / 0.04);
+  --shadow-lg: 0 14px 36px -10px oklch(0.2 0.02 266 / 0.14), 0 4px 14px -6px oklch(0.2 0.02 266 / 0.05);
+  --shadow-xl: 0 22px 48px -14px oklch(0.2 0.02 266 / 0.18), 0 6px 18px -8px oklch(0.2 0.02 266 / 0.06);
+  --shadow-2xl: 0 30px 70px -18px oklch(0.2 0.02 266 / 0.24);
 }
 
 @theme inline {
@@ -246,9 +247,16 @@
   --color-surface-type-screenshot: var(--surface-type-screenshot);
   --color-surface-type-locked: var(--surface-type-locked);
   --color-border-subtle: var(--border-subtle);
-  --color-accent-glow: var(--accent-glow);
-  --color-accent-glow-foreground: var(--accent-glow-foreground);
-  --color-accent-glow-muted: var(--accent-glow-muted);
+  --color-status-triage: var(--status-triage);
+  --color-status-in-progress: var(--status-in-progress);
+  --color-status-in-review: var(--status-in-review);
+  --color-status-done: var(--status-done);
+  --color-status-canceled: var(--status-canceled);
+  --color-status-duplicate: var(--status-duplicate);
+  --color-priority-low: var(--priority-low);
+  --color-priority-medium: var(--priority-medium);
+  --color-priority-high: var(--priority-high);
+  --color-priority-urgent: var(--priority-urgent);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -335,7 +343,8 @@
   --muted-foreground: oklch(0.500 0.010 266);
   --accent: oklch(0.945 0.010 268);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.58 0.22 27);
+  /* 5.4:1 on white, 4.7:1 on its own 10% surface (an error under a field). */
+  --destructive: oklch(0.55 0.22 27);
   /* Borders are a light veil of the text color rather than a fixed gray, so
      an edge reads the same on the page, a card or a menu: the weight of the
      menus' separators, carried to every border (scratchpad, 2026-10-30). */
@@ -374,7 +383,7 @@
   --destructive-surface-hover: oklch(0.895 0.060 27);
   /* A destructive menu row's highlight: a tint of the red over the menu's
      own surface (translucent menus included), not an opaque pink block. */
-  --destructive-highlight: oklch(0.58 0.22 27 / 0.10);
+  --destructive-highlight: oklch(0.55 0.22 27 / 0.10);
   --destructive-border: oklch(0.820 0.080 27);
   --destructive-border-hover: oklch(0.750 0.100 27);
   --tabs-hover: var(--control-hover);
@@ -382,9 +391,11 @@
   --surface-raised: oklch(0.995 0.002 266);
   --surface-sunken: oklch(0.940 0.008 268);
   --surface-glass: oklch(0.965 0.006 268 / 60%);
-  --surface-brand: #efebf8;
-  --surface-brand-hover: #e4ddf4;
-  --surface-info: oklch(0.950 0.022 265);
+  /* Tints of the accent over the page: lavender by default, the account's
+     accent otherwise (MIN-1102). */
+  --surface-brand: color-mix(in oklab, var(--brand) 10%, var(--background));
+  --surface-brand-hover: color-mix(in oklab, var(--brand) 20%, var(--background));
+  --surface-info: color-mix(in oklab, var(--brand) 10%, var(--background));
   --surface-success: oklch(0.920 0.032 155);
   --surface-warning: oklch(0.937 0.021 75);
   --surface-danger: var(--destructive-surface);
@@ -393,19 +404,33 @@
   --surface-type-screenshot: oklch(0.930 0.030 230);
   --surface-type-locked: oklch(0.930 0.030 55);
   --border-subtle: color-mix(in oklab, var(--foreground) 4%, transparent);
-  --accent-glow: #7059c4;
-  --accent-glow-foreground: #ffffff;
-  --accent-glow-muted: oklch(0.541 0.160 289.9 / 10%);
-  --success: oklch(0.68 0.16 155);
+  /* 4.7:1 on white: readable as text (`text-success`), not only as a dot. */
+  --success: oklch(0.53 0.16 155);
   --success-foreground: oklch(1 0 0);
   --warning: oklch(0.78 0.14 75);
   --warning-foreground: oklch(0.25 0 0);
   --warning-strong: oklch(0.53 0.17 52);
   --text-tertiary: oklch(0.500 0.010 266);
 
-  /* Brand — lavender, the identity color, under every accent preset. */
-  --brand: #7059c4;
-  --brand-foreground: #ffffff;
+  /* Brand — the accent in force: lavender by default, the account's accent
+     under a palette (MIN-1102). Kept as an alias of `--primary`; new code
+     reads `primary`. */
+  --brand: var(--primary);
+  --brand-foreground: var(--primary-foreground);
+
+  /* Status and priority — the issue glyphs (components/issue-indicators.tsx)
+     and the stats tints. Fixed meaning in every palette. In light mode each
+     holds 3:1 on white, the bar for a graphic; dark keeps the Figma hues. */
+  --status-triage: #e5690f;
+  --status-in-progress: #b0890b;
+  --status-in-review: #aa41ff;
+  --status-done: #15a321;
+  --status-canceled: #d62115;
+  --status-duplicate: #8e8e93;
+  --priority-low: var(--status-done);
+  --priority-medium: var(--status-in-progress);
+  --priority-high: var(--status-triage);
+  --priority-urgent: #fa2828;
 
   /* Modal scrim (MIN-931): dims the whole app behind a dialog so the layer
      reads as separate from it. A cool near-black, the page's own hue. */
@@ -413,8 +438,9 @@
 
   /* Ultrawide canvas — backdrop behind the centered app shell on ≥3xl screens */
   --canvas: oklch(0.945 0.025 266);
-  --canvas-glow-1: oklch(0.80 0.10 290 / 0.55);
-  --canvas-glow-2: oklch(0.80 0.09 320 / 0.45);
+  /* Two soft halos of the accent; an ink accent leaves them a neutral gray. */
+  --canvas-glow-1: color-mix(in oklab, var(--primary) 45%, transparent);
+  --canvas-glow-2: color-mix(in oklab, var(--primary) 25%, transparent);
 }
 
 .dark {
@@ -433,7 +459,8 @@
   --secondary: oklch(0.220 0.003 250);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.200 0.003 250);
-  --muted-foreground: oklch(0.620 0.003 250);
+  /* 5:1 on a dark field (--control), where placeholders and labels sit. */
+  --muted-foreground: oklch(0.660 0.003 250);
   --accent: oklch(0.230 0.003 250);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
@@ -474,9 +501,9 @@
   --surface-raised: oklch(0.170 0.003 250);
   --surface-sunken: oklch(0.090 0.003 250);
   --surface-glass: oklch(0.170 0.003 250 / 60%);
-  --surface-brand: #29233d;
-  --surface-brand-hover: #332b4b;
-  --surface-info: oklch(0.210 0.033 265);
+  --surface-brand: color-mix(in oklab, var(--brand) 20%, var(--background));
+  --surface-brand-hover: color-mix(in oklab, var(--brand) 30%, var(--background));
+  --surface-info: color-mix(in oklab, var(--brand) 20%, var(--background));
   --surface-success: oklch(0.210 0.032 155);
   --surface-warning: oklch(0.240 0.028 75);
   --surface-danger: var(--destructive-surface);
@@ -485,19 +512,29 @@
   --surface-type-screenshot: oklch(0.230 0.030 230);
   --surface-type-locked: oklch(0.230 0.030 55);
   --border-subtle: oklch(1 0 0 / 4%);
-  --accent-glow: #b6a5f0;
-  --accent-glow-foreground: #1b1530;
-  --accent-glow-muted: oklch(0.764 0.107 294.1 / 12%);
   --success: oklch(0.72 0.16 155);
   --success-foreground: oklch(0.95 0 0);
   --warning: oklch(0.82 0.14 75);
   --warning-foreground: oklch(0.95 0 0);
   --warning-strong: oklch(0.82 0.14 75);
-  --text-tertiary: oklch(0.555 0 0);
+  /* 5.3:1 on the page (#0f0f0f). */
+  --text-tertiary: oklch(0.620 0.003 264);
 
-  /* Brand dark */
-  --brand: #b6a5f0;
-  --brand-foreground: #1b1530;
+  /* Brand dark: the accent in force, as in light mode. */
+  --brand: var(--primary);
+  --brand-foreground: var(--primary-foreground);
+
+  /* Status and priority dark: the Figma hues, already bright on near black. */
+  --status-triage: #fa8028;
+  --status-in-progress: #fadb28;
+  --status-in-review: #aa41ff;
+  --status-done: #1dd82c;
+  --status-canceled: #d62115;
+  --status-duplicate: #8e8e93;
+  --priority-low: var(--status-done);
+  --priority-medium: var(--status-in-progress);
+  --priority-high: var(--status-triage);
+  --priority-urgent: #fa2828;
 
   /* Modal scrim dark: the page is already near black, so the scrim needs
      more weight to push it back behind the raised card surface. */
@@ -505,8 +542,8 @@
 
   /* Ultrawide canvas dark */
   --canvas: oklch(0.060 0.003 250);
-  --canvas-glow-1: oklch(0.28 0.08 292 / 0.30);
-  --canvas-glow-2: oklch(0.20 0.05 292 / 0.25);
+  --canvas-glow-1: color-mix(in oklab, var(--primary) 22%, transparent);
+  --canvas-glow-2: color-mix(in oklab, var(--primary) 14%, transparent);
 }
 
 @supports (color: color-mix(in oklab, red, blue)) {
@@ -518,10 +555,6 @@
     --destructive-border: color-mix(in oklab, var(--destructive) 30%, var(--background));
     --destructive-border-hover: color-mix(in oklab, var(--destructive) 40%, var(--background));
     --tabs-hover: color-mix(in oklab, var(--foreground) 5%, var(--muted));
-    /* Lavender tint over the page: about #efebf8 / #e4ddf4 on white. */
-    --surface-brand: color-mix(in oklab, var(--brand) 10%, var(--background));
-    --surface-brand-hover: color-mix(in oklab, var(--brand) 20%, var(--background));
-    --surface-info: color-mix(in oklab, var(--brand) 10%, var(--background));
     --surface-success: color-mix(in oklab, var(--success) 10%, var(--background));
     --surface-warning: color-mix(in oklab, var(--warning) 15%, var(--background));
     --surface-type-video: color-mix(in oklab, oklch(0.62 0.21 303) 10%, var(--background));
@@ -538,9 +571,6 @@
     --destructive-border: color-mix(in oklab, var(--destructive) 40%, var(--background));
     --destructive-border-hover: color-mix(in oklab, var(--destructive) 50%, var(--background));
     --tabs-hover: color-mix(in oklab, var(--foreground) 5%, var(--muted));
-    --surface-brand: color-mix(in oklab, var(--brand) 20%, var(--background));
-    --surface-brand-hover: color-mix(in oklab, var(--brand) 30%, var(--background));
-    --surface-info: color-mix(in oklab, var(--brand) 20%, var(--background));
     --surface-success: color-mix(in oklab, var(--success) 20%, var(--background));
     --surface-warning: color-mix(in oklab, var(--warning) 25%, var(--background));
     --surface-type-video: color-mix(in oklab, oklch(0.68 0.19 303) 20%, var(--background));
@@ -695,7 +725,7 @@ html.dark {
 @media (hover: hover) and (pointer: fine) {
   .lift:hover {
     transform: translateY(-4px);
-    box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 20px 40px -20px oklch(0.2 0.02 266 / 0.28);
   }
 }
 
@@ -792,8 +822,8 @@ code,
   height: 18px;
   border-width: 2px;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.12),
-    0 2px 4px rgba(0, 0, 0, 0.2);
+    0 0 0 1px oklch(0.2 0.02 266 / 0.12),
+    0 2px 4px oklch(0.2 0.02 266 / 0.2);
 }
 .color-input-picker .react-colorful__interactive:focus .react-colorful__pointer {
   transform: translate(-50%, -50%) scale(1.15);

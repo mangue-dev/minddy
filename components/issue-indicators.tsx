@@ -22,7 +22,9 @@ import type { IssueRelationType } from "@/lib/types";
    in_progress and a 0.7 pie for in_review, so the steps differ by
    shape and not only by color. done / canceled / duplicate are filled discs with
    the glyph (check / cross / equals) knocked out as a real hole via an SVG mask,
-   so the background shows through. Colors come from the Figma design.
+   so the background shows through. Colors are the `--status-*` and
+   `--priority-*` tokens of app/tokens.css: the Figma hues in dark mode,
+   darkened in light mode to hold 3:1 on white.
 
    The three variants drawn in `currentColor` (backlog, todo, in_progress) carry
    their color class with `!`: a hovered menu row repaints its icons' `color`
@@ -31,7 +33,8 @@ import type { IssueRelationType } from "@/lib/types";
    a plain utility on the svg), and the status tint is meaning, not decoration —
    it must read the same hovered or not. Same intent as PriorityIndicator's
    fill-* below, and as RELATION_META's colors in lib/relation-constants.ts.
-   The other variants are hex-filled, so nothing can tint them. */
+   The other variants are painted with fill-* / stroke-* classes, which a
+   row's `color` cannot reach. */
 
 /** Pie slice from 12 o'clock, clockwise, covering `fraction` of the circle. */
 function piePath(cx: number, cy: number, r: number, fraction: number): string {
@@ -43,18 +46,21 @@ function piePath(cx: number, cy: number, r: number, fraction: number): string {
 }
 
 function Pie({
-  color,
+  stroke,
+  fill,
   fraction,
   className,
 }: {
-  color: string;
+  /** Literal `stroke-*` / `fill-*` classes, so Tailwind generates them. */
+  stroke: string;
+  fill: string;
   fraction: number;
   className?: string;
 }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" className={cn("size-[19px] shrink-0", className)}>
-      <circle cx="8" cy="8" r="6" stroke={color} strokeWidth="1.5" />
-      <path d={piePath(8, 8, 3.5, fraction)} fill={color} />
+      <circle cx="8" cy="8" r="6" className={stroke} strokeWidth="1.5" />
+      <path d={piePath(8, 8, 3.5, fraction)} className={fill} />
     </svg>
   );
 }
@@ -79,8 +85,8 @@ export function StatusIndicator({
     case "triage":
       return (
         <svg viewBox="0 0 16 16" fill="none" className={base}>
-          <circle cx="8" cy="8" r="6" stroke="#FA8028" strokeWidth="1.5" strokeDasharray="2 2" />
-          <circle cx="8" cy="8" r="2.5" fill="#FA8028" />
+          <circle cx="8" cy="8" r="6" className="stroke-status-triage" strokeWidth="1.5" strokeDasharray="2 2" />
+          <circle cx="8" cy="8" r="2.5" className="fill-status-triage" />
         </svg>
       );
     case "backlog":
@@ -96,20 +102,26 @@ export function StatusIndicator({
         </svg>
       );
     case "in_progress":
-      // Figma yellow (#FADB28) is designed for dark; in light it grazes
-      // the invisible — same color, darkened, to hold ~3:1 on a light background.
       return (
         <Pie
-          color="currentColor"
+          stroke="stroke-status-in-progress"
+          fill="fill-status-in-progress"
           fraction={0.5}
-          className={cn("text-[#B0890B]! dark:text-[#FADB28]!", className)}
+          className={className}
         />
       );
     case "in_review":
       // 0.7, the slice minddy has drawn since 0.20: a step past the half of
       // "in progress", so the outline alone still tells the two apart
       // (WCAG 1.4.1). A full disc read as "done" without the check.
-      return <Pie color="#AA41FF" fraction={0.7} className={className} />;
+      return (
+        <Pie
+          stroke="stroke-status-in-review"
+          fill="fill-status-in-review"
+          fraction={0.7}
+          className={className}
+        />
+      );
     case "done":
       return (
         <svg viewBox="0 0 16 16" fill="none" className={base}>
@@ -117,7 +129,7 @@ export function StatusIndicator({
             <circle cx="8" cy="8" r="6.5" fill="#fff" />
             <path d="M5 8.2 7 10.2 11 6" stroke="#000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </mask>
-          <circle cx="8" cy="8" r="6.5" fill="#1DD82C" mask={`url(#${maskId})`} />
+          <circle cx="8" cy="8" r="6.5" className="fill-status-done" mask={`url(#${maskId})`} />
         </svg>
       );
     case "canceled":
@@ -127,7 +139,7 @@ export function StatusIndicator({
             <circle cx="8" cy="8" r="6.5" fill="#fff" />
             <path d="M5.8 5.8 10.2 10.2M10.2 5.8 5.8 10.2" stroke="#000" strokeWidth="1.5" strokeLinecap="round" />
           </mask>
-          <circle cx="8" cy="8" r="6.5" fill="#D62115" mask={`url(#${maskId})`} />
+          <circle cx="8" cy="8" r="6.5" className="fill-status-canceled" mask={`url(#${maskId})`} />
         </svg>
       );
     case "duplicate":
@@ -137,7 +149,7 @@ export function StatusIndicator({
             <circle cx="8" cy="8" r="6.5" fill="#fff" />
             <path d="M5.5 6.6h5M5.5 9.4h5" stroke="#000" strokeWidth="1.5" strokeLinecap="round" />
           </mask>
-          <circle cx="8" cy="8" r="6.5" fill="#8E8E93" mask={`url(#${maskId})`} />
+          <circle cx="8" cy="8" r="6.5" className="fill-status-duplicate" mask={`url(#${maskId})`} />
         </svg>
       );
   }
@@ -175,12 +187,12 @@ const PRIORITY_BAR_GAP = 1.75;
 
 const PRIORITY_BARS: Record<
   Exclude<IssuePriority, "urgent">,
-  { filled: number; color: string }
+  { filled: number; fill: string }
 > = {
-  none: { filled: 0, color: "" },
-  low: { filled: 1, color: "#1DD82C" },
-  medium: { filled: 2, color: "#FADB28" },
-  high: { filled: 3, color: "#FA8028" },
+  none: { filled: 0, fill: "" },
+  low: { filled: 1, fill: "fill-priority-low" },
+  medium: { filled: 2, fill: "fill-priority-medium" },
+  high: { filled: 3, fill: "fill-priority-high" },
 };
 
 export function PriorityIndicator({
@@ -193,13 +205,13 @@ export function PriorityIndicator({
   if (priority === "urgent") {
     return (
       <svg viewBox={PRIORITY_VIEWBOX} className={cn("size-[17px] shrink-0", className)}>
-        <rect width="14" height="14" rx="3.5" fill="#FA2828" />
+        <rect width="14" height="14" rx="3.5" className="fill-priority-urgent" />
         <rect x="6.25" y="3" width="1.5" height="5" rx="0.75" fill="#fff" />
         <circle cx="7" cy="10.2" r="0.9" fill="#fff" />
       </svg>
     );
   }
-  const { filled, color } = PRIORITY_BARS[priority];
+  const { filled, fill } = PRIORITY_BARS[priority];
   return (
     <svg viewBox={PRIORITY_VIEWBOX} className={cn("size-[17px] shrink-0", className)}>
       {PRIORITY_BAR_HEIGHTS.map((height, i) => {
@@ -213,10 +225,9 @@ export function PriorityIndicator({
             height={height}
             // Fully rounded ends: each bar is a pill, not a rounded rectangle.
             rx={PRIORITY_BAR_WIDTH / 2}
-            fill={on ? color : undefined}
             // fill-* (not currentColor) so hovered dropdown rows — which repaint
             // svg `color` via CommandItem's data-selected rule — can't tint them.
-            className={on ? undefined : "fill-foreground/20"}
+            className={on ? fill : "fill-foreground/20"}
           />
         );
       })}

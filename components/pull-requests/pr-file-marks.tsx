@@ -114,12 +114,12 @@ export function DiffCounters({
     <span className={cn("flex shrink-0 items-center gap-1 text-[0.6875rem] tabular-nums", className)}>
       {hideEmpty && additions === 0 ? null : (
         <AppTooltip label={t("linesAdded", { count: additions })}>
-          <span className="text-emerald-600 dark:text-emerald-400">+{additions}</span>
+          <span className="text-success">+{additions}</span>
         </AppTooltip>
       )}
       {hideEmpty && deletions === 0 ? null : (
         <AppTooltip label={t("linesRemoved", { count: deletions })}>
-          <span className="text-red-600 dark:text-red-400">−{deletions}</span>
+          <span className="text-destructive">−{deletions}</span>
         </AppTooltip>
       )}
     </span>
@@ -155,9 +155,9 @@ export function DiffStatBar({ additions, deletions }: { additions: number; delet
           className={cn(
             "size-2 rounded-[1px]",
             i < green
-              ? "bg-emerald-500 dark:bg-emerald-400"
+              ? "bg-success"
               : i < green + red
-                ? "bg-red-500 dark:bg-red-400"
+                ? "bg-destructive"
                 : "bg-border",
           )}
         />

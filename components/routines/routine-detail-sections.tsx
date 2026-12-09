@@ -319,18 +319,18 @@ export function RoutineSettings({
 }
 
 export const ROUTINE_STATE_STYLES = {
-  active: "bg-green-600/10 text-green-700 dark:bg-green-500/15 dark:text-green-400",
+  active: "bg-success/10 text-success",
   // The amber of the product's warning badges: not an error, but a state
   // nobody wants to discover by wondering why nothing happened.
-  paused: "bg-amber-500/10 text-amber-700 dark:bg-amber-400/10 dark:text-amber-400",
+  paused: "bg-warning/10 text-warning-strong",
 } as const;
 
 export const ROUTINE_STATE_ICONS = { active: PlayCircleIcon, paused: PauseCircleIcon } as const;
 
 /** The control keeps its color when hovered or open, as a pull request's state does. */
 const ROUTINE_STATE_CONTROL_STYLES = {
-  active: "hover:bg-green-600/15 hover:text-green-700 aria-expanded:bg-green-600/15 aria-expanded:text-green-700 focus-visible:bg-green-600/15 dark:hover:bg-green-500/20 dark:hover:text-green-400 dark:aria-expanded:bg-green-500/20 dark:aria-expanded:text-green-400 dark:focus-visible:bg-green-500/20",
-  paused: "hover:bg-amber-500/15 hover:text-amber-700 aria-expanded:bg-amber-500/15 aria-expanded:text-amber-700 focus-visible:bg-amber-500/15 dark:hover:bg-amber-400/15 dark:hover:text-amber-400 dark:aria-expanded:bg-amber-400/15 dark:aria-expanded:text-amber-400 dark:focus-visible:bg-amber-400/15",
+  active: "hover:bg-success/15 hover:text-success aria-expanded:bg-success/15 aria-expanded:text-success focus-visible:bg-success/15",
+  paused: "hover:bg-warning/15 hover:text-warning-strong aria-expanded:bg-warning/15 aria-expanded:text-warning-strong focus-visible:bg-warning/15",
 } as const;
 
 /**

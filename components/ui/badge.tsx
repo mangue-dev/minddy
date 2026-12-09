@@ -10,7 +10,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-surface-brand text-brand [a]:hover:bg-surface-brand-hover [button]:hover:bg-surface-brand-hover",
+          "bg-surface-brand text-primary [a]:hover:bg-surface-brand-hover [button]:hover:bg-surface-brand-hover",
         secondary:
           "bg-control text-foreground [a]:hover:bg-control-hover [button]:hover:bg-control-hover",
         destructive:

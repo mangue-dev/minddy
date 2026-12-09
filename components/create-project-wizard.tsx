@@ -815,7 +815,7 @@ export function CreateProjectWizard({
           {repo && RepoIcon ? (
             <>
               <div className="flex items-center gap-3 rounded-2xl border border-border p-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <RepoIcon className="size-5" strokeWidth={1.5} />
                 </span>
                 <div className="min-w-0 flex-1 text-left">
@@ -864,7 +864,7 @@ export function CreateProjectWizard({
           {csvFile ? (
             // Second time: the file is here, and imported once the project exists.
             <div className="flex items-center gap-3 rounded-2xl border border-border p-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <HugeiconsIcon icon={FileUploadIcon} className="size-5" strokeWidth={1.5} />
               </span>
               <div className="min-w-0 flex-1 text-left">

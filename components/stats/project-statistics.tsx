@@ -329,7 +329,7 @@ export function ProjectStatistics({ project }: { project: Project }) {
               <p className="mb-3 text-sm font-medium text-muted-foreground">{t("prMergedPerWeek")}</p>
               <WeeklyBars
                 weeks={weeks}
-                series={[{ key: "merged", label: t("prMerged"), color: "bg-[#AA41FF]", values: prs.mergedPerWeek }]}
+                series={[{ key: "merged", label: t("prMerged"), color: "bg-status-in-review", values: prs.mergedPerWeek }]}
               />
             </div>
           </StatsCard>

@@ -388,7 +388,7 @@ function GitAccountBlock({
               danger === "account"
                 ? "bg-destructive/10 text-destructive"
                 : connection
-                  ? "bg-brand/10 text-brand"
+                  ? "bg-primary/10 text-primary"
                   : "bg-muted text-muted-foreground",
             )}
           >

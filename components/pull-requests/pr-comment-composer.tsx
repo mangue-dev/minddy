@@ -148,7 +148,7 @@ export function PrCommentComposer({
           // is anchored in the diff, at the size of a line of code, and
           // large corners would weigh more than the box itself.
           line ? "rounded-lg" : expanded ? "rounded-[1.625rem]" : "rounded-full",
-          drop.dragging && "ring-2 ring-brand/20",
+          drop.dragging && "ring-2 ring-primary/20",
         )}
         onClick={focusFieldIn}
         // The first tap on Send, Dictate or Attach is the button's (MIN-959).

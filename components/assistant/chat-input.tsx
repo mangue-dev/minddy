@@ -1832,7 +1832,7 @@ export const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
             // to their edge, and only the text between them moves.
             "flex flex-col",
             "transition-[height,box-shadow] duration-200 ease-out motion-reduce:transition-none",
-            drop.dragging && "ring-2 ring-brand/20"
+            drop.dragging && "ring-2 ring-primary/20"
           )}
           style={surfaceHeight === null ? undefined : { height: surfaceHeight }}
           onTransitionEnd={(event) => {

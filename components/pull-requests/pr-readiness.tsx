@@ -128,24 +128,24 @@ function readinessTone(state: PullRequestReadinessState | null): ReadinessTone {
 }
 
 const TONE_TEXT: Record<ReadinessTone, string> = {
-  ready: "text-emerald-700 dark:text-emerald-400",
-  pending: "text-amber-700 dark:text-amber-400",
+  ready: "text-success",
+  pending: "text-warning-strong",
   merged: "text-violet-700 dark:text-violet-400",
   blocked: "text-destructive",
 };
 
 const TONE_BADGE: Record<ReadinessTone, string> = {
-  ready: "bg-emerald-600/10 text-emerald-700 dark:text-emerald-400",
-  pending: "bg-amber-600/10 text-amber-700 dark:text-amber-400",
+  ready: "bg-success/10 text-success",
+  pending: "bg-warning/10 text-warning-strong",
   merged: "bg-violet-600/10 text-violet-700 dark:bg-violet-500/15 dark:text-violet-400",
   blocked: "bg-destructive/10 text-destructive",
 };
 
 const TONE_TRIGGER: Record<ReadinessTone, string> = {
   ready:
-    "!border-emerald-600/30 bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/15 focus-visible:bg-emerald-600/15 data-[state=open]:bg-emerald-600/15 data-[state=open]:text-emerald-700 dark:!border-emerald-400/30 dark:text-emerald-400 dark:data-[state=open]:text-emerald-400",
+    "!border-success/30 bg-success/10 text-success hover:bg-success/15 focus-visible:bg-success/15 data-[state=open]:bg-success/15 data-[state=open]:text-success",
   pending:
-    "!border-amber-600/30 bg-amber-600/10 text-amber-700 hover:bg-amber-600/15 focus-visible:bg-amber-600/15 data-[state=open]:bg-amber-600/15 data-[state=open]:text-amber-700 dark:!border-amber-400/30 dark:text-amber-400 dark:data-[state=open]:text-amber-400",
+    "!border-warning/30 bg-warning/10 text-warning-strong hover:bg-warning/15 focus-visible:bg-warning/15 data-[state=open]:bg-warning/15 data-[state=open]:text-warning-strong",
   merged:
     "!border-violet-600/30 bg-violet-600/10 text-violet-700 hover:bg-violet-600/15 focus-visible:bg-violet-600/15 data-[state=open]:bg-violet-600/15 data-[state=open]:text-violet-700 dark:!border-violet-400/30 dark:text-violet-400 dark:data-[state=open]:text-violet-400",
   blocked:
@@ -374,11 +374,11 @@ export function PrReadinessControl({
             <li
               key={condition.id}
               data-testid="pr-readiness-condition-passed"
-              className="flex items-start gap-2.5 rounded-md bg-emerald-500/10 px-2.5 py-2"
+              className="flex items-start gap-2.5 rounded-md bg-success/10 px-2.5 py-2"
             >
-              <HugeiconsIcon icon={CheckIcon} className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <HugeiconsIcon icon={CheckIcon} className="mt-0.5 size-4 shrink-0 text-success" />
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-emerald-700 dark:text-emerald-400">
+                <p className="text-sm text-success">
                   {t(PASSED_KEYS[condition.kind], {
                     provider: providerName,
                     count: condition.count ?? 0,
@@ -413,14 +413,14 @@ export function PrReadinessControl({
                 className={cn(
                   "flex flex-wrap items-center gap-2 rounded-md px-2.5 py-2",
                   blocker.status === "pending"
-                    ? "bg-amber-500/10"
+                    ? "bg-warning/10"
                     : "bg-destructive/10",
                 )}
               >
                 {blocker.kind === "checks" && checks && checks.total > 0 ? (
                   <ChecksDonut parts={checks.checks.map((check) => check.state)} />
                 ) : blocker.status === "pending" ? (
-                  <HugeiconsIcon icon={Clock01Icon} className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <HugeiconsIcon icon={Clock01Icon} className="size-4 shrink-0 text-warning-strong" />
                 ) : (
                   <HugeiconsIcon icon={AlertCircleIcon} className="size-4 shrink-0 text-destructive" />
                 )}
@@ -429,7 +429,7 @@ export function PrReadinessControl({
                     className={cn(
                       "text-sm",
                       blocker.status === "pending"
-                        ? "text-amber-700 dark:text-amber-400"
+                        ? "text-warning-strong"
                         : "text-destructive",
                     )}
                   >

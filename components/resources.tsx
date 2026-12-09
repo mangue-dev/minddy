@@ -713,8 +713,8 @@ export function DropOverlay({
       aria-hidden
       className={cn(
         "pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2",
-        "rounded-[inherit] border-2 border-dashed border-brand bg-brand/5 backdrop-blur-[2px]",
-        "text-sm font-medium text-brand",
+        "rounded-[inherit] border-2 border-dashed border-primary bg-primary/5 backdrop-blur-[2px]",
+        "text-sm font-medium text-primary",
         className
       )}
     >

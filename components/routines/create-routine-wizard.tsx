@@ -314,8 +314,8 @@ export function CreateRoutineWizard({
                 className={cn(
                   "flex items-center gap-3 rounded-xl border px-4 py-3 text-left outline-none transition-colors",
                   projectId === p.id
-                    ? "border-brand/50 bg-muted/40"
-                    : "border-border hover:border-brand/40 hover:bg-muted/30",
+                    ? "border-primary/50 bg-muted/40"
+                    : "border-border hover:border-primary/40 hover:bg-muted/30",
                 )}
               >
                 <ProjectOrb
@@ -415,7 +415,7 @@ export function CreateRoutineWizard({
       submitLabel: t("seeRoutine"),
       content: (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2 rounded-xl border border-brand/25 bg-brand/5 p-4 text-sm">
+          <div className="flex flex-col gap-2 rounded-xl border border-primary/25 bg-primary/5 p-4 text-sm">
             <span className="font-medium">{created?.title}</span>
             {"error" in preview ? null : (
               <span className="text-muted-foreground">

@@ -139,7 +139,7 @@ function StateDot({ state }: { state: string }) {
         ? "bg-destructive-button text-destructive-button-foreground"
         : state === "pending"
           ? "border border-border"
-          : "bg-brand text-brand-foreground";
+          : "bg-primary text-primary-foreground";
   const icon =
     state === "ready" || state === "done" || state === "skipped"
       ? Tick02Icon

@@ -72,7 +72,7 @@ export function AccountConnectedAppsSection() {
             <SettingsListRow
               key={grant.id}
               avatar={
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                   {isMcpAgentId(grant.agent) ? (
                     <McpAgentLogo agent={grant.agent} className="size-4" />
                   ) : (

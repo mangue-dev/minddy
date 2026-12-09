@@ -53,7 +53,7 @@ describe("PrReadinessControl trigger", () => {
     expect(blocked).toContain("text-destructive");
     const ready = control("ready", { mergeFlowActive: true });
     expect(ready).toContain(messages.PullRequests.readinessAutoMergeActive);
-    expect(ready).toContain("text-emerald-700");
+    expect(ready).toContain("text-success");
   });
 
   it("paints a merged pull request in the merged purple, not as an error", () => {

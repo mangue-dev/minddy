@@ -198,7 +198,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
           <>
             <SettingsListRow
               avatar={
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <Icon className="size-4" />
                 </span>
               }

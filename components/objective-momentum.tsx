@@ -30,7 +30,7 @@ const STATE_META: Record<
   accelerating: {
     key: "momentumAccelerating",
     icon: AnalyticsUpIcon,
-    className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    className: "bg-success/10 text-success",
   },
   steady: {
     key: "momentumSteady",
@@ -40,12 +40,12 @@ const STATE_META: Record<
   slowing: {
     key: "momentumSlowing",
     icon: AnalyticsDownIcon,
-    className: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    className: "bg-warning/10 text-warning-strong",
   },
   stalled: {
     key: "momentumStalled",
     icon: MinusSignIcon,
-    className: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    className: "bg-warning/10 text-warning-strong",
   },
   not_started: {
     key: "momentumNotStarted",
@@ -55,7 +55,7 @@ const STATE_META: Record<
   complete: {
     key: "momentumComplete",
     icon: CheckIcon,
-    className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    className: "bg-success/10 text-success",
   },
   canceled: {
     key: "momentumCanceled",
@@ -70,15 +70,15 @@ const PACE_META: Record<
 > = {
   on_track: {
     key: "momentumTargetOnTrack",
-    className: "text-emerald-700 dark:text-emerald-300",
+    className: "text-success",
   },
   at_risk: {
     key: "momentumTargetAtRisk",
-    className: "text-amber-700 dark:text-amber-300",
+    className: "text-warning-strong",
   },
   overdue: {
     key: "momentumTargetOverdue",
-    className: "text-rose-700 dark:text-rose-300",
+    className: "text-destructive",
   },
 };
 
@@ -295,8 +295,8 @@ function ObjectiveMomentumCard({ objective, issues }: ObjectiveMomentumProps) {
                               : interval.completed === 0
                                 ? "bg-foreground/10"
                                 : current
-                                  ? "bg-emerald-500"
-                                  : "bg-emerald-500/60",
+                                  ? "bg-success"
+                                  : "bg-success/60",
                           )}
                           style={{
                             height:
@@ -343,7 +343,7 @@ function ObjectiveMomentumCard({ objective, issues }: ObjectiveMomentumProps) {
             className="relative h-1.5 rounded-full bg-foreground/10"
           >
             <div
-              className="h-full rounded-full bg-emerald-500"
+              className="h-full rounded-full bg-success"
               style={{ width: `${insight.progressPercent}%` }}
             />
             <span

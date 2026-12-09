@@ -40,6 +40,28 @@ export const CATEGORY_COLOR_NAMES: Record<string, MessageKey<"Categories.colors"
   "#6b7280": "gray",
 };
 
+/** Darker shades of the palette colors that drop under 3:1 on white (the bar
+ for a graphic), drawn in light mode only. The stored hex stays the palette
+ color, so no data moves; dark mode draws it as is. */
+const LIGHT_MODE_SHADES: Record<string, string> = {
+  "#f97316": "#ea580c", // orange: 2.8 → 3.6:1
+  "#eab308": "#b7880a", // amber: 1.9 → 3.2:1
+  "#22c55e": "#16a34a", // green: 2.3 → 3.3:1
+  "#14b8a6": "#0d9488", // teal: 2.5 → 3.7:1
+};
+
+/** The shade a category color is drawn with in light mode. */
+export function categoryLightShade(color: string): string {
+  return LIGHT_MODE_SHADES[color.toLowerCase()] ?? color;
+}
+
+/** Custom properties read by `Dot` (components/ui/color-dot.tsx): one shade
+ per mode, picked by the `dark:` variant rather than by script. */
+export function categoryDotStyle(color: string | null | undefined): Record<`--${string}`, string> {
+  if (!color) return { "--dot-light": "var(--muted-foreground)", "--dot-dark": "var(--muted-foreground)" };
+  return { "--dot-light": categoryLightShade(color), "--dot-dark": color };
+}
+
 const HEX = /^#[0-9a-fA-F]{6}$/;
 export function isValidColor(value: unknown): value is string {
   return typeof value === "string" && HEX.test(value);

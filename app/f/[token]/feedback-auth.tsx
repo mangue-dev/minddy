@@ -113,7 +113,7 @@ export function FeedbackAuthDialog({
           }}
           className="flex flex-col items-center gap-5 pt-2 text-center"
         >
-          <span className="flex size-11 items-center justify-center rounded-full bg-brand/10 text-brand">
+          <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
             <HugeiconsIcon icon={MailValidation01Icon} className="size-5" />
           </span>
           <DialogHeader className="items-center gap-1.5 text-center">

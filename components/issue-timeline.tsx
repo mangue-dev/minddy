@@ -323,7 +323,7 @@ function BoardAvatar({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand",
+        "flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary",
         className,
       )}
     >
@@ -347,7 +347,7 @@ function ForgeAvatar({
     <span
       aria-hidden
       className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand",
+        "flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary",
         className,
       )}
     >
@@ -363,7 +363,7 @@ function IntegrationAvatar({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "flex size-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand",
+        "flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary",
         className,
       )}
     >
@@ -759,7 +759,7 @@ export function CommentBlock({
         {isPublic && !isReply && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-brand">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-1.5 py-0.5 text-[0.6875rem] font-medium text-primary">
                 <HugeiconsIcon icon={GlobeIcon} className="size-3" />
                 {t("publicComment")}
               </span>
@@ -1113,7 +1113,7 @@ export function ReplyComposer({
         "relative flex flex-col rounded-b-lg",
         // The same tune as the composer in public mode: what is written here leaves
         // in the same place, it should look the same.
-        threadIsPublic && "bg-brand/[0.03]"
+        threadIsPublic && "bg-primary/[0.03]"
       )}
       onClick={focusFieldIn}
       // The first tap on Send, Dictate or Attach is the button's (MIN-959).
@@ -1146,7 +1146,7 @@ export function ReplyComposer({
       />
       <div className="flex items-center justify-end gap-2 px-2.5 pb-2.5">
         {threadIsPublic && (
-          <span className="mr-auto inline-flex items-center gap-1.5 text-xs font-medium text-brand">
+          <span className="mr-auto inline-flex items-center gap-1.5 text-xs font-medium text-primary">
             <HugeiconsIcon icon={GlobeIcon} className="size-3.5" />
             {t("replyGoesPublic")}
           </span>
@@ -1252,7 +1252,7 @@ function CommentCard({
         // A public thread can be seen at a glance in a list that mixes it
         // two kinds: this is what distinguishes a team note from one
         // conversation that people read on the board.
-        threadIsPublic ? "border-brand/30" : "border-transparent"
+        threadIsPublic ? "border-primary/30" : "border-transparent"
       )}
     >
       {header ? (
@@ -1646,11 +1646,11 @@ export const CommentComposer = memo(function CommentComposer({
         // its own row (lib/use-composer-fold).
         "relative w-full bg-control transition-colors",
         expanded ? "rounded-[1.625rem]" : "rounded-full",
-        allowAttachments && drop.dragging && "ring-2 ring-brand/20",
+        allowAttachments && drop.dragging && "ring-2 ring-primary/20",
         // The composer CHANGES AIR when what we write goes onto the board.
         // A discreet pellet is missed; the surface tint, no — and it is
         // the only thing someone is looking at while typing.
-        isPublic && "bg-brand/[0.06]"
+        isPublic && "bg-primary/[0.06]"
       )}
       onClick={focusFieldIn}
       // The first tap on Send, Dictate or Attach is the button's (MIN-959).
@@ -1804,7 +1804,7 @@ function VisibilityToggle({
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
         isPublic
-          ? "border-brand/40 bg-brand/10 text-brand"
+          ? "border-primary/40 bg-primary/10 text-primary"
           : "border-transparent text-muted-foreground hover:bg-control hover:text-foreground",
         (disabled || locked) && "cursor-not-allowed opacity-50"
       )}
