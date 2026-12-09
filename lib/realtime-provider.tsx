@@ -28,6 +28,7 @@ import {
   keysForProjectEvent,
   projectCounterBump,
   keysForUserEvent,
+  userCatchUpKeysForTable,
   ownEchoCheck,
   projectScopeKeys,
   USER_SCOPE_KEYS,
@@ -42,6 +43,7 @@ import {
 import {
   createCatchUpQueue,
   createInitialCatchUp,
+  changedTopicTables,
   refreshMissedQueries,
   type CatchUpQueue,
   type ChangedTopicsCheck,
@@ -103,13 +105,16 @@ const BROADCAST_EVENTS = ["INSERT", "UPDATE", "DELETE"] as const;
 
 const INVALIDATE_COALESCE_MS = 200;
 
-/** The topics among `topics` that received a data change in the last `windowMs` (MIN-875). */
+/**
+ * The topics among `topics` that received a data change in the last
+ * `windowMs`, with the tables that changed (MIN-875, MIN-910).
+ */
 const checkChangedTopics: ChangedTopicsCheck = async (topics, windowMs) => {
   const { data, error } = await withClientRequestDeadline(
-    async (signal) => await getSupabase().rpc("realtime_topics_changed_since", { p_topics: topics, p_window_ms: windowMs }).abortSignal(signal),
+    async (signal) => await getSupabase().rpc("realtime_topic_tables_changed_since", { p_topics: topics, p_window_ms: windowMs }).abortSignal(signal),
     BACKEND_REQUEST_TIMEOUT_MS,
   );
-  return error || !Array.isArray(data) ? null : new Set(data as string[]);
+  return error ? null : changedTopicTables(data);
 };
 
 /**
@@ -279,9 +284,12 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       initial?.cancel();
     };
   }, []);
-  /** `initialTopic`: the scope's first join, whose gap the server can rule out. */
+  /**
+   * `initialTopic`: the scope's first join, whose gap the server can rule out.
+   * `keysForTable`: what one changed table feeds, to narrow that first re-read.
+   */
   const catchUp = useCallback(
-    (keys: QueryKey[], initialTopic?: string) => {
+    (keys: QueryKey[], initialTopic?: string, keysForTable?: (table: string) => readonly QueryKey[]) => {
       // Trace call point (MIN-307): a `catchUp` line followed by a
       // `longtask` is THE signature of the invalidation wave, and `cache` says
       // how many queries have been searched. No-op trace off.
@@ -293,7 +301,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       // is refetched by it whenever it is observed, and reading every issue
       // twice doubled the server work of each resume.
       if (keys.length === 0) return;
-      if (initialTopic) initialCatchUp.current?.push(initialTopic, keys);
+      if (initialTopic) initialCatchUp.current?.push(initialTopic, keys, keysForTable);
       else catchUpQueue.current?.push(keys);
     },
     [queryClient]
@@ -305,7 +313,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       keysFor: (change: BroadcastChange) => Invalidation[],
       scopeKeys: QueryKey[],
       /** Immediate write to caches, played before invalidation. */
-      apply?: (change: BroadcastChange) => void
+      apply?: (change: BroadcastChange) => void,
+      /** The keys one changed table feeds, when the table alone tells. */
+      keysForTable?: (table: string) => readonly QueryKey[]
     ) => {
       const supabase = getSupabase();
       let cancelled = false;
@@ -373,7 +383,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
                 hasSubscribed = true;
                 if (needsCatchUp) {
                   needsCatchUp = false;
-                  catchUp(scopeKeys, initialSubscription ? resolvedTopic : undefined);
+                  catchUp(scopeKeys, initialSubscription ? resolvedTopic : undefined, keysForTable);
                 }
                 coverage.joined();
               } else if (
@@ -461,7 +471,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (projectCounterBump(change) && !applyProjectCounterBump(queryClient, change)) {
         void queryClient.invalidateQueries({ queryKey: PROJECTS_KEY });
       }
-    });
+    }, userCatchUpKeysForTable);
   }, [userId, openScope, queryClient]);
 
   // One channel per project, reconciled in place: joining a new project or

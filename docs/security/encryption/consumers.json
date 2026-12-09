@@ -584,14 +584,14 @@
     "file": "app/api/me/board/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 47,
+    "line": 48,
     "storage": false
   },
   {
     "file": "app/api/me/board/route.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 53,
+    "line": 54,
     "storage": false
   },
   {
@@ -633,7 +633,7 @@
     "file": "app/api/me/summary/route.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 254,
+    "line": 272,
     "storage": false
   },
   {
@@ -1521,8 +1521,8 @@
   {
     "file": "lib/realtime-provider.tsx",
     "operation": "rpc",
-    "resource": "realtime_topics_changed_since",
-    "line": 109,
+    "resource": "realtime_topic_tables_changed_since",
+    "line": 114,
     "storage": false
   },
   {
@@ -1851,7 +1851,7 @@
     "file": "lib/server/add-comment.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 497,
+    "line": 502,
     "storage": false
   },
   {
@@ -3517,21 +3517,7 @@
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 316,
-    "storage": false
-  },
-  {
-    "file": "lib/server/create-issue.ts",
-    "operation": "rpc",
-    "resource": "next_issue_number",
-    "line": 438,
-    "storage": false
-  },
-  {
-    "file": "lib/server/create-issue.ts",
-    "operation": "from",
-    "resource": "issues",
-    "line": 454,
+    "line": 292,
     "storage": false
   },
   {
@@ -3544,148 +3530,162 @@
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
+    "resource": "issues",
+    "line": 498,
+    "storage": false
+  },
+  {
+    "file": "lib/server/create-issue.ts",
+    "operation": "from",
     "resource": "categories",
-    "line": 534,
+    "line": 556,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issue_categories",
-    "line": 558,
+    "line": 580,
+    "storage": false
+  },
+  {
+    "file": "lib/server/create-issue.ts",
+    "operation": "rpc",
+    "resource": "next_issue_number",
+    "line": 866,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 170,
+    "line": 176,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 191,
+    "line": 197,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 217,
+    "line": 223,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 228,
+    "line": 234,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 254,
+    "line": 261,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 262,
+    "line": 270,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 283,
+    "line": 291,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 294,
+    "line": 302,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 388,
+    "line": 397,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 471,
+    "line": 480,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 496,
+    "line": 505,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 622,
+    "line": 631,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 767,
+    "line": 776,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 790,
+    "line": 799,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 835,
+    "line": 844,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 861,
+    "line": 870,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 929,
+    "line": 938,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 992,
+    "line": 1001,
     "storage": false
   },
   {
     "file": "lib/server/cycles.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 1015,
+    "line": 1024,
     "storage": false
   },
   {

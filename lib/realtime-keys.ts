@@ -241,6 +241,16 @@ export function keysForUserEvent(change: BroadcastChange): Invalidation[] {
 }
 
 /**
+ * The keys a change to one user-topic table feeds, for the first catch-up of a
+ * page load (MIN-910). None of these depends on the row, so the table alone
+ * is enough; an unknown table gives none, and the whole scope is re-read.
+ */
+export function userCatchUpKeysForTable(table: string): QueryKey[] {
+  return keysForUserEvent({ operation: "UPDATE", table, schema: "public", record: null, old_record: null })
+    .map((invalidation) => invalidation.key);
+}
+
+/**
  * Is this echo that of a write that we have just done (MIN-156)?
  *
  * It decides TWO things, which go together: not to refresh caches which
