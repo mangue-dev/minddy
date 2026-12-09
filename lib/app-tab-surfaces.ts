@@ -11,7 +11,7 @@ export const appTabSurfaceLoaders = {
   "pull-requests": () => import("@/app/(app)/pull-requests/page"),
   feedback: () => import("@/components/feedback/feedback-team-page"),
   triage: () => import("@/app/(app)/projects/[id]/triage/page"),
-  routines: () => import("@/app/(app)/routines/page"),
+  routines: () => import("@/app/(app)/projects/[id]/routines/page"),
   objectives: () => import("@/app/(app)/projects/[id]/objectives/page"),
 };
 export const loadPullRequestDetailSurface = () => import("@/components/pull-requests/pr-detail").then((module) => module.PrDetail);

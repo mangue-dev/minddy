@@ -102,6 +102,11 @@ export function prefetchAppTabDestination(
     for (const options of predictedSelectionReads(queryClient, href)) void queryClient.prefetchQuery(options);
     return;
   }
+  if (route.projectId && route.section === "routines") {
+    // The account-wide list, which the project's screen filters.
+    void queryClient.prefetchQuery({ queryKey: routinesQueryKey(), queryFn: fetchRoutinesApi });
+    return;
+  }
   if (route.projectId && route.section !== "tickets" && route.section !== "triage") return;
   if (route.projectId) {
     prefetchProjectQueries(queryClient, route.projectId);
@@ -112,10 +117,6 @@ export function prefetchAppTabDestination(
   switch (route.section) {
     case "home": {
       void queryClient.prefetchQuery(myInvitationsQueryOptions);
-      return;
-    }
-    case "routines": {
-      void queryClient.prefetchQuery({ queryKey: routinesQueryKey(), queryFn: fetchRoutinesApi });
       return;
     }
     case "pull-requests": {

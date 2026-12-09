@@ -1,22 +1,30 @@
 "use client";
 
 import { expandParam } from "@/lib/ref-registry";
-import { routineHref } from "@/lib/app-urls";
+import { projectPath, routineHref } from "@/lib/app-urls";
 import { useEffect, useState } from "react";
-import { AppTabRouteBoundary, useAppTabActive, useAppTabRoute } from "@/lib/app-tab-route-context";
+import { AppTabRouteBoundary, ProjectRouteReady, useAppTabActive, useAppTabRoute } from "@/lib/app-tab-route-context";
+import { ListDetailSkeleton } from "@/components/route-skeletons";
 import { useOptionalAppTabNavigation } from "@/lib/app-tab-navigation-context";
 
 import { RoutinesPanel } from "@/components/routines/routines-panel";
 import type { RoutineDetailIntent } from "@/components/routines/routine-detail";
 import { usePublishCurrentView } from "@/lib/current-view-context";
 
-/** The global routines page, independent of the conversations page. */
+/** A project's routines screen (`/projects/<ref>/routines`, MIN-1100). */
 export function RoutinesPage() {
-  return <AppTabRouteBoundary><RoutinesPageInner /></AppTabRouteBoundary>;
+  return (
+    <AppTabRouteBoundary>
+      <ProjectRouteReady fallback={<ListDetailSkeleton />}><RoutinesPageInner /></ProjectRouteReady>
+    </AppTabRouteBoundary>
+  );
 }
 
 function RoutinesPageInner() {
-  const { pathname, searchParams } = useAppTabRoute();
+  const { pathname, searchParams, projectId: routeProjectId } = useAppTabRoute();
+  // ProjectRouteReady renders this only once the project is known.
+  const projectId = routeProjectId!;
+  const listHref = projectPath(projectId, "routines");
   const active = useAppTabActive();
   const navigation = useOptionalAppTabNavigation();
   const routineParam = expandParam(searchParams.get("routine"));
@@ -50,7 +58,7 @@ function RoutinesPageInner() {
     // An asynchronous callback from a hidden tab must not change another tab's URL.
     if (active && window.location.pathname === pathname &&
         (!navigation || navigation.session.getSnapshot().activeId === navigation.activeId)) {
-      window.history.replaceState(null, "", id ? routineHref(id) : "/routines");
+      window.history.replaceState(null, "", id ? routineHref(id, projectId) : listHref);
     }
   };
   const selectRoutine = (id: string | null) => {
@@ -70,13 +78,14 @@ function RoutinesPageInner() {
 
   usePublishCurrentView({
     href: selectedId
-      ? routineHref(selectedId)
-      : "/routines",
+      ? routineHref(selectedId, projectId)
+      : listHref,
   });
 
   return (
     <div className="flex h-full min-h-0">
       <RoutinesPanel
+        projectId={projectId}
         selectedId={selectedId}
         onSelect={selectRoutine}
         intent={intent && intent.routineId === selectedId ? intent.action : null}

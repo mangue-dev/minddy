@@ -1405,7 +1405,7 @@ function secondaryNavBackTarget(
 ): { label: string; href: string } | null {
   const board = objectiveBoard ? /^\/projects\/([^/]+)\/?$/.exec(pathname) : null;
   if (board) return { label: t("objectives"), href: projectPath(board[1]) };
-  const project = /\/projects\/([^/]+)\/(triage|feedback|objectives|pages|settings)(?:\/|$)/.exec(
+  const project = /\/projects\/([^/]+)\/(triage|feedback|objectives|pages|routines|settings)(?:\/|$)/.exec(
     pathname,
   );
   if (project) {
@@ -1414,6 +1414,7 @@ function secondaryNavBackTarget(
       feedback: "feedback",
       objectives: "objectives",
       pages: "pages",
+      routines: "routines",
       settings: "projectSettings",
     };
     return { label: t(labels[project[2]]), href: projectPath(project[1]) };
@@ -1421,7 +1422,6 @@ function secondaryNavBackTarget(
   if (pathname.startsWith("/library")) return { label: t("library"), href: "/home" };
   if (pathname.startsWith("/trash")) return { label: t("trash"), href: "/home" };
   if (pathname.startsWith("/pull-requests")) return { label: t("pullRequests"), href: "/home" };
-  if (pathname.startsWith("/routines")) return { label: t("routines"), href: "/home" };
   if (pathname.startsWith("/settings")) return { label: t("accountSettings"), href: "/home" };
   if (pathname.startsWith("/admin")) return { label: t("adminDashboard"), href: "/home" };
   return null;

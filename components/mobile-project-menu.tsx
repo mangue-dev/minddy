@@ -49,16 +49,14 @@ export function MobilePullRequestsMenu(navigation: MobileMenuNavigation) {
   return <BrowseCollection href="/pull-requests" navigation={navigation}>{(browse) => <AgentsPlanGate><PullRequests browse={browse} /></AgentsPlanGate>}</BrowseCollection>;
 }
 
-export function MobileRoutinesMenu(navigation: MobileMenuNavigation) {
-  return <BrowseCollection href="/routines" navigation={navigation}>{(browse) => <AgentsPlanGate><Routines browse={browse} selectedId={null} onSelect={(id) => browse.onSelect(id ? routineHref(id) : "/routines")} /></AgentsPlanGate>}</BrowseCollection>;
-}
-
 export function MobileProjectMenu({ projectId, kind, ...navigation }: {
   projectId: string;
-  kind: "objectives" | "pages" | "triage" | "feedback";
+  kind: "objectives" | "pages" | "triage" | "feedback" | "routines";
 } & MobileMenuNavigation) {
   return <BrowseCollection href={`${projectPath(projectId)}/${kind}`} navigation={navigation}>{(browse) =>
     kind === "objectives" ? <Objectives projectId={projectId} browse={browse} /> :
+    kind === "routines" ? <AgentsPlanGate><Routines projectId={projectId} browse={browse} selectedId={null}
+      onSelect={(id) => browse.onSelect(id ? routineHref(id, projectId) : projectPath(projectId, "routines"))} /></AgentsPlanGate> :
     kind === "pages" ? <Pages browse={browse} /> :
     kind === "triage" ? <Triage browse={browse} /> : <Feedback browse={browse} />
   }</BrowseCollection>;

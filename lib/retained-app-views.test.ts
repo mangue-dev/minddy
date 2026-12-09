@@ -94,7 +94,7 @@ describe("bounded retained board views", () => {
     expect(container.querySelector('[data-board-path="/projects/aur-9e3d0c35"]')).not.toBeNull();
   });
 
-  it.each(["/routines", "/projects/p/objectives"])("mounts the prepared route for %s and preserves its draft while hidden", async (path) => {
+  it.each(["/projects/p/routines", "/projects/p/objectives"])("mounts the prepared route for %s and preserves its draft while hidden", async (path) => {
     const prepared = vi.spyOn(surfaces, "preparedCollectionSurface").mockReturnValue(PreparedBoard);
     state.tabs = [{ id: "collection", href: path }, { id: "other", href: "/settings" }];
     Object.assign(state, { path, activeId: "collection", activeHref: path });
@@ -112,7 +112,7 @@ describe("bounded retained board views", () => {
   it("isolates routine selections and objective project scopes without expanding the shared host budget", async () => {
     withEarlierCapacity();
     state.tabs = Array.from({ length: 8 }, (_, index) => ({ id: `collection-${index}` }));
-    const routes = ["/routines", "/projects/p/objectives", "/projects/q/objectives", "/projects/p/feedback", "/projects/p/triage", "/projects/p/pages/a", "/projects/r/objectives", "/routines"];
+    const routes = ["/projects/p/routines", "/projects/p/objectives", "/projects/q/objectives", "/projects/p/feedback", "/projects/p/triage", "/projects/p/pages/a", "/projects/r/objectives", "/projects/p/routines"];
     for (let index = 0; index < routes.length; index++) {
       Object.assign(state, { path: routes[index], search: index === 0 ? "routine=first" : index === 7 ? "routine=second" : "", activeId: `collection-${index}` });
       state.activeHref = state.path + (state.search ? `?${state.search}` : ""); await render();
@@ -514,7 +514,7 @@ describe("bounded retained board views", () => {
 
   it("keeps a rotation through ten restored light tabs hot, and shrinks under heap pressure", async () => {
     const routes = ["/home", "/all", "/projects/p", "/projects/p/pages/a", "/projects/q/pages/b", "/pull-requests?pr=one",
-      "/routines", "/projects/p/triage", "/projects/p/feedback", "/projects/p/objectives"];
+      "/projects/p/routines", "/projects/p/triage", "/projects/p/feedback", "/projects/p/objectives"];
     const smallPage = { database_schema: null, content: { type: "doc", content: [{ type: "paragraph" }] } };
     client.setQueryData(["page", "a"], smallPage); client.setQueryData(["page", "b"], smallPage);
     state.tabs = routes.map((href, index) => ({ id: `t${index}`, href }));

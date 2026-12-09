@@ -56,7 +56,7 @@ describe("buildWorkspaceGroups (MIN-846)", () => {
     const rows = groups.flatMap((g) => g.items);
     expect(rows.every((row) => row.searchOnly)).toBe(true);
     expect(rows.map((row) => row.href)).toEqual([
-      "/routines?routine=r1",
+      "/projects/p1/routines?routine=r1",
       "/pull-requests?pr=pr1",
       "/pull-requests?pr=pr2",
       "/all?view=v-global",
@@ -70,7 +70,7 @@ describe("buildWorkspaceGroups (MIN-846)", () => {
     expect(groups[2].items[0].metaText).toBe("All issues");
 
     groups[0].items[0].onSelect?.();
-    expect(navigate).toHaveBeenCalledWith("/routines?routine=r1");
+    expect(navigate).toHaveBeenCalledWith("/projects/p1/routines?routine=r1");
   });
 
   it("drops rows of hidden projects but keeps PRs of a repository without project", () => {

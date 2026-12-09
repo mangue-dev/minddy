@@ -11,7 +11,7 @@ const MOVED_ROUTES: Readonly<Record<string, string>> = {
   // Personal statistics live in the profile since MIN-737.
   statistics: "settings",
 };
-const PROJECT_SECTIONS = new Set(["feedback", "objectives", "pages", "settings", "triage"]);
+const PROJECT_SECTIONS = new Set(["feedback", "objectives", "pages", "routines", "settings", "triage"]);
 const SELECTION_PARAMS = new Set([
   "view", "objective", "family", "tab", "open", "post", "routine", "pr", "entry",
 ]);
@@ -116,7 +116,7 @@ export interface AppTabRoute {
   pageId: string | null;
   /** `pull-requests?pr=` — a selected pull request. */
   prId: string | null;
-  /** `routines?routine=` — a selected routine. */
+  /** A project's `routines?routine=` — a selected routine. */
   routineId: string | null;
   /** `admin?tab=` — the admin dashboard tab the app tab is on. */
   adminTab: string | null;

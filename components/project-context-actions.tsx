@@ -1,6 +1,6 @@
 "use client";
 
-import { projectPath } from "@/lib/app-urls";
+import { projectHref, projectPath } from "@/lib/app-urls";
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -31,6 +31,7 @@ import { useHiddenProjects } from "@/lib/use-hidden-projects";
 import { openProjectSharePanel } from "@/lib/project-share-panel";
 import type { Project } from "@/lib/types";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
+import { ROUTINE_ICON } from "@/components/feature-icons";
 
 const icon = (data: Parameters<typeof HugeiconsIcon>[0]["icon"]) => (
   <HugeiconsIcon icon={data} className="size-4" />
@@ -85,7 +86,7 @@ export function useProjectRowActions(project: Project | null | undefined): Conte
 }
 
 /** The project tabs whose sidebar row offers a creation entry. */
-export type ProjectTabKind = "tickets" | "objectives" | "pages" | "feedback";
+export type ProjectTabKind = "tickets" | "objectives" | "pages" | "feedback" | "routines";
 
 export interface ProjectContextActions {
   /**
@@ -113,6 +114,7 @@ export function useProjectContextActions({
   const tc = useTranslations("Common");
   const tPages = useTranslations("Pages");
   const tFeedback = useTranslations("FeedbackBoard");
+  const tRoutines = useTranslations("Routines");
   const tMembers = useTranslations("Members");
   const { user } = useAuth();
   const { openCreateIssue, openCreateObjective } = useCreate();
@@ -155,8 +157,16 @@ export function useProjectContextActions({
         // and board settings; `?new=1` asks that page to open it once.
         onSelect: () => router.push(`${projectPath(project.id)}/feedback?new=1`),
       },
+      routines: {
+        id: "project-new-routine",
+        label: tRoutines("newRoutine"),
+        icon: icon(ROUTINE_ICON),
+        transfersFocus: true,
+        // The routines screen opens its home once for `?new=1`.
+        onSelect: () => router.push(projectHref(project.id, "routines", { new: 1 })),
+      },
     }),
-    [createProjectPage, openCreateIssue, openCreateObjective, router, t, tFeedback, tPages],
+    [createProjectPage, openCreateIssue, openCreateObjective, router, t, tFeedback, tPages, tRoutines],
   );
 
   const projectActions = useCallback(
@@ -228,7 +238,12 @@ export function useProjectContextActions({
 
   const tabActions = useCallback(
     (project: Project, tab: ProjectTabKind) =>
-      capabilitiesForProject(project, user?.id).canWrite ? [createActions(project)[tab]] : [],
+      // A routine spends the owner's budget: only the owner schedules one.
+      // The plan gate is the navigation's (components/app-shell-chrome.tsx).
+      (tab === "routines"
+        ? project.owner_id === user?.id
+        : capabilitiesForProject(project, user?.id).canWrite)
+        ? [createActions(project)[tab]] : [],
     [createActions, user?.id],
   );
 

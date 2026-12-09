@@ -9,11 +9,11 @@ describe("public tab surface preparation", () => {
     const { retainedAppViewKind } = await import("./retained-app-views");
     const routines = vi.spyOn(surfaces.appTabSurfaceLoaders, "routines").mockResolvedValue({ default: () => null } as never);
     const objectives = vi.spyOn(surfaces.appTabSurfaceLoaders, "objectives").mockResolvedValue({ default: () => null } as never);
-    await Promise.all([surfaces.prepareAppTabSurface("/routines"), surfaces.prepareAppTabSurface("/projects/p/objectives")]);
+    await Promise.all([surfaces.prepareAppTabSurface("/projects/p/routines"), surfaces.prepareAppTabSurface("/projects/p/objectives")]);
     expect(routines).toHaveBeenCalledOnce(); expect(objectives).toHaveBeenCalledOnce();
-    expect(surfaces.isAppTabSurfaceReady("/routines")).toBe(true);
+    expect(surfaces.isAppTabSurfaceReady("/projects/p/routines")).toBe(true);
     expect(surfaces.isAppTabSurfaceReady("/projects/p/objectives")).toBe(true);
-    expect(retainedAppViewKind("/routines")).toBe("routines");
+    expect(retainedAppViewKind("/projects/p/routines")).toBe("routines");
     expect(surfaces.preparedCollectionSurface("routines")).toBe((await surfaces.appTabSurfaceLoaders.routines()).default);
     expect(retainedAppViewKind("/projects/p/objectives")).toBe("objectives");
     expect(surfaces.preparedCollectionSurface("objectives")).toBe((await surfaces.appTabSurfaceLoaders.objectives()).default);

@@ -7,6 +7,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { coerceBillingPlanId, getBillingPlan, type BillingPlanId } from "@/lib/billing-plans";
 import { usePurchasesHidden } from "@/lib/native-app";
+import { routineHref } from "@/lib/app-urls";
 
 export interface NumoUsageExhaustedDetails {
   // Turns no longer hold a budget of their own (MIN-869); the
@@ -80,9 +81,11 @@ export function NumoUsageExhaustedCard({
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {details.cause === "routine_cap" ? (
-          <Button asChild size="sm" variant="ghost">
-            <Link href="/routines">{t("usageManageRoutine")}</Link>
-          </Button>
+          details.routineId ? (
+            <Button asChild size="sm" variant="ghost">
+              <Link href={routineHref(details.routineId)}>{t("usageManageRoutine")}</Link>
+            </Button>
+          ) : null
         ) : (
           <>
             {details.nextPlanId && !purchasesHidden ? (

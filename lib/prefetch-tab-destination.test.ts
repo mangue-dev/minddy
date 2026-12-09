@@ -34,7 +34,7 @@ describe("tab destination prefetch", () => {
     expect(appTabPreparationQueries(client, "/projects/p/pages/document").map((option) => option.queryKey)).toEqual([
       ["page", "document"], ["pages", "p"], ["issues", "p"], ["members", "p"], ["objectives", "p"],
     ]);
-    expect(appTabPreparationQueries(client, "/routines?routine=one").map((option) => option.queryKey)).toEqual([
+    expect(appTabPreparationQueries(client, "/projects/p/routines?routine=one").map((option) => option.queryKey)).toEqual([
       ["routines"], ["routines", "one", "runs"],
     ]);
     expect(appTabPreparationQueries(client, "/projects/p/objectives").map((option) => option.queryKey)).toEqual([
@@ -74,7 +74,7 @@ describe("tab destination prefetch", () => {
     expect(isPreparedAppTabDestination(client, "/projects/p")).toBe(false);
     for (const options of appTabPreparationQueries(client, "/projects/p")) client.setQueryData(options.queryKey, []);
     expect(isPreparedAppTabDestination(client, "/projects/p")).toBe(true);
-    for (const href of ["/routines", "/projects/p/objectives"]) {
+    for (const href of ["/projects/p/routines", "/projects/p/objectives"]) {
       for (const options of appTabPreparationQueries(client, href)) client.setQueryData(options.queryKey, []);
       expect(isPreparedAppTabDestination(client, href)).toBe(true);
     }
@@ -110,9 +110,9 @@ describe("tab destination prefetch", () => {
   });
 
   it("warms the routines list once per destination", async () => {
-    prefetchAppTabDestination(client, "/routines", new Set());
+    prefetchAppTabDestination(client, "/projects/p/routines", new Set());
     await vi.waitFor(() => expect(requested()).toEqual(["/api/routines"]));
-    prefetchAppTabDestination(client, "/routines", new Set());
+    prefetchAppTabDestination(client, "/projects/p/routines", new Set());
     await vi.waitFor(() => expect(requested()).toEqual(["/api/routines"]));
   });
 

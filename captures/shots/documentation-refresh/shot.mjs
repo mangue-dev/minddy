@@ -182,7 +182,7 @@ for (const locale of locales) {
       await conversation.first().dispatchEvent("click");
       await panel.getByText(numo.translations[locale][4], { exact: false }).waitFor();
     }, { width: 1200, height: 900 });
-    await capture("scheduled-routines-workflow", "/routines", "main", async () => {
+    await capture("scheduled-routines-workflow", `/projects/${fixture.projectId}/routines`, "main", async () => {
       const title = routines.translations[locale][0];
       await page.getByRole("button", { name: new RegExp(title) }).first().click();
       await page.getByRole("table").waitFor();

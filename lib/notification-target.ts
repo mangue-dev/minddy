@@ -43,10 +43,9 @@ export interface NotificationTarget {
 export function notificationTargetPath(n: NotificationTarget): string | null {
   // An instance variable changed: its history is in the admin dashboard.
   if (n.type === "instance_config_changed") return "/admin?tab=instance";
-  // The routine passes BEFORE the project test: its screen is global (the view
-  // routines, all projects combined), so it leads somewhere even if the
-  // line has no project.
-  if (n.routine_id) return routineHref(n.routine_id);
+  // The routine passes BEFORE the project test: without a project the link
+  // goes through `/routines`, which finds the routine's project itself.
+  if (n.routine_id) return routineHref(n.routine_id, n.project_id);
   // The pull request too: its page is global, and a PR without a ticket has nothing
   // else to open — this is even the normal case of a human RA.
   if (n.pull_request_id) return pullRequestHref(n.pull_request_id);
@@ -79,7 +78,7 @@ export function notificationTargetPath(n: NotificationTarget): string | null {
  * These are used to respond to "Is the page shown for this
  * notification?" », to close the pushed banner when we get there
  * (lib/push/dismiss.ts). The path alone is not enough: two routines live
- * on the same `/routines`, two tickets on the same board.
+ * on the same project's routines screen, two tickets on the same board.
  *
  * **One more target in `notificationTargetPath` = its parameter here**, otherwise
  * arriving at one would close the notifications of all the others. The test

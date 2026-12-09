@@ -34,6 +34,11 @@ const KINDS = [
     b: notificationTargetPath({ project_id: null, issue_id: null, routine_id: "rt-b" })!,
   },
   {
+    name: "routine in its project",
+    a: notificationTargetPath({ project_id: P, issue_id: null, routine_id: "rt-a" })!,
+    b: notificationTargetPath({ project_id: P, issue_id: null, routine_id: "rt-b" })!,
+  },
+  {
     name: "pull request",
     a: notificationTargetPath({ project_id: null, issue_id: null, pull_request_id: "pr-a" })!,
     b: notificationTargetPath({ project_id: null, issue_id: null, pull_request_id: "pr-b" })!,
