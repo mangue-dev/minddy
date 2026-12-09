@@ -8,11 +8,11 @@ import { hasVisibleOpenDialog } from "@/lib/visible-overlays";
 // a chord; the next key picks the destination. While a chord is armed, the
 // sidebar surfaces each option's second key as a <Kbd> hint (see AppSidebar).
 //
-//   Global:      G H home · G I inbox · G R pull requests · G J agents · G U routines
+//   Global:      G H home · G I inbox · G R pull requests · G J agents
 //                G A assistant (Numo) · Mod+Shift+K notes
 //                G B all issues (every project) · G M my issues
 //   In a project: G P the project's own board · G O objectives · G T triage
-//                 G F feedback · G S project settings
+//                 G F feedback · G U routines · G S project settings
 //
 // The listener runs in the capture phase and, once G is armed, consumes the
 // next key outright (preventDefault + stopImmediatePropagation) so it never
@@ -178,9 +178,6 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
           // (or closes) the panel.
           toggleAssistantRef.current();
           return true;
-        case "u":
-          go("/routines");
-          return true;
         case "a":
           toggleAssistantRef.current();
           return true;
@@ -213,6 +210,9 @@ export function KeyboardProvider({ children }: { children: ReactNode }) {
           return true;
         case "t":
           go(`${base}/triage`);
+          return true;
+        case "u":
+          go(`${base}/routines`);
           return true;
         case "s":
           go(`${base}/settings`);

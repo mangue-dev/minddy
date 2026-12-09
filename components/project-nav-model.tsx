@@ -6,7 +6,7 @@ import {
   Target01Icon,
 } from "@hugeicons/core-free-icons";
 import { AppIcon } from "@/components/icon";
-import { BOARD_ICON } from "@/components/feature-icons";
+import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
 import type { ProjectTabKind } from "@/components/project-context-actions";
 import { projectPath, type ProjectTab } from "@/lib/app-urls";
 import type { ProjectTriageCount } from "@/lib/types";
@@ -44,12 +44,16 @@ interface ProjectNavTabSpec {
   contextTab?: ProjectTabKind;
   /** Which half of the project's triage count the row carries. */
   badge?: { half: keyof ProjectTriageCount; labelKey: ProjectNavBadgeKey };
+  /** The row needs a plan that includes agents (routines run Numo). */
+  requiresAgents?: true;
 }
 
 /**
  * A project's screens, in the order both the sidebar and the phone sheet show
  * them. The wiki sits between Objectives and Triage: it reads with where the
  * project is going, while the queues and their counters stay together below.
+ * Routines (MIN-1100) close the list, just above the settings: they are the
+ * project's automation rather than a queue to work through.
  */
 export const PROJECT_NAV_TABS: readonly ProjectNavTabSpec[] = [
   // P (project): B is the all-project board, from a project too.
@@ -60,6 +64,7 @@ export const PROJECT_NAV_TABS: readonly ProjectNavTabSpec[] = [
     badge: { half: "triage", labelKey: "triageBadge" } },
   { key: "feedback", labelKey: "feedback", icon: MessageMultiple01Icon, shortcut: "F", contextTab: "feedback",
     badge: { half: "feedback", labelKey: "feedbackBadge" } },
+  { key: "routines", labelKey: "routines", icon: ROUTINE_ICON, shortcut: "U", contextTab: "routines", requiresAgents: true },
   { key: "settings", labelKey: "projectSettings", icon: Settings01Icon, shortcut: "S" },
 ];
 

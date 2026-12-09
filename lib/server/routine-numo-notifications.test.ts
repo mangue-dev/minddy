@@ -53,7 +53,7 @@ describe("Numo routine notifications", () => {
       const [, rows, options] = h.notify.mock.calls[0];
       expect(rows).toEqual([expect.objectContaining({ user_id: "owner", type, routine_id: "routine" })]);
       expect(options).toEqual({ replaceUnread: true });
-      expect(notificationTargetPath(rows[0])).toBe("/routines?routine=routine");
+      expect(notificationTargetPath(rows[0])).toBe("/projects/project/routines?routine=routine");
       expect(updates).toEqual(lastError ? [{ last_error: lastError }] : []);
     });
 

@@ -68,7 +68,7 @@ import { usePlanGates } from "@/lib/use-billing-query";
 import { useMobileLayout, useMobileViewport } from "@/lib/use-mobile-layout";
 import { trackPressState } from "@/lib/press-state";
 import { primeMobileKeyboard } from "@/lib/mobile-sheet-focus";
-import { MobileProjectMenu, MobileRoutinesMenu, MobilePullRequestsMenu, MobileSettingsMenu } from "@/components/mobile-project-menu";
+import { MobileProjectMenu, MobilePullRequestsMenu, MobileSettingsMenu } from "@/components/mobile-project-menu";
 import { MobileNavigation, type MobileMenuSection, type MobileMenuPanel, type MobileMenuNavigation } from "@/components/mobile-navigation";
 import { useAccountActions } from "@/components/mobile-account";
 import { AppTopBar } from "@/components/app-top-bar";
@@ -100,7 +100,7 @@ import {
 } from "@/components/project-nav-model";
 import { projectChip, useShellCommandGroups } from "@/components/app-shell-palette-commands";
 import { SidebarNavOverlay } from "@/components/sidebar-nav-overlay";
-import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
+import { BOARD_ICON } from "@/components/feature-icons";
 import { useSidebarVisibility } from "@/lib/sidebar-visibility-context";
 import { useCommandPaletteLauncher } from "@/lib/use-command-palette-launcher";
 import type {
@@ -280,7 +280,6 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
   }, []);
   const t = useTranslations("Nav");
   const ti = useTranslations("Issue");
-  const tRoutines = useTranslations("Routines");
   const tBilling = useTranslations("Billing");
   const tProjects = useTranslations("Projects");
   const tPages = useTranslations("Pages");
@@ -420,7 +419,6 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     setExportOpen(true);
   }, []);
 
-  const isRoutines = pathname.startsWith("/routines");
   const { counts: triageCounts } = useTriageCountsQuery();
 
   // Shares the ["issues", projectId] cache with the board (no extra realtime
@@ -842,30 +840,6 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
       t("pullRequestsBadge", { count: openPrCount })
     ),
   };
-  // Numo has no sidebar item any more: the conversation is only reachable from
-  // the FAB, whose animated border carries the “working” signal. The finished /
-  // awaiting / unread dots of the former item live in the inbox rows and in the
-  // conversation history of the panel. The palette entry and G J open it.
-  const routinesItem: AppNavItem = {
-    key: "routines",
-    label: t("routines"),
-    icon: ROUTINE_ICON,
-    href: "/routines",
-    active: isRoutines,
-    shortcut: "U",
-    descends: true,
-    disabled: !agentsAllowed,
-    tooltip: agentsAllowed ? undefined : tBilling("agentsGateTitle"),
-    // Only an owner can schedule a routine; the page checks the scheduler.
-    contextActions: agentsAllowed && projects.some((p) => p.owner_id === user?.id) ? [{
-      id: "routines-new",
-      label: tRoutines("newRoutine"),
-      icon: <HugeiconsIcon icon={Add01Icon} className="size-4" />,
-      transfersFocus: true,
-      onSelect: () => router.push("/routines?new=1"),
-    }] : undefined,
-  };
-
   /**
    * The HOME panel — the sidebar's top level. It is shown as-is when no
    * project is open, and it is also what the back rows lift to FROM a
@@ -878,7 +852,6 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         items: [
           inboxItem,
           pullRequestsItem,
-          routinesItem,
           {
             key: "all-global",
             label: t("allIssues"),
@@ -990,14 +963,17 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
               active: entry.active,
               shortcut: entry.shortcut,
               ...(entry.descends ? { descends: true } : {}),
-              ...(entry.contextTab ? { contextActions: projectContext.tabActions(currentProject, entry.contextTab) } : {}),
+              // Plan locks (MIN-72): the row stays visible, grayed out, and
+              // offers nothing to create.
+              ...(entry.requiresAgents && !agentsAllowed ? { disabled: true, tooltip: tBilling("agentsGateTitle") }
+                : entry.contextTab ? { contextActions: projectContext.tabActions(currentProject, entry.contextTab) } : {}),
               badge: navEntryBadge(entry, t),
             }),
           ),
         },
       ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentProject, homeSections, navLocation, triageCounts, homeBadge, projectContext.tabActions, t]);
+  }, [currentProject, homeSections, navLocation, triageCounts, homeBadge, projectContext.tabActions, agentsAllowed, t, tBilling]);
 
   // The inbox is a compact top control on desktop and a slot of the bottom
   // bar on a phone: neither lists it among the rows.
@@ -1053,7 +1029,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     const panels = new Map<string, MobileMenuPanel>();
     projects.forEach((project) => {
       const base = projectPath(project.id);
-      const resource = (kind: "objectives" | "pages" | "triage" | "feedback"): MobileMenuPanel => ({ key: `${project.id}-${kind}`, title: t(kind), sidebarRoute: kind === "pages" && pathname.startsWith(`${base}/pages`) ? pathname : `${base}/${kind}`,
+      const resource = (kind: "objectives" | "pages" | "triage" | "feedback" | "routines"): MobileMenuPanel => ({ key: `${project.id}-${kind}`, title: t(kind), sidebarRoute: kind === "pages" && pathname.startsWith(`${base}/pages`) ? pathname : `${base}/${kind}`,
         render: (navigation: MobileMenuNavigation) => <MobileProjectMenu {...navigation} projectId={project.id} kind={kind} />,
         backBadge: projectBackBadge(project.id) });
       panels.set(project.id, { key: projectNavKey(project.id), title: project.name, project, sections: [{
@@ -1062,7 +1038,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
           label: t(entry.labelKey),
           icon: menuIcon(entry.icon),
           active: entry.active,
-          ...(entry.contextTab ? { contextActions: projectContext.tabActions(project, entry.contextTab) } : {}),
+          ...(entry.contextTab && !(entry.requiresAgents && !agentsAllowed) ? { contextActions: projectContext.tabActions(project, entry.contextTab) } : {}),
           ...(entry.key === "tickets" ? { href: entry.href }
             : { panel: entry.key === "settings" ? settingsPanel(project) : resource(entry.key) }),
           badge: navEntryBadge(entry, t),
@@ -1075,7 +1051,6 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         const projectId = projectIdFromNavKey(item.key);
         return { ...item,
         panel: projectId ? panels.get(projectId)
-          : item.key === "routines" ? { key: "routines", title: t("routines"), sidebarRoute: "/routines", backBadge: homeBackBadge, render: (navigation: MobileMenuNavigation) => <MobileRoutinesMenu {...navigation} /> }
           : item.key === "pull-requests" ? { key: "pull-requests", title: t("pullRequests"), sidebarRoute: "/pull-requests", backBadge: homeBackBadge, render: (navigation: MobileMenuNavigation) => <MobilePullRequestsMenu {...navigation} /> }
           : undefined,
         };
@@ -1089,7 +1064,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     // `homeBadge` is a fresh element each render; `toSortEverywhere` and the
     // Smart Assign warnings it is built from are the real dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projects, switcherProjects, homeDesktopSections, inboxCount, currentProject, pathname, navLocation, triageCounts, projectContext.tabActions, t, projectBackBadge, homeBackBadge, homeBadgeLabel, toSortEverywhere, smartAssignWarnings.length]);
+  }, [projects, switcherProjects, homeDesktopSections, inboxCount, currentProject, pathname, navLocation, triageCounts, projectContext.tabActions, agentsAllowed, t, projectBackBadge, homeBackBadge, homeBadgeLabel, toSortEverywhere, smartAssignWarnings.length]);
 
   // Opening the palette arms the cross-project index if idle hasn't yet, and
   // revalidates it when the snapshot has aged (no-op while fresh).

@@ -67,7 +67,7 @@ export function mentionTargetPath(
   // there is nothing to resolve. So do the account-wide targets.
   if (type === "project") return id ? projectPath(id) : null;
   if (type === "pull_request") return id ? pullRequestHref(id) : null;
-  if (type === "routine") return id ? routineHref(id) : null;
+  if (type === "routine") return id ? routineHref(id, projectId) : null;
   if (type === "cycle") return CYCLE_VIEW_PATH;
   if (type === "mcp") return MCP_SETTINGS_PATH;
   if (!id || !projectId) return null;

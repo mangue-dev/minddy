@@ -126,7 +126,7 @@ export function resolveProjectSegment<T extends { id: string }>(
   return segment ? resolveRef(projectSegmentCode(segment), projects) : undefined;
 }
 
-export type ProjectTab = "objectives" | "pages" | "triage" | "feedback" | "settings";
+export type ProjectTab = "objectives" | "pages" | "triage" | "feedback" | "routines" | "settings";
 
 /** `/projects/min-3f2a9c81[/tab]`. */
 export function projectPath(project: ProjectRefSource | string, tab?: ProjectTab): string {
@@ -203,9 +203,14 @@ export function feedbackPostHref(project: ProjectRefSource | string, postId: str
   return projectHref(project, "feedback", { post: recordRef(postId) });
 }
 
-/** `/routines?routine=8b1e04aa`. */
-export function routineHref(routineId: string): string {
-  return withQuery("/routines", { routine: recordRef(routineId) });
+/**
+ * A routine in its project: `/projects/min-3f2a9c81/routines?routine=8b1e04aa`.
+ * Without its project the link goes through `/routines?routine=8b1e04aa`,
+ * which looks the routine up and redirects to its project (MIN-1100).
+ */
+export function routineHref(routineId: string, project?: ProjectRefSource | string | null): string {
+  const query = { routine: recordRef(routineId) };
+  return project ? projectHref(project, "routines", query) : withQuery("/routines", query);
 }
 
 /** `/pull-requests?pr=8b1e04aa`. */

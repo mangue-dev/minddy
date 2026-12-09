@@ -21,6 +21,7 @@ const PROJECT_TABS = new Set<string>([
   "pages",
   "triage",
   "feedback",
+  "routines",
   "settings",
 ]);
 

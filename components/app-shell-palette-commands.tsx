@@ -293,27 +293,31 @@ export function useShellCommandGroups({
                 keywords: ["numo", "chat", "assistant", "conversation"],
                 onSelect: () => openAssistant(),
               },
-              {
-                // ROUTINES (MIN-185) have their own page and their own
-                // entry into primary navigation.
-                key: "go-routines",
-                label: tRoutines("title"),
-                icon: ROUTINE_ICON,
-                href: "/routines",
-                keys: ["G", "U"],
-                entityType: "navigation",
-                keywords: [
-                  "routine",
-                  "routines",
-                  "schedule",
-                  "scheduled",
-                  "cron",
-                  "récurrent",
-                  "programmé",
-                  "planifié",
-                ],
-                onSelect: () => router.push("/routines"),
-              },
+              // ROUTINES (MIN-185) live in each project since MIN-1100: the
+              // entry, like its chord, opens the current project's.
+              ...(currentProject
+                ? [{
+                    key: "go-routines",
+                    label: tRoutines("title"),
+                    icon: ROUTINE_ICON,
+                    href: projectPath(currentProject.id, "routines"),
+                    keys: ["G", "U"],
+                    entityType: "navigation" as const,
+                    keywords: [
+                      "routine",
+                      "routines",
+                      "schedule",
+                      "scheduled",
+                      "cron",
+                      "récurrent",
+                      "programmé",
+                      "planifié",
+                      currentProject.name,
+                      currentProject.key,
+                    ],
+                    onSelect: () => router.push(projectPath(currentProject.id, "routines")),
+                  }]
+                : []),
             ]
           : []),
          {

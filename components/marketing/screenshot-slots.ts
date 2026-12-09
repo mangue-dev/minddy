@@ -95,7 +95,7 @@ const SLOTS = {
   },
   routines: {
     id: "routines",
-    route: "/routines",
+    route: "/projects/<id>/routines",
     shot:
       "The Routines tab: two or three routines in the list, one selected with its schedule line under the title and the list of its runs with their statuses (success, pull request opened, error).",
     altKey: "shotAlt_routines",

@@ -72,7 +72,7 @@ export function buildWorkspaceGroups(input: WorkspaceGroupInput): PaletteGroup[]
   const routineRows = input.routines.flatMap((routine): PaletteItem[] => {
     const project = visibleProject(projectById, routine.project_id);
     if (!project) return [];
-    const href = routineHref(routine.id);
+    const href = routineHref(routine.id, project);
     return [{
       key: `routine-${routine.id}`,
       label: routine.title,

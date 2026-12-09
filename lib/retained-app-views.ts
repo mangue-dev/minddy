@@ -46,8 +46,7 @@ export function retainedAppViewKind(pathname: string): RetainedAppView["kind"] |
   if (pathname === "/all") return "global-board";
   if (/^\/projects\/[^/]+$/.test(pathname)) return "project-board";
   if (pathname === "/pull-requests") return "pull-requests";
-  if (pathname === "/routines") return "routines";
-  const section = pathname.match(/^\/projects\/[^/]+\/(pages(?:\/[^/]+)?|feedback|triage|objectives)$/)?.[1]?.split("/")[0];
+  const section = pathname.match(/^\/projects\/[^/]+\/(pages(?:\/[^/]+)?|feedback|triage|objectives|routines)$/)?.[1]?.split("/")[0];
   return (section as RetainedAppView["kind"] | undefined) ?? null;
 }
 

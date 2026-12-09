@@ -278,7 +278,7 @@ const ROUTINES_RULE: ToolRule = {
   as a questionnaire. Say what a routine is when you create the first one: each occurrence is a
   Numo conversation that runs unattended and never asks questions, so never write an instruction
   that waits for the owner's answer (ask for a note instead), and its executions are read in the
-  Routines tab. When the tool refuses because the user is not the owner, say so and stop. To tell
+  project's Routines tab. When the tool refuses because the user is not the owner, say so and stop. To tell
   the user what their routine HAS BEEN DOING, use
   list_routine_runs (history: state, outcome, errors) and read_routine_occurrence
   (one run in full, including its conversation) — when you are running inside an occurrence, say

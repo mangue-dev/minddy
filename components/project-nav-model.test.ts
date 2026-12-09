@@ -25,17 +25,20 @@ const activeKeys = (projectId: string, location: ProjectNavLocation) =>
 describe("project navigation model", () => {
   it("lists every project screen once, in sidebar order, each linking to its own tab", () => {
     const entries = projectNavEntries(P, at(base), undefined);
-    expect(entries.map((entry) => entry.key)).toEqual(["tickets", "objectives", "pages", "triage", "feedback", "settings"]);
+    expect(entries.map((entry) => entry.key)).toEqual(["tickets", "objectives", "pages", "triage", "feedback", "routines", "settings"]);
     expect(entries.map((entry) => entry.href)).toEqual([
       base,
       projectPath(P, "objectives"),
       projectPath(P, "pages"),
       projectPath(P, "triage"),
       projectPath(P, "feedback"),
+      projectPath(P, "routines"),
       projectPath(P, "settings"),
     ]);
     expect(new Set(PROJECT_NAV_TABS.map((tab) => tab.shortcut)).size).toBe(PROJECT_NAV_TABS.length);
     expect(entries.filter((entry) => !entry.descends).map((entry) => entry.key)).toEqual(["tickets"]);
+    // Routines run Numo: only that row asks for the agents plan (MIN-1100).
+    expect(entries.filter((entry) => entry.requiresAgents).map((entry) => entry.key)).toEqual(["routines"]);
   });
 
   it("marks exactly the screen on display", () => {
@@ -43,6 +46,7 @@ describe("project navigation model", () => {
     expect(activeKeys(P, at(`${base}/objectives`))).toEqual(["objectives"]);
     expect(activeKeys(P, at(`${base}/pages/82a6b365`))).toEqual(["pages"]);
     expect(activeKeys(P, at(`${base}/settings`))).toEqual(["settings"]);
+    expect(activeKeys(P, at(`${base}/routines`))).toEqual(["routines"]);
     expect(activeKeys(OTHER, at(base))).toEqual([]);
   });
 
@@ -70,7 +74,7 @@ describe("project navigation model", () => {
 
   it("reads a project back from its home-panel row key, and nothing from other rows", () => {
     expect(projectIdFromNavKey(projectNavKey(P))).toBe(P);
-    expect(projectIdFromNavKey("routines")).toBeNull();
+    expect(projectIdFromNavKey("pull-requests")).toBeNull();
     expect(projectIdFromNavKey("home-back")).toBeNull();
   });
 });

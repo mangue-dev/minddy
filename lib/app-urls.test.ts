@@ -36,6 +36,9 @@ describe("readable application URLs", () => {
     expect(issueHref(PROJECT, { id: PAGE, number: 42, project_id: PROJECT })).toBe(
       "/projects/min-3f2a9c81?issue=MIN-42",
     );
+    // A routine opens in its project; without one the link goes through the
+    // `/routines` redirect, which finds the project itself (MIN-1100).
+    expect(routineHref(PAGE, PROJECT)).toBe("/projects/min-3f2a9c81/routines?routine=8b1e04aa");
     expect(routineHref(PAGE)).toBe("/routines?routine=8b1e04aa");
   });
 

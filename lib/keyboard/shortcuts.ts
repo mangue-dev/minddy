@@ -44,7 +44,6 @@ export const CHEATSHEET: CheatsheetSection[] = [
         keys: [["G"], ["R"]],
       },
       { id: "nav.agents", labelKey: "navAgents", keys: [["G"], ["J"]] },
-      { id: "nav.routines", labelKey: "navRoutines", keys: [["G"], ["U"]] },
       { id: "nav.assistant", labelKey: "navAssistant", keys: [["G"], ["A"]] },
       {
         id: "nav.notes",
@@ -69,6 +68,7 @@ export const CHEATSHEET: CheatsheetSection[] = [
       { id: "nav.pages", labelKey: "navPages", keys: [["G"], ["W"]] },
       { id: "nav.triage", labelKey: "navTriage", keys: [["G"], ["T"]] },
       { id: "nav.feedback", labelKey: "navFeedback", keys: [["G"], ["F"]] },
+      { id: "nav.routines", labelKey: "navRoutines", keys: [["G"], ["U"]] },
       {
         id: "nav.projectSettings",
         labelKey: "navProjectSettings",
