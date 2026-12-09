@@ -2,7 +2,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { MAX_ATTACHMENT_UPLOAD_BYTES } from "@/lib/attachment-upload-limits";
+import { MAX_FORGE_ATTACHMENT_UPLOAD_BYTES } from "@/lib/attachment-upload-limits";
 import { FORGE_ATTACHMENTS_BUCKET, forgeAttachmentProxyUrl } from "@/lib/forge-image-assets";
 import { resolveUploadedMimeType, servedMimeType } from "@/lib/inline-safe";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
@@ -44,7 +44,7 @@ export async function prAttachmentResponse(
   const actor = await requireActor(scope, "read");
   if (!actor.ok) return actor.response;
 
-  if (file.size > MAX_ATTACHMENT_UPLOAD_BYTES) {
+  if (file.size > MAX_FORGE_ATTACHMENT_UPLOAD_BYTES) {
     return NextResponse.json({ error: "File too large" }, { status: 413 });
   }
 

@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { forgeAttachmentMarkdown } from "@/lib/forge-image-assets";
 import { sendableUpload } from "@/lib/mobile/upload-body";
-import { MAX_ATTACHMENT_UPLOAD_BYTES, MAX_ATTACHMENT_UPLOAD_MB } from
+import { MAX_FORGE_ATTACHMENT_UPLOAD_BYTES, MAX_FORGE_ATTACHMENT_UPLOAD_MB } from
   "@/lib/attachment-upload-limits";
 
 /**
@@ -46,8 +46,8 @@ export function useForgeUploads(
   const addFiles = useCallback(
     (files: Iterable<File>) => {
       for (const file of files) {
-        if (file.size > MAX_ATTACHMENT_UPLOAD_BYTES) {
-          toast.error(t("tooLarge", { name: file.name, max: MAX_ATTACHMENT_UPLOAD_MB }));
+        if (file.size > MAX_FORGE_ATTACHMENT_UPLOAD_BYTES) {
+          toast.error(t("tooLarge", { name: file.name, max: MAX_FORGE_ATTACHMENT_UPLOAD_MB }));
           continue;
         }
         const name = file.name || "fichier";

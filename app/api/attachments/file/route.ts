@@ -173,5 +173,26 @@ export async function GET(request: NextRequest) {
     headers["X-Frame-Options"] = "SAMEORIGIN";
   }
 
-  return new NextResponse(body, { headers });
+  return new NextResponse(streamBytes(body), { headers });
+}
+
+const STREAM_CHUNK_BYTES = 1024 * 1024;
+
+/**
+ * The bytes as a stream (MIN-1103): the hosting platform refuses a buffered
+ * response over 4.5 MB, and files up to 20 MB are served here.
+ */
+function streamBytes(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  let offset = 0;
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (offset >= bytes.byteLength) {
+        controller.close();
+        return;
+      }
+      const end = Math.min(offset + STREAM_CHUNK_BYTES, bytes.byteLength);
+      controller.enqueue(bytes.subarray(offset, end));
+      offset = end;
+    },
+  });
 }

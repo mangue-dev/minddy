@@ -409,7 +409,7 @@
     "file": "app/api/attachments/upload/route.ts",
     "operation": "rpc",
     "resource": "account_storage_quota_allows",
-    "line": 61,
+    "line": 71,
     "storage": false
   },
   {
@@ -815,7 +815,7 @@
     "file": "app/api/projects/[id]/pages/[pageId]/files/route.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 51,
+    "line": 53,
     "storage": false
   },
   {
@@ -1026,6 +1026,13 @@
     "operation": "from",
     "resource": "stripe_webhook_events",
     "line": 108,
+    "storage": false
+  },
+  {
+    "file": "app/api/uploads/parts/route.ts",
+    "operation": "rpc",
+    "resource": "account_storage_quota_allows",
+    "line": 37,
     "storage": false
   },
   {
@@ -11504,7 +11511,7 @@
     "file": "lib/server/routine-event-processing.ts",
     "operation": "rpc",
     "resource": "cleanup_routine_events",
-    "line": 268,
+    "line": 278,
     "storage": false
   },
   {

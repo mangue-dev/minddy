@@ -501,7 +501,7 @@ Os recursos aparecem como cartões: a própria imagem ou o ícone do tipo de arq
 
 A participação e o acesso ao projeto regem a discussão e os recursos internos. Adicionar um recurso a um ticket não o publica para visitantes anônimos. Ao se referir ao feedback, diferencie a discussão interna da equipe de uma resposta pública antes de enviar texto.
 
-Depois da operação, confira se o recurso enviado aparece e pode ser aberto. Se houver falha, preserve o arquivo original, leia o erro de upload e verifique o limite aplicável de tamanho de arquivo ou armazenamento da conta. Operadores de instâncias auto-hospedadas também precisam de metadados, políticas e bytes do Storage funcionais. Evite anexar credenciais ou despejos privados de diagnóstico.
+Depois da operação, confira se o recurso enviado aparece e pode ser aberto. Se houver falha, preserve o arquivo original, leia o erro de upload e verifique se o arquivo tem menos de 20 MB e cabe no armazenamento da conta. Operadores de instâncias auto-hospedadas também precisam de metadados, políticas e bytes do Storage funcionais. Evite anexar credenciais ou despejos privados de diagnóstico.
 
 ## Vincular dependências e tickets relacionados {#issue-dependencies}
 

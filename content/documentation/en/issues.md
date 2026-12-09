@@ -502,7 +502,7 @@ Resources appear as cards: the image itself or the file type's icon, the name an
 
 Issue membership and project access govern internal discussion and resources. Adding a resource to an issue does not publish it anonymously. When referring to feedback, distinguish the team-only discussion from a public response before sending text.
 
-Check that an uploaded resource appears and can be opened after the operation. If it fails, preserve the original file, read the upload error, and verify the applicable file size or account-storage limit. Self-hosted operators also need working Storage metadata, policies and raw bytes. Avoid posting credentials or private diagnostic dumps as attachments.
+Check that an uploaded resource appears and can be opened after the operation. If it fails, preserve the original file, read the upload error, and check that the file is under 20 MB and fits the account's storage. Self-hosted operators also need working Storage metadata, policies and raw bytes. Avoid posting credentials or private diagnostic dumps as attachments.
 
 ## Link dependencies and related issues {#issue-dependencies}
 

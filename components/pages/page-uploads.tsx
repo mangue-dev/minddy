@@ -1,6 +1,7 @@
 "use client";
 
 import { shareRequestHeaders } from "@/lib/share-request";
+import { needsStagedUpload, stageUpload } from "@/lib/staged-upload-client";
 import { createUuid } from "@/lib/create-uuid";
 
 // One page UPLOADS (MIN-280): what an image or file block has
@@ -137,38 +138,51 @@ export function postFile<T = PageFileUploaded>(
     accept?: (data: unknown) => boolean;
   } = {}
 ): Promise<T> {
-  return sendableUpload(file).then((body) => new Promise<T>((resolve, reject) => {
+  return sendableUpload(file).then(async (body) => {
     const form = new FormData();
     for (const [name, value] of Object.entries(fields)) form.append(name, value);
-    form.append("file", body, file.name);
-    const request = new XMLHttpRequest();
-    request.open("POST", url);
-    // In a share guest's tab, name the share like every other page request.
-    for (const [name, value] of Object.entries(shareRequestHeaders())) {
-      request.setRequestHeader(name, value);
+    const share = shareRequestHeaders();
+    // Too large for one request (MIN-1103): the parts go first, then this
+    // request only names them. A share guest has no account to stage parts
+    // under, so their file keeps the single request.
+    const staged = needsStagedUpload(body.size) && Object.keys(share).length === 0;
+    if (staged) {
+      const reference = await stageUpload(body, file.name,
+        { onProgress: (ratio) => onProgress(ratio * 0.95) });
+      form.append("staged", JSON.stringify(reference));
+    } else {
+      form.append("file", body, file.name);
     }
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        onProgress(event.loaded / event.total);
+    return new Promise<T>((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open("POST", url);
+      // In a share guest's tab, name the share like every other page request.
+      for (const [name, value] of Object.entries(share)) {
+        request.setRequestHeader(name, value);
       }
-    };
-    request.onload = () => {
-      let payload: unknown = null;
-      try {
-        payload = JSON.parse(request.responseText);
-      } catch {
-        payload = null;
-      }
-      const data = payload as (T & { error?: string }) | null;
-      if (request.status >= 200 && request.status < 300 && data && accept(data)) {
-        resolve(data);
-      } else {
-        reject(new Error(data?.error || `upload failed (${request.status})`));
-      }
-    };
-    request.onerror = () => reject(new Error("network error"));
-    request.send(form);
-  }));
+      request.upload.onprogress = (event) => {
+        if (!staged && event.lengthComputable && event.total > 0) {
+          onProgress(event.loaded / event.total);
+        }
+      };
+      request.onload = () => {
+        let payload: unknown = null;
+        try {
+          payload = JSON.parse(request.responseText);
+        } catch {
+          payload = null;
+        }
+        const data = payload as (T & { error?: string }) | null;
+        if (request.status >= 200 && request.status < 300 && data && accept(data)) {
+          resolve(data);
+        } else {
+          reject(new Error(data?.error || `upload failed (${request.status})`));
+        }
+      };
+      request.onerror = () => reject(new Error("network error"));
+      request.send(form);
+    });
+  });
 }
 
 /**

@@ -500,7 +500,7 @@ Le risorse appaiono come schede: l’immagine stessa o l’icona del tipo di fil
 
 L’appartenenza e l’accesso al progetto regolano discussione e risorse interne. Aggiungere una risorsa a un ticket non la pubblica per visitatori anonimi. Quando fai riferimento al feedback, distingui la discussione riservata al gruppo da una risposta pubblica prima di inviare testo.
 
-Dopo l’operazione, verifica che una risorsa caricata compaia e si possa aprire. Se il caricamento fallisce, conserva il file originale, leggi l’errore e verifica il limite applicabile di dimensione o spazio dell’account. Gli operatori di istanze autonome hanno bisogno anche di metadati, policy e dati dei file di Storage funzionanti. Evita di allegare credenziali o dump diagnostici privati.
+Dopo l’operazione, verifica che una risorsa caricata compaia e si possa aprire. Se il caricamento fallisce, conserva il file originale, leggi l’errore e verifica che il file pesi meno di 20 MB e rientri nello spazio dell’account. Gli operatori di istanze autonome hanno bisogno anche di metadati, policy e dati dei file di Storage funzionanti. Evita di allegare credenziali o dump diagnostici privati.
 
 ## Collegare dipendenze e ticket correlati {#issue-dependencies}
 
