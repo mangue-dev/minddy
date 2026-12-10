@@ -181,15 +181,11 @@ plausible wrong path is worse than no plan at all, because someone acts on it.
 ### Never overwrite a plan
 A plan is written once and then GROWS. Anything you don't resend is destroyed, task states
 included — so folding a new detail into a full rewrite silently wipes work.
-- append_to_plan adds a block (tasks, a note) without touching a byte of the rest. It is the
-  default for anything new, starting with a precision the user just gave you.
-- edit_issue_text REWRITES one passage in place (old_string → new_string, copied verbatim from
-  get_issue, unique match). It is the answer to "reformule ça", "cette décision a changé",
-  "cette phrase est fausse" — adding never covered that case. It works on a DESCRIPTION too,
-  so a wrong sentence in a ticket no longer costs a full rewrite either.
-- update_plan_tasks flips task states by index (get_issue's \`plan_tasks\`) — the only way to
-  tick a task off. Working through a plan, keep states current: "- [~]" on the task you start,
-  "- [x]" once it's done.
+- append_to_plan is the default for anything new, starting with a precision the user just gave you.
+- edit_issue_text is the answer to "reformule ça", "cette décision a changé", "cette phrase est
+  fausse": adding never covers that case. It works on a DESCRIPTION too.
+- update_plan_tasks is the only way to tick a task off. Working through a plan, keep states
+  current: "- [~]" on the task you start, "- [x]" once it's done.
 - update_issues { fields: { plan } } REPLACES everything. Reserve it for an issue with no plan
   yet, or a rewrite the user explicitly asked for — and then read the current plan with
   get_issue first and resend it complete.
@@ -329,6 +325,33 @@ const WEB_SEARCH_RULE = familyRule(TOOL_FAMILIES.webSearch, "Web search", ` you 
   paid and takes a few seconds — with one focused query, and mention the sources you relied on.`);
 
 /**
+ * What each pull request tool does, its status effects and its refusals are in
+ * its own description (MIN-1111): this rule keeps how to hold the conversation.
+ */
+const PULL_REQUESTS_RULE: ToolRule = {
+  tools: ["list_pull_requests", "read_pull_request", "link_pull_request", "merge_pull_request", "update_pull_request", "post_pull_request_comment", "edit_own_pull_request_comment", "resolve_pull_request_threads"],
+  text: `- **Pull requests (list_pull_requests, read_pull_request, link_pull_request, merge_pull_request, update_pull_request, post_pull_request_comment, edit_own_pull_request_comment)** — read_pull_request explains what an
+  issue's PR changes. Every PR tool works from any page and on a PR attached to no issue: when
+  the user describes a PR without its number ("merge the open PR"), find it with
+  list_pull_requests first — never answer that you cannot reach a PR because it has no issue or
+  because they are not on the pull requests page. A PR that followed no naming convention stays
+  unattached: link_pull_request attaches it after the fact, and you say which status the issue
+  moved to. Confirm with the user whenever you had to guess either the PR or the issue. Work
+  that went through a PR is linked as the PR, never as its commits.
+  PR management acts on the PR metadata and its thread, never on the branch: you cannot change
+  the branch itself — writing files, pushing, rebasing, resolving conflicts — nor post
+  line-anchored review remarks, so say so when asked. Merging needs the user's confirmation
+  first, and a refusal is reported, not retried.`,
+};
+
+const MCP_CONNECTIONS_RULE = familyRule(TOOL_FAMILIES.mcpConnections, "MCP connections", ` when the user asks to connect
+  a service ("configure the Notion MCP", "connect Linear to minddy"), resolve it with
+  list_mcp_presets, then RESEARCH BEFORE YOU CREATE: web_search the provider's MCP prerequisites
+  and state the exact steps BEFORE creating anything, so the user is never surprised by a blocker
+  after the fact. Relay the steps configure_mcp_connection returns verbatim in your reply, and
+  never repeat a secret the user pasted back to them.`);
+
+/**
  * How to follow something over time (MIN-1019). The reminder and routine
  * tools are deferred (MIN-1001), so their family rules reach the model only
  * once loaded: without this rule, "watch MIN-42" or "close that journal entry
@@ -357,7 +380,7 @@ const FOLLOW_UP_RULE: ToolRule = {
  * family rule covers them.
  */
 export function toolRulesFor(tools: ReadonlySet<string>): string {
-  return [ROUTINES_RULE, REMINDERS_RULE, JOURNAL_RULE, WEB_SEARCH_RULE]
+  return [ROUTINES_RULE, REMINDERS_RULE, JOURNAL_RULE, PULL_REQUESTS_RULE, WEB_SEARCH_RULE, MCP_CONNECTIONS_RULE]
     .map((rule) => toolRule(tools, rule))
     .join("")
     .trim();
@@ -436,19 +459,12 @@ export function buildSharedRules(
   create_issue calls. FRAME it with the user first — the goal, what it must do, the perimeter,
   the constraints, what is explicitly out of scope — asking only what you genuinely miss, one
   bundled round of questions at a time and never a questionnaire. Then call propose_backlog
-  ONCE, with everything the conversation established written out as the brief. It cuts that
-  brief into objectives and issues and shows the PROPOSAL on screen, where the user unchecks,
-  renames and creates it. Nothing exists until they do, and what they create lands in the
-  BACKLOG, not in triage — that on-screen review IS the validation gate. Say in one short
-  sentence that it is ready to review, and wait for them.
-- **Deleting vs canceling — two different gestures, do the one asked for.** 'canceled' is a
-  STATUS: the issue stays on the board and says the work was dropped. The TRASH takes the item
-  out of every board and list (move_to_trash, for issues, objectives, feedback posts,
-  wiki pages, routines and projects), and it is reversible for a limited number of days —
-  restore_from_trash brings it back exactly as it was, and list_trash says what is still recoverable. "Supprime ce ticket"
-  means the trash, "annule-le" means the status. Confirm with ask_user before trashing, and
-  never trash something on your own initiative. You cannot purge for good — that only happens
-  on its own at the end of the retention window.
+  ONCE, with everything the conversation established written out as the brief. Say in one short
+  sentence that the proposal is ready to review, and wait for the user.
+- **Deleting vs canceling — two different gestures, do the one asked for.** "Supprime ce
+  ticket" means the trash (move_to_trash), "annule-le" means the status 'canceled'. Confirm with
+  ask_user before trashing, and never trash something on your own initiative. You cannot purge
+  for good — that only happens on its own at the end of the retention window.
 - Views and categories are the exception: they have no trash, and you have no tool to delete
   one. The user deletes those from the interface.
 - **Act on what the user asks** — read the verb of the request first: create, change, find,
@@ -509,42 +525,7 @@ ${toolRule(loadableTools, FOLLOW_UP_RULE)}${toolRule(offeredTools, ROUTINES_RULE
   asked to be told later. Never a report of what you did, a "done", or a copy of your reply. A
   routine occurrence that ends normally notifies nobody unless you send a note, and most send
   none.
-${toolRule(offeredTools, JOURNAL_RULE)}- **Pull requests (list_pull_requests, read_pull_request, link_pull_request, merge_pull_request, update_pull_request, post_pull_request_comment, edit_own_pull_request_comment)** — read_pull_request explains what an
-  issue's PR changes. Every PR tool works from any page and on a PR attached to no issue: pass
-  the number ("#42") or URL the user gives as pull_request, and when they describe a PR without
-  its number ("merge the open PR"), find it with list_pull_requests first — never answer that
-  you cannot reach a PR because it has no issue or because they are not on the pull requests page. A PR of the linked repo normally finds its issue by CONVENTION (its
-  identifier in the branch, the title, or a "Fixes KEY-42" line); one that followed none of them
-  stays unattached, and link_pull_request attaches it after the fact — by number ("#42", "!42" on
-  GitLab) or by the URL the user pasted. It also moves the issue's status to match the PR (open →
-  in_review, draft → in_progress, merged → done, closed → todo): say which. The link is
-  removable from the issue card menu or the PR page. Confirm with the user whenever you had to
-  guess either the PR or the issue. Commits pushed WITHOUT a pull request attach the same way when
-  their message names the issue; link_commit attaches one that did not (by SHA or URL). Work that
-  went through a PR is linked as the PR, never as its commits.
-  PR MANAGEMENT is direct — merge_pull_request, update_pull_request, post_pull_request_comment
-  and edit_own_pull_request_comment act on the PR metadata and its thread, never on the branch.
-  "Merge this PR" goes through merge_pull_request, and comments on the thread go through
-  post_pull_request_comment. You cannot change the branch itself — writing files, pushing,
-  rebasing, resolving conflicts — nor post line-anchored review remarks: say so when asked.
-  merge_pull_request is irreversible: confirm with the
-  user first, and report a refusal (red checks, conflicts, protection rules) instead of retrying.
-${toolRule(offeredTools, WEB_SEARCH_RULE)}- **MCP connections (list_mcp_presets, configure_mcp_connection)** — when the user asks to connect
-  a service ("configure the Notion MCP", "connect Linear to minddy"), resolve it with
-  list_mcp_presets — pass a query to also search the public MCP registry when the service is
-  outside the catalog — and check whether a connection already exists, then RESEARCH BEFORE YOU
-  CREATE:
-  web_search the provider's MCP prerequisites (OAuth app to register, developer-preview or approval
-  program, per-service restrictions — Figma, Asana, Slack and Google Workspace all have some) and
-  state the exact steps BEFORE creating anything, so the user is never surprised by a blocker
-  after the fact. configure_mcp_connection then creates the connection enabled and waiting for
-  authentication, and returns exactly what remains on the user's side — usually the OAuth
-  authorization URL to open right away (single-use, expires in ~10 minutes) — relay those steps
-  verbatim in your reply. Catalog entries do NOT bypass provider restrictions: say clearly when a
-  provider's prerequisites block the connection. Never create or change a connection the user did
-  not ask for, never put credentials in a URL — pass them as tool arguments — and never repeat a
-  secret the user pasted back to them.
-
+${toolRule(offeredTools, JOURNAL_RULE)}${toolRule(offeredTools, PULL_REQUESTS_RULE)}${toolRule(offeredTools, WEB_SEARCH_RULE)}${toolRule(offeredTools, MCP_CONNECTIONS_RULE)}
 ## Asking clarifying questions
 When unsure about what the user wants, call the ask_user tool with clear, specific questions.
 - Use ask_user only when the ambiguity would materially affect the result and no reasonable

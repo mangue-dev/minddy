@@ -15,8 +15,17 @@ function without(names: readonly string[]): ReadonlySet<string> {
   return new Set([...ALL_TOOLS].filter((name) => !names.includes(name)));
 }
 
+/**
+ * The pull request rule covers the read tools and the link tool as well as the
+ * pullRequestActions family, so any of them gives it.
+ */
+const PULL_REQUEST_TOOLS = [
+  "list_pull_requests", "read_pull_request", "link_pull_request", ...TOOL_FAMILIES.pullRequestActions.tools,
+];
+
 /** The families that have a rule, with the line that opens it. */
-const RULED = Object.entries(TOOL_FAMILIES).flatMap(([family, { tools }]: [string, { tools: readonly string[] }]) => {
+const RULED = Object.entries(TOOL_FAMILIES).flatMap(([family, meta]: [string, { tools: readonly string[] }]) => {
+  const tools = family === "pullRequestActions" ? PULL_REQUEST_TOOLS : meta.tools;
   const rule = toolRulesFor(new Set(tools));
   return rule ? [{ family, tools, rule, heading: rule.slice(0, rule.indexOf("\n")) }] : [];
 });
@@ -35,7 +44,7 @@ const project = {
 describe("tool-family rules in Numo's prompt", () => {
   it("covers the families whose use the prompt explains", () => {
     expect(RULED.map(({ family }) => family)).toEqual(
-      expect.arrayContaining(["routines", "reminders", "journal", "webSearch"]),
+      expect.arrayContaining(["routines", "reminders", "journal", "webSearch", "pullRequestActions", "mcpConnections"]),
     );
   });
 
@@ -59,6 +68,13 @@ describe("tool-family rules in Numo's prompt", () => {
       }
     });
   }
+
+  it("leaves the long pull request and MCP blocks out of a turn without their tools", () => {
+    const rules = buildSharedRules("en", without([...PULL_REQUEST_TOOLS, ...TOOL_FAMILIES.mcpConnections.tools]));
+    expect(rules).not.toContain("**Pull requests (");
+    expect(rules).not.toContain("**MCP connections (");
+    expect(rules).toContain("merging a pull request");
+  });
 
   it("applies to the project and the global prompt alike", () => {
     const { tools, heading } = RULED.find(({ family }) => family === "reminders")!;

@@ -4,6 +4,7 @@ import { MAX_BULK_ISSUES } from "@/lib/server/mcp/surface-limits";
 import { toolError, executePageTool } from "./helpers";
 import type { ToolContext, ToolExecution } from "./context";
 import { MENTIONS_IN_MARKDOWN, IMAGES_IN_MARKDOWN, TEXT_EDITS_PROPERTY } from "./schemas";
+import { PAGE_BODY_SYNTAX } from "@/lib/page-body-syntax";
 import { defineNumoTool } from "../tool-registry";
 
 /**
@@ -18,23 +19,9 @@ const PAGE_FILES_DESCRIPTION =
   "image, get its markdown from embed_image; you cannot add another kind of " +
   "file, and you must never invent one of those urls.";
 
-/**
- * What a page body accepts, said where the model reads it: it cannot use a
- * syntax nobody told it about, nor guess how a page links another. The MCP's
- * page body (`lib/server/mcp/page-tools.ts`) says more than this one: it adds
- * callouts and that a dollar that is not math stays plain.
- */
+/** What a page body accepts: the list shared with the MCP page tools, closed with Numo's own sentences. */
 const PAGE_BODY_DESCRIPTION =
-  "The page BODY in markdown. Supported: headings (## and ###, since a single " +
-  "'# ' is the page title), bold/italic/inline code, links, bullet and numbered " +
-  "lists, task lists ('- [ ]' / '- [x]'), quotes, fenced code blocks, horizontal " +
-  "rules, <details><summary>…</summary>…</details> collapsibles, LaTeX equations " +
-  "('$E = mc^2$' inline; a block is a '$$' line, the LaTeX, then a closing '$$' " +
-  "line), and " +
-  "page mentions '[@Title](mention:page/<page_id>)' to link another page (inline: text " +
-  "can follow it; '[[page:<page_id>]]' is read as the same mention). Anything " +
-  "else degrades to plain text." + MENTIONS_IN_MARKDOWN + " " +
-  PAGE_FILES_DESCRIPTION;
+  PAGE_BODY_SYNTAX + MENTIONS_IN_MARKDOWN + " " + PAGE_FILES_DESCRIPTION;
 
 /** The creation has no `page_id`: it leaves the dispatch above. */
 async function executeCreatePage(

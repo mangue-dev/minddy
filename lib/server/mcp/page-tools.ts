@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { readTextEdits, TEXT_EDIT_FIELDS } from "./text-edit-input";
 import { MCP_IMAGES_IN_MARKDOWN, MCP_MENTIONS_IN_MARKDOWN } from "./instructions";
+import { PAGE_BODY_SYNTAX } from "@/lib/page-body-syntax";
 import { DATABASE_ENTRY_VALUES, DATABASE_TOOL_SCHEMA, databaseToolDescription } from "@/lib/server/database-tool-schema";
 import {
   DATABASE_VIEWS_TOOL_SCHEMA,
@@ -89,19 +90,8 @@ const IMAGES_AND_FILES =
 const BODY = z
   .string()
   .describe(
-    "The page BODY in markdown. Supported: headings (## and ###, since a single " +
-      "'# ' is the page title), bold/italic/inline code, links, bullet and " +
-      "numbered lists, task lists ('- [ ]' / '- [x]'), quotes, fenced code " +
-      "blocks, horizontal rules, <details><summary>…</summary>…</details> " +
-      "collapsibles, <aside data-type=\"callout\" " +
-      "data-page-callout-color=\"blue\" data-page-callout-icon=\"💡\">…</aside> " +
-      "callouts, LaTeX equations ('$E = mc^2$' inline; a block is a '$$' line, the " +
-      "LaTeX, then a closing '$$' line; a dollar that is not math, like a price, " +
-      "stays plain), " +
-      "and page mentions '[@Title](mention:page/<page_id>)' to link " +
-      "another page (inline: text can follow it; '[[page:<page_id>]]' is read as " +
-      "the same mention). Anything else degrades to plain text. Never send " +
-      "ProseMirror JSON — markdown is the contract." + MCP_MENTIONS_IN_MARKDOWN + " " +
+    PAGE_BODY_SYNTAX +
+      " Never send ProseMirror JSON — markdown is the contract." + MCP_MENTIONS_IN_MARKDOWN + " " +
       IMAGES_AND_FILES
   );
 
