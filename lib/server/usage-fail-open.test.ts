@@ -29,7 +29,8 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
-const { hasUsageBudget, ownerHasUsageBudget } = await import("./usage");
+const { ensureUsageBudget, hasUsageBudget, ownerHasUsageBudget } = await import("./usage");
+const { usesByokForSurface } = await import("@/lib/server/ai-runtime");
 
 let log: ReturnType<typeof vi.spyOn>;
 
@@ -51,6 +52,14 @@ describe("budget checks on a database error", () => {
     h.rpc.mockResolvedValue({ data: null, error: { message: "ledger down" } });
     await expect(hasUsageBudget("user-1")).resolves.toBe(true);
     expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("background budget check failed"), "ledger down");
+  });
+
+  it("enforces a spent budget when only the BYOK lookup fails", async () => {
+    vi.mocked(usesByokForSurface).mockRejectedValueOnce(new Error("keys down"));
+    await expect(ensureUsageBudget("user-1", "assistant", "assistant_model")).rejects.toMatchObject({
+      code: "usage_budget_exceeded",
+    });
+    expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("BYOK lookup failed"), "Error");
   });
 
   it("lets an owner check through and logs once when the project read fails", async () => {

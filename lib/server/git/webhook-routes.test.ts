@@ -483,6 +483,30 @@ describe("POST /api/webhooks/github", () => {
     expect(recordForgePrGesture).not.toHaveBeenCalled();
   });
 
+  it("signals a second review request whose snapshot ties with the stored PR", async () => {
+    // GitHub dates deliveries to the second: two reviewers asked at once send
+    // two deliveries with the same updated_at, and the second is not applied.
+    findPullRequestByNumber.mockResolvedValue({ id: "pr-7", number: 7 });
+    upsertPullRequestWithOutcome.mockResolvedValueOnce({
+      row: { id: "pr-7", number: 7, updated_at: "2026-10-04T11:00:00+00:00" }, applied: false,
+    });
+    const response = await githubPOST(githubRequest({
+      event: "pull_request",
+      body: {
+        action: "review_requested", number: 7,
+        repository: { id: 9001, full_name: "acme/app" },
+        pull_request: { number: 7, updated_at: "2026-10-04T11:00:00Z" },
+        requested_reviewer: { login: "reviewer-two" },
+        sender: { login: "octocat", type: "User" },
+      },
+    }));
+    expect(response.status).toBe(200);
+    await vi.waitFor(() => expect(journalPullRequestSignal).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "pr_review_requested", reviewerLogins: ["reviewer-two"] }),
+    ));
+    expect(recordForgePrGesture).not.toHaveBeenCalled();
+  });
+
   it("records a synchronize push without re-applying the stored state to the tickets", async () => {
     upsertPullRequestWithOutcome.mockResolvedValueOnce({ row: null, applied: true });
     findPullRequestByNumber.mockResolvedValue({ id: "pr-1", state: "open" });

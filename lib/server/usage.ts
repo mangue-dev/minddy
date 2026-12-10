@@ -230,11 +230,15 @@ export async function ensureUsageBudget(
         ? usesByokForSurface(userId, surface, modelKeys)
         : Promise.resolve(false),
     ]);
-    // Preserve usage-read error precedence while overlapping independent reads.
+    // Only a failed usage read fails open. A failed BYOK lookup counts as
+    // "not BYOK", so it cannot lift a budget the usage read shows as spent.
     if (usageRead.status === "rejected") throw usageRead.reason;
-    if (byokRead.status === "rejected") throw byokRead.reason;
+    if (byokRead.status === "rejected") {
+      console.error("[usage] BYOK lookup failed; enforcing the managed budget",
+        byokRead.reason instanceof Error ? byokRead.reason.name : "unknown");
+    }
     usage = usageRead.value;
-    if (!managed || byokRead.value) return usage;
+    if (!managed || (byokRead.status === "fulfilled" && byokRead.value)) return usage;
   } catch (err) {
     return budgetReadFailedOpen("pre-flight", err, null);
   }

@@ -144,4 +144,3 @@ export async function beginNumoTurn(input: BeginNumoTurnInput): Promise<NumoTurn
   if (!turn) throw new Error("Numo turn was not created");
   return hydrateNumoTurn(turn, input.userId);
 }
-

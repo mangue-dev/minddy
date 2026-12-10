@@ -125,10 +125,11 @@ describe("usage admission independent reads", () => {
     log.mockRestore();
   });
 
-  it("fails open when the BYOK lookup fails although usage was read", async () => {
+  it("still refuses a spent budget when only the BYOK lookup fails", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     h.byok.mockRejectedValue(new Error("BYOK unavailable"));
-    await expect(ensureUsageBudget("user-1", "assistant", "assistant_model")).resolves.toBeNull();
+    await expect(ensureUsageBudget("user-1", "assistant", "assistant_model"))
+      .rejects.toMatchObject({ code: "usage_budget_exceeded" });
     expect(log).toHaveBeenCalledOnce();
     log.mockRestore();
   });

@@ -207,6 +207,13 @@ interface PullRequestEvent {
   requested_team?: { slug?: string } | null;
 }
 
+/** Two forge timestamps name the same instant (formats may differ). */
+function sameInstant(a: string | undefined, b: string | undefined): boolean {
+  if (!a || !b) return false;
+  const left = Date.parse(a);
+  return Number.isFinite(left) && left === Date.parse(b);
+}
+
 /**
  * Actions that describe a PR state to INGEST (MIN-143). Wider than
  * `githubPrStateForAction`, which only drives the ticket lifecycle: here the
@@ -372,14 +379,16 @@ async function handlePullRequest(payload: PullRequestEvent): Promise<void> {
     });
   }
 
-  // Dated, replay-safe snapshots preserve history even when a newer PR won.
-  // An older or replayed delivery must not drive runs, issue status,
-  // notifications, or activity after the PR row refused its stale snapshot.
-  if (ingestion && !ingestion.applied) return;
-
   // Background Numo (MIN-926): a review request is addressed to someone.
   // The App bot asking is Numo's own gesture, which never wakes Numo.
-  if (action === "review_requested" && !isBot(payload.sender)) {
+  // GitHub dates deliveries to the second: asking two reviewers at once sends
+  // two deliveries with the same updated_at, and the row refuses the second
+  // as not newer. A tie is still a new request; an older snapshot is not.
+  // Exact replays never get here: the delivery dedup drops them.
+  const tiedSnapshot = !!ingestion && !ingestion.applied &&
+    sameInstant(ingestion.row?.updated_at, payload.pull_request?.updated_at);
+  if (action === "review_requested" && !isBot(payload.sender) &&
+      (!ingestion || ingestion.applied || tiedSnapshot)) {
     const pr = await findPullRequestByNumber({ provider: "github", repoFullName, number });
     if (pr) {
       await journalPullRequestSignal({
@@ -390,6 +399,11 @@ async function handlePullRequest(payload: PullRequestEvent): Promise<void> {
       });
     }
   }
+
+  // Dated, replay-safe snapshots preserve history even when a newer PR won.
+  // An older or replayed delivery must not drive runs, issue status,
+  // notifications, or activity after the PR row refused its stale snapshot.
+  if (ingestion && !ingestion.applied) return;
 
   // Inbox: The project learns that a pull request is waiting for eyes. Here, right
   // after ingestion, and not lower with the other notifications: these
