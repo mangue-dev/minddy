@@ -35,9 +35,10 @@ vi.mock("@/lib/server/page-database-views", () => ({
   deletePageDatabaseView: h.remove,
 }));
 import { executeTool } from "./execute-tool";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import { CONVERSATION_ASSISTANT_TOOLS } from "./tools";
 
-const ctx = { projectId: "project", userId: "actor", locale: "en" } as ToolContext;
+const ctx = { mode: turnToolMode({}), projectId: "project", userId: "actor", locale: "en" } as ToolContext;
 const view = (id: string, name: string, position: number,
   overrides: Partial<SavedDatabaseView["view"]> = {}): SavedDatabaseView => ({
   id, name, position,

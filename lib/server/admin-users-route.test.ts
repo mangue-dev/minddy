@@ -19,6 +19,8 @@ vi.mock("@/lib/server/admin", () => ({
   },
 }));
 vi.mock("@/lib/server/usage", () => ({ getUserUsage: mocks.usage }));
+const managedAi = vi.hoisted(() => ({ enabled: true }));
+vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => managedAi.enabled }));
 // `get_admin_account` answers the exact lookup; every other RPC is the month's usage.
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
@@ -50,6 +52,7 @@ const request = (method: string, body?: unknown, suffix = "") => new NextRequest
 
 beforeEach(() => {
   vi.clearAllMocks();
+  managedAi.enabled = true;
   mocks.auth.mockResolvedValue({ ok: true, user: { id: "admin" }, claims: { aal: "aal2" } });
   mocks.admin.mockResolvedValue(true);
   mocks.lookup.mockResolvedValue(account);
@@ -101,6 +104,14 @@ describe("admin support routes", () => {
       planId: "cloud", source: "admin_override", override: "cloud", overrideNote: "Support credit", overrideExpiresAt: "2027-01-01T00:00:00Z", stripePlanId: "cloud", stripeStatus: "active",
     }, usage: { budgetUsd: 20, spentUsd: 4, spentMonthUsd: 12.5, blocked: false } });
     expect(JSON.stringify(user)).not.toMatch(/private|onboarding|projects|issues|lastActivity|lastSignIn|internal/);
+  });
+
+  it("flags an account over its budget as blocked only where managed AI enforces it", async () => {
+    mocks.usage.mockResolvedValue({ usedUsd: 25, billing: { planId: "cloud", source: "admin_override", plan: { includedUsageUsd: 20 }, account: null } });
+    const blockedOf = async () => (await (await GET(request("GET", undefined, `?userId=${userId}`))).json()).user.usage.blocked;
+    expect(await blockedOf()).toBe(true);
+    managedAi.enabled = false;
+    expect(await blockedOf()).toBe(false);
   });
 
   it.each(["", "?search=support@example.test", "?userId=invalid"])("rejects the previous directory API %s", async (suffix) => {

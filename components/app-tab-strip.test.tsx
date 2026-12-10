@@ -34,7 +34,7 @@ vi.mock("@/lib/app-tabs-context", () => ({ useAppTabs: () => mocks.tabsValue }))
 vi.mock("@/lib/pending-navigation", () => ({ usePendingNavigation: () => mocks.pending }));
 vi.mock("@/lib/projects-context", () => ({ useProjects: () => mocks.projects }));
 vi.mock("@/lib/use-app-tab-metadata", () => ({ useAppTabMetadata: () => mocks.metadata }));
-vi.mock("@/lib/use-agent-runs", () => ({ useOpenPullRequestCountQuery: () => 0 }));
+vi.mock("@/lib/use-pull-request-queries", () => ({ useOpenPullRequestCountQuery: () => 0 }));
 vi.mock("@/lib/use-billing-query", () => ({ usePlanGates: () => ({ agentsAllowed: true }) }));
 vi.mock("@/lib/use-notifications", () => ({ useNotifications: () => ({ unreadCount: mocks.unread }) }));
 vi.mock("@/lib/use-invitations-query", () => ({ useMyInvitations: () => ({ invitations: mocks.none }) }));

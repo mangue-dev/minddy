@@ -1,0 +1,161 @@
+{
+  "live": [
+    {
+      "event": "content_delta",
+      "data": {
+        "delta": "Checking."
+      }
+    },
+    {
+      "event": "tool_call_start",
+      "data": {
+        "id": "call-a",
+        "name": "create_issue"
+      }
+    },
+    {
+      "event": "tool_call_args_delta",
+      "data": {
+        "id": "call-a",
+        "delta": "{\"title\""
+      }
+    },
+    {
+      "event": "tool_call_args_delta",
+      "data": {
+        "id": "call-a",
+        "delta": ":\"T\"}"
+      }
+    },
+    {
+      "event": "tool_call_start",
+      "data": {
+        "id": "call-b",
+        "name": "update_issue"
+      }
+    },
+    {
+      "event": "tool_call_args_delta",
+      "data": {
+        "id": "call-b",
+        "delta": "{\"id\":\"x\"}"
+      }
+    },
+    {
+      "event": "tool_call_complete",
+      "data": {
+        "id": "call-a",
+        "name": "create_issue",
+        "arguments": "{\"title\":\"T\"}"
+      }
+    },
+    {
+      "event": "tool_call_complete",
+      "data": {
+        "id": "call-b",
+        "name": "update_issue",
+        "arguments": "{\"id\":\"x\"}"
+      }
+    },
+    {
+      "event": "message_complete",
+      "data": {
+        "message_id": "assistant-round"
+      }
+    },
+    {
+      "event": "tool_result",
+      "data": {
+        "id": "call-a",
+        "name": "create_issue",
+        "result": {
+          "id": "issue-1",
+          "items": [
+            1,
+            2,
+            3
+          ]
+        },
+        "success": true
+      }
+    },
+    {
+      "event": "tool_result",
+      "data": {
+        "id": "call-b",
+        "name": "update_issue",
+        "result": {
+          "error": "not_found"
+        },
+        "success": false
+      }
+    },
+    {
+      "event": "content_delta",
+      "data": {
+        "delta": "Done."
+      }
+    }
+  ],
+  "journal": [
+    {
+      "event": "tool_result",
+      "data": {
+        "id": "call-a",
+        "name": "create_issue",
+        "result": {
+          "id": "issue-1",
+          "items": [
+            1,
+            2,
+            3
+          ]
+        },
+        "success": true
+      }
+    },
+    {
+      "event": "tool_result",
+      "data": {
+        "id": "call-b",
+        "name": "update_issue",
+        "result": {
+          "error": "not_found"
+        },
+        "success": false
+      }
+    }
+  ],
+  "rows": [
+    {
+      "conversation_id": "conversation",
+      "turn_id": "turn",
+      "role": "tool",
+      "content": "{\"id\":\"issue-1\"}",
+      "tool_call_id": "call-a",
+      "tool_name": "create_issue",
+      "metadata": {
+        "success": true,
+        "result": {
+          "id": "issue-1",
+          "items": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "conversation_id": "conversation",
+      "turn_id": "turn",
+      "role": "tool",
+      "content": "{\"error\":\"not_found\"}",
+      "tool_call_id": "call-b",
+      "tool_name": "update_issue",
+      "metadata": {
+        "success": false
+      }
+    }
+  ]
+}

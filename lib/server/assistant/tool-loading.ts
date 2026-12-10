@@ -1,3 +1,5 @@
+import { ADMIN_TOOL_CATALOG, TOOL_FAMILIES, alwaysSentTools } from "./tool-families";
+import { storedLoadedToolNames } from "@/lib/numo-tool-messages";
 import type { NumoToolName } from "./tool-policy";
 import type { AssistantToolDef } from "./tools";
 
@@ -22,9 +24,10 @@ export const MAX_TOOLS_PER_SEARCH = 8;
 
 /**
  * Always sent: the tools most calls use, and those the always-on rules of the
- * prompt name (attachments, files, trash, plans, the journal, notes). Memory
- * and journal tools are offered only on the surfaces that allow them; when
- * they are, they stay loaded, because their rules ask for silent use.
+ * prompt name (attachments, files, trash, plans, notes), with the members a
+ * family sends every turn (`tool-families.ts`). Memory tools are offered
+ * only on the surfaces that allow them; when they are, they stay loaded,
+ * because their rules ask for silent use.
  */
 export const CORE_TOOL_NAMES: ReadonlySet<NumoToolName> = new Set<NumoToolName>([
   "ask_user", "get_help", "list_projects", "list_inbox",
@@ -34,77 +37,33 @@ export const CORE_TOOL_NAMES: ReadonlySet<NumoToolName> = new Set<NumoToolName>(
   "list_members", "list_categories", "list_objectives", "get_objective",
   "search_pages", "get_page", "list_pages",
   "list_conversation_attachments", "read_conversation_attachment", "view_image", "embed_image", "create_file",
-  "web_search", "list_mcp_tools", "call_mcp_tool",
+  "list_mcp_tools", "call_mcp_tool",
   "get_scratchpad", "add_scratchpad_tasks",
-  "list_routines", "read_pull_request", "link_pull_request", "list_pull_requests",
+  "read_pull_request", "link_pull_request", "list_pull_requests",
   "move_to_trash",
   "remember", "forget", "search_conversations", "read_conversation",
-  "journal_write", "journal_close", "notify_me",
+  "notify_me",
+  ...Object.values(TOOL_FAMILIES).flatMap(alwaysSentTools),
 ]);
 
-export interface ToolFamily {
-  /** The family as the catalog names it. */
+interface CatalogFamily {
   name: string;
-  /** What it is for, in one line: the model reads it to know a tool exists. */
   summary: string;
   tools: readonly string[];
 }
 
-/**
- * The deferred tools, by family. Every conversation tool outside the core
- * belongs to one (`tool-loading.test.ts`); the administration tools are
- * matched by their `admin_` prefix.
- */
-export const TOOL_FAMILIES: readonly ToolFamily[] = [
-  { name: "Routines", summary: "work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs",
-    tools: ["create_routine", "update_routine", "list_routine_runs", "read_routine_occurrence"] },
-  { name: "Reminders", summary: "watch something for the user and act or notify when it happens: an issue reaching a status, a new comment on an issue, an objective reaching a status, a date (\"tell me when MIN-42 is done\", \"remind me on Friday\"), and the user's own recurring habits",
-    tools: ["create_watch", "list_watches", "update_watch", "cancel_watch"] },
-  { name: "Saved views", summary: "kanban views of a project or the cross-project board",
-    tools: ["list_views", "create_view", "update_view", "list_global_filter_options"] },
-  { name: "Objectives and categories", summary: "create and edit objectives and their comments, create, rename and order categories",
-    tools: ["create_objective", "update_objective", "add_objective_comment", "create_category", "update_category", "reorder_categories"] },
-  { name: "Issue comments", summary: "delete one of the user's own comments on an issue",
-    tools: ["delete_comment"] },
-  { name: "Issue relations and backlog", summary: "link issues (blocks, relates, duplicates) and propose a starting backlog",
-    tools: ["link_issues", "propose_backlog"] },
-  { name: "Cycles", summary: "the user's personal planning cycle: read, fill, add, move and remove issues",
-    tools: ["get_cycle", "fill_cycle", "add_issues_to_cycle", "move_issues", "remove_issues_from_cycle"] },
-  { name: "Task notebook", summary: "tick, rewrite or replace tasks of the user's notebook",
-    tools: ["update_scratchpad_tasks", "set_scratchpad", "edit_scratchpad_text"] },
-  { name: "Pages and databases", summary: "create and edit wiki pages, databases, their entries and views, and the calculations under their number columns; answer and resolve a page's comment threads",
-    tools: ["create_page", "create_page_database", "update_page", "append_to_page", "edit_page_text",
-      "update_page_database", "update_page_database_views", "list_page_database_views",
-      "add_page_comment", "resolve_page_thread"] },
-  { name: "Feedback", summary: "the public feedback board: read posts, answer, link, promote and configure it",
-    tools: ["get_feedback_board", "list_feedback", "get_feedback", "add_feedback_comment", "promote_feedback_to_issue",
-      "link_feedback_to_objective", "link_feedback_to_issue", "unlink_feedback", "respond_to_feedback", "configure_feedback_board"] },
-  { name: "Integrations", summary: "API integrations and webhooks of a project",
-    tools: ["list_integrations", "create_integration", "update_integration_objective", "update_integration_webhook", "revoke_integration"] },
-  { name: "Commits", summary: "link a commit pushed without a pull request to an issue, or unlink it",
-    tools: ["link_commit", "unlink_commit"] },
-  { name: "Pull request actions", summary: "merge, edit, comment on and resolve threads of a pull request",
-    tools: ["merge_pull_request", "update_pull_request", "post_pull_request_comment", "edit_own_pull_request_comment",
-      "resolve_pull_request_threads"] },
-  { name: "Project settings and members", summary: "project settings and statistics, invitations, roles and members",
-    tools: ["update_project", "get_project_stats", "invite_member", "remove_member", "update_member_role", "cancel_invitation"] },
-  { name: "MCP connections", summary: "set up a connection to another service's MCP server",
-    tools: ["list_mcp_presets", "configure_mcp_connection"] },
-  { name: "Account and usage", summary: "the user's settings, statistics and AI usage",
-    tools: ["get_account_settings", "update_account_settings", "get_user_stats", "get_plan_usage"] },
-  { name: "Trash", summary: "list what was deleted and restore it",
-    tools: ["list_trash", "restore_from_trash"] },
+const ADMIN_FAMILY: CatalogFamily = { ...ADMIN_TOOL_CATALOG, tools: [] };
+
+/** The families the catalog lists and `search_tools` loads by name. */
+const CATALOG_FAMILIES: readonly CatalogFamily[] = [
+  ...Object.values(TOOL_FAMILIES).flatMap((family) =>
+    "catalog" in family ? [{ ...family.catalog, tools: family.tools }] : []),
+  ADMIN_FAMILY,
 ];
 
-const ADMIN_FAMILY: ToolFamily = {
-  name: "Instance administration",
-  summary: "the instance's AI models, costs and accounts (administrators only)",
-  tools: [],
-};
-
-function familyOf(name: string): ToolFamily | null {
+function familyOf(name: string): CatalogFamily | null {
   if (name.startsWith("admin_")) return ADMIN_FAMILY;
-  return TOOL_FAMILIES.find((family) => family.tools.includes(name)) ?? null;
+  return CATALOG_FAMILIES.find((family) => family.tools.includes(name)) ?? null;
 }
 
 /**
@@ -130,7 +89,7 @@ export function splitToolPool(
     active.push(tool);
   }
   const deferred = pool.filter((tool) => !seen.has(tool.function.name));
-  return { active, deferred: deferred.length > 0 ? deferred : [] };
+  return { active, deferred };
 }
 
 /** `search_tools`, offered when a turn keeps tools behind it. */
@@ -177,7 +136,7 @@ export function matchDeferredTools(
   const named = deferred.filter((tool) => exact.has(tool.function.name.toLowerCase()));
   if (named.length > 0) return named.slice(0, MAX_TOOLS_PER_SEARCH);
 
-  const family = [...TOOL_FAMILIES, ADMIN_FAMILY].find((f) => f.name.toLowerCase() === text);
+  const family = CATALOG_FAMILIES.find((f) => f.name.toLowerCase() === text);
   if (family) {
     const members = deferred.filter((tool) => familyOf(tool.function.name) === family);
     if (members.length > 0) return members.slice(0, MAX_TOOLS_PER_SEARCH);
@@ -209,7 +168,7 @@ export function matchDeferredTools(
  */
 export function deferredToolsCatalog(deferred: readonly AssistantToolDef[]): string {
   if (deferred.length === 0) return "";
-  const families = new Map<ToolFamily | null, string[]>();
+  const families = new Map<CatalogFamily | null, string[]>();
   for (const tool of deferred) {
     const family = familyOf(tool.function.name);
     families.set(family, [...(families.get(family) ?? []), tool.function.name]);
@@ -236,8 +195,7 @@ export function loadedToolNames(
   };
   for (const row of rows) {
     if (row.tool_name === SEARCH_TOOLS_NAME) {
-      const loaded = (row.metadata as { loaded?: unknown } | null)?.loaded;
-      if (Array.isArray(loaded)) loaded.forEach(add);
+      storedLoadedToolNames(row.metadata).forEach(add);
     } else {
       add(row.tool_name);
     }

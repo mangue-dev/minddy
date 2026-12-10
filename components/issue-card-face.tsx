@@ -4,9 +4,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AiAutoRotateIcon,
   Comment01Icon,
-  GitMergeIcon,
-  GitPullRequestDraftIcon,
-  GitPullRequestIcon,
   HierarchySquare01Icon,
   RepeatIcon,
   TaskDone01Icon,
@@ -36,6 +33,7 @@ import type { CommentFollowUp } from "@/lib/comment-follow-up";
 import { dueDateFormat, parseDueDate } from "@/lib/due-date";
 import { displayName } from "@/lib/display-name";
 import { issueIdentifier, type IssueEffort, type IssuePriority, type IssueStatus } from "@/lib/issue-constants";
+import { PR_STATE_ICONS } from "@/components/pull-requests/pr-state-styles";
 import { planProgress, type PlanProgress } from "@/lib/plan";
 import { plainMarkdownParts } from "@/lib/plain-markdown";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
@@ -282,18 +280,18 @@ export function pullRequestChip(state: IssuePr["state"], t: (key: "prMerged" | "
   const merged = state === "merged";
   const draft = state === "draft";
   return {
-    icon: merged ? GitMergeIcon : draft ? GitPullRequestDraftIcon : GitPullRequestIcon,
+    icon: PR_STATE_ICONS[state],
     label: merged ? t("prMerged") : draft ? t("prBadge") : t("prOpen"),
     tone: merged
       ? "text-violet-700 dark:text-violet-400"
       : draft
         ? "text-foreground/80"
-        : "text-emerald-600 dark:text-emerald-500",
+        : "text-green-700 dark:text-green-400",
     hover: merged
       ? "hover:bg-violet-500/10 focus-visible:bg-violet-500/10"
       : draft
         ? "hover:bg-muted focus-visible:bg-muted"
-        : "hover:bg-emerald-500/10 focus-visible:bg-emerald-500/10",
+        : "hover:bg-green-600/10 focus-visible:bg-green-600/10",
   };
 }
 

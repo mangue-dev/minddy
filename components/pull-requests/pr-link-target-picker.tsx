@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { PickerLoading, pullRequestPickerRow } from "@/components/palette-picker-rows";
 import { usePalettePicker, type PalettePickerRequest } from "@/lib/palette-picker";
 import type { PullRequestListItem } from "@/lib/agent-api";
-import { useAllPullRequestsQuery } from "@/lib/use-agent-runs";
+import { useAllPullRequestsQuery } from "@/lib/use-pull-request-queries";
 
 /**
  * Open pull requests an issue of `projectId` can be linked to. The server only

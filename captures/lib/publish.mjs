@@ -23,7 +23,7 @@
  * node captures/lib/publish.mjs # regenerates the manifest
  * node captures/lib/publish.mjs --list # what is published today
  * node captures/lib/publish.mjs --shots # deliver PNGs already produced
- * node captures/lib/publish.mjs --shots numo agent # … or only these
+ * node captures/lib/publish.mjs --shots numo pull-request # … or only these
  */
 import { mkdir, readdir, readFile, writeFile, stat } from "node:fs/promises";
 import { basename, resolve } from "node:path";

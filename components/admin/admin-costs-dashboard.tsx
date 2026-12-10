@@ -21,6 +21,7 @@ import { ModelLogo } from "@/components/model-logo";
 import { EmptyState } from "@/components/empty-state";
 import { SEGMENT_UI } from "@/components/billing/usage-segment-ui";
 import { ChangeBadge, Sparkline, StackedBarChart, type SeriesStyle } from "@/components/admin/cost-charts";
+import { ADMIN_COST_FEATURES } from "@/lib/ai-features";
 import { AI_ROUTING_METHODS, AI_TASK_TIERS, type AiRoutingMethod, type AiTaskTier } from "@/lib/ai-router";
 import type { AdminFinance } from "@/lib/types";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -64,75 +65,6 @@ import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
  * `t` against every key of the catalog and TypeScript gives up (TS2589).
  */
 type AdminT = ReturnType<typeof useTranslations<"Admin">>;
-
-const FEATURES = [
-  "numo_chat",
-  "numo_comment",
-  "dictation",
-  "transcription",
-  "smart_assign",
-  // Smart-fill (MIN-260): the other half of the “Automations” line on the
-  // user, but its own feature here — it's finance, we read the
-  // costs one by one.
-  "smart_fill",
-  "feedback_classify",
-  "feedback_analyze",
-  // Dictated feedback (public board + dashboard): listening AND storage by Numo
-  // under the same run, so “average cost / run” = the price of a catch.
-  "feedback_voice",
-  "embedding",
-  "agent_code",
-  // Sandbox machine time, not an LLM call: the Tokens column remains
-  // blank for these lines.
-  "sandbox_compute",
-  // Web search (OpenRouter plugin): the cost includes the search package
-  // in addition to the sub-call tokens.
-  "web_search",
-  // Review of a PR by Numo (MIN-141): a call, on a more expensive model than
-  // that of the agent — this is the line that answers “how much does a review cost?” ".
-  "pr_review",
-  // A ROUTINE (MIN-185): the same engine as `agent_code`/`sandbox_compute`,
-  // on its own lines — this is where you read what the cost, in dollars, of this
-  // which runs by itself in the accounts.
-  "routine_code",
-  "routine_compute",
-  // CSV import column mapping (MIN-98): one call per file.
-  "import_map",
-  // Breaking a brief into objectives + tickets (MIN-172): one call per brief.
-  "brief_split",
-  // AI decisions (MIN-561, MIN-694): the decision-model calls of the AI
-  // decision layer, whichever model is configured (historical `jev_` id; the
-  // ledger row names the model that answered). Priced on input tokens only —
-  // the line answers “how much do the automated decisions cost, apart from
-  // the LLM passes?”.
-  "jev_decision",
-  // Shadow comparison of the decision layer (MIN-567): the LLM pass replayed
-  // on a ~5% sample after a confident decision-model decision. The line answers "what
-  // does measuring the decisions cost, on top of the decisions?"
-  "jev_shadow",
-  // Smart Fill relations (MIN-717): issue indexing, and the LLM fallback of
-  // the relation decision. Read apart from Smart Fill's own field pass.
-  "issue_embedding",
-  "issue_relation",
-  // Issue search by meaning (MIN-718): one query embedding per distinct search.
-  "issue_search",
-  // Background Numo (MIN-928): the LLM fallback of the wake decision.
-  "numo_wake",
-  // Numo's word on the home page (MIN-930): one short call per journal change.
-  "numo_home_brief",
-  // The merge commit message of a pull request merged from minddy (MIN-1001).
-  "merge_message",
-  // The Auto router (MIN-1097): the decision-model call that picks the task
-  // tier of a Numo request. The line answers "what does routing cost?".
-  "ai_routing",
-  // FAQ question box (MIN-590): a visitor's question, paid by the instance.
-  "faq_ask",
-  // Landing Dictation Demo (MIN-150): the ONLY line that no one
-  // pays — a visitor without an account, to whom the platform offers passage. A
-  // run = a demo played, so “average cost/run” is the price of a run.
-  "landing_demo",
-] as const;
-type Feature = (typeof FEATURES)[number];
 
 const PERIODS = [7, 30, 90] as const;
 const RUNS_PAGE_SIZE = 10;
@@ -221,9 +153,9 @@ export function AdminCostsDashboard() {
 
   const featureLabel = useCallback(
     (feature: string) =>
-      FEATURES.includes(feature as Feature)
+      ADMIN_COST_FEATURES.includes(feature)
         ? // `feature` comes from the API: key assembled at runtime, kept by
-          // the `FEATURES.includes` just above.
+          // the `ADMIN_COST_FEATURES.includes` just above.
           t(`costs.features.${feature}` as MessageKey<"Admin">)
         : feature,
     [t],

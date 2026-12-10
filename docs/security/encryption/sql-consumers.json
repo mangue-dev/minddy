@@ -6918,7 +6918,7 @@
       "functionReferences": []
     },
     "checkpoint_numo_tool_round(uuid,uuid,text,jsonb,jsonb,integer)": {
-      "sha256": "ca00a626525fa2ed7bb08fcea0ee4ca9e70abea59760bdeb6752a01c7f93d945",
+      "sha256": "5c920f84f757c756ab16340706377bfea200784076bb22b37d2f29c61c7e62bd",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -7770,7 +7770,7 @@
       ]
     },
     "begin_numo_turn(uuid,uuid,uuid,uuid,jsonb,text,text,uuid,integer,text,jsonb,jsonb)": {
-      "sha256": "0e645129abc310150e4b6ba6a771e35c5ed22921382bce9dbc2952051ce77971",
+      "sha256": "ae24513943facd82981966b44c9766909f5d83b42dab41708474b617cc940d5d",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""

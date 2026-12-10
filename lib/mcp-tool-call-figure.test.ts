@@ -5,7 +5,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ToolCallList, toolCallMcpConnectionId, type ToolCallItem } from "@/components/assistant/tool-call-display";
+import { ToolCallList, toolCallMcpConnectionId } from "@/components/assistant/tool-call-display";
+import type { ToolCallItem } from "@/lib/tool-call-view";
 import messages from "@/messages/en.json";
 
 vi.mock("@/components/assistant/seed-proposal-card", () => ({ SeedProposalCard: () => null }));

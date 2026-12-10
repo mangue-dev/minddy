@@ -6,7 +6,7 @@ import { appTabRoute } from "./app-tab-location";
 import { appTabPendingIssueSelection, appTabPreparationQueries, appTabSelectionSources, prefetchPullRequestDetail } from "./prefetch-tab-destination";
 import { issueWrites } from "./optimistic/issue-writes";
 import { isCachedTabReconciliation, navigationPreparationPriority } from "./navigation-preparation-priority";
-import { allPullRequestsQueryOptions } from "./use-agent-runs";
+import { allPullRequestsQueryOptions } from "./use-pull-request-queries";
 import { prActivityPreparationQueries } from "./pr-activity-query";
 import { createPageNavigationPreparation } from "./page-navigation-preparation";
 import { adjacentProjectDestination } from "./project-navigation-working-set";

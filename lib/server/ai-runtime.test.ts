@@ -39,7 +39,6 @@ const {
   handleManagedKeyRejection,
   resolveAiRuntime,
   resolveUnbilledAiRuntime,
-  usesByokForSurface,
 } = await import("@/lib/server/ai-runtime");
 const { resetClaudeCapabilities } = await import("@/lib/anthropic-model-capabilities");
 
@@ -262,30 +261,6 @@ describe("resolveAiRuntime", () => {
       provider: "openrouter",
       model: "openai/whisper-large-v3",
     });
-  });
-});
-
-describe("usesByokForSurface", () => {
-  it("requires the provider to cover every requested model family", async () => {
-    getUserByok.mockResolvedValue({
-      provider: "anthropic",
-      apiKey: "anthropic-key",
-      baseUrl: "https://api.anthropic.com/v1",
-      featureModels: {},
-    });
-
-    await expect(
-      usesByokForSurface("u1", "voice", "dictate_model"),
-    ).resolves.toBe(true);
-    await expect(
-      usesByokForSurface("u1", "voice", "transcription_model"),
-    ).resolves.toBe(false);
-    await expect(
-      usesByokForSurface("u1", "feedback", [
-        "feedback_analysis_model",
-        "feedback_embedding_model",
-      ]),
-    ).resolves.toBe(false);
   });
 });
 

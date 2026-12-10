@@ -17,17 +17,17 @@ import {
   type ByokFeatureModels,
   type ByokModelKey,
 } from "@/lib/ai-surfaces";
-import { isManagedAiEnabled } from "@/lib/managed-services";
+import { sharedPlatformApiKey } from "@/lib/server/platform-api-key";
 import { providerSupportsModelCapability, type ModelCatalogCapability } from "@/lib/model-catalog-capability";
 
 /**
  * Resolved model endpoint (MIN-46).
  *
  * ENDPOINT — the BYOK credential assigned to the requested model capability,
- * if present (unlimited use, at own expense), otherwise the OpenRouter platform key
- * OPENROUTER_API_KEY. That endpoint only lists models: billed calls resolve
- * their key through `resolveAiRuntime`, which on Minddy Cloud uses the
- * account's own capped key (MIN-761).
+ * if present (unlimited use, at own expense), otherwise the shared OpenRouter
+ * platform key (`sharedPlatformApiKey`). That endpoint only lists models:
+ * billed calls resolve their key through `resolveAiRuntime`, which on Minddy
+ * Cloud uses the account's own capped key (MIN-761).
  */
 
 // ── Endpoint (provider + base URL + key) ─────────────────────────────────────
@@ -234,8 +234,7 @@ export interface ResolvedAgentEndpoint {
 
 /** Read-only catalog access: listing models spends no credit (MIN-761). */
 function resolvePlatformAgentEndpoint(): ResolvedAgentEndpoint {
-  if (!isManagedAiEnabled()) throw new ManagedAgentServiceUnavailableError();
-  const platform = process.env.OPENROUTER_API_KEY;
+  const platform = sharedPlatformApiKey();
   if (!platform) throw new ManagedAgentServiceUnavailableError();
   const baseUrl = resolveProviderBaseUrl(DEFAULT_AGENT_PROVIDER);
   return {

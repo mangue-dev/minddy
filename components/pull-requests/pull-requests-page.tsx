@@ -59,7 +59,7 @@ import {
   useAllPullRequestsQuery,
   useCompletedPullRequestsQuery,
   usePullRequestReadinessBatchQuery,
-} from "@/lib/use-agent-runs";
+} from "@/lib/use-pull-request-queries";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
 import { usePublishCurrentView } from "@/lib/current-view-context";
 import { useProjects } from "@/lib/projects-context";
@@ -79,8 +79,8 @@ import {
 import {
   consumedDeepLinkHref,
   deepLinkLensDecision,
-  isTerminalPrState,
 } from "@/lib/sidebar-deep-link";
+import { isTerminalPrState } from "@/lib/pull-request-contract";
 import { commentTarget } from "@/lib/comment-focus";
 import { PageScroll } from "@/components/page-scroll";
 import { HOME_QUEUES, PullRequestsHome, type PullRequestQueue } from "@/components/pull-requests/pull-requests-home";
@@ -213,7 +213,7 @@ function PrRow({
   // the page moves the row (see `pullRequestStatesToReconcile`), and until
   // then the row shows no icon that contradicts its badge (MIN-817).
   const showReadiness = shouldShowPullRequestReadiness(pr.pr_state) &&
-    readiness?.state !== "merged" && readiness?.state !== "closed";
+    !(readiness && isTerminalPrState(readiness.state));
   // Hover intent warms the detail beyond the background cohort, so the
   // click paints from cache. It only fills a MISSING cache — the click
   // revalidates anyway — so sweeping the list never re-reads the forge for

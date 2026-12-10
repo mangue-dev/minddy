@@ -26,7 +26,7 @@ vi.mock("./assistant-api", () => ({
   fetchActiveConversation: h.active, setActiveConversation: h.pointer,
   updateConversation: h.read,
 }));
-vi.mock("./use-agent-runs", () => ({ allAgentSessionsQueryKey: ["agent-sessions", "all"] as const }));
+vi.mock("./use-pull-request-queries", () => ({ allAgentSessionsQueryKey: ["agent-sessions", "all"] as const }));
 vi.mock("@tanstack/react-query", async () => {
   const { createContext } = await import("react");
   return {

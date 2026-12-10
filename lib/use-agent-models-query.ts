@@ -1,15 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { DEFAULT_AGENT_PROVIDER, type AgentProviderId } from "@/lib/agent-providers";
+import { DEFAULT_AGENT_PROVIDER } from "@/lib/agent-providers";
 import { catalogModelReasoning } from "@/lib/model-reasoning-rules";
 import type { AiProviderChoice } from "@/lib/ai-surfaces";
-import type { AiProviderOption } from "@/lib/ai-provider-options";
-import {
-  reasoningLevelsFor,
-  type ModelReasoning,
-  type ReasoningLevel,
-} from "@/lib/agent-reasoning";
+import type { AgentModelEntry, AgentModelsResponse } from "@/lib/agent-models-catalog-types";
+import { reasoningLevelsFor, type ReasoningLevel } from "@/lib/agent-reasoning";
 import type { AdminCatalogCapability } from "@/lib/model-catalog-capability";
 import { fetchSeeded } from "@/lib/server-seed";
 
@@ -35,43 +31,13 @@ const SCOPE_ENDPOINTS: Record<AgentModelsScope, string> = {
   platform: "/api/admin/models-catalog",
 };
 
-export interface AgentModel {
-  id: string;
-  name: string;
-  /** Usage cost relating to the default minddy model (lib/model-multiplier.ts). */
-  multiplier?: number;
-  /**
- * The reasoning levels that this model accepts, as it publishes them.
- * Absent = nothing published → the selector shows generic levels
- * (`reasoningLevelsFor`).
- */
-  reasoning?: ModelReasoning | null;
-}
+/** A model of the picker catalog (see `AgentModelEntry`). */
+export type AgentModel = AgentModelEntry;
 
 export const agentModelsQueryKey = ["agent-models"] as const;
 
-interface AgentModelsResult {
-  provider: AgentProviderId;
-  /** Account model when it belongs to the active provider, otherwise null. */
-  defaultModel: string | null;
-  models: AgentModel[];
-  /**
-   * The recommended ids, in order, restricted by the server to `models`.
-   * Empty when no advice applies (BYOK with native ids, admin catalog, list
-   * emptied by an admin): the picker then shows the whole catalog.
-   */
-  recommended: string[];
-  /** Instance default used by Numo when a conversation has no override. */
-  defaultReasoning?: ReasoningLevel;
-  /** The provider this catalog lists (`assistant` scope, MIN-826). */
-  providerChoice?: AiProviderChoice | null;
-  /** Numo's default provider for the account. */
-  defaultProvider?: AiProviderChoice | null;
-  /** Providers the account can choose for Numo. */
-  providers?: AiProviderOption[];
-  /** The instance sets this provider's Numo model and reasoning (MIN-954). */
-  modelLocked?: boolean;
-}
+type AgentModelsResult = Required<Pick<AgentModelsResponse, "provider" | "defaultModel" | "models" | "recommended">> &
+  Omit<AgentModelsResponse, "provider" | "defaultModel" | "models" | "recommended">;
 
 export async function fetchAgentModels(
   scope: AgentModelsScope,
@@ -93,17 +59,7 @@ export async function fetchAgentModels(
     : SCOPE_ENDPOINTS[scope];
   const res = await fetchSeeded(endpoint);
   if (!res.ok) return empty;
-  const data = (await res.json()) as {
-    provider?: AgentProviderId;
-    defaultModel?: string | null;
-    models?: AgentModel[];
-    recommended?: string[];
-    defaultReasoning?: ReasoningLevel;
-    providerChoice?: AiProviderChoice | null;
-    defaultProvider?: AiProviderChoice | null;
-    providers?: AiProviderOption[];
-    modelLocked?: boolean;
-  };
+  const data = (await res.json()) as AgentModelsResponse;
   return {
     provider: data.provider ?? DEFAULT_AGENT_PROVIDER,
     defaultModel: data.defaultModel ?? null,

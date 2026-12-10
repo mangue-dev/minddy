@@ -23,7 +23,7 @@ import {
 } from "@/lib/agent-providers";
 import { parseByokFeatureModels } from "@/lib/ai-surfaces";
 import { BYOK_MODEL_KEYS } from "@/lib/ai-surfaces";
-import { resolveByokFeatureDefaultModel } from "@/lib/server/ai-runtime";
+import { resolveByokFeatureDefaultModel } from "@/lib/server/model-defaults";
 import type { AgentProviderId } from "@/lib/agent-providers";
 import type { ByokFeatureModels } from "@/lib/ai-surfaces";
 import type { ModelCatalogCapability } from "@/lib/model-catalog-capability";

@@ -13,6 +13,8 @@
  * live in `requestProfile`.
  */
 
+import type { AiModelRole } from "./ai-surfaces";
+
 export type AgentProviderId =
   | "openrouter"
   | "openai"
@@ -69,16 +71,17 @@ export interface AgentProviderDef {
   /** true → the user MUST provide a base URL (generic). */
   requiresBaseUrl?: boolean;
   /**
- * Default model (border) of this provider in BYOK — pre-filled in the
- * selector and used as a resolution fallback (see `resolveAgentModel`).
- * Absent for OpenRouter (takes the root default = quota minddy) and for the
- * generic (namespace unknown → the user must choose).
- *
- * FALLBACK only: an admin changes it from /admin without redeployment (key
- * `byok_default_model_<provider>`, cf. `resolveProviderDefaultModel`). What
- * really works is read there, not here.
- */
-  defaultModel?: string;
+   * The model preselected for an account's key of this provider, by model role
+   * (own-namespace ids, never `provider/model`). The admin dashboard shows
+   * these as the placeholders of the provider's default rows
+   * (`lib/ai-model-config.ts`) and an administrator overrides each from /admin
+   * without a redeployment, so this is only the fallback of an empty row.
+   * A role the provider has no entry for stays empty: the account then
+   * chooses, or the call stays on Minddy's managed allowance. OpenRouter has
+   * none (it follows the platform settings) and neither does the generic
+   * endpoint (its model namespace is unknown).
+   */
+  defaultModels?: Partial<Record<AiModelRole, string>>;
   /**
  * “Sample” template id to derive the logo via `providerFromModel`
  * (reuses @lobehub/icons mapping). "" = no logo (generic → Cpu).
@@ -115,7 +118,14 @@ export const AGENT_PROVIDERS: AgentProviderDef[] = [
     id: "openai",
     label: "OpenAI",
     baseUrl: "https://api.openai.com/v1",
-    defaultModel: "gpt-5.6-sol",
+    defaultModels: {
+      llm: "gpt-5.6-sol",
+      embedding: "text-embedding-3-small",
+      // `gpt-4o-mini-transcribe` is deprecated since 2026-08-26 (shutdown
+      // 2027-02-26); the OpenAI changelog names `gpt-transcribe` as its
+      // replacement on the same /audio/transcriptions endpoint.
+      transcription: "gpt-transcribe",
+    },
     logoModel: "openai/x",
     listStrategy: "openai",
     requestProfile: {
@@ -129,7 +139,7 @@ export const AGENT_PROVIDERS: AgentProviderDef[] = [
     id: "anthropic",
     label: "Anthropic",
     baseUrl: "https://api.anthropic.com/v1",
-    defaultModel: "claude-sonnet-5",
+    defaultModels: { llm: "claude-sonnet-5" },
     logoModel: "anthropic/x",
     listStrategy: "anthropic",
     // Native Messages API (MIN-826): the ceiling is `max_tokens`, usage is
@@ -145,8 +155,12 @@ export const AGENT_PROVIDERS: AgentProviderDef[] = [
     id: "google",
     label: "Google (Gemini)",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-    // 3.5 Flash is retired in AI Studio and rerouted to 3.6 Flash.
-    defaultModel: "gemini-3.6-flash",
+    defaultModels: {
+      // 3.5 Flash is retired in AI Studio and rerouted to 3.6 Flash.
+      llm: "gemini-3.6-flash",
+      embedding: "gemini-embedding-001",
+      transcription: "gemini-3.5-transcribe",
+    },
     logoModel: "google/x",
     listStrategy: "openai",
     requestProfile: {
@@ -169,7 +183,7 @@ export const AGENT_PROVIDERS: AgentProviderDef[] = [
     // The `/inference` paths replace the legacy `/zen/go/v1` (still served);
     // Go models declare this chat base in their `/models` entry.
     baseUrl: "https://opencode.ai/inference/go/openai/v1",
-    defaultModel: "glm-5.3-flash",
+    defaultModels: { llm: "glm-5.3-flash" },
     logoModel: "opencode/x",
     listStrategy: "openai",
     // Conservative profile: the gateway tolerance for reasoning fields is not
@@ -189,7 +203,7 @@ export const AGENT_PROVIDERS: AgentProviderDef[] = [
     label: "OpenCode Zen",
     // Replaces the legacy `/zen/v1`; chat models declare this base.
     baseUrl: "https://opencode.ai/inference/openai/v1",
-    defaultModel: "glm-5.3-flash",
+    defaultModels: { llm: "glm-5.3-flash" },
     logoModel: "opencode/x",
     listStrategy: "openai",
     requestProfile: {

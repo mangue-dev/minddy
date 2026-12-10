@@ -1,0 +1,400 @@
+[
+  {
+    "key": "llm_model_light",
+    "kind": "model",
+    "fallback": "deepseek/deepseek-v4-flash",
+    "group": "assistant",
+    "legacy": [
+      "assistant_model",
+      "category_assistant_model"
+    ]
+  },
+  {
+    "key": "llm_reasoning_level_light",
+    "kind": "reasoning",
+    "fallback": "medium",
+    "group": "assistant",
+    "legacy": [
+      "assistant_reasoning_level"
+    ]
+  },
+  {
+    "key": "llm_model_standard",
+    "kind": "model",
+    "fallback": "deepseek/deepseek-v4-pro",
+    "group": "assistant",
+    "legacy": []
+  },
+  {
+    "key": "llm_reasoning_level_standard",
+    "kind": "reasoning",
+    "fallback": "medium",
+    "group": "assistant",
+    "legacy": [
+      "assistant_reasoning_level"
+    ]
+  },
+  {
+    "key": "llm_model_complex",
+    "kind": "model",
+    "fallback": "anthropic/claude-sonnet-5",
+    "group": "assistant",
+    "legacy": []
+  },
+  {
+    "key": "llm_reasoning_level_complex",
+    "kind": "reasoning",
+    "fallback": "medium",
+    "group": "assistant",
+    "legacy": [
+      "assistant_reasoning_level"
+    ]
+  },
+  {
+    "key": "numo_wake_daily_limit",
+    "kind": "count",
+    "fallback": "20",
+    "max": 500,
+    "group": "assistant",
+    "legacy": []
+  },
+  {
+    "key": "issue_embedding_model",
+    "kind": "model",
+    "fallback": "openai/text-embedding-3-small",
+    "group": "embeddings",
+    "catalogCapability": "embedding",
+    "legacy": [
+      "category_embeddings_model"
+    ]
+  },
+  {
+    "key": "transcription_model",
+    "kind": "model",
+    "fallback": "openai/whisper-large-v3",
+    "group": "voice",
+    "catalogCapability": "transcription",
+    "legacy": []
+  },
+  {
+    "key": "decision_engine",
+    "kind": "engine",
+    "fallback": "model",
+    "group": "decision",
+    "legacy": []
+  },
+  {
+    "key": "jev_model",
+    "kind": "model",
+    "fallback": "typesafe/jev-1.13",
+    "group": "decision",
+    "catalogCapability": "decision",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_openai_llm_model_light",
+    "kind": "modelId",
+    "fallback": "gpt-5.6-sol",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "OpenAI · llm_model_light",
+    "legacy": [
+      "byok_default_openai_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_openai_llm_reasoning_level_light",
+    "kind": "reasoning",
+    "fallback": "",
+    "group": "byok",
+    "adminLabel": "OpenAI · llm_reasoning_level_light",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_openai_llm_model_standard",
+    "kind": "modelId",
+    "fallback": "gpt-5.6-sol",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "OpenAI · llm_model_standard",
+    "legacy": [
+      "byok_default_openai_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_openai_llm_reasoning_level_standard",
+    "kind": "reasoning",
+    "fallback": "",
+    "group": "byok",
+    "adminLabel": "OpenAI · llm_reasoning_level_standard",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_openai_llm_model_complex",
+    "kind": "modelId",
+    "fallback": "gpt-5.6-sol",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "OpenAI · llm_model_complex",
+    "legacy": [
+      "byok_default_openai_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_openai_llm_reasoning_level_complex",
+    "kind": "reasoning",
+    "fallback": "",
+    "group": "byok",
+    "adminLabel": "OpenAI · llm_reasoning_level_complex",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_openai_issue_embedding_model",
+    "kind": "modelId",
+    "fallback": "text-embedding-3-small",
+    "group": "byok",
+    "catalogCapability": "embedding",
+    "adminLabel": "OpenAI · issue_embedding_model",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_openai_transcription_model",
+    "kind": "modelId",
+    "fallback": "gpt-transcribe",
+    "group": "byok",
+    "catalogCapability": "transcription",
+    "adminLabel": "OpenAI · transcription_model",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_anthropic_llm_model_light",
+    "kind": "modelId",
+    "fallback": "claude-sonnet-5",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "Anthropic · llm_model_light",
+    "legacy": [
+      "byok_default_anthropic_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_anthropic_llm_reasoning_level_light",
+    "kind": "reasoning",
+    "fallback": "",
+    "group": "byok",
+    "adminLabel": "Anthropic · llm_reasoning_level_light",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_anthropic_llm_model_standard",
+    "kind": "modelId",
+    "fallback": "claude-sonnet-5",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "Anthropic · llm_model_standard",
+    "legacy": [
+      "byok_default_anthropic_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_anthropic_llm_reasoning_level_standard",
+    "kind": "reasoning",
+    "fallback": "",
+    "group": "byok",
+    "adminLabel": "Anthropic · llm_reasoning_level_standard",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_anthropic_llm_model_complex",
+    "kind": "modelId",
+    "fallback": "claude-sonnet-5",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "Anthropic · llm_model_complex",
+    "legacy": [
+      "byok_default_anthropic_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_anthropic_llm_reasoning_level_complex",
+    "kind": "reasoning",
+    "fallback": "",
+    "group": "byok",
+    "adminLabel": "Anthropic · llm_reasoning_level_complex",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_google_llm_model_light",
+    "kind": "modelId",
+    "fallback": "gemini-3.6-flash",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "Google (Gemini) · llm_model_light",
+    "legacy": [
+      "byok_default_google_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_google_llm_reasoning_level_light",
+    "kind": "reasoning",
+    "fallback": "",
+    "group": "byok",
+    "adminLabel": "Google (Gemini) · llm_reasoning_level_light",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_google_llm_model_standard",
+    "kind": "modelId",
+    "fallback": "gemini-3.6-flash",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "Google (Gemini) · llm_model_standard",
+    "legacy": [
+      "byok_default_google_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_google_llm_reasoning_level_standard",
+    "kind": "reasoning",
+    "fallback": "",
+    "group": "byok",
+    "adminLabel": "Google (Gemini) · llm_reasoning_level_standard",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_google_llm_model_complex",
+    "kind": "modelId",
+    "fallback": "gemini-3.6-flash",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "Google (Gemini) · llm_model_complex",
+    "legacy": [
+      "byok_default_google_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_google_llm_reasoning_level_complex",
+    "kind": "reasoning",
+    "fallback": "",
+    "group": "byok",
+    "adminLabel": "Google (Gemini) · llm_reasoning_level_complex",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_google_issue_embedding_model",
+    "kind": "modelId",
+    "fallback": "gemini-embedding-001",
+    "group": "byok",
+    "catalogCapability": "embedding",
+    "adminLabel": "Google (Gemini) · issue_embedding_model",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_google_transcription_model",
+    "kind": "modelId",
+    "fallback": "gemini-3.5-transcribe",
+    "group": "byok",
+    "catalogCapability": "transcription",
+    "adminLabel": "Google (Gemini) · transcription_model",
+    "legacy": []
+  },
+  {
+    "key": "byok_default_opencode-go_llm_model_light",
+    "kind": "modelId",
+    "fallback": "glm-5.3-flash",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "OpenCode Go · llm_model_light",
+    "legacy": [
+      "byok_default_opencode-go_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_opencode-go_llm_model_standard",
+    "kind": "modelId",
+    "fallback": "glm-5.3-flash",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "OpenCode Go · llm_model_standard",
+    "legacy": [
+      "byok_default_opencode-go_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_opencode-go_llm_model_complex",
+    "kind": "modelId",
+    "fallback": "glm-5.3-flash",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "OpenCode Go · llm_model_complex",
+    "legacy": [
+      "byok_default_opencode-go_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_opencode-zen_llm_model_light",
+    "kind": "modelId",
+    "fallback": "glm-5.3-flash",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "OpenCode Zen · llm_model_light",
+    "legacy": [
+      "byok_default_opencode-zen_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_opencode-zen_llm_model_standard",
+    "kind": "modelId",
+    "fallback": "glm-5.3-flash",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "OpenCode Zen · llm_model_standard",
+    "legacy": [
+      "byok_default_opencode-zen_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_opencode-zen_llm_model_complex",
+    "kind": "modelId",
+    "fallback": "glm-5.3-flash",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "OpenCode Zen · llm_model_complex",
+    "legacy": [
+      "byok_default_opencode-zen_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_generic_llm_model_light",
+    "kind": "modelId",
+    "fallback": "",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "Générique (OpenAI-compatible) · llm_model_light",
+    "legacy": [
+      "byok_default_generic_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_generic_llm_model_standard",
+    "kind": "modelId",
+    "fallback": "",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "Générique (OpenAI-compatible) · llm_model_standard",
+    "legacy": [
+      "byok_default_generic_assistant_model"
+    ]
+  },
+  {
+    "key": "byok_default_generic_llm_model_complex",
+    "kind": "modelId",
+    "fallback": "",
+    "group": "byok",
+    "catalogCapability": "text",
+    "adminLabel": "Générique (OpenAI-compatible) · llm_model_complex",
+    "legacy": [
+      "byok_default_generic_assistant_model"
+    ]
+  }
+]

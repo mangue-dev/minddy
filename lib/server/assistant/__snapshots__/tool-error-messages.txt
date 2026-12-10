@@ -1,0 +1,73 @@
+## update_routine
+projectNotFound | {"result":{"error":"Project not found or not accessible."},"success":false}
+ownerOnly | {"result":{"error":"Only the project's OWNER can create or change a routine — it is their usage budget that runs every time. Tell the user plainly; there is no way around it, do not retry and do not offer one."},"success":false}
+routineNotFound | {"result":{"error":"No routine with that id in this project. List the routines to find the right id."},"success":false}
+promptRequired | {"result":{"error":"prompt is required: it IS the instruction the agent gets at every run."},"success":false}
+invalidTrigger | {"result":{"error":"The trigger is not valid: check its type, its event or database, its conditions and its delay. Retrying the same call will fail."},"success":false}
+invalidSchedule | {"result":{"error":"The cadence does not hold together: 'weekly' needs at least one weekday in `weekdays` (0=Sunday…6=Saturday) and no days_of_month; 'monthly' needs at least one day in `days_of_month` (1–31) and no weekdays; hour is 0–23 and minute 0–59."},"success":false}
+unknownTimezone | {"result":{"error":"That timezone is not a valid IANA name. Pass the user's timezone exactly as it appears in your context (e.g. 'Europe/Paris'), never a guess and never an abbreviation."},"success":false}
+noFieldsToUpdate | {"result":{"error":"Nothing to change — pass at least one field."},"success":false}
+databaseError | {"result":{"error":"Could not save the routine."},"success":false}
+
+## update_project
+ownerOnly | {"result":{"error":"Only the project owner can change this."},"success":false}
+readerCannotInvite | {"result":{"error":"Readers cannot invite people or manage invitations. The owner and members can."},"success":false}
+projectNotFound | {"result":{"error":"Project not found or not accessible."},"success":false}
+nameRequired | {"result":{"error":"A name is required."},"success":false}
+invalidProjectKey | {"result":{"error":"The project key must be 2 to 5 letters (A–Z)."},"success":false}
+projectKeyAlreadyUsed | {"result":{"error":"That project key is already used by another of your projects."},"success":false}
+noFieldsToUpdate | {"result":{"error":"No fields to update."},"success":false}
+invalidAiLanguage | {"result":{"error":"Unknown working language: pass one of en, fr, es, de, it, pt, nl, pl, tr, ru, ar, ja, ko, zh, or null."},"success":false}
+invalidEmail | {"result":{"error":"That email address is invalid."},"success":false}
+alreadyOwner | {"result":{"error":"That person is the project owner."},"success":false}
+alreadyMember | {"result":{"error":"That person is already a member of the project."},"success":false}
+invitationAlreadyPending | {"result":{"error":"There is already a pending invitation for that email."},"success":false}
+invitationDailyLimit | {"result":{"error":"This account has sent its invitations for today. Relay this meaning in the user's language: try again tomorrow."},"success":false}
+memberLimitReached | {"result":{"error":"This project has reached the number of guests the owner's plan allows (members plus pending invitations). Relay this meaning in the user's language."},"success":false}
+cannotRemoveOwner | {"result":{"error":"The project owner cannot be removed."},"success":false}
+cannotChangeOwner | {"result":{"error":"The project owner's role cannot change."},"success":false}
+invalidRole | {"result":{"error":"The role must be 'member' or 'reader'."},"success":false}
+memberNotFound | {"result":{"error":"That person is not a member of this project."},"success":false}
+invitationNotFound | {"result":{"error":"That invitation is not pending in this project."},"success":false}
+invalidColor | {"result":{"error":"That color is invalid (use a hex color like #7c5cff)."},"success":false}
+categoryNotFound | {"result":{"error":"Category not found in this project."},"success":false}
+integrationNameRequired | {"result":{"error":"An integration name is required."},"success":false}
+integrationNotFound | {"result":{"error":"Integration not found."},"success":false}
+boardNotFound | {"result":{"error":"This project has no feedback board yet — pass enabled: true to create it."},"success":false}
+webhookInvalidUrl | {"result":{"error":"The webhook URL is invalid: it must be an http(s) URL, and it must point at a publicly reachable host (localhost and private addresses are refused)."},"success":false}
+webhookHumanOnly | {"result":{"error":"Choosing where a webhook delivers is the owner's own gesture: it is done in Settings → Integrations, not by an assistant. Relay this meaning in the user's language. You can still turn the webhook off, or change the events and scope of the destination already in place."},"success":false}
+webhookInvalidConfig | {"result":{"error":"The webhook events or scope are invalid."},"success":false}
+projectAutomationsRetired | {"result":{"error":"Project automations were replaced by routines. Configure a routine instead."},"success":false}
+smartAssignNotAllowed | {"result":{"error":"Smart Assign is not included in the owner's plan, so it cannot be turned on. Relay this meaning in the user's language."},"success":false}
+webhookIssuesOnly | {"result":{"error":"That is a 'feedback' key: it creates no issue, so it has no webhook. Only an 'issues' key can have one."},"success":false}
+invalidRequest | {"result":{"error":"The request is not valid for this project. Check the arguments and the current state before trying again."},"success":false}
+objectiveNotFound | {"result":{"error":"Objective not found in this project."},"success":false}
+invalidSmartAssignFromStatus | {"result":{"error":"Unknown start status for Smart Assign: pass backlog or todo."},"success":false}
+invalidSmartTriageMode | {"result":{"error":"Unknown Smart triage mode: the only mode is 'rules'."},"success":false}
+collaboratorNotFound | {"result":{"error":"No collaborator matches that person. Use the email address instead, and do not guess whether the account exists."},"success":false}
+transferTargetNotMember | {"result":{"error":"The new owner must already be a member of the project."},"success":false}
+transferKeyConflict | {"result":{"error":"The new owner already has a project with the same key, so ownership cannot move. Rename one of the keys first."},"success":false}
+transferStorageQuota | {"result":{"error":"The new owner's storage plan cannot hold this project's files."},"success":false}
+readOnlyProject | {"result":{"error":"The user is a Reader in this project: it is read-only for them, so this action is not available. Tell the user plainly; do not retry and do not look for a workaround. The project owner can change their role."},"success":false}
+databaseError | {"result":{"error":"A database error occurred."},"success":false}
+
+## move_to_trash
+issueNotFound | {"result":{"error":"Issue not found, or not in a project you can access."},"success":false}
+projectNotFound | {"result":{"error":"Project not found, or not accessible."},"success":false}
+objectiveNotFound | {"result":{"error":"Objective not found, or not in a project you can access."},"success":false}
+feedbackNotFound | {"result":{"error":"Feedback post not found, or not in a project you can access."},"success":false}
+routineNotFound | {"result":{"error":"Routine not found, or not in a project you can access."},"success":false}
+pageNotFound | {"result":{"error":"Page not found, or not in a project you can access."},"success":false}
+pageDatabaseRestoreParent | {"result":{"error":"Restore the parent database before restoring this entry."},"success":false}
+pageStale | {"result":{"error":"The page changed since you read it. Read it again, then retry."},"success":false}
+ownerOnly | {"result":{"error":"Only the project's owner can trash or restore a project or a routine."},"success":false}
+readOnlyProject | {"result":{"error":"The user is a Reader in this project: it is read-only for them, so this action is not available. Tell the user plainly; do not retry and do not look for a workaround. The project owner can change their role."},"success":false}
+projectKeyAlreadyUsed | {"result":{"error":"Its key is now used by another project — restoring it would collide. Rename that other project's key first."},"success":false}
+projectLimitReached | {"result":{"error":"Restoring it would exceed the projects the user's plan allows. Tell the user; they can upgrade or trash another project."},"success":false}
+issueLimitReached | {"result":{"error":"Restoring it would exceed the issues this project's plan allows. Tell the user; the owner can upgrade."},"success":false}
+databaseError | {"result":{"error":"A database error occurred."},"success":false}
+
+## create_issue
+readOnlyProject | {"result":{"error":"The user is a Reader in this project: it is read-only for them, so this action is not available. Tell the user plainly; do not retry and do not look for a workaround. The project owner can change their role."},"success":false}
+commentNotAllowed | {"result":{"error":"The user is a Reader in this project and is not allowed to comment. Tell the user plainly; do not retry. The project owner can allow comments."},"success":false}
+aKeyWithoutSentence | {"result":{"error":"aKeyWithoutSentence"},"success":false}

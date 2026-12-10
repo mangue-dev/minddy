@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { executeTool, type ToolContext } from "./execute-tool";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 
 /**
  * MIN-1106 — a review asked from the forge runs on the project owner's
@@ -21,7 +22,7 @@ vi.mock("@/lib/server/project-access", async (original) => ({
 function context(): ToolContext {
   return {
     projectId: PINNED,
-    pinnedProjectId: PINNED,
+    mode: turnToolMode({ triggerSource: "mention", readOnlyProject: true, projectId: PINNED }),
     userId: "owner",
     supabase: {} as SupabaseClient,
     service: {} as SupabaseClient,
@@ -61,7 +62,7 @@ describe("a turn pinned to one project", () => {
 });
 
 describe("a routine occurrence (MIN-1106)", () => {
-  const routine = (): ToolContext => ({ ...context(), pinnedProjectId: null, routineId: "routine-1" });
+  const routine = (): ToolContext => ({ ...context(), mode: turnToolMode({ routineId: "routine-1", projectId: PINNED }) });
 
   it("never administers, acts on the forge, replies publicly or calls outside", async () => {
     for (const [tool, args] of [

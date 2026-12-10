@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const {
-  CORE_TOOL_NAMES, MAX_TOOLS_PER_SEARCH, TOOL_FAMILIES, deferredToolsCatalog, loadedToolNames,
+  CORE_TOOL_NAMES, MAX_TOOLS_PER_SEARCH, deferredToolsCatalog, loadedToolNames,
   matchDeferredTools, splitToolPool,
 } = await import("./tool-loading");
-const { NUMO_TOOL_NAMES } = await import("./tool-policy");
+const { TOOL_FAMILIES, alwaysSentTools } = await import("./tool-families");
+const { JOURNAL_TOOLS, NUMO_TOOL_NAMES, REMINDER_TOOLS } = await import("./tool-policy");
 const { CONVERSATION_ASSISTANT_TOOLS } = await import("./tools");
 const { ADMIN_ASSISTANT_TOOLS } = await import("./admin-tools");
 
@@ -19,12 +20,13 @@ const { ADMIN_ASSISTANT_TOOLS } = await import("./admin-tools");
 const POOL = [...CONVERSATION_ASSISTANT_TOOLS, ...ADMIN_ASSISTANT_TOOLS];
 const names = (tools: { function: { name: string } }[]) => tools.map((tool) => tool.function.name);
 
+const CORE: ReadonlySet<string> = CORE_TOOL_NAMES;
+const FAMILIES: { tools: readonly string[]; alwaysSent?: "all" | readonly string[]; catalog?: { name: string } }[] =
+  Object.values(TOOL_FAMILIES);
+
 describe("tool families", () => {
-  it("names real tools, and every tool outside the core belongs to one family", () => {
-    const known = new Set<string>(NUMO_TOOL_NAMES);
-    for (const name of CORE_TOOL_NAMES) expect(known.has(name)).toBe(true);
-    const familyTools = TOOL_FAMILIES.flatMap((family) => [...family.tools]);
-    for (const name of familyTools) expect(known.has(name)).toBe(true);
+  it("put each tool in one family at most, and every tool outside the core in one", () => {
+    const familyTools = FAMILIES.flatMap((family) => [...family.tools]);
     expect(new Set(familyTools).size).toBe(familyTools.length);
     for (const name of NUMO_TOOL_NAMES) {
       if (CORE_TOOL_NAMES.has(name)) continue;
@@ -32,10 +34,26 @@ describe("tool families", () => {
     }
   });
 
+  it("always send only their own members, and name a catalog line for those they defer", () => {
+    for (const family of FAMILIES) {
+      const sent = alwaysSentTools(family);
+      for (const name of sent) expect(family.tools).toContain(name);
+      const deferred = family.tools.filter((name) => !CORE.has(name));
+      expect(!!family.catalog, family.tools.join()).toBe(deferred.length > 0);
+    }
+  });
+
+  // The policy decides where reminders and the journal are offered; the
+  // family, which tools the prompt's rule about them covers.
+  it("are the policy's surfaces for reminders and the journal", () => {
+    expect(new Set(TOOL_FAMILIES.reminders.tools)).toEqual(REMINDER_TOOLS);
+    expect(new Set(TOOL_FAMILIES.journal.tools)).toEqual(JOURNAL_TOOLS);
+  });
+
   it("lists every deferred family in the catalog, administration included", () => {
     const { deferred } = splitToolPool(POOL, []);
     const catalog = deferredToolsCatalog(deferred);
-    for (const family of TOOL_FAMILIES) expect(catalog).toContain(`- ${family.name}:`);
+    for (const { catalog: line } of FAMILIES) if (line) expect(catalog).toContain(`- ${line.name}:`);
     expect(catalog).toContain("- Instance administration:");
     expect(catalog).not.toContain("- Other:");
     expect(deferredToolsCatalog([])).toBe("");

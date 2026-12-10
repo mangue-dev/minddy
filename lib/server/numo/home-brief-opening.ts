@@ -3,7 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getHomeBrief } from "./home-brief-content";
-import { encodeNumoFinalMessage, shouldProtectNumoFinalContent } from "./final-content";
+import { sealFinalMessage } from "./conversation-content";
 
 /**
  * A conversation started on Home under Numo's summary (MIN-933) opens with
@@ -29,20 +29,16 @@ export async function openConversationWithHomeBrief(service: SupabaseClient, inp
   if (!brief) return false;
   const messageId = randomUUID();
   const metadata = { [HOME_BRIEF_MESSAGE_META]: brief.id };
-  const stored = await shouldProtectNumoFinalContent(service)
-    ? await encodeNumoFinalMessage(input.userId, messageId, {
-        content: brief.content, context: null, metadata, tool_call_id: null, tool_name: null,
-      })
-    : null;
+  const columns = await sealFinalMessage(service, {
+    userId: input.userId, messageId, content: brief.content, metadata,
+  });
   const createdAt = new Date((input.now ?? new Date()).getTime() - 1_000).toISOString();
   const { error } = await service.from("assistant_messages").insert({
     id: messageId,
     conversation_id: input.conversationId,
     turn_id: null,
     role: "assistant",
-    content: stored?.content ?? brief.content,
-    metadata: stored ? {} : metadata,
-    ...(stored ? { final_payload_version: stored.final_payload_version } : {}),
+    ...columns,
     created_at: createdAt,
   });
   if (error) {

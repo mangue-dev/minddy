@@ -60,10 +60,9 @@ const CONVERSATION = "Sweep the unassigned backlog";
 const COMPACT_WIDTH = 450;
 
 /**
- * The work summary is designated by its DURATION — the only part of the wording
- * common to French (“A worked for 1 minute and 3 seconds”) and to
- * l'anglais (« Worked for 1 minute and 3 seconds »), parce qu'elle vient des
- * timestamps and not a translation. Same process as `shots/agent`.
+ * The work summary is found by its DURATION, the only part of the wording that
+ * is the same in French and in English ("Worked for 1 minute and 3 seconds"),
+ * because it comes from timestamps, not from a translation.
  *
  * These 1 min 3 s are data: the six messages in the thread are dated by
  * `captures/world/seed/006-numo.mjs`. Changing the sequence there breaks this

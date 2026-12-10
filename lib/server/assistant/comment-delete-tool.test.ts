@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { executeTool, type ToolContext } from "./execute-tool";
 import { NUMO_TOOL_POLICY } from "./tool-policy";
@@ -28,6 +29,7 @@ vi.mock("@/lib/server/delete-comment", () => ({ deleteIssueComment: h.deleteIssu
 
 function context(): ToolContext {
   return {
+    mode: turnToolMode({}),
     projectId: "project-1",
     userId: "user-1",
     supabase: {} as SupabaseClient,

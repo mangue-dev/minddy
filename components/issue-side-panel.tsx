@@ -53,7 +53,7 @@ import {
   type RelationMenuKind,
 } from "@/lib/issue-hierarchy";
 import { useCycleMenuActions } from "@/components/cycle/use-cycle-menu-actions";
-import { useIssuePullRequestQuery } from "@/lib/use-agent-runs";
+import { useIssuePullRequestQuery } from "@/lib/use-pull-request-queries";
 import { useIssuePrReadiness } from "@/components/issue-pr-context";
 import { TRASH_RETENTION_DAYS } from "@/lib/trash-retention";
 import { issuePromptFor, type IssuePromptInput } from "@/lib/issue-prompt";

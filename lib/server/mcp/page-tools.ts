@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { readTextEdits, TEXT_EDIT_FIELDS } from "./text-edit-input";
 import { MCP_IMAGES_IN_MARKDOWN, MCP_MENTIONS_IN_MARKDOWN } from "./instructions";
+import { PAGE_BODY_SYNTAX } from "@/lib/page-body-syntax";
 import { DATABASE_ENTRY_VALUES, DATABASE_TOOL_SCHEMA, databaseToolDescription } from "@/lib/server/database-tool-schema";
 import {
   DATABASE_VIEWS_TOOL_SCHEMA,
@@ -24,7 +25,6 @@ import {
   searchPagesForAgent,
   updatePageForAgent,
   updateDatabaseForAgent,
-  type PageToolResult,
 } from "@/lib/server/page-tools";
 import {
   ok,
@@ -37,22 +37,20 @@ import {
 } from "@/lib/server/mcp/tool-helpers";
 
 /**
- * THE PAGES on the MCP (MIN-273) — this is the ticket that justifies the feature.
+ * Wiki pages on the MCP (MIN-273).
  *
- * The pain was never having two tools, but two MCPs: Numo read the
- * tickets without ever reading the doc that explains why they exist. These six
- * tools close that, and make any "turn this page into
- * tickets" button useless: the agent reads the page, then creates the tickets with the tools he has
- * already.
+ * An agent used to read issues without ever reading the document that explains
+ * why they exist. With these tools it reads the page and then creates the
+ * issues with the tools it already has, so no "turn this page into issues"
+ * button is needed.
  *
- * What an agent sees here is MARKDOWN, never JSON ProseMirror — the
- * translation lives in `lib/server/page-tools.ts`, shared with Numo chat and
- * code agent, so all three surfaces read the same document.
+ * What an agent sees here is MARKDOWN, never ProseMirror JSON: the conversion
+ * lives in `lib/server/page-tools.ts`, shared with Numo, so both surfaces read
+ * the same document.
  *
- * Two tools are not convenience. `minddy_append_to_page` and
- * `minddy_edit_page_text` follow the pattern already in place for the
- * ticket plan: without them, correcting a sentence costs the entire document in tokens, and
- * anything that has not been touched risks being rewritten in the process.
+ * `minddy_append_to_page` and `minddy_edit_page_text` follow the pattern of
+ * the issue plan: without them, fixing a sentence costs the whole document in
+ * tokens, and anything left untouched risks being rewritten on the way.
  *
  * Trashing a page, a reversible gesture, lives with the other trash tools in
  * `trash-tools.ts`.
@@ -75,13 +73,10 @@ const PAGE_ID = z
   );
 
 /**
- * IMAGES and FILES of a page (MIN-280), said to the model in three
- * sentences because it cannot guess them and would destroy some without the
- * namely: `update_page` replaces the ENTIRE body, therefore one line of image that one
- * has not copied is a file detached from its document.
- *
- * The same prose on the three surfaces (MCP, Numo, code agent), like the
- * remains of the instructions for using the syntax.
+ * Images and files of a page (MIN-280), told to the model because it cannot
+ * guess them and would otherwise destroy some: `update_page` replaces the
+ * ENTIRE body, so an image line it did not copy is a file detached from its
+ * document.
  */
 const IMAGES_AND_FILES =
   "An image reads '![caption](url)' and a file '[name](url)' — those are REAL " +
@@ -90,24 +85,13 @@ const IMAGES_AND_FILES =
   "image, get its markdown from minddy_upload_image; you cannot add another " +
   "kind of file, and you must never invent one of those urls.";
 
-/** The body of a page, in markdown. The same prose on both sides of the writing:
- this field is the only instructions the model reads before writing. */
+/** The body of a page, in markdown: this field is the only syntax guide the
+ model reads before writing one. */
 const BODY = z
   .string()
   .describe(
-    "The page BODY in markdown. Supported: headings (## and ###, since a single " +
-      "'# ' is the page title), bold/italic/inline code, links, bullet and " +
-      "numbered lists, task lists ('- [ ]' / '- [x]'), quotes, fenced code " +
-      "blocks, horizontal rules, <details><summary>…</summary>…</details> " +
-      "collapsibles, <aside data-type=\"callout\" " +
-      "data-page-callout-color=\"blue\" data-page-callout-icon=\"💡\">…</aside> " +
-      "callouts, LaTeX equations ('$E = mc^2$' inline; a block is a '$$' line, the " +
-      "LaTeX, then a closing '$$' line; a dollar that is not math, like a price, " +
-      "stays plain), " +
-      "and page mentions '[@Title](mention:page/<page_id>)' to link " +
-      "another page (inline: text can follow it; '[[page:<page_id>]]' is read as " +
-      "the same mention). Anything else degrades to plain text. Never send " +
-      "ProseMirror JSON — markdown is the contract." + MCP_MENTIONS_IN_MARKDOWN + " " +
+    PAGE_BODY_SYNTAX +
+      " Never send ProseMirror JSON — markdown is the contract." + MCP_MENTIONS_IN_MARKDOWN + " " +
       IMAGES_AND_FILES
   );
 
@@ -115,7 +99,7 @@ function refusal(result: { code: string; message: string }): ToolResult {
   return fail(result.code, result.message);
 }
 
-/** The common return of the entries: enough to confirm, never the document. */
+/** What a page write returns: enough to confirm, never the document. */
 function written<T extends { page_id: string }>(data: T): ToolResult {
   return ok(data);
 }
@@ -359,9 +343,9 @@ export function registerPageTools(server: McpServer): void {
         parentPageId: args.parent_page_id ?? null,
         database: args.database === true,
         values: args.values,
-        // The key that writes NAME the agent (MIN-278): the activity of the page and
-        // the quotes he puts there say “Claude Code (mcp)”, not the name of the
-        // key holder — the same rule as the ticket timeline.
+        // The writing key names the agent (MIN-278): the page activity and the
+        // mentions it adds say "Claude Code (mcp)", not the key holder's name,
+        // the same rule as the issue timeline.
         mcpKeyId: scope.keyId,
       });
       if (!result.ok) return refusal(result);
@@ -662,8 +646,8 @@ export function registerPageTools(server: McpServer): void {
         body: args.body,
         blockId: args.block_id ?? null,
         parentCommentId: args.parent_comment_id ?? null,
-        // The key that writes NAME the agent: the thread says “Claude Code (mcp)”, not
-        // the name of the key holder (minddy's identity rule).
+        // The writing key names the agent: the thread says "Claude Code (mcp)",
+        // not the key holder's name (minddy's identity rule).
         mcpKeyId: scope.keyId,
       });
       if (!result.ok) return refusal(result);
@@ -724,6 +708,3 @@ function trimDiff<T extends { diff: string; page_id: string }>(data: T) {
     diff_truncated: true,
   };
 }
-
-/** The kernel return type, re-exported for test adapters. */
-export type { PageToolResult };

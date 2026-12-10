@@ -1,0 +1,75 @@
+{
+  "live": [
+    {
+      "event": "tool_call_start",
+      "data": {
+        "id": "call-q",
+        "name": "ask_user"
+      }
+    },
+    {
+      "event": "tool_call_args_delta",
+      "data": {
+        "id": "call-q",
+        "delta": "{\"questions\":[{\"question\":\"Which project?\",\"options\":[\"A\",\"B\"]}]}"
+      }
+    },
+    {
+      "event": "tool_call_complete",
+      "data": {
+        "id": "call-q",
+        "name": "ask_user",
+        "arguments": "{\"questions\":[{\"question\":\"Which project?\",\"options\":[\"A\",\"B\"]}]}"
+      }
+    },
+    {
+      "event": "message_complete",
+      "data": {
+        "message_id": "assistant-round"
+      }
+    },
+    {
+      "event": "tool_result",
+      "data": {
+        "id": "call-q",
+        "name": "ask_user",
+        "result": {
+          "status": "awaiting_user_response",
+          "questions": [
+            "Which project?"
+          ]
+        },
+        "success": true
+      }
+    }
+  ],
+  "journal": [
+    {
+      "event": "tool_result",
+      "data": {
+        "id": "call-q",
+        "name": "ask_user",
+        "result": {
+          "status": "awaiting_user_response",
+          "questions": [
+            "Which project?"
+          ]
+        },
+        "success": true
+      }
+    }
+  ],
+  "rows": [
+    {
+      "conversation_id": "conversation",
+      "turn_id": "turn",
+      "role": "tool",
+      "content": "{\"status\":\"awaiting_user_response\",\"questions\":[\"Which project?\"]}",
+      "tool_call_id": "call-q",
+      "tool_name": "ask_user",
+      "metadata": {
+        "success": true
+      }
+    }
+  ]
+}

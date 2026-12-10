@@ -4,9 +4,9 @@ import type { RoutineTrigger } from "@/lib/routine-triggers";
 import type { ToolExtra, ToolResult } from "./tool-helpers";
 import { registerMinddyTools } from "./tools";
 
-const h = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), list: vi.fn() }));
+const h = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), remove: vi.fn(), list: vi.fn() }));
 vi.mock("@/lib/server/routines", () => ({
-  createRoutine: h.create, updateRoutine: h.update, listRoutinesForUser: h.list,
+  createRoutine: h.create, updateRoutine: h.update, deleteRoutine: h.remove, listRoutinesForUser: h.list,
 }));
 vi.mock("./tool-helpers", async importOriginal => ({
   ...await importOriginal<typeof import("./tool-helpers")>(),
@@ -51,5 +51,37 @@ describe("MCP routine response triggers", () => {
     }
     expect(h.create).toHaveBeenCalledWith(expect.objectContaining({ trigger }));
     expect(h.update).toHaveBeenCalledWith(expect.objectContaining({ trigger }));
+  });
+});
+
+describe("MCP routine writes", () => {
+  it("bind the routine id to the project the call was authorized in", async () => {
+    h.update.mockResolvedValue({ ok: false, errorKey: "routineNotFound" });
+    h.remove.mockResolvedValue({ ok: false, errorKey: "routineNotFound" });
+    for (const [name, core] of [["minddy_update_routine", h.update], ["minddy_delete_routine", h.remove]] as const) {
+      const result = await handlers.get(name)!({ project_id: "project", routine_id: "routine-of-another-project",
+        enabled: false }, {});
+      expect(core).toHaveBeenCalledWith(expect.objectContaining({ routineId: "routine-of-another-project",
+        projectId: "project" }));
+      expect(result.isError).toBe(true);
+      expect(JSON.parse(result.content[0].text).error).toEqual({ code: "not_found",
+        message: expect.stringContaining("No routine with that id in this project") });
+    }
+  });
+});
+
+describe("MCP routine failures", () => {
+  it("answers each routine core error key with its stable code and message", async () => {
+    const keys = ["ownerOnly", "projectNotFound", "routineNotFound", "promptRequired", "unknownTimezone",
+      "invalidSchedule", "noFieldsToUpdate", "invalidTrigger", "databaseError"];
+    const lines: string[] = [];
+    for (const errorKey of keys) {
+      h.update.mockResolvedValueOnce({ ok: false, errorKey });
+      const result = await handlers.get("minddy_update_routine")!({ project_id: "project", routine_id: "routine",
+        enabled: false }, {});
+      expect(result.isError).toBe(true);
+      lines.push(`${errorKey} | ${result.content[0].text}`);
+    }
+    await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot("./__snapshots__/routine-failures.txt");
   });
 });

@@ -3,6 +3,7 @@ import "server-only";
 import { getServiceClient } from "@/lib/supabase-service";
 import { displayName } from "@/lib/display-name";
 import { getUserUsage } from "@/lib/server/usage";
+import { isManagedAiEnabled } from "@/lib/managed-services";
 import {
   activeAdminOverride,
   getBillingAccountForUser,
@@ -12,6 +13,7 @@ import {
 import type { BillingPlanId } from "@/lib/billing-plans";
 import { giftExpiresAt, isGiftExpired, type GiftDuration } from "@/lib/billing-gift";
 import type { AdminAccountSummary, AdminUserRow } from "@/lib/types";
+import { isBudgetExhausted } from "@/lib/usage-math";
 
 /**
  * Account support for instance administrators (MIN-90, MIN-829). The admin
@@ -96,7 +98,8 @@ export async function fetchAdminUserDetails(userId: string): Promise<AdminUserRo
       budgetUsd,
       spentUsd: usage.usedUsd,
       spentMonthUsd: Number(month.data?.total_cost) || 0,
-      blocked: usage.usedUsd >= budgetUsd,
+      // Enforced only where managed AI is on; elsewhere no budget blocks anything.
+      blocked: isManagedAiEnabled() && isBudgetExhausted(usage.usedUsd, budgetUsd),
     },
   };
 }

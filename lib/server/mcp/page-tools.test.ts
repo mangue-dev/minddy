@@ -304,7 +304,7 @@ async function call(
   args: Record<string, unknown>
 ): Promise<{ ok: boolean; payload: Record<string, unknown> }> {
   const callback = callbacks.get(name);
-  if (!callback) throw new Error(`${name} n'est pas enregistré`);
+  if (!callback) throw new Error(`${name} is not registered`);
   const result = await callback(args, {
     http: { authInfo: { extra: { userId: ACTOR, keyId: "key-1" } } },
   });
@@ -354,7 +354,7 @@ beforeEach(() => {
 });
 
 describe("minddy_list_pages", () => {
-  it("rend un arbre à trois niveaux à plat, avec le parent de chacun", async () => {
+  it("returns a three-level tree flat, with each page's parent", async () => {
     const guide = await createPage("Guide");
     const install = await createPage("Installation", "", guide);
     await createPage("macOS", "", install);
@@ -372,7 +372,7 @@ describe("minddy_list_pages", () => {
     expect(pages.every((p) => !("markdown" in p))).toBe(true);
   });
 
-  it("ne rend rien d'un projet auquel la clé n'a pas accès", async () => {
+  it("returns nothing from a project the key cannot access", async () => {
     h.access = new Set();
     const { ok, payload } = await call("minddy_list_pages", { project_id: PROJECT });
     expect(ok).toBe(false);
@@ -396,7 +396,7 @@ describe("minddy_get_page", () => {
     "```",
   ].join("\n");
 
-  it("relit un document à blocs riches sans en perdre un caractère", async () => {
+  it("reads back a document with rich blocks without losing a character", async () => {
     const page = await createPage("Architecture", RICH);
 
     const { ok, payload } = await call("minddy_get_page", {
@@ -409,7 +409,7 @@ describe("minddy_get_page", () => {
     expect(payload.version).toBe(1);
   });
 
-  it("annonce les sous-pages directes, pour descendre sans second appel", async () => {
+  it("lists the direct subpages, to go down without a second call", async () => {
     const guide = await createPage("Guide");
     const child = await createPage("Installation", "", guide);
     await createPage("macOS", "", child);
@@ -423,7 +423,7 @@ describe("minddy_get_page", () => {
     ]);
   });
 
-  it("ne rend pas une page d'un autre projet", async () => {
+  it("does not return a page of another project", async () => {
     const other = "22222222-2222-4222-8222-222222222222";
     h.access.add(other);
     const page = await createPage("Guide");
@@ -438,7 +438,7 @@ describe("minddy_get_page", () => {
 });
 
 describe("minddy_create_page", () => {
-  it("crée sous un parent, et prend le titre de l'en-tête quand on n'en donne pas", async () => {
+  it("creates under a parent, and takes the title from the heading when none is given", async () => {
     const guide = await createPage("Guide");
 
     const { ok, payload } = await call("minddy_create_page", {
@@ -461,7 +461,7 @@ describe("minddy_create_page", () => {
     expect(read.payload.markdown).toBe("Une règle par section.");
   });
 
-  it("refuse un parent qui n'existe pas plutôt que de créer une page invisible", async () => {
+  it("refuses a parent that does not exist rather than create an invisible page", async () => {
     const { ok, payload } = await call("minddy_create_page", {
       project_id: PROJECT,
       title: "Orpheline",
@@ -474,7 +474,7 @@ describe("minddy_create_page", () => {
 });
 
 describe("minddy_append_to_page", () => {
-  it("ajoute un bloc en fin de page sans toucher au reste", async () => {
+  it("appends a block at the end of the page without touching the rest", async () => {
     const page = await createPage("Journal", "## Lundi\n\nRien à signaler.");
 
     const { ok } = await call("minddy_append_to_page", {
@@ -495,7 +495,7 @@ describe("minddy_append_to_page", () => {
     expect(payload.version).toBe(2);
   });
 
-  it("écrit dans une page vide sans coller un séparateur devant", async () => {
+  it("writes into an empty page without a leading separator", async () => {
     const page = await createPage("Neuve");
 
     await call("minddy_append_to_page", {
@@ -512,7 +512,7 @@ describe("minddy_append_to_page", () => {
 });
 
 describe("minddy_edit_page_text", () => {
-  it("réécrit un passage et laisse le reste au caractère près", async () => {
+  it("rewrites a passage and leaves the rest exactly as it was", async () => {
     const body = [
       "## Contexte",
       "",
@@ -593,7 +593,7 @@ describe("minddy_edit_page_text", () => {
     expect(read.payload.markdown).toBe("Alpha.\n\nBeta, edited.");
   });
 
-  it("échoue proprement quand old_string apparaît deux fois", async () => {
+  it("fails cleanly when old_string appears twice", async () => {
     const page = await createPage("Notes", "à faire\n\nà faire");
 
     const { ok, payload } = await call("minddy_edit_page_text", {
@@ -616,7 +616,7 @@ describe("minddy_edit_page_text", () => {
     expect(read.payload.version).toBe(1);
   });
 
-  it("renvoie vers minddy_get_page quand old_string est périmé", async () => {
+  it("points to minddy_get_page when old_string is stale", async () => {
     const page = await createPage("Notes", "le texte de la page");
 
     const { ok, payload } = await call("minddy_edit_page_text", {
@@ -633,7 +633,7 @@ describe("minddy_edit_page_text", () => {
 });
 
 describe("minddy_update_page", () => {
-  it("remplace le corps entier et incrémente la version", async () => {
+  it("replaces the whole body and increments the version", async () => {
     const page = await createPage("Guide", "ancien corps");
 
     const { ok, payload } = await call("minddy_update_page", {
@@ -652,7 +652,7 @@ describe("minddy_update_page", () => {
     expect(read.payload.markdown).toBe("## Neuf\n\nTout est réécrit.");
   });
 
-  it("refuse l'écriture sur une version périmée plutôt que d'écraser", async () => {
+  it("refuses a write on a stale version rather than overwrite", async () => {
     const page = await createPage("Guide", "le corps d'origine");
     // Someone else is writing in the meantime (a human in the editor, another
     // agent): the version in base is no longer the one that the agent read.
@@ -679,7 +679,7 @@ describe("minddy_update_page", () => {
     expect(read.payload.markdown).toBe("le corps de quelqu'un d'autre");
   });
 
-  it("renomme sans toucher au corps, et sans rien exiger de plus", async () => {
+  it("renames without touching the body, and requires nothing more", async () => {
     const page = await createPage("Guide", "le corps");
 
     const { ok } = await call("minddy_update_page", {
@@ -706,7 +706,7 @@ describe("minddy_update_page", () => {
   // level 1 is a legitimate page block, so `minddy_get_page` renders bodies
   // that start with “#”. Returning them as is should not bring up
   // this line in the page title.
-  it("garde un « # » de tête dans le corps quand on renvoie ce qu'on a lu", async () => {
+  it("keeps a leading '#' in the body when the agent sends back what it read", async () => {
     const page = await createPage("Guide", "## Une section");
 
     await call("minddy_update_page", {
@@ -738,7 +738,7 @@ describe("minddy_update_page", () => {
     expect(second.payload.markdown).toBe("# Un titre de bloc\n\ndu texte");
   });
 
-  it("refuse un appel qui ne change rien", async () => {
+  it("refuses a call that changes nothing", async () => {
     const page = await createPage("Guide", "le corps");
     const { ok, payload } = await call("minddy_update_page", {
       project_id: PROJECT,
@@ -758,7 +758,7 @@ describe("minddy_search_pages", () => {
     "chalcogénure ne devait sortir que d'ici.",
   ].join("\n");
 
-  it("trouve une page par un mot qui n'est QUE dans son corps, et le rend en extrait", async () => {
+  it("finds a page by a word that is ONLY in its body, and returns it as an excerpt", async () => {
     const guide = await createPage("Guide");
     const specs = await createPage("Spécifications", "", guide);
     const page = await createPage("Stockage", BODY, specs);
@@ -781,7 +781,7 @@ describe("minddy_search_pages", () => {
     expect(hit.excerpt).toContain("chalcogénure");
   });
 
-  it("classe la page trouvée par son TITRE devant celle qui la cite", async () => {
+  it("ranks the page found by its TITLE ahead of the one that cites it", async () => {
     const cited = await createPage("Notes", "La cadence se règle ailleurs.");
     const named = await createPage("Cadence", "Le rythme d'un cycle.");
     await call("minddy_update_page", {
@@ -800,7 +800,7 @@ describe("minddy_search_pages", () => {
     expect(pages.map((p) => p.page_id)).toEqual([named, cited]);
   });
 
-  it("ne rend rien d'un projet auquel la clé n'a pas accès, et refuse une requête vide", async () => {
+  it("returns nothing from a project the key cannot access, and refuses an empty query", async () => {
     await createPage("Guide", BODY);
     await waitForIndex();
 
@@ -820,7 +820,7 @@ describe("minddy_search_pages", () => {
     expect((denied.payload.error as { code: string }).code).toBe("project_not_found");
   });
 
-  it("oublie une page partie à la corbeille", async () => {
+  it("forgets a page sent to the trash", async () => {
     const page = await createPage("Stockage", BODY);
     await waitForIndex();
     const before = await call("minddy_search_pages", {
@@ -848,11 +848,11 @@ describe("minddy_search_pages", () => {
  * Two things are at play here, and these are the ones that make an agent SERVE something on a discussed doc: he sees what is contested before rewriting,
  * and he can respond without touching the document. A resolved thread is no longer a constraint — making it would be to reopen a closed debate at each reading.
  */
-describe("les fils de discussion d'une page", () => {
-  it("répond sur un BLOC lu, et re-cite le texte depuis le document", async () => {
+describe("page comment threads", () => {
+  it("replies on a BLOCK it read, and quotes the text again from the document", async () => {
     const page = await createPage("Spec", "Le quota est mensuel.");
     const read = await call("minddy_get_page", { project_id: PROJECT, page_id: page });
-    // L'agent ne fabrique pas d'ancre : il reprend celle d'un bloc du document.
+    // The agent does not make up an anchor: it reuses a block's from the document.
     const blockId = (h.rows.find((r) => r.id === page)!.content as {
       content: Array<{ attrs?: { blockId?: string } }>;
     }).content[0].attrs?.blockId as string;
@@ -908,7 +908,7 @@ describe("les fils de discussion d'une page", () => {
     ]);
   });
 
-  it("commente la page entière quand rien n'est ancré", async () => {
+  it("comments on the whole page when nothing is anchored", async () => {
     const page = await createPage("Spec", "un corps");
     await call("minddy_add_page_comment", {
       project_id: PROJECT,
@@ -923,7 +923,7 @@ describe("les fils de discussion d'une page", () => {
     expect(threads[0]).toMatchObject({ block_id: null, quote: null });
   });
 
-  it("répond DANS un fil plutôt que d'en ouvrir un second", async () => {
+  it("replies IN a thread rather than open a second one", async () => {
     const page = await createPage("Spec", "un corps");
     const root = await call("minddy_add_page_comment", {
       project_id: PROJECT,
@@ -997,7 +997,7 @@ describe("les fils de discussion d'une page", () => {
  * of the threads it had just written — responding to a human's objection
  * was only possible by opening a second thread next to it.
  */
-  it("répond au fil d'un HUMAIN, dont l'adresse vient de la lecture", async () => {
+  it("replies to a PERSON's thread, whose id comes from the read", async () => {
     const page = await createPage("Spec", "un corps");
     // A human asked the question: nothing from this id passes through the agent.
     h.comments.push({
@@ -1036,7 +1036,7 @@ describe("les fils de discussion d'une page", () => {
     expect(after[0].messages).toHaveLength(2);
   });
 
-  it("refuse de commenter une page d'un projet qu'on ne voit pas", async () => {
+  it("refuses to comment on a page of a project the caller cannot see", async () => {
     const page = await createPage("Spec", "un corps");
     h.access = new Set();
     const { ok, payload } = await call("minddy_add_page_comment", {

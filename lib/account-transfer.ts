@@ -32,43 +32,327 @@ export const MAX_ACCOUNT_TRANSFER_BYTES = 100 * 1024 * 1024;
 
 export type TransferRow = Record<string, unknown>;
 
-export interface AccountTransferDocument {
+/**
+ * The one list of the sections of an export file. The readme, the validator,
+ * the normalized document and the `AccountExport` type are all derived from
+ * it, so a section is added or removed here and nowhere else.
+ *
+ * - `kind`: `rows` is an array of records, `object` is one record or null,
+ *   `account` is the login identity.
+ * - `presence`: a `required` section must be in the file; an `optional` one
+ *   may be missing in older exports and is normalized to none.
+ * - `inDocument`: whether the importer reads the section. An export-only
+ *   section is written but left out of the normalized document.
+ * - `readme`: the text written for the person who opens the file.
+ *
+ * `lib/account-data-manifest.ts` maps each section to the tables it reads;
+ * `lib/account-transfer.test.ts` fails when the two lists differ.
+ */
+export const ACCOUNT_TRANSFER_SECTIONS = {
+  account: {
+    kind: "account",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Your login identity (id, email, providers, dates) and the settings saved on the " +
+      "account. Restored by import: your preferences (language, appearance, notifications, " +
+      "Smart Fill, cycles, Numo and keyboard settings, onboarding progress, dictation " +
+      "vocabulary). The id, email and sign-in details stay with the destination account.",
+  },
+  numo_preferences: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: true,
+    readme:
+      "Your Numo defaults: model, reasoning level and the choice per task tier. Restored " +
+      "by import.",
+  },
+  /** Decision settings (MIN-980). Optional in older exports. */
+  decision_preferences: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: true,
+    readme:
+      "How Numo handles decisions on your behalf, with its provider and model. Restored by " +
+      "import.",
+  },
+  /** Numo's memory (MIN-915). Optional in older exports. */
+  numo_memories: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: true,
+    readme:
+      "What Numo remembers about you and your projects. Restored by import.",
+  },
+  /** Numo's journal (MIN-927). Export only: the importer ignores it. */
+  numo_journal_entries: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: false,
+    readme:
+      "Numo's working journal: notes it kept about what it did and noticed, with their " +
+      "source and dates. Export only: it describes a moment, so an import does not bring " +
+      "it back.",
+  },
+  /** Numo's reminders (MIN-923). Export only, like the journal. */
+  numo_watches: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: false,
+    readme:
+      "Reminders and watches Numo set for you on records. Export only: a watch belongs to " +
+      "the moment and the records it followed, so an import does not bring it back.",
+  },
+  /** Numo's home page briefs (MIN-930). Export only, like the journal. */
+  numo_home_briefs: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: false,
+    readme:
+      "The briefs Numo wrote for your home screen, with their suggestions. Export only: " +
+      "they summarize the journal, so an import does not bring them back.",
+  },
+  owned_projects: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Full content of the projects you own, including their AI instructions and icon. " +
+      "Deleting your account deletes these projects, their issues and their members. " +
+      "Restored by import.",
+  },
+  memberships: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Your role in each project you belong to. An import checks it to decide what you may " +
+      "write, but does not create it: the project owner grants access at the destination.",
+  },
+  /** Projects hidden from the sidebar (MIN-692). Optional in older exports. */
+  hidden_projects: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: true,
+    readme:
+      "Projects you hid from your sidebar and lists. Restored by import for the projects " +
+      "that exist at the destination and that you can access; the other ids are dropped.",
+  },
+  issues: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Issues you created or that are assigned to you, plus all the issues of the projects " +
+      "you own. Restored by import.",
+  },
+  comments: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Comments on those issues. Restored by import.",
+  },
+  attachments: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Resources you added: files with their content so they can be transferred, links " +
+      "with their URL, and project pages referenced by id. Restored by import.",
+  },
+  page_files: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Files and images you placed inside the body of a page, content included so they can " +
+      "be transferred. They are listed apart from attachments: they are part of the " +
+      "document, not attached to an issue. Restored by import.",
+  },
+  pages: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "The wiki pages of the projects you own, body included. The document is stored as " +
+      "JSON, the same as the editor holds. A page can also be exported as Markdown from " +
+      "its menu in the app. Restored by import.",
+  },
+  objectives: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "The objectives of your projects. Restored by import.",
+  },
+  categories: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: true,
+    readme:
+      "The categories of your projects. Restored by import.",
+  },
+  issue_categories: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: true,
+    readme:
+      "Which categories each issue carries. Restored by import.",
+  },
+  views: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Your saved views, with their filters. Restored by import.",
+  },
+  agent_routines: {
+    kind: "rows",
+    presence: "optional",
+    inDocument: true,
+    readme:
+      "The routines of your projects: their trigger, instructions and schedule. Restored " +
+      "by import.",
+  },
+  cycles: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Your cycles and what they contain. Restored by import.",
+  },
+  scratchpad: {
+    kind: "object",
+    presence: "optional",
+    inDocument: true,
+    readme:
+      "Your personal scratchpad. Restored by import.",
+  },
+  assistant_conversations: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Your Numo conversations with all their messages. Restored by import.",
+  },
+  notifications: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Your inbox notifications. Restored by import.",
+  },
+  push_devices: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "The devices registered for push notifications: transport, label, state and dates. " +
+      "The endpoints and keys are secrets and are not included. Export only.",
+  },
+  statistics: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "The activity events that feed your statistics. Restored by import.",
+  },
+  billing: {
+    kind: "object",
+    presence: "optional",
+    inDocument: true,
+    readme:
+      "Your subscription state, without payment or Stripe identifiers. Export only: " +
+      "billing is not transferred between accounts.",
+  },
+  ai_usage: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "The ledger of AI calls made for the account. Export only: it is minddy's usage " +
+      "record, so an import never writes it.",
+  },
+  api_keys: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Your API keys: name, displayed prefix and dates. The key itself is never exported. " +
+      "Export only.",
+  },
+  connected_apps: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "The apps you authorized to access your account. Export only: authorize them again " +
+      "at the destination.",
+  },
+  git_connections: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "The Git accounts linked to your projects, by account name. Tokens never leave. " +
+      "Export only.",
+  },
+  git_user_identities: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "Your linked Git identities, by account name. Tokens never leave. Export only.",
+  },
+  model_keys: {
+    kind: "rows",
+    presence: "required",
+    inDocument: true,
+    readme:
+      "The AI provider keys you added: provider, displayed prefix, base URL and dates. The " +
+      "key itself is never exported. Export only.",
+  },
+} as const satisfies Record<string, AccountTransferSection>;
+
+export interface AccountTransferSection {
+  kind: "account" | "rows" | "object";
+  presence: "required" | "optional";
+  inDocument: boolean;
+  readme: string;
+}
+
+type Sections = typeof ACCOUNT_TRANSFER_SECTIONS;
+export type AccountTransferSectionKey = keyof Sections;
+type SectionValue<K extends AccountTransferSectionKey> =
+  Sections[K]["kind"] extends "rows" ? TransferRow[]
+    : Sections[K]["kind"] extends "object" ? TransferRow | null
+      : TransferRow;
+type DocumentKey = { [K in AccountTransferSectionKey]: Sections[K]["inDocument"] extends true ? K : never }[AccountTransferSectionKey];
+type OptionalRowsKey = { [K in DocumentKey]: Sections[K] extends { kind: "rows"; presence: "optional" } ? K : never }[DocumentKey];
+
+/** Sections of a file the account import reads, in the order of the file. */
+export type AccountTransferSections =
+  { [K in Exclude<DocumentKey, OptionalRowsKey>]: SectionValue<K> } &
+  { [K in OptionalRowsKey]?: SectionValue<K> };
+
+/** Every section of an export file; the export always writes all of them. */
+export type AccountExportSections = { [K in AccountTransferSectionKey]: SectionValue<K> };
+
+const SECTION_ENTRIES = Object.entries(ACCOUNT_TRANSFER_SECTIONS) as
+  Array<[AccountTransferSectionKey, AccountTransferSection]>;
+const sectionKeys = (kind: AccountTransferSection["kind"], presence?: AccountTransferSection["presence"]) =>
+  SECTION_ENTRIES
+    .filter(([, section]) => section.inDocument && section.kind === kind &&
+      (presence === undefined || section.presence === presence))
+    .map(([key]) => key);
+
+export interface AccountTransferDocument extends AccountTransferSections {
   transfer_format?: typeof ACCOUNT_TRANSFER_FORMAT;
   transfer_version?: number;
   format_version: number;
   exported_at: string;
   readme?: Record<string, string>;
-  account: TransferRow;
-  numo_preferences?: TransferRow[];
-  /** Decision settings (MIN-980). Optional in older exports. */
-  decision_preferences?: TransferRow[];
-  /** Numo's memory (MIN-915). Optional in older exports. */
-  numo_memories?: TransferRow[];
-  owned_projects: TransferRow[];
-  memberships: TransferRow[];
-  issues: TransferRow[];
-  comments: TransferRow[];
-  attachments: TransferRow[];
-  page_files: TransferRow[];
-  pages: TransferRow[];
-  objectives: TransferRow[];
-  categories?: TransferRow[];
-  issue_categories?: TransferRow[];
-  views: TransferRow[];
-  agent_routines?: TransferRow[];
-  cycles: TransferRow[];
-  scratchpad: TransferRow | null;
-  assistant_conversations: TransferRow[];
-  notifications: TransferRow[];
-  push_devices: TransferRow[];
-  statistics: TransferRow[];
-  billing: TransferRow | null;
-  ai_usage: TransferRow[];
-  api_keys: TransferRow[];
-  connected_apps: TransferRow[];
-  git_connections: TransferRow[];
-  git_user_identities: TransferRow[];
-  model_keys: TransferRow[];
 }
 
 export type TransferValidationError =
@@ -81,28 +365,9 @@ export type TransferValidationResult =
   | { ok: true; document: AccountTransferDocument }
   | { ok: false; error: TransferValidationError; field?: string };
 
-const REQUIRED_ARRAYS = [
-  "owned_projects",
-  "memberships",
-  "issues",
-  "comments",
-  "attachments",
-  "page_files",
-  "pages",
-  "objectives",
-  "views",
-  "cycles",
-  "assistant_conversations",
-  "notifications",
-  "push_devices",
-  "statistics",
-  "ai_usage",
-  "api_keys",
-  "connected_apps",
-  "git_connections",
-  "git_user_identities",
-  "model_keys",
-] as const;
+const REQUIRED_ARRAYS = sectionKeys("rows", "required");
+const OPTIONAL_ARRAYS = sectionKeys("rows", "optional");
+const OBJECT_SECTIONS = sectionKeys("object");
 
 function isRecord(value: unknown): value is TransferRow {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -159,20 +424,32 @@ export function validateAccountTransfer(input: unknown): TransferValidationResul
     }
   }
 
-  for (const field of ["categories", "issue_categories", "agent_routines", "numo_preferences", "decision_preferences", "numo_memories"] as const) {
+  for (const field of OPTIONAL_ARRAYS) {
     if (input[field] !== undefined &&
       (!Array.isArray(input[field]) || !input[field].every(isRecord))) {
       return { ok: false, error: "invalidField", field };
     }
   }
 
-  for (const field of ["scratchpad", "billing"] as const) {
+  for (const field of OBJECT_SECTIONS) {
     if (input[field] !== null && input[field] !== undefined && !isRecord(input[field])) {
       return { ok: false, error: "invalidField", field };
     }
   }
   if (input.readme !== undefined && !isStringRecord(input.readme)) {
     return { ok: false, error: "invalidField", field: "readme" };
+  }
+
+  const sections: Record<string, unknown> = {};
+  for (const [key, section] of SECTION_ENTRIES) {
+    if (!section.inDocument) continue;
+    if (section.kind === "rows") {
+      sections[key] = section.presence === "required" ? input[key] : input[key] ?? [];
+    } else if (section.kind === "object") {
+      sections[key] = input[key] ?? null;
+    } else {
+      sections[key] = input[key];
+    }
   }
 
   return {
@@ -183,35 +460,7 @@ export function validateAccountTransfer(input: unknown): TransferValidationResul
       format_version: formatVersion,
       exported_at: input.exported_at as string,
       readme: input.readme as Record<string, string> | undefined,
-      account: input.account,
-      numo_preferences: (input.numo_preferences as TransferRow[] | undefined) ?? [],
-      decision_preferences: (input.decision_preferences as TransferRow[] | undefined) ?? [],
-      numo_memories: (input.numo_memories as TransferRow[] | undefined) ?? [],
-      owned_projects: input.owned_projects as TransferRow[],
-      memberships: input.memberships as TransferRow[],
-      issues: input.issues as TransferRow[],
-      comments: input.comments as TransferRow[],
-      attachments: input.attachments as TransferRow[],
-      page_files: input.page_files as TransferRow[],
-      pages: input.pages as TransferRow[],
-      objectives: input.objectives as TransferRow[],
-      categories: (input.categories as TransferRow[] | undefined) ?? [],
-      issue_categories: (input.issue_categories as TransferRow[] | undefined) ?? [],
-      views: input.views as TransferRow[],
-      agent_routines: (input.agent_routines as TransferRow[] | undefined) ?? [],
-      cycles: input.cycles as TransferRow[],
-      scratchpad: (input.scratchpad as TransferRow | null | undefined) ?? null,
-      assistant_conversations: input.assistant_conversations as TransferRow[],
-      notifications: input.notifications as TransferRow[],
-      push_devices: input.push_devices as TransferRow[],
-      statistics: input.statistics as TransferRow[],
-      billing: (input.billing as TransferRow | null | undefined) ?? null,
-      ai_usage: input.ai_usage as TransferRow[],
-      api_keys: input.api_keys as TransferRow[],
-      connected_apps: input.connected_apps as TransferRow[],
-      git_connections: input.git_connections as TransferRow[],
-      git_user_identities: input.git_user_identities as TransferRow[],
-      model_keys: input.model_keys as TransferRow[],
-    },
+      ...sections,
+    } as AccountTransferDocument,
   };
 }

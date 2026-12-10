@@ -12,10 +12,11 @@ import { isRepoProviderId, type RepoProviderId } from "@/lib/repo-providers";
 import { forgeFor } from "./forge";
 import { issueRefFromPr, parseIssueRef } from "./pr-ingest-core";
 import { broadcastPrChangedByNumber } from "./pr-live";
-import type {
-  PullRequestLinkedIssue,
-  PullRequestRef,
-  PullRequestState,
+import {
+  prStateFromRef,
+  type PullRequestLinkedIssue,
+  type PullRequestRef,
+  type PullRequestState,
 } from "@/lib/pull-request-contract";
 import { decodePullRequestUrlRow, encodePullRequestUrl,
   shouldEncryptPullRequestUrl } from "./pull-request-url-content";
@@ -63,18 +64,6 @@ const PR_COLUMNS =
 /** Provider stored → known id, with GitHub fallback (same contract as `getRepoProvider`). */
 export function rowProvider(row: { provider: string }): RepoProviderId {
   return isRepoProviderId(row.provider) ? row.provider : "github";
-}
-
-/**
- * Minddy status of a PR read at the forge. Both forges speak in
- * `state` + booleans; minddy has only four words, and the order matters: merged
- * trumps closed (GitHub closes a PR by merging it), and a draft
- * is only a draft as long as it's open.
- */
-export function prStateFromRef(ref: PullRequestRef): PullRequestState {
-  if (ref.merged) return "merged";
-  if (ref.state === "closed") return "closed";
-  return ref.draft ? "draft" : "open";
 }
 
 export interface PullRequestUpsert {

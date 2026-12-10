@@ -50,12 +50,17 @@ vi.mock("@/lib/server/numo/watches", async (original) => ({
 
 import { executeTool, type ToolContext } from "./execute-tool";
 import { CONVERSATION_ASSISTANT_TOOLS } from "./tools";
-import { guardProactiveTool, proactiveToolSet } from "./proactive-guard";
+import { offeredTools, turnToolMode, turnToolRefusal } from "@/lib/server/numo/turn-tool-access";
 import { NumoWatchError } from "@/lib/server/numo/watches";
+import type { NumoWatchGrant } from "@/lib/numo-watches";
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const ISSUE = "22222222-2222-4222-8222-222222222222";
 const WATCH = "33333333-3333-4333-8333-333333333333";
+const ONE_OFF = { watchId: WATCH, projectId: PROJECT, targetType: "issue" as const, targetId: ISSUE };
+const recurring = (grants: NumoWatchGrant[]) =>
+  turnToolMode({ reminder: { ...ONE_OFF, targetType: "date", targetId: null,
+    recurring: { firedAt: "2026-11-16T18:00:00Z", grants } } });
 
 function context(overrides: Partial<ToolContext> = {}): ToolContext {
   return {
@@ -65,7 +70,7 @@ function context(overrides: Partial<ToolContext> = {}): ToolContext {
     service: {} as SupabaseClient,
     locale: "en",
     conversationId: "conversation-1",
-    journalSource: "conversation",
+    mode: turnToolMode({}),
     timezone: "Europe/Paris",
     ...overrides,
   };
@@ -175,10 +180,11 @@ describe("Numo reminder tools (MIN-923)", () => {
   });
 
   it("is refused to a routine and a mention, which do not list reminders either", async () => {
-    for (const journalSource of ["routine", "mention"] as const) {
+    for (const intent of [{ routineId: "routine-1" }, { triggerSource: "mention" as const }]) {
       for (const [name, args] of [["create_watch", issueDone], ["cancel_watch", { id: WATCH }],
         ["update_watch", { id: WATCH, paused: true }], ["list_watches", {}]] as const) {
-        expect((await executeTool(name, args, context({ journalSource }))).success, `${journalSource} ${name}`).toBe(false);
+        expect((await executeTool(name, args, context({ mode: turnToolMode(intent) }))).success, `${JSON.stringify(intent)} ${name}`)
+          .toBe(false);
       }
     }
     expect(H.createNumoWatch).not.toHaveBeenCalled();
@@ -187,7 +193,7 @@ describe("Numo reminder tools (MIN-923)", () => {
   });
 
   it("a reminder's own turn may list reminders but not set them, ask, or take a sensitive action", async () => {
-    const turn = context({ reminder: true });
+    const turn = context({ mode: turnToolMode({ reminder: ONE_OFF }) });
     expect((await executeTool("create_watch", issueDone, turn)).success).toBe(false);
     expect((await executeTool("ask_user", { question: "?" }, turn)).success).toBe(false);
     const trash = await executeTool("move_to_trash", { type: "issue", id: ISSUE }, turn);
@@ -204,14 +210,17 @@ describe("Numo reminder tools (MIN-923)", () => {
   });
 
   it("is not offered to a background turn, and refused there", async () => {
-    const names = proactiveToolSet(CONVERSATION_ASSISTANT_TOOLS).map((candidate) => candidate.function.name);
+    const names = offeredTools(turnToolMode({ wake: { batchId: "batch-1" } }), { adminGrant: null, readerAccess: null })
+      .map((candidate) => candidate.function.name);
     expect(names).not.toContain("create_watch");
     expect(names).not.toContain("cancel_watch");
     expect(names).not.toContain("update_watch");
     expect(names).toContain("list_watches");
-    const refused = await guardProactiveTool("create_watch", issueDone,
-      { userId: "user-1", service: {} as SupabaseClient });
-    expect(refused.ok).toBe(false);
+    expect(turnToolRefusal(turnToolMode({ wake: { batchId: "batch-1" } }), "create_watch"))
+      .toMatch(/not available/);
+    const result = await executeTool("create_watch", issueDone,
+      context({ mode: turnToolMode({ wake: { batchId: "batch-1" } }) }));
+    expect(result.success).toBe(false);
   });
 });
 
@@ -317,7 +326,7 @@ describe("recurring reminders (MIN-953)", () => {
   });
 
   it("an occurrence may list reminders but never set, change or cancel one", async () => {
-    const occurrence = context({ reminder: true, proactive: true, reminderGrants: ["administration"] });
+    const occurrence = context({ mode: recurring(["administration"]) });
     for (const [name, args] of [["create_watch", everyMonday], ["update_watch", { id: WATCH, paused: false }],
       ["cancel_watch", { id: WATCH }]] as const) {
       expect((await executeTool(name, args, occurrence)).success, name).toBe(false);
@@ -325,7 +334,7 @@ describe("recurring reminders (MIN-953)", () => {
     expect(H.createNumoWatch).not.toHaveBeenCalled();
     expect(H.resumeNumoWatch).not.toHaveBeenCalled();
     expect(H.cancelNumoWatch).not.toHaveBeenCalled();
-    const names = proactiveToolSet(CONVERSATION_ASSISTANT_TOOLS, { reminderGrants: ["administration"] })
+    const names = offeredTools(recurring(["administration"]), { adminGrant: null, readerAccess: null })
       .map((candidate) => candidate.function.name);
     expect(names).not.toContain("create_watch");
     expect(names).not.toContain("update_watch");
@@ -433,7 +442,7 @@ describe("personal reminders (MIN-982)", () => {
   });
 
   it("a personal occurrence's note passes the guard with the notification grant", async () => {
-    const occurrence = context({ reminder: true, proactive: true, reminderGrants: ["notification"] });
+    const occurrence = context({ mode: recurring(["notification"]) });
     const result = await executeTool("notify_me",
       { project_id: null, title: "A concert by X is announced", body: "Tickets open on Friday." }, occurrence);
     expect(result.success).toBe(true);

@@ -15,7 +15,7 @@ import { fetchRoutinesApi, fetchRoutineRunsApi } from "./routines-api";
 import {
   PULL_REQUESTS_PAGE,
   allPullRequestsQueryOptions,
-} from "./use-agent-runs";
+} from "./use-pull-request-queries";
 import { pullRequestAccountRetryAt, pullRequestQueryOptions } from "./pull-request-query";
 import { globalBoardQueryFn } from "./global-board-api";
 import { GLOBAL_BOARD_KEY, GLOBAL_VIEWS_KEY, issuesKey, objectivesKey, statsKey } from "./query-keys";

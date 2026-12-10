@@ -1,5 +1,6 @@
 "use client";
 
+import { isTerminalPrState } from "@/lib/pull-request-contract";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
 import { AlertCircleIcon, ArrowDown01Icon, ArrowRight01Icon, Clock01Icon, CheckIcon } from "@hugeicons/core-free-icons";
@@ -328,7 +329,7 @@ export function PrReadinessControl({
     (method) => method !== preferredMethod,
   );
   const tone = readinessTone(readiness.state);
-  const settled = readiness.state === "merged" || readiness.state === "closed";
+  const settled = isTerminalPrState(readiness.state);
   // The trigger says what is happening to the merge, not only what stands
   // before it: a merge in flight, then an auto-merge waiting at the forge —
   // ready or not, the forge merges it on its own. The color stays the state's.

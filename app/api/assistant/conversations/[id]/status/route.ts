@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { NUMO_UUID } from "@/lib/server/numo/conversations";
-import { decodeNumoTurnEvent } from "@/lib/server/numo/turn-event-content";
-import { decodeNumoError } from "@/lib/server/numo/error-content";
+import { openError, openTurnEvent } from "@/lib/server/numo/conversation-content";
 
 export async function GET(
   request: NextRequest,
@@ -72,13 +71,10 @@ export async function GET(
     : { data: [] };
   let readableActivity;
   try {
-    // Events of the retired code worker (MIN-721) are left out: nothing renders
-    // them anymore.
     readableActivity = await Promise.all((activity ?? [])
-      .filter((event) => !String(event.type).startsWith("worker_"))
       .map(async (event) => ({
         ...event,
-        payload: await decodeNumoTurnEvent(event.payload, {
+        payload: await openTurnEvent(event.payload, {
           userId: auth.user.id, turnId: turn!.id as string,
           eventId: event.id as string,
         }),
@@ -89,9 +85,9 @@ export async function GET(
   return Response.json({
     status: turn?.status ?? conversation.status,
     error_message: turn?.error_message
-      ? await decodeNumoError(auth.user.id, "numo_assistant_turns",
+      ? await openError(auth.user.id, "numo_assistant_turns",
           turn.id, turn.error_message, auth.user.id)
-      : await decodeNumoError(auth.user.id, "conversations",
+      : await openError(auth.user.id, "conversations",
           conversation.legacy_id, conversation.error_message, auth.user.id),
     turn_id: turn?.id ?? null,
     last_event_seq: turn?.last_event_seq ?? -1,

@@ -9,8 +9,10 @@ import {
   softDeleteItem,
   TRASH_RETENTION_DAYS,
   TRASH_TYPES,
+  type TrashResult,
   type TrashType,
 } from "@/lib/server/trash";
+import { TRASH_ERROR_TEXTS } from "@/lib/server/agent/error-texts";
 import { getServiceClient } from "@/lib/supabase-service";
 import {
   fail,
@@ -41,39 +43,28 @@ const TRASH_TYPE = z
   .enum(TRASH_TYPES as [TrashType, ...TrashType[]])
   .describe("The item's kind, as given by minddy_list_trash.");
 
-/** Readable messages for the stable error keys of lib/server/trash.ts. */
-const TRASH_ERRORS: Record<string, { code: string; message: string }> = {
-  pageNotFound: { code: "not_found", message: "Page not found, or not in a project you can access." },
-  issueNotFound: { code: "not_found", message: "Issue not found, or not in a project you can access." },
-  objectiveNotFound: { code: "not_found", message: "Objective not found, or not in a project you can access." },
-  feedbackNotFound: { code: "not_found", message: "Feedback post not found, or not in a project you can access." },
-  routineNotFound: { code: "not_found", message: "Routine not found, or not in a project you can access." },
-  projectNotFound: { code: "not_found", message: "Project not found, or not accessible." },
-  ownerOnly: { code: "forbidden", message: "Only the project's owner can trash or restore a project or a routine." },
-  readOnlyProject: { code: "forbidden", message: "You can only read this project." },
-  projectKeyAlreadyUsed: {
-    code: "conflict",
-    message: "Its key is now used by another project. Rename that project's key first.",
-  },
-  pageDatabaseRestoreParent: {
-    code: "conflict",
-    message: "This database entry's database is in the trash: restore the database first.",
-  },
-  pageStale: { code: "conflict", message: "The page changed meanwhile. Read it again and retry." },
-  projectLimitReached: {
-    code: "plan_limit_reached",
-    message: "Restoring it would exceed the projects the user's plan allows.",
-  },
-  issueLimitReached: {
-    code: "plan_limit_reached",
-    message: "Restoring it would exceed the issues this project's plan allows.",
-  },
-  databaseError: { code: "database_error", message: "A database error occurred." },
+type TrashErrorKey = Extract<TrashResult, { ok: false }>["errorKey"];
+
+/** The stable MCP error code of each error key of lib/server/trash.ts. */
+const TRASH_ERROR_CODES: Record<TrashErrorKey, string> = {
+  pageNotFound: "not_found",
+  issueNotFound: "not_found",
+  objectiveNotFound: "not_found",
+  feedbackNotFound: "not_found",
+  routineNotFound: "not_found",
+  projectNotFound: "not_found",
+  ownerOnly: "forbidden",
+  readOnlyProject: "forbidden",
+  projectKeyAlreadyUsed: "conflict",
+  pageDatabaseRestoreParent: "conflict",
+  pageStale: "conflict",
+  projectLimitReached: "plan_limit_reached",
+  issueLimitReached: "plan_limit_reached",
+  databaseError: "database_error",
 };
 
-function trashFailure(errorKey: string): ToolResult {
-  const known = TRASH_ERRORS[errorKey];
-  return known ? fail(known.code, known.message) : fail("database_error", errorKey);
+function trashFailure(errorKey: TrashErrorKey): ToolResult {
+  return fail(TRASH_ERROR_CODES[errorKey], TRASH_ERROR_TEXTS[errorKey]);
 }
 
 export function registerTrashTools(server: McpServer): void {

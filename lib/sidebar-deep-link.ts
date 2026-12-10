@@ -40,12 +40,6 @@ export function deepLinkLensDecision<T>(
   return isVisible(target) ? "settled" : "widen";
 }
 
-/** Forge states after which a PR can no longer belong to the default "open"
-    lens — a deep link that asked for it while it was live is fulfilled. */
-export function isTerminalPrState(state: string): boolean {
-  return state === "merged" || state === "closed";
-}
-
 /**
  * The address a consumed deep link leaves behind: same path, the `pr`/`run`
  * params stripped, every other param preserved. The page keeps its selection

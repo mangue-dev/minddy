@@ -1,7 +1,9 @@
 import type { MyNotification } from "@/lib/types";
 
-export type InboxReadState = "all" | "unread" | "read";
-export type InboxReadCategory = "all" | "mentions";
+export const INBOX_READ_STATES = ["all", "unread", "read"] as const;
+export const INBOX_READ_CATEGORIES = ["all", "mentions"] as const;
+export type InboxReadState = (typeof INBOX_READ_STATES)[number];
+export type InboxReadCategory = (typeof INBOX_READ_CATEGORIES)[number];
 
 export interface InboxToolOptions {
   state?: InboxReadState;

@@ -1,3 +1,4 @@
+import { isTerminalPrState } from "@/lib/pull-request-contract";
 import type { PullRequestReadiness } from "@/lib/pr-readiness";
 
 /** The CI line of a pull request's hover card (MIN-888). */
@@ -18,7 +19,7 @@ export interface PrPreviewChecks {
  * or checks the forge would not give.
  */
 export function prPreviewChecks(readiness: PullRequestReadiness | null | undefined): PrPreviewChecks | null {
-  if (!readiness || readiness.state === "merged" || readiness.state === "closed") return null;
+  if (!readiness || isTerminalPrState(readiness.state)) return null;
   const blockers = readiness.blockers.filter((blocker) => blocker.kind === "checks");
   const running = blockers.find((blocker) => blocker.status === "pending");
   if (running) return { status: "running", count: running.count ?? 0, names: running.checkNames ?? [] };

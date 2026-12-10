@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const H = vi.hoisted(() => ({
@@ -28,6 +29,7 @@ const INVITATION = "33333333-3333-4333-8333-333333333333";
 
 function context(): ToolContext {
   return {
+    mode: turnToolMode({}),
     projectId: null,
     userId: "owner-1",
     supabase: {} as SupabaseClient,

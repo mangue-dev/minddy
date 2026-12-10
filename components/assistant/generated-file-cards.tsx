@@ -20,25 +20,21 @@ import {
   generatedFileUrl,
   type GeneratedFile,
 } from "@/lib/generated-files";
+import type { ToolCallItem } from "@/lib/tool-call-view";
 
 /** The files a turn's successful `create_file` calls wrote, in call order. */
-export function generatedFilesOf(
-  calls: { id: string; function: { name: string } }[],
-  results: ReadonlyMap<string, { status: string; result?: unknown; success?: boolean }>,
-): GeneratedFile[] {
+export function generatedFilesOf(calls: readonly ToolCallItem[]): GeneratedFile[] {
   const files: GeneratedFile[] = [];
   for (const call of calls) {
-    if (call.function.name !== "create_file") continue;
-    const entry = results.get(call.id);
-    if (entry?.status !== "complete" || entry.success === false) continue;
-    const file = generatedFileFromResult(entry.result);
+    if (call.name !== "create_file" || call.status !== "complete" || call.success === false) continue;
+    const file = generatedFileFromResult(call.result);
     if (file) files.push(file);
   }
   return files;
 }
 
 function startDownload(href: string) {
-  // The door answers with an attachment disposition: the page stays put.
+  // The download route answers with an attachment disposition: the page stays put.
   const anchor = document.createElement("a");
   anchor.href = href;
   anchor.rel = "noopener";

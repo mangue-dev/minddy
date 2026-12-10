@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
@@ -19,6 +20,7 @@ describe("Numo list_trash", () => {
   it("lists the trash of the user's projects, whatever client the turn holds", async () => {
     h.listTrashForUser.mockResolvedValue([]);
     await executeTool("list_trash", {}, {
+      mode: turnToolMode({}),
       projectId: "project-1",
       userId: "user-1",
       supabase: {} as SupabaseClient,

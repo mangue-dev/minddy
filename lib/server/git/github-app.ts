@@ -61,30 +61,6 @@ export function isLocalGithubAppConfigured(): boolean {
   );
 }
 
-/**
- * Checks the HMAC signature of a GitHub webhook (`X-Hub-Signature-256: sha256=<hex>`)
- * in constant time. Returns false — never an exception — on missing/malformed
- * header or any discrepancy (fail closed). The webhook receiver is INERT
- * for the moment (it acknowledges without processing); MIN-46 will hook up the logic.
- */
-export function verifyGithubSignature(
-  rawBody: string,
-  signatureHeader: string | null | undefined,
-  secret: string,
-): boolean {
-  if (!signatureHeader) return false;
-  const expected =
-    "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
-  try {
-    const provided = Buffer.from(signatureHeader);
-    const computed = Buffer.from(expected);
-    if (provided.length !== computed.length) return false;
-    return crypto.timingSafeEqual(provided, computed);
-  } catch {
-    return false;
-  }
-}
-
 // --- App authentication ----------------------------------------------------
 
 function base64url(input: Buffer | string): string {

@@ -4,8 +4,7 @@
  * before it reaches the model or the persisted thread.
  */
 
-/** Which replaces a secret. Recognizable, and readable by a human debugger. */
-export const REDACTED_MARK = "[redacted]";
+import { REDACTED_MARK } from "@/lib/redaction-mark";
 
 /**
  * Length floor. A three-character "secret" would substitute chunks of words

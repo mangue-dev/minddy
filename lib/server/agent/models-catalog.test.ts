@@ -118,7 +118,7 @@ async function freshCatalog(
       : null),
     userHasByokKey: vi.fn(async () => endpoint?.mode === "byok"),
   }));
-  vi.doMock("@/lib/server/ai-runtime", () => ({
+  vi.doMock("@/lib/server/model-defaults", () => ({
     resolveByokFeatureDefaultModel: vi.fn(async () => "assistant/chat-default"),
   }));
   vi.doMock("./model-plan", () => ({
@@ -155,7 +155,7 @@ afterEach(() => {
   vi.doUnmock("./model-plan");
   vi.doUnmock("@/lib/server/app-config");
   vi.doUnmock("@/lib/server/safe-fetch");
-  vi.doUnmock("@/lib/server/ai-runtime");
+  vi.doUnmock("@/lib/server/model-defaults");
   vi.doUnmock("@/lib/managed-services");
 });
 

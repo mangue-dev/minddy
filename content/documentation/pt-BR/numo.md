@@ -43,6 +43,7 @@
       "components/assistant-panel.tsx",
       "components/assistant/chat-input.tsx",
       "content/knowledge/settings-and-data.md",
+      "content/knowledge/numo-memory-and-background.md",
       "lib/server/assistant/tools.ts",
       "docs/architecture/numo-persistence.md",
       "docs/architecture/numo-durable-turns.md",

@@ -6,6 +6,7 @@ import { POST as probe } from "@/app/api/account/mcp-connections/[id]/test/route
 import { POST as authorize } from "@/app/api/account/mcp-connections/[id]/authorize/route";
 import { POST as complete } from "@/app/api/account/mcp-connections/oauth/complete/route";
 import { executeTool, type ToolContext } from "./assistant/execute-tool";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 
 const mocks = vi.hoisted(() => ({
   authenticated: true,
@@ -241,7 +242,7 @@ describe("MCP account routes and assistant dispatch", () => {
   it("routes both global and project assistant calls under the authenticated user", async () => {
     for (const projectId of [null, "project"]) {
       // MCP dispatch needs only the authenticated identity and conversation scope.
-      const ctx = { userId: "alice", projectId } as ToolContext;
+      const ctx = { mode: turnToolMode({}), userId: "alice", projectId } as ToolContext;
       await executeTool("list_mcp_tools", { user_id: "bob" }, ctx);
       expect(mocks.execute).toHaveBeenLastCalledWith(
         "alice",

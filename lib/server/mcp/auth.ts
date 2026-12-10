@@ -5,12 +5,12 @@ import { ACCESS_TOKEN_PREFIX } from "@/lib/server/oauth/crypto";
 import { verifyOAuthAccessToken } from "@/lib/server/oauth/grants";
 
 /**
- * Bearer verification for withMcpAuth — OAuth 2.1 only (mdyat_…,
- * browser consent; old mdyk_ keys are removed).
- * `undefined` → 401 with WWW-Authenticate + resource_metadata: the client
- * discovers the OAuth flow on its own. keyId = the api_keys “actor” line of
- * grant → rate limit, project access and timeline attribution
- * (“Claude (mcp)” + logo) unchanged.
+ * Bearer verification for withMcpAuth: OAuth 2.1 only (mdyat_… tokens from a
+ * browser consent; the old mdyk_ keys are gone). `undefined` answers 401 with
+ * WWW-Authenticate and resource_metadata, so the client discovers the OAuth
+ * flow on its own. keyId is the grant's "actor" row in api_keys, which carries
+ * the rate limit, project access and timeline attribution ("Claude (mcp)"
+ * with its logo).
  */
 export async function verifyMcpToken(
   _req: Request,

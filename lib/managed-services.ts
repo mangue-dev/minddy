@@ -1,4 +1,5 @@
 import { resolveDeploymentEdition } from "@/lib/env";
+import { readPlatformApiKey } from "@/lib/platform-key";
 
 /**
  * Capabilities operated by minddy, separate from the self-hosted core.
@@ -85,7 +86,7 @@ export function managedServices(): ManagedServices {
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     STRIPE_PRICE_ID_CLOUD: process.env.STRIPE_PRICE_ID_CLOUD,
     STRIPE_PRICE_ID_CLOUD_YEARLY: process.env.STRIPE_PRICE_ID_CLOUD_YEARLY,
-    OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+    OPENROUTER_API_KEY: readPlatformApiKey(),
     OPENROUTER_MANAGEMENT_KEY: process.env.OPENROUTER_MANAGEMENT_KEY,
     OPENROUTER_PROVISIONING_KEY: process.env.OPENROUTER_PROVISIONING_KEY,
   });

@@ -4,7 +4,6 @@ import { isSafeStoragePath } from "@/lib/storage-path";
 import type { ToolContext } from "./execute-tool";
 import type { ChatMessage } from "./loop";
 import { buildAttachmentParts, type PromptAttachment } from "./attachment-parts";
-import { decodeNumoUserMessage } from "@/lib/server/numo/user-message-content";
 import { decodeAttachmentRow } from "@/lib/server/attachment-content";
 import { readDocumentImage, resolveDocumentImage } from "@/lib/server/document-images";
 import { getProjectAccess } from "@/lib/server/project-access";
@@ -15,7 +14,7 @@ import { downloadAttachment, insertAttachments, MAX_ATTACHMENT_BYTES,
   type AttachmentParent } from "@/lib/server/attachments";
 import { projectStorageAllowed } from "@/lib/server/storage-quota";
 import { resolveUploadedMimeType } from "@/lib/inline-safe";
-import { decodeNumoToolMessage } from "@/lib/server/numo/tool-content";
+import { openToolMessage, openUserMessage } from "@/lib/server/numo/conversation-content";
 import { GENERATED_FILE_FORMATS, generatedFileFromResult, isGeneratedFileFormat,
   type GeneratedFile } from "@/lib/generated-files";
 import { GeneratedFileError, generatedFileName, MAX_GENERATED_FILE_CHARACTERS,
@@ -42,7 +41,7 @@ async function messageFiles(
   stored: MessageRow,
   projectAccess = new Map<string, Promise<boolean>>(),
 ) {
-  const message = await decodeNumoUserMessage(ctx.userId, stored, ctx.userId);
+  const message = await openUserMessage(ctx.userId, stored, ctx.userId);
   const raw = (message.metadata as { attachments?: unknown } | null)?.attachments;
   if (!Array.isArray(raw)) return [];
   const files: ConversationFile[] = [];
@@ -95,7 +94,7 @@ async function generatedFiles(ctx: ToolContext, fileId?: string): Promise<Conver
       .range(start, start + 199);
     if (error) throw new Error("Unable to read the files of this conversation.");
     for (const row of data ?? []) {
-      const message = await decodeNumoToolMessage(ctx.userId, row as Parameters<typeof decodeNumoToolMessage>[1], ctx.userId);
+      const message = await openToolMessage(ctx.userId, row as Parameters<typeof openToolMessage>[1], ctx.userId);
       // The full result is kept in metadata; `content` is what the model read.
       let file = generatedFileFromResult((message.metadata as { result?: unknown } | null)?.result);
       if (!file) {

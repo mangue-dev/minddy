@@ -14,6 +14,7 @@ import {
   handleManagedKeyRejection,
   resolvePlatformApiKey,
 } from "@/lib/server/ai-runtime";
+import { DECISION_MODEL_CONFIG_KEY } from "@/lib/ai-model-config";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
 import { clamp01, type DecisionAnswers, type DecisionSpec } from "@/lib/server/decisions/types";
 import { aiDeclinedInBackground } from "@/lib/server/ai-consent";
@@ -454,7 +455,7 @@ export async function callDecisionModel(
 ): Promise<DecisionModelCall> {
   const key = await resolveDecisionApiKey(ctx.billTo, ctx.route);
   if (!key) return { ok: false, reason: "no_key" };
-  const model = options.model ?? key.model ?? (await resolveConfiguredModel("jev_model")).model;
+  const model = options.model ?? key.model ?? (await resolveConfiguredModel(DECISION_MODEL_CONFIG_KEY)).model;
   try {
     const response = await fetchAiProvider("openrouter", decisionsUrl(key.baseUrl), {
       method: "POST",

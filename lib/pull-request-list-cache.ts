@@ -1,3 +1,4 @@
+import { isTerminalPrState } from "@/lib/pull-request-contract";
 import { COMPLETED_PULL_REQUESTS_PAGE } from "./pull-request-sections";
 import type { InfiniteData, QueryClient, QueryKey } from "@tanstack/react-query";
 
@@ -37,7 +38,7 @@ export function matchesStateFilter(
 ): boolean {
   return (
     filter === "all" ||
-    (filter === "completed" && (state === "closed" || state === "merged")) ||
+    (filter === "completed" && isTerminalPrState(state)) ||
     (filter === "open" && (state === "open" || state === "draft")) ||
     filter === state
   );

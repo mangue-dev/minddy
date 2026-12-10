@@ -1,4 +1,5 @@
 import type { IssueStatus } from "./issue-constants";
+import type { PullRequestState } from "./pull-request-contract";
 
 /**
  * The table that says what a pull request status implies for its ticket
@@ -19,7 +20,7 @@ export type SyncableIssueStatus = Extract<
 
 /** pr_state → issue status to apply, or null if the state implies nothing. */
 export function issueStatusForPrState(
-  prState: "draft" | "open" | "merged" | "closed" | null | undefined,
+  prState: PullRequestState | null | undefined,
 ): SyncableIssueStatus | null {
   switch (prState) {
     case "open":

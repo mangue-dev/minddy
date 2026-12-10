@@ -1,5 +1,6 @@
 import { projectHref, pullRequestHref, recordRef, routineHref, withQuery } from "./app-urls";
-import { GitMergeIcon, GitPullRequestIcon, InboxIcon } from "@hugeicons/core-free-icons";
+import { InboxIcon } from "@hugeicons/core-free-icons";
+import { PR_STATE_ICONS } from "@/components/pull-requests/pr-state-styles";
 import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
 import type { PaletteGroup, PaletteItem } from "@/components/header-search-pill";
 import type { PullRequestListItem } from "./agent-api";
@@ -100,7 +101,7 @@ export function buildWorkspaceGroups(input: WorkspaceGroupInput): PaletteGroup[]
     return [{
       key: `pull-request-${pr.prId}`,
       label: pr.title || number,
-      icon: pr.pr_state === "merged" ? GitMergeIcon : GitPullRequestIcon,
+      icon: PR_STATE_ICONS[pr.pr_state],
       keywords: [
         number,
         String(pr.pr_number),

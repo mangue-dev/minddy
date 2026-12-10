@@ -3,11 +3,9 @@ import { repositoryStorageName } from "@/lib/server/git/repository-name-content"
 import { afterOrNow } from "@/lib/server/after-safe";
 import { addedGitlabReviewers, journalPullRequestSignal } from "@/lib/server/numo/forge-signals";
 import {
-  applyForgePrToIssue,
   isPrActionEcho,
   recordForgePrGesture,
 } from "@/lib/server/agent/pr-activity";
-import { notifyPullRequestOpened } from "@/lib/server/agent/pr-opened-notify";
 import {
   gitlabMrState,
   gitlabMrStateForAction,
@@ -22,38 +20,33 @@ import {
   loadWebhookSecrets,
   verifyWebhookToken,
 } from "@/lib/server/git/webhook-secret";
-import { isReplayedForgeDelivery } from "@/lib/server/git/webhook-dedup";
-import { ingestPush, reconcilePullRequestCommits } from "@/lib/server/git/commit-ingest";
+import { isReplayedForgeDelivery, releaseForgeDelivery } from "@/lib/server/git/webhook-dedup";
+import { ingestPush } from "@/lib/server/git/commit-ingest";
 import { normalizeGitlabPush } from "@/lib/server/git/push-core";
 import { isForgeTokenCryptoConfigured } from "@/lib/server/git/token-crypto";
 import { rotateGitlabWebhookSecret } from "@/lib/server/git/gitlab-app";
-import { verifyGithubSignature } from "@/lib/server/git/github-app";
-import {
-  getProvisionedWebhookSecret,
-  loadProvisionedRelayConfig,
-} from "@/lib/server/forge-relay/provisioning";
+import { verifyHmacSha256Signature } from "@/lib/server/forge-relay/hmac";
+import { resolveRelayWebhookSecret } from "@/lib/server/forge-relay/relay-webhook-secret";
 import {
   findPullRequestByNumber,
   resolveIssueForPr,
   upsertPullRequestWithOutcome,
   type PullRequestUpsertOutcome,
 } from "@/lib/server/agent/pull-requests";
+import { handleForgePullRequestEvent } from "@/lib/server/git/pull-request-webhook";
 import { handleForgeNumoMention } from "@/lib/server/agent/pr-mention";
-import { backfillPendingPrComments, syncPrCommentToIssues } from "@/lib/server/agent/pr-comment-sync";
+import { syncPrCommentToIssues } from "@/lib/server/agent/pr-comment-sync";
 import { mirrorFromGitlabNote, type GitlabNoteSource } from "@/lib/pr-comment-mirror";
-import {
-  broadcastPrChanged,
-  broadcastPrChangedByNumber,
-} from "@/lib/server/agent/pr-live";
+import { broadcastPrChangedByNumber } from "@/lib/server/agent/pr-live";
 import type { PrLivePart } from "@/lib/pr-live";
 import { getServiceClient } from "@/lib/supabase-service";
 
 /**
- * POST /api/webhooks/gitlab — GitLab webhook receiver (MIN-69), for
- * /api/webhooks/github for code broker Merge Requests.
+ * POST /api/webhooks/gitlab — GitLab webhook receiver (MIN-69), the
+ * counterpart of /api/webhooks/github for Merge Requests.
  *
- * We check the secret (`X-Gitlab-Token`, constant time comparison) then we
- * handles the `Merge Request Hook` (object_kind `merge_request`) hook:
+ * It checks the secret (`X-Gitlab-Token`, constant-time comparison), then
+ * handles the hooks below.
  *
  * The secret is repository-specific (MIN-333): it is loaded only from links
  * whose `external_repo_id` matches `project.id`. The independently supplied
@@ -63,54 +56,55 @@ import { getServiceClient } from "@/lib/supabase-service";
  * first dedicated secret; persisting the dedicated secret revokes the legacy
  * credential for that repository.
  *
- * - any useful action → INGEST the MR in `pull_requests` (MIN-143: from Numo
- * or a human, it is the same fact of the deposit).
- * - action `merge` / `close` / `reopen` / `open` → updates the PR state (the
- * in-app review reflects the true state on the GitLab side) AND, for a gesture made
- * DIRECTLY on GitLab, trace “open / accepted / refused the MR” in
- * the activity of the linked issue. The `update` action serves the DRAFT toggle
- * (MIN-138) — GitLab does not have a dedicated action, cf. `gitlabMrStateForAction` — and, when it
- * carries a `oldrev`, the PUSH: “committed to the MR”.
- * - action `approved` / `approval` → trace “approved the MR”. GitLab does NOT have
- *    review « request changes » native : `pr_changes_requested` ne vient que de
- * in-app action. `unapproved`/`unapproval` are IGNORED (no events
- * minddy correspondent — withdrawing an approval is not a traced action,
- * GitHub has no equivalent).
- * The hook `Note Hook` (object_kind `note`) carries COMMENTS: on a merge
- * request, they trace "commented the MR" (thread message) or "commented the code
- * of the MR" (note anchored in the diff), are mirrored as comments on every
- * linked ticket, threaded by their discussion (MIN-802), and trigger the replay of Numo if
- * the message MENTIONS it (MIN-162, cf. `lib/server/agent/pr-mention`). The `Issue Hook` (object_kind) hook
- * `issue`) carries the one-way synchronization of depot issues to
- * the projects that activated it (MIN-97) — one way: Minddy never writes
- * at GitLab. The hook `Emoji Hook` (object_kind `emoji`) carries the REACTIONS and
- * does not write anything: it only exists for live broadcasts (MIN-161). This is the only way
- * real-time feedback from both forges — GitHub simply doesn't have
- * reaction event. The `Pipeline Hook` (object_kind `pipeline`) hook is
- * treated in the same way for the CI headband. The `Push Hook` (object_kind
- * `push`) carries commit tracking (MIN-1037), for work pushed without a merge
- * request: a commit that names an issue attaches it and starts it,
- * `Fixes MIN-42` on the default branch completes it, and a branch named after
- * an issue starts it (see `lib/server/git/commit-ingest`). Any other
- * object_kind is acknowledged without processing.
+ * - `Merge Request Hook` (object_kind `merge_request`) → ingests the MR into
+ *   `pull_requests` (MIN-143: opened by Numo or by a person, it is the same
+ *   fact on the forge). Actions `merge` / `close` / `reopen` / `open` update
+ *   the PR state, so the in-app review shows the real GitLab state, AND, for a
+ *   gesture made DIRECTLY on GitLab, record "opened / accepted / rejected the
+ *   MR" on the linked issue. `update` carries the DRAFT toggle (MIN-138;
+ *   GitLab has no dedicated action, see `gitlabMrStateForAction`) and, when it
+ *   carries an `oldrev`, the PUSH: "committed to the MR". `approved` /
+ *   `approval` record "approved the MR". GitLab has NO native "request
+ *   changes" review: `pr_changes_requested` only comes from an in-app action.
+ *   `unapproved` / `unapproval` are IGNORED (withdrawing an approval is not a
+ *   recorded action, and GitHub has no equivalent). The sequence is shared
+ *   with the GitHub receiver (`lib/server/git/pull-request-webhook`).
+ * - `Note Hook` (object_kind `note`) → COMMENTS. On a merge request they
+ *   record "commented on the MR" (thread message) or "commented on the MR
+ *   code" (note anchored in the diff), are mirrored as comments on every
+ *   linked ticket, threaded by their discussion (MIN-802), and wake Numo when
+ *   the message MENTIONS it (MIN-162, see `lib/server/agent/pr-mention`).
+ * - `Issue Hook` (object_kind `issue`) → the one-way synchronization of
+ *   repository issues to the projects that enabled it (MIN-97): minddy never
+ *   writes to GitLab.
+ * - `Emoji Hook` (object_kind `emoji`) → REACTIONS. Writes nothing: it only
+ *   feeds the live broadcast (MIN-161), the only way to get real-time
+ *   reactions from either forge, since GitHub has no reaction event.
+ * - `Pipeline Hook` (object_kind `pipeline`) → handled the same way for the CI
+ *   banner.
+ * - `Push Hook` (object_kind `push`) → commit tracking (MIN-1037), for work
+ *   pushed without a merge request: a commit that names an issue attaches it
+ *   and starts it, `Fixes MIN-42` on the default branch completes it, and a
+ *   branch named after an issue starts it (see `lib/server/git/commit-ingest`).
+ * Any other object_kind is acknowledged without processing.
  *
- * DIRECT (MIN-161): each path pushes a `changed` on the MR topic,
- * which NAMES the affected parts — the open panel goes to read again at the forge,
- * with the token of the viewer. Issued BEFORE anti-echo guards
- * (`isServiceAccount`, `isPrActionEcho`): these guards protect the ACTIVITY of the
- * duplicate, but the fact that the MR moved is true in all cases.
+ * LIVE (MIN-161): each path pushes a `changed` on the MR topic that NAMES the
+ * affected parts; an open panel rereads the forge with the viewer's token. It
+ * runs BEFORE the anti-echo guards (`isServiceAccount`, `isPrActionEcho`):
+ * those protect ACTIVITY from duplicates, but the MR moved in every case.
  *
- * PREREQUISITES: The repository hook must be subscribed to `note_events`, `emoji_events`
- * and `pipeline_events` — this is done when it is created and at each pass
- * of `ensureGitlabIssuesHook`, but a linked repository BEFORE this version keeps a
- * hook without them until it is recreated.
+ * PREREQUISITES: the repository hook must be subscribed to `note_events`,
+ * `emoji_events` and `pipeline_events`. This happens when it is created and at
+ * each pass of `ensureGitlabIssuesHook`, but a repository linked BEFORE this
+ * version keeps a hook without them until it is recreated.
  *
- * Anti-duplicate: minddy in-app actions (merge/close) are done with the token
- * OAuth from the CONNECTED ACCOUNT of the repository — their webhook echo carries this account as
- * `user`. We therefore ignore the ACTIVITY of the merge/close issued by the service account
- * (the state is always synchronized — idempotent). Assumed setback: a merge
- * handmade on gitlab.com by this same account is not traced — impossible to
- * distinguish from echo, same compromise as the GitHub bot filter.
+ * Anti-duplicate: in-app actions (merge/close) run with the OAuth token of the
+ * repository's CONNECTED ACCOUNT, so their webhook echo carries that account
+ * as `user`. The ACTIVITY of a merge/close issued by the service account is
+ * therefore ignored (the state is always synchronized, which is idempotent).
+ * Accepted trade-off: a merge done by hand on gitlab.com by that same account
+ * is not recorded, since it cannot be told from the echo; the GitHub bot
+ * filter makes the same trade.
  *
  * Fail-closed: an invalid token returns 401; missing token encryption returns
  * 503 without processing, like the GitHub receiver. A previously seen delivery
@@ -122,7 +116,6 @@ interface GitlabUserPayload {
   username?: string;
 }
 
-/** The actor's forge account ID as text (column `provider_account_id`). */
 function actorAccountId(
   user: GitlabUserPayload | undefined | null,
 ): string | null {
@@ -169,10 +162,10 @@ interface MergeRequestEvent {
 }
 
 /**
- * Actions that describe a state of MR to INGEST (MIN-143) — broader than
- * `gitlabMrStateForAction`, which only controls the life cycle of runs and
- * ticket. `update` is one of them: at GitLab it is also what carries a
- * new push, a title change or the draft toggle.
+ * Actions that describe an MR state to INGEST (MIN-143), broader than
+ * `gitlabMrStateForAction`, which only drives the ticket lifecycle. `update`
+ * is one of them: on GitLab it also carries a new push, a title change and the
+ * draft toggle.
  */
 const INGESTED_MR_ACTIONS = new Set([
   "open",
@@ -183,14 +176,14 @@ const INGESTED_MR_ACTIONS = new Set([
 ]);
 
 /**
- * Records the MR at minddy — from Numo or a human, it's the same fact of
- * depot (MIN-143).
+ * Records the MR in minddy. An MR opened by Numo or by a human is the same
+ * fact on the forge (MIN-143).
  *
- * The AUTHOR is only indicated on `open`: the `user` of a GitLab hook is that
- * who TRIGGERED the event, not the author of the MR (`object_attributes`
- * only carries a digital `author_id`, without login). Leave it `undefined` on
- * other actions preserve what a scan has already read from the API rather than
- * overwrite it with the name of the last passer-by.
+ * The AUTHOR is only set on `open`: the `user` of a GitLab hook is whoever
+ * TRIGGERED the event, not the MR author (`object_attributes` only carries a
+ * numeric `author_id`, without a login). Leaving it `undefined` on other
+ * actions preserves what a scan already read from the API instead of
+ * overwriting it with the name of the last person to touch the MR.
  */
 async function ingestMergeRequest(
   repoFullName: string,
@@ -263,10 +256,7 @@ async function isServiceAccount(
   );
 }
 
-/**
- * Direct from an event that only knows one iid in a repository. Out so that
- * each handler pushes it in a line, BEFORE its own anti-echo guards.
- */
+/** Live update for an event that only knows an MR iid in a repository. */
 async function broadcastGitlabPr(
   repoFullName: string | undefined,
   iid: number | undefined,
@@ -290,113 +280,42 @@ async function handleMergeRequest(
   const iid = attrs.iid;
   if (iid == null) return;
 
-  // Ingestion FIRST (MIN-143): MR exists in minddy, Numo or a
-  // human. She must pass BEFORE the `runs.length === 0` guard lower down, who
-  // exists precisely to ignore human MRs — it is this guard who
-  // rendait invisibles.
-  const ingestion = INGESTED_MR_ACTIONS.has(action)
-    ? await ingestMergeRequest(repoFullName, iid, attrs, payload.user)
-    : null;
-  const ingested = ingestion?.row ?? null;
+  // One lookup per event, and only when a branch below needs it.
+  let serviceAccountActor: Promise<boolean> | undefined;
+  const actorIsServiceAccount = () =>
+    (serviceAccountActor ??= isServiceAccount(repoFullName, payload.user));
 
-  // A ticket linked by this event (a branch, title or closing line naming it)
-  // receives the notes the MR already carries, dated from GitLab (MIN-802).
-  // Off the response path; each link is imported once.
-  if (ingested) afterOrNow(() => backfillPendingPrComments(ingested));
-
-  // Ignore an older or replayed delivery consistently across the PR row,
-  // run state, issue status, activity, and notifications.
-  if (ingestion && !ingestion.applied) return;
-
-  // The merge request takes the commits that are its own (MIN-1037): those
-  // pushed on its branch before it existed, and the commits its merge
-  // produced when the push reached minddy first.
-  if (ingested) {
-    await reconcilePullRequestCommits(
-      ingested,
-      ingested.state === "merged"
-        ? [attrs.merge_commit_sha, attrs.squash_commit_sha].filter((sha): sha is string => !!sha)
-        : [],
-    );
-  }
-
-  // Background Numo (MIN-926): reviewers this update asked. The service
-  // account asking is Numo's own gesture, which never wakes Numo.
-  const newReviewers = action === "update" ? addedGitlabReviewers(payload.changes) : [];
-  if (ingested && newReviewers.length > 0 && !(await isServiceAccount(repoFullName, payload.user))) {
-    await journalPullRequestSignal({
-      provider: "gitlab",
-      pullRequest: ingested,
-      type: "pr_review_requested",
-      reviewerLogins: newReviewers,
-    });
-  }
-
-  // Inbox: The project learns that a merge request is waiting for eyes. Here, right
-  // after ingestion, and not lower with the other notifications: these
-  // leave to the author of a RUN, but a human MR does not have one - it is precisely
-  // the one that no one knew about. The service account is discarded: when
-  // he opens, it's Numo, and the ad has already gone out on the agent side.
-  if (
-    action === "open" &&
-    !(await isServiceAccount(repoFullName, payload.user))
-  ) {
-    await notifyPullRequestOpened(ingested, {
-      actor: {
-        accountId: actorAccountId(payload.user),
-        login: payload.user?.username ?? null,
-      },
-    });
-  }
-
-  // Direct: the header has moved. `oldrev` is the only `update` that carries a PUSH
-  // — it is there, and there only, that the list of commits changes.
-  //
-  // The FIL is also moving, for the same reason as on the GitHub side: the conversation
-  // carries the MR ACTIVITY (MIN-159), which GitLab writes in notes `system`
-  // relues par `listMergeRequestTimeline` — « added 3 commits », « approved
-  // this merge request”, “merged”. These phrases come from an event
-  // `merge_request` and go INTO the thread.
-  const liveParts: PrLivePart[] = attrs.oldrev
-    ? ["pr", "conversation", "commits"]
-    : ["pr", "conversation"];
-  if (ingested) {
-    broadcastPrChanged(ingested.id, liveParts);
-  } else {
-    await broadcastGitlabPr(repoFullName, iid, liveParts);
-  }
-
-  const prState = gitlabMrStateForAction(payload);
   const actionType = prActionForMergeRequest(attrs);
-  const prEventAt = actionType ? mrEventOccurredAt(attrs) : null;
-  if (!prState && !actionType) return;
 
-  // Only an event that itself changes the MR state may move the tickets. A
-  // push (`oldrev`) carries no state: falling back to the stored state would
-  // put a ticket the user moved by hand back to `in_review` on every push.
-  const linkedPr = prState
-    ? await findPullRequestByNumber({ provider: "gitlab", repoFullName, number: iid })
-    : null;
-  const currentPrState = prState
-    ? (linkedPr?.state ?? ingested?.state ?? prState)
-    : null;
-  // Echo of an in-app action performed through the service account that linked
-  // the repository: already traced by the route with the human actor.
-  const echoed =
-    !!actionType &&
-    isServiceAccountGesture(actionType) &&
-    (await isServiceAccount(repoFullName, payload.user));
-  // Align every linked ticket's status and record the gesture (MIN-46, MIN-143):
-  // merged→done, closed→todo, open/reopen→in_review.
-  await applyForgePrToIssue({
+  await handleForgePullRequestEvent({
     provider: "gitlab",
     repoFullName,
-    prNumber: iid,
-    prState: currentPrState,
-    actionType: echoed ? null : actionType,
-    accountId: actorAccountId(payload.user),
-    login: payload.user?.username ?? null,
-    occurredAt: prEventAt,
+    number: iid,
+    ingest: INGESTED_MR_ACTIONS.has(action)
+      ? () => ingestMergeRequest(repoFullName, iid, attrs, payload.user)
+      : null,
+    mergeCommitShas: [attrs.merge_commit_sha, attrs.squash_commit_sha].filter((sha): sha is string => !!sha),
+    // Background Numo (MIN-926): reviewers this update asked. The service
+    // account asking is Numo's own gesture, which never wakes Numo. A stale
+    // delivery is never signaled.
+    reviewRequest: async (ingestion) => {
+      const newReviewers = action === "update" ? addedGitlabReviewers(payload.changes) : [];
+      if (!ingestion?.row || !ingestion.applied || newReviewers.length === 0 || (await actorIsServiceAccount())) {
+        return null;
+      }
+      return { pullRequest: ingestion.row, reviewerLogins: newReviewers };
+    },
+    opened: action === "open",
+    actorIsApp: actorIsServiceAccount,
+    actor: { accountId: actorAccountId(payload.user), login: payload.user?.username ?? null },
+    // `oldrev` is the only `update` that carries a push.
+    pushedCommits: !!attrs.oldrev,
+    state: gitlabMrStateForAction(payload),
+    actionType,
+    occurredAt: actionType ? mrEventOccurredAt(attrs) : null,
+    // An in-app action runs through the service account that linked the
+    // repository: the route already traced it with the human actor.
+    isEcho: async (type) => !!type && isServiceAccountGesture(type) && (await actorIsServiceAccount()),
   });
 }
 
@@ -405,8 +324,8 @@ interface NoteEvent {
   object_kind?: string;
   user?: GitlabUserPayload;
   project?: { path_with_namespace?: string };
-  /** `note` carries the body of the message: it is the only signal of a written `@numo`
-      depuis GitLab (MIN-162). */
+  /** `note` carries the message body: the only signal that `@numo` was written
+      on GitLab (MIN-162). */
   object_attributes?: {
     id?: number;
     noteable_type?: string;
@@ -664,16 +583,12 @@ export async function POST(request: NextRequest) {
   const relayed = request.headers.get("x-minddy-relay") === "1";
   let verdict: ReturnType<typeof verifyWebhookToken>;
   if (relayed) {
-    let relaySecret = process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET;
-    if (!relaySecret) {
-      await loadProvisionedRelayConfig();
-      relaySecret = getProvisionedWebhookSecret() ?? undefined;
-    }
+    const relaySecret = await resolveRelayWebhookSecret();
     if (!relaySecret) {
       console.error("[webhooks/gitlab] relay webhook secret is not set — relayed event refused");
       return NextResponse.json({ error: "webhook secret not configured" }, { status: 503 });
     }
-    const signed = verifyGithubSignature(
+    const signed = verifyHmacSha256Signature(
       rawBody,
       request.headers.get("x-minddy-relay-signature"),
       relaySecret,
@@ -730,8 +645,10 @@ export async function POST(request: NextRequest) {
       await handlePush(payload, repoId, repoFullName);
     }
   } catch (err) {
-    // Handler failures remain best-effort to preserve the existing webhook
-    // contract. The log names the event and the delivery, never the payload.
+    // Handler failures remain best-effort (still a 200), but the delivery mark
+    // is released so a redelivery is processed. The log names the event and
+    // the delivery, never the payload.
+    await releaseForgeDelivery("gitlab", request.headers.get("x-gitlab-event-uuid"));
     console.error(
       "[webhooks/gitlab] handling_failed",
       JSON.stringify({

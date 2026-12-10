@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { executeTool, type ToolContext } from "./execute-tool";
 import { ASSISTANT_TOOLS } from "./tools";
@@ -27,6 +28,7 @@ vi.mock("@/lib/server/page-tools", async (original) => ({
 
 function context(): ToolContext {
   return {
+    mode: turnToolMode({}),
     projectId: "project-1",
     userId: "user-1",
     supabase: {} as SupabaseClient,

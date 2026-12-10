@@ -1,17 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 /**
- * The two forge webhook receivers, trained at the gate (MIN-333).
+ * The two forge webhook receivers at the gate (MIN-333).
  *
- * The neighbor file (`webhook-tenant-isolation.test.ts`) holds the mechanics of the
- * secret and routing; this one holds what the ROUTE does in it — the code of
- * response, and especially what is processed or not. It's the half that
- * counts for an attacker: a 401 that has already been written protects nothing.
+ * `webhook-tenant-isolation.test.ts` holds the mechanics of the secret and the
+ * routing; this file holds what the ROUTE does with them: the response code
+ * and, above all, what is processed or not. That is the half that counts
+ * against an attacker, since a 401 written after the work was done protects
+ * nothing.
  *
  * Three promises, the same on both sides:
- * · no material to verify → **503**, nothing processed (and the forge will re-deliver) ;
- * · token from another tenant → **401**, nothing processed ;
- * · delivery already seen → acknowledged without being replayed.
+ * · no material to verify → 503, nothing processed (the forge re-delivers);
+ * · a token from another tenant → 401, nothing processed;
+ * · a delivery already seen → acknowledged without being replayed.
  */
 
 process.env.GIT_TOKEN_ENCRYPTION_SECRET = "test-secret-for-forge-envelopes-32ch";
@@ -19,7 +20,7 @@ process.env.GIT_TOKEN_ENCRYPTION_SECRET = "test-secret-for-forge-envelopes-32ch"
 interface Row extends Record<string, unknown> {}
 
 let linkRows: Row[] = [];
-/** Delivery identifiers already registered — basic anti-replay. */
+/** Delivery identifiers already registered. */
 let deliveries: string[] = [];
 
 function linksTable() {
@@ -48,7 +49,7 @@ function linksTable() {
   return query;
 }
 
-/** The anti-replay table: it is the primary key which guards (23505). */
+/** The anti-replay table: the primary key rejects a repeat (23505). */
 function deliveriesTable() {
   return {
     insert: async (row: { provider: string; delivery_id: string }) => {
@@ -58,6 +59,20 @@ function deliveriesTable() {
       }
       deliveries.push(key);
       return { error: null };
+    },
+    delete: () => {
+      const filters: Record<string, unknown> = {};
+      const query: Record<string, unknown> = {
+        eq: (column: string, value: unknown) => {
+          filters[column] = value;
+          if (filters.provider !== undefined && filters.delivery_id !== undefined) {
+            deliveries = deliveries.filter((key) => key !== `${filters.provider}:${filters.delivery_id}`);
+            return Promise.resolve({ error: null });
+          }
+          return query;
+        },
+      };
+      return query;
     },
   };
 }
@@ -69,7 +84,7 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
-/** The real work of the receiver, reduced to a probe: has it been done? */
+/** The receiver's real work, reduced to a probe: was it done? */
 const syncRemoteIssueEvent = vi.fn(async () => {});
 const syncGithubIssueComment = vi.fn(async () => {});
 const syncGithubIssueDependency = vi.fn(async () => {});
@@ -85,9 +100,9 @@ vi.mock("@/lib/server/git/gitlab-app", () => ({
     rotateGitlabWebhookSecret(...(a as [])),
 }));
 
-const verifyGithubSignature = vi.fn(() => true);
-vi.mock("@/lib/server/git/github-app", () => ({
-  verifyGithubSignature: (...a: unknown[]) => verifyGithubSignature(...(a as [])),
+const verifyHmacSignature = vi.fn(() => true);
+vi.mock("@/lib/server/forge-relay/hmac", () => ({
+  verifyHmacSha256Signature: (...a: unknown[]) => verifyHmacSignature(...(a as [])),
 }));
 
 vi.mock("@/lib/server/after-safe", () => ({
@@ -227,7 +242,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   findPullRequestByNumber.mockResolvedValue(null);
   findPullRequestsByHeadSha.mockResolvedValue([]);
-  verifyGithubSignature.mockReturnValue(true);
+  verifyHmacSignature.mockReturnValue(true);
   managedForge = false;
   enqueueRelayDeliveryForPayload.mockResolvedValue(null);
   linkRows = [
@@ -421,7 +436,7 @@ describe("POST /api/webhooks/github", () => {
   });
 
   it("invalid signature → 401, nothing processed", async () => {
-    verifyGithubSignature.mockReturnValue(false);
+    verifyHmacSignature.mockReturnValue(false);
     const response = await githubPOST(githubRequest());
     expect(response.status).toBe(401);
     expect(syncRemoteIssueEvent).not.toHaveBeenCalled();
@@ -466,6 +481,30 @@ describe("POST /api/webhooks/github", () => {
       body: "Original", editedBy: "octocat", occurredAt: "2026-10-04T11:00:00Z",
     }));
     expect(upsertPullRequestWithOutcome).toHaveBeenCalledOnce();
+    expect(recordForgePrGesture).not.toHaveBeenCalled();
+  });
+
+  it("signals a second review request whose snapshot ties with the stored PR", async () => {
+    // GitHub dates deliveries to the second: two reviewers asked at once send
+    // two deliveries with the same updated_at, and the second is not applied.
+    findPullRequestByNumber.mockResolvedValue({ id: "pr-7", number: 7 });
+    upsertPullRequestWithOutcome.mockResolvedValueOnce({
+      row: { id: "pr-7", number: 7, updated_at: "2026-10-04T11:00:00+00:00" }, applied: false,
+    });
+    const response = await githubPOST(githubRequest({
+      event: "pull_request",
+      body: {
+        action: "review_requested", number: 7,
+        repository: { id: 9001, full_name: "acme/app" },
+        pull_request: { number: 7, updated_at: "2026-10-04T11:00:00Z" },
+        requested_reviewer: { login: "reviewer-two" },
+        sender: { login: "octocat", type: "User" },
+      },
+    }));
+    expect(response.status).toBe(200);
+    await vi.waitFor(() => expect(journalPullRequestSignal).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "pr_review_requested", reviewerLogins: ["reviewer-two"] }),
+    ));
     expect(recordForgePrGesture).not.toHaveBeenCalled();
   });
 
@@ -665,13 +704,13 @@ describe("POST /api/webhooks/gitlab — relayed deliveries", () => {
     process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
     const response = await gitlabPOST(relayedGitlabRequest());
     expect(response.status).toBe(200);
-    expect(verifyGithubSignature).toHaveBeenCalledWith(expect.any(String), "sha256=relayed", "relay-webhook-secret");
+    expect(verifyHmacSignature).toHaveBeenCalledWith(expect.any(String), "sha256=relayed", "relay-webhook-secret");
     expect(syncRemoteIssueEvent).toHaveBeenCalledTimes(1);
   });
 
   it("refuses a wrong relay signature", async () => {
     process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
-    verifyGithubSignature.mockReturnValue(false);
+    verifyHmacSignature.mockReturnValue(false);
     const response = await gitlabPOST(relayedGitlabRequest());
     expect(response.status).toBe(401);
     expect(syncRemoteIssueEvent).not.toHaveBeenCalled();
@@ -710,7 +749,7 @@ describe("POST /api/webhooks/github — relayed deliveries", () => {
   it("verifies a relayed delivery against the RELAY secret, never the local app one", async () => {
     process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
     await githubPOST(relayedRequest());
-    expect(verifyGithubSignature).toHaveBeenCalledWith(
+    expect(verifyHmacSignature).toHaveBeenCalledWith(
       expect.any(String),
       "sha256=whatever",
       "relay-webhook-secret",
@@ -720,7 +759,7 @@ describe("POST /api/webhooks/github — relayed deliveries", () => {
   it("keeps verifying DIRECT deliveries against GITHUB_WEBHOOK_SECRET", async () => {
     process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
     await githubPOST(githubRequest());
-    expect(verifyGithubSignature).toHaveBeenCalledWith(
+    expect(verifyHmacSignature).toHaveBeenCalledWith(
       expect.any(String),
       "sha256=whatever",
       "github-app-secret",
@@ -834,6 +873,8 @@ describe("forge signals for background Numo (MIN-926)", () => {
 
   it("journals a review a person requested on GitHub, not one the App bot requested", async () => {
     findPullRequestByNumber.mockResolvedValue(pr);
+    upsertPullRequestWithOutcome.mockResolvedValue({ row: pr, applied: true });
+    onTestFinished(() => { upsertPullRequestWithOutcome.mockResolvedValue({ row: null, applied: false }); });
     const body = (sender: Record<string, unknown>) => ({
       action: "review_requested", number: 7, repository,
       pull_request: { number: 7, state: "open" },
@@ -846,6 +887,17 @@ describe("forge signals for background Numo (MIN-926)", () => {
     })));
     journalPullRequestSignal.mockClear();
     await githubPOST(githubRequest({ event: "pull_request", body: body({ login: "minddy[bot]", type: "Bot" }) }));
+    expect(journalPullRequestSignal).not.toHaveBeenCalled();
+  });
+
+  it("does not journal a GitHub review request from a stale or replayed delivery", async () => {
+    findPullRequestByNumber.mockResolvedValue(pr);
+    upsertPullRequestWithOutcome.mockResolvedValueOnce({ row: pr, applied: false });
+    await githubPOST(githubRequest({ event: "pull_request", body: {
+      action: "review_requested", number: 7, repository,
+      pull_request: { number: 7, state: "open" },
+      requested_reviewer: { login: "reviewer" }, sender: { login: "octocat" },
+    } }));
     expect(journalPullRequestSignal).not.toHaveBeenCalled();
   });
 
@@ -899,5 +951,34 @@ describe("forge signals for background Numo (MIN-926)", () => {
     await vi.waitFor(() => expect(journalPullRequestSignal).toHaveBeenCalledWith(expect.objectContaining({
       provider: "gitlab", type: "pr_review_requested", reviewerLogins: ["asked"],
     })));
+  });
+});
+
+describe("a delivery whose handler throws", () => {
+  it("releases its mark on GitHub so a redelivery is processed, while a successful one stays deduplicated", async () => {
+    const deliveryId = "gh-failing-1";
+    syncRemoteIssueEvent.mockRejectedValueOnce(new Error("transient"));
+    const first = await githubPOST(githubRequest({ deliveryId }));
+    expect(first.status).toBe(200);
+    expect(deliveries).not.toContain(`github:${deliveryId}`);
+
+    const retry = await githubPOST(githubRequest({ deliveryId }));
+    expect(await retry.json()).toEqual({ ok: true });
+    expect(syncRemoteIssueEvent).toHaveBeenCalledTimes(2);
+    expect(deliveries).toContain(`github:${deliveryId}`);
+
+    const replay = await githubPOST(githubRequest({ deliveryId }));
+    expect(await replay.json()).toEqual({ ok: true, duplicate: true });
+    expect(syncRemoteIssueEvent).toHaveBeenCalledTimes(2);
+  });
+
+  it("releases its mark on GitLab too", async () => {
+    const secret = await ensureRepoWebhookSecret({ provider: "gitlab", externalRepoId: "1001" });
+    const deliveryId = "gl-failing-1";
+    syncRemoteIssueEvent.mockRejectedValueOnce(new Error("transient"));
+    await gitlabPOST(gitlabRequest(secret, { deliveryId }));
+    expect(deliveries).not.toContain(`gitlab:${deliveryId}`);
+    await gitlabPOST(gitlabRequest(secret, { deliveryId }));
+    expect(syncRemoteIssueEvent).toHaveBeenCalledTimes(2);
   });
 });

@@ -4,6 +4,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { getResolvedBilling } from "@/lib/server/billing-accounts";
 import { getUsagePeriod, getUserUsage } from "@/lib/server/usage";
 import { managedAiKeyMode } from "@/lib/managed-services";
+import { roundUsd } from "@/lib/usage-math";
 import { declaredSupabaseProjectRef } from "@/lib/supabase-project-ref";
 import {
   createKey,
@@ -104,10 +105,6 @@ const KEY_COLUMNS =
   "id, purpose, user_id, key_hash, key_encrypted, window_start, baseline_usd, plan_id, limit_usd";
 
 const cache = new Map<string, { apiKey: string; expiresAt: number }>();
-
-function roundUsd(value: number): number {
-  return Math.round(value * 1e6) / 1e6;
-}
 
 function userKeyName(userId: string): string {
   return `${keyNamePrefix()}user:${userId}`;

@@ -15,7 +15,7 @@ import { registerMinddyTools } from "./tools";
  * are, by construction, those the server announces. No handler runs.
  */
 
-export interface CatalogTool {
+interface CatalogTool {
   name: string;
   title?: string;
   description?: string;
@@ -53,8 +53,8 @@ export function mcpToolCatalog(): CatalogTool[] {
         })),
       });
     },
-    // `registerMinddyTools` only calls `registerTool`; all other access is
-    // a contract change that we want to see fail loudly, not ignore.
+    // `registerMinddyTools` only calls `registerTool`; any other access is a
+    // contract change that should fail loudly, not be ignored.
   } as unknown as McpServer;
 
   registerMinddyTools(recorder, { descriptions: "full" });
@@ -63,12 +63,11 @@ export function mcpToolCatalog(): CatalogTool[] {
 }
 
 /**
- * First sentence of a tool description — enough to fit on one line.
+ * The first sentence of a tool description, to fit on one line.
  *
- * Registry descriptions are up to five hundred characters long: this is the
- * good format for a model that chooses a tool, not for a list that one
- * goes through. `/llms.txt` and the public page `/mcp` therefore cut at the same
- * place, and in the same way.
+ * Registered descriptions run to several hundred characters, the right size
+ * for a model choosing a tool but not for a list a person scans. `/llms.txt`
+ * and the public `/mcp` page cut them at the same place.
  */
 export function firstSentence(description: string | undefined): string {
   if (!description) return "";

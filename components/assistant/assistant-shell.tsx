@@ -48,8 +48,10 @@ import {
 import { WorkEvents } from "@/components/assistant/work-events";
 import { workEventsRevealKey, type WorkEvent } from "@/lib/work-event-groups";
 import { liveSecretRevealKey } from "@/components/assistant/secret-callout";
+import { toolCallItemsOf } from "@/lib/tool-call-view";
 import { parseAskUserQuestions, type AskUserQuestion } from "@/lib/ask-user";
 import {
+  answersAskUser,
   buildAssistantBlocks,
   copyableMessageIds,
 } from "@/lib/assistant-turns";
@@ -132,7 +134,7 @@ export interface AssistantShellProps {
   /** When provided, renders a close (X) button in the compact header. */
   onClose?: () => void;
   /** What the user is currently viewing — rides on every message sent from
-   *  this shell so Numo can resolve "ce ticket". */
+   *  this shell so Numo can resolve "this ticket". */
   pageContext?: AssistantPageContext | null;
   /** Render one durable conversation inside another page without history chrome. */
   embeddedConversationId?: string | null;
@@ -331,12 +333,11 @@ export const AssistantShell = forwardRef<
     );
   }, []);
 
-  // ── Context: what Numo has in front of his eyes ────────────────────────
-  // The context of the page (ambient) is completed by the SCOPE (the project
-  // current, which is worth context in itself) and by what the user pins
-  // by hand from the @ button. Extinguished pills are not removed from
-  // the display: they only go out of the sent context — this is
-  // `applyContextSelection` which sorts it once when sending.
+  // ── Context: what Numo sees ────────────────────────────────────────────
+  // The page's ambient context, plus the scope (the current project, itself
+  // a context) and what the user pins from the @ button. A pill the user
+  // turns off stays on screen and only leaves the sent context:
+  // `applyContextSelection` sorts that out once, at send time.
   const { projects } = useProjects();
   const [disabledKeys, setDisabledKeys] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -357,8 +358,8 @@ export const AssistantShell = forwardRef<
     [fullContext, t, resolveProject],
   );
 
-  // New conversation → we start from the context of the page, without the
-  // pins nor the extinctions of the previous round.
+  // A new conversation starts from the page's context, without the previous
+  // conversation's pins or turned-off pills.
   const resetContextSelection = useCallback(() => {
     setPinned([]);
     setDisabledKeys(new Set());
@@ -396,8 +397,8 @@ export const AssistantShell = forwardRef<
     );
   }, [setPinned]);
 
-  // “@” mentions in the text: the list only loads at the first
-  // hits with an “@” (and then remains cached).
+  // “@” mentions in the text: the list loads on the first “@” typed, then
+  // stays cached.
   const messageReferences = useMemo(() => state.messages.flatMap((message) => [
     ...(Array.isArray(message.metadata?.mentions) ? message.metadata.mentions as AssistantMention[] : []),
     ...(message.context?.pinned ?? []).map(({ kind, ...item }) => ({ ...item, type: kind })),
@@ -418,8 +419,8 @@ export const AssistantShell = forwardRef<
   // Read by the send handlers without stale closures. The host may set the
   // context the same tick it dispatches a one-shot send, so the imperative
   // sendMessage also takes an explicit override to avoid that race.
-  // The EFFECTIVE context (reach + pins − extinguished pills): it is he who
-  // leaves with the message, and he stays on the bubble.
+  // The effective context (scope + pins − turned-off pills) is what goes
+  // with the message and stays on its bubble.
   const effectiveContext = useMemo(
     () => applyContextSelection(fullContext, disabledKeys),
     [fullContext, disabledKeys],
@@ -516,9 +517,9 @@ export const AssistantShell = forwardRef<
     state.conversationId,
   );
 
-  // Response sent from an ask_user question card (MIN-86): leaves as
-  // a normal user message — the tool result “awaiting_user_response” is
-  // already in the history, the loop resumes with the response.
+  // An answer from the ask_user question card (MIN-86) is sent as a plain
+  // user message: the tool result “awaiting_user_response” is already in the
+  // history, and the loop resumes on the answer.
   const handleAnswer = useCallback(
     (text: string) => {
       if (!text.trim()) return;
@@ -611,11 +612,10 @@ export const AssistantShell = forwardRef<
   const hiddenWhileComposing = hideStartersWhileComposing && mobile && composing;
   const showStarters = !hasMessages && (!mobile || compact) && composerEmpty && !hiddenWhileComposing && !embeddedConversationId && !startersPending;
 
-  // Question ask_user ACTIVE: the last visible message is a message
-  // assistant carrying a tool-call ask_user and Numo is at rest (he is waiting for the
-  // answer). The VIVANTE card then replaces the composer (pattern Claude
-  // Code/Codex); the corresponding thread bubble is hidden. The questions of
-  // Past turns remain in the wire, inert.
+  // An open ask_user question: the last visible message is an assistant
+  // message with an ask_user call, and Numo is idle, waiting for the answer.
+  // Its card then replaces the composer and its line is hidden from the
+  // thread. Questions from earlier turns stay in the thread, inert.
   const activeAskUser = useMemo((): {
     messageId: string;
     questions: AskUserQuestion[];
@@ -631,12 +631,9 @@ export const AssistantShell = forwardRef<
       try {
         args = JSON.parse(call.function.arguments);
       } catch {
-        // Invalid LLM args → no card.
+        // Arguments the model got wrong: no card.
       }
       const questions = parseAskUserQuestions(args);
-      // A question a retired code worker asked (MIN-721) has no one left to
-      // answer it: it stays in the thread, inert.
-      if (args._worker_input) return null;
       return questions.length > 0 ? { messageId: m.id, questions } : null;
     }
     return null;
@@ -664,9 +661,9 @@ export const AssistantShell = forwardRef<
     return null;
   }, [state.messages, isBusy]);
 
-  // The tickets have just been written: Numo learns of this through a message from
-  // the user — it’s HIS gesture — and the conversation resumes there.
-  // This is also what turns off the card, including when reloading.
+  // The tickets were just created. Numo learns it from a user message, since
+  // creating them was the user's action, and the conversation resumes there.
+  // That message is also what retires the card, reloads included.
   const handleSeedCreated = useCallback(
     (created: number) => {
       handleSend(tSeed("createdReply", { count: created }));
@@ -674,21 +671,16 @@ export const AssistantShell = forwardRef<
     [handleSend, tSeed]
   );
 
-  // Answers to ask_user questions: the user bubble that follows a carrying message
-  // of an ask_user is their answer — it is NOT displayed as a bubble (the flow of
-  // reading remains clean) but in the details of the ask_user line of the thread.
+  // Answers to ask_user questions: the user message that follows a message
+  // with an ask_user call is its answer. It has no bubble of its own; it shows
+  // in the details of the ask_user line.
   const askUserReplies = useMemo(() => {
     const byMessageId = new Map<string, string>();
     const hiddenBubbleIds = new Set<string>();
     let prevVisible: (typeof state.messages)[number] | null = null;
     for (const m of state.messages) {
       if (m.role === "tool" || m.role === "system") continue;
-      if (
-        m.role === "user" &&
-        m.content &&
-        prevVisible?.role === "assistant" &&
-        prevVisible.tool_calls?.some((c) => c.function.name === "ask_user")
-      ) {
+      if (m.role === "user" && m.content && prevVisible && answersAskUser(prevVisible)) {
         byMessageId.set(prevVisible.id, m.content);
         hiddenBubbleIds.add(m.id);
       }
@@ -697,14 +689,12 @@ export const AssistantShell = forwardRef<
     return { byMessageId, hiddenBubbleIds };
   }, [state.messages]);
 
-  // Reading thread in TURN, on parity with the code agent thread: everything that
-  // Numo did before responding (intermediate narration, calls for tools)
-  // folds into an accordion “Worked since X” / “Worked for X”, and
-  // only the answer remains visible below — we follow the work, then we read the
-  // final message, instead of receiving the turn of a block.
-  // A pending ask_user keeps the round OPEN: the pause is part of the same
+  // The thread reads in turns: what Numo did before answering (narration,
+  // tool calls) folds into a “Worked for X” accordion, and only the answer
+  // stays visible below it.
+  // A pending ask_user keeps the turn open: the pause is part of the same
   // turn (the question card replaces the composer below), so no second
-  // accordion ever appears and the key stays stable across the answer.
+  // accordion appears and the key stays stable across the answer.
   const blocks = useMemo(
     () =>
       buildAssistantBlocks(state.messages, {
@@ -724,19 +714,17 @@ export const AssistantShell = forwardRef<
     ]
   );
 
-  // The thread only resets at the bottom upon a GESTURE from the user: open a
-  // conversation, or send a message. While Numo writes, he no longer moves —
-  // that's all `<Conversation>` can do, and its back button at the bottom
-  // stay there to catch the end whenever you want it.
+  // The thread only scrolls to the bottom on a user action: opening a
+  // conversation or sending a message. While Numo writes it stays put, and
+  // the scroll-to-bottom button of `<Conversation>` catches up on demand.
   const userMessageCount = useMemo(
     () => state.messages.filter((m) => m.role === "user").length,
     [state.messages],
   );
   const scrollAnchor = `${state.conversationId ?? "new"}:${userMessageCount}`;
 
-  // “Copy” button: only on the ANSWER of the round — the one that remains
-  // alone under the accordion folded into “Worked for X”. What is folded
-  // in is middle work, not a takeaway answer.
+  // The Copy button goes only on a turn's answer, the message left under the
+  // folded “Worked for X” accordion. What is folded is intermediate work.
   const copyButtonIds = useMemo(() => copyableMessageIds(blocks), [blocks]);
   // Numo's latest answer keeps its Copy button visible without hovering. The
   // set is built in reading order, so its last id is that answer.
@@ -945,9 +933,8 @@ export const AssistantShell = forwardRef<
     </div>
   ) : null;
 
-  // Same form as the page editor: the body first, its contexts then.
-  // Writing the provider around the `return` would have reindented two hundred lines
-  // from JSX for a direction line.
+  // As in the page editor, the body is built first and wrapped in its
+  // providers afterwards, rather than reindenting two hundred lines of JSX.
   const unavailable = !aiAvailability.loading && !aiAvailability.available;
   const embeddedConversationFailed = Boolean(
     embeddedConversationId &&
@@ -1100,10 +1087,10 @@ export const AssistantShell = forwardRef<
                   {blocks.map((block) => {
                     if (block.kind === "message")
                       return renderMessage(block.message);
-                    // Round IN FLIGHT: as soon as it carries a tool call, the whole round
-                    // (its text included) is work and joins the unfolding.
-                    // Otherwise its text is the response being written, displayed
-                    // under the accordion — where the final message will remain.
+                    // A running turn that has a tool call is all work, its text
+                    // included, and goes into the accordion. Otherwise its text
+                    // is the answer being written, shown under the accordion
+                    // where the final message will stay.
                     const streamingIsWork =
                       block.active && state.activeToolCalls.length > 0;
                     const summaryReasoning = assistantMessageReasoning(
@@ -1130,33 +1117,18 @@ export const AssistantShell = forwardRef<
                           content: renderMessage({ ...msg, tool_calls: [] }),
                         });
                       }
-                      const visibleCalls = (msg.tool_calls ?? []).filter((call) =>
+                      const calls = (msg.tool_calls ?? []).filter((call) =>
                         !(call.function.name === "ask_user" && msg.id === activeAskUser?.messageId),
                       );
-                      const calls = visibleCalls;
                       if (calls.length > 0) {
-                        const toolCalls = calls.map((call) => {
-                          const result = state.toolCallResults.get(call.id);
-                          return {
-                            id: call.id,
-                            name: call.function.name,
-                            arguments: call.function.arguments,
-                            status: result?.status ?? "running",
-                            result: result?.result,
-                            success: result?.success ?? true,
-                          };
-                        });
+                        const toolCalls = toolCallItemsOf(calls, state.toolCallResults);
                         events.push({
                           key: `${msg.id}-actions`,
                           kind: "action",
                           count: calls.length,
                           active: toolCalls.some((call) => call.status === "running"),
                           toolCalls,
-                          revealKey: liveSecretRevealKey(calls.map((call) => ({
-                            id: call.id,
-                            name: call.function.name,
-                            ...state.toolCallResults.get(call.id),
-                          }))),
+                          revealKey: liveSecretRevealKey(toolCalls),
                           content: renderMessage({ ...msg, content: null, tool_calls: calls }, undefined, true),
                         });
                       }
@@ -1219,12 +1191,13 @@ export const AssistantShell = forwardRef<
                       });
                     }
                     const hasWork = events.length > 0;
-                    // The files Numo wrote close the turn, under its answer (MIN-793).
-                    const files = block.active ? [] : generatedFilesOf(
+                    const turnCalls = toolCallItemsOf(
                       [...block.work, ...(block.summary ? [block.summary] : [])]
                         .flatMap((msg) => msg.tool_calls ?? []),
                       state.toolCallResults,
                     );
+                    // The files Numo wrote close the turn, under its answer (MIN-793).
+                    const files = block.active ? [] : generatedFilesOf(turnCalls);
                     const fileCards = files.length > 0
                       ? <GeneratedFileCards files={files} />
                       : null;
@@ -1232,10 +1205,7 @@ export const AssistantShell = forwardRef<
                     // A reminder waiting for the user's approval sits under the
                     // answer, where it is seen, not in the folded work.
                     const watchCards = watchProposalsOf(
-                      [...block.work, ...(block.summary ? [block.summary] : [])]
-                        .flatMap((msg) => msg.tool_calls ?? []),
-                      state.toolCallResults,
-                      block.active ? state.activeToolCalls : [],
+                      block.active ? [...turnCalls, ...state.activeToolCalls] : turnCalls,
                     ).map((proposal) => (
                       <WatchProposalCard key={`watch-${proposal.id}`} proposal={proposal} />
                     ));
@@ -1348,9 +1318,9 @@ export const AssistantShell = forwardRef<
                 className={compact ? "mx-0 flex app-desktop:mx-2.5" : undefined}
                 onPick={(prompt) => chatInputRef.current?.fill(prompt)}
               />
-              {/* Active question: the card takes the PLACE of the composer. THE
- ChatInput remains MOUNTED (hidden in CSS) — its draft and its
- focus scope survive, it reappears intact after the response. */}
+              {/* An open question: its card takes the composer's place. The
+                  ChatInput stays mounted (hidden with CSS), so its draft and
+                  focus scope come back intact after the answer. */}
               {activeAskUser && (
                 <AskUserCard
                   key={activeAskUser.messageId}
@@ -1414,9 +1384,9 @@ export const AssistantShell = forwardRef<
     </div>
   );
 
-  // The “@” pills of a message ALREADY sent lead to what they quote — a
-  // ticket, one objective, one page (components/mention-links). Compose him,
-  // has no destinations: you write there, and a click places the cursor there.
+  // The “@” pills of a sent message open what they cite: a ticket, an
+  // objective, a page (components/mention-links). While composing they have
+  // no link: a click places the cursor.
   return <MentionLinksProvider value={links}>{shell}</MentionLinksProvider>;
 });
 

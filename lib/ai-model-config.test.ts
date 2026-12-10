@@ -17,7 +17,7 @@ import fr from "@/messages/fr.json";
  * any setting rendered in `/admin` has a label in both languages.
  *
  * Why a test. The dashboard assembles its keys at runtime
- * (`t(\`fields.${field.key}.label\`)`, cf. components/admin/admin-models-dashboard.tsx),
+ * (`t(\`fields.${field.key}.label\`)`, cf. components/admin/admin-models-rows.tsx),
  * so the key is cast to `MessageKey<"Admin">` and the compiler no longer checks
  * for its existence. The i18n contract test checks the placeholders of the
  * keys CALLED in hard form — an assembled key also escapes it. Between the two,

@@ -18,12 +18,13 @@ vi.mock("@/lib/server/numo/journal-content", async (original) => ({
 
 import { executeTool, type ToolContext } from "./execute-tool";
 import { CONVERSATION_ASSISTANT_TOOLS } from "./tools";
-import { readerToolSet } from "./tool-capabilities";
+import { readerToolSet, turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import { NumoJournalError } from "@/lib/server/numo/journal-content";
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const ENTRY = "22222222-2222-4222-8222-222222222222";
 const ISSUE = "33333333-3333-4333-8333-333333333333";
+const MENTION = turnToolMode({ triggerSource: "mention", projectId: PROJECT });
 
 function context(overrides: Partial<ToolContext> = {}): ToolContext {
   return {
@@ -33,7 +34,7 @@ function context(overrides: Partial<ToolContext> = {}): ToolContext {
     service: {} as SupabaseClient,
     locale: "en",
     conversationId: "conversation-1",
-    journalSource: "conversation",
+    mode: turnToolMode({}),
     ...overrides,
   };
 }
@@ -82,7 +83,7 @@ describe("Numo journal tools (MIN-927)", () => {
     const result = await executeTool("journal_write", {
       content: `I did the web research asked for in [@MIN-42](mention:issue/${ISSUE})`,
       project_id: PROJECT,
-    }, context({ journalSource: "mention" }));
+    }, context({ mode: MENTION }));
     expect(result).toEqual({ success: true,
       result: { journaled: { id: ENTRY, project_id: PROJECT } } });
     expect(H.writeJournalEntry).toHaveBeenCalledWith(expect.anything(), "user-1", {
@@ -120,13 +121,13 @@ describe("Numo journal tools (MIN-927)", () => {
 
   it("closes within the turn's scope on a shared surface", async () => {
     await executeTool("journal_close", { entry_id: ENTRY, reason: "Reviewed" },
-      context({ journalSource: "mention", journalScope: { projectId: PROJECT } }));
+      context({ mode: MENTION, projectId: PROJECT }));
     expect(H.closeJournalEntry).toHaveBeenCalledWith(expect.anything(), "user-1", ENTRY, "Reviewed",
       { scope: { projectId: PROJECT } });
   });
 
-  it("writes nothing where the turn has no journal", async () => {
-    const none = context({ journalSource: null });
+  it("writes nothing in a public documentation turn, which has no journal", async () => {
+    const none = context({ mode: turnToolMode({ documentation: { articleId: "numo" } }) });
     expect((await executeTool("journal_write", { content: "x", project_id: null }, none)).success)
       .toBe(false);
     expect((await executeTool("journal_close", { entry_id: ENTRY, reason: "x" }, none)).success)

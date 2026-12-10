@@ -287,6 +287,15 @@ in [the closure matrix](closure-matrix.md).
   until the schema audit is refreshed, and rejects changed access candidates
   until the consumer inventory is reviewed. Moving a call to another line alone
   does not invalidate the inventory.
+- `scripts/check-encrypted-column-access.mjs` (`check:encrypted-access`) fails
+  when a table with a sealed column in the data policy has no access rule.
+  Tables that need a narrower list keep a hand-written rule; the others, and the
+  backfill and readiness workers, are limited to the files `consumers.json`
+  records, so a new reader shows up as an inventory change in review. Demo
+  seeds under `captures/world/seed/` are checked by column: a seed that selects
+  no sealed column passes, and the seeds that do are listed by table. The
+  check reads the `select` of the same statement, so a seed that builds its
+  query across statements or passes the columns in a variable needs review.
 
 The dated checkpoint sections below record the state when each tranche landed;
 later checkpoints supersede their remaining-work statements.

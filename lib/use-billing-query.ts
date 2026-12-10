@@ -8,6 +8,7 @@ import {
   fetchUsageAnalyticsApi,
 } from "@/lib/billing-api";
 import type { UsageSummaryResponse } from "@/lib/billing-types";
+import { isBudgetExhausted } from "@/lib/usage-math";
 
 export const billingStatusQueryKey = ["billing", "status"] as const;
 export const billingUsageQueryKey = ["billing", "usage"] as const;
@@ -74,7 +75,7 @@ export function useBillingSummary() {
   const remainingPercent = 100 - percent;
 
   const state: UsageState =
-    includedUsd > 0 && usedUsd >= includedUsd
+    includedUsd > 0 && isBudgetExhausted(usedUsd, includedUsd)
       ? "exhausted"
       : remainingRatio < 0.1
         ? "low"

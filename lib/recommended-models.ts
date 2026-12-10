@@ -21,8 +21,19 @@
  * It's a SET, not a sequence: the display order is CALCULATED, from least expensive to most expensive (`resolveRecommended`). The only one that remains true — the OpenRouter prices move, and a rank frozen on the day we wrote it would end up announcing a cost scale that no longer exists. The order of the table
  * below is therefore only for reading convenience.
  *
+ * The three models the Auto router's tiers run by default are not written
+ * here: they come from the tier fallbacks of `lib/ai-model-config.ts`, so a new
+ * default model is edited in one place and stays recommended.
+ *
  * NO server-only import here: this module is pulled into the client.
  */
+
+import { AI_TIER_MODEL_KEYS } from "@/lib/ai-router";
+import { aiModelFallback } from "@/lib/ai-model-config";
+
+const LIGHT_TIER_MODEL = aiModelFallback(AI_TIER_MODEL_KEYS.light);
+const STANDARD_TIER_MODEL = aiModelFallback(AI_TIER_MODEL_KEYS.standard);
+const COMPLEX_TIER_MODEL = aiModelFallback(AI_TIER_MODEL_KEYS.complex);
 
 /**
  * The fallback produced, written in code. The multipliers in the comments are
@@ -38,8 +49,8 @@
 export const DEFAULT_RECOMMENDED_MODELS: string[] = [
   // ×0.4 — 1M context for one fifth of the default. The “mechanical” notch.
   "qwen/qwen3.7-flash",
-  // ×1 — minddy's default, and the scale reference.
-  "deepseek/deepseek-v4-flash",
+  // ×1 — minddy's default (the light tier), and the scale reference.
+  LIGHT_TIER_MODEL,
   // ×1,1
   "z-ai/glm-4.7-flash",
   // ×3.6 — 1M context, the cheapest of the truly capable.
@@ -50,8 +61,8 @@ export const DEFAULT_RECOMMENDED_MODELS: string[] = [
   "z-ai/glm-5.2",
   // ×4,2
   "google/gemini-3.1-flash-lite",
-  // ×4.5 — leading on SWE-bench Verified, one-ninth of Sonnet's price.
-  "deepseek/deepseek-v4-pro",
+  // ×4.5 — the standard tier; leading on SWE-bench Verified, one-ninth of Sonnet's price.
+  STANDARD_TIER_MODEL,
   // ×5,4
   "openai/gpt-5.1-codex-mini",
   // ×6,7
@@ -62,6 +73,6 @@ export const DEFAULT_RECOMMENDED_MODELS: string[] = [
   "anthropic/claude-haiku-4.5",
   // ×19 — beyond Go: visible and grayed out there, launchable in Pro.
   "x-ai/grok-4.5",
-  // ×29 — the top of the range that a Pro can still afford (ceiling ×40).
-  "anthropic/claude-sonnet-5",
+  // ×29 — the complex tier; the top of the range that a Pro can still afford (ceiling ×40).
+  COMPLEX_TIER_MODEL,
 ];

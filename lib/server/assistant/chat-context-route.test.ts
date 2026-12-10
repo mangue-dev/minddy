@@ -219,7 +219,9 @@ describe("conversation identity across project contexts", () => {
     expect(await send({ pageContext: { documentation: { articleId: "numo", locale: "fr" } } })).toBe(200);
     expect(db.rows.find(row => row.role === "user")?.context).toEqual({ documentation: { articleId: "numo", locale: "fr" } });
     expect(h.process.mock.calls[0][1].map((tool: { function: { name: string } }) => tool.function.name)).toEqual(["get_help"]);
-    expect(h.process.mock.calls[0][3]).toMatchObject({ documentationHelp: true, locale: "fr", userId: "user" });
+    expect(h.process.mock.calls[0][3]).toMatchObject({
+      mode: expect.objectContaining({ kind: "documentation" }), locale: "fr", userId: "user",
+    });
   });
   it("rejects workspace attachments on a documentation request", async () => {
     database();

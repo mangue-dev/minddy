@@ -1,0 +1,1178 @@
+add_comment — icon Message01Icon — summary "1 update"
+  running: Adding comment…
+  success: Comment added
+  failure: Couldn't add the comment
+
+add_feedback_comment — icon MessageMultiple01Icon — summary "1 update"
+  running: Adding an internal feedback note…
+  success: Internal feedback note added
+  failure: Could not add the internal feedback note
+
+add_issues_to_cycle — icon AiAutoRotateIcon — summary "1 update"
+  running: Adding to cycle…
+  success: Done
+  success args=none result=r1: 2 issues added to the cycle
+  success args=none result=r2: 0 issues added to the cycle
+  success args=a result=r1: 2 issues added to the cycle
+  success args=a result=r2: 0 issues added to the cycle
+  success args=b result=r1: 2 issues added to the cycle
+  success args=b result=r2: 0 issues added to the cycle
+  success args=c result=r1: 2 issues added to the cycle
+  success args=c result=r2: 0 issues added to the cycle
+  failure: Couldn't add to the cycle
+
+add_objective_comment — icon Message01Icon — summary "1 update"
+  running: Adding comment…
+  success: Comment added
+  failure: Couldn't add the comment
+
+add_page_comment — icon Message01Icon — summary "1 update"
+  running: Adding comment…
+  success: Comment added
+  failure: Couldn't add the comment
+  target args=none result=r1: /projects/11111111/pages/33333333
+  target args=a result=none: /projects/11111111/pages/33333333
+  target args=a result=r1: /projects/11111111/pages/33333333
+  target args=a result=r2: /projects/11111111/pages/33333333
+  target args=b result=r1: /projects/11111111/pages/33333333
+  target args=b result=r2: /projects/11111111/pages/33333333
+  target args=c result=r1: /projects/11111111/pages/33333333
+
+add_resource — icon Link02Icon — summary "1 update"
+  running: Adding link…
+  success: Link added
+  failure: Couldn't add the link
+
+add_scratchpad_tasks — icon Notebook01Icon — summary "1 update"
+  running: Adding to task notebook…
+  success: 0 tasks added to the notebook
+  success args=none result=r1: 2 tasks added to the notebook
+  success args=a result=none: 3 tasks added to the notebook
+  success args=a result=r1: 2 tasks added to the notebook
+  success args=a result=r2: 3 tasks added to the notebook
+  success args=b result=r1: 2 tasks added to the notebook
+  success args=c result=r1: 2 tasks added to the notebook
+  failure: Couldn't add to the task notebook
+
+admin_find_account — icon Search01Icon — summary "1 lookup"
+  running: Looking up the account…
+  success: Account lookup done
+  failure: Couldn’t look up the account
+
+admin_get_account — icon UserIcon — summary "1 lookup"
+  running: Reading the account’s plan and usage…
+  success: Account’s plan and usage read
+  failure: Couldn’t read the account
+
+admin_get_costs — icon DashboardSpeed01Icon — summary "1 lookup"
+  running: Reading the instance costs…
+  success: Instance costs read
+  failure: Couldn’t read the instance costs
+
+admin_get_instance_models — icon BotIcon — summary "1 lookup"
+  running: Reading the instance models…
+  success: Instance models read
+  failure: Couldn’t read the instance models
+
+admin_import_instance_models — icon FileImportIcon — summary "1 update"
+  running: Reading the configuration file…
+  success: Import changes listed
+  success args=a result=none: Configuration imported
+  success args=a result=r1: Configuration imported
+  success args=a result=r2: Configuration imported
+  failure: Couldn’t import the configuration
+
+admin_set_account_plan — icon GiftIcon — summary "1 update"
+  running: Updating the account’s plan…
+  success: Account’s plan updated
+  failure: Couldn’t update the account’s plan
+
+admin_update_instance_models — icon BotIcon — summary "1 update"
+  running: Updating the instance models…
+  success: Instance models updated
+  failure: Couldn’t update the instance models
+
+append_to_page — icon Book01Icon — summary "1 update"
+  running: Adding to the page…
+  success: Added to the page
+  failure: Nothing added to the page
+  target args=none result=r1: /projects/11111111/pages/33333333
+  target args=a result=none: /projects/11111111/pages/33333333
+  target args=a result=r1: /projects/11111111/pages/33333333
+  target args=a result=r2: /projects/11111111/pages/33333333
+  target args=b result=r1: /projects/11111111/pages/33333333
+  target args=b result=r2: /projects/11111111/pages/33333333
+  target args=c result=r1: /projects/11111111/pages/33333333
+
+append_to_plan — icon TaskDone01Icon — summary "1 update"
+  running: Adding to the plan…
+  running args=a result=none: Adding to the description…
+  success: Added to the plan
+  success args=a result=none: Added to the description
+  success args=a result=r1: Added to the description
+  success args=a result=r2: Added to the description
+  failure: Couldn't add to the plan
+  failure args=a result=none: Couldn't add to the description
+  failure args=a result=r1: Couldn't add to the description
+  failure args=a result=r2: Couldn't add to the description
+
+ask_user — icon MessageCircleQuestionMarkIcon — summary "1 action"
+  running: Asking you a question…
+  success: Question asked
+  success args=a result=none: 2 questions asked
+  success args=a result=r1: 2 questions asked
+  success args=a result=r2: 2 questions asked
+  success args=b result=none: Which one?
+  success args=b result=r1: Which one?
+  success args=b result=r2: Which one?
+  failure: Question asked
+  failure args=a result=none: 2 questions asked
+  failure args=a result=r1: 2 questions asked
+  failure args=a result=r2: 2 questions asked
+  failure args=b result=none: Which one?
+  failure args=b result=r1: Which one?
+  failure args=b result=r2: Which one?
+
+call_mcp_tool — icon Plug01Icon — summary "1 action"
+  running: Running an MCP tool…
+  running args=a result=none: Calling MCP tool create_issue… {"title":"Fix login"}
+  running args=b result=none: Calling MCP tool search… {"query":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+  success: MCP tool completed
+  success args=a result=none: MCP tool create_issue completed {"title":"Fix login"}
+  success args=a result=r1: MCP tool create_issue completed {"title":"Fix login"}
+  success args=a result=r2: MCP tool create_issue completed {"title":"Fix login"}
+  success args=b result=none: MCP tool search completed {"query":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+  success args=b result=r1: MCP tool search completed {"query":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+  success args=b result=r2: MCP tool search completed {"query":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+  failure: MCP tool failed
+  failure args=a result=none: MCP tool create_issue failed {"title":"Fix login"}
+  failure args=a result=r1: MCP tool create_issue failed {"title":"Fix login"}
+  failure args=a result=r2: MCP tool create_issue failed {"title":"Fix login"}
+  failure args=b result=none: MCP tool search failed {"query":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+  failure args=b result=r1: MCP tool search failed {"query":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+  failure args=b result=r2: MCP tool search failed {"query":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+
+cancel_invitation — icon MailRemove01Icon — summary "1 update"
+  running: Cancelling invitation…
+  success: Invitation canceled
+  failure: Couldn't cancel the invitation
+
+cancel_watch — icon CalendarClockIcon — summary "1 update"
+  running: Cancelling a reminder…
+  success: Reminder cancelled
+  failure: Couldn't cancel the reminder
+
+compact_context — icon FileStackIcon — summary "1 action"
+  running: Compacting the context…
+  success: Context compacted
+  failure: Couldn't compact the context
+
+configure_feedback_board — icon GlobeIcon — summary "1 update"
+  running: Configuring the feedback board…
+  success: Feedback board configured
+  success args=a result=none: Feedback board published
+  success args=a result=r1: Feedback board published
+  success args=a result=r2: Feedback board published
+  success args=b result=none: Feedback board taken down
+  success args=b result=r1: Feedback board taken down
+  success args=b result=r2: Feedback board taken down
+  failure: Couldn't configure the feedback board
+
+configure_mcp_connection — icon Plug01Icon — summary "1 update"
+  running: Configuring the MCP connection…
+  success: MCP connection saved
+  failure: Could not save the MCP connection
+
+create_category — icon Tag01Icon — summary "1 update"
+  running: Creating category…
+  success: Category created
+  success args=none result=r1: Created category “Backend”
+  success args=a result=r1: Created category “Backend”
+  success args=b result=r1: Created category “Backend”
+  success args=c result=r1: Created category “Backend”
+  failure: Couldn't create the category
+
+create_file — icon FileAddIcon — summary "1 update"
+  running: Creating file…
+  success: File created
+  success args=none result=r1: Created report.csv
+  success args=a result=r1: Created report.csv
+  success args=b result=r1: Created report.csv
+  success args=c result=r1: Created report.csv
+  failure: Couldn't create the file
+
+create_integration — icon Plug01Icon — summary "1 update"
+  running: Creating integration…
+  success: Integration created
+  failure: Couldn't create the integration
+
+create_issue — icon FileAddIcon — summary "1 update"
+  running: Creating issue…
+  success: Issue created
+  success args=none result=r1: Created MIN-42
+  success args=a result=r1: Created MIN-42
+  success args=b result=r1: Created MIN-42
+  success args=c result=r1: Created MIN-42
+  failure: Couldn't create the issue
+  target args=none result=r1: /projects/11111111?issue=22222222
+  target args=a result=r1: /projects/11111111?issue=22222222
+  target args=a result=r2: /projects/11111111?issue=22222222
+  target args=b result=r1: /projects/11111111?issue=22222222
+  target args=b result=r2: /projects/11111111?issue=22222222
+  target args=c result=r1: /projects/11111111?issue=22222222
+
+create_objective — icon Target01Icon — summary "1 update"
+  running: Creating objective…
+  success: Objective created
+  success args=none result=r1: Created objective “Q1 launch”
+  success args=a result=r1: Created objective “Q1 launch”
+  success args=b result=r1: Created objective “Q1 launch”
+  success args=c result=r1: Created objective “Q1 launch”
+  failure: Couldn't create the objective
+  target args=none result=r1: /projects/11111111/objectives?open=44444444
+  target args=a result=r1: /projects/11111111/objectives?open=44444444
+  target args=b result=none: /projects/11111111/objectives?open=44444444
+  target args=b result=r1: /projects/11111111/objectives?open=44444444
+  target args=b result=r2: /projects/11111111/objectives?open=44444444
+  target args=c result=r1: /projects/11111111/objectives?open=44444444
+
+create_page — icon Book01Icon — summary "1 update"
+  running: Creating the page…
+  success: Page created
+  success args=none result=r1: Created 3 pages
+  success args=none result=r2: Page not created
+  success args=a result=none: Created “Roadmap”
+  success args=a result=r1: Created 3 pages
+  success args=a result=r2: Page not created
+  success args=b result=r1: Created 3 pages
+  success args=b result=r2: Page not created
+  success args=c result=r1: Created 3 pages
+  success args=c result=r2: Page not created
+  failure: Page not created
+  failure args=none result=r1: Created 3 pages
+  failure args=a result=r1: Created 3 pages
+  failure args=b result=r1: Created 3 pages
+  failure args=c result=r1: Created 3 pages
+  target args=none result=r1: /projects/11111111/pages/33333333
+  target args=a result=none: /projects/11111111/pages/33333333
+  target args=a result=r1: /projects/11111111/pages/33333333
+  target args=a result=r2: /projects/11111111/pages/33333333
+  target args=b result=r1: /projects/11111111/pages/33333333
+  target args=b result=r2: /projects/11111111/pages/33333333
+  target args=c result=r1: /projects/11111111/pages/33333333
+
+create_page_database — icon Book01Icon — summary "1 update"
+  running: Creating the database…
+  success: Page created
+  success args=a result=none: Created the database “Roadmap”
+  success args=a result=r1: Created the database “Roadmap”
+  success args=a result=r2: Created the database “Roadmap”
+  failure: Database not created
+  failure args=none result=r1: Page created
+  failure args=none result=r2: Page created
+  failure args=a result=r1: Created the database “Roadmap”
+  failure args=a result=r2: Created the database “Roadmap”
+  failure args=b result=r1: Page created
+  failure args=b result=r2: Page created
+  failure args=c result=r1: Page created
+  failure args=c result=r2: Page created
+  target args=none result=r1: /projects/11111111/pages/33333333
+  target args=a result=none: /projects/11111111/pages/33333333
+  target args=a result=r1: /projects/11111111/pages/33333333
+  target args=a result=r2: /projects/11111111/pages/33333333
+  target args=b result=r1: /projects/11111111/pages/33333333
+  target args=b result=r2: /projects/11111111/pages/33333333
+  target args=c result=r1: /projects/11111111/pages/33333333
+
+create_routine — icon BubbleChatDelayIcon — summary "1 update"
+  running: Creating the routine…
+  success: Routine created
+  success args=none result=r1: Routine created: Weekly digest
+  success args=a result=r1: Routine created: Weekly digest
+  success args=b result=r1: Routine created: Weekly digest
+  success args=c result=r1: Routine created: Weekly digest
+  failure: Could not create the routine
+  target args=none result=r1: /routines?routine=66666666
+  target args=a result=r1: /projects/11111111/routines?routine=66666666
+  target args=b result=r1: /projects/11111111/routines?routine=66666666
+  target args=c result=r1: /routines?routine=66666666
+
+create_view — icon SlidersHorizontalIcon — summary "1 update"
+  running: Creating view…
+  success: View created
+  success args=none result=r1: Created view “Open bugs”
+  success args=a result=r1: Created view “Open bugs”
+  success args=b result=r1: Created view “Open bugs”
+  success args=c result=r1: Created view “Open bugs”
+  failure: Couldn't create the view
+  target args=none result=r1: /all?view=55555555
+  target args=a result=r1: /projects/11111111?view=55555555
+  target args=b result=r1: /projects/11111111?view=55555555
+  target args=c result=r1: /all?view=55555555
+
+create_watch — icon CalendarClockIcon — summary "1 update"
+  running: Setting a reminder…
+  success: Reminder set
+  success args=none result=r1: Reminder waiting for your confirmation
+  success args=a result=none: Reminder updated
+  success args=a result=r1: Reminder waiting for your confirmation
+  success args=a result=r2: Reminder updated
+  success args=b result=r1: Reminder waiting for your confirmation
+  success args=c result=r1: Reminder waiting for your confirmation
+  failure: Couldn't set the reminder
+
+delete_comment — icon Delete02Icon — summary "1 update"
+  running: Deleting comment…
+  success: Comment deleted
+  failure: Couldn't delete the comment
+
+edit_issue_text — icon FileEditIcon — summary "1 update"
+  running: Editing the plan…
+  running args=a result=none: Editing the description…
+  success: Plan edited
+  success args=a result=none: Description edited
+  success args=a result=r1: Description edited
+  success args=a result=r2: Description edited
+  failure: Couldn't apply the edit
+
+edit_own_pull_request_comment — icon MessageMultiple01Icon — summary "1 update"
+  running: Editing your comment…
+  success: Your comment was updated
+  failure: Could not edit the comment
+
+edit_page_text — icon FileEditIcon — summary "1 update"
+  running: Editing the page…
+  success: Page edited
+  failure: Page not edited
+  target args=none result=r1: /projects/11111111/pages/33333333
+  target args=a result=none: /projects/11111111/pages/33333333
+  target args=a result=r1: /projects/11111111/pages/33333333
+  target args=a result=r2: /projects/11111111/pages/33333333
+  target args=b result=r1: /projects/11111111/pages/33333333
+  target args=b result=r2: /projects/11111111/pages/33333333
+  target args=c result=r1: /projects/11111111/pages/33333333
+
+edit_scratchpad_text — icon Notebook01Icon — summary "1 update"
+  running: Updating task notebook…
+  success: Task notebook updated
+  failure: Couldn't update the task notebook
+
+embed_image — icon Image01Icon — summary "1 update"
+  running: Preparing image…
+  success: Image ready
+  failure: Couldn't prepare the image
+
+fill_cycle — icon AiAutoRotateIcon — summary "1 update"
+  running: Filling cycle…
+  success: Done
+  success args=none result=r1: 2 issues added to the cycle
+  success args=none result=r2: No issues to add
+  success args=a result=r1: 2 issues added to the cycle
+  success args=a result=r2: No issues to add
+  success args=b result=r1: 2 issues added to the cycle
+  success args=b result=r2: No issues to add
+  success args=c result=r1: 2 issues added to the cycle
+  success args=c result=r2: No issues to add
+  failure: Couldn't fill the cycle
+
+forget — icon AiBrain01Icon — summary "1 update"
+  running: Deleting a memory…
+  success: Memory deleted
+  failure: Couldn't change the memory
+
+get_account_settings — icon UserIcon — summary "1 lookup"
+  running: Reading your account settings…
+  success: Account settings read
+  failure: Couldn't load the data
+
+get_cycle — icon AiAutoRotateIcon — summary "1 lookup"
+  running: Loading cycle…
+  success: Cycle loaded
+  failure: Couldn't load the cycle
+
+get_feedback — icon MessageMultiple01Icon — summary "1 lookup"
+  running: Loading the feedback post…
+  success: Feedback post loaded
+  failure: Feedback post not found
+
+get_feedback_board — icon GlobeIcon — summary "1 lookup"
+  running: Reading the feedback board setup…
+  success: Feedback board setup read
+  failure: Couldn't load the data
+
+get_help — icon MessageCircleQuestionMarkIcon — summary "1 lookup"
+  running: Reading product guidance…
+  success: Product guidance read
+  failure: Could not read product guidance
+
+get_issue — icon FileSearchIcon — summary "1 lookup"
+  running: Loading issue…
+  success: Issue loaded
+  success args=none result=r1: Loaded MIN-42
+  success args=a result=r1: Loaded MIN-42
+  success args=b result=r1: Loaded MIN-42
+  success args=c result=r1: Loaded MIN-42
+  failure: Issue not found
+  target args=none result=r1: /projects/11111111?issue=22222222
+  target args=a result=r1: /projects/11111111?issue=22222222
+  target args=a result=r2: /projects/11111111?issue=22222222
+  target args=b result=r1: /projects/11111111?issue=22222222
+  target args=b result=r2: /projects/11111111?issue=22222222
+  target args=c result=r1: /projects/11111111?issue=22222222
+
+get_objective — icon Target01Icon — summary "1 lookup"
+  running: Loading objectives…
+  success: Done
+  success args=none result=r1: Found 1 objective
+  success args=none result=r2: Found 1 objective
+  success args=a result=r1: Found 1 objective
+  success args=a result=r2: Found 1 objective
+  success args=b result=r1: Found 1 objective
+  success args=b result=r2: Found 1 objective
+  success args=c result=r1: Found 1 objective
+  success args=c result=r2: Found 1 objective
+  failure: Couldn't load the data
+  target args=none result=r1: /projects/11111111/objectives?open=44444444
+  target args=a result=r1: /projects/11111111/objectives?open=44444444
+  target args=b result=none: /projects/11111111/objectives?open=44444444
+  target args=b result=r1: /projects/11111111/objectives?open=44444444
+  target args=b result=r2: /projects/11111111/objectives?open=44444444
+  target args=c result=r1: /projects/11111111/objectives?open=44444444
+
+get_page — icon Book02Icon — summary "1 lookup"
+  running: Opening the page…
+  success: Page read
+  success args=none result=r1: Read “Roadmap notes”
+  success args=a result=r1: Read “Roadmap notes”
+  success args=b result=r1: Read “Roadmap notes”
+  success args=c result=r1: Read “Roadmap notes”
+  failure: Page not found
+  target args=none result=r1: /projects/11111111/pages/33333333
+  target args=a result=none: /projects/11111111/pages/33333333
+  target args=a result=r1: /projects/11111111/pages/33333333
+  target args=a result=r2: /projects/11111111/pages/33333333
+  target args=b result=r1: /projects/11111111/pages/33333333
+  target args=b result=r2: /projects/11111111/pages/33333333
+  target args=c result=r1: /projects/11111111/pages/33333333
+
+get_plan_usage — icon DashboardSpeed01Icon — summary "1 lookup"
+  running: Reading your plan usage…
+  success: Plan usage read
+  failure: Couldn't read your plan usage
+
+get_project_stats — icon Activity01Icon — summary "1 lookup"
+  running: Reading the project's statistics…
+  success: Project statistics read
+  failure: Couldn't read the project's statistics
+
+get_scratchpad — icon NotebookIcon — summary "1 lookup"
+  running: Reading task notebook…
+  success: Task notebook read
+  failure: Couldn't read the task notebook
+
+get_user_stats — icon Activity01Icon — summary "1 lookup"
+  running: Reading your statistics…
+  success: Statistics read
+  failure: Couldn't read your statistics
+
+invite_member — icon UserAdd01Icon — summary "1 update"
+  running: Sending the invitation…
+  success: Invitation sent
+  failure: Couldn't send the invitation
+
+journal_close — icon TaskDone01Icon — summary "1 update"
+  running: Closing a journal entry…
+  success: Journal entry closed
+  failure: Couldn't change the journal
+
+journal_write — icon Activity01Icon — summary "1 update"
+  running: Noting in the journal…
+  success: Noted in the journal
+  failure: Couldn't change the journal
+
+link_commit — icon GitCommitIcon — summary "1 update"
+  running: Attaching the commit…
+  success: Commit attached to the issue
+  failure: Could not attach the commit
+
+link_feedback_to_issue — icon Link02Icon — summary "1 update"
+  running: Linking the feedback to an issue…
+  success: Feedback linked to the issue
+  failure: Could not link the feedback
+
+link_feedback_to_objective — icon Link02Icon — summary "1 update"
+  running: Updating feedback objective…
+  success: Feedback linked to objective
+  success args=a result=none: Feedback objective cleared
+  success args=a result=r1: Feedback objective cleared
+  success args=a result=r2: Feedback objective cleared
+  failure: Could not update feedback objective
+
+link_issues — icon Link02Icon — summary "1 update"
+  running: Linking issues…
+  running args=a result=none: Removing the link…
+  success: Issues linked
+  success args=a result=none: Link removed
+  success args=a result=r1: Link removed
+  success args=a result=r2: Link removed
+  failure: Could not link the issues
+  failure args=a result=none: Could not remove the link
+  failure args=a result=r1: Could not remove the link
+  failure args=a result=r2: Could not remove the link
+
+link_pull_request — icon GitPullRequestIcon — summary "1 update"
+  running: Attaching the pull request…
+  success: Pull request attached to the issue
+  failure: Could not attach the pull request
+
+list_categories — icon TagsIcon — summary "1 lookup"
+  running: Loading categories…
+  success: Done
+  success args=none result=r1: Found 3 categories
+  success args=none result=r2: Found 0 categories
+  success args=a result=r1: Found 3 categories
+  success args=a result=r2: Found 0 categories
+  success args=b result=r1: Found 3 categories
+  success args=b result=r2: Found 0 categories
+  success args=c result=r1: Found 3 categories
+  success args=c result=r2: Found 0 categories
+  failure: Couldn't load the data
+
+list_conversation_attachments — icon FileStackIcon — summary "1 lookup"
+  running: Finding conversation files…
+  success: Conversation files found
+  failure: Couldn't find conversation files
+
+list_feedback — icon MessageMultiple01Icon — summary "1 lookup"
+  running: Loading feedback…
+  success: Done
+  success args=none result=r1: Found 3 feedback posts
+  success args=none result=r2: Found 0 feedback posts
+  success args=a result=r1: Found 3 feedback posts
+  success args=a result=r2: Found 0 feedback posts
+  success args=b result=r1: Found 3 feedback posts
+  success args=b result=r2: Found 0 feedback posts
+  success args=c result=r1: Found 3 feedback posts
+  success args=c result=r2: Found 0 feedback posts
+  failure: Couldn't load the data
+
+list_global_filter_options — icon SlidersHorizontalIcon — summary "1 lookup"
+  running: Loading the filter options…
+  success: Filter options loaded
+  failure: Couldn't load the data
+
+list_inbox — icon InboxIcon — summary "1 lookup"
+  running: Reading the inbox…
+  success: Done
+  success args=none result=r1: Found 3 notifications
+  success args=none result=r2: Found 0 notifications
+  success args=a result=r1: Found 3 notifications
+  success args=a result=r2: Found 0 notifications
+  success args=b result=r1: Found 3 notifications
+  success args=b result=r2: Found 0 notifications
+  success args=c result=r1: Found 3 notifications
+  success args=c result=r2: Found 0 notifications
+  failure: Couldn't load the data
+
+list_integrations — icon Plug01Icon — summary "1 lookup"
+  running: Loading integrations…
+  success: Done
+  success args=none result=r1: Found 3 integrations
+  success args=none result=r2: Found 0 integrations
+  success args=a result=r1: Found 3 integrations
+  success args=a result=r2: Found 0 integrations
+  success args=b result=r1: Found 3 integrations
+  success args=b result=r2: Found 0 integrations
+  success args=c result=r1: Found 3 integrations
+  success args=c result=r2: Found 0 integrations
+  failure: Couldn't load the data
+
+list_issues — icon ListIcon — summary "1 lookup"
+  running: Loading issues…
+  success: Done
+  success args=none result=r1: Found 3 issues
+  success args=none result=r2: Found 0 issues
+  success args=a result=r1: Found 3 issues
+  success args=a result=r2: Found 0 issues
+  success args=b result=r1: Found 3 issues
+  success args=b result=r2: Found 0 issues
+  success args=c result=r1: Found 3 issues
+  success args=c result=r2: Found 0 issues
+  failure: Couldn't load the data
+
+list_mcp_presets — icon Plug01Icon — summary "1 lookup"
+  running: Listing MCP services…
+  success: MCP services listed
+  failure: Could not list MCP services
+
+list_mcp_tools — icon Plug01Icon — summary "1 lookup"
+  running: Finding MCP tools…
+  success: MCP tools found
+  failure: Could not find MCP tools
+
+list_members — icon UserGroupIcon — summary "1 lookup"
+  running: Loading members…
+  success: Done
+  success args=none result=r1: Found 3 members
+  success args=none result=r2: Found 0 members
+  success args=a result=r1: Found 3 members
+  success args=a result=r2: Found 0 members
+  success args=b result=r1: Found 3 members
+  success args=b result=r2: Found 0 members
+  success args=c result=r1: Found 3 members
+  success args=c result=r2: Found 0 members
+  failure: Couldn't load the data
+
+list_objectives — icon Target01Icon — summary "1 lookup"
+  running: Loading objectives…
+  success: Done
+  success args=none result=r1: Found 3 objectives
+  success args=none result=r2: Found 0 objectives
+  success args=a result=r1: Found 3 objectives
+  success args=a result=r2: Found 0 objectives
+  success args=b result=r1: Found 3 objectives
+  success args=b result=r2: Found 0 objectives
+  success args=c result=r1: Found 3 objectives
+  success args=c result=r2: Found 0 objectives
+  failure: Couldn't load the data
+
+list_page_database_views — icon Book02Icon — summary "1 lookup"
+  running: Opening the page…
+  success: Page read
+  success args=none result=r1: Read “Roadmap notes”
+  success args=a result=r1: Read “Roadmap notes”
+  success args=b result=r1: Read “Roadmap notes”
+  success args=c result=r1: Read “Roadmap notes”
+  failure: Page not found
+
+list_pages — icon BookOpen01Icon — summary "1 lookup"
+  running: Reading the pages…
+  success: Done
+  success args=none result=r1: 3 pages
+  success args=none result=r2: No pages
+  success args=a result=r1: 3 pages
+  success args=a result=r2: No pages
+  success args=b result=r1: 3 pages
+  success args=b result=r2: No pages
+  success args=c result=r1: 3 pages
+  success args=c result=r2: No pages
+  failure: Couldn't load the data
+
+list_projects — icon LayoutGridIcon — summary "1 lookup"
+  running: Loading projects…
+  success: Done
+  success args=none result=r1: Found 3 projects
+  success args=none result=r2: Found 0 projects
+  success args=a result=r1: Found 3 projects
+  success args=a result=r2: Found 0 projects
+  success args=b result=r1: Found 3 projects
+  success args=b result=r2: Found 0 projects
+  success args=c result=r1: Found 3 projects
+  success args=c result=r2: Found 0 projects
+  failure: Couldn't load the data
+
+list_pull_requests — icon GitPullRequestIcon — summary "1 lookup"
+  running: Looking for pull requests…
+  success: Done
+  success args=none result=r1: 3 pull requests found
+  success args=none result=r2: No pull requests found
+  success args=a result=r1: 3 pull requests found
+  success args=a result=r2: No pull requests found
+  success args=b result=r1: 3 pull requests found
+  success args=b result=r2: No pull requests found
+  success args=c result=r1: 3 pull requests found
+  success args=c result=r2: No pull requests found
+  failure: Couldn't list the pull requests
+
+list_routine_runs — icon BubbleChatDelayIcon — summary "1 lookup"
+  running: Reading the routine's runs…
+  success: Done
+  success args=none result=r1: 3 runs found
+  success args=none result=r2: 0 runs found
+  success args=a result=r1: 3 runs found
+  success args=a result=r2: 0 runs found
+  success args=b result=r1: 3 runs found
+  success args=b result=r2: 0 runs found
+  success args=c result=r1: 3 runs found
+  success args=c result=r2: 0 runs found
+  failure: Couldn't load the data
+
+list_routines — icon BubbleChatDelayIcon — summary "1 lookup"
+  running: Loading the routines…
+  success: Done
+  success args=none result=r1: Found 3 routines
+  success args=none result=r2: Found 0 routines
+  success args=a result=r1: Found 3 routines
+  success args=a result=r2: Found 0 routines
+  success args=b result=r1: Found 3 routines
+  success args=b result=r2: Found 0 routines
+  success args=c result=r1: Found 3 routines
+  success args=c result=r2: Found 0 routines
+  failure: Couldn't load the data
+
+list_trash — icon Delete02Icon — summary "1 lookup"
+  running: Loading the trash…
+  success: Done
+  success args=none result=r1: 3 items in the trash
+  success args=none result=r2: 0 items in the trash
+  success args=a result=r1: 3 items in the trash
+  success args=a result=r2: 0 items in the trash
+  success args=b result=r1: 3 items in the trash
+  success args=b result=r2: 0 items in the trash
+  success args=c result=r1: 3 items in the trash
+  success args=c result=r2: 0 items in the trash
+  failure: Couldn't load the data
+
+list_views — icon SlidersHorizontalIcon — summary "1 lookup"
+  running: Loading views…
+  success: Done
+  success args=none result=r1: Found 3 views
+  success args=none result=r2: Found 0 views
+  success args=a result=r1: Found 3 views
+  success args=a result=r2: Found 0 views
+  success args=b result=r1: Found 3 views
+  success args=b result=r2: Found 0 views
+  success args=c result=r1: Found 3 views
+  success args=c result=r2: Found 0 views
+  failure: Couldn't load the data
+
+list_watches — icon CalendarClockIcon — summary "1 lookup"
+  running: Reading reminders…
+  success: Reminders read
+  failure: Couldn't read the reminders
+
+merge_pull_request — icon GitMergeIcon — summary "1 update"
+  running: Merging the pull request…
+  success: Pull request merged
+  success args=none result=r1: Pull request already merged
+  success args=a result=r1: Pull request already merged
+  success args=b result=r1: Pull request already merged
+  success args=c result=r1: Pull request already merged
+  failure: The merge was refused
+
+move_issues — icon AiAutoRotateIcon — summary "1 update"
+  running: Moving between cycles…
+  success: Done
+  success args=none result=r1: 3 issues moved
+  success args=none result=r2: No issues moved
+  success args=a result=r1: 3 issues moved
+  success args=a result=r2: No issues moved
+  success args=b result=r1: 3 issues moved
+  success args=b result=r2: No issues moved
+  success args=c result=r1: 3 issues moved
+  success args=c result=r2: No issues moved
+  failure: Couldn't move the issues
+
+move_to_trash — icon Delete02Icon — summary "1 update"
+  running: Moving to the trash…
+  success: Moved to the trash
+  failure: Could not move it to the trash
+
+notify_me — icon InboxIcon — summary "1 update"
+  running: Sending you a message…
+  success: Message sent to your inbox
+  success args=none result=r1: Messages from Numo are turned off
+  success args=none result=r2: Message already sent today
+  success args=a result=r1: Messages from Numo are turned off
+  success args=a result=r2: Message already sent today
+  success args=b result=r1: Messages from Numo are turned off
+  success args=b result=r2: Message already sent today
+  success args=c result=r1: Messages from Numo are turned off
+  success args=c result=r2: Message already sent today
+  failure: Couldn't send the message
+
+post_pull_request_comment — icon Message01Icon — summary "1 update"
+  running: Posting the comment…
+  success: Comment posted on the pull request
+  failure: Could not post the comment
+
+promote_feedback_to_issue — icon FileAddIcon — summary "1 update"
+  running: Turning the feedback into an issue…
+  success: Feedback turned into an issue
+  success args=none result=r1: Feedback turned into MIN-42
+  success args=a result=r1: Feedback turned into MIN-42
+  success args=b result=r1: Feedback turned into MIN-42
+  success args=c result=r1: Feedback turned into MIN-42
+  failure: Could not turn the feedback into an issue
+  target args=none result=r1: /projects/11111111?issue=22222222
+  target args=a result=r1: /projects/11111111?issue=22222222
+  target args=a result=r2: /projects/11111111?issue=22222222
+  target args=b result=r1: /projects/11111111?issue=22222222
+  target args=b result=r2: /projects/11111111?issue=22222222
+  target args=c result=r1: /projects/11111111?issue=22222222
+
+propose_backlog — icon SparklesIcon — summary "1 action"
+  running: Breaking the project down…
+  success: Done
+  success args=none result=r1: 0 issues proposed
+  success args=none result=r2: 7 issues proposed
+  success args=a result=r1: 0 issues proposed
+  success args=a result=r2: 7 issues proposed
+  success args=b result=r1: 0 issues proposed
+  success args=b result=r2: 7 issues proposed
+  success args=c result=r1: 0 issues proposed
+  success args=c result=r2: 7 issues proposed
+  failure: Couldn't break the project down
+
+read_conversation — icon MessageMultiple01Icon — summary "1 lookup"
+  running: Reading a past conversation…
+  success: Past conversation read
+  failure: Couldn't read the past conversation
+
+read_conversation_attachment — icon FileSearchIcon — summary "1 lookup"
+  running: Reading file…
+  success: File read
+  failure: Couldn't read file
+
+read_pull_request — icon GitPullRequestIcon — summary "1 lookup"
+  running: Reading the pull request…
+  success: Pull request read
+  success args=none result=r1: Pull request #17 read
+  success args=none result=r2: Pull request #0 read
+  success args=a result=r1: Pull request #17 read
+  success args=a result=r2: Pull request #0 read
+  success args=b result=r1: Pull request #17 read
+  success args=b result=r2: Pull request #0 read
+  success args=c result=r1: Pull request #17 read
+  success args=c result=r2: Pull request #0 read
+  failure: No pull request found for this issue
+  target args=none result=r1: /pull-requests?pr=77777777
+  target args=a result=r1: /pull-requests?pr=77777777
+  target args=b result=r1: /pull-requests?pr=77777777
+  target args=c result=r1: /pull-requests?pr=77777777
+
+read_routine_occurrence — icon BubbleChatDelayIcon — summary "1 lookup"
+  running: Reading the run…
+  success: Run read
+  failure: Could not read that run
+
+remember — icon AiBrain01Icon — summary "1 update"
+  running: Saving to memory…
+  success: Saved to memory
+  success args=a result=none: Memory updated
+  success args=a result=r1: Memory updated
+  success args=a result=r2: Memory updated
+  failure: Couldn't change the memory
+
+remove_issues_from_cycle — icon AiAutoRotateIcon — summary "1 update"
+  running: Removing from cycle…
+  success: Done
+  success args=none result=r1: 4 issues removed from the cycle
+  success args=none result=r2: 0 issues removed from the cycle
+  success args=a result=r1: 4 issues removed from the cycle
+  success args=a result=r2: 0 issues removed from the cycle
+  success args=b result=r1: 4 issues removed from the cycle
+  success args=b result=r2: 0 issues removed from the cycle
+  success args=c result=r1: 4 issues removed from the cycle
+  success args=c result=r2: 0 issues removed from the cycle
+  failure: Couldn't remove from the cycle
+
+remove_member — icon UserMinus01Icon — summary "1 update"
+  running: Removing member…
+  success: Member removed
+  failure: Couldn't remove the member
+
+reorder_categories — icon TagsIcon — summary "1 update"
+  running: Reordering categories…
+  success: Categories reordered
+  failure: Couldn't reorder the categories
+
+resolve_page_thread — icon CheckIcon — summary "1 update"
+  running: Resolving the thread…
+  running args=a result=none: Reopening the thread…
+  success: Thread resolved
+  success args=a result=none: Thread reopened
+  success args=a result=r1: Thread reopened
+  success args=a result=r2: Thread reopened
+  failure: Thread not changed
+  target args=none result=r1: /projects/11111111/pages/33333333
+  target args=a result=none: /projects/11111111/pages/33333333
+  target args=a result=r1: /projects/11111111/pages/33333333
+  target args=a result=r2: /projects/11111111/pages/33333333
+  target args=b result=r1: /projects/11111111/pages/33333333
+  target args=b result=r2: /projects/11111111/pages/33333333
+  target args=c result=r1: /projects/11111111/pages/33333333
+
+resolve_pull_request_threads — icon CheckIcon — summary "1 update"
+  running: Resolving the conversations…
+  success: Done
+  success args=none result=r1: 2 conversations resolved, 1 failed
+  success args=none result=r2: 2 conversations were already resolved
+  success args=a result=r1: 2 conversations resolved, 1 failed
+  success args=a result=r2: 2 conversations were already resolved
+  success args=b result=r1: 2 conversations resolved, 1 failed
+  success args=b result=r2: 2 conversations were already resolved
+  success args=c result=r1: 2 conversations resolved, 1 failed
+  success args=c result=r2: 2 conversations were already resolved
+  failure: Could not resolve the conversations
+
+respond_to_feedback — icon MessageMultiple01Icon — summary "1 update"
+  running: Publishing the team response…
+  running args=a result=none: Removing the team response…
+  success: Team response published
+  success args=a result=none: Team response removed
+  success args=a result=r1: Team response removed
+  success args=a result=r2: Team response removed
+  failure: Could not publish the team response
+
+restore_from_trash — icon Undo02Icon — summary "1 update"
+  running: Restoring from the trash…
+  success: Restored from the trash
+  failure: Could not restore it
+
+revoke_integration — icon Plug01Icon — summary "1 update"
+  running: Revoking integration…
+  success: Integration revoked
+  failure: Couldn't revoke the integration
+
+search_conversations — icon MessageMultiple01Icon — summary "1 lookup"
+  running: Reading recent conversations…
+  running args=a result=none: Searching past conversations for “login bug”…
+  running args=b result=none: Searching past conversations for “a search query that is clearly longer than forty characters”…
+  success: Done
+  success args=none result=r1: 3 past conversations found
+  success args=none result=r2: No past conversation found
+  success args=a result=r1: 3 past conversations found
+  success args=a result=r2: No past conversation found
+  success args=b result=r1: 3 past conversations found
+  success args=b result=r2: No past conversation found
+  success args=c result=r1: 3 past conversations found
+  success args=c result=r2: No past conversation found
+  failure: Couldn't search past conversations
+
+search_issues — icon Search01Icon — summary "1 lookup"
+  running: Searching “…”…
+  running args=a result=none: Searching “login bug”…
+  running args=b result=none: Searching “a search query that is clearly longer th…”…
+  success: Done
+  success args=none result=r1: Found 3 issues
+  success args=none result=r2: Found 0 issues
+  success args=a result=r1: Found 3 issues
+  success args=a result=r2: Found 0 issues
+  success args=b result=r1: Found 3 issues
+  success args=b result=r2: Found 0 issues
+  success args=c result=r1: Found 3 issues
+  success args=c result=r2: Found 0 issues
+  failure: Couldn't load the data
+
+search_pages — icon BookOpen01Icon — summary "1 lookup"
+  running: Searching the pages…
+  running args=a result=none: Searching the pages for “login bug”…
+  running args=b result=none: Searching the pages for “a search query that is clearly longer than forty characters”…
+  success: Done
+  success args=none result=r1: 3 pages found
+  success args=none result=r2: No page found
+  success args=a result=r1: 3 pages found
+  success args=a result=r2: No page found
+  success args=b result=r1: 3 pages found
+  success args=b result=r2: No page found
+  success args=c result=r1: 3 pages found
+  success args=c result=r2: No page found
+  failure: Couldn't load the data
+
+search_tools — icon FileStackIcon — summary "1 action"
+  running: Loading tools…
+  success: Done
+  success args=none result=r1: Loaded 3 tools
+  success args=none result=r2: Loaded 0 tools
+  success args=a result=r1: Loaded 3 tools
+  success args=a result=r2: Loaded 0 tools
+  success args=b result=r1: Loaded 3 tools
+  success args=b result=r2: Loaded 0 tools
+  success args=c result=r1: Loaded 3 tools
+  success args=c result=r2: Loaded 0 tools
+  failure: Couldn't load tools
+
+set_issue_categories — icon TagsIcon — summary "1 update"
+  running: Updating categories…
+  success: Categories updated
+  failure: Couldn't update the categories
+
+set_scratchpad — icon Notebook01Icon — summary "1 update"
+  running: Updating task notebook…
+  success: Task notebook updated
+  failure: Couldn't update the task notebook
+
+triage_decision — icon FilterIcon — summary "1 update"
+  running: Triaging the issue…
+  success: Issue triaged
+  success args=a result=none: Issue accepted → backlog
+  success args=a result=r1: Issue accepted → backlog
+  success args=a result=r2: Issue accepted → backlog
+  success args=b result=none: Marked as duplicate
+  success args=b result=r1: Marked as duplicate
+  success args=b result=r2: Marked as duplicate
+  success args=c result=none: Issue declined
+  success args=c result=r1: Issue declined
+  success args=c result=r2: Issue declined
+  failure: Couldn't triage the issue
+
+unlink_commit — icon GitCommitIcon — summary "1 update"
+  running: Detaching the commit…
+  success: Commit detached from the issue
+  failure: Could not detach the commit
+
+unlink_feedback — icon Link02Icon — summary "1 update"
+  running: Detaching the feedback…
+  success: Feedback detached from its issue
+  failure: Could not detach the feedback
+
+update_account_settings — icon UserSettings01Icon — summary "1 update"
+  running: Updating your account settings…
+  success: Account settings updated
+  failure: Couldn't update your account settings
+
+update_category — icon Tag01Icon — summary "1 update"
+  running: Updating category…
+  success: Category updated
+  failure: Couldn't update the category
+
+update_feedback — icon MessageMultiple01Icon — summary "1 update"
+  running: Updating the feedback…
+  success: Feedback updated
+  failure: Could not update the feedback
+
+update_integration_objective — icon Plug01Icon — summary "1 update"
+  running: Updating integration objective…
+  success: Integration objective updated
+  failure: Could not update integration objective
+
+update_integration_webhook — icon Plug01Icon — summary "1 update"
+  running: Updating webhook…
+  success: Webhook updated
+  failure: Couldn't update the webhook
+
+update_issues — icon FileEditIcon — summary "1 update"
+  running: Updating 1 issue…
+  running args=a result=none: Updating 3 issues…
+  success: Updated 1 issue
+  success args=none result=r1: Updated 5 issues
+  success args=a result=none: Updated 3 issues
+  success args=a result=r1: Updated 5 issues
+  success args=a result=r2: Updated 3 issues
+  success args=b result=r1: Updated 5 issues
+  success args=c result=r1: Updated 5 issues
+  failure: Couldn't update the issues
+
+update_member_role — icon UserSettings01Icon — summary "1 update"
+  running: Changing the role…
+  success: Role changed
+  failure: Couldn't change the role
+
+update_objective — icon Target01Icon — summary "1 update"
+  running: Updating objective…
+  success: Objective updated
+  failure: Couldn't update the objective
+  target args=none result=r1: /projects/11111111/objectives?open=44444444
+  target args=a result=r1: /projects/11111111/objectives?open=44444444
+  target args=b result=none: /projects/11111111/objectives?open=44444444
+  target args=b result=r1: /projects/11111111/objectives?open=44444444
+  target args=b result=r2: /projects/11111111/objectives?open=44444444
+  target args=c result=r1: /projects/11111111/objectives?open=44444444
+
+update_page — icon Book02Icon — summary "1 update"
+  running: Updating the page…
+  success: Page updated
+  failure: Page not updated
+  target args=none result=r1: /projects/11111111/pages/33333333
+  target args=a result=none: /projects/11111111/pages/33333333
+  target args=a result=r1: /projects/11111111/pages/33333333
+  target args=a result=r2: /projects/11111111/pages/33333333
+  target args=b result=r1: /projects/11111111/pages/33333333
+  target args=b result=r2: /projects/11111111/pages/33333333
+  target args=c result=r1: /projects/11111111/pages/33333333
+
+update_page_database — icon Book02Icon — summary "1 update"
+  running: Updating the page…
+  success: Page updated
+  failure: Page not updated
+  target args=none result=r1: /projects/11111111/pages/33333333
+  target args=a result=none: /projects/11111111/pages/33333333
+  target args=a result=r1: /projects/11111111/pages/33333333
+  target args=a result=r2: /projects/11111111/pages/33333333
+  target args=b result=r1: /projects/11111111/pages/33333333
+  target args=b result=r2: /projects/11111111/pages/33333333
+  target args=c result=r1: /projects/11111111/pages/33333333
+
+update_page_database_views — icon Book02Icon — summary "1 update"
+  running: Updating the page…
+  success: Page updated
+  failure: Page not updated
+
+update_plan_tasks — icon TaskDone01Icon — summary "1 update"
+  running: Updating the plan's tasks…
+  success: 0 plan tasks updated
+  success args=none result=r1: 5 plan tasks updated
+  success args=a result=none: 3 plan tasks updated
+  success args=a result=r1: 5 plan tasks updated
+  success args=a result=r2: 3 plan tasks updated
+  success args=b result=r1: 5 plan tasks updated
+  success args=c result=r1: 5 plan tasks updated
+  failure: Couldn't update the plan's tasks
+
+update_project — icon Settings02Icon — summary "1 update"
+  running: Updating project…
+  success: Project updated
+  failure: Couldn't update the project
+
+update_pull_request — icon FileEditIcon — summary "1 update"
+  running: Updating the pull request…
+  success: Pull request updated
+  failure: Could not update the pull request
+
+update_routine — icon BubbleChatDelayIcon — summary "1 update"
+  running: Updating the routine…
+  success: Routine updated
+  success args=a result=none: Routine switched back on
+  success args=a result=r1: Routine switched back on
+  success args=a result=r2: Routine switched back on
+  success args=b result=none: Routine paused
+  success args=b result=r1: Routine paused
+  success args=b result=r2: Routine paused
+  failure: Could not update the routine
+
+update_scratchpad_tasks — icon TaskDone01Icon — summary "1 update"
+  running: Updating task states…
+  success: 0 notebook tasks updated
+  success args=none result=r1: 5 notebook tasks updated
+  success args=a result=none: 3 notebook tasks updated
+  success args=a result=r1: 5 notebook tasks updated
+  success args=a result=r2: 3 notebook tasks updated
+  success args=b result=r1: 5 notebook tasks updated
+  success args=c result=r1: 5 notebook tasks updated
+  failure: Couldn't update the task states
+
+update_view — icon SlidersHorizontalIcon — summary "1 update"
+  running: Updating view…
+  success: View updated
+  failure: Couldn't update the view
+
+update_watch — icon CalendarClockIcon — summary "1 update"
+  running: Updating a reminder…
+  success: Reminder updated
+  failure: Couldn't update the reminder
+
+view_image — icon Image01Icon — summary "1 lookup"
+  running: Viewing image…
+  success: Image viewed
+  failure: Couldn't view the image
+
+web_search — icon GlobeIcon — summary "1 search"
+  running: Searching the web for “…”…
+  running args=a result=none: Searching the web for “login bug”…
+  running args=b result=none: Searching the web for “a search query that is clearly longer th…”…
+  success: Done
+  success args=none result=r1: 3 sources found for “…”
+  success args=none result=r2: No result for “…”
+  success args=a result=r1: 3 sources found for “login bug”
+  success args=a result=r2: No result for “login bug”
+  success args=b result=r1: 3 sources found for “a search query that is clearly longer th…”
+  success args=b result=r2: No result for “a search query that is clearly longer th…”
+  success args=c result=r1: 3 sources found for “…”
+  success args=c result=r2: No result for “…”
+  failure: Web search failed
+
+no_such_tool — icon LayoutGridIcon — summary "1 action"
+  running: Processing…
+  success: Done
+  failure: Done

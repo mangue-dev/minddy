@@ -73,7 +73,7 @@ const persistenceStops = new Set<() => void>();
  * per tab, upon inactivity (lib/use-search-index.ts).
  * - agent execution flows: they pollute every second and expire
  * just as quickly — a snapshot would display a completed run as active. They
- * all carry `refetchOnMount: "always"` (lib/use-agent-runs.ts), so excluding them
+ * all carry `refetchOnMount: "always"` (lib/use-pull-request-queries.ts), so excluding them
  * costs nothing: they left the server anyway.
  * - `["billing", …]`: rights and quotas. Restarting the server avoids opening a
  * paid feature based on a disk cache.
@@ -88,7 +88,7 @@ const persistenceStops = new Set<() => void>();
  *. The list (`["pages", projectId]`), which does not have the bodies, remains
  * persisted: it is this which paints the tree instantly.
  *
- * The prefixes below are the REAL keys (see lib/use-agent-runs.ts):
+ * The prefixes below are the REAL keys (see lib/use-pull-request-queries.ts):
  * deviating from it would result in a list that filters nothing while claiming
  * the contrary. This happened three times at once (MIN-303): guessed keys that
  * designated no query, and a prefix that did not cover a distinct segment (the
@@ -104,7 +104,7 @@ const NON_PERSISTED_KEY_PREFIXES: string[][] = [
   ["me", "pages", "search"], // Per-keystroke snippets are bounded in memory, never restored from disk.
   ["me", "board-issues"], // short-lived resume snapshot; duplicates full issue rows
   ["issue-pull-requests"], // components/issue-pr-context.tsx
-  ["issue-pull-request"], // ["issue-pull-request", issueId] — lib/use-agent-runs.ts
+  ["issue-pull-request"], // ["issue-pull-request", issueId] — lib/use-pull-request-queries.ts
   ["issue-code-work"], // ["issue-code-work", issueId] — commit titles are repository content
   ["pull-requests"], // ["pull-requests", "all"]
   ["pr-comments"],

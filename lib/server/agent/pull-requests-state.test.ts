@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prStateFromRef } from "./pull-requests";
+import { prStateFromRef } from "@/lib/pull-request-contract";
 import type { PullRequestRef } from "@/lib/pull-request-contract";
 
 /**

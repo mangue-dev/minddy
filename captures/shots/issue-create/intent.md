@@ -37,11 +37,10 @@ The description is that of AUR-2 in the demo world
 > action. Show the shortcut next to each row, and make it work from anywhere in
 > the app.
 
-This is not a staging detail. The next two beats of the section
-photograph **the same ticket**: the agent's run (`shots/agent`) and his pull
-request (`shots/pull-request`) both carry AUR-2. The three images
-therefore tell a single story, from the form to the PR — change the ticket
-from here would break the continuity without anything signaling it.
+This is not a staging detail. The next beat of the section photographs
+**the same ticket**: its pull request (`shots/pull-request`) carries AUR-2.
+The images therefore tell a single story, from the form to the PR; changing
+the ticket here would break that continuity without anything signaling it.
 
 The description is exactly **two sentences** long, as the caption promises.
 
