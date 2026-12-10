@@ -388,5 +388,6 @@
   "20270109200227_oauth_orphan_client_sweep.sql": "d48461b154da7ec7cf71f44cd0e5da1850e4a2526c11158df18d64ca1cd01397",
   "20270109200228_invite_link_join_keeps_invitation_role.sql": "ce72183de5bb074b743fa6b74adab7a8121a08b759cffbb60e2a0b3513557e6a",
   "20270109200229_numo_tool_round_output_ceiling.sql": "f4900b3df3d83b6b93ce2aaba34ac9ad333216527ff89e497a4e9e09ed3c6164",
-  "20270109200230_numo_conversation_busy_code.sql": "fd66f6ef53e6006ba49b3510b1f879410f1028bcf7a6285dc32af5106ade38c3"
+  "20270109200230_numo_conversation_busy_code.sql": "fd66f6ef53e6006ba49b3510b1f879410f1028bcf7a6285dc32af5106ade38c3",
+  "20270109200231_ai_router_calibration.sql": "47cb09fc23d7b02821ce361b7fe4c975bb9169129f34c95bc1fdba25f824f402"
 }

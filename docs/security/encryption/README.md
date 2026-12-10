@@ -3011,3 +3011,23 @@ reasoning levels, checked by the same patterns, with no credential or content.
 The migration copies each row's single choice into the two new tiers, so every
 tier keeps running what it ran before, and the previous release still reads
 only `model` and `reasoning_level`.
+
+## Classifier answers in the usage ledger (MIN-1131)
+
+Migration `20270109200231` adds one clear column to `ai_usage`:
+`routing_answer`, a JSON object on the Auto router's own `ai_routing` rows
+only (a check constraint refuses it on any other feature). It holds the
+probability the decision model gave each tier, its confidence and the tier
+that ran: numbers and tier names written by the server, never the request or
+any user content. It calibrates the routing rules. Personal-key calls stay out
+of the ledger as before.
+
+`get_ai_usage_stats` keeps every key it returned and adds `requests`, the
+number of runs, next to `calls` in the routing `by_tier` and `by_method`
+rows. It stays `SECURITY DEFINER` with a fixed `search_path`, `service_role`
+as its only grantee, and reads `ai_usage` alone. Its inventory record is the
+digest of the migrated definition, computed on the preview database inside a
+rolled-back transaction the same way `scripts/encryption-schema-audit.sql`
+reads it; other records were left as they were. The migration is additive:
+the previous release neither writes nor reads the column, and the server
+drops it from its insert when a database does not have it yet.

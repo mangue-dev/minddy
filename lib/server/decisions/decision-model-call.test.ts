@@ -118,8 +118,28 @@ describe("callDecisionModel", () => {
     expect(result).toEqual({
       ok: true,
       model: "liquid/d1-20260930",
-      answers: { priority: { value: "high", probability: 0.9, confidence: 0.8 } },
+      answers: { priority: { value: "high", probability: 0.9, confidence: 0.8, optionProbabilities: { high: 0.9 } } },
     });
+  });
+
+  it("records what the caller keeps of valid answers, and the spend of invalid ones (MIN-1131)", async () => {
+    const routingAnswer = vi.fn(() => ({ light: 0.1, standard: 0.9, complex: 0, confidence: 0.8, tier: "standard" as const }));
+    fetchAiProviderMock.mockResolvedValue(
+      respond({ answers: { priority: { choice: "high", probabilities: { high: 0.9 }, confidence: 0.8 } }, usage: { cost: 0.00002 } })
+    );
+    await callDecisionModel(SPEC, { ...CTX, routingAnswer });
+    expect(routingAnswer).toHaveBeenCalledWith({
+      priority: { value: "high", probability: 0.9, confidence: 0.8, optionProbabilities: { high: 0.9 } },
+    });
+    expect(recordAiUsageMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ routingAnswer: { light: 0.1, standard: 0.9, complex: 0, confidence: 0.8, tier: "standard" } })
+    );
+
+    routingAnswer.mockClear();
+    fetchAiProviderMock.mockResolvedValue(respond({ answers: { priority: { choice: "unknown" } }, usage: { cost: 0.00002 } }));
+    await expect(callDecisionModel(SPEC, { ...CTX, routingAnswer })).resolves.toEqual({ ok: false, reason: "invalid_response" });
+    expect(routingAnswer).not.toHaveBeenCalled();
+    expect(recordAiUsageMock).toHaveBeenLastCalledWith(expect.objectContaining({ cost: 0.00002, routingAnswer: null }));
   });
 
   it("reports an HTTP refusal (a retired or unknown model) without recording usage", async () => {

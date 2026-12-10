@@ -5293,13 +5293,14 @@
           "standard": "Standard",
           "complex": "Complex"
         },
-        "chosenBy": "Tier chosen by",
+        "chosenBy": "Tier of each request chosen by",
         "methods": {
           "task": "task type {share}",
           "model": "decision model {share}",
           "heuristic": "fallback rules {share}"
         },
         "classified": "{count, plural, one {# Numo request sorted} other {# Numo requests sorted}}",
+        "requestCount": "{count, plural, one {# request} other {# requests}}",
         "classifierCost": "Sorting calls"
       }
     },

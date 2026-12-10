@@ -199,8 +199,9 @@ export interface DecisionAnswer {
    */
   confidence: number | null;
   /**
-   * P(yes) of each option of a multi_choice answer, by option value, when
-   * the engine gives them (the decision model answers each option on its own).
+   * By option value, when the engine gives them: P(yes) of each option of a
+   * multi_choice answer (the decision model answers each option on its own),
+   * or the distribution over the options of a single_choice answer.
    */
   optionProbabilities?: Record<string, number>;
 }

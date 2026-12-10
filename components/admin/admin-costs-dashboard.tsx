@@ -106,9 +106,10 @@ interface RunRow {
   model: string | null;
 }
 interface RoutingStats {
-  by_tier: Array<{ tier: string; calls: number; cost: number | string }>;
+  /** `requests` counts runs (MIN-1131): absent before its migration. */
+  by_tier: Array<{ tier: string; calls: number; requests?: number; cost: number | string }>;
   by_model: Array<{ tier: string; model: string; calls: number; cost: number | string }>;
-  by_method: Array<{ routed_by: string; tier: string; calls: number }>;
+  by_method: Array<{ routed_by: string; tier: string; calls: number; requests?: number }>;
   classifier: { calls: number; cost: number | string } | null;
 }
 interface Stats {
@@ -577,7 +578,9 @@ function RankCard({
 /**
  * Where the Auto router sent the text calls of the period (MIN-1097): the
  * share of calls and the spend of each task tier, the models each tier ran,
- * and how the tier was chosen. Unfiltered: it reads the whole period.
+ * and how the tier was chosen. How the tier was chosen counts requests, not
+ * calls (MIN-1131): a Numo turn decides once for all its loop steps.
+ * Unfiltered: it reads the whole period.
  */
 function RoutingCard({
   routing,
@@ -591,13 +594,16 @@ function RoutingCard({
   const format = useFormatter();
   const percent = (value: number) => format.number(value, { style: "percent", maximumFractionDigits: 0 });
   const totalCalls = routing.by_tier.reduce((sum, row) => sum + Number(row.calls), 0);
-  const methodCalls = (method: AiRoutingMethod) =>
-    routing.by_method.filter((row) => row.routed_by === method).reduce((sum, row) => sum + Number(row.calls), 0);
-  const classified = methodCalls("model") + methodCalls("heuristic");
+  // A database before MIN-1131's migration counts calls only.
+  const requestsOf = (row: { calls: number; requests?: number }) => Number(row.requests ?? row.calls);
+  const methodRequests = (method: AiRoutingMethod) =>
+    routing.by_method.filter((row) => row.routed_by === method).reduce((sum, row) => sum + requestsOf(row), 0);
+  const totalRequests = AI_ROUTING_METHODS.reduce((sum, method) => sum + methodRequests(method), 0);
+  const classified = methodRequests("model") + methodRequests("heuristic");
   const classifiedTier = (tier: AiTaskTier) =>
     routing.by_method
       .filter((row) => row.routed_by !== "task" && row.tier === tier)
-      .reduce((sum, row) => sum + Number(row.calls), 0);
+      .reduce((sum, row) => sum + requestsOf(row), 0);
 
   return (
     <section
@@ -625,6 +631,9 @@ function RoutingCard({
                       {percent(calls / totalCalls)}
                     </span>
                     <span className="text-xs text-muted-foreground">
+                      {row?.requests !== undefined
+                        ? `${t("costs.routing.requestCount", { count: Number(row.requests) })} · `
+                        : null}
                       {t("costs.callCount", { count: calls })} · {fmtCost(Number(row?.cost ?? 0))}
                     </span>
                   </div>
@@ -650,7 +659,7 @@ function RoutingCard({
               <dt className="text-xs text-muted-foreground">{t("costs.routing.chosenBy")}</dt>
               <dd className="tabular-nums">
                 {AI_ROUTING_METHODS.map((method) => t(`costs.routing.methods.${method}`, {
-                  share: percent(methodCalls(method) / totalCalls),
+                  share: percent(totalRequests > 0 ? methodRequests(method) / totalRequests : 0),
                 })).join(" · ")}
               </dd>
             </div>
