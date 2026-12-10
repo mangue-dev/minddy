@@ -24,7 +24,7 @@ import { SmartFillSweep } from "@/components/smart-fill-sweep";
 import { ProjectOrb } from "@/components/project-orb";
 import { SmartAssignAvatar, SmartFillAvatar } from "@/components/actor-avatars";
 import type { IssueCardIssue } from "@/lib/types";
-import { ActorPill, FRESH_CARD } from "./hero-board";
+import { ActorPill, FRESH_CARD } from "./actor-pill";
 import { FIGURE_CATEGORIES, FIGURE_MEMBERS, FIGURE_PROJECT_KEY, figureIssue, useFigureMaps } from "./figure-world";
 
 /**
@@ -130,7 +130,7 @@ const BARE = "flex items-center gap-1.5 rounded-md p-1.5 text-sm text-foreground
  * (`create-issue-dialog.tsx`, `creation-project-select.tsx`,
  * `issue-compact-fields.tsx`) and its real switch, split button and keys.
  */
-function Composer({ text, typed, number }: { text: string; typed: number; number: number }) {
+export function Composer({ text, typed, number }: { text: string; typed: number; number: number }) {
   const ti = useTranslations("IssueUI");
   const tc = useTranslations("Creation");
   const tf = useTranslations("Field");
@@ -206,12 +206,17 @@ function Composer({ text, typed, number }: { text: string; typed: number; number
   );
 }
 
-/** The assignee Smart Assign just set: it fades in where it is, without moving. */
-function Landed({ value, children }: { value: string; children: ReactNode }) {
+/**
+ * The assignee Smart Assign just set: it fades in where it is, without moving.
+ * The empty state (`value` "none") does not fade: the card's face remounts
+ * when the Smart Fill sweep starts and ends, and a fade there would make the
+ * Smart Assign icon flicker.
+ */
+export function Landed({ value, children }: { value: string; children: ReactNode }) {
   return (
     <motion.span
       key={value}
-      initial={{ opacity: 0 }}
+      initial={value === "none" ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
       className="flex"
