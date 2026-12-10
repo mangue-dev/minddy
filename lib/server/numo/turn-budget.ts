@@ -5,6 +5,7 @@ import { spentFromNumoOperation } from "@/lib/server/ai-usage";
 import { budgetReadFailedOpen, getUserUsage } from "@/lib/server/usage";
 import { nextBillingPlanId } from "@/lib/billing-plans";
 import { isManagedAiEnabled } from "@/lib/managed-services";
+import { isBudgetExhausted } from "@/lib/usage-math";
 import { NumoUsageExhaustedError } from "./turn-types";
 import type { NumoTurn } from "./turn-types";
 
@@ -40,7 +41,7 @@ export async function ensureNumoOperationBudget(
       return budgetReadFailedOpen("numo turn", err, undefined);
     }
     const included = usage.billing.plan.includedUsageUsd;
-    if (usage.usedUsd >= included) {
+    if (isBudgetExhausted(usage.usedUsd, included)) {
       throw new NumoUsageExhaustedError({
         cause: "account",
         percent: 100,

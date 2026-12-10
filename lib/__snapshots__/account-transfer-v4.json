@@ -1,0 +1,211 @@
+{
+  "ok": true,
+  "document": {
+    "transfer_format": "minddy-account-transfer",
+    "transfer_version": 1,
+    "format_version": 4,
+    "exported_at": "2026-08-20T00:00:00.000Z",
+    "readme": {
+      "about": "fixture"
+    },
+    "account": {
+      "id": "source-user"
+    },
+    "numo_preferences": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "numo_preferences"
+      }
+    ],
+    "decision_preferences": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "decision_preferences"
+      }
+    ],
+    "numo_memories": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "numo_memories"
+      }
+    ],
+    "owned_projects": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "owned_projects"
+      }
+    ],
+    "memberships": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "memberships"
+      }
+    ],
+    "hidden_projects": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "hidden_projects"
+      }
+    ],
+    "issues": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "issues"
+      }
+    ],
+    "comments": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "comments"
+      }
+    ],
+    "attachments": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "attachments"
+      }
+    ],
+    "page_files": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "page_files"
+      }
+    ],
+    "pages": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "pages"
+      }
+    ],
+    "objectives": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "objectives"
+      }
+    ],
+    "categories": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "categories"
+      }
+    ],
+    "issue_categories": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "issue_categories"
+      }
+    ],
+    "views": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "views"
+      }
+    ],
+    "agent_routines": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "agent_routines"
+      }
+    ],
+    "cycles": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "cycles"
+      }
+    ],
+    "scratchpad": {
+      "content": "notes",
+      "updated_at": "2026-08-01T00:00:00Z"
+    },
+    "assistant_conversations": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "assistant_conversations"
+      }
+    ],
+    "notifications": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "notifications"
+      }
+    ],
+    "push_devices": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "push_devices"
+      }
+    ],
+    "statistics": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "statistics"
+      }
+    ],
+    "billing": {
+      "stripe_plan_id": "plan"
+    },
+    "ai_usage": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "ai_usage"
+      }
+    ],
+    "api_keys": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "api_keys"
+      }
+    ],
+    "connected_apps": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "connected_apps"
+      }
+    ],
+    "git_connections": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "git_connections"
+      }
+    ],
+    "git_user_identities": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "git_user_identities"
+      }
+    ],
+    "model_keys": [
+      {
+        "id": "row-1",
+        "note": "kept as is",
+        "section": "model_keys"
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 "use client";
-import { isTerminalPrState } from "@/lib/pull-request-contract";
+import { isTerminalPrState, type PrStateAction } from "@/lib/pull-request-contract";
 import { PAGE_HEADING_GAP, PAGE_TITLE } from "@/components/page-heading";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { PrLinkedIssues, linkedIssues } from "./pr-linked-issues";
@@ -57,7 +57,8 @@ import {
 } from "@/components/pull-requests/pr-review-comments";
 import { PrTimelineReview, PrTimelineRow } from "@/components/pull-requests/pr-timeline";
 import { PrStateControl } from "@/components/pull-requests/pr-state-badge";
-import { prStateTransitionActions, type EditablePrState, type PrStateAction } from "@/lib/pr-state-transition";
+import { prStateTransitionActions, type EditablePrState } from "@/lib/pr-state-transition";
+import { usePrStateChange } from "./use-pr-state-change";
 import { PrReadinessBadge, PrReadinessControl, PrReadinessMenuItem } from "@/components/pull-requests/pr-readiness";
 import { PrInsights } from "@/components/pull-requests/pr-insights";
 import { PrRequestReview } from "@/components/pull-requests/pr-request-review";
@@ -77,15 +78,12 @@ import {
   usePrCommentsQuery,
   usePrCommitsQuery,
   usePrReviewCommentsQuery,
-} from "@/lib/use-agent-runs";
+} from "@/lib/use-pull-request-queries";
 import {
-  actOnPullRequestApi,
   fetchPullRequestCommentEditsApi,
-  maintainPullRequestApi,
-  mergeWithNumoApi,
   postPullRequestCommentApi,
+  postPrAction,
   prEndpoint,
-  submitPullRequestReviewApi,
   updatePullRequestCommentApi,
   type MergeMethod,
   type PullRequestComment,
@@ -700,9 +698,7 @@ export function PrDetail({
     onStateChange(item.prId, state);
   }, [pr, prFetchedAt, item, onStateChange]);
 
-  const [acting, setActing] = useState<
-    null | "merge" | "close" | "reopen" | "ready_for_review" | "convert_to_draft"
-  >(null);
+  const { acting, change: changeState } = usePrStateChange({ onOptimisticStateChange, onStateChange, onRefetchList });
   const [maintenanceAction, setMaintenanceAction] = useState<ReadinessAction | null>(null);
   // The merge-flow switch is optimistic: the forge's read-back can lag the
   // registration the POST just confirmed, and a settled PR is not re-polled,
@@ -935,61 +931,19 @@ export function PrDetail({
   }, [item.prId, currentHeadSha]);
 
   const act = async (
-    action: "merge" | "close" | "reopen" | "ready_for_review" | "convert_to_draft",
-    mergeOptions: {
-      method?: MergeMethod;
-      commitTitle?: string;
-      commitMessage?: string;
-    } = {},
-    followingActions: PrStateAction[] = [],
+    action: PrStateAction,
+    merge: { method?: MergeMethod; commitTitle?: string; commitMessage?: string } = {},
+    followingActions: Exclude<PrStateAction, "merge">[] = [],
   ) => {
     if (acting) return;
-    const finalAction = followingActions.at(-1) ?? action;
-    const optimisticState =
-      finalAction === "merge"
-        ? "merged"
-        : finalAction === "close"
-          ? "closed"
-          : finalAction === "ready_for_review"
-            ? "open"
-            : finalAction === "convert_to_draft"
-              ? "draft"
-              : pr?.draft
-                ? "draft"
-                : "open";
     // The panel's own write starts HERE: any forge GET received before this
     // instant says nothing about the transition (see the propagation effect).
     lastLocalStateWriteAt.current = Date.now();
-    const rollback = onOptimisticStateChange(item.prId, optimisticState);
-    setActing(action);
     setConfirmAction(null);
-    try {
-      let result = await actOnPullRequestApi(item.prId, action, mergeOptions);
-      for (const next of followingActions) {
-        result = await actOnPullRequestApi(item.prId, next);
-      }
-      onStateChange(item.prId, result.pr_state);
-      toast.success(
-        finalAction === "merge"
-          ? t("mergedToast")
-          : finalAction === "close"
-            ? t("closedToast")
-            : finalAction === "reopen"
-              ? t("reopenedToast")
-              : finalAction === "convert_to_draft"
-                ? t("convertedToDraftToast")
-                : t("readyForReviewToast"),
-      );
-      onRefetchList();
-      await refetchPr();
-    } catch (err) {
-      rollback();
-      onRefetchList();
-      toast.error((err as Error).message);
-      await refetchPr();
-    } finally {
-      setActing(null);
-    }
+    await changeState(
+      { prId: item.prId, actions: [action, ...followingActions], draft: !!pr?.draft, merge },
+      refetchPr,
+    );
   };
 
   const openMergeConfirmation = useCallback(
@@ -1042,11 +996,11 @@ export function PrDetail({
     setMaintenanceAction(blocker.action);
     try {
       if (blocker.action === "update_branch") {
-        await maintainPullRequestApi(item.prId, "update_branch");
+        await postPrAction(item.prId, { action: "update_branch" });
         toast.success(t("branchUpdatedToast"));
       } else if (blocker.action === "enable_auto_merge") {
         setMergeFlowOverride(true);
-        await maintainPullRequestApi(item.prId, "enable_auto_merge");
+        await postPrAction(item.prId, { action: "enable_auto_merge" });
       }
       await refetchPr();
     } catch (error) {
@@ -1064,7 +1018,7 @@ export function PrDetail({
     writeNumoMergeMarker({ prId: item.prId, startedAt });
     setConfirmAction(null);
     try {
-      await mergeWithNumoApi(item.prId, method ?? null);
+      await postPrAction(item.prId, { action: "merge_with_numo", method: method ?? null });
       // The answer only says the job started: the wait ends when the
       // broadcast shows the PR merged — or after a generous timeout. The
       // merge may already have landed while the request was answering.
@@ -1081,10 +1035,7 @@ export function PrDetail({
     setMaintenanceAction("enable_auto_merge");
     setMergeFlowOverride(enable);
     try {
-      await maintainPullRequestApi(
-        item.prId,
-        enable ? "enable_auto_merge" : "disable_auto_merge",
-      );
+      await postPrAction(item.prId, { action: enable ? "enable_auto_merge" : "disable_auto_merge" });
       toast.success(
         enable ? t("autoMergeEnabledToast") : t("autoMergeDisabledToast"),
       );
@@ -1102,7 +1053,7 @@ export function PrDetail({
     if (!title || maintenanceAction) return;
     setMaintenanceAction("open_forge");
     try {
-      await maintainPullRequestApi(item.prId, "update_title", { title });
+      await postPrAction(item.prId, { action: "update_title", title });
       toast.success(t("prTitleUpdatedToast"));
       setEditingTitle(false);
       onRefetchList();
@@ -1166,7 +1117,8 @@ export function PrDetail({
     if (!message && reviewVerdict !== "approve") return;
     setSubmitting(true);
     try {
-      const result = await submitPullRequestReviewApi(item.prId, {
+      const result = await postPrAction(item.prId, {
+        action: "review",
         verdict: reviewVerdict,
         message,
       });
@@ -1853,9 +1805,7 @@ export function PrDetail({
                     pr.user.login.toLowerCase() === viewer.login.toLowerCase()
                   }
                   onSave={async (next) => {
-                    await maintainPullRequestApi(item.prId, "update_body", {
-                      body: next,
-                    });
+                    await postPrAction(item.prId, { action: "update_body", body: next });
                   }}
                   onEdited={() => void refetchPr()}
                   // Quoting returns to the activity tab, where the composer lives.

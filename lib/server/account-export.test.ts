@@ -37,20 +37,6 @@ const { ACCOUNT_EXPORT_ENVELOPE_FIELDS, ACCOUNT_EXPORT_SECTIONS } = await import
 const USER = "11111111-1111-4111-8111-111111111111";
 
 describe("buildAccountExport", () => {
-  it("writes exactly the sections of the published transfer format", async () => {
-    const exported = await buildAccountExport(USER);
-    expect(Object.keys(exported).sort()).toEqual([
-      "account", "agent_routines", "ai_usage", "api_keys", "assistant_conversations",
-      "attachments", "billing", "categories", "comments", "connected_apps", "cycles",
-      "decision_preferences", "exported_at", "format_version", "git_connections",
-      "git_user_identities", "hidden_projects", "issue_categories", "issues", "memberships",
-      "model_keys", "notifications", "numo_home_briefs", "numo_journal_entries",
-      "numo_memories", "numo_preferences", "numo_watches", "objectives", "owned_projects",
-      "page_files", "pages", "push_devices", "readme", "scratchpad", "statistics",
-      "transfer_format", "transfer_version", "views",
-    ]);
-  });
-
   it("writes the sections the account data manifest declares", async () => {
     const exported = await buildAccountExport(USER);
     expect(Object.keys(exported).sort()).toEqual(
@@ -67,6 +53,13 @@ describe("buildAccountExport", () => {
     for (const [key, text] of Object.entries(readme)) {
       expect(text, key).not.toMatch(/[àâçéèêëîïôûùüœ]|\b(vous|votre|les|des|une)\b/i);
     }
+  });
+
+  it("keeps the published key order and readme text", async () => {
+    const exported = await buildAccountExport(USER);
+    const { exported_at: _stamp, account: _account, ...stable } = exported;
+    await expect(JSON.stringify({ keys: Object.keys(exported), readme: stable.readme }, null, 2) + "\n")
+      .toMatchFileSnapshot("./__snapshots__/account-export-readme.json");
   });
 
   it("reports a missing account with an error the route logs and never shows", async () => {

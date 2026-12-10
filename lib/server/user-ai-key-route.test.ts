@@ -14,7 +14,7 @@ vi.mock("@/lib/server/api-auth", () => ({
 vi.mock("@/lib/server/encryption/registry", () => ({
   getEncryptedStore: () => state.store,
 }));
-vi.mock("@/lib/server/ai-runtime", () => ({
+vi.mock("@/lib/server/model-defaults", () => ({
   resolveByokFeatureDefaultModel: async () => null,
 }));
 

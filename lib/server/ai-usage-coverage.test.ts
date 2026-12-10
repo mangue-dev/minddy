@@ -20,7 +20,7 @@ const LEDGER = /\brecordAiUsage\b|\brecordUsage\b|\bonGeneration\b|\bAiUsageInpu
 
 /** Modules that call a provider without spending anything a ledger line could hold. */
 const EXEMPT: Record<string, string> = {
-  "lib/server/ai-runtime.ts": "defines fetchAiChat; its callers record",
+  "lib/server/ai-chat-fetch.ts": "defines fetchAiChat; its callers record",
   "lib/server/ai-provider-request.ts": "the raw transport under fetchAiChat",
   "lib/server/model-config.ts": "defines fetchOpenRouterWithSuffixFallback; its callers record",
   "lib/server/openrouter-transcribe.ts": "defines transcribeAudio, which returns tokens and cost to its callers",

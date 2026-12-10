@@ -26,7 +26,7 @@ import { parseForgeLogin } from "@/lib/repo-providers";
 import type { Member } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { unlinkIssueCommitApi } from "@/lib/agent-api";
-import { issueCodeWorkQueryKey, useIssueCodeWorkQuery } from "@/lib/use-agent-runs";
+import { issueCodeWorkQueryKey, useIssueCodeWorkQuery } from "@/lib/use-pull-request-queries";
 import { useProjectGitLinkQuery } from "@/lib/use-project-git-link-query";
 import { useLiveNow } from "@/lib/use-live-now";
 

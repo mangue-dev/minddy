@@ -19,7 +19,7 @@ import {
 import { useIssuePrStore } from "@/components/issue-pr-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { linkablePullRequests } from "@/components/pull-requests/pr-link-target-picker";
-import { allPullRequestsQueryOptions } from "@/lib/use-agent-runs";
+import { allPullRequestsQueryOptions } from "@/lib/use-pull-request-queries";
 import type { PullRequestListItem } from "@/lib/agent-api";
 import { bulkPullRequestLinks } from "@/lib/bulk-pull-request-links";
 import { useUndoHistory } from "@/lib/undo/undo-context";

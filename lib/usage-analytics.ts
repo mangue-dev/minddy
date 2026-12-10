@@ -1,6 +1,7 @@
 import { USAGE_SEGMENTS } from "@/lib/billing-plans";
 import type { UsageAnalyticsResponse, UsageDay } from "@/lib/billing-types";
 import { AI_TASK_TIERS } from "@/lib/ai-router";
+import { roundUsd } from "@/lib/usage-math";
 
 export interface DailyUsageRow {
   day: string;
@@ -9,7 +10,6 @@ export interface DailyUsageRow {
 }
 
 const DAY_MS = 86_400_000;
-const roundUsd = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /** Fill elapsed UTC days only. Future days are not observations or forecasts. */
 export function buildUsageDays(

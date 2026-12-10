@@ -3,7 +3,7 @@ import { authSessionsQueryKey } from "./use-auth-sessions-query";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { isPersistableKey, wasRestoredBeforeMount } from "./query-provider";
-import { issueCodeWorkQueryKey, issuePullRequestQueryKey } from "./use-agent-runs";
+import { issueCodeWorkQueryKey, issuePullRequestQueryKey } from "./use-pull-request-queries";
 import { issuePrQueryKey } from "@/components/issue-pr-context";
 import { pullRequestQueryOptions } from "./pull-request-query";
 import { mentionPreviewKey } from "./use-mention-preview";

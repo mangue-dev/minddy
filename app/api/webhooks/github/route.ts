@@ -6,11 +6,9 @@ import { isManagedForgeEnabled } from "@/lib/managed-services";
 import { enqueueRelayDeliveryForPayload } from "@/lib/server/forge-relay/fanout";
 import { resolveRelayWebhookSecret } from "@/lib/server/forge-relay/relay-webhook-secret";
 import {
-  applyForgePrToIssue,
   isPrActionEcho,
   recordForgePrGesture,
 } from "@/lib/server/agent/pr-activity";
-import { notifyPullRequestOpened } from "@/lib/server/agent/pr-opened-notify";
 import {
   githubPrState,
   githubPrStateForAction,
@@ -31,7 +29,7 @@ import {
 } from "@/lib/server/git/issue-sync";
 import { isReplayedForgeDelivery, releaseForgeDelivery } from "@/lib/server/git/webhook-dedup";
 import { reconcileRepoRename } from "@/lib/server/git/repo-rename";
-import { ingestPush, reconcilePullRequestCommits } from "@/lib/server/git/commit-ingest";
+import { ingestPush } from "@/lib/server/git/commit-ingest";
 import { normalizeGithubPush } from "@/lib/server/git/push-core";
 import {
   findPullRequestByNumber,
@@ -40,14 +38,14 @@ import {
   upsertPullRequestWithOutcome,
   type PullRequestUpsertOutcome,
 } from "@/lib/server/agent/pull-requests";
+import { handleForgePullRequestEvent } from "@/lib/server/git/pull-request-webhook";
 import { recordPrCommentEditQuiet } from "@/lib/server/agent/pr-comment-edits";
-import { afterOrNow } from "@/lib/server/after-safe";
 import {
   FAILED_CHECK_CONCLUSIONS,
   FAILED_STATUS_STATES,
   journalPullRequestSignal,
 } from "@/lib/server/numo/forge-signals";
-import { backfillPendingPrComments, syncPrCommentToIssues } from "@/lib/server/agent/pr-comment-sync";
+import { syncPrCommentToIssues } from "@/lib/server/agent/pr-comment-sync";
 import {
   mirrorFromGithubConversationComment,
   mirrorFromGithubReview,
@@ -65,62 +63,66 @@ import type { PrLivePart } from "@/lib/pr-live";
 import type { PrActionEventType } from "@/lib/pr-events";
 
 /**
- * POST /api/webhooks/github — webhook receiver from the GitHub App (MIN-47/MIN-46).
+ * POST /api/webhooks/github — receiver of the GitHub App's webhooks
+ * (MIN-47/MIN-46).
  *
- * We check the HMAC signature (`X-Hub-Signature-256`) then we synchronize the state
- * Pull Requests from the repository:
- * - `pull_request` → INGEST the PR in `pull_requests` (MIN-143: from Numo or
- * of a human, it's the same fact of the repository), so the in-app review
- * reflects the real state on the GitHub side, AND trace in the activity
- * of the related issue what was done DIRECTLY on GitHub: open (`opened`),
- *    push commits (`synchronize`), accept or reject (`closed`).
- * - `pull_request_review` → trace “approved the PR” / “requested changes”,
- * and “commented on the PR” when the review carries a message. Reviews
- * “dismissed” are ignored. A human review's message is also MIRRORED as a
- * comment on every linked ticket, and follows its edits (MIN-802).
- * - `pull_request_review_comment` → trace “commented the PR code”. A
- * review of N remarks arrives in N events: they are grouped in one line
- *    (`collapsesInBurst`). Each remark — bots included — is also mirrored on
- *    the linked tickets with its code excerpt; replies thread under their
- *    root; edits and deletions follow (MIN-802).
+ * It checks the HMAC signature (`X-Hub-Signature-256`), then synchronizes
+ * what happened on the repository:
+ * - `pull_request` → ingests the PR into `pull_requests` (MIN-143: opened by
+ *   Numo or by a person, it is the same fact on the forge), so the in-app
+ *   review shows the real GitHub state, and records on the linked issue what
+ *   was done DIRECTLY on GitHub: opened, commits pushed (`synchronize`),
+ *   accepted or rejected (`closed`). The sequence itself is shared with the
+ *   GitLab receiver (`lib/server/git/pull-request-webhook`).
+ * - `pull_request_review` → records "approved the PR", "requested changes",
+ *   and "commented on the PR" when the review carries a message. Dismissed
+ *   reviews are ignored. A person's review message is also MIRRORED as a
+ *   comment on every linked ticket and follows its edits (MIN-802).
+ * - `pull_request_review_comment` → records "commented on the PR code". A
+ *   review of N remarks arrives as N events, grouped into one line
+ *   (`collapsesInBurst`). Each remark, bots included, is also mirrored on the
+ *   linked tickets with its code excerpt; replies thread under their root;
+ *   edits and deletions follow (MIN-802).
  * - `pull_request_review_thread` (resolved/unresolved) → writes NOTHING: the
- * resolution of a thread lives at the forge (MIN-139), not at minddy. The event
- * is only there for live — without it, resolving a thread on github.com would not work.
- * was seen in the open panel only when reloading.
+ *   resolution of a thread lives at the forge (MIN-139), not in minddy. The
+ *   event only feeds the live broadcast; without it, resolving a thread on
+ *   github.com would show in an open panel only after a reload.
  * - `check_run` (requested/completed), `check_suite`
- * (requested/rerequested/completed), `status`, `deployment_status` → same:
- * nothing to write, the CI is not in base. They push the direct so that the CI
- * banner updates without wait for the next poll round.
- * - `issue_comment` (on a PR) → mirrors a HUMAN comment on the linked tickets
- * (created, edited, deleted — MIN-802), traces “commented the PR”, and triggers the
- * rereading of Numo if the message MENTIONS it (MIN-162). Write `@numo`
- * from github.com therefore does the same thing as writing it from minddy — except
- * that the expense is borne by the project owner of the linked ticket, due to lack of
- * minddy account behind the author (see `lib/server/agent/pr-mention`).
- *  - `issues` (opened/closed/reopened) → one-way synchronization of
- * from the repository to the projects that activated it (MIN-97). One Way :
- * minddy never writes at GitHub.
- *  - `push` → commit tracking (MIN-1037), for work pushed without a pull
- * request: a commit that names an issue attaches it and starts it,
- * `Fixes MIN-42` on the default branch completes it, and a branch named after
- * an issue starts it. Commits of a live pull request, and the commit its merge
- * produced, are that pull request's (see `lib/server/git/commit-ingest`).
- * Any other event (ping, etc.) is simply acknowledged.
+ *   (requested/rerequested/completed), `status`, `deployment_status` → write
+ *   nothing, since CI is not stored. They push the live broadcast so the CI
+ *   banner updates without waiting for the next poll.
+ * - `issue_comment` (on a PR) → mirrors a PERSON's comment on the linked
+ *   tickets (created, edited, deleted — MIN-802), records "commented on the
+ *   PR", and wakes Numo when the message MENTIONS it (MIN-162). Writing
+ *   `@numo` on github.com therefore does what writing it in minddy does,
+ *   except that the cost is borne by the owner of the linked ticket's
+ *   project, since no minddy account stands behind the author (see
+ *   `lib/server/agent/pr-mention`).
+ * - `issues` (opened/closed/reopened) → one-way synchronization from the
+ *   repository to the projects that enabled it (MIN-97): minddy never writes
+ *   to GitHub.
+ * - `push` → commit tracking (MIN-1037), for work pushed without a pull
+ *   request: a commit that names an issue attaches it and starts it,
+ *   `Fixes MIN-42` on the default branch completes it, and a branch named
+ *   after an issue starts it. Commits of a live pull request, and the commit
+ *   its merge produced, belong to that pull request (see
+ *   `lib/server/git/commit-ingest`).
+ * Any other event (ping, etc.) is acknowledged and nothing more.
  *
- * DIRECT (MIN-161): each path also pushes a `changed` on the topic of
- * the PR (`broadcastPrChanged*`), which NAMES the affected parts — the panel
- * open will reread at the forge, with the token of the one who looks. This
- * broadcast passes BEFORE the guards `isBot` / `isPrActionEcho`: these guards
- * protect ACTIVITY and notifications from duplicate, but the fact that PR
- * moved is true in all cases, including when the actor is the bot or
- * when it is the echo of our own writing. Cost assumed: a round trip of
- * too much forge for the author of the gesture, absorbed by customer coalescing.
+ * LIVE (MIN-161): each path also pushes a `changed` on the PR's topic
+ * (`broadcastPrChanged*`) that NAMES the affected parts; an open panel
+ * rereads the forge with the viewer's own token. The broadcast runs BEFORE
+ * the `isBot` / `isPrActionEcho` guards: those protect ACTIVITY and
+ * notifications from duplicates, but the PR moved in every case, including
+ * when the actor is the bot or the event echoes our own write. The cost is one
+ * extra forge round trip for the author of the gesture, absorbed by client
+ * coalescing.
  *
- * INSTALLATION PREREQUISITES — events the GitHub App subscribes to
- * (App settings, "Permissions & events"). Without them, the event is never
+ * INSTALLATION PREREQUISITES: the events the GitHub App subscribes to (App
+ * settings, "Permissions & events"). Without them the event is never
  * delivered. GitHub only lists an event once the App holds its permission:
- * `issue_comment`, `pull_request_review_comment` — comments, otherwise
- * the corresponding activity lines do not appear;
+ * `issue_comment`, `pull_request_review_comment` — comments, otherwise the
+ * matching activity lines do not appear;
  * `pull_request_review_thread` — the resolution of a live thread;
  * `issues`, `issue_dependencies` — the issue sync (Issues permission);
  * `push` — commit tracking (Contents permission, read-only);
@@ -129,20 +131,20 @@ import type { PrActionEventType } from "@/lib/pr-events";
  * `check_suite` alone is not enough: GitHub Actions sends it only when the
  * suite completes, so checks in progress move live only with `check_run`.
  *
- * Anti-duplicate: minddy in-app actions (merge/close/request changes)
- * are already drawn on the road side with the precise HUMAN actor. Their webhook echo is
- * issued by the GitHub App BOT (`sender.type === "Bot"`) → we ignore it here.
- * Only actions done by a HUMAN on GitHub produce activity.
+ * Anti-duplicate: in-app actions (merge/close/request changes) are already
+ * recorded on the route side with the precise HUMAN actor. Their webhook echo
+ * is issued by the GitHub App BOT (`sender.type === "Bot"`) and ignored here:
+ * only actions a PERSON took on GitHub produce activity.
  *
- * Fail-closed: invalid signature → 401. Secret not deployed → 503 without anything
- * process (GitHub will re-deliver once the secret is in place), aligned with the
- * GitLab receiver. A delivery already seen (`X-GitHub-Delivery`) is acknowledged
- * without being replayed (MIN-333).
+ * Fail-closed: an invalid signature → 401. A secret that is not deployed →
+ * 503 with nothing processed (GitHub re-delivers once the secret is in
+ * place), like the GitLab receiver. A delivery already seen
+ * (`X-GitHub-Delivery`) is acknowledged without being replayed (MIN-333).
  *
- * The secret is that of the App — not that of a repository: unlike
- * GitLab, the endpoint is declared at the App level and its secret can only be read
- * in the App settings, never in those of an installed repository. It is
- * why only the GitLab side needed a secret per repository (MIN-333).
+ * The secret is the App's, not a repository's: unlike GitLab, the endpoint is
+ * declared at the App level and its secret can only be read in the App
+ * settings, never in an installed repository's. That is why only GitLab needed
+ * a secret per repository (MIN-333).
  */
 
 interface GithubActor {
@@ -272,8 +274,8 @@ async function ingestPullRequest(
 
 interface PullRequestReviewEvent {
   action?: string;
-  /** `body` separates the review which CARRYS a message from the simple envelope of
-      remarques de ligne (cf. `prActionForReview`). */
+  /** `body` separates a review that CARRIES a message from the bare envelope of
+      line remarks (see `prActionForReview`). */
   review?: {
     /** The mirror key and provenance of the review on the ticket (MIN-802). */
     id?: number;
@@ -291,7 +293,7 @@ interface PullRequestReviewEvent {
   sender?: GithubActor;
 }
 
-/** Comment from FIL. GitHub serves issues and PRs on the same event —
+/** A thread comment. GitHub serves issues and PRs on the same event —
     `issue.pull_request` is what distinguishes them (see `isPullRequestComment`). */
 interface IssueCommentEvent {
   action?: string;
@@ -332,156 +334,64 @@ async function handlePullRequest(payload: PullRequestEvent): Promise<void> {
   const repoFullName = payload.repository?.full_name;
   if (number == null || !repoFullName) return;
 
-  // Ingestion FIRST (MIN-143): the PR exists in minddy whether Numo or a human
-  // opened it. The guards below only concern the agent lifecycle, which a
-  // human PR does not have. It also makes the ticket link readable further
-  // down: `applyForgePrToIssue` rereads the row just written.
-  const ingestion =
-    payload.pull_request && INGESTED_PR_ACTIONS.has(action)
-      ? await ingestPullRequest(repoFullName, number, payload.pull_request)
-      : null;
-  const ingested = ingestion?.row ?? null;
-
-  // A ticket linked by this event (a branch, title or closing line naming it)
-  // receives the comments the PR already carries, dated from GitHub (MIN-802).
-  // Off the response path; each link is imported once.
-  if (ingested) afterOrNow(() => backfillPendingPrComments(ingested));
-
-  // The pull request takes the commits that are its own (MIN-1037): those
-  // pushed on its branch before it existed, and the commit its merge produced
-  // when the push reached minddy first.
-  if (ingested && ingestion?.applied) {
-    await reconcilePullRequestCommits(
-      ingested,
-      ingested.state === "merged" && payload.pull_request?.merge_commit_sha
-        ? [payload.pull_request.merge_commit_sha]
-        : [],
-    );
-  }
-
-  // Edit history (MIN-548): GitHub delivers the PREVIOUS body on `edited`
-  // (`changes.body.from`), so the snapshot of the thread's opening message is
-  // possible without a second read. Best effort — a lost snapshot is a gap in
-  // the history, never a broken webhook; the recorder skips the echo of an
-  // edit made from minddy (same previous body and forge edit timestamp).
-  if (
-    action === "edited" &&
-    typeof payload.changes?.body?.from === "string"
-  ) {
-    await recordPrCommentEditQuiet({
-      provider: "github",
-      repoFullName,
-      prNumber: number,
-      commentId: PR_BODY_COMMENT_ID,
-      body: payload.changes.body.from,
-      editedBy: payload.sender?.login ?? null,
-      occurredAt: payload.pull_request?.updated_at,
-    });
-  }
-
-  // Background Numo (MIN-926): a review request is addressed to someone.
-  // The App bot asking is Numo's own gesture, which never wakes Numo.
-  // GitHub dates deliveries to the second: asking two reviewers at once sends
-  // two deliveries with the same updated_at, and the row refuses the second
-  // as not newer. A tie is still a new request; an older snapshot is not.
-  // Exact replays never get here: the delivery dedup drops them.
-  const tiedSnapshot = !!ingestion && !ingestion.applied &&
-    sameInstant(ingestion.row?.updated_at, payload.pull_request?.updated_at);
-  if (action === "review_requested" && !isBot(payload.sender) &&
-      (!ingestion || ingestion.applied || tiedSnapshot)) {
-    const pr = await findPullRequestByNumber({ provider: "github", repoFullName, number });
-    if (pr) {
-      await journalPullRequestSignal({
-        provider: "github",
-        pullRequest: pr,
-        type: "pr_review_requested",
-        reviewerLogins: payload.requested_reviewer?.login ? [payload.requested_reviewer.login] : [],
-      });
-    }
-  }
-
-  // Dated, replay-safe snapshots preserve history even when a newer PR won.
-  // An older or replayed delivery must not drive runs, issue status,
-  // notifications, or activity after the PR row refused its stale snapshot.
-  if (ingestion && !ingestion.applied) return;
-
-  // Inbox: The project learns that a pull request is waiting for eyes. Here, right
-  // after ingestion, and not lower with the other notifications: these
-  // go to the author of a RUN, but a human PR does not have one - it is precisely
-  // the one that no one knew about. The App bot is removed: when it
-  // opens, it's Numo, and the ad has already gone out on the agent side.
-  if (action === "opened" && !isBot(payload.sender)) {
-    await notifyPullRequestOpened(ingested, {
-      actor: {
-        accountId: actorAccountId(payload.sender),
-        login: payload.sender?.login ?? null,
-      },
-    });
-  }
-
-  // Direct: the header moved, and a `synchronize` pushed commits. Issued
-  // HERE, before the lower lifecycle guards — a PR without a run, an actor
-  // bot, an echo of our own gesture: in all these cases the PR moved to
-  // TRUE. We reuse the line we just wrote rather than rereading it.
-  //
-  // The FIL is part of it, and not just the header: since MIN-159 the
-  // conversation carries the ACTIVITY of the PR, read in the timeline of the forge
-  // (`prCommentsResponse` → `listTimeline`). “pushed 3 commits”, “has
-  // merged”, “renamed”, “reviewed”: each of these facts is born
-  // of an event `pull_request` and goes INTO the thread. Without `conversation`, the
-  // pushed commit appeared in the Commits tab but not in the
-  // conversation until the next reload.
-  const liveParts: PrLivePart[] =
-    action === "synchronize"
-      ? ["pr", "conversation", "commits"]
-      : ["pr", "conversation"];
-  if (ingested) {
-    broadcastPrChanged(ingested.id, liveParts);
-  } else {
-    await broadcastPrChangedByNumber({
-      provider: "github",
-      repoFullName,
-      number,
-      parts: liveParts,
-    });
-  }
-
-  const merged = !!payload.pull_request?.merged;
-  // Status comes from PAYLOAD, not action alone (MIN-164): a reopened PR
-  // may have remained messy, and `reopened` was “open” in hard copy.
-  const prState = githubPrStateForAction(action, payload.pull_request ?? {});
-  // Activity: open, push commits, accept (merge) or refuse (close)
-  // from GitHub. The in-app gesture made by Numo goes through the App bot →
-  // ignored (already drawn on the agent or route side).
+  const pull = payload.pull_request;
+  const sender = payload.sender;
+  const merged = !!pull?.merged;
+  const bot = isBot(sender);
+  // The status comes from the PAYLOAD, not the action alone (MIN-164): a
+  // reopened PR may have remained a draft.
+  const state = githubPrStateForAction(action, pull ?? {});
   const actionType = prActionForPullRequest(action, merged);
-  const prEventAt = prEventOccurredAt(action, payload.pull_request);
-  // Two independent axes (same shape as the GitLab receiver): `synchronize`
-  // doesn't change ANY run state — it just tells. Take it out here, like
-  // did it `if (!prState) return`, amounted to never tracing it.
-  if (!prState && !actionType) return;
 
-  // Only an event that itself changes the PR state may move the tickets. A
-  // `synchronize` push carries no state: falling back to the stored state
-  // would put a ticket the user moved by hand back to `in_review` on every push.
-  const linkedPr = prState
-    ? await findPullRequestByNumber({ provider: "github", repoFullName, number })
-    : null;
-  const currentPrState = prState
-    ? (linkedPr?.state ?? ingested?.state ?? prState)
-    : null;
-  const byHuman = !isBot(payload.sender);
-
-  // Align every linked ticket's status and record the human gesture (MIN-46,
-  // MIN-143): merged→done, closed→todo, open→in_review, draft→in_progress.
-  await applyForgePrToIssue({
+  await handleForgePullRequestEvent({
     provider: "github",
     repoFullName,
-    prNumber: number,
-    prState: currentPrState,
-    actionType: byHuman ? actionType : null,
-    accountId: actorAccountId(payload.sender),
-    login: payload.sender?.login ?? null,
-    occurredAt: prEventAt,
+    number,
+    ingest: pull && INGESTED_PR_ACTIONS.has(action)
+      ? () => ingestPullRequest(repoFullName, number, pull)
+      : null,
+    mergeCommitShas: pull?.merge_commit_sha ? [pull.merge_commit_sha] : [],
+    // Edit history (MIN-548): GitHub delivers the PREVIOUS body on `edited`
+    // (`changes.body.from`), so the snapshot of the opening message needs no
+    // second read. A lost snapshot is a gap in the history, never a broken
+    // webhook; the recorder skips the echo of an edit made from minddy.
+    afterIngest: async () => {
+      if (action !== "edited" || typeof payload.changes?.body?.from !== "string") return;
+      await recordPrCommentEditQuiet({
+        provider: "github",
+        repoFullName,
+        prNumber: number,
+        commentId: PR_BODY_COMMENT_ID,
+        body: payload.changes.body.from,
+        editedBy: sender?.login ?? null,
+        occurredAt: pull?.updated_at,
+      });
+    },
+    // The App bot asking is Numo's own gesture, which never wakes Numo.
+    // GitHub dates deliveries to the second: asking two reviewers at once sends
+    // two deliveries with the same updated_at, and the row refuses the second
+    // as not newer. A tie is still a new request; an older snapshot is not.
+    // Exact replays never get here: the delivery dedup drops them.
+    reviewRequest: async (ingestion) => {
+      const tiedSnapshot = !!ingestion && !ingestion.applied &&
+        sameInstant(ingestion.row?.updated_at, pull?.updated_at);
+      if (action !== "review_requested" || bot || (ingestion && !ingestion.applied && !tiedSnapshot)) return null;
+      const pullRequest = await findPullRequestByNumber({ provider: "github", repoFullName, number });
+      if (!pullRequest) return null;
+      return {
+        pullRequest,
+        reviewerLogins: payload.requested_reviewer?.login ? [payload.requested_reviewer.login] : [],
+      };
+    },
+    opened: action === "opened",
+    actorIsApp: async () => bot,
+    actor: { accountId: actorAccountId(sender), login: sender?.login ?? null },
+    pushedCommits: action === "synchronize",
+    state,
+    actionType,
+    occurredAt: prEventOccurredAt(action, pull),
+    // The App bot's in-app gestures are already traced on the route side.
+    isEcho: async () => bot,
   });
 }
 

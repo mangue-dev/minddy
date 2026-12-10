@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { AppTabRouteProvider } from "./app-tab-route-context";
-import { usePullRequestQuery, useAllPullRequestsQuery, allPullRequestsQueryKey } from "./use-agent-runs";
+import { usePullRequestQuery, useAllPullRequestsQuery, allPullRequestsQueryKey } from "./use-pull-request-queries";
 import { pullRequestQueryOptions } from "./pull-request-query";
 import { nextReadActivationSequence } from "./read-activation-sequence";
 import { QueryReadBoundary } from "@/components/query-read-boundary";

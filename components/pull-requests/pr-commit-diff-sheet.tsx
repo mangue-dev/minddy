@@ -8,7 +8,7 @@ import { SidePanel, SidePanelBody, SidePanelContent, SidePanelDescription, SideP
 import { PrDiff } from "@/components/pull-requests/pr-diff";
 import { ShaButton } from "@/components/pull-requests/pr-sha-button";
 import { prCommitEndpoint } from "@/lib/agent-api";
-import { usePrCommitDiffQuery } from "@/lib/use-agent-runs";
+import { usePrCommitDiffQuery } from "@/lib/use-pull-request-queries";
 import type { RepoProviderId } from "@/lib/repo-providers";
 
 /**

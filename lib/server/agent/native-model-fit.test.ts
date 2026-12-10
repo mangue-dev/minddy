@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { nativeIdFitsCapability } = await import("./models-catalog");
+const { nativeIdFitsCapability } = await import("./models-listing");
 
 /**
  * Native `/models` listings carry no capability field (MIN-979): the role a

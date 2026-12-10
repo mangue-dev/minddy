@@ -1,0 +1,45 @@
+{
+  "result": {
+    "projects": 1,
+    "issues": 1,
+    "pages": 1,
+    "objectives": 1,
+    "comments": 1,
+    "attachments": 2,
+    "personalData": 10,
+    "membershipsRestored": 1,
+    "remappedIds": 2,
+    "skippedMemberships": 0,
+    "warnings": [
+      "Issue 66666666-6666-4666-8666-666666666666 received a new ID because the original is already in use."
+    ]
+  },
+  "writes": [
+    "projects x1",
+    "objectives x1",
+    "categories x1",
+    "cycles x1",
+    "issues x1",
+    "issue_categories x1",
+    "pages x1",
+    "page_files x1",
+    "comments x1",
+    "attachments x1",
+    "user_numo_preferences x1",
+    "user_ai_decision_preferences x1",
+    "user_scratchpad x0",
+    "user_scratchpad x1",
+    "views x1",
+    "agent_routines x1",
+    "conversations x1",
+    "assistant_messages x2",
+    "notifications x1",
+    "stat_events x1",
+    "hidden_projects x1"
+  ],
+  "rpc": [
+    "project_storage_quota_allows",
+    "refresh_project_storage_data"
+  ],
+  "uploads": 1
+}

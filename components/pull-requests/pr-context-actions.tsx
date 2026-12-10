@@ -27,7 +27,6 @@ import { useTranslations } from "next-intl";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { NumoIcon } from "@/components/numo-icon";
 import {
-  actOnPullRequestApi,
   prEndpoint,
   type PullRequestDetailResponse,
   type PullRequestListItem,
@@ -35,11 +34,8 @@ import {
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { prReviewCommentsQueryOptions } from "@/lib/pr-activity-query";
 import { buildPullRequestFixPrompt, buildPullRequestNumoFixPrompt } from "@/lib/pr-fix-prompt";
-import {
-  prStateTransitionActions,
-  type EditablePrState,
-  type PrStateAction,
-} from "@/lib/pr-state-transition";
+import { prStateTransitionActions, type EditablePrState } from "@/lib/pr-state-transition";
+import { usePrStateChange } from "./use-pr-state-change";
 import { unresolvedReviewThreads } from "@/lib/pr-unresolved-conversations";
 import { pullRequestQueryOptions } from "@/lib/pull-request-query";
 import { prMenuCanMerge, prMenuNeedsFix, prMenuStateTargets } from "@/lib/pr-context-menu";
@@ -109,7 +105,6 @@ export function usePrContextActions({
   const [menu, setMenu] = useState<{ prId: string; openedAt: number } | null>(null);
   const menuPrId = menu?.prId ?? null;
   const [confirm, setConfirm] = useState<{ pr: PullRequestListItem; draft: boolean; state: EditablePrState } | null>(null);
-  const [acting, setActing] = useState<string | null>(null);
 
   // The menu's own reads: enabled while the menu is open, even inside a
   // browsed (inactive) sidebar level where the detail's hook stays idle.
@@ -164,36 +159,16 @@ export function usePrContextActions({
     setSettled(null);
   }, []);
 
+  const { acting, change } = usePrStateChange({ onOptimisticStateChange, onStateChange, onRefetchList });
+
   const runStateChange = useCallback(
-    async (pr: PullRequestListItem, draft: boolean, target: EditablePrState) => {
+    (pr: PullRequestListItem, draft: boolean, target: EditablePrState) => {
       const current: EditablePrState = pr.pr_state === "closed" ? "closed" : draft ? "draft" : "open";
       const [first, ...following] = prStateTransitionActions(current, target, draft);
-      if (!first || acting) return;
-      const finalAction: PrStateAction = following.at(-1) ?? first;
-      setActing(pr.prId);
-      const rollback = onOptimisticStateChange(pr.prId, target === "closed" ? "closed" : target);
-      try {
-        let result = await actOnPullRequestApi(pr.prId, first);
-        for (const next of following) result = await actOnPullRequestApi(pr.prId, next);
-        onStateChange(pr.prId, result.pr_state);
-        toast.success(
-          finalAction === "close"
-            ? t("closedToast")
-            : finalAction === "reopen"
-              ? t("reopenedToast")
-              : finalAction === "convert_to_draft"
-                ? t("convertedToDraftToast")
-                : t("readyForReviewToast"),
-        );
-      } catch (err) {
-        rollback();
-        toast.error((err as Error).message);
-      } finally {
-        onRefetchList();
-        setActing(null);
-      }
+      if (!first) return Promise.resolve();
+      return change({ prId: pr.prId, actions: [first, ...following], draft });
     },
-    [acting, onOptimisticStateChange, onRefetchList, onStateChange, t],
+    [change],
   );
 
   const itemContextActions = useCallback(

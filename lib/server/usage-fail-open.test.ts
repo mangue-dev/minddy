@@ -10,7 +10,7 @@ vi.mock("@/lib/server/billing-accounts", () => ({
   getResolvedBilling: h.billing,
   shouldUseStripePlan: () => false,
 }));
-vi.mock("@/lib/server/ai-runtime", () => ({ usesByokForSurface: vi.fn(async () => false) }));
+vi.mock("@/lib/server/byok-usage", () => ({ usesByokForSurface: vi.fn(async () => false) }));
 vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => true }));
 vi.mock("@/lib/server/ai-usage", () => ({ recordAiUsage: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({
@@ -30,7 +30,7 @@ vi.mock("@/lib/supabase-service", () => ({
 }));
 
 const { ensureUsageBudget, hasUsageBudget, ownerHasUsageBudget } = await import("./usage");
-const { usesByokForSurface } = await import("@/lib/server/ai-runtime");
+const { usesByokForSurface } = await import("@/lib/server/byok-usage");
 
 let log: ReturnType<typeof vi.spyOn>;
 

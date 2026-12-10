@@ -384,6 +384,7 @@ unknown topic returns every article with its summary):
 - Views and filters (topic: `views`)
 - Web, mobile and desktop apps (topic: `applications`)
 - Workspace encryption (topic: `workspace-encryption`)
+- Numo memory, journal, Home and reminders (topic: `numo-memory-and-background`)
 
 For self-hosting installation, topology, configuration, or Numo server execution, call
 get_help("self-hosting"). For backups, upgrades, restores, rollback, or diagnosis, call
@@ -859,6 +860,7 @@ unknown topic returns every article with its summary):
 - Views and filters (topic: `views`)
 - Web, mobile and desktop apps (topic: `applications`)
 - Workspace encryption (topic: `workspace-encryption`)
+- Numo memory, journal, Home and reminders (topic: `numo-memory-and-background`)
 
 For self-hosting installation, topology, configuration, or Numo server execution, call
 get_help("self-hosting"). For backups, upgrades, restores, rollback, or diagnosis, call

@@ -1,0 +1,1061 @@
+{
+  "opened by a person": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T11:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04T11:00:00Z",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T11:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04T11:00:00Z",
+          "head_sha": "sha-head"
+        },
+        {
+          "actor": {
+            "accountId": "41",
+            "login": "octocat"
+          }
+        }
+      ]
+    ],
+    "ticketSync": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": "pr_opened",
+        "accountId": "41",
+        "login": "octocat",
+        "occurredAt": "2026-10-04T10:00:00Z"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "opened by the App bot": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T11:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04T11:00:00Z",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T11:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": null,
+        "accountId": "99",
+        "login": "minddy[bot]",
+        "occurredAt": "2026-10-04T10:00:00Z"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "closed without merging": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "closed",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T12:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "closed",
+          "updated_at": "2026-10-04T12:00:00Z",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "closed",
+        "updated_at": "2026-10-04T12:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": "pr_rejected",
+        "accountId": "41",
+        "login": "octocat",
+        "occurredAt": "2026-10-04T12:00:00Z"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "closed by a merge": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": "2026-10-04T12:00:00Z",
+        "updatedAt": "2026-10-04T12:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04T12:00:00Z",
+          "head_sha": "sha-head"
+        },
+        [
+          "sha-merge"
+        ]
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "updated_at": "2026-10-04T12:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": "pr_accepted",
+        "accountId": "41",
+        "login": "octocat",
+        "occurredAt": "2026-10-04T12:00:00Z"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "closed by the App bot": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": "2026-10-04T12:00:00Z",
+        "updatedAt": "2026-10-04T12:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04T12:00:00Z",
+          "head_sha": "sha-head"
+        },
+        [
+          "sha-merge"
+        ]
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "updated_at": "2026-10-04T12:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": null,
+        "accountId": "99",
+        "login": "minddy[bot]",
+        "occurredAt": "2026-10-04T12:00:00Z"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "reopened": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T13:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04T13:00:00Z",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T13:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": "pr_reopened",
+        "accountId": "41",
+        "login": "octocat",
+        "occurredAt": "2026-10-04T13:00:00Z"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "synchronize": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head-2",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T14:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04T14:00:00Z",
+          "head_sha": "sha-head-2"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T14:00:00Z",
+        "head_sha": "sha-head-2"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": null,
+        "actionType": "pr_committed",
+        "accountId": "41",
+        "login": "octocat",
+        "occurredAt": "2026-10-04T14:00:00Z"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation",
+          "commits"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "converted to draft": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "draft",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T15:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "draft",
+          "updated_at": "2026-10-04T15:00:00Z",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "draft",
+        "updated_at": "2026-10-04T15:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": null,
+        "accountId": "41",
+        "login": "octocat",
+        "occurredAt": null
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "ready for review": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T16:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04T16:00:00Z",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T16:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": null,
+        "accountId": "41",
+        "login": "octocat",
+        "occurredAt": null
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "edited, with the previous body": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T17:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04T17:00:00Z",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T17:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "commentId": 0,
+        "body": "Old body",
+        "editedBy": "octocat",
+        "occurredAt": "2026-10-04T17:00:00Z"
+      }
+    ]
+  },
+  "review requested by a person": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T11:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04T11:00:00Z",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T11:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [
+      {
+        "provider": "github",
+        "pullRequest": {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open"
+        },
+        "type": "pr_review_requested",
+        "reviewerLogins": [
+          "reviewer"
+        ]
+      }
+    ],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "review requested by the App bot": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T11:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04T11:00:00Z",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T11:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "an action that is not ingested (labeled)": {
+    "upserts": [],
+    "reconciles": [],
+    "backfills": [],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [],
+    "liveByNumber": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "parts": [
+          "pr",
+          "conversation"
+        ]
+      }
+    ],
+    "commentEdits": []
+  },
+  "stale closed delivery": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": "2026-10-04T09:00:00Z",
+        "updatedAt": "2026-10-04T09:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "updated_at": "2026-10-04T09:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "stale opened delivery": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T09:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T09:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "stale review request": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T09:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T09:00:00Z",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [
+      {
+        "provider": "github",
+        "pullRequest": {
+          "id": "pr-7",
+          "provider": "github",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open"
+        },
+        "type": "pr_review_requested",
+        "reviewerLogins": [
+          "reviewer"
+        ]
+      }
+    ],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "review request older than the stored snapshot": {
+    "upserts": [
+      {
+        "provider": "github",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://github.com/acme/app/pull/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "octocat",
+        "authorAvatarUrl": "https://avatars/octocat",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04T10:00:00Z",
+        "mergedAt": null,
+        "updatedAt": "2026-10-04T09:00:00Z",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "github",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04T11:00:00+00:00",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [],
+    "liveByNumber": [],
+    "commentEdits": []
+  }
+}

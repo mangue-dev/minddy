@@ -35,7 +35,7 @@ export function pullRequestTopic(prId: string): string {
 export type PrLivePart = "pr" | "conversation" | "commits" | "reviewComments";
 
 /**
- * React Query caches to invalidate for these parts (see `lib/use-agent-runs.ts`).
+ * React Query caches to invalidate for these parts (see `lib/use-pull-request-queries.ts`).
  *
  * `reviewComments` returns a PREFIX key, without its endpoint: the diff view serves
  * two surfaces — the Pull Requests page (`prEndpoint(prId)`) and the diff

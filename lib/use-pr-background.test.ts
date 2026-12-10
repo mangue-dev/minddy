@@ -5,7 +5,7 @@ import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-
 import { afterEach, expect, it, vi } from "vitest";
 import { PrBackgroundSync } from "./use-pr-background";
 import { ApiError } from "./agent-api";
-import { allPullRequestsQueryKey } from "./use-agent-runs";
+import { allPullRequestsQueryKey } from "./use-pull-request-queries";
 
 vi.mock("./supabase", () => ({ getSupabase: () => ({ auth: {
   getSession: async () => ({ data: { session: { user: { id: "owner" } } }, error: null }),

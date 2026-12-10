@@ -2,7 +2,7 @@ import "server-only";
 import { getServiceClient } from "@/lib/supabase-service";
 import { DEFAULT_AGENT_PROVIDER } from "@/lib/agent-providers";
 import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
-import { resolveByokFeatureDefaultModel } from "@/lib/server/ai-runtime";
+import { resolveByokFeatureDefaultModel } from "@/lib/server/model-defaults";
 import { getAiProviderOptions, getAiRoutes } from "@/lib/server/ai-routes";
 import type { AiProviderOption } from "@/lib/ai-provider-options";
 import { DatabaseOperationError } from "@/lib/server/failure-diagnostics";

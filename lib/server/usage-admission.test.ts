@@ -12,7 +12,7 @@ vi.mock("@/lib/server/billing-accounts", () => ({
   getResolvedBilling: h.billing,
   shouldUseStripePlan: (status: string) => status === "active",
 }));
-vi.mock("@/lib/server/ai-runtime", () => ({ usesByokForSurface: h.byok }));
+vi.mock("@/lib/server/byok-usage", () => ({ usesByokForSurface: h.byok }));
 vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: h.managed }));
 vi.mock("@/lib/server/ai-usage", () => ({ recordAiUsage: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({

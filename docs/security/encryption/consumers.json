@@ -192,21 +192,21 @@
     "file": "app/api/admin/agent-quota/route.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 39,
+    "line": 40,
     "storage": false
   },
   {
     "file": "app/api/admin/agent-quota/route.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 102,
+    "line": 103,
     "storage": false
   },
   {
     "file": "app/api/admin/agent-quota/route.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 136,
+    "line": 137,
     "storage": false
   },
   {
@@ -1025,14 +1025,14 @@
     "file": "app/api/webhooks/github/route.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 1024,
+    "line": 948,
     "storage": false
   },
   {
     "file": "app/api/webhooks/gitlab/route.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 239,
+    "line": 236,
     "storage": false
   },
   {
@@ -1557,287 +1557,287 @@
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 330,
+    "line": 199,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 353,
+    "line": 222,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "hidden_projects",
-    "line": 359,
+    "line": 228,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "user_numo_preferences",
-    "line": 396,
+    "line": 265,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "user_ai_decision_preferences",
-    "line": 397,
+    "line": 266,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 414,
+    "line": 283,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "page_files",
-    "line": 424,
+    "line": 293,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 434,
+    "line": 303,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "views",
-    "line": 449,
+    "line": 318,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 451,
+    "line": 320,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 453,
+    "line": 322,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 455,
+    "line": 324,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 460,
+    "line": 329,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "push_subscriptions",
-    "line": 471,
+    "line": 340,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "billing_accounts",
-    "line": 477,
+    "line": 346,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "ai_usage",
-    "line": 488,
+    "line": 357,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 496,
+    "line": 365,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 501,
+    "line": 370,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 506,
+    "line": 375,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 513,
+    "line": 382,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 518,
+    "line": 387,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 532,
+    "line": 401,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "issue_categories",
-    "line": 562,
+    "line": 431,
     "storage": false
   },
   {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": null,
-    "line": 137,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "rpc",
-    "resource": "account_storage_quota_allows",
-    "line": 466,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": null,
-    "line": 480,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "issues",
-    "line": 490,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 492,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
+    "file": "lib/server/account-import/issues.ts",
     "operation": "rpc",
     "resource": "next_issue_numbers",
-    "line": 497,
+    "line": 61,
     "storage": false
   },
   {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 515,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 531,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 558,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "objectives",
-    "line": 688,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "objectives",
-    "line": 696,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "objectives",
-    "line": 698,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "categories",
-    "line": 704,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "categories",
-    "line": 711,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "categories",
-    "line": 713,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "rpc",
-    "resource": "next_issue_numbers",
-    "line": 824,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
+    "file": "lib/server/account-import/personal.ts",
     "operation": "from",
     "resource": "user_numo_preferences",
-    "line": 1044,
+    "line": 49,
     "storage": false
   },
   {
-    "file": "lib/server/account-import.ts",
+    "file": "lib/server/account-import/personal.ts",
     "operation": "from",
     "resource": "user_ai_decision_preferences",
-    "line": 1071,
+    "line": 80,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 32,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 48,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 75,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "objectives",
+    "line": 218,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "objectives",
+    "line": 226,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "objectives",
+    "line": 228,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "categories",
+    "line": 240,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "categories",
+    "line": 247,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "categories",
+    "line": 249,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/scope.ts",
+    "operation": "rpc",
+    "resource": "account_storage_quota_allows",
+    "line": 327,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/shared.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 104,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/shared.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 136,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/shared.ts",
+    "operation": "from",
+    "resource": "issues",
+    "line": 147,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/shared.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 149,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/shared.ts",
+    "operation": "rpc",
+    "resource": "next_issue_numbers",
+    "line": 154,
     "storage": false
   },
   {
@@ -1851,14 +1851,14 @@
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_admin_account",
-    "line": 41,
+    "line": 42,
     "storage": false
   },
   {
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_user_usage_since",
-    "line": 79,
+    "line": 80,
     "storage": false
   },
   {
@@ -8088,56 +8088,56 @@
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 167,
+    "line": 164,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 177,
+    "line": 174,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 187,
+    "line": 184,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 219,
+    "line": 216,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 309,
+    "line": 306,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 338,
+    "line": 335,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 407,
+    "line": 404,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 494,
+    "line": 491,
     "storage": false
   },
   {
@@ -12582,21 +12582,21 @@
     "file": "lib/server/usage.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 92,
+    "line": 93,
     "storage": false
   },
   {
     "file": "lib/server/usage.ts",
     "operation": "rpc",
     "resource": "get_user_usage_since",
-    "line": 168,
+    "line": 165,
     "storage": false
   },
   {
     "file": "lib/server/usage.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 279,
+    "line": 295,
     "storage": false
   },
   {

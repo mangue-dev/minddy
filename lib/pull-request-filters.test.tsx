@@ -9,7 +9,7 @@ import { PullRequestsPage } from "@/components/pull-requests/pull-requests-page"
 import type { PrDetail } from "@/components/pull-requests/pr-detail";
 import { AppTabRouteProvider } from "./app-tab-route-context";
 import { nextReadActivationSequence } from "./read-activation-sequence";
-import { allPullRequestsQueryKey, PULL_REQUESTS_PAGE, useCompletedPullRequestsQuery } from "./use-agent-runs";
+import { allPullRequestsQueryKey, PULL_REQUESTS_PAGE, useCompletedPullRequestsQuery } from "./use-pull-request-queries";
 import { ApiError, type PullRequestListItem, type PullRequestListResponse } from "./agent-api";
 import en from "@/messages/en.json";
 
@@ -39,8 +39,8 @@ vi.mock("./agent-api", async () => ({
   fetchAllPullRequestsApi: h.fetchList,
 }));
 vi.mock("./supabase", () => ({ getSupabase: () => ({}) }));
-vi.mock("./use-agent-runs", async () => {
-  const actual = await vi.importActual<typeof import("./use-agent-runs")>("./use-agent-runs");
+vi.mock("./use-pull-request-queries", async () => {
+  const actual = await vi.importActual<typeof import("./use-pull-request-queries")>("./use-pull-request-queries");
   return {
     ...actual,
     useCompletedPullRequestsQuery: vi.fn(actual.useCompletedPullRequestsQuery),

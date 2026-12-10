@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 /**
- * The two forge webhook receivers, trained at the gate (MIN-333).
+ * The two forge webhook receivers at the gate (MIN-333).
  *
- * The neighbor file (`webhook-tenant-isolation.test.ts`) holds the mechanics of the
- * secret and routing; this one holds what the ROUTE does in it — the code of
- * response, and especially what is processed or not. It's the half that
- * counts for an attacker: a 401 that has already been written protects nothing.
+ * `webhook-tenant-isolation.test.ts` holds the mechanics of the secret and the
+ * routing; this file holds what the ROUTE does with them: the response code
+ * and, above all, what is processed or not. That is the half that counts
+ * against an attacker, since a 401 written after the work was done protects
+ * nothing.
  *
  * Three promises, the same on both sides:
- * · no material to verify → **503**, nothing processed (and the forge will re-deliver) ;
- * · token from another tenant → **401**, nothing processed ;
- * · delivery already seen → acknowledged without being replayed.
+ * · no material to verify → 503, nothing processed (the forge re-delivers);
+ * · a token from another tenant → 401, nothing processed;
+ * · a delivery already seen → acknowledged without being replayed.
  */
 
 process.env.GIT_TOKEN_ENCRYPTION_SECRET = "test-secret-for-forge-envelopes-32ch";
@@ -19,7 +20,7 @@ process.env.GIT_TOKEN_ENCRYPTION_SECRET = "test-secret-for-forge-envelopes-32ch"
 interface Row extends Record<string, unknown> {}
 
 let linkRows: Row[] = [];
-/** Delivery identifiers already registered — basic anti-replay. */
+/** Delivery identifiers already registered. */
 let deliveries: string[] = [];
 
 function linksTable() {
@@ -48,7 +49,7 @@ function linksTable() {
   return query;
 }
 
-/** The anti-replay table: it is the primary key which guards (23505). */
+/** The anti-replay table: the primary key rejects a repeat (23505). */
 function deliveriesTable() {
   return {
     insert: async (row: { provider: string; delivery_id: string }) => {
@@ -83,7 +84,7 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
-/** The real work of the receiver, reduced to a probe: has it been done? */
+/** The receiver's real work, reduced to a probe: was it done? */
 const syncRemoteIssueEvent = vi.fn(async () => {});
 const syncGithubIssueComment = vi.fn(async () => {});
 const syncGithubIssueDependency = vi.fn(async () => {});

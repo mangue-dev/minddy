@@ -108,12 +108,16 @@ const service = {
 };
 
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => service }));
-vi.mock("./encryption/registry", () => ({ getEncryptedStore: () => {
-  if (!database.crypto) throw new Error("Test key wrapper unavailable");
-  return database.crypto;
-} }));
+vi.mock("./encryption/registry", () => ({
+  getEncryptedStore: () => {
+    if (!database.crypto) throw new Error("Test key wrapper unavailable");
+    return database.crypto;
+  },
+  // No data key exists in this fixture, so plain categories are written as is.
+  SupabaseKeyRegistry: class { async loadCurrent() { return null; } },
+}));
 
-const { AccountImportScopeError, importAccountTransfer } = await import("./account-import");
+const { ACCOUNT_IMPORT_SECTIONS, AccountImportScopeError, importAccountTransfer } = await import("./account-import");
 const { buildAccountExport } = await import("./account-export");
 
 const USER = "11111111-1111-4111-8111-111111111111";
@@ -592,5 +596,65 @@ describe("account import rights and server-owned fields (MIN-1106)", () => {
       owned_projects: [{ id: OWNED_PROJECT, key: "MIN", name: "Owned" }],
     }), USER);
     expect(written("projects")[0].key).toBe("MIN");
+  });
+});
+
+describe("account import write order (frozen before the per-section split, MIN-1127)", () => {
+  const id = (n: number) => `aaaaaaaa-aaaa-4aaa-8aaa-${String(n).padStart(12, "0")}`;
+
+  it("writes every restorable section once, in a fixed order, and counts them", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    database.rows.projects = [
+      { id: OWNED_PROJECT, owner_id: USER, key: "OLD", name: "Existing", automations: [], smart_assign_rules: {} },
+      { id: OTHER_PROJECT, owner_id: OTHER_OWNER },
+    ];
+    database.rows.project_members = [{ project_id: OTHER_PROJECT, user_id: USER, role: "member" }];
+    const result = await importAccountTransfer(transfer({
+      account: { id: SOURCE_USER, user_metadata: { theme: "dark" } },
+      owned_projects: [{ id: OWNED_PROJECT, key: "NEW", name: "Owned" }],
+      memberships: [{ project_id: OTHER_PROJECT, role: "member" }],
+      hidden_projects: [{ project_id: OWNED_PROJECT }],
+      objectives: [{ id: OBJECTIVE, project_id: OWNED_PROJECT, name: "Goal" }],
+      categories: [{ id: id(1), project_id: OWNED_PROJECT, name: "Bug", color: "red", position: 1 }],
+      cycles: [{ id: id(2), start_date: "2026-01-01", end_date: "2026-01-07" }],
+      issues: [{ id: ISSUE, project_id: OWNED_PROJECT, number: 1, title: "Issue", created_by: SOURCE_USER }],
+      issue_categories: [{ issue_id: ISSUE, category_id: id(1) }],
+      pages: [{ id: id(3), project_id: OWNED_PROJECT, title: "Page", content: {} }],
+      page_files: [{ id: id(4), project_id: OWNED_PROJECT, page_id: id(3), file_name: "a.txt",
+        mime_type: "text/plain", size_bytes: 1, storage_base64: "eA==" }],
+      comments: [{ id: id(5), issue_id: ISSUE, body: "Hi" }],
+      attachments: [{ id: id(6), project_id: OWNED_PROJECT, issue_id: ISSUE, kind: "link", url: "https://example.test" }],
+      numo_preferences: [{ provider: "openrouter", model: "test/model" }],
+      decision_preferences: [{ engine: null, provider: null, model: null, model_engine: null }],
+      scratchpad: { content: "notes" },
+      views: [{ id: id(7), name: "View", filters: {}, display: {} }],
+      agent_routines: [{ id: id(8), project_id: OWNED_PROJECT, title: "R", prompt: "p", prompt_mentions: [],
+        trigger: { type: "schedule" }, enabled: false }],
+      assistant_conversations: [{ id: id(9), project_id: OWNED_PROJECT, title: "Chat",
+        messages: [{ role: "user", content: "hello" }, { role: "assistant", content: "hi" }] }],
+      notifications: [{ id: id(10), project_id: OWNED_PROJECT, type: "mention", issue_id: ISSUE }],
+      statistics: [{ kind: "issue_created", occurred_at: "2026-09-23T12:00:00Z" }],
+    }), USER);
+
+    const writes = database.writes.map((write) => `${write.table} x${write.rows.length}`);
+    await expect(JSON.stringify({ result, writes, rpc: rpcCalls.map((call) => call.fn),
+      uploads: uploads.length }, null, 2) + "\n")
+      .toMatchFileSnapshot("./__snapshots__/account-import-write-order.json");
+  });
+});
+
+describe("account import sections", () => {
+  it("restores exactly the sections the data manifest marks as read back by the import", async () => {
+    const { ACCOUNT_TABLE_DISPOSITIONS } = await import("@/lib/account-data-manifest");
+    const { ACCOUNT_TRANSFER_SECTIONS } = await import("@/lib/account-transfer");
+    const handled = ACCOUNT_IMPORT_SECTIONS.map(({ section }) => section);
+    expect(new Set(handled).size).toBe(handled.length);
+    for (const section of handled) expect(ACCOUNT_TRANSFER_SECTIONS, section).toHaveProperty(section);
+
+    const dispositions = Object.values(ACCOUNT_TABLE_DISPOSITIONS);
+    for (const disposition of dispositions) {
+      if (disposition.kind === "exported") expect(handled, disposition.section).toContain(disposition.section);
+      if (disposition.kind === "export-only") expect(handled, disposition.section).not.toContain(disposition.section);
+    }
   });
 });

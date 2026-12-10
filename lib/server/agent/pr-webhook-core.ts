@@ -2,20 +2,19 @@ import type { PrActionEventType } from "@/lib/pr-events";
 import type { PullRequestState } from "@/lib/pull-request-contract";
 
 /**
- * The PURE rules which say, of a forging event, what STATE it describes and
- * what line of ACTIVITY it becomes. They live here, and not in the
- * `route.ts` : un fichier de route Next.js ne peut exporter que ses handlers,
- * therefore nothing it contains is testable - but it is exactly the type
- * of correspondence table which makes a mistake silently (a wrong action
- * spelled doesn't raise anything, it simply never traces anything).
+ * The pure rules that say which state a forge event describes and which
+ * activity line it becomes. They live here rather than in `route.ts` because
+ * a Next.js route file may export only its handlers, so nothing in it can be
+ * tested, and a mapping table like this one fails silently: a misspelled
+ * action raises nothing, it just never records anything.
  *
- * What remains in the routes: signature verification, lookups and writes.
- * Here, only functions without side effects.
+ * The routes keep signature verification, lookups and writes; this module
+ * holds only functions without side effects.
  *
- * STATE was added to it by MIN-164, and for the same reason: each receiver
- * translated “what the forge says” into minddy state in its own way, and two of these
- * translations forgot the draft. A PR is in ONE state; he cannot
- * have only one function to say it, by forge.
+ * The state rule joined in MIN-164 for the same reason: each receiver used to
+ * translate the forge's payload into a minddy state its own way, and two of
+ * them forgot drafts. A pull request has one state, so each forge has one
+ * function that says it.
  */
 
 // ── GitHub ───────────────────────────────────────────────────────────────────

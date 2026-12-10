@@ -7,7 +7,7 @@ import { getAgentProvider, isKnownAgentProvider, type AgentProviderId } from "@/
 import { DECISION_MODEL_CONFIG_KEY } from "@/lib/ai-model-config";
 import type { AiProviderOption } from "@/lib/ai-provider-options";
 import { isManagedAiEnabled } from "@/lib/managed-services";
-import { resolveByokFeatureDefaultModel } from "@/lib/server/ai-runtime";
+import { resolveByokFeatureDefaultModel } from "@/lib/server/model-defaults";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
 import { getAiRoutes } from "@/lib/server/ai-routes";
 import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";

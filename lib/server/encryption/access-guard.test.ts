@@ -37,6 +37,8 @@ describe("encrypted access CI guard", () => {
     ["app/unsafe.ts", 'service.rpc("migrate_issue_ciphertext", params)'],
     ["lib/server/export.ts", 'service.rpc("delete_category_guarded", params)'],
     ["app/unsafe.ts", 'service.from("stat_events").insert(rows)'],
+    // A sealed table read by a file the reviewed inventory does not list.
+    ["app/unsafe.ts", 'service.from("projects").select("id")'],
     ["captures/world/seed/005-carnet.mjs", 'client.from("user_scratchpad").select("user_id,content")'],
     ["lib/server/unreviewed-reader.ts", 'client.from(table).select("title")'],
     ["lib/server/trash.ts", 'service.from(table).select("title")'],
@@ -53,7 +55,7 @@ describe("encrypted access CI guard", () => {
     ["lib/server/members.ts", 'service.rpc("create_project_invitation_guarded", params)'],
     ["lib/server/encryption/registry.ts", 'service.from("envelope_data_keys").select("*")'],
     ["lib/server/encryption/forge-attachment-readiness.ts", 'service.from("envelope_data_keys").select("version"); await decodeAttachmentObject(path,bytes); createHash("sha256")'],
-    ["app/safe.ts", 'service.from("projects").select("id")'],
+    ["app/safe.ts", 'service.from("project_members").select("*")'],
     ["lib/server/scratchpad.ts", 'client.from("user_scratchpad").select("*")'],
     ["lib/server/stat-events.ts", 'service.from("stat_events").select("*")'],
     ["lib/server/issue-store.ts", 'client.from("issues").select("*")'],

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { createPrActivityPreparation } from "./pr-activity-preparation";
 import { createPrDiffRuntimePreparation, type PreparedPrDiffRuntime } from "./pr-diff-runtime-preparation";
-import { useAllPullRequestsQuery } from "./use-agent-runs";
+import { useAllPullRequestsQuery } from "./use-pull-request-queries";
 import { createPrBackgroundRefresh } from "./pr-background-refresh";
 import { usePrLive } from "./use-pr-live";
 import { firstDisplayedOpenPullRequestIds, PR_BACKGROUND_LIMIT } from "./pull-request-sections";

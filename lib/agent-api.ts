@@ -54,10 +54,10 @@ export type {
  */
 
 /**
- * API error which keeps the `code` business of the route (e.g. `lineNotInDiff`) in
- * more of the message: some callers must distinguish the case, not only
- * display it. One `Error` remains — callers who only read `.message` are
- * unchanged.
+ * API error that keeps the route's business `code` (e.g. `lineNotInDiff`)
+ * next to the message: some callers must tell the case apart, not only show
+ * it. It is still an `Error`, so callers that only read `.message` are
+ * unaffected.
  */
 export class ApiError extends Error {
   code?: string;
@@ -217,8 +217,8 @@ export function prEndpoint(prId: string): PrEndpoint {
 }
 
 /**
- * Base version of a PR file (plain text at merge base) — the source of the
- * context unfolding in diff view. `path` = base side path.
+ * Base version of a PR file (plain text at the merge base): the source of the
+ * context expansion in the diff view. `path` is the base-side path.
  */
 export async function fetchPrFileSourceApi(
   endpoint: PrEndpoint,
@@ -230,9 +230,9 @@ export async function fetchPrFileSourceApi(
 }
 
 /**
- * Byte proxy URL of a diff file — the source of the view's `<img>`
- * side by side images (MIN-66). `path` = the path as the diff names it
- * (the server itself deduces the base version of a renamed file).
+ * Byte proxy URL of a diff file: the source of the side-by-side `<img>`
+ * images (MIN-66). `path` is the path as the diff names it (the server works
+ * out the base version of a renamed file itself).
  */
 export function prFileRawUrl(
   endpoint: PrEndpoint,
@@ -242,126 +242,77 @@ export function prFileRawUrl(
   return `${endpoint}/file/raw?path=${encodeURIComponent(path)}&side=${side}`;
 }
 
-const PR_STATE_ACTION_EVENTS: Partial<Record<PrStateAction, "pr_merged" | "pr_closed" | "pr_reopened">> = {
+/**
+ * The body of POST /api/pull-requests/[prId], one member per action of
+ * `PR_ACTIONS`. The route is public: these shapes are its contract.
+ */
+export type PrActionRequest =
+  | { action: Exclude<PrStateAction, "merge"> }
+  | { action: "merge"; method?: MergeMethod; commitTitle?: string; commitMessage?: string }
+  /**
+   * "Generate then merge" (MIN-548): the generation runs in the background and
+   * the merge fires when it lands, so the answer only says the job started and
+   * the broadcast carries the outcome. A null method lets the server choose.
+   */
+  | { action: "merge_with_numo"; method: MergeMethod | null }
+  | { action: Extract<PrMaintenanceAction, "update_branch" | "enable_auto_merge" | "disable_auto_merge"> }
+  | { action: "update_title"; title: string }
+  | { action: "update_body"; body: string }
+  | { action: "rerun_check"; rerunRef: CheckRerunRef | null }
+  | { action: "review"; verdict: ReviewVerdict; message: string }
+  | { action: "link_issue" | "unlink_issue"; issueId: string };
+
+/** What the route answers to each action. */
+export type PrActionResult<R extends PrActionRequest> =
+  R extends { action: PrStateAction } ? { ok: true; pr_state: PullRequestState }
+  : R extends { action: "merge_with_numo" } ? { ok: true; started: true }
+  : R extends { action: "update_title" } ? { ok: true; title?: string }
+  : R extends { action: "review" }
+    ? {
+        ok: true;
+        /** `comment` = the forge folded the verdict up, being unable to carry it (an App reviewing its own pull request). */
+        published: "review" | "comment";
+      }
+  : R extends { action: "link_issue" }
+    ? { ok: true; issue: { id: string; number: number; title: string }; status: string | null }
+  : { ok: true };
+
+const PR_ACTION_EVENTS: Partial<Record<PrActionRequest["action"], "pr_merged" | "pr_closed" | "pr_reopened">> = {
   merge: "pr_merged",
   close: "pr_closed",
   reopen: "pr_reopened",
 };
 
-export async function actOnPullRequestApi(
-  prId: string,
-  action: PrStateAction,
-  options: {
-    method?: MergeMethod;
-    commitTitle?: string;
-    commitMessage?: string;
-  } = {},
-): Promise<{ ok: true; pr_state: PullRequestState }> {
-  const stateEvent = PR_STATE_ACTION_EVENTS[action];
-  if (stateEvent) trackEvent(stateEvent);
-  return parseJson(
-    await fetch(prEndpoint(prId), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, ...options }),
-    }),
-  );
-}
-
 /**
- * "Generate then merge" (MIN-548): the generation runs in the background
- * and the merge fires the moment it lands. Optimistic by design — the
- * answer only says the job started; the broadcast carries the outcome.
+ * The one client write to a pull request. Reports the action's analytics
+ * event (a review only sends `pr_review_submitted`, never a state event).
  */
-export async function mergeWithNumoApi(
-  prId: string,
-  method: MergeMethod | null,
-): Promise<{ ok: true; started: true }> {
+export async function postPrAction<R extends PrActionRequest>(prId: string, request: R): Promise<PrActionResult<R>> {
+  const stateEvent = PR_ACTION_EVENTS[request.action];
+  if (stateEvent) trackEvent(stateEvent);
+  if (request.action === "review") trackEvent("pr_review_submitted", { verdict: request.verdict });
   return parseJson(
     await fetch(prEndpoint(prId), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "merge_with_numo", method }),
-    }),
-  );
-}
-
-export async function maintainPullRequestApi(
-  prId: string,
-  action: PrMaintenanceAction,
-  payload: {
-    title?: string;
-    body?: string;
-    rerunRef?: CheckRerunRef | null;
-  } = {},
-): Promise<{ ok: true; title?: string }> {
-  return parseJson(
-    await fetch(prEndpoint(prId), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, ...payload }),
+      body: JSON.stringify(request),
     }),
   );
 }
 
 /** Add an issue to a PR and synchronize its status with the current PR state. */
-export async function linkPullRequestIssueApi(
-  prId: string,
-  issueId: string,
-  prState: string,
-): Promise<{
-  ok: true;
-  issue: { id: string; number: number; title: string };
-  status: string | null;
-}> {
+export function linkPullRequestIssueApi(prId: string, issueId: string, prState: string) {
   trackEvent("pr_issue_linked", { pr_state: prState });
-  return parseJson(
-    await fetch(prEndpoint(prId), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "link_issue", issueId }),
-    }),
-  );
+  return postPrAction(prId, { action: "link_issue", issueId });
 }
 
-export async function unlinkPullRequestIssueApi(
-  prId: string,
-  issueId: string,
-): Promise<{ ok: true }> {
-  return parseJson(await fetch(prEndpoint(prId), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "unlink_issue", issueId }),
-  }));
+/** The auto-merge toggle, for callers outside the pull request page. */
+export function maintainPullRequestApi(prId: string, action: "enable_auto_merge" | "disable_auto_merge") {
+  return postPrAction(prId, { action });
 }
 
-/**
- * Submits a review on PR (MIN-138).
- *
- * `published: "comment"` in return = the forge refused to publish the verdict —
- * An App cannot approve its own pull request. The verdict is recorded
- * minddy side anyway; the caller must tell the user.
- */
-export async function submitPullRequestReviewApi(
-  prId: string,
-  input: {
-    verdict: ReviewVerdict;
-    message: string;
-  },
-): Promise<{
-  ok: true;
-  /** `comment` = the forge folded the verdict up, being unable to carry it
-   * (self-review). */
-  published: "review" | "comment";
-}> {
-  trackEvent("pr_review_submitted", { verdict: input.verdict });
-  return parseJson(
-    await fetch(prEndpoint(prId), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "review", ...input }),
-    }),
-  );
+export function unlinkPullRequestIssueApi(prId: string, issueId: string) {
+  return postPrAction(prId, { action: "unlink_issue", issueId });
 }
 
 /** Ask a repository member to review the pull request. */

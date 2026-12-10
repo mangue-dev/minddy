@@ -16,7 +16,8 @@ import {
 import { resolveUsageWindow } from "@/lib/billing-cycle";
 import { PlanLimitError } from "@/lib/server/plan-limit-error";
 import type { AiSurface, ByokModelKey } from "@/lib/ai-surfaces";
-import { usesByokForSurface } from "@/lib/server/ai-runtime";
+import { usesByokForSurface } from "@/lib/server/byok-usage";
+import { isBudgetExhausted, roundUsd } from "@/lib/usage-math";
 import { isManagedAiEnabled } from "@/lib/managed-services";
 
 /**
@@ -121,10 +122,6 @@ interface UsageRpcRow {
   cost: number | string;
   calls: number;
   runs: number;
-}
-
-function roundUsd(value: number): number {
-  return Math.round(value * 1e6) / 1e6;
 }
 
 /**
@@ -243,7 +240,7 @@ export async function ensureUsageBudget(
     return budgetReadFailedOpen("pre-flight", err, null);
   }
   const included = usage.billing.plan.includedUsageUsd;
-  if (usage.usedUsd >= included) {
+  if (isBudgetExhausted(usage.usedUsd, included)) {
     throw new PlanLimitError("usage_budget_exceeded", {
       used: roundUsd(usage.usedUsd),
       included,
@@ -258,13 +255,28 @@ export async function hasUsageBudget(
   surface?: AiSurface,
   modelKeys?: ByokModelKey | readonly ByokModelKey[],
 ): Promise<boolean> {
+  if (!isManagedAiEnabled()) return true;
+  if (surface && modelKeys && (await byokLookupOrManaged(userId, surface, modelKeys))) return true;
   try {
-    if (!isManagedAiEnabled()) return true;
-    if (surface && modelKeys && (await usesByokForSurface(userId, surface, modelKeys))) return true;
     const usage = await getUserUsage(userId);
-    return usage.usedUsd < usage.billing.plan.includedUsageUsd;
+    return !isBudgetExhausted(usage.usedUsd, usage.billing.plan.includedUsageUsd);
   } catch (err) {
     return budgetReadFailedOpen("background", err, true);
+  }
+}
+
+/** A failed BYOK lookup counts as "not BYOK", as in `ensureUsageBudget`. */
+async function byokLookupOrManaged(
+  userId: string,
+  surface: AiSurface,
+  modelKeys: ByokModelKey | readonly ByokModelKey[],
+): Promise<boolean> {
+  try {
+    return await usesByokForSurface(userId, surface, modelKeys);
+  } catch (err) {
+    console.error("[usage] BYOK lookup failed; enforcing the managed budget",
+      err instanceof Error ? err.name : "unknown");
+    return false;
   }
 }
 

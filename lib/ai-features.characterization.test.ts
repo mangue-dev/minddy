@@ -6,7 +6,7 @@ vi.mock("@/lib/server/billing-accounts", () => ({
   readBillingAccountRow: vi.fn(),
   shouldUseStripePlan: vi.fn(),
 }));
-vi.mock("@/lib/server/ai-runtime", () => ({ usesByokForSurface: vi.fn() }));
+vi.mock("@/lib/server/byok-usage", () => ({ usesByokForSurface: vi.fn() }));
 
 import { costGroupOf } from "@/lib/admin-costs";
 import { ADMIN_COST_FEATURES } from "@/lib/ai-features";

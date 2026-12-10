@@ -17,7 +17,7 @@ import {
   type IssuePrReadiness,
   type IssuePrStore,
 } from "@/lib/issue-pr-store";
-import { usePullRequestReadinessBatchQuery } from "@/lib/use-agent-runs";
+import { usePullRequestReadinessBatchQuery } from "@/lib/use-pull-request-queries";
 import { useShare } from "@/lib/share-context";
 
 /** The readiness endpoint's batch limit. */

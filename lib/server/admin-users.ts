@@ -13,6 +13,7 @@ import {
 import type { BillingPlanId } from "@/lib/billing-plans";
 import { giftExpiresAt, isGiftExpired, type GiftDuration } from "@/lib/billing-gift";
 import type { AdminAccountSummary, AdminUserRow } from "@/lib/types";
+import { isBudgetExhausted } from "@/lib/usage-math";
 
 /**
  * Account support for instance administrators (MIN-90, MIN-829). The admin
@@ -98,7 +99,7 @@ export async function fetchAdminUserDetails(userId: string): Promise<AdminUserRo
       spentUsd: usage.usedUsd,
       spentMonthUsd: Number(month.data?.total_cost) || 0,
       // Enforced only where managed AI is on; elsewhere no budget blocks anything.
-      blocked: isManagedAiEnabled() && usage.usedUsd >= budgetUsd,
+      blocked: isManagedAiEnabled() && isBudgetExhausted(usage.usedUsd, budgetUsd),
     },
   };
 }

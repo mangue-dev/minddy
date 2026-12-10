@@ -6,7 +6,7 @@ import { getAppConfigValues } from "@/lib/server/app-config";
 import { forcedToolCall } from "@/lib/server/feedback/forced-tool-call";
 import { modelConfigKeys, resolveFromValues } from "@/lib/server/model-config";
 import { hasUsageBudget } from "@/lib/server/usage";
-import { usesByokForSurface } from "@/lib/server/ai-runtime";
+import { usesByokForSurface } from "@/lib/server/byok-usage";
 import {
   reducePullRequestReadiness,
   unavailableMergePolicy,

@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "document": {
+    "transfer_format": "minddy-account-transfer",
+    "transfer_version": 1,
+    "format_version": 2,
+    "exported_at": "2026-08-20T00:00:00.000Z",
+    "account": {
+      "id": "source-user"
+    },
+    "numo_preferences": [],
+    "decision_preferences": [],
+    "numo_memories": [],
+    "owned_projects": [],
+    "memberships": [],
+    "hidden_projects": [],
+    "issues": [],
+    "comments": [],
+    "attachments": [],
+    "page_files": [],
+    "pages": [],
+    "objectives": [],
+    "categories": [],
+    "issue_categories": [],
+    "views": [],
+    "agent_routines": [],
+    "cycles": [],
+    "scratchpad": null,
+    "assistant_conversations": [],
+    "notifications": [],
+    "push_devices": [],
+    "statistics": [],
+    "billing": null,
+    "ai_usage": [],
+    "api_keys": [],
+    "connected_apps": [],
+    "git_connections": [],
+    "git_user_identities": [],
+    "model_keys": []
+  }
+}

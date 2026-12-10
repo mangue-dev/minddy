@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * React Query hooks and cache keys for pull requests and the code work of an
+ * issue: one pull request, its comments and commits, the lists, the readiness
+ * batch and the open count.
+ */
+
 import { COMPLETED_PULL_REQUESTS_PAGE } from "./pull-request-sections";
 import { useAppTabActive, useAppTabActivation } from "./app-tab-route-context";
 import { cachedPullRequestListForPin } from "./pull-request-list-cache";

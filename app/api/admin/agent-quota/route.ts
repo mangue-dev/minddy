@@ -6,6 +6,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { getBillingWindow, getUserUsage } from "@/lib/server/usage";
 import { reconcileUserAiKey } from "@/lib/server/managed-ai-key";
 import { isManagedAiEnabled } from "@/lib/managed-services";
+import { isBudgetExhausted } from "@/lib/usage-math";
 import type { AdminQuotaResetsResponse } from "@/lib/types";
 
 /** Support quota resets preserve the ledger and change only the budget watermark. */
@@ -53,7 +54,7 @@ async function quotaStateOf(userId: string): Promise<AdminQuotaResetsResponse> {
     })),
     usage: {
       spentUsd: usage.usedUsd,
-      blocked: isManagedAiEnabled() && usage.usedUsd >= budgetUsd,
+      blocked: isManagedAiEnabled() && isBudgetExhausted(usage.usedUsd, budgetUsd),
     },
   };
 }

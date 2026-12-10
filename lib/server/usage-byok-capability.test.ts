@@ -6,7 +6,7 @@ const usesByokForSurface = vi.fn();
 const getResolvedBilling = vi.fn();
 const rpc = vi.fn();
 
-vi.mock("@/lib/server/ai-runtime", () => ({ usesByokForSurface }));
+vi.mock("@/lib/server/byok-usage", () => ({ usesByokForSurface }));
 vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => true }));
 vi.mock("@/lib/server/billing-accounts", () => ({
   getResolvedBilling,

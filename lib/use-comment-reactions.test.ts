@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCommentReactions } from "./use-comment-reactions";
-import { usePrCommentsQuery, usePrReviewCommentsQuery } from "./use-agent-runs";
+import { usePrCommentsQuery, usePrReviewCommentsQuery } from "./use-pull-request-queries";
 import { commentReactionsKey, type ReactionSurface } from "./optimistic/pr-reaction-writes";
 import type { ReviewCommentReaction } from "./pr-review-reactions";
 

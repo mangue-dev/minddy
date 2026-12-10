@@ -8,7 +8,7 @@ vi.mock("./supabase", () => ({ getSupabase: () => ({ auth: {
 } }) }));
 import { fetchPullRequestReadinessBatchApi } from "./agent-api";
 import { assertPullRequestReadBudget, pullRequestAccountRetryAt, pullRequestQueryOptions } from "./pull-request-query";
-import { usePullRequestReadinessBatchQuery } from "./use-agent-runs";
+import { usePullRequestReadinessBatchQuery } from "./use-pull-request-queries";
 
 const accepted = { state: "merged", blockers: [], passed: [], mergeAllowed: false,
   methods: [], preferredMethod: null };

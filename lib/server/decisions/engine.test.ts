@@ -23,7 +23,7 @@ vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => h.managed }
 vi.mock("@/lib/server/model-config", () => ({
   resolveConfiguredModel: async () => ({ model: "typesafe/jev-1.13" }),
 }));
-vi.mock("@/lib/server/ai-runtime", () => ({
+vi.mock("@/lib/server/model-defaults", () => ({
   resolveByokFeatureDefaultModel: async () => "claude-sonnet-5",
 }));
 vi.mock("@/lib/server/assistant/model-preferences", () => ({

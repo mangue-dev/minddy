@@ -59,7 +59,7 @@ import {
   useAllPullRequestsQuery,
   useCompletedPullRequestsQuery,
   usePullRequestReadinessBatchQuery,
-} from "@/lib/use-agent-runs";
+} from "@/lib/use-pull-request-queries";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
 import { usePublishCurrentView } from "@/lib/current-view-context";
 import { useProjects } from "@/lib/projects-context";

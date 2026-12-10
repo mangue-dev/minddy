@@ -38,7 +38,7 @@ vi.mock("@/lib/use-link-issues-to-pull-request", () => ({
   useLinkIssuesToPullRequest: () => vi.fn(),
   useUnlinkIssuesFromPullRequests: () => h.unlink,
 }));
-vi.mock("@/lib/use-agent-runs", () => ({
+vi.mock("@/lib/use-pull-request-queries", () => ({
   allPullRequestsQueryOptions: () => ({
     queryKey: ["open-pull-requests"],
     queryFn: async () => ({ pullRequests: [] }),
