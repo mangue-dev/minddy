@@ -19,7 +19,7 @@ import { NUMO_NOTE_BODY_MAX, sendNumoNote, type NumoNoteLink } from "@/lib/serve
 import { mentionMarkdown } from "@/lib/mention-link";
 import { getProjectAccess } from "@/lib/server/project-access";
 import { getServiceClient } from "@/lib/supabase-service";
-import { encodeConversationTitle, shouldProtectConversationTitle } from "./conversation-title-content";
+import { sealConversationTitle } from "./conversation-content";
 import { NumoIntentStartError, startNumoIntent } from "./start-intent";
 import type { NumoTurn } from "./turns";
 import {
@@ -49,7 +49,7 @@ import {
  * - `act`: the same note, saying Numo is on it, then a Numo turn that
  *   carries out the instruction in the conversation the watch came from (a
  *   new conversation, titled with what happened, when that one is gone or
- *   busy). The turn runs unattended (`intent.reminder`, see `turns.ts`):
+ *   busy). The turn runs unattended (`intent.reminder`, see `turn-types.ts`):
  *   with the user's tools and rights at that moment, but no memory writes,
  *   no question, no reminder tools and no sensitive action. It runs in its
  *   own lane of the Numo turns clock (`drainNumoWatchTurns`). Out of usage,
@@ -62,7 +62,7 @@ import {
  * An occurrence missed by more than `NUMO_RECURRING_GRACE_MS` is skipped, not
  * caught up. Each one runs in a conversation of its own, under the
  * background guard with the grants the user confirmed (`intent.reminder
- * .recurring`, see `turns.ts`), and sends no "on it" note. Three occurrences
+ * .recurring`, see `turn-types.ts`), and sends no "on it" note. Three occurrences
  * in a row that do not finish pause the reminder, and the user is told.
  *
  * A watch is claimed (`active` → `fired`) before anything is sent, so two
@@ -248,9 +248,7 @@ function isBudgetError(error: unknown): boolean {
 async function createWatchConversation(service: SupabaseClient, watch: NumoWatchItem,
   title: string): Promise<string> {
   const id = crypto.randomUUID();
-  const stored = await shouldProtectConversationTitle(service)
-    ? await encodeConversationTitle(watch.user_id, id, title)
-    : title;
+  const stored = await sealConversationTitle(service, watch.user_id, id, title);
   const { error } = await service.from("conversations")
     .insert({ id, project_id: null, user_id: watch.user_id, title: stored });
   if (error) throw new Error("Unable to create the reminder conversation");

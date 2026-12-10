@@ -231,6 +231,16 @@ vi.mock("@/lib/server/mention-access", async () => {
   };
 });
 vi.mock("@/lib/server/ai-runtime", () => ({ resolveAiRuntime: vi.fn() }));
+const contentKey = Buffer.alloc(32, 120);
+vi.mock("@/lib/server/encryption/registry", async () => {
+  const { EncryptedStore } = await import("@/lib/server/encryption/store");
+  return {
+    getEncryptedStore: () => new EncryptedStore({
+      current: async () => ({ version: 2, bytes: Buffer.from(contentKey) }),
+      byVersion: async (_scope: unknown, version: number) => ({ version, bytes: Buffer.from(contentKey) }),
+    }),
+  };
+});
 const adminGate = vi.hoisted(() => ({ live: vi.fn() }));
 vi.mock("@/lib/server/assistant/admin-tools", () => ({
   ADMIN_ASSISTANT_TOOLS: [{ function: { name: "admin_get_instance_models" } }],
@@ -527,6 +537,32 @@ describe("durable Numo execution", () => {
       expect(headers.get("x-minddy-actor-id")).toBe(h.turn!.user_id);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("stores the final answer and the outcome sealed when content protection is on", async () => {
+    vi.stubEnv("MINDDY_CONTENT_ENCRYPTION_ENABLED", "true");
+    try {
+      h.processChat.mockResolvedValueOnce({ fullContent: "Private answer", finalReasoning: { text: "Private thought" },
+        generations: [], suspension: null });
+      await executeNumoTurn({ turnId: h.turn!.id as string, readClient: service });
+      const row = h.messages.at(-1)!;
+      expect(Object.keys(row).sort()).toEqual([
+        "content", "conversation_id", "final_payload_version", "id", "metadata", "role", "turn_id"]);
+      expect(row).toMatchObject({ role: "assistant", metadata: {}, final_payload_version: 2,
+        turn_id: h.turn!.id, conversation_id: h.turn!.conversation_id });
+      expect(String(row.content).startsWith('{"format":3,')).toBe(true);
+      const { decodeNumoFinalMessage } = await import("./final-content");
+      expect(await decodeNumoFinalMessage(h.turn!.user_id as string, {
+        ...row, context: null, tool_call_id: null, tool_name: null } as never)).toMatchObject({
+        content: "Private answer", context: null, tool_call_id: null, tool_name: null,
+        metadata: { reasoning: { text: "Private thought" } },
+      });
+      const last = h.checkpoints.at(-1)!;
+      expect(last).toMatchObject({ p_status: "completed", p_checkpoint: { phase: "done" } });
+      expect(String(last.p_outcome)).toMatch(/^mdyf3:2:[A-Za-z0-9_-]+$/);
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 

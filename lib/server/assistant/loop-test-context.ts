@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { vi } from "vitest";
 import type { ResolvedAiRuntime } from "@/lib/server/ai-runtime";
 import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
+import { createTurnMessageStore } from "@/lib/server/numo/turn-message-store";
 import type { ProcessChatContext } from "./loop";
 import type { TurnEmitter } from "./sse";
 
@@ -30,7 +31,7 @@ export const TEST_AI_RUNTIME: ResolvedAiRuntime = {
 
 /**
  * A service client with unprotected tool content. It records every row the
- * loop inserts (tool results, compaction steps).
+ * turn's message store inserts (tool results, compaction steps).
  */
 export function fakeLoopService(): { client: SupabaseClient; inserted: Array<Record<string, unknown>> } {
   const inserted: Array<Record<string, unknown>> = [];
@@ -50,7 +51,7 @@ export function fakeLoopService(): { client: SupabaseClient; inserted: Array<Rec
 /** A durable turn's context; `overrides` replace any field. */
 export function loopContext(overrides: Partial<ProcessChatContext> = {}): ProcessChatContext {
   const { client } = fakeLoopService();
-  return {
+  const context: ProcessChatContext = {
     mode: turnToolMode({}),
     model: "model",
     conversationId: "conversation",
@@ -69,7 +70,20 @@ export function loopContext(overrides: Partial<ProcessChatContext> = {}): Proces
     },
     shouldStop: vi.fn(async () => false),
     onGeneration: vi.fn(async () => {}),
+    // Placeholders: replaced below by the turn service's own store, bound to
+    // the final context, unless a test supplies its own.
+    storeToolResult: async () => {},
+    storeCompactionStep: async () => "",
     ...overrides,
+  };
+  const store = createTurnMessageStore({
+    service: context.service, userId: context.userId,
+    conversationId: context.conversationId, turnId: context.turnId,
+  });
+  return {
+    ...context,
+    storeToolResult: overrides.storeToolResult ?? store.storeToolResult,
+    storeCompactionStep: overrides.storeCompactionStep ?? store.storeCompactionStep,
   };
 }
 

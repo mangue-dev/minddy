@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { auditDecryption } from "@/lib/server/encryption/audit";
 import { isContentEncryptionEnabled } from "@/lib/server/encryption/content-config";
 import { getEncryptedStore } from "@/lib/server/encryption/registry";
+import { isSealedPayload } from "./sealed-payload";
 
 const OUTCOME_PREFIX = "mdyf3";
 const OUTCOME_ENCODED = /^mdyf3:([1-9][0-9]*):([A-Za-z0-9_-]+)$/;
@@ -153,8 +154,7 @@ export async function hydrateNumoFinalMessages<T extends Record<string, unknown>
     conversation: { user_id: string } | { user_id: string }[] };
   const ids = [...new Set(rows.filter((row) => row.source !== "agent" &&
     row.role === "assistant" && row.tool_calls == null &&
-    typeof row.id === "string" && typeof row.content === "string" &&
-    row.content.startsWith('{"format":3,'))
+    typeof row.id === "string" && isSealedPayload(row.content))
     .map((row) => row.id as string))];
   if (!ids.length) return rows;
   const stored = new Map<string, StoredMessage>();

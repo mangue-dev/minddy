@@ -12,7 +12,7 @@ import {
 } from "@/lib/numo-background";
 import { getAppConfigValue } from "@/lib/server/app-config";
 import { getServiceClient } from "@/lib/supabase-service";
-import { encodeConversationTitle, shouldProtectConversationTitle } from "./conversation-title-content";
+import { sealConversationTitle } from "./conversation-content";
 import { startNumoIntent } from "./start-intent";
 import { executeNumoTurn, requestNumoRequestStop } from "./turns";
 import { loadWakeInput } from "./wake-context";
@@ -90,9 +90,7 @@ async function createConversation(service: SupabaseClient, userId: string, id: s
   // Outside any request (the routines clock): the catalog is loaded directly.
   const t = createTranslator({ locale, messages: await loadMessages(locale), namespace: "Account" });
   const title = t("numoBackgroundTitle");
-  const stored = await shouldProtectConversationTitle(service)
-    ? await encodeConversationTitle(userId, id, title)
-    : title;
+  const stored = await sealConversationTitle(service, userId, id, title);
   const { error } = await service.from("conversations")
     .insert({ id, project_id: null, user_id: userId, title: stored });
   fail(error, "create_conversation");

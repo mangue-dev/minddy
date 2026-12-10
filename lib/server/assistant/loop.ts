@@ -1,13 +1,12 @@
 import "server-only";
 import { toolResultMetadata, type NumoToolResultMetadata } from "@/lib/numo-tool-messages";
+import type { NumoStreamPayloads } from "@/lib/numo-stream-events";
 import { ADMIN_READ_TOOLS } from "./admin-tools";
 import { withConversationAttachmentPreviews } from "./conversation-attachments";
 import { visibleAssistantContent } from "./visible-content";
 import { hasSerializedToolCall, looksLikePendingAction } from "@/lib/ai-completion";
 import { repairToolCallArguments } from "@/lib/tool-call-arguments";
 import { randomUUID } from "node:crypto";
-import { encodeNumoToolMessage,
-  shouldProtectNumoToolContent } from "@/lib/server/numo/tool-content";
 
 import type { AssistantToolCall } from "@/lib/assistant-types";
 import { parseAskUserQuestions } from "@/lib/ask-user";
@@ -378,6 +377,21 @@ export interface ProcessChatContext extends ToolContext {
     completionRepairs?: number;
   }) => Promise<string>;
   toolLedger: ToolExecutionLedger;
+  /**
+   * Stores one tool result row. The turn service owns how a row is written
+   * (sealed or plain); the loop only says what it holds.
+   */
+  storeToolResult: (input: {
+    toolCallId: string;
+    toolName: string;
+    content: string;
+    metadata: NumoToolResultMetadata;
+  }) => Promise<void>;
+  /**
+   * Stores the compaction step: the call and its result, both marked
+   * `context_compaction`. Returns the id of the call's message.
+   */
+  storeCompactionStep: (input: { callId: string; success: boolean }) => Promise<string>;
   shouldStop: () => Promise<boolean>;
   /**
    * Registers a synchronous stop listener, called the instant a stop request
@@ -432,71 +446,18 @@ function toolReplayPolicy(toolName: string): "retry" | "reconcile" {
   return numoToolPolicy(toolName)?.replay === "retry" || ADMIN_READ_TOOLS.has(toolName) ? "retry" : "reconcile";
 }
 
-async function saveToolResultMessage(
-  context: ProcessChatContext,
-  row: Record<string, unknown>,
-): Promise<void> {
-  const protectedRow = await shouldProtectNumoToolContent(context.service)
-    ? await encodeNumoToolMessage(context.userId, randomUUID(), {
-        role: "tool", content: row.content as string | null,
-        tool_calls: null, context: null, metadata: row.metadata ?? {},
-      }) : null;
-  const { error } = await context.service.from("assistant_messages")
-    .insert({ ...row, ...protectedRow });
-  if (!error) return;
-  // A completed ledger entry can be replayed after the message insert committed
-  // but before its checkpoint did. The per-turn partial unique index proves that
-  // this conflict is the same tool result, so it is safe to reuse.
-  if (error.code === "23505") return;
-  throw new Error(error.message);
-}
-
 /**
- * Stores the compaction step as a tool call and its result, so the
- * conversation shows it after a reload like any other step. Both rows are
- * marked `context_compaction`: the next turns leave them out of the model's
- * history. Returns the id of the call's message.
+ * Sends a tool result to the live reader and to the journal. The journal copy
+ * differs from the live one only when the live reader may see what the journal
+ * must not keep (a fresh secret shown once, MIN-1010).
  */
-async function saveCompactionStep(
-  context: ProcessChatContext,
-  callId: string,
-  success: boolean,
-): Promise<string> {
-  const call: AssistantToolCall = {
-    id: callId, type: "function", function: { name: COMPACTION_TOOL_NAME, arguments: "{}" },
-  };
-  const result = JSON.stringify({ status: success ? "compacted" : "failed" });
-  const callMetadata = { context_compaction: true as const };
-  const resultMetadata: NumoToolResultMetadata = { success, context_compaction: true };
-  const callMessageId = randomUUID();
-  const resultId = randomUUID();
-  const protect = await shouldProtectNumoToolContent(context.service);
-  const [protectedCall, protectedResult] = protect
-    ? await Promise.all([
-        encodeNumoToolMessage(context.userId, callMessageId, {
-          role: "assistant", content: null, tool_calls: [call], context: null, metadata: callMetadata,
-        }),
-        encodeNumoToolMessage(context.userId, resultId, {
-          role: "tool", content: result, tool_calls: null, context: null, metadata: resultMetadata,
-        }),
-      ])
-    : [null, null];
-  // Explicit times keep the call before its result in the thread's order.
-  const at = Date.now();
-  const { error } = await context.service.from("assistant_messages").insert([
-    {
-      id: callMessageId, conversation_id: context.conversationId, turn_id: context.turnId, role: "assistant",
-      content: null, tool_calls: [call], metadata: callMetadata,
-      created_at: new Date(at).toISOString(), ...protectedCall,
-    },
-    {
-      id: resultId, conversation_id: context.conversationId, turn_id: context.turnId, role: "tool",
-      content: result, tool_call_id: callId, tool_name: COMPACTION_TOOL_NAME, metadata: resultMetadata,
-      created_at: new Date(at + 1).toISOString(), ...protectedResult,
-    },
-  ]);
-  if (error) throw new Error(error.message);
-  return callMessageId;
+function emitToolResult(
+  emitter: TurnEmitter,
+  live: NumoStreamPayloads["tool_result"],
+  journaled: NumoStreamPayloads["tool_result"] = live,
+): void {
+  emitter.emit("tool_result", live);
+  emitter.journal("tool_result", journaled);
 }
 
 /**
@@ -680,7 +641,7 @@ export async function processChat(
         console.error("[numo-compaction] summary_persist_failed");
       });
     }
-    const messageId = await saveCompactionStep(context, callId, !!summary).catch(() => {
+    const messageId = await context.storeCompactionStep({ callId, success: !!summary }).catch(() => {
       console.error("[numo-compaction] step_persist_failed");
       return null;
     });
@@ -691,8 +652,7 @@ export async function processChat(
       result: { status: summary ? "compacted" : "failed" },
       success: !!summary,
     };
-    emitter.emit("tool_result", compactionResult);
-    emitter.journal("tool_result", compactionResult);
+    emitToolResult(emitter, compactionResult);
   };
 
   try {
@@ -1162,17 +1122,13 @@ export async function processChat(
 
           const askResult = { status: "awaiting_user_response", questions };
           const askToolResult = { id: acc.id, name: "ask_user", result: askResult, success: true };
-          emitter.emit("tool_result", askToolResult);
-          emitter.journal("tool_result", askToolResult);
+          emitToolResult(emitter, askToolResult);
 
           if (!alreadyCompleted) {
-            await saveToolResultMessage(context, {
-              conversation_id: context.conversationId,
-              turn_id: context.turnId,
-              role: "tool",
+            await context.storeToolResult({
+              toolCallId: acc.id,
+              toolName: "ask_user",
               content: JSON.stringify(askResult),
-              tool_call_id: acc.id,
-              tool_name: "ask_user",
               metadata: { success: true },
             });
           }
@@ -1304,28 +1260,18 @@ export async function processChat(
         if (stopObserved) break;
         // Emit only after recording the result and confirming live authority.
         // Fresh secrets remain visible once and never enter later model input.
-        emitter.emit("tool_result", {
-          id: acc.id,
-          name: acc.name,
-          result,
-          success,
-        });
         // A reader following the journal (after a handoff, or a reconnect)
         // gets the redacted result the tool message stores (MIN-1010).
-        emitter.journal("tool_result", {
-          id: acc.id,
-          name: acc.name,
-          result: persistedResult,
-          success,
-        });
+        emitToolResult(
+          emitter,
+          { id: acc.id, name: acc.name, result, success },
+          { id: acc.id, name: acc.name, result: persistedResult, success },
+        );
         if (!alreadyCompleted) {
-          await saveToolResultMessage(context, {
-            conversation_id: context.conversationId,
-            turn_id: context.turnId,
-            role: "tool",
+          await context.storeToolResult({
+            toolCallId: acc.id,
+            toolName: acc.name,
             content: JSON.stringify(forModel),
-            tool_call_id: acc.id,
-            tool_name: acc.name,
             metadata: toolResultMetadata({
               success,
               ...(modelResult === undefined ? {} : { fullResult: { value: persistedResult } }),

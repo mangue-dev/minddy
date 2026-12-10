@@ -3,12 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { NumoConversation, NumoConversationDetail } from "@/lib/assistant-types";
 import { isReasoningLevel } from "@/lib/agent-reasoning";
 import { publicSkillsMetadata } from "@/lib/server/assistant/skills";
-import { hydrateNumoUserMessages } from "./user-message-content";
-import { hydrateNumoToolMessages } from "./tool-content";
-import { decodeNumoTurnOutcome, hydrateNumoFinalMessages,
-  isEncryptedNumoTurnOutcome } from "./final-content";
-import { decodeConversationTitle } from "./conversation-title-content";
-import { decodeNumoError } from "./error-content";
+import { isSealedOutcome, openConversationTitle, openError, openMessages,
+  openOutcome } from "./conversation-content";
 
 export const NUMO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const NUMO_CONVERSATIONS_PAGE_SIZE = 50;
@@ -20,9 +16,9 @@ async function hydrateAssistantTitles<T extends NumoConversation>(rows: T[]):
     if (!row.user_id || !row.legacy_id) {
       throw new Error("Numo conversation owner is unavailable");
     }
-    return { ...row, title: await decodeConversationTitle(row.user_id,
+    return { ...row, title: await openConversationTitle(row.user_id,
       row.legacy_id, row.title),
-      error_message: await decodeNumoError(row.user_id, "conversations",
+      error_message: await openError(row.user_id, "conversations",
         row.legacy_id, row.error_message) };
   }));
 }
@@ -99,9 +95,7 @@ export async function getNumoConversationDetail(
       .maybeSingle(),
   ]);
   if (occurrenceResult.error) throw new Error(occurrenceResult.error.message);
-  const hydratedMessages = await hydrateNumoToolMessages(supabase,
-    await hydrateNumoFinalMessages(supabase,
-      await hydrateNumoUserMessages(supabase, messages, actorId), actorId), actorId);
+  const hydratedMessages = await openMessages(supabase, messages, actorId);
   const safeMessages: Record<string, unknown>[] = hydratedMessages.map((m) =>
     ({ ...m, metadata: publicSkillsMetadata(m.metadata) }));
   return {
@@ -121,16 +115,16 @@ async function hydrateNumoAssistantTurnOutcomes(
 ) {
   return Promise.all(turns.map(async (turn) => {
     const outcome = turn.outcome as string | null;
-    if (!isEncryptedNumoTurnOutcome(outcome) &&
+    if (!isSealedOutcome(outcome) &&
         !String(turn.error_message ?? "").startsWith("mdye3:")) return turn;
     const userId = turn.initiated_by as string | null;
     if (!userId || actorId && actorId !== userId) {
       throw new Error("Numo turn outcome owner changed");
     }
     return { ...turn,
-      outcome: await decodeNumoTurnOutcome(userId,
+      outcome: await openOutcome(userId,
         turn.id as string, outcome, actorId),
-      error_message: await decodeNumoError(userId, "numo_assistant_turns",
+      error_message: await openError(userId, "numo_assistant_turns",
         turn.id as string, turn.error_message as string | null, actorId) };
   }));
 }

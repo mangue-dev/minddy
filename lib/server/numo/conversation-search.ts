@@ -2,10 +2,7 @@ import "server-only";
 
 import { isCompactionMetadata } from "@/lib/numo-tool-messages";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { decodeConversationTitle } from "./conversation-title-content";
-import { hydrateNumoFinalMessages } from "./final-content";
-import { hydrateNumoToolMessages } from "./tool-content";
-import { hydrateNumoUserMessages } from "./user-message-content";
+import { openConversationTitle, openMessages } from "./conversation-content";
 
 /**
  * Numo's search in the user's earlier conversations (MIN-956).
@@ -245,9 +242,7 @@ export function conversationTexts(rows: readonly MessageRow[]): ConversationText
 }
 
 async function hydrate(service: SupabaseClient, userId: string, rows: MessageRow[]) {
-  return hydrateNumoToolMessages(service,
-    await hydrateNumoFinalMessages(service,
-      await hydrateNumoUserMessages(service, rows, userId), userId), userId);
+  return openMessages(service, rows, userId);
 }
 
 const MESSAGE_COLUMNS =
@@ -293,7 +288,7 @@ async function openingOf(service: SupabaseClient, userId: string,
 }
 
 async function titleOf(userId: string, row: HistoryRow): Promise<string | null> {
-  return decodeConversationTitle(userId, row.legacy_id, row.title, userId);
+  return openConversationTitle(userId, row.legacy_id, row.title, userId);
 }
 
 function summary(row: HistoryRow, title: string | null): ConversationSummary {

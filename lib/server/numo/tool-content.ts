@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { auditDecryption } from "@/lib/server/encryption/audit";
 import { isContentEncryptionEnabled } from "@/lib/server/encryption/content-config";
 import { getEncryptedStore } from "@/lib/server/encryption/registry";
+import { isSealedPayload } from "./sealed-payload";
 
 export type ToolMessagePayload = {
   role: "assistant" | "tool";
@@ -139,8 +140,7 @@ export async function hydrateNumoToolMessages<T extends Record<string, unknown>>
     { user_id: string } | { user_id: string }[] };
   const ids = [...new Set(rows.filter((row) => row.source !== "agent" &&
     (row.role === "assistant" || row.role === "tool") &&
-    typeof row.id === "string" && typeof row.content === "string" &&
-    row.content.startsWith('{"format":3,'))
+    typeof row.id === "string" && isSealedPayload(row.content))
     .map((row) => row.id as string))];
   if (!ids.length) return rows;
   const stored = new Map<string, Source>();

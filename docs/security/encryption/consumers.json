@@ -297,42 +297,42 @@
     "file": "app/api/assistant/conversations/[id]/messages/route.ts",
     "operation": "from",
     "resource": "numo_conversation_history",
-    "line": 25,
+    "line": 23,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/messages/route.ts",
     "operation": "from",
     "resource": "numo_messages",
-    "line": 30,
+    "line": 28,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/status/route.ts",
     "operation": "from",
     "resource": "numo_conversation_history",
-    "line": 29,
+    "line": 28,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/status/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 34,
+    "line": 33,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/status/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 45,
+    "line": 44,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/status/route.ts",
     "operation": "from",
     "resource": "numo_turn_events",
-    "line": 65,
+    "line": 64,
     "storage": false
   },
   {
@@ -2628,35 +2628,35 @@
     "file": "lib/server/assistant/conversation-attachments.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 35,
+    "line": 34,
     "storage": false
   },
   {
     "file": "lib/server/assistant/conversation-attachments.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 91,
+    "line": 90,
     "storage": false
   },
   {
     "file": "lib/server/assistant/conversation-attachments.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 133,
+    "line": 132,
     "storage": false
   },
   {
     "file": "lib/server/assistant/conversation-attachments.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 164,
+    "line": 163,
     "storage": false
   },
   {
     "file": "lib/server/assistant/conversation-attachments.ts",
     "operation": "rpc",
     "resource": "account_storage_quota_allows",
-    "line": 246,
+    "line": 245,
     "storage": false
   },
   {
@@ -2664,20 +2664,6 @@
     "operation": "rpc",
     "resource": "account_storage_quota_allows",
     "line": 46,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/loop.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 443,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/loop.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 485,
     "storage": false
   },
   {
@@ -8708,38 +8694,52 @@
     "storage": false
   },
   {
-    "file": "lib/server/numo/conversation-search.ts",
+    "file": "lib/server/numo/conversation-content.ts",
     "operation": "from",
-    "resource": "numo_user_conversation_history",
-    "line": 219,
+    "resource": "numo_assistant_turns",
+    "line": 167,
     "storage": false
   },
   {
-    "file": "lib/server/numo/conversation-search.ts",
+    "file": "lib/server/numo/conversation-content.ts",
     "operation": "from",
-    "resource": "assistant_messages",
-    "line": 263,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/conversation-search.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 285,
+    "resource": "numo_assistant_turns",
+    "line": 331,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversation-search.ts",
     "operation": "from",
     "resource": "numo_user_conversation_history",
-    "line": 374,
+    "line": 217,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversation-search.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 385,
+    "line": 258,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/conversation-search.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 280,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/conversation-search.ts",
+    "operation": "from",
+    "resource": "numo_user_conversation_history",
+    "line": 369,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/conversation-search.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 380,
     "storage": false
   },
   {
@@ -8753,35 +8753,35 @@
     "file": "lib/server/numo/conversations.ts",
     "operation": "from",
     "resource": "numo_user_conversation_history",
-    "line": 36,
+    "line": 32,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversations.ts",
     "operation": "from",
     "resource": "numo_conversation_history",
-    "line": 48,
+    "line": 44,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversations.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 62,
+    "line": 58,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversations.ts",
     "operation": "from",
     "resource": null,
-    "line": 78,
+    "line": 74,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversations.ts",
     "operation": "from",
     "resource": "numo_routine_occurrences",
-    "line": 96,
+    "line": 92,
     "storage": false
   },
   {
@@ -8823,7 +8823,7 @@
     "file": "lib/server/numo/final-content.ts",
     "operation": "from",
     "resource": "numo_final_content_scope",
-    "line": 36,
+    "line": 37,
     "storage": false
   },
   {
@@ -8907,7 +8907,7 @@
     "file": "lib/server/numo/home-brief-opening.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 38,
+    "line": 36,
     "storage": false
   },
   {
@@ -9215,7 +9215,7 @@
     "file": "lib/server/numo/tool-content.ts",
     "operation": "from",
     "resource": "numo_tool_content_scope",
-    "line": 36,
+    "line": 37,
     "storage": false
   },
   {
@@ -9226,10 +9226,94 @@
     "storage": false
   },
   {
+    "file": "lib/server/numo/turn-admission.ts",
+    "operation": "rpc",
+    "resource": "begin_numo_turn",
+    "line": 47,
+    "storage": false
+  },
+  {
     "file": "lib/server/numo/turn-event-content.ts",
     "operation": "from",
     "resource": "numo_event_content_scope",
     "line": 33,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "rpc",
+    "resource": "claim_numo_turn",
+    "line": 48,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 109,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "rpc",
+    "resource": "checkpoint_numo_tool_round_protected",
+    "line": 229,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "rpc",
+    "resource": "checkpoint_numo_tool_round",
+    "line": 235,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 296,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 466,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 472,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 523,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 558,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-input.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 92,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-input.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 147,
     "storage": false
   },
   {
@@ -9240,297 +9324,206 @@
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "begin_numo_turn",
-    "line": 319,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 396,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-journal.ts",
     "operation": "rpc",
     "resource": "append_numo_turn_event",
-    "line": 405,
+    "line": 58,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "conversations",
-    "line": 555,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-message-store.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 610,
+    "line": 46,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "claim_numo_tool_operation_protected",
-    "line": 869,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "claim_numo_tool_operation",
-    "line": 878,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "complete_numo_tool_operation_protected",
-    "line": 923,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "complete_numo_tool_operation",
-    "line": 932,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 959,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "checkpoint_numo_turn",
-    "line": 973,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 980,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1014,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-message-store.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 1030,
+    "line": 79,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 1041,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 1054,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "claim_numo_turn",
-    "line": 1149,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 1210,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "checkpoint_numo_tool_round_protected",
-    "line": 1343,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "checkpoint_numo_tool_round",
-    "line": 1349,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "conversations",
-    "line": 1407,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1575,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1581,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1631,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1665,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "hand_off_numo_turn",
-    "line": 1720,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1821,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1831,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "conversations",
-    "line": 1850,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1854,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1872,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1882,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1893,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1906,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "conversations",
-    "line": 1914,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-queue.ts",
     "operation": "rpc",
     "resource": "retry_numo_turn",
-    "line": 1929,
+    "line": 13,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-queue.ts",
     "operation": "rpc",
     "resource": "recover_stale_numo_turns",
-    "line": 1944,
+    "line": 28,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-queue.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 1959,
+    "line": 43,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-queue.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 1986,
+    "line": 70,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-queue.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 2059,
+    "line": 143,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 26,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 36,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 55,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 59,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 77,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 86,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 97,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 110,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 118,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "rpc",
+    "resource": "checkpoint_numo_turn",
+    "line": 40,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 59,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 75,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 86,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 94,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "rpc",
+    "resource": "hand_off_numo_turn",
+    "line": 118,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-tool-ledger.ts",
+    "operation": "rpc",
+    "resource": "claim_numo_tool_operation_protected",
+    "line": 21,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-tool-ledger.ts",
+    "operation": "rpc",
+    "resource": "claim_numo_tool_operation",
+    "line": 30,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-tool-ledger.ts",
+    "operation": "rpc",
+    "resource": "complete_numo_tool_operation_protected",
+    "line": 74,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-tool-ledger.ts",
+    "operation": "rpc",
+    "resource": "complete_numo_tool_operation",
+    "line": 83,
     "storage": false
   },
   {
     "file": "lib/server/numo/user-message-content.ts",
     "operation": "from",
     "resource": "numo_user_message_scope",
-    "line": 27,
+    "line": 28,
     "storage": false
   },
   {
     "file": "lib/server/numo/user-message-content.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 107,
+    "line": 108,
     "storage": false
   },
   {
@@ -9593,70 +9586,70 @@
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 96,
+    "line": 94,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "routine_events",
-    "line": 106,
+    "line": 104,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 128,
+    "line": 126,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 129,
+    "line": 127,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 142,
+    "line": 140,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 159,
+    "line": 157,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 191,
+    "line": 189,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 202,
+    "line": 200,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 209,
+    "line": 207,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 237,
+    "line": 235,
     "storage": false
   },
   {
@@ -9670,28 +9663,28 @@
     "file": "lib/server/numo/watch-clock.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 254,
+    "line": 252,
     "storage": false
   },
   {
     "file": "lib/server/numo/watch-clock.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 283,
+    "line": 281,
     "storage": false
   },
   {
     "file": "lib/server/numo/watch-clock.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 327,
+    "line": 325,
     "storage": false
   },
   {
     "file": "lib/server/numo/watch-clock.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 581,
+    "line": 579,
     "storage": false
   },
   {

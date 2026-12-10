@@ -51,7 +51,7 @@ const project = {
   ],
 };
 
-/** The prompt inputs of a turn whose tool pool is `pool`, as `numo/turns.ts` builds them. */
+/** The prompt inputs of a turn whose tool pool is `pool`, as `numo/turn-input.ts` builds them. */
 function turn(pool: readonly Tool[], loaded: readonly string[] = []) {
   const { active, deferred } = splitToolPool(pool, loaded);
   const sent = deferred.length > 0 ? [...active, searchToolsDefinition()] : active;
