@@ -51,7 +51,7 @@ describe("pull request insight properties", () => {
       onRequestReviewer: vi.fn(), canAct: () => false, acting: null, onAction: vi.fn(),
       onOpenConversations: vi.fn(), onOpenReviewApprove: vi.fn(), onStartFileReview: vi.fn(),
       numoMerge: null, checksOpen: false,
-      onChecksOpenChange: vi.fn(), fix: null,
+      onChecksOpenChange: vi.fn(),
     };
   });
 
@@ -73,8 +73,6 @@ describe("pull request insight properties", () => {
   }
 
   it.each([
-    { kind: "draft", action: "mark_ready", statusLabel: "Draft", actionLabel: "Mark ready" },
-    { kind: "branch", action: "update_branch", statusLabel: "Branch out of date", actionLabel: "Update branch" },
     { kind: "policy", action: "enable_auto_merge", statusLabel: "Policy blocked", actionLabel: "Open merge flow" },
   ] as const)("announces the status and direct action for $kind", async ({ kind, action, statusLabel, actionLabel }) => {
     const blocker: ReadinessBlocker = { id: kind, kind, action, required: true, status: "blocked", source: "pull_request" };
@@ -96,11 +94,12 @@ describe("pull request insight properties", () => {
   it("keeps checks and reviews available without empty conversation rows", async () => {
     props.checks = checks();
     await render();
-    expect(trigger("checks").textContent).toBe("");
+    expect(trigger("checks").textContent).toBe("No checks");
     expect(trigger("checks").getAttribute("aria-label")).toContain("No checks");
     expect(trigger("checks").querySelector("circle")).not.toBeNull();
-    expect(trigger("reviews").textContent).toBe("");
+    expect(trigger("reviews").textContent).toBe("No reviews yet");
     expect(trigger("reviews").getAttribute("aria-label")).toContain("No reviews yet");
+    expect(trigger("reviews").querySelector("svg")).not.toBeNull();
     expect(trigger("reviews").querySelector("[data-numo-icon]")).toBeNull();
     expect(trigger("conversations")).toBeNull();
   });
@@ -117,18 +116,23 @@ describe("pull request insight properties", () => {
     expect(props.onRequestReviewer).toHaveBeenCalledOnce();
   });
 
-  it("groups failed checks while other checks continue and leaves values uncolored", async () => {
+  it("names failed checks in a red pill, and tints a passed verdict green", async () => {
     props.checks = checks("failure", "pending");
     await render();
-    const group = document.querySelector('[data-testid="pr-insight-blockers"]')!;
-    expect(group.contains(trigger("checks"))).toBe(true);
-    expect(group.contains(trigger("reviews"))).toBe(false);
+    expect(document.querySelector('[data-testid="pr-insight-blockers"]')).toBeNull();
+    // The other check still runs, so its clock follows the verdict.
+    expect(trigger("checks").textContent).toMatch(/^Failed\d/);
     expect(trigger("checks").getAttribute("aria-label")).toContain("1 check failed");
-    expect(trigger("checks").className).not.toMatch(/bg-destructive|text-destructive/);
+    expect(trigger("checks").className).toMatch(/bg-destructive/);
+    expect(trigger("checks").className).not.toMatch(/border/);
+    // The pill carries the verdict; the row label stays neutral.
     const label = trigger("checks").closest(".min-h-9")!.firstElementChild!;
-    expect(label.classList.contains("text-destructive")).toBe(true);
-    const reviewLabel = trigger("reviews").closest(".min-h-9")!.firstElementChild!;
-    expect(reviewLabel.classList.contains("text-destructive")).toBe(false);
+    expect(label.classList.contains("text-destructive")).toBe(false);
+    // No verdict yet: a neutral pill, neither green nor red.
+    expect(trigger("reviews").className).not.toMatch(/bg-destructive|bg-success/);
+    props.checks = checks("success");
+    await render();
+    expect(trigger("checks").className).toMatch(/bg-success/);
   });
 
   it("tells a queued check from a running one", async () => {
@@ -163,7 +167,8 @@ describe("pull request insight properties", () => {
     await render();
     expect(trigger("checks")).toBe(before);
     expect(trigger("checks").getAttribute("aria-label")).toContain("2 checks passed");
-    expect(trigger("checks").textContent).toBe("1 min 32s");
+    // A settled suite reads as its verdict; the clock only runs while checks do.
+    expect(trigger("checks").textContent).toBe("Passed");
     expect(trigger("checks").querySelectorAll("circle")).toHaveLength(2);
   });
 
@@ -176,19 +181,78 @@ describe("pull request insight properties", () => {
     expect(trigger("checks").getAttribute("aria-label")).toContain("Skipped");
   });
 
-  it("keeps blocking rows visible and allows another control to open the checks", async () => {
+  it("keeps the rows in one fixed order whatever their state, and lets another control open the checks", async () => {
+    const order = () => [...document.querySelectorAll('[data-testid^="pr-status-card-"]')].map((node) => node.getAttribute("data-testid"));
+    props.readiness = { state: "ready", blockers: [], passed: [{ id: "mergeable", kind: "mergeability", required: true, source: "pull_request" }], mergeAllowed: true, methods: [], preferredMethod: null };
+    await render();
+    const before = order();
+    expect(before).toEqual(["pr-status-card-checks", "pr-status-card-reviews", "pr-status-card-branch"]);
     props.checks = checks("failure");
     await render();
-    const group = document.querySelector('[data-testid="pr-insight-blockers"]')!;
-    const header = group.querySelector('[data-testid="pr-insight-blockers-header"]')!;
-    expect(header.querySelector("button")).toBeNull();
-    await act(async () => header.querySelector<HTMLHeadingElement>("h3")!.click());
-    expect(group.contains(trigger("checks"))).toBe(true);
-    expect(group.querySelector('[data-slot="collapsible-content"]')).toBeNull();
+    expect(order()).toEqual(before);
     props.checksOpen = true;
     await render();
-    expect(group.contains(trigger("checks"))).toBe(true);
     expect(document.querySelector('[data-testid="pr-checks-popover"]')).not.toBeNull();
+  });
+
+  it("opens a menu to update an out-of-date branch, and the fix prompt for conflicts", async () => {
+    const outOfDate: ReadinessBlocker = { id: "branch-out-of-date", kind: "branch", action: "update_branch", required: true, status: "blocked", source: "repository" };
+    props.readiness = { state: "branch_out_of_date", blockers: [outOfDate], passed: [], mergeAllowed: false, methods: [], preferredMethod: null };
+    props.canAct = () => true;
+    await render();
+    await act(async () => trigger("branch").click());
+    expect(props.onAction).not.toHaveBeenCalled();
+    await act(async () => trigger("branch").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
+    const update = document.querySelector<HTMLElement>('[data-testid="pr-branch-menu"] [data-testid="pr-card-update-branch"]')!;
+    expect(update.textContent).toBe("Update branch");
+    await act(async () => update.click());
+    expect(props.onAction).toHaveBeenCalledExactlyOnceWith(outOfDate);
+
+    const onCopy = vi.fn();
+    props.fix = { onCopy };
+    props.readiness = { ...props.readiness, state: "conflicts", blockers: [{ id: "conflicts", kind: "conflicts", action: "open_forge", required: true, status: "blocked", source: "pull_request" }] };
+    await render();
+    expect(trigger("branch").textContent).toBe("Conflicts");
+    await act(async () => trigger("branch").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
+    const copy = document.querySelector<HTMLElement>('[data-testid="pr-branch-menu"] [data-testid="pr-branch-fix-copy"]')!;
+    await act(async () => copy.click());
+    expect(onCopy).toHaveBeenCalledOnce();
+    expect(copy.textContent).toBe("Copied");
+  });
+
+  it("gives a draft or an unanswered mergeability no row of its own", async () => {
+    props.readiness = { state: "draft", passed: [], mergeAllowed: false, methods: [], preferredMethod: null, blockers: [
+      { id: "draft", kind: "draft", action: "mark_ready", required: true, status: "blocked", source: "pull_request" },
+      { id: "mergeability", kind: "mergeability", action: "open_forge", required: true, status: "pending", source: "pull_request" },
+    ] };
+    props.canAct = () => true;
+    await render();
+    expect(trigger("draft")).toBeNull();
+    expect(trigger("mergeability")).toBeNull();
+    expect(trigger("branch").textContent).toBe("Unknown");
+  });
+
+  it("always shows whether the branch is up to date once the forge has answered", async () => {
+    await render();
+    expect(trigger("branch")).toBeNull();
+    const readiness = (blockers: ReadinessBlocker[], mergeable: boolean) => ({
+      state: "ready" as const, blockers, mergeAllowed: blockers.length === 0, methods: [], preferredMethod: null,
+      passed: mergeable ? [{ id: "mergeable", kind: "mergeability" as const, required: true, source: "pull_request" as const }] : [],
+    });
+    props.readiness = readiness([], true);
+    await render();
+    expect(trigger("branch").textContent).toBe("Up to date");
+    props.readiness = readiness([{ id: "branch-out-of-date", kind: "branch", action: "update_branch", required: false, status: "pending", source: "repository" }], false);
+    await render();
+    expect(trigger("branch").textContent).toBe("Out of date");
+    props.readiness = readiness([{ id: "conflicts", kind: "conflicts", action: "open_forge", required: true, status: "blocked", source: "pull_request" }], false);
+    await render();
+    expect(trigger("branch").textContent).toBe("Conflicts");
+    expect(document.querySelector('[data-testid="pr-status-card-conflicts"]')).toBeNull();
+    // A forge that blocks the merge for another reason does not say whether the branch is behind.
+    props.readiness = readiness([], false);
+    await render();
+    expect(trigger("branch").textContent).toBe("Unknown");
   });
   it("keeps a human change request blocking", async () => {
     props.timeline = [{
@@ -196,9 +260,8 @@ describe("pull request insight properties", () => {
       createdAt: "2026-10-05T09:00:00Z", reviewState: "changes_requested",
     }];
     await render();
-    const group = document.querySelector('[data-testid="pr-insight-blockers"]')!;
-    expect(group.contains(trigger("reviews"))).toBe(true);
-    expect(trigger("reviews").textContent).toBe("");
+    expect(trigger("reviews").closest("[data-tone]")!.getAttribute("data-tone")).toBe("danger");
+    expect(trigger("reviews").textContent).toBe("Changes requested");
     expect(trigger("reviews").getAttribute("aria-label")).toContain("Changes requested");
     expect(trigger("reviews").querySelector('[data-reviewer-login="reviewer"]')).not.toBeNull();
   });
@@ -211,23 +274,6 @@ describe("pull request insight properties", () => {
     props.aiReviews = [{ ...props.aiReviews[0], state: "clean" }];
     await render();
     expect(trigger("reviews").querySelector(".review-logo-shimmer")).toBeNull();
-  });
-
-  it("opens the global correction action beside the static blockers heading", async () => {
-    const onCopy = vi.fn();
-    props.fix = { onCopy };
-    await render();
-    const header = document.querySelector('[data-testid="pr-insight-blockers-header"]')!;
-    const action = header.querySelector<HTMLButtonElement>('[data-testid="pr-fix-action"]')!;
-    expect(header.querySelectorAll("button")).toHaveLength(1);
-    expect(trigger("fix")).toBeNull();
-    await act(async () => action.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true })));
-    expect(document.querySelector('[data-testid="pr-fix-menu"]')).not.toBeNull();
-    expect(document.querySelectorAll('[data-testid="pr-fix-menu"] [role="menuitem"]')).toHaveLength(1);
-    const copy = document.querySelector<HTMLElement>('[data-testid="pr-card-fix-copy"]')!;
-    await act(async () => copy.click());
-    expect(onCopy).toHaveBeenCalledOnce();
-    expect(copy.textContent).toBe("Copied");
   });
 
   it("shows check results and durations without details links in the popover", async () => {
@@ -256,7 +302,7 @@ describe("pull request insight properties", () => {
     props.aiReviews = [{ provider, state: "completed", startedAt: null, durationMs: 30_000, updatedAt: "2026-10-05T10:00:00Z", url: null }];
     await render();
     const button = trigger("reviews");
-    expect(button.textContent).toBe("");
+    expect(button.textContent).toBe(messages.PullRequests.pendingReviewRequests);
     expect(button.querySelectorAll('[data-reviewer-login="reviewer"]')).toHaveLength(1);
     expect(button.querySelector('[data-reviewer-login="pending-reviewer"]')).not.toBeNull();
     expect(button.querySelector(`[data-reviewer-login="${bot.login}"]`)).toBeNull();
