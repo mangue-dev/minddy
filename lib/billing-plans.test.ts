@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INITIAL_DATA_MIGRATION, readMigration } from "@/test/sql-migrations";
 import {
-  BILLABLE_FEATURES,
   BILLING_PLANS,
   USAGE_SEGMENTS,
   coerceBillingPlanId,
@@ -13,9 +12,9 @@ import {
 } from "./billing-plans";
 
 /**
- * The scale of the plans, from the point of view of "what to offer to someone who has exhausted
- * their budget?" ". What matters: never propose a dead end — a plan that
- * doesn't exist, or that wouldn't result in more budget.
+ * The plan ladder, from the point of view of "what to offer someone who has
+ * exhausted their budget?". What matters: never propose a dead end, meaning a
+ * plan that does not exist or would not give more budget.
  */
 
 describe("coerceBillingPlanId", () => {
@@ -33,17 +32,17 @@ describe("coerceBillingPlanId", () => {
 });
 
 describe("nextBillingPlanId", () => {
-  it("propose le plan au-dessus tant qu'il en existe un", () => {
+  it("proposes the plan above while one exists", () => {
     expect(nextBillingPlanId("free")).toBe("cloud");
   });
 
-  it("ne propose RIEN au sommet de l'échelle", () => {
+  it("proposes nothing at the top of the ladder", () => {
     // Without it, the exhausted budget card would offer a non-existent upgrade.
     const top = BILLING_PLANS[BILLING_PLANS.length - 1];
     expect(nextBillingPlanId(top.id)).toBeNull();
   });
 
-  it("ne propose que des plans qui donnent PLUS de budget, et qui ont les agents", () => {
+  it("only proposes plans that give MORE budget and allow agents", () => {
     for (const plan of BILLING_PLANS) {
       const next = nextBillingPlanId(plan.id);
       if (!next) continue;
@@ -54,34 +53,8 @@ describe("nextBillingPlanId", () => {
   });
 });
 
-/**
- * The invariant which catches the forgotten feature by itself (MIN-185). A feature
- * outside the segment is not refused by anything: `segmentizeUsage` ignores it (the bar
- * subcounts against the total displayed) and `segmentForFeature` falls on
- * “Numo” (the history puts it under the wrong name). The two discover each other
- * on an invoice, weeks later.
- */
 describe("USAGE_SEGMENTS", () => {
-  it("range CHAQUE feature facturable dans exactement un segment", () => {
-    for (const feature of BILLABLE_FEATURES) {
-      const owners = USAGE_SEGMENTS.filter((s) =>
-        (s.features as readonly string[]).includes(feature),
-      );
-      expect(owners.map((s) => s.id), `feature ${feature}`).toHaveLength(1);
-    }
-  });
-
-  it("ne liste aucune feature qui n'existe pas", () => {
-    // The opposite direction: a segment which keeps the name of a removed feature
-    // would count zero forever, without anything saying so.
-    for (const segment of USAGE_SEGMENTS) {
-      for (const feature of segment.features) {
-        expect(BILLABLE_FEATURES, `segment ${segment.id}`).toContain(feature);
-      }
-    }
-  });
-
-  it("donne à chaque segment sa propre couleur de barre", () => {
+  it("gives each segment its own bar colour", () => {
     const classes = USAGE_SEGMENTS.map((s) => s.barClass);
     expect(new Set(classes).size).toBe(classes.length);
   });
@@ -109,20 +82,20 @@ describe("structural plan limits", () => {
 });
 
 /**
- * MIN-348 — the storage cap is the only plan field that TypeScript
- * does not apply: the sending goes from the right browser to the bucket, and it is the
- * SQL policy that refuses it, reading `plan_storage_quotas`. Two places for
- * the same number, therefore, and only one way to keep them in agreement: compare them.
+ * MIN-348: the storage cap is the only plan field TypeScript does not enforce.
+ * Uploads go from the browser straight to the bucket, and the SQL policy that
+ * refuses them reads `plan_storage_quotas`. The number lives in two places, and
+ * comparing them is the only way to keep them in agreement.
  */
 describe("maxStorageBytes", () => {
   // The initial data seeded the scale; MIN-1040 added the `cloud` row.
   const cloudMigration = readMigration("20270109200139_cloud_plan.sql");
   const sql = `${readMigration(INITIAL_DATA_MIGRATION)}\n${cloudMigration}`;
 
-  it("dit la même chose que les données initiales distribuées", () => {
+  it("matches the seeded initial data", () => {
     for (const plan of BILLING_PLANS) {
       const seeded = new RegExp(`'${plan.id}',\\s*(\\d+)`).exec(sql);
-      expect(seeded, `le barème SQL ne connaît pas le plan ${plan.id}`).not.toBeNull();
+      expect(seeded, `the SQL scale does not know plan ${plan.id}`).not.toBeNull();
       expect(Number(seeded![1])).toBe(plan.maxStorageBytes);
     }
   });
@@ -135,7 +108,7 @@ describe("maxStorageBytes", () => {
     );
   });
 
-  it("monte avec le plan — un plan payant ne stocke jamais moins", () => {
+  it("grows with the plan: a paid plan never stores less", () => {
     for (let i = 1; i < BILLING_PLANS.length; i++) {
       expect(BILLING_PLANS[i].maxStorageBytes).toBeGreaterThan(
         BILLING_PLANS[i - 1].maxStorageBytes

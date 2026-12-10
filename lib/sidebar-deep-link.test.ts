@@ -3,8 +3,8 @@ import {
   consumedDeepLinkHref,
   deepLinkLensDecision,
   deepLinkNeedsAllFilter,
-  isTerminalPrState,
 } from "./sidebar-deep-link";
+import { isTerminalPrState } from "./pull-request-contract";
 
 type Item = { id: string; state: "open" | "closed" };
 

@@ -1,13 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { repositoryStorageName } from "@/lib/server/git/repository-name-content";
 import { getServiceClient } from "@/lib/supabase-service";
-import { verifyGithubSignature } from "@/lib/server/git/github-app";
+import { verifyHmacSha256Signature } from "@/lib/server/forge-relay/hmac";
 import { isManagedForgeEnabled } from "@/lib/managed-services";
 import { enqueueRelayDeliveryForPayload } from "@/lib/server/forge-relay/fanout";
-import {
-  getProvisionedWebhookSecret,
-  loadProvisionedRelayConfig,
-} from "@/lib/server/forge-relay/provisioning";
+import { resolveRelayWebhookSecret } from "@/lib/server/forge-relay/relay-webhook-secret";
 import {
   applyForgePrToIssue,
   isPrActionEcho,
@@ -155,23 +152,21 @@ interface GithubActor {
   type?: string;
 }
 
-/** The actor's forge account ID as text (column `provider_account_id`). */
 function actorAccountId(actor: GithubActor | undefined | null): string | null {
   return actor?.id != null ? String(actor.id) : null;
 }
 
-/** The actor is the GitHub App bot → the action comes from Numo (echo of an
-    agent action already traced): we do not re-trace.
+/** The actor is the GitHub App bot, so the action is Numo's own (an echo of an
+    agent action already traced) and is not traced again.
 
-    No longer enough to recognize a HUMAN gesture made since minddy: since
-    MIN-144 it starts from the person's git account, so the hook actor is the
-    same as if she had clicked on github.com. It is `isPrActionEcho` which
-    decides this case, on the event already traced by the road. */
+    It does not recognize a human gesture made from minddy: since MIN-144 that
+    gesture runs under the person's own git account, so the hook actor is the
+    same as if they had clicked on github.com. `isPrActionEcho` decides that
+    case, against the event already traced by the route. */
 function isBot(actor: GithubActor | undefined | null): boolean {
   return actor?.type === "Bot";
 }
 
-/** Comment webhook action → ticket mirror action, or null for any other. */
 function prCommentMirrorAction(action: string | undefined): PrCommentMirrorAction | null {
   return action === "created" || action === "edited" || action === "deleted" ? action : null;
 }
@@ -213,10 +208,10 @@ interface PullRequestEvent {
 }
 
 /**
- * Actions that describe a RA condition to be INGESTED (MIN-143). Wider than
- * `githubPrStateForAction`, which only controls the life cycle of runs and
- * ticket: here we keep the PR itself up to date — its title, its head, its status —
- * and a modified or postponed PR is a PR that has changed.
+ * Actions that describe a PR state to INGEST (MIN-143). Wider than
+ * `githubPrStateForAction`, which only drives the ticket lifecycle: here the
+ * PR itself is kept up to date (title, head, state), and an edited or pushed
+ * PR is a PR that changed.
  */
 const INGESTED_PR_ACTIONS = new Set([
   "opened",
@@ -229,10 +224,10 @@ const INGESTED_PR_ACTIONS = new Set([
 ]);
 
 /**
- * Saves PR at minddy — from Numo or a human, it's the same fact from
- * depot (MIN-143). The connection to the ticket comes from what the PR says about it
- * (branch, title, closing line); if it yields nothing, we do not touch the
- * existing attachment: a run was able to pose him.
+ * Records the PR in minddy. A PR opened by Numo or by a human is the same fact
+ * on the forge (MIN-143). The ticket link comes from what the PR says about it
+ * (branch, title, closing line); if that yields nothing, the existing link is
+ * left alone, because a run may have set it.
  */
 async function ingestPullRequest(
   repoFullName: string,
@@ -327,11 +322,10 @@ async function handlePullRequest(payload: PullRequestEvent): Promise<void> {
   const repoFullName = payload.repository?.full_name;
   if (number == null || !repoFullName) return;
 
-  // Ingestion FIRST (MIN-143): RA exists in minddy, whether it comes from
-  // Numo or a human. The guards who follow — the leading state, then the
-  // runs — only talk about the agent's lifecycle, and a human PR doesn't have any
-  // not. This is also what makes the connection to the ticket READABLE lower:
-  // `applyForgePrToIssue` rereads the line just written.
+  // Ingestion FIRST (MIN-143): the PR exists in minddy whether Numo or a human
+  // opened it. The guards below only concern the agent lifecycle, which a
+  // human PR does not have. It also makes the ticket link readable further
+  // down: `applyForgePrToIssue` rereads the row just written.
   const ingestion =
     payload.pull_request && INGESTED_PR_ACTIONS.has(action)
       ? await ingestPullRequest(repoFullName, number, payload.pull_request)
@@ -508,10 +502,7 @@ async function recordGithubGesture(opts: {
   });
 }
 
-/**
- * Live from an event that only knows one number in a repository. Out so that
- * each handler pushes it in a line, BEFORE its own anti-echo guards.
- */
+/** Live update for an event that only knows a PR number in a repository. */
 async function broadcastGithubPr(
   repoFullName: string | undefined,
   number: number | undefined,
@@ -920,19 +911,12 @@ export async function POST(request: NextRequest) {
   // Two accepted secrets (docs/managed-forge-relay-plan.md): a DIRECT GitHub
   // delivery verifies against GITHUB_WEBHOOK_SECRET exactly as always; a
   // RELAYED delivery (fan-out from the managed forge relay, marked by
-  // X-Minddy-Relay) verifies against the instance-generated relay webhook
-  // secret — explicit env first, then the automatically provisioned one.
-  // Relay mode reads only relay material — never local app ones.
+  // X-Minddy-Relay) verifies against the instance relay webhook secret.
+  // Relay mode reads only relay material, never local app ones.
   const relayed = request.headers.get("x-minddy-relay") === "1";
-  let secret: string | null | undefined = relayed
-    ? process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET
+  const secret: string | null | undefined = relayed
+    ? await resolveRelayWebhookSecret()
     : process.env.GITHUB_WEBHOOK_SECRET;
-  if (relayed && !secret) {
-    // After a restart the provisioned secret is not in memory yet: one
-    // database read (never a registration — this path is unauthenticated).
-    await loadProvisionedRelayConfig();
-    secret = getProvisionedWebhookSecret();
-  }
 
   // Full FAIL-CLOSED (MIN-118), aligned to GitLab receiver: without
   // secret deployed, NO events are processed — even those that only
@@ -952,7 +936,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const ok = verifyGithubSignature(
+  const ok = verifyHmacSha256Signature(
     rawBody,
     request.headers.get("x-hub-signature-256"),
     secret,

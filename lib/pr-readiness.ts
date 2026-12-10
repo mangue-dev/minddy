@@ -1,3 +1,4 @@
+import { isTerminalPrState } from "@/lib/pull-request-contract";
 import type { ReviewThreadState } from "./pr-review-threads";
 
 /** Merge methods a forge can offer (MIN-138). */
@@ -589,11 +590,7 @@ export function blockReadinessForRequestedReview(
   readiness: PullRequestReadiness,
   requested: boolean,
 ): PullRequestReadiness {
-  if (
-    !requested ||
-    readiness.state === "merged" ||
-    readiness.state === "closed"
-  ) {
+  if (!requested || isTerminalPrState(readiness.state)) {
     return readiness;
   }
   const blocker: ReadinessBlocker = {

@@ -20,20 +20,20 @@ import { usesByokForSurface } from "@/lib/server/ai-runtime";
 import { isManagedAiEnabled } from "@/lib/managed-services";
 
 /**
- * Usage budget (MIN-72) — the amount spent by a user in the current window,
- * aggregated from the ledger `ai_usage` (gross cost USD, broken down by feature).
+ * Usage budget (MIN-72): the amount a user spent in the current window,
+ * aggregated from the `ai_usage` ledger (gross cost in USD, by feature).
  *
- * Window: the Stripe billing cycle for subscribers (annual → subcycle
- * MONTHLY, usage resets each month even in annual payment), otherwise
- * the calendar month UTC; bounded by the watermark `agent_quota_resets` (reset
- * to zero admin — applies to the entire budget, not just agents). This
- * watermark is a REGISTER: several resets can coexist over the same period, and it is the MOST RECENT one which limits the window.
+ * Window: the Stripe billing cycle for subscribers (an annual plan resets
+ * monthly), otherwise the UTC calendar month. It is bounded by the
+ * `agent_quota_resets` watermark (an admin reset to zero, which applies to the
+ * whole budget, not just agents). That watermark is a REGISTER: several resets
+ * can coexist over one period, and the MOST RECENT one starts the window.
  *
- * Enforcement: `ensureUsageBudget` in PRE-FLIGHT before each costing action ;
- * the recording remains post-hoc best-effort (`recordAiUsage` never throw
- *) — a slight overrun on the last action is assumed, as in
- * Claude/ChatGPT. No 5 h/week window in v1 (session rate limits
- * remain anti-burst guard).
+ * Enforcement: `ensureUsageBudget` runs as a PRE-FLIGHT check before each
+ * costly action. Recording stays post hoc and best effort (`recordAiUsage`
+ * never throws), so a slight overrun on the last action is accepted, as in
+ * Claude and ChatGPT. There is no 5 h or weekly window in v1; session rate
+ * limits remain the anti-burst guard.
  */
 
 export interface UsagePeriod {
@@ -55,16 +55,14 @@ function monthWindow(now = new Date()): UsagePeriod {
 }
 
 /**
- * The BILLING PERIOD of this user, before any watermark - it is this which
- * limits the register of resets ("how many have we already offered on
- * this period?"), where `getUsagePeriod` responds to "since when have we counted
- *really? ".
+ * The BILLING PERIOD of this user, before any watermark. It bounds the reset
+ * register ("how many resets were already granted in this period?"), where
+ * `getUsagePeriod` answers "since when do we count?".
  *
- * Stripe cycle as soon as an ACTIVE subscription has its dates, independently of the
- * source of the effective plan: an admin override can coexist with a real
- * subscription, and it is then the cycle (not the calendar month) which limits
- * usage. Annual → MONTHLY subcycle: usage resets each month
- * even when payment is annual.
+ * It is the Stripe cycle as soon as an ACTIVE subscription has its dates,
+ * whatever the source of the effective plan: an admin override can coexist with
+ * a real subscription, and the cycle (not the calendar month) then bounds usage.
+ * An annual plan uses a MONTHLY subcycle, so usage resets monthly.
  */
 export function getBillingWindow(billing: ResolvedBilling): UsagePeriod {
   const account = billing.account;
@@ -85,9 +83,9 @@ export function getBillingWindow(billing: ResolvedBilling): UsagePeriod {
 /**
  * The last watermark placed on this account.
  *
- * `agent_quota_resets` is a REGISTER: an admin can place several on
- * the same period, and it is the MOST RECENT reset which sets the start
- * of the window counted — the previous ones are already behind it, they can no longer release anything.
+ * `agent_quota_resets` is a REGISTER: an admin can place several in one period,
+ * and the MOST RECENT reset sets the start of the counted window; earlier ones
+ * are already behind it and release nothing more.
  */
 export async function latestQuotaResetAt(userId: string): Promise<string | null> {
   const service = getServiceClient();
@@ -252,9 +250,9 @@ export async function hasUsageBudget(
 }
 
 /**
- * Budget of the OWNER of a project — for the feedback board AI (cron, posts
- * public): it is the owner who pays, not the visitor. Best-effort (true if
- * the project is not found): never break a public flow on a doubt.
+ * Budget of the OWNER of a project, for the feedback board AI (cron, public
+ * posts): the owner pays, not the visitor. Best effort (true if the project is
+ * not found): never break a public flow on a doubt.
  */
 export async function ownerHasUsageBudget(
   projectId: string,

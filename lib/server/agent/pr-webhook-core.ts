@@ -36,7 +36,7 @@ export interface GithubPrStateInput {
  * draft only as long as it is open — GitHub keeps `draft: true` on a PR
  * draft closed, and announcing it “draft” would hide that it is dead.
  *
- * `merged_at` sert de repli : l'endpoint *list* de l'API ne renvoie pas `merged`
+ * `merged_at` is the fallback: the API's *list* endpoint does not return `merged`
  * (see `toRef` in `pr.ts`), and some webhook payloads either.
  */
 export function githubPrState(pr: GithubPrStateInput): PullRequestState {

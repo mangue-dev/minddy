@@ -291,6 +291,23 @@ function projectIdList(input: Record<string, unknown>, key: string): string[] | 
   return [...new Set(value.map((id: string) => id.trim()))];
 }
 
+/**
+ * Copies on/off switches from the input into the next metadata, in order.
+ * Returns the message for the first value that is not a boolean.
+ */
+function copySwitches(
+  input: Record<string, unknown>,
+  next: Record<string, unknown>,
+  keys: readonly string[],
+): string | null {
+  for (const key of keys) {
+    if (!(key in input)) continue;
+    if (typeof input[key] !== "boolean") return `${key} must be a boolean.`;
+    next[key] = input[key];
+  }
+  return null;
+}
+
 export async function updateAccountSettings({
   userId,
   input,
@@ -387,24 +404,10 @@ export async function updateAccountSettings({
     }
     next[WEEK_START_META_KEY] = input[WEEK_START_META_KEY];
   }
-  if ("auto_assign_created" in input) {
-    if (typeof input.auto_assign_created !== "boolean") {
-      return { ok: false, error: "auto_assign_created must be a boolean." };
-    }
-    next.auto_assign_created = input.auto_assign_created;
-  }
-  if ("auto_assign_on_start" in input) {
-    if (typeof input.auto_assign_on_start !== "boolean") {
-      return { ok: false, error: "auto_assign_on_start must be a boolean." };
-    }
-    next[AUTO_ASSIGN_ON_START_META_KEY] = input.auto_assign_on_start;
-  }
-  if (NUMO_MEMORY_META_KEY in input) {
-    if (typeof input[NUMO_MEMORY_META_KEY] !== "boolean") {
-      return { ok: false, error: "numo_memory must be a boolean." };
-    }
-    next[NUMO_MEMORY_META_KEY] = input[NUMO_MEMORY_META_KEY];
-  }
+  const switchError = copySwitches(input, next, [
+    "auto_assign_created", AUTO_ASSIGN_ON_START_META_KEY, NUMO_MEMORY_META_KEY,
+  ]);
+  if (switchError) return { ok: false, error: switchError };
   if (NUMO_BACKGROUND_META_KEY in input) {
     if (typeof input[NUMO_BACKGROUND_META_KEY] !== "boolean") {
       return { ok: false, error: "numo_background must be a boolean." };
@@ -416,12 +419,8 @@ export async function updateAccountSettings({
     }
     next[NUMO_BACKGROUND_META_KEY] = input[NUMO_BACKGROUND_META_KEY];
   }
-  if ("prompt_copy_auto_start" in input) {
-    if (typeof input.prompt_copy_auto_start !== "boolean") {
-      return { ok: false, error: "prompt_copy_auto_start must be a boolean." };
-    }
-    next[PROMPT_COPY_AUTO_START_META_KEY] = input.prompt_copy_auto_start;
-  }
+  const copyError = copySwitches(input, next, [PROMPT_COPY_AUTO_START_META_KEY]);
+  if (copyError) return { ok: false, error: copyError };
   if (PROMPT_SEND_AGENT_META_KEY in input) {
     const agent = input[PROMPT_SEND_AGENT_META_KEY];
     // `null` clears the choice: prompts open in the first connected app.
@@ -458,13 +457,8 @@ export async function updateAccountSettings({
   if ((hide.length > 0 || show.length > 0) && !supabase) {
     return { ok: false, error: "Hidden projects cannot be changed from here." };
   }
-  if (SMART_FILL_META_KEY in input) {
-    if (typeof input[SMART_FILL_META_KEY] !== "boolean") {
-      return { ok: false, error: "smart_fill must be a boolean." };
-    }
-    next[SMART_FILL_META_KEY] = input[SMART_FILL_META_KEY];
-  }
-  for (const key of [
+  const lateError = copySwitches(input, next, [
+    SMART_FILL_META_KEY,
     DICTATION_CLEANUP_META_KEY,
     HAPTICS_META_KEY,
     PROMPT_SEND_META_KEY,
@@ -476,14 +470,8 @@ export async function updateAccountSettings({
     SMART_FILL_TITLE_META_KEY,
     SMART_FILL_RELATIONS_META_KEY,
     ISSUE_INDEXING_META_KEY,
-  ]) {
-    if (key in input) {
-      if (typeof input[key] !== "boolean") {
-        return { ok: false, error: `${key} must be a boolean.` };
-      }
-      next[key] = input[key];
-    }
-  }
+  ]);
+  if (lateError) return { ok: false, error: lateError };
 
   // Analytics consent (GDPR). `null` clears the stored answer, so the user
   // is asked again; the banner itself stays a client concern.
@@ -504,29 +492,18 @@ export async function updateAccountSettings({
   }
 
   // Inbox (MIN-82) — one toggle per family, input keys = meta keys.
-  for (const category of NOTIFICATION_CATEGORIES) {
-    const key = NOTIFICATION_CATEGORY_META_KEYS[category];
-    if (key in input) {
-      if (typeof input[key] !== "boolean") {
-        return { ok: false, error: `${key} must be a boolean.` };
-      }
-      next[key] = input[key];
-    }
-  }
+  const notificationError = copySwitches(
+    input, next, NOTIFICATION_CATEGORIES.map((category) => NOTIFICATION_CATEGORY_META_KEYS[category]),
+  );
+  if (notificationError) return { ok: false, error: notificationError };
 
   // Cycles (MIN-32) — same flat input keys as the meta keys.
-  for (const key of [
+  const cycleError = copySwitches(input, next, [
     CYCLES_ENABLED_META_KEY,
     CYCLE_AUTO_CAPTURE_STARTED_META_KEY,
     CYCLE_AUTO_CAPTURE_COMPLETED_META_KEY,
-  ]) {
-    if (key in input) {
-      if (typeof input[key] !== "boolean") {
-        return { ok: false, error: `${key} must be a boolean.` };
-      }
-      next[key] = input[key];
-    }
-  }
+  ]);
+  if (cycleError) return { ok: false, error: cycleError };
   if (CYCLE_DURATION_WEEKS_META_KEY in input) {
     if (input[CYCLE_DURATION_WEEKS_META_KEY] !== 1 && input[CYCLE_DURATION_WEEKS_META_KEY] !== 2) {
       return { ok: false, error: `${CYCLE_DURATION_WEEKS_META_KEY} must be 1 or 2.` };

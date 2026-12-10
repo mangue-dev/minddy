@@ -15,7 +15,7 @@ import {
   modelCostMultiplier,
   type ModelPricing,
 } from "@/lib/model-multiplier";
-import type { ModelReasoning } from "@/lib/agent-reasoning";
+import type { AgentModelEntry, AgentModelsCatalog } from "@/lib/agent-models-catalog-types";
 import { DEFAULT_RECOMMENDED_MODELS } from "@/lib/recommended-models";
 import { dedupeModelVariants } from "@/lib/model-variants";
 import { NOT_ON_CHAT_COMPLETIONS_RE } from "@/lib/byok-model-catalog";
@@ -56,41 +56,7 @@ import { resolveByokFeatureDefaultModel } from "@/lib/server/ai-runtime";
  * models for an hour on the scale of a baseline the admin has since changed.
  */
 
-export interface AgentModelEntry {
-  id: string;
-  name: string;
-  /**
-   * The reasoning levels that this model accepts (MIN-122, refined), such as
-   * that it publishes. Absent outside OpenRouter: the other endpoints do not have
-   * a capacity index, and the selector then falls back to the generic
-   * levels — the same conservative fallback as for the image.
-   */
-  reasoning?: ModelReasoning | null;
-  /**
-   * Usage cost relating to the default minddy model (cf.
-   * lib/model-multiplier.ts). Absent when it means nothing: provider BYOK
-   * (prices unknown to us, and paid by the user anyway), model
-   * outside the OpenRouter catalog, or free baseline.
-   */
-  multiplier?: number;
-}
-
-export interface AgentModelsCatalog {
-  provider: AgentProviderId;
-  /** Account model when it belongs to the active provider, otherwise null. */
-  defaultModel: string | null;
-  models: AgentModelEntry[];
-  /**
-   * RECOMMENDED ids, in the order desired by the admin, and restricted to those that
-   * this catalog really contains. This is what the picker shows when opening,
-   * before any keystroke (see lib/recommended-models.ts).
-   *
-   * Absent in the ADMIN catalog: there we set `app_config`, including
-   * transcription or embedding models that we do not advise anyone — a
-   * list of advice would hide precisely what we came to look for.
-   */
-  recommended?: string[];
-}
+export type { AgentModelEntry, AgentModelsCatalog };
 
 const TTL_MS = 60 * 60 * 1000;
 const MAX_MODELS_RESPONSE_BYTES = 5 * 1024 * 1024;

@@ -27,11 +27,8 @@ import { ingestPush, reconcilePullRequestCommits } from "@/lib/server/git/commit
 import { normalizeGitlabPush } from "@/lib/server/git/push-core";
 import { isForgeTokenCryptoConfigured } from "@/lib/server/git/token-crypto";
 import { rotateGitlabWebhookSecret } from "@/lib/server/git/gitlab-app";
-import { verifyGithubSignature } from "@/lib/server/git/github-app";
-import {
-  getProvisionedWebhookSecret,
-  loadProvisionedRelayConfig,
-} from "@/lib/server/forge-relay/provisioning";
+import { verifyHmacSha256Signature } from "@/lib/server/forge-relay/hmac";
+import { resolveRelayWebhookSecret } from "@/lib/server/forge-relay/relay-webhook-secret";
 import {
   findPullRequestByNumber,
   resolveIssueForPr,
@@ -122,7 +119,6 @@ interface GitlabUserPayload {
   username?: string;
 }
 
-/** The actor's forge account ID as text (column `provider_account_id`). */
 function actorAccountId(
   user: GitlabUserPayload | undefined | null,
 ): string | null {
@@ -169,10 +165,10 @@ interface MergeRequestEvent {
 }
 
 /**
- * Actions that describe a state of MR to INGEST (MIN-143) — broader than
- * `gitlabMrStateForAction`, which only controls the life cycle of runs and
- * ticket. `update` is one of them: at GitLab it is also what carries a
- * new push, a title change or the draft toggle.
+ * Actions that describe an MR state to INGEST (MIN-143), broader than
+ * `gitlabMrStateForAction`, which only drives the ticket lifecycle. `update`
+ * is one of them: on GitLab it also carries a new push, a title change and the
+ * draft toggle.
  */
 const INGESTED_MR_ACTIONS = new Set([
   "open",
@@ -183,14 +179,14 @@ const INGESTED_MR_ACTIONS = new Set([
 ]);
 
 /**
- * Records the MR at minddy — from Numo or a human, it's the same fact of
- * depot (MIN-143).
+ * Records the MR in minddy. An MR opened by Numo or by a human is the same
+ * fact on the forge (MIN-143).
  *
- * The AUTHOR is only indicated on `open`: the `user` of a GitLab hook is that
- * who TRIGGERED the event, not the author of the MR (`object_attributes`
- * only carries a digital `author_id`, without login). Leave it `undefined` on
- * other actions preserve what a scan has already read from the API rather than
- * overwrite it with the name of the last passer-by.
+ * The AUTHOR is only set on `open`: the `user` of a GitLab hook is whoever
+ * TRIGGERED the event, not the MR author (`object_attributes` only carries a
+ * numeric `author_id`, without a login). Leaving it `undefined` on other
+ * actions preserves what a scan already read from the API instead of
+ * overwriting it with the name of the last person to touch the MR.
  */
 async function ingestMergeRequest(
   repoFullName: string,
@@ -263,10 +259,7 @@ async function isServiceAccount(
   );
 }
 
-/**
- * Direct from an event that only knows one iid in a repository. Out so that
- * each handler pushes it in a line, BEFORE its own anti-echo guards.
- */
+/** Live update for an event that only knows an MR iid in a repository. */
 async function broadcastGitlabPr(
   repoFullName: string | undefined,
   iid: number | undefined,
@@ -290,10 +283,14 @@ async function handleMergeRequest(
   const iid = attrs.iid;
   if (iid == null) return;
 
-  // Ingestion FIRST (MIN-143): MR exists in minddy, Numo or a
-  // human. She must pass BEFORE the `runs.length === 0` guard lower down, who
-  // exists precisely to ignore human MRs — it is this guard who
-  // rendait invisibles.
+  // One lookup per event, and only when a branch below needs it.
+  let serviceAccountActor: Promise<boolean> | undefined;
+  const actorIsServiceAccount = () =>
+    (serviceAccountActor ??= isServiceAccount(repoFullName, payload.user));
+
+  // Ingestion FIRST (MIN-143): the MR exists in minddy whether Numo or a human
+  // opened it. It must run before any guard that ignores human MRs, which
+  // would otherwise leave them invisible.
   const ingestion = INGESTED_MR_ACTIONS.has(action)
     ? await ingestMergeRequest(repoFullName, iid, attrs, payload.user)
     : null;
@@ -323,7 +320,7 @@ async function handleMergeRequest(
   // Background Numo (MIN-926): reviewers this update asked. The service
   // account asking is Numo's own gesture, which never wakes Numo.
   const newReviewers = action === "update" ? addedGitlabReviewers(payload.changes) : [];
-  if (ingested && newReviewers.length > 0 && !(await isServiceAccount(repoFullName, payload.user))) {
+  if (ingested && newReviewers.length > 0 && !(await actorIsServiceAccount())) {
     await journalPullRequestSignal({
       provider: "gitlab",
       pullRequest: ingested,
@@ -339,7 +336,7 @@ async function handleMergeRequest(
   // he opens, it's Numo, and the ad has already gone out on the agent side.
   if (
     action === "open" &&
-    !(await isServiceAccount(repoFullName, payload.user))
+    !(await actorIsServiceAccount())
   ) {
     await notifyPullRequestOpened(ingested, {
       actor: {
@@ -385,7 +382,7 @@ async function handleMergeRequest(
   const echoed =
     !!actionType &&
     isServiceAccountGesture(actionType) &&
-    (await isServiceAccount(repoFullName, payload.user));
+    (await actorIsServiceAccount());
   // Align every linked ticket's status and record the gesture (MIN-46, MIN-143):
   // merged→done, closed→todo, open/reopen→in_review.
   await applyForgePrToIssue({
@@ -664,16 +661,12 @@ export async function POST(request: NextRequest) {
   const relayed = request.headers.get("x-minddy-relay") === "1";
   let verdict: ReturnType<typeof verifyWebhookToken>;
   if (relayed) {
-    let relaySecret = process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET;
-    if (!relaySecret) {
-      await loadProvisionedRelayConfig();
-      relaySecret = getProvisionedWebhookSecret() ?? undefined;
-    }
+    const relaySecret = await resolveRelayWebhookSecret();
     if (!relaySecret) {
       console.error("[webhooks/gitlab] relay webhook secret is not set — relayed event refused");
       return NextResponse.json({ error: "webhook secret not configured" }, { status: 503 });
     }
-    const signed = verifyGithubSignature(
+    const signed = verifyHmacSha256Signature(
       rawBody,
       request.headers.get("x-minddy-relay-signature"),
       relaySecret,

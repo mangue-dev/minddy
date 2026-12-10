@@ -42,48 +42,42 @@ import { decodeConversationTitle } from
 /**
  * Export of account data (MIN-119, GDPR art. 15 and 20).
  *
- * What the export contains is exactly what deleting the account
- * destroys (`lib/server/account-deletion.ts`), plus what the person has written
- * elsewhere. This symmetry is voluntary: the export is what we take before
- * leaving, it would make no sense for it to be narrower than deletion.
+ * The export covers exactly what deleting the account destroys
+ * (`lib/server/account-deletion.ts`), plus what the person wrote elsewhere.
+ * The symmetry is deliberate: the export is what people take before leaving,
+ * so it must not be narrower than the deletion.
  *
- * Concretely:
- * • the ENTIRE content of the projects it owns — these are those
- * that the deletion of the account takes away, members included;
- * • tickets she created or was assigned in projects she can currently access,
- *   plus comments that she wrote;
- * • everything that is strictly personal: cycles, notepads, conversations
- * with the assistant, notifications, statistics, preferences.
+ * It contains:
+ * - the entire content of the projects the person owns, which are the ones
+ *   deleting the account takes away, members included;
+ * - issues they created or were assigned in projects they can still access,
+ *   plus the comments they wrote;
+ * - everything strictly personal: cycles, notepad, assistant conversations,
+ *   notifications, statistics, preferences.
  *
- * What the export does NOT contain, and why:
- * • the content of other people's projects that she did not write — it is not her
- * given within the meaning of article 20, and the application already shows it to her ;
- * • secrets such as API keys, OAuth tokens, repository credentials, and billing
- * identifiers — file bytes are included for transfer, but credentials are not;
- * • the slightest secret. No key, no token, no fingerprint comes out
- * from here: an export is a file that hangs in a folder of
- * downloads. API keys we only give the prefix already displayed on
- * the screen, Git connections only the name of the linked account.
+ * It does not contain:
+ * - content of other people's projects that they did not write: it is not
+ *   their data in the sense of article 20, and the application already shows
+ *   it to them;
+ * - secrets such as API keys, OAuth tokens, repository credentials and
+ *   billing identifiers. File bytes are included for transfer, but an export
+ *   sits in a downloads folder, so no key, token or fingerprint leaves here:
+ *   API keys appear only as the prefix already shown on screen, Git
+ *   connections only as the name of the linked account.
  */
-
-/** Format version. To be incremented if the shape of the document changes. */
-export const EXPORT_FORMAT_VERSION = CURRENT_ACCOUNT_EXPORT_VERSION;
 
 type Row = Record<string, unknown>;
 
 /**
- * Minimum form of a PostgREST response. The Supabase client is not typed by
- * a schema generated here: the lines already arrive in `unknown` and leave in
- * JSON, so we treat them as such rather than writing an interface by
- * table for a document that does not read any fields.
+ * Minimal shape of a PostgREST response. Rows arrive as `unknown` and leave
+ * as JSON, so the export does not declare an interface per table.
  */
 interface QueryResult {
   data: unknown;
   error: { message: string } | null;
 }
 
-/** Report the error rather than returning an empty batch — a truncated export in
- silence is worse than no export at all. */
+/** Throws instead of returning an empty batch: a silently truncated export is worse than none. */
 function unwrap(table: string, result: QueryResult): unknown {
   if (result.error) throw new Error(`${table}: ${result.error.message}`);
   return result.data;
@@ -137,11 +131,10 @@ async function includeProjectIcons(
   );
 }
 
-// `deleted_at` is one of them: the export gives EVERYTHING that the account holds,
-// trash included (MIN-133) — filtering it would cut off a GDPR export of data
-// still very present. The column says which ones were awaiting purge.
-// The body of the pages is in: without it, the export would say that a wiki exists
-// without giving a line.
+// The export holds everything the account holds, trash included (MIN-133): a
+// GDPR export must not hide data that still exists. `deleted_at` says which
+// rows were awaiting purge. The page body (`content`) is included, since a
+// page is its document.
 const PAGE_COLUMNS =
   "id, project_id, parent_id, title, icon, content, position, favorite, version, " +
   "created_by, updated_by, created_at, updated_at, deleted_at, deleted_by, " +
@@ -214,21 +207,21 @@ export interface AccountExport {
 }
 
 /**
- * Collects an account's export. Reading in service key: the person has the
- * right to see everything about their own data, and going back through RLS would require
- * to carry their session up to here for nothing.
+ * Collects an account's export. It reads with the service key: the person may
+ * see everything about their own data, and going through RLS would only mean
+ * carrying their session down to here.
  */
 export async function buildAccountExport(userId: string): Promise<AccountExport> {
   const service = getServiceClient();
 
   const { data: authUser, error: authError } = await service.auth.admin.getUserById(userId);
   if (authError || !authUser?.user) {
-    throw new Error(authError?.message ?? "Compte introuvable");
+    throw new Error(authError?.message ?? "Account not found");
   }
   const user = authUser.user;
 
-  // Owned projects — the export gives the entire content, since their
-  // suppression suivra celle du compte.
+  // Owned projects: the export gives their entire content, since deleting the
+  // account deletes them too.
   const ownedProjectRows = list(
     "projects",
     await service
@@ -323,9 +316,8 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
       )
       .eq("created_by", userId)
       .order("created_at"),
-    // Files PLACED IN a page (MIN-280). A table apart from
-    // resources, so a separate line here: forgetting them would make an export which
-    // doesn't see half of what the person uploaded.
+    // Files placed inside a page (MIN-280). They live in a table apart from
+    // resources, so they need their own read here.
     service
       .from("page_files")
       .select(
@@ -333,10 +325,8 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
       )
       .eq("created_by", userId)
       .order("created_at"),
-    // The WIKI of owned projects (MIN-283). Body included: a page IS its
-    // document, and an export which only gives the titles would not be a
-    // export. The trashed pages are there, like the tickets — the column
-    // `deleted_at` says which ones were waiting for the purge.
+    // The wiki of owned projects (MIN-283), body included. Trashed pages are
+    // exported like issues; `deleted_at` says which were awaiting purge.
     ownedIds.length
       ? service
           .from("pages")
@@ -371,11 +361,10 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
       )
       .eq("user_id", userId)
       .order("created_at"),
-    // Devices subscribed to push notifications (MIN-183). NEITHER `endpoint`, NOR
-    // `p256dh`/`auth`: this trio IS the ability to push a notification to
-    // this person, and bringing it out in a downloadable file would make it
-    // one more secret to protect, for no additional information —
-    // the label already says what device it is.
+    // Devices subscribed to push notifications (MIN-183). Never `endpoint`,
+    // `p256dh` or `auth`: together they are the ability to push to this person,
+    // so they would be one more secret in a downloadable file. The label
+    // already says which device it is.
     service
       .from("push_subscriptions")
       .select("*")
@@ -390,18 +379,17 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
       )
       .eq("user_id", userId)
       .maybeSingle(),
-    // AI consumption: what was used, not what it cost. THE
-    // montant en dollars du ledger reste interne (l'usage se dit en pourcentage
-    // of the budget on the product side), and it doesn't tell the person anything more about
-    // HER — this is Minddy's billing data, not hers.
+    // AI consumption: what was used, not what it cost. The dollar amount of
+    // the ledger stays internal (usage is shown as a percentage of the budget
+    // in the product); it is Minddy's billing data, not the person's.
     service
       .from("ai_usage")
       .select("feature, model, total_tokens, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(5000),
-    // API keys: the prefix is ​​already what the settings show. `key_hash`
-    // NEVER comes out — that's the secret, even in the form of a print.
+    // API keys: the prefix is what the settings already show. `key_hash`
+    // never leaves: it is the secret, even as a fingerprint.
     service
       .from("api_keys")
       .select("*")
@@ -417,8 +405,8 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
       .select("provider, account_login, account_type, repository_selection, created_at")
       .eq("user_id", userId)
       .order("created_at"),
-    // Personal git account (MIN-144): the login and the provider, never them
-    // tokens — same rules as the line above.
+    // Personal git account (MIN-144): the login and the provider, never the
+    // tokens (same rule as above).
     service
       .from("git_user_identities")
       .select("provider, account_login, provider_account_id, created_at")
@@ -457,8 +445,8 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
     else messagesByConversation.set(key, [message]);
   }
 
-  // A ticket from an owned project can also have been created by the person:
-  // deduplicated so as not to output it twice.
+  // An issue of an owned project can also be one the person created:
+  // deduplicate so it is not written twice.
   const issuesById = new Map<string, Row>();
   for (const issue of [...list("issues", ownedIssues), ...list("issues", myIssues)]) {
     issuesById.set(issue.id as string, issue);
@@ -489,7 +477,7 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
   return {
     transfer_format: ACCOUNT_TRANSFER_FORMAT,
     transfer_version: ACCOUNT_TRANSFER_VERSION,
-    format_version: EXPORT_FORMAT_VERSION,
+    format_version: CURRENT_ACCOUNT_EXPORT_VERSION,
     exported_at: new Date().toISOString(),
     readme: {
       about:

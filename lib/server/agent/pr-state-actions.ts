@@ -13,7 +13,7 @@ import {
   type MergeMethod,
   type RepositoryMergePolicy,
 } from "@/lib/pr-readiness";
-import type { PrStateAction } from "@/lib/pull-request-contract";
+import { prStateFromRef, type PrStateAction } from "@/lib/pull-request-contract";
 import { isForgeApiError } from "./forge";
 import { prOperationErrorResponse, requireActor } from "./pr-access";
 import type { PrActionBody } from "./pr-actions";
@@ -22,7 +22,6 @@ import { broadcastPrChanged } from "./pr-live";
 import { withPrOperation } from "./pr-operation-lock";
 import { readPullRequestReadiness } from "./pr-readiness-read";
 import { actorCall, lockTarget, type PrScope } from "./pr-scope";
-import { prStateFromRef } from "./pull-requests";
 
 export async function prStateActionResponse(
   scope: PrScope,

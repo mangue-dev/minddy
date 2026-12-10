@@ -85,9 +85,9 @@ vi.mock("@/lib/server/git/gitlab-app", () => ({
     rotateGitlabWebhookSecret(...(a as [])),
 }));
 
-const verifyGithubSignature = vi.fn(() => true);
-vi.mock("@/lib/server/git/github-app", () => ({
-  verifyGithubSignature: (...a: unknown[]) => verifyGithubSignature(...(a as [])),
+const verifyHmacSignature = vi.fn(() => true);
+vi.mock("@/lib/server/forge-relay/hmac", () => ({
+  verifyHmacSha256Signature: (...a: unknown[]) => verifyHmacSignature(...(a as [])),
 }));
 
 vi.mock("@/lib/server/after-safe", () => ({
@@ -227,7 +227,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   findPullRequestByNumber.mockResolvedValue(null);
   findPullRequestsByHeadSha.mockResolvedValue([]);
-  verifyGithubSignature.mockReturnValue(true);
+  verifyHmacSignature.mockReturnValue(true);
   managedForge = false;
   enqueueRelayDeliveryForPayload.mockResolvedValue(null);
   linkRows = [
@@ -421,7 +421,7 @@ describe("POST /api/webhooks/github", () => {
   });
 
   it("invalid signature → 401, nothing processed", async () => {
-    verifyGithubSignature.mockReturnValue(false);
+    verifyHmacSignature.mockReturnValue(false);
     const response = await githubPOST(githubRequest());
     expect(response.status).toBe(401);
     expect(syncRemoteIssueEvent).not.toHaveBeenCalled();
@@ -665,13 +665,13 @@ describe("POST /api/webhooks/gitlab — relayed deliveries", () => {
     process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
     const response = await gitlabPOST(relayedGitlabRequest());
     expect(response.status).toBe(200);
-    expect(verifyGithubSignature).toHaveBeenCalledWith(expect.any(String), "sha256=relayed", "relay-webhook-secret");
+    expect(verifyHmacSignature).toHaveBeenCalledWith(expect.any(String), "sha256=relayed", "relay-webhook-secret");
     expect(syncRemoteIssueEvent).toHaveBeenCalledTimes(1);
   });
 
   it("refuses a wrong relay signature", async () => {
     process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
-    verifyGithubSignature.mockReturnValue(false);
+    verifyHmacSignature.mockReturnValue(false);
     const response = await gitlabPOST(relayedGitlabRequest());
     expect(response.status).toBe(401);
     expect(syncRemoteIssueEvent).not.toHaveBeenCalled();
@@ -710,7 +710,7 @@ describe("POST /api/webhooks/github — relayed deliveries", () => {
   it("verifies a relayed delivery against the RELAY secret, never the local app one", async () => {
     process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
     await githubPOST(relayedRequest());
-    expect(verifyGithubSignature).toHaveBeenCalledWith(
+    expect(verifyHmacSignature).toHaveBeenCalledWith(
       expect.any(String),
       "sha256=whatever",
       "relay-webhook-secret",
@@ -720,7 +720,7 @@ describe("POST /api/webhooks/github — relayed deliveries", () => {
   it("keeps verifying DIRECT deliveries against GITHUB_WEBHOOK_SECRET", async () => {
     process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
     await githubPOST(githubRequest());
-    expect(verifyGithubSignature).toHaveBeenCalledWith(
+    expect(verifyHmacSignature).toHaveBeenCalledWith(
       expect.any(String),
       "sha256=whatever",
       "github-app-secret",

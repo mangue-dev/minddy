@@ -1,3 +1,4 @@
+import { isTerminalPrState } from "@/lib/pull-request-contract";
 import type { PullRequestListItem } from "./agent-api";
 
 export const COMPLETED_PULL_REQUESTS_PAGE = 10;
@@ -11,7 +12,7 @@ export const DEFAULT_PULL_REQUEST_SECTIONS: readonly PullRequestSection[] = ["cr
 export function pullRequestSection(
   pr: Pick<PullRequestListItem, "pr_state" | "createdByMe" | "reviewRequestedForMe">,
 ): PullRequestSection {
-  if (pr.pr_state === "merged" || pr.pr_state === "closed") return "completed";
+  if (isTerminalPrState(pr.pr_state)) return "completed";
   if (pr.createdByMe) return "created";
   if (pr.reviewRequestedForMe) return "review";
   return "team";

@@ -300,7 +300,7 @@ export function useCompletedPullRequestsQuery(enabled: boolean) {
 }
 
 /** Lightweight cache key for the persistent navigation badge. */
-export const openPullRequestCountQueryKey = ["pull-requests", "open-count"] as const;
+const openPullRequestCountQueryKey = ["pull-requests", "open-count"] as const;
 
 /**
  * Badge count of open PRs, read on EVERY page (sidebar + tab strip).

@@ -1,4 +1,5 @@
 "use client";
+import { isTerminalPrState } from "@/lib/pull-request-contract";
 import { PAGE_HEADING_GAP, PAGE_TITLE } from "@/components/page-heading";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { PrLinkedIssues, linkedIssues } from "./pr-linked-issues";
@@ -837,7 +838,7 @@ export function PrDetail({
   // `item` comes from the list (DB value, possibly late by a webhook),
   // `pr` of the forge's GET (the truth): the forge wins as soon as it responds.
   const isDraft = pr?.draft ?? item.pr_state === "draft";
-  const isTerminal = item.pr_state === "merged" || item.pr_state === "closed";
+  const isTerminal = isTerminalPrState(item.pr_state);
   const badgeState = isDraft && !isTerminal ? "draft" : item.pr_state;
   // A "generate then merge" job ends when the PR reads merged.
   useEffect(() => {
@@ -855,7 +856,7 @@ export function PrDetail({
   // session: restore the pending marker (card + expiry) from where it
   // left. A terminal state drops it — the job is over, whatever it did.
   useEffect(() => {
-    if (item.pr_state === "merged" || item.pr_state === "closed") {
+    if (isTerminalPrState(item.pr_state)) {
       if (readNumoMergeMarker()?.prId === item.prId) writeNumoMergeMarker(null);
       return;
     }
@@ -1236,7 +1237,7 @@ export function PrDetail({
     setQuoteFocus((n) => n + 1);
   };
 
-  const canRequestExternalReview = canComment && !isTerminal && pr?.state !== "merged" && pr?.state !== "closed";
+  const canRequestExternalReview = canComment && !isTerminal && !(pr && isTerminalPrState(pr.state));
   const requestAiReview = useCallback(async (provider: AiReviewProvider) => {
     if (!canRequestExternalReview || item.provider !== "github" || reviewerRequestPending.current) return;
     reviewerRequestPending.current = true;
@@ -1632,7 +1633,7 @@ export function PrDetail({
             {/* A merged or closed pull request has nothing left to act on:
                 its readiness is a plain badge, never the merge popover. */}
             {!isDraft && !isTerminal && effectiveReadiness
-              && effectiveReadiness.state !== "merged" && effectiveReadiness.state !== "closed" ? (
+              && !isTerminalPrState(effectiveReadiness.state) ? (
               <PrReadinessControl
                 open={readinessOpen}
                 onOpenChange={(open) => {

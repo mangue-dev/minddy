@@ -15,6 +15,7 @@
  * server. Model ids are NOT written here: the tier fields of
  * `lib/ai-model-config.ts` hold them.
  */
+import { FEATURE_TIER_BY_ID } from "@/lib/ai-features";
 import type { ByokModelKey } from "@/lib/ai-surfaces";
 
 export const AI_TASK_TIERS = ["light", "standard", "complex"] as const;
@@ -161,21 +162,7 @@ export function defaultTierOfCallKey(key: LlmCallKey): AiTaskTier {
  * calls (dictation, voice feedback, the landing demo) are absent: their
  * callers write the tier on each text row.
  */
-export const FEATURE_TIERS: Readonly<Record<string, AiTaskTier>> = {
-  web_search: "standard",
-  smart_assign: "light",
-  smart_fill: "light",
-  smart_triage: "light",
-  feedback_classify: "standard",
-  feedback_analyze: "standard",
-  import_map: "standard",
-  brief_split: "complex",
-  faq_ask: "standard",
-  issue_relation: "light",
-  numo_wake: "light",
-  numo_home_brief: "light",
-  merge_message: "light",
-};
+export const FEATURE_TIERS: Readonly<Record<string, AiTaskTier>> = FEATURE_TIER_BY_ID;
 
 /** What the router knows about an `auto` request. Counts, never content. */
 export interface AiRoutingSignals {

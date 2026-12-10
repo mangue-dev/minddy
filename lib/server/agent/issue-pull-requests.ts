@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ScopedIssuePrRow } from "./activity";
+import type { PullRequestState } from "@/lib/pull-request-contract";
 
 /** Flatten junction rows into the existing per-issue activity contract. */
 export async function listIssuePullRequests(
@@ -25,7 +26,7 @@ export async function listIssuePullRequests(
 /** The dates of one pull request linked to a ticket of the project. */
 export interface ProjectPullRequestTimelineRow {
   id: string;
-  state: "draft" | "open" | "merged" | "closed";
+  state: PullRequestState;
   openedAt: string | null;
   mergedAt: string | null;
   issueIds: string[];
