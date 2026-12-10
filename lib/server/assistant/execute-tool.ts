@@ -10,7 +10,6 @@ import { abortableReadClient } from "./abortable-read-client";
 import { categoryStore } from "@/lib/server/category-store";
 import { objectiveStore } from "@/lib/server/objective-store";
 import { readObjective } from "@/lib/server/objective-read";
-import { commentStore } from "@/lib/server/comment-store";
 import "server-only";
 
 import { randomUUID } from "node:crypto";
@@ -20,9 +19,7 @@ import {
   type AdminGrant,
 } from "./admin-tools";
 import { decodeView } from "@/lib/server/view-content";
-import { decodePageProjection } from "@/lib/server/page-content";
 import { decodeProjectName } from "@/lib/server/project-content";
-import { decodeAttachmentRow } from "@/lib/server/attachment-content";
 
 
 import { executeMcpTool, mcpToolIsReadOnly } from "@/lib/server/mcp-client";
@@ -91,17 +88,13 @@ const NUMO_TEXT_TOOLS: IssueTextTools = {
 import {
   addCommentToFeedbackPost,
   addCommentToIssue,
-  addCommentToObjective,
 } from "@/lib/server/add-comment";
-import { deleteIssueComment } from "@/lib/server/delete-comment";
 import { setIssueCategories } from "@/lib/server/set-issue-categories";
-import { getServiceClient } from "@/lib/supabase-service";
 import { attachmentOffset, attachmentReadLimit, listConversationAttachments, readConversationAttachment,
   copyConversationAttachment, createGeneratedFile, embedConversationImage,
   viewDocumentImage } from "./conversation-attachments";
 import { inlineImageFromResource } from "@/lib/server/inline-images";
 import { GeneratedFileError } from "./generated-files";
-import { insertAttachments } from "@/lib/server/attachments";
 import { imagesIn } from "@/lib/server/document-images";
 import { readResultForReader } from "@/lib/server/mention-access";
 import { withoutMentionLabels } from "@/lib/mention-link";
@@ -109,8 +102,6 @@ import {
   BULK_WRITE_CONCURRENCY,
   mapWithConcurrency,
 } from "@/lib/map-with-concurrency";
-import { FaviconError } from "@/lib/server/favicon";
-import { resolveLinkResource } from "@/lib/server/link-resource";
 import {
   addIssueRelation,
   findIssueRelation,
@@ -124,18 +115,30 @@ import { createView, updateView } from "@/lib/server/views";
 import {
   createObjective,
 } from "@/lib/server/objectives";
-import { updateObjectiveForAgent } from "@/lib/server/agent/objective-operations";
+import {
+  addObjectiveCommentForAgent,
+  groupObjectiveResources,
+  selectObjectiveResourceRows,
+  updateObjectiveForAgent,
+} from "@/lib/server/agent/objective-operations";
+import { deleteIssueCommentForAgent } from "@/lib/server/agent/comment-operations";
+import { agentIntegrationWebhook } from "@/lib/server/agent/integration-operations";
+import { attachPageOrLinkForAgent, checkResourceComment } from "@/lib/server/agent/resource-operations";
+import {
+  createRoutineForAgent,
+  listProjectRoutinesForAgent,
+  updateRoutineForAgent,
+} from "@/lib/server/agent/routine-operations";
+import {
+  addScratchpadTasksForAgent,
+  setScratchpadForAgent,
+  updateScratchpadTaskStatesForAgent,
+} from "@/lib/server/agent/scratchpad-operations";
 import { createCategory, reorderCategories, updateCategory } from "@/lib/server/categories";
 import { updateProjectSettings } from "@/lib/server/update-project";
-import {
-  createRoutine,
-  getRoutineForUser,
-  listRoutinesForUser,
-  updateRoutine,
-} from "@/lib/server/routines";
+import { getRoutineForUser } from "@/lib/server/routines";
 import {
   COMMENT_NOT_ALLOWED_MESSAGE,
-  DELETE_COMMENT_ERROR_TEXTS,
   NOT_IN_CURRENT_CYCLE_TEXT,
   PR_LINK_REFUSAL_TEXTS,
   READ_ONLY_PROJECT_MESSAGE,
@@ -207,11 +210,9 @@ import type { FillWeights } from "@/lib/cycle";
 import {
   getScratchpad,
   editScratchpadText,
-  mutateScratchpad,
-  setScratchpad,
+  type ScratchpadTaskChange,
 } from "@/lib/server/scratchpad";
 import {
-  appendScratchpadTasks,
   splitScratchpadSections,
   MAX_SCRATCHPAD_LENGTH,
   type NewTask,
@@ -219,7 +220,6 @@ import {
 import {
   isPlanTaskState,
   parsePlan,
-  setTaskState,
   MAX_PLAN_LENGTH,
   type ParsedPlan,
   type PlanTaskState,
@@ -235,7 +235,6 @@ import {
   searchIssues,
   type ReadContext,
 } from "@/lib/server/issue-reads";
-import { resourceSummary } from "@/lib/server/resource-select";
 import {
   TRASH_RETENTION_DAYS,
   TRASH_TYPES,
@@ -486,16 +485,12 @@ function capabilityDenied(toolName: string, capability: string): ToolExecution {
   if (capability === "comment") return toolError(COMMENT_NOT_ALLOWED_MESSAGE);
   if (capability === "write") return toolError(READ_ONLY_PROJECT_MESSAGE);
   if (toolName === "create_routine" || toolName === "update_routine") {
-    return toolError(routineErrorMessage({ errorKey: "ownerOnly" }));
+    return toolError(ROUTINE_ERROR_TEXTS.ownerOnly);
   }
   if (toolName === "propose_backlog") {
     return toolError("Only the project owner can seed the backlog of this project.");
   }
   return settingsError("ownerOnly");
-}
-
-function routineErrorMessage(r: { errorKey: keyof typeof ROUTINE_ERROR_TEXTS }): string {
-  return ROUTINE_ERROR_TEXTS[r.errorKey];
 }
 
 /** The days of a cadence, such as a model sends them (often in bulk). */
@@ -1950,33 +1945,11 @@ async function executeProjectTool(
           .is("deleted_at", null)
           .eq("project_id", projectId)
           .order("created_at", { ascending: true }),
-        ctx.supabase
-          .from("attachments")
-          .select(
-            "id, objective_id, kind, url, page_id, file_name, mime_type, size_bytes, page:pages(id, project_id, title, encrypted_content, encryption_version)",
-          )
-          .eq("project_id", projectId)
-          .not("objective_id", "is", null)
-          // An objective resource can be recognized by its null `comment_id`: the
-          // thread has some too, and they don't belong to
-          // the objective, but to the message.
-          .is("comment_id", null)
-          .order("created_at", { ascending: true }),
+        selectObjectiveResourceRows(ctx.supabase, projectId),
       ]);
       if (error) return toolError(error.message);
 
-      const resourcesByObjective = new Map<
-        string,
-        Record<string, unknown>[]
-      >();
-      for (const stored of attachmentRows ?? []) {
-        const row = await decodeAttachmentRow("attachments", stored,
-          ctx.userId, projectId);
-        const id = row.objective_id as string;
-        const list = resourcesByObjective.get(id) ?? [];
-        list.push(resourceSummary(row));
-        resourcesByObjective.set(id, list);
-      }
+      const resourcesByObjective = await groupObjectiveResources(attachmentRows, projectId, ctx.userId);
 
       return {
         result: {
@@ -2020,19 +1993,11 @@ async function executeProjectTool(
             kind: row.kind,
             objective_id: row.objective_id,
             revoked_at: row.revoked_at,
-            // Without URL there is no webhook: `null` rather than an object to
-            // half filled, which would make it look like a webhook is turned off but set.
-            webhook: row.webhook_url
-              ? {
-                  url: await decodeIntegrationField(row,"webhook_url",row.webhook_url),
-                  events: row.webhook_events,
-                  scope: row.webhook_scope,
-                  last_status: normalizeWebhookStatus(
-                    row.webhook_last_status,
-                  ),
-                  last_at: row.webhook_last_at,
-                }
-              : null,
+            webhook: agentIntegrationWebhook({
+              ...row,
+              webhook_url: await decodeIntegrationField(row, "webhook_url", row.webhook_url),
+              webhook_last_status: normalizeWebhookStatus(row.webhook_last_status),
+            }),
           }))),
         },
         success: true,
@@ -2373,17 +2338,14 @@ async function executeProjectTool(
       const scoped = await assertIssueInProject(ctx.supabase, issueId, projectId);
       if (!scoped.ok) return toolError(scoped.error);
       if (!commentId) return toolError("comment_id is required.");
-      const result = await deleteIssueComment({
+      const result = await deleteIssueCommentForAgent({
         commentId,
         actorId: ctx.userId,
         projectId,
         issueId,
       });
-      if (!result.ok) return toolError(DELETE_COMMENT_ERROR_TEXTS[result.error]);
-      return {
-        result: { deleted: true, comment_id: result.commentId, was_thread_root: result.isThreadRoot },
-        success: true,
-      };
+      if (!result.ok) return toolError(result.message);
+      return { result: result.deleted, success: true };
     }
 
     case "create_watch":
@@ -2394,20 +2356,19 @@ async function executeProjectTool(
 
     case "add_objective_comment": {
       const objectiveId = typeof args.objective_id === "string" ? args.objective_id.trim() : "";
-      const { data: objective } = await objectiveStore(ctx.supabase)
-        .select("id")
-        .is("deleted_at", null)
-        .eq("id", objectiveId)
-        .eq("project_id", projectId)
-        .maybeSingle();
-      if (!objective) return toolError("Objective not found in this project.");
-      const result = await addCommentToObjective({
+      const result = await addObjectiveCommentForAgent({
+        client: ctx.supabase,
+        projectId,
         objectiveId,
         actorId: ctx.userId,
         body: typeof args.body === "string" ? args.body : "",
         viaAssistant: true,
       });
-      if (!result.ok) return libError(result);
+      if (!result.ok) {
+        return result.reason === "notFound"
+          ? toolError("Objective not found in this project.")
+          : libError(result.failure);
+      }
       return { result: { comment: result.comment }, success: true };
     }
 
@@ -2461,22 +2422,19 @@ async function executeProjectTool(
         );
         if (!scoped.ok) return toolError(scoped.error);
       } else {
-        const { data: objective } = await objectiveStore(ctx.supabase)
-          .select("id")
-          .is("deleted_at", null)
-          .eq("id", objectiveId)
-          .eq("project_id", projectId)
-          .maybeSingle();
-        if (!objective) {
-          return toolError("Objective not found in this project.");
-        }
+        const scoped = await assertObjectiveInProject(ctx.supabase, objectiveId, projectId);
+        if (!scoped.ok) return toolError(scoped.error);
       }
 
       if (commentId) {
-        const { data: comment, error } = await commentStore(ctx.supabase, "comments", ctx.userId)
-          .select("id,issue_id,objective_id,author_id").eq("id", commentId).maybeSingle();
-        if (error || !comment || comment.issue_id !== (issueId || null)
-          || comment.objective_id !== (objectiveId || null) || comment.author_id !== ctx.userId) {
+        const checked = await checkResourceComment({
+          client: ctx.supabase,
+          readerId: ctx.userId,
+          commentId,
+          parent: { issueId: issueId || null, objectiveId: objectiveId || null },
+          actorId: ctx.userId,
+        });
+        if (checked !== "ok") {
           return toolError("Comment not found on this parent or not authored by you.");
         }
       }
@@ -2489,72 +2447,38 @@ async function executeProjectTool(
           mime_type: row.mime_type, size_bytes: row.size_bytes, comment_id: row.comment_id } }, success: true };
       }
 
-      let resource;
-      if (pageId) {
-        // The title is reread here, not requested from the model: this is the only source
-        // that cannot select the wrong page.
-        const { data: page } = await ctx.supabase
-          .from("pages")
-          .select("id, project_id, title, encrypted_content, encryption_version")
-          .eq("id", pageId)
-          .eq("project_id", projectId)
-          .is("deleted_at", null)
-          .maybeSingle();
-        if (!page) return toolError("Page not found in this project.");
-        const clearPage = await decodePageProjection(page, ctx.userId);
-        resource = {
-          kind: "page" as const,
-          page_id: pageId,
-          file_name: ((clearPage.title as string) ?? "").trim() || "Page",
-        };
-      } else {
-        try {
-          resource = await resolveLinkResource(url);
-        } catch (e) {
-          if (e instanceof FaviconError) {
-            return toolError(
-              "That url can't be reached — it must be a public http(s) address.",
-            );
-          }
-          return toolError((e as Error).message);
+      const attached = await attachPageOrLinkForAgent({
+        client: ctx.supabase,
+        projectId,
+        actorId: ctx.userId,
+        parent: { issueId: issueId || null, objectiveId: objectiveId || null },
+        commentId: commentId || null,
+        source: pageId ? { pageId } : { url },
+      });
+      if (!attached.ok) {
+        switch (attached.reason) {
+          case "pageNotFound":
+            return toolError("Page not found in this project.");
+          case "unreachableUrl":
+            return toolError("That url can't be reached — it must be a public http(s) address.");
+          default:
+            return toolError(attached.message);
         }
       }
-
-      try {
-        const [row] = await insertAttachments(getServiceClient(), {
-          projectId,
-          issueId: issueId || null,
-          objectiveId: objectiveId || null,
-          commentId: commentId || null,
-          createdBy: ctx.userId,
-          resources: [resource],
-        });
-        return {
-          result: {
-            resource: pageId
-              ? {
-                  id: row.id,
-                  kind: "page",
-                  page_id: row.page_id,
-                  title: row.file_name,
-                }
-              : {
-                  id: row.id,
-                  kind: "link",
-                  url: row.url,
-                  title: row.file_name,
-                },
-          },
-          success: true,
-        };
-      } catch (e) {
-        return toolError((e as Error).message);
-      }
+      const { row } = attached;
+      return {
+        result: {
+          resource: pageId
+            ? { id: row.id, kind: "page", page_id: row.page_id, title: row.file_name }
+            : { id: row.id, kind: "link", url: row.url, title: row.file_name },
+        },
+        success: true,
+      };
     }
 
     // ── Routines (MIN-185) ──────────────────────────────────────────
     case "create_routine": {
-      const result = await createRoutine({
+      const result = await createRoutineForAgent({
         projectId,
         actorId: ctx.userId,
         trigger: args.trigger,
@@ -2572,7 +2496,7 @@ async function executeProjectTool(
         // core refuses rather than defaulting to UTC.
         timezone: typeof args.timezone === "string" ? args.timezone : "",
       });
-      if (!result.ok) return toolError(routineErrorMessage(result));
+      if (!result.ok) return toolError(result.message);
       return {
         result: { routine: routineForAssistantTool(result.routine) },
         success: true,
@@ -2580,9 +2504,7 @@ async function executeProjectTool(
     }
 
     case "list_routines": {
-      const rows = (await listRoutinesForUser(ctx.userId)).filter(
-        (r) => r.project_id === projectId,
-      );
+      const rows = await listProjectRoutinesForAgent(ctx.userId, projectId);
       const routineId =
         typeof args.routine_id === "string" ? args.routine_id : "";
       const routines = routinesForAssistantTool(rows, routineId);
@@ -2599,7 +2521,7 @@ async function executeProjectTool(
         typeof args.routine_id === "string" ? args.routine_id : "";
       if (!routineId)
         return toolError("routine_id is required (see list_routines).");
-      const result = await updateRoutine({
+      const result = await updateRoutineForAgent({
         routineId,
         projectId,
         actorId: ctx.userId,
@@ -2626,7 +2548,7 @@ async function executeProjectTool(
           ? { timezone: args.timezone }
           : {}),
       });
-      if (!result.ok) return toolError(routineErrorMessage(result));
+      if (!result.ok) return toolError(result.message);
       return {
         result: { routine: routineForAssistantTool(result.routine) },
         success: true,
@@ -4462,12 +4384,8 @@ async function executeScratchpadTool(
         ? args.section.trim()
         : undefined;
 
-    // Appending is position-independent: mutateScratchpad re-reads and re-appends
-    // under CAS on conflict, so the tasks land on top of the user's latest text.
-    const result = await mutateScratchpad(db, ctx.userId, (content) =>
-      appendScratchpadTasks(content, tasks, section),
-    );
-    if (result.status === "aborted") {
+    const result = await addScratchpadTasksForAgent({ client: db, userId: ctx.userId, tasks, section });
+    if (result.status === "sectionNotFound") {
       const current = await getScratchpad(db, ctx.userId);
       const known = scratchpadSections(current.content);
       return toolError(
@@ -4491,7 +4409,7 @@ async function executeScratchpadTool(
     if (!raw || raw.length === 0 || raw.length > 50) {
       return toolError("tasks must be a list of 1 to 50 task-state changes.");
     }
-    const changes: { index: number; state: PlanTaskState }[] = [];
+    const changes: ScratchpadTaskChange[] = [];
     for (const item of raw) {
       const row = item as Record<string, unknown>;
       const index = row.task_index;
@@ -4504,35 +4422,31 @@ async function executeScratchpadTool(
           `Invalid task state "${String(state)}" — use pending, in_progress, completed or cancelled.`,
         );
       }
-      changes.push({ index, state });
+      changes.push({ task_index: index, state });
     }
 
     const expectedRev = parseExpectedRev(args.expected_rev);
-    const current = await getScratchpad(db, ctx.userId);
-    // Stale indices point at other tasks — refuse rather than flip the wrong one.
-    if (expectedRev !== null && current.rev !== expectedRev) {
-      return toolError(STALE_REV(expectedRev, current.rev, true));
+    const outcome = await updateScratchpadTaskStatesForAgent({
+      client: db,
+      userId: ctx.userId,
+      changes,
+      expectedRev,
+    });
+    if (outcome.status === "stale") {
+      return toolError(STALE_REV(expectedRev!, outcome.rev, true));
     }
-    const parsed = parsePlan(current.content);
-    for (const change of changes) {
-      if (change.index >= parsed.tasks.length) {
-        return toolError(
-          `task_index ${change.index} is out of range — the notebook has ${parsed.tasks.length} task(s)${parsed.tasks.length > 0 ? ` (valid indices 0..${parsed.tasks.length - 1})` : ""}.`,
-        );
-      }
+    if (outcome.status === "outOfRange") {
+      return toolError(
+        `task_index ${outcome.index} is out of range — the notebook has ${outcome.total} task(s)${outcome.total > 0 ? ` (valid indices 0..${outcome.total - 1})` : ""}.`,
+      );
     }
-    let next = current.content;
-    for (const change of changes) {
-      next = setTaskState(next, parsed.tasks[change.index].line, change.state);
-    }
-    const saved = await setScratchpad(db, ctx.userId, next, current.rev);
-    if (saved.conflicted) return toolError(CONCURRENT_EDIT);
+    if (outcome.status === "conflict") return toolError(CONCURRENT_EDIT);
     return {
       result: {
         updated: changes.length,
-        rev: saved.rev,
-        progress: saved.progress,
-        tasks: scratchpadTaskList(saved.content),
+        rev: outcome.state.rev,
+        progress: outcome.state.progress,
+        tasks: scratchpadTaskList(outcome.state.content),
       },
       success: true,
     };
@@ -4571,27 +4485,16 @@ async function executeScratchpadTool(
     );
   }
   const expectedRev = parseExpectedRev(args.expected_rev);
-  if (expectedRev !== null) {
-    const write = await setScratchpad(db, ctx.userId, content, expectedRev);
-    if (write.conflicted) {
-      return toolError(STALE_REV(expectedRev, write.rev, false));
-    }
-    return {
-      result: {
-        rev: write.rev,
-        progress: write.progress,
-        tasks: scratchpadTaskList(write.content),
-      },
-      success: true,
-    };
+  const written = await setScratchpadForAgent({ client: db, userId: ctx.userId, content, expectedRev });
+  if (written.status === "stale") {
+    return toolError(STALE_REV(expectedRev!, written.rev, false));
   }
-  const result = await mutateScratchpad(db, ctx.userId, () => content);
-  if (result.status !== "ok") return toolError(CONCURRENT_EDIT);
+  if (written.status === "conflict") return toolError(CONCURRENT_EDIT);
   return {
     result: {
-      rev: result.state.rev,
-      progress: result.state.progress,
-      tasks: scratchpadTaskList(result.state.content),
+      rev: written.state.rev,
+      progress: written.state.progress,
+      tasks: scratchpadTaskList(written.state.content),
     },
     success: true,
   };

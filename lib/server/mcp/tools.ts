@@ -28,11 +28,9 @@ import { issueStore } from "@/lib/server/issue-store";
 import { categoryStore } from "@/lib/server/category-store";
 import { objectiveStore } from "@/lib/server/objective-store";
 import { readObjective } from "@/lib/server/objective-read";
-import { commentStore } from "@/lib/server/comment-store";
 import { readIssueEvents } from "@/lib/server/issue-event-store";
 import "server-only";
 import { decodeAttachmentRow } from "@/lib/server/attachment-content";
-import { decodePageProjection } from "@/lib/server/page-content";
 
 import { z } from "zod";
 
@@ -48,7 +46,7 @@ import {
   type ResolvedIssueRef,
 } from "@/lib/server/issue-reads";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
-import { joinedPage, resourceSummary } from "@/lib/server/resource-select";
+import { joinedPage } from "@/lib/server/resource-select";
 import { resolveApiKeyActors } from "@/lib/server/api-key-actors";
 import { displayName } from "@/lib/display-name";
 import { isForgePrEvent, forgePrActor } from "@/lib/pr-events";
@@ -86,12 +84,29 @@ import { reorderCategories } from "@/lib/server/categories";
 import {
   addCommentToIssue,
   addCommentToFeedbackPost,
-  addCommentToObjective,
 } from "@/lib/server/add-comment";
 import {
-  deleteIssueComment,
-  type DeleteCommentResult,
-} from "@/lib/server/delete-comment";
+  deleteIssueCommentForAgent,
+  type AgentCommentDeleteFailure,
+} from "@/lib/server/agent/comment-operations";
+import { agentIntegrationWebhook } from "@/lib/server/agent/integration-operations";
+import {
+  addObjectiveCommentForAgent,
+  groupObjectiveResources,
+  selectObjectiveResourceRows,
+} from "@/lib/server/agent/objective-operations";
+import { attachPageOrLinkForAgent, checkResourceComment } from "@/lib/server/agent/resource-operations";
+import {
+  createRoutineForAgent,
+  deleteRoutineForAgent,
+  listProjectRoutinesForAgent,
+  updateRoutineForAgent,
+} from "@/lib/server/agent/routine-operations";
+import {
+  addScratchpadTasksForAgent,
+  setScratchpadForAgent,
+  updateScratchpadTaskStatesForAgent,
+} from "@/lib/server/agent/scratchpad-operations";
 import { getProjectFeedbackPost } from "@/lib/server/feedback/team-guard";
 import {
   listTeamFeedback,
@@ -127,20 +142,13 @@ import { WEBHOOK_EVENTS, WEBHOOK_SCOPES } from "@/lib/server/webhooks";
 import { SITE_URL } from "@/lib/site";
 import {
   downloadAttachment,
-  insertAttachments,
   signedAttachmentUrl,
   uploadAttachment,
 } from "@/lib/server/attachments";
-import { FaviconError } from "@/lib/server/favicon";
-import { resolveLinkResource } from "@/lib/server/link-resource";
 import {
   createObjective,
 } from "@/lib/server/objectives";
 import {
-  createRoutine,
-  deleteRoutine,
-  listRoutinesForUser,
-  updateRoutine,
   type Routine,
   type RoutineErrorKey,
 } from "@/lib/server/routines";
@@ -189,11 +197,8 @@ import { moveIssuesBetweenCycles } from "@/lib/server/cycle-issues";
 import {
   editScratchpadText,
   getScratchpad,
-  setScratchpad,
-  mutateScratchpad,
-  applyScratchpadTaskChanges,
 } from "@/lib/server/scratchpad";
-import { MAX_SCRATCHPAD_LENGTH, appendScratchpadTasks } from "@/lib/scratchpad";
+import { MAX_SCRATCHPAD_LENGTH } from "@/lib/scratchpad";
 import { effortToPoints, statusCompletionCredit, todayISO } from "@/lib/cycle";
 import {
   issueIdentifier,
@@ -254,11 +259,9 @@ import {
   INBOX_READ_STATES,
 } from "@/lib/inbox-tool";
 import {
-  DELETE_COMMENT_ERROR_TEXTS,
   NOT_IN_CURRENT_CYCLE_TEXT,
   PR_LINK_REFUSAL_TEXTS,
   ROLE_ERROR_TEXTS,
-  ROUTINE_ERROR_TEXTS,
 } from "@/lib/server/agent/error-texts";
 import { MAX_BULK_ISSUES, MAX_EDIT_DIFF_CHARS } from "./surface-limits";
 import {
@@ -341,22 +344,13 @@ function coreMessage(r: CoreFailure, fallback = "Request failed"): string {
 }
 
 /** Stable MCP error codes for the comment delete core (MIN-1049). */
-const DELETE_COMMENT_CODES: Record<
-  Extract<DeleteCommentResult, { ok: false }>["error"],
-  string
-> = {
+const DELETE_COMMENT_CODES: Record<AgentCommentDeleteFailure, string> = {
   notFound: "not_found",
   notIssueComment: "invalid_params",
   notAuthor: "forbidden",
   notAllowed: "forbidden",
   databaseError: "database_error",
 };
-
-function deleteCommentFail(
-  error: Extract<DeleteCommentResult, { ok: false }>["error"],
-): ToolResult {
-  return fail(DELETE_COMMENT_CODES[error], DELETE_COMMENT_ERROR_TEXTS[error]);
-}
 
 /** Map a lib/server/* core failure to a stable MCP error. */
 function coreFail(r: CoreFailure): ToolResult {
@@ -514,8 +508,8 @@ const ROUTINE_FAILURE_CODES: Record<RoutineErrorKey, string> = {
   databaseError: "database_error",
 };
 
-function routineFailure(r: { errorKey: RoutineErrorKey }): ToolResult {
-  return fail(ROUTINE_FAILURE_CODES[r.errorKey], ROUTINE_ERROR_TEXTS[r.errorKey]);
+function routineFailure(r: { errorKey: RoutineErrorKey; message: string }): ToolResult {
+  return fail(ROUTINE_FAILURE_CODES[r.errorKey], r.message);
 }
 
 const ISSUE_REF = z
@@ -2030,28 +2024,13 @@ export function registerMinddyTools(
         service.rpc("objective_issue_tally", { p_project_id: scope.access.project.id }),
         // Objective-level resources (comment_id null) — metadata only; a
         // file's bytes come from minddy_get_resource by id.
-        service
-          .from("attachments")
-          .select(
-            "id, objective_id, kind, url, page_id, file_name, mime_type, size_bytes, page:pages(id, project_id, title, encrypted_content, encryption_version)",
-          )
-          .eq("project_id", scope.access.project.id)
-          .not("objective_id", "is", null)
-          .is("comment_id", null)
-          .order("created_at", { ascending: true }),
+        selectObjectiveResourceRows(service, scope.access.project.id),
       ]);
       if (error) return fail("database_error", error.message);
       if (issuesError) return fail("database_error", issuesError.message);
 
-      const resourcesByObjective = new Map<string, Record<string, unknown>[]>();
-      for (const stored of attachmentRows ?? []) {
-        const row = await decodeAttachmentRow("attachments", stored,
-          scope.userId, scope.access.project.id);
-        const id = row.objective_id as string;
-        const list = resourcesByObjective.get(id) ?? [];
-        list.push(resourceSummary(row));
-        resourcesByObjective.set(id, list);
-      }
+      const resourcesByObjective = await groupObjectiveResources(
+        attachmentRows, scope.access.project.id, scope.userId);
 
       // Progress: done/total stay raw issue counts for the label, but percent
       // is weighted by effort in Fibonacci points (effortToPoints) with
@@ -3122,19 +3101,14 @@ export function registerMinddyTools(
       const scope = await requireIssueScope(extra, args);
       if ("error" in scope) return scope.error;
 
-      const result = await deleteIssueComment({
+      const result = await deleteIssueCommentForAgent({
         commentId: args.comment_id,
         actorId: scope.userId,
         projectId: scope.access.project.id,
         issueId: scope.issue.id,
       });
-      if (!result.ok) return deleteCommentFail(result.error);
-      return ok({
-        deleted: true,
-        comment_id: result.commentId,
-        // A thread's first comment takes its replies with it.
-        was_thread_root: result.isThreadRoot,
-      });
+      if (!result.ok) return fail(DELETE_COMMENT_CODES[result.error], result.message);
+      return ok(result.deleted);
     },
   );
 
@@ -3230,97 +3204,63 @@ export function registerMinddyTools(
       }
 
       if (args.comment_id) {
-        const { data: comment } = await commentStore(getServiceClient(), "comments")
-          .select("id, issue_id, author_id")
-          .eq("id", args.comment_id)
-          .maybeSingle();
-        if (!comment || comment.issue_id !== ref.issue.id) {
+        const checked = await checkResourceComment({
+          client: getServiceClient(),
+          commentId: args.comment_id,
+          parent: { issueId: ref.issue.id, objectiveId: null },
+          actorId: ref.userId,
+        });
+        if (checked === "notFound") {
           return fail("not_found", "Comment not found on this issue.");
         }
         // A comment's attachments show under its author: only they add one,
         // as in the app and in Numo's add_resource (MIN-1106).
-        if (comment.author_id !== ref.userId) {
+        if (checked === "notAuthor") {
           return fail("forbidden", "Only the comment's author can attach to it.");
         }
       }
 
-      if (wantsPage) {
-        const pageId = (args.page_id as string).trim();
-        // The title is read again HERE rather than taken from the caller: it is
-        // the only source that cannot lie, and the copy stored on the row only
-        // serves readers without the join.
-        const { data: page } = await getServiceClient()
-          .from("pages")
-          .select("id, project_id, title, encrypted_content, encryption_version")
-          .eq("id", pageId)
-          .eq("project_id", scope.access.project.id)
-          .is("deleted_at", null)
-          .maybeSingle();
-        if (!page) {
-          return fail("not_found", "Page not found in this project.");
+      if (wantsPage || wantsLink) {
+        const pageId = wantsPage ? (args.page_id as string).trim() : "";
+        const attached = await attachPageOrLinkForAgent({
+          client: getServiceClient(),
+          projectId: scope.access.project.id,
+          actorId: scope.userId,
+          parent: { issueId: ref.issue.id, objectiveId: null },
+          commentId: args.comment_id ?? null,
+          source: wantsPage ? { pageId } : { url: args.url as string },
+        });
+        if (!attached.ok) {
+          switch (attached.reason) {
+            case "pageNotFound":
+              return fail("not_found", "Page not found in this project.");
+            case "unreachableUrl":
+              return fail(
+                "invalid_params",
+                "That url can't be reached: it must be a public http(s) address.",
+              );
+            default:
+              return fail("database_error", attached.message);
+          }
         }
-        const clearPage = await decodePageProjection(page, scope.userId);
-        try {
-          const [row] = await insertAttachments(getServiceClient(), {
-            projectId: scope.access.project.id,
-            issueId: ref.issue.id,
-            commentId: args.comment_id ?? null,
-            createdBy: scope.userId,
-            resources: [
-              {
+        const { row } = attached;
+        return ok({
+          resource: wantsPage
+            ? {
+                id: row.id,
                 kind: "page",
                 page_id: pageId,
-                file_name: (clearPage.title as string)?.trim() || "Page",
+                title: row.file_name,
+                comment_id: row.comment_id,
+              }
+            : {
+                id: row.id,
+                kind: "link",
+                url: row.url,
+                title: row.file_name,
+                comment_id: row.comment_id,
               },
-            ],
-          });
-          return ok({
-            resource: {
-              id: row.id,
-              kind: "page",
-              page_id: pageId,
-              title: row.file_name,
-              comment_id: row.comment_id,
-            },
-          });
-        } catch (e) {
-          return fail("database_error", (e as Error).message);
-        }
-      }
-
-      if (wantsLink) {
-        let resource;
-        try {
-          resource = await resolveLinkResource(args.url as string);
-        } catch (e) {
-          if (e instanceof FaviconError) {
-            return fail(
-              "invalid_params",
-              "That url can't be reached: it must be a public http(s) address.",
-            );
-          }
-          return fail("database_error", (e as Error).message);
-        }
-        try {
-          const [row] = await insertAttachments(getServiceClient(), {
-            projectId: scope.access.project.id,
-            issueId: ref.issue.id,
-            commentId: args.comment_id ?? null,
-            createdBy: scope.userId,
-            resources: [resource],
-          });
-          return ok({
-            resource: {
-              id: row.id,
-              kind: "link",
-              url: row.url,
-              title: row.file_name,
-              comment_id: row.comment_id,
-            },
-          });
-        } catch (e) {
-          return fail("database_error", (e as Error).message);
-        }
+        });
       }
 
       if (!args.file_name?.trim()) {
@@ -4083,25 +4023,19 @@ export function registerMinddyTools(
       const scope = await requireProject(extra, args.project_id);
       if ("error" in scope) return scope.error;
 
-      // The core checks access to the objective's project, not that it is THIS
-      // project: without this, an objective of another accessible project
-      // would pass.
-      const { data: obj } = await objectiveStore(getServiceClient())
-        .select("id")
-        .is("deleted_at", null)
-        .eq("id", args.objective_id)
-        .eq("project_id", scope.access.project.id)
-        .maybeSingle();
-      if (!obj)
-        return fail("not_found", "Objective not found in this project.");
-
-      const result = await addCommentToObjective({
+      const result = await addObjectiveCommentForAgent({
+        client: getServiceClient(),
+        projectId: scope.access.project.id,
         objectiveId: args.objective_id,
         actorId: scope.userId,
         body: args.body,
         mcpKeyId: scope.keyId,
       });
-      if (!result.ok) return coreFail(result);
+      if (!result.ok) {
+        return result.reason === "notFound"
+          ? fail("not_found", "Objective not found in this project.")
+          : coreFail(result.failure);
+      }
       return ok({ comment: result.comment });
     },
   );
@@ -4195,46 +4129,29 @@ export function registerMinddyTools(
       const auth = requireUser(extra);
       if ("error" in auth) return auth.error;
       try {
-        const service = getServiceClient();
-        // With expected_rev: a strict compare-and-swap — a stale base is refused
-        // so the user's concurrent edits are never overwritten. Without it: an
-        // unconditional (but still atomic) overwrite for backward compatibility.
-        if (args.expected_rev !== undefined) {
-          const write = await setScratchpad(
-            service,
-            auth.userId,
-            args.content,
-            args.expected_rev,
+        const written = await setScratchpadForAgent({
+          client: getServiceClient(),
+          userId: auth.userId,
+          content: args.content,
+          expectedRev: args.expected_rev,
+        });
+        if (written.status === "stale") {
+          return fail(
+            "conflict",
+            `The scratchpad changed since rev ${args.expected_rev} (it is now at rev ${written.rev}). The user likely edited it in the app. Call minddy_get_scratchpad again, reapply your change onto the fresh content, and set it with the new rev.`,
           );
-          if (write.conflicted) {
-            return fail(
-              "conflict",
-              `The scratchpad changed since rev ${args.expected_rev} (it is now at rev ${write.rev}). The user likely edited it in the app. Call minddy_get_scratchpad again, reapply your change onto the fresh content, and set it with the new rev.`,
-            );
-          }
-          return ok({
-            content: write.content,
-            updated_at: write.updated_at,
-            rev: write.rev,
-            progress: write.progress,
-          });
         }
-        const result = await mutateScratchpad(
-          service,
-          auth.userId,
-          () => args.content,
-        );
-        if (result.status !== "ok") {
+        if (written.status === "conflict") {
           return fail(
             "conflict",
             "The scratchpad is being edited concurrently; read it again and retry.",
           );
         }
         return ok({
-          content: result.state.content,
-          updated_at: result.state.updated_at,
-          rev: result.state.rev,
-          progress: result.state.progress,
+          content: written.state.content,
+          updated_at: written.state.updated_at,
+          rev: written.state.rev,
+          progress: written.state.progress,
         });
       } catch (err) {
         return fail("database_error", (err as Error).message);
@@ -4289,19 +4206,19 @@ export function registerMinddyTools(
       const auth = requireUser(extra);
       if ("error" in auth) return auth.error;
       try {
-        const result = await applyScratchpadTaskChanges(
-          getServiceClient(),
-          auth.userId,
-          args.tasks,
-          args.expected_rev,
-        );
-        if (result.status === "stale_rev") {
+        const result = await updateScratchpadTaskStatesForAgent({
+          client: getServiceClient(),
+          userId: auth.userId,
+          changes: args.tasks,
+          expectedRev: args.expected_rev,
+        });
+        if (result.status === "stale") {
           return fail(
             "conflict",
             `The scratchpad changed since rev ${args.expected_rev} (it is now at rev ${result.rev}), so your task indices may no longer match. Call minddy_get_scratchpad again for fresh indices and retry.`,
           );
         }
-        if (result.status === "out_of_range") {
+        if (result.status === "outOfRange") {
           return fail(
             "invalid_params",
             `task_index ${result.index} is out of range: the scratchpad has ${result.total} task(s) (valid indices 0..${Math.max(0, result.total - 1)}).`,
@@ -4382,22 +4299,17 @@ export function registerMinddyTools(
       const auth = requireUser(extra);
       if ("error" in auth) return auth.error;
       try {
-        const service = getServiceClient();
-        // Appending is position-independent, so no rev is needed: mutateScratchpad
-        // re-reads and re-appends under compare-and-swap on conflict, landing the
-        // new tasks on top of the latest note without clobbering concurrent edits.
-        const result = await mutateScratchpad(service, auth.userId, (content) =>
-          appendScratchpadTasks(
-            content,
-            args.tasks.map((task) => ({
-              text: task.text,
-              state: task.state ?? "pending",
-              depth: task.depth ?? 0,
-            })),
-            args.section,
-          ),
-        );
-        if (result.status === "aborted") {
+        const result = await addScratchpadTasksForAgent({
+          client: getServiceClient(),
+          userId: auth.userId,
+          tasks: args.tasks.map((task) => ({
+            text: task.text,
+            state: task.state ?? "pending",
+            depth: task.depth ?? 0,
+          })),
+          section: args.section,
+        });
+        if (result.status === "sectionNotFound") {
           return fail(
             "invalid_params",
             `Section "${args.section}" was not found. Omit "section" to add at the end, or create the heading first with minddy_set_scratchpad.`,
@@ -5551,17 +5463,7 @@ export function registerMinddyTools(
           created_at: row.created_at,
           last_used_at: row.last_used_at,
           revoked: row.revoked_at !== null,
-          // An integration without a URL has no webhook: `null`, rather than a
-          // half-filled object that passes for a configured, disabled webhook.
-          webhook: row.webhook_url
-            ? {
-                url: row.webhook_url,
-                events: row.webhook_events,
-                scope: row.webhook_scope,
-                last_status: row.webhook_last_status,
-                last_at: row.webhook_last_at,
-              }
-            : null,
+          webhook: agentIntegrationWebhook(row),
         })),
       });
     },
@@ -5783,9 +5685,7 @@ export function registerMinddyTools(
     async (args, extra) => {
       const scope = await requireProject(extra, args.project_id);
       if ("error" in scope) return scope.error;
-      const rows = (await listRoutinesForUser(scope.userId)).filter(
-        (r) => r.project_id === scope.access.project.id,
-      );
+      const rows = await listProjectRoutinesForAgent(scope.userId, scope.access.project.id);
       return ok({ routines: rows.map(mcpRoutine) });
     },
   );
@@ -5872,7 +5772,7 @@ export function registerMinddyTools(
     async (args, extra) => {
       const scope = await requireProject(extra, args.project_id);
       if ("error" in scope) return scope.error;
-      const result = await createRoutine({
+      const result = await createRoutineForAgent({
         projectId: scope.access.project.id,
         actorId: scope.userId,
         prompt: args.prompt,
@@ -5945,7 +5845,7 @@ export function registerMinddyTools(
     async (args, extra) => {
       const scope = await requireProject(extra, args.project_id);
       if ("error" in scope) return scope.error;
-      const result = await updateRoutine({
+      const result = await updateRoutineForAgent({
         routineId: args.routine_id,
         // The routine must belong to the project the call was authorized in.
         projectId: scope.access.project.id,
@@ -5992,7 +5892,7 @@ export function registerMinddyTools(
     async (args, extra) => {
       const scope = await requireProject(extra, args.project_id);
       if ("error" in scope) return scope.error;
-      const result = await deleteRoutine({
+      const result = await deleteRoutineForAgent({
         routineId: args.routine_id,
         projectId: scope.access.project.id,
         actorId: scope.userId,

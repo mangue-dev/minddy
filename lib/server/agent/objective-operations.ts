@@ -1,8 +1,11 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { addCommentToObjective } from "@/lib/server/add-comment";
+import { decodeAttachmentRow } from "@/lib/server/attachment-content";
 import { materializePendingDescription } from "@/lib/server/description-collaboration";
 import { objectiveStore } from "@/lib/server/objective-store";
+import { resourceSummary } from "@/lib/server/resource-select";
 import { patchObjectiveDescription, updateObjective } from "@/lib/server/objectives";
 import type { TextPassageEdit } from "@/lib/server/text-edit";
 
@@ -72,4 +75,79 @@ export async function updateObjectiveForAgent(opts: {
     mcpKeyId: opts.mcpKeyId,
   });
   return result.ok ? { ok: true, objective: result.objective } : { ok: false, reason: "core", failure: result };
+}
+
+type AddObjectiveCommentResult = Awaited<ReturnType<typeof addCommentToObjective>>;
+
+export type AgentObjectiveCommentOutcome =
+  | { ok: true; comment: Extract<AddObjectiveCommentResult, { ok: true }>["comment"] }
+  | { ok: false; reason: "notFound" }
+  | { ok: false; reason: "core"; failure: Extract<AddObjectiveCommentResult, { ok: false }> };
+
+/**
+ * Posts a comment on an objective of THIS project. The core checks access to
+ * the objective's own project, not that it is the one the call was authorized
+ * in: without this pin, an objective of another accessible project would pass.
+ */
+export async function addObjectiveCommentForAgent(opts: {
+  /** Reads the objective: the user's own client for Numo, the service client for the MCP. */
+  client: SupabaseClient;
+  projectId: string;
+  objectiveId: string;
+  actorId: string;
+  body: string;
+  viaAssistant?: boolean;
+  mcpKeyId?: string | null;
+}): Promise<AgentObjectiveCommentOutcome> {
+  const { data: objective } = await objectiveStore(opts.client)
+    .select("id")
+    .is("deleted_at", null)
+    .eq("id", opts.objectiveId)
+    .eq("project_id", opts.projectId)
+    .maybeSingle();
+  if (!objective) return { ok: false, reason: "notFound" };
+  const result = await addCommentToObjective({
+    objectiveId: opts.objectiveId,
+    actorId: opts.actorId,
+    body: opts.body,
+    viaAssistant: opts.viaAssistant,
+    mcpKeyId: opts.mcpKeyId,
+  });
+  return result.ok ? { ok: true, comment: result.comment } : { ok: false, reason: "core", failure: result };
+}
+
+/**
+ * The query for the resources of every objective of the project: metadata only
+ * (a file's bytes come from the resource itself). An objective's own resource
+ * has no `comment_id`; the thread's attachments belong to the message. Run it
+ * with the caller's client: under the user's RLS (Numo) a trashed page comes
+ * back as `page: null` and its pill stays inert.
+ */
+export function selectObjectiveResourceRows(client: SupabaseClient, projectId: string) {
+  return client
+    .from("attachments")
+    .select(
+      "id, objective_id, kind, url, page_id, file_name, mime_type, size_bytes, page:pages(id, project_id, title, encrypted_content, encryption_version)",
+    )
+    .eq("project_id", projectId)
+    .not("objective_id", "is", null)
+    .is("comment_id", null)
+    .order("created_at", { ascending: true });
+}
+
+/** Decodes the rows of {@link selectObjectiveResourceRows} and groups their summaries by objective. */
+export async function groupObjectiveResources(
+  rows: readonly (Parameters<typeof resourceSummary>[0] & Record<string, unknown>)[] | null,
+  projectId: string,
+  actorId: string,
+): Promise<Map<string, Record<string, unknown>[]>> {
+  const byObjective = new Map<string, Record<string, unknown>[]>();
+  for (const stored of rows ?? []) {
+    const row = await decodeAttachmentRow("attachments", stored, actorId, projectId);
+    const id = row.objective_id as string;
+    const list = byObjective.get(id) ?? [];
+    list.push(resourceSummary(row));
+    byObjective.set(id, list);
+  }
+  return byObjective;
 }
