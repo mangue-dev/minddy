@@ -2660,62 +2660,6 @@
     "storage": false
   },
   {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "views",
-    "line": 777,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "views",
-    "line": 800,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 853,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "project_members",
-    "line": 858,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 876,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "integrations",
-    "line": 916,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "integrations",
-    "line": 1978,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "numo_routine_occurrences",
-    "line": 2594,
-    "storage": false
-  },
-  {
     "file": "lib/server/assistant/long-message.ts",
     "operation": "rpc",
     "resource": "account_storage_quota_allows",
@@ -2888,6 +2832,62 @@
     "operation": "from",
     "resource": "projects",
     "line": 119,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/helpers.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 174,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/helpers.ts",
+    "operation": "from",
+    "resource": "project_members",
+    "line": 179,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/helpers.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 197,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/integrations.ts",
+    "operation": "from",
+    "resource": "integrations",
+    "line": 28,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/routines.ts",
+    "operation": "from",
+    "resource": "numo_routine_occurrences",
+    "line": 222,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/saved-views.ts",
+    "operation": "from",
+    "resource": "views",
+    "line": 98,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/saved-views.ts",
+    "operation": "from",
+    "resource": "views",
+    "line": 121,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/saved-views.ts",
+    "operation": "from",
+    "resource": "integrations",
+    "line": 167,
     "storage": false
   },
   {

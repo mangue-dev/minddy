@@ -11,9 +11,9 @@ import {
  * What each Numo tool is, in one table: what it needs, where its target comes
  * from, how the durable ledger replays it, how much of its result the model
  * reads, and what an unattended or background turn may do with it. The tool
- * schemas (`tools.ts`), the executor, the background guard, the loop and the
- * thread lines are typed by these names, so a tool missing here, or listed
- * here without a schema or a handler, does not compile or fails
+ * definitions (`tools/`, collected by `tool-registry.ts`), the executor, the
+ * background guard, the loop and the thread lines are typed by these names, so a tool missing here, or listed
+ * here without a definition, does not compile or fails
  * `tool-policy.test.ts`. The instance administration tools (MIN-829) are a
  * separate registry (`admin-tools.ts`), offered only to an admin session.
  */
@@ -73,7 +73,35 @@ export const DOCUMENT_READ_RESULT_CHAR_LIMIT = 100_000;
  */
 const ISSUE_LIST_RESULT_CHAR_LIMIT = 24_000;
 
+/**
+ * The family a tool belongs to, when it has one (`tool-families.ts` holds what
+ * a family says about itself: the prompt's rule, what every turn sends, its
+ * line in the "More tools" catalog).
+ */
+export type NumoToolFamily =
+  | "routines"
+  | "reminders"
+  | "journal"
+  | "webSearch"
+  | "savedViews"
+  | "objectivesAndCategories"
+  | "issueComments"
+  | "issueRelations"
+  | "cycles"
+  | "notebook"
+  | "pages"
+  | "feedback"
+  | "integrations"
+  | "commits"
+  | "pullRequestActions"
+  | "projectSettings"
+  | "mcpConnections"
+  | "account"
+  | "trash";
+
 interface PolicyTraits {
+  /** The family the prompt rule and the tool catalog group it with. */
+  family?: NumoToolFamily;
   /** A read the durable ledger runs again after a crash; any other call is reconciled. */
   replay?: "retry";
   /** Characters of the serialized result the model reads. */
@@ -142,10 +170,10 @@ export const NUMO_TOOL_POLICY = {
   call_mcp_tool: {
     scope: "personal", capability: "personal_write", sensitive: "external", resultLimit: MCP_MAX_RESULT_BYTES,
   },
-  list_mcp_presets: { scope: "personal", capability: "personal", reads: true },
-  configure_mcp_connection: { scope: "personal", capability: "personal_write", sensitive: "external" },
+  list_mcp_presets: { family: "mcpConnections", scope: "personal", capability: "personal", reads: true },
+  configure_mcp_connection: { family: "mcpConnections", scope: "personal", capability: "personal_write", sensitive: "external" },
   list_projects: { scope: "personal", capability: "personal", replay: "retry", cancellableRead: true },
-  list_global_filter_options: { scope: "personal", capability: "personal", replay: "retry" },
+  list_global_filter_options: { family: "savedViews", scope: "personal", capability: "personal", replay: "retry" },
   // A manual article runs to about 70,000 characters (the issues guide).
   get_help: {
     scope: "personal", capability: "personal", replay: "retry", resultLimit: DOCUMENT_READ_RESULT_CHAR_LIMIT,
@@ -164,34 +192,34 @@ export const NUMO_TOOL_POLICY = {
   create_file: { scope: "personal", capability: "personal" },
   // Access is decided from the image's own project, or the notebook's owner.
   view_image: { scope: "personal", capability: "personal", replay: "retry" },
-  web_search: { scope: "personal", capability: "personal", replay: "retry" },
+  web_search: { family: "webSearch", scope: "personal", capability: "personal", replay: "retry" },
   ask_user: { scope: "personal", capability: "personal", waitsForUser: true },
-  get_account_settings: { scope: "personal", capability: "personal", replay: "retry" },
-  update_account_settings: { scope: "personal", capability: "personal_write", sensitive: "account" },
-  get_user_stats: { scope: "personal", capability: "personal", replay: "retry" },
-  get_plan_usage: { scope: "personal", capability: "personal", replay: "retry" },
+  get_account_settings: { family: "account", scope: "personal", capability: "personal", replay: "retry" },
+  update_account_settings: { family: "account", scope: "personal", capability: "personal_write", sensitive: "account" },
+  get_user_stats: { family: "account", scope: "personal", capability: "personal", replay: "retry" },
+  get_plan_usage: { family: "account", scope: "personal", capability: "personal", replay: "retry" },
   // The trash spans every project the user can reach (MIN-133);
   // lib/server/trash.ts checks each item.
-  list_trash: { scope: "personal", capability: "personal", replay: "retry" },
+  list_trash: { family: "trash", scope: "personal", capability: "personal", replay: "retry" },
   move_to_trash: { scope: "per_item", capability: "write", sensitive: "trash" },
-  restore_from_trash: { scope: "per_item", capability: "write", sensitive: "trash" },
+  restore_from_trash: { family: "trash", scope: "per_item", capability: "write", sensitive: "trash" },
   // The cycle is the user's own, across projects (MIN-32); its core
   // reconciles only projects where the user can still write.
-  get_cycle: { scope: "personal", capability: "personal", replay: "retry" },
-  fill_cycle: { scope: "personal", capability: "personal_write", background: "own" },
+  get_cycle: { family: "cycles", scope: "personal", capability: "personal", replay: "retry" },
+  fill_cycle: { family: "cycles", scope: "personal", capability: "personal_write", background: "own" },
   // Adding an issue to the user's cycle assigns it to the user, so the
   // background guard checks whose issue it is.
-  add_issues_to_cycle: { scope: "per_item", capability: "write", background: "own_rule" },
-  move_issues: { scope: "per_item", capability: "write", background: "own" },
-  remove_issues_from_cycle: { scope: "per_item", capability: "write", background: "own" },
+  add_issues_to_cycle: { family: "cycles", scope: "per_item", capability: "write", background: "own_rule" },
+  move_issues: { family: "cycles", scope: "per_item", capability: "write", background: "own" },
+  remove_issues_from_cycle: { family: "cycles", scope: "per_item", capability: "write", background: "own" },
   get_scratchpad: {
     scope: "personal", capability: "personal", replay: "retry",
     resultLimit: DOCUMENT_READ_RESULT_CHAR_LIMIT, readsDocument: true,
   },
   add_scratchpad_tasks: { scope: "personal", capability: "personal_write", background: "own" },
-  update_scratchpad_tasks: { scope: "personal", capability: "personal_write", background: "own" },
-  set_scratchpad: { scope: "personal", capability: "personal_write", background: "own" },
-  edit_scratchpad_text: { scope: "personal", capability: "personal_write", background: "own" },
+  update_scratchpad_tasks: { family: "notebook", scope: "personal", capability: "personal_write", background: "own" },
+  set_scratchpad: { family: "notebook", scope: "personal", capability: "personal_write", background: "own" },
+  edit_scratchpad_text: { family: "notebook", scope: "personal", capability: "personal_write", background: "own" },
   // Numo's memory (MIN-915) writes only the user's own memory: a Reader
   // keeps it too, since it changes no project.
   remember: { scope: "personal", capability: "personal", surface: "memory" },
@@ -204,22 +232,22 @@ export const NUMO_TOOL_POLICY = {
   read_conversation: { scope: "personal", capability: "personal", surface: "memory", reads: true, resultLimit: 32_000 },
   // Numo's journal (MIN-927) is the user's own as well: an entry may name a
   // project the user can open, but it changes nothing in it.
-  journal_write: { scope: "personal", capability: "personal", surface: "journal", background: "own" },
-  journal_close: { scope: "personal", capability: "personal", surface: "journal", background: "own" },
+  journal_write: { family: "journal", scope: "personal", capability: "personal", surface: "journal", background: "own" },
+  journal_close: { family: "journal", scope: "personal", capability: "personal", surface: "journal", background: "own" },
   // Numo's reminders (MIN-923) are the user's own too. Listing, changing and
   // cancelling change no project; setting one reads its target, so it needs
   // read access to that project, unless it is personal (MIN-982).
-  list_watches: { scope: "personal", capability: "personal", surface: "reminder", reads: true },
-  cancel_watch: { scope: "personal", capability: "personal", surface: "reminder_write" },
-  update_watch: { scope: "personal", capability: "personal", surface: "reminder_write" },
-  create_watch: { scope: "project_or_personal", capability: "read", surface: "reminder_write" },
+  list_watches: { family: "reminders", scope: "personal", capability: "personal", surface: "reminder", reads: true },
+  cancel_watch: { family: "reminders", scope: "personal", capability: "personal", surface: "reminder_write" },
+  update_watch: { family: "reminders", scope: "personal", capability: "personal", surface: "reminder_write" },
+  create_watch: { family: "reminders", scope: "project_or_personal", capability: "read", surface: "reminder_write" },
   // Writes only the requesting user's own inbox, about a project they read.
   notify_me: { scope: "project_or_personal", capability: "read", background: "own_rule" },
   // A personal view is the user's own; a shared one is gated where the view
   // tools run, and by the background guard.
-  list_views: { scope: "view", capability: "personal", replay: "retry" },
-  create_view: { scope: "view", capability: "personal_write", background: "own_rule" },
-  update_view: { scope: "view", capability: "personal_write", background: "own_rule" },
+  list_views: { family: "savedViews", scope: "view", capability: "personal", replay: "retry" },
+  create_view: { family: "savedViews", scope: "view", capability: "personal_write", background: "own_rule" },
+  update_view: { family: "savedViews", scope: "view", capability: "personal_write", background: "own_rule" },
 
   // ── Project reads ───────────────────────────────────────────────────
   list_issues: {
@@ -234,7 +262,7 @@ export const NUMO_TOOL_POLICY = {
     resultLimit: DOCUMENT_READ_RESULT_CHAR_LIMIT, readsDocument: true,
   },
   list_members: { scope: "project", capability: "read", replay: "retry" },
-  get_project_stats: { scope: "project", capability: "read", replay: "retry" },
+  get_project_stats: { family: "projectSettings", scope: "project", capability: "read", replay: "retry" },
   get_objective: {
     scope: "project", capability: "read", resultLimit: DOCUMENT_READ_RESULT_CHAR_LIMIT, readsDocument: true,
   },
@@ -246,11 +274,12 @@ export const NUMO_TOOL_POLICY = {
     scope: "project", capability: "read", replay: "retry",
     resultLimit: DOCUMENT_READ_RESULT_CHAR_LIMIT, readsDocument: true,
   },
-  list_page_database_views: { scope: "project", capability: "read" },
+  list_page_database_views: { family: "pages", scope: "project", capability: "read" },
   // Readers get the board settings without its public URL and token.
-  get_feedback_board: { scope: "project", capability: "read", replay: "retry" },
-  list_feedback: { scope: "project", capability: "read", replay: "retry" },
+  get_feedback_board: { family: "feedback", scope: "project", capability: "read", replay: "retry" },
+  list_feedback: { family: "feedback", scope: "project", capability: "read", replay: "retry" },
   get_feedback: {
+    family: "feedback",
     scope: "project", capability: "read", replay: "retry",
     resultLimit: DOCUMENT_READ_RESULT_CHAR_LIMIT, readsDocument: true,
   },
@@ -258,6 +287,7 @@ export const NUMO_TOOL_POLICY = {
   // call stays compact, and a call with routine_id keeps the full JSON so
   // the instruction can be replaced safely.
   list_routines: {
+    family: "routines",
     scope: "project", capability: "read", replay: "retry",
     resultLimit: (args) => typeof args.routine_id === "string" && args.routine_id.length > 0
       ? ROUTINE_TOOL_RESULT_CHAR_LIMIT
@@ -266,9 +296,11 @@ export const NUMO_TOOL_POLICY = {
   // A routine's run history stays whole: a truncated tail would hide the
   // most recent occurrences, which are the ones the user asks about.
   list_routine_runs: {
+    family: "routines",
     scope: "project", capability: "read", replay: "retry", resultLimit: ROUTINE_RUNS_TOOL_RESULT_CHAR_LIMIT,
   },
   read_routine_occurrence: {
+    family: "routines",
     scope: "project", capability: "read", replay: "retry", resultLimit: ROUTINE_RUNS_TOOL_RESULT_CHAR_LIMIT,
   },
   // The pull request's body, up to 30 conversation comments of 2,000
@@ -281,17 +313,17 @@ export const NUMO_TOOL_POLICY = {
   add_comment: { scope: "project", projectFromIssue: true, capability: "comment", touches: ISSUE_ID },
   // Permanent, so a background turn needs the user's leave to delete
   // (MIN-1049); the core also checks the user wrote the comment.
-  delete_comment: { scope: "project", projectFromIssue: true, capability: "comment", touches: ISSUE_ID, sensitive: "delete" },
-  add_objective_comment: { scope: "project", capability: "comment", touches: OBJECTIVE_ID },
-  add_feedback_comment: { scope: "project", capability: "comment", touches: FEEDBACK_ID },
-  add_page_comment: { scope: "project", capability: "comment", touches: PAGE_ID },
-  resolve_page_thread: { scope: "project", capability: "comment", touches: PAGE_ID },
+  delete_comment: { family: "issueComments", scope: "project", projectFromIssue: true, capability: "comment", touches: ISSUE_ID, sensitive: "delete" },
+  add_objective_comment: { family: "objectivesAndCategories", scope: "project", capability: "comment", touches: OBJECTIVE_ID },
+  add_feedback_comment: { family: "feedback", scope: "project", capability: "comment", touches: FEEDBACK_ID },
+  add_page_comment: { family: "pages", scope: "project", capability: "comment", touches: PAGE_ID },
+  resolve_page_thread: { family: "pages", scope: "project", capability: "comment", touches: PAGE_ID },
   // Stores an image for a text written next; it changes no record by itself.
   embed_image: { scope: "project", capability: "comment", background: "changes_nothing" },
 
   // ── Content writes ──────────────────────────────────────────────────
   // Read-only, but integration summaries (webhook URLs) are hidden from readers.
-  list_integrations: { scope: "project", capability: "write", replay: "retry", background: "changes_nothing" },
+  list_integrations: { family: "integrations", scope: "project", capability: "write", replay: "retry", background: "changes_nothing" },
   // The receiver of the resource; `page_id` is the page attached, not changed.
   add_resource: {
     scope: "project", projectFromIssue: true, capability: "write",
@@ -308,6 +340,7 @@ export const NUMO_TOOL_POLICY = {
   set_issue_categories: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID },
   // A relation shows on both sides: both ends must be the user's.
   link_issues: {
+    family: "issueRelations",
     scope: "project", projectFromIssue: true, capability: "write",
     touches: (a) => {
       const links = [a, ...list(a.links)];
@@ -318,68 +351,72 @@ export const NUMO_TOOL_POLICY = {
     },
   },
   triage_decision: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID },
-  create_page: { scope: "project", capability: "write" },
-  create_page_database: { scope: "project", capability: "write" },
+  create_page: { family: "pages", scope: "project", capability: "write" },
+  create_page_database: { family: "pages", scope: "project", capability: "write" },
   update_page: {
+    family: "pages",
     scope: "project", capability: "write", touches: (a) => ({ pages: flat(a.page_id, a.parent_page_id) }),
   },
-  append_to_page: { scope: "project", capability: "write", touches: PAGE_ID },
-  edit_page_text: { scope: "project", capability: "write", touches: PAGE_ID },
-  update_page_database: { scope: "project", capability: "write", touches: PAGE_ID },
-  update_page_database_views: { scope: "project", capability: "write", touches: PAGE_ID },
-  create_objective: { scope: "project", capability: "write" },
-  update_objective: { scope: "project", capability: "write", touches: OBJECTIVE_ID },
-  create_category: { scope: "project", capability: "write" },
-  update_category: { scope: "project", capability: "write" },
-  reorder_categories: { scope: "project", capability: "write" },
-  promote_feedback_to_issue: { scope: "project", capability: "write" },
+  append_to_page: { family: "pages", scope: "project", capability: "write", touches: PAGE_ID },
+  edit_page_text: { family: "pages", scope: "project", capability: "write", touches: PAGE_ID },
+  update_page_database: { family: "pages", scope: "project", capability: "write", touches: PAGE_ID },
+  update_page_database_views: { family: "pages", scope: "project", capability: "write", touches: PAGE_ID },
+  create_objective: { family: "objectivesAndCategories", scope: "project", capability: "write" },
+  update_objective: { family: "objectivesAndCategories", scope: "project", capability: "write", touches: OBJECTIVE_ID },
+  create_category: { family: "objectivesAndCategories", scope: "project", capability: "write" },
+  update_category: { family: "objectivesAndCategories", scope: "project", capability: "write" },
+  reorder_categories: { family: "objectivesAndCategories", scope: "project", capability: "write" },
+  promote_feedback_to_issue: { family: "feedback", scope: "project", capability: "write" },
   link_feedback_to_objective: {
+    family: "feedback",
     scope: "project", capability: "write",
     touches: (a) => ({ feedback: [a.feedback_post_id], objectives: [a.objective_id] }),
   },
   link_feedback_to_issue: {
+    family: "feedback",
     scope: "project", projectFromIssue: true, capability: "write",
     touches: (a) => ({ feedback: [a.feedback_post_id], issues: [a.issue_id] }),
   },
-  unlink_feedback: { scope: "project", capability: "write", touches: FEEDBACK_ID },
+  unlink_feedback: { family: "feedback", scope: "project", capability: "write", touches: FEEDBACK_ID },
   update_feedback: {
+    family: "feedback",
     scope: "project", capability: "write",
     touches: (a) => ({
       feedback: [a.feedback_post_id, ...(Array.isArray(a.feedback_post_ids) ? a.feedback_post_ids : [])],
     }),
   },
   // A public reply signed by the team.
-  respond_to_feedback: { scope: "project", capability: "write", sensitive: "public_reply" },
+  respond_to_feedback: { family: "feedback", scope: "project", capability: "write", sensitive: "public_reply" },
   link_pull_request: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
-  link_commit: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID, sensitive: "pull_request" },
-  unlink_commit: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID, sensitive: "pull_request" },
-  merge_pull_request: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
-  update_pull_request: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
-  post_pull_request_comment: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
-  edit_own_pull_request_comment: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
-  resolve_pull_request_threads: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
+  link_commit: { family: "commits", scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID, sensitive: "pull_request" },
+  unlink_commit: { family: "commits", scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID, sensitive: "pull_request" },
+  merge_pull_request: { family: "pullRequestActions", scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
+  update_pull_request: { family: "pullRequestActions", scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
+  post_pull_request_comment: { family: "pullRequestActions", scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
+  edit_own_pull_request_comment: { family: "pullRequestActions", scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
+  resolve_pull_request_threads: { family: "pullRequestActions", scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
 
   // Members invite and cancel their own invitations (MIN-1105). Inviting
   // stays guarded in the background and out of routines like
   // administration, and cancelling goes with it.
-  invite_member: { scope: "project", capability: "write", sensitive: "administration" },
-  cancel_invitation: { scope: "project", capability: "write", sensitive: "delete", notInRoutine: true },
+  invite_member: { family: "projectSettings", scope: "project", capability: "write", sensitive: "administration" },
+  cancel_invitation: { family: "projectSettings", scope: "project", capability: "write", sensitive: "delete", notInRoutine: true },
 
   // ── Owner-only administration ───────────────────────────────────────
   // Writes nothing: the thread shows the proposal, which the user creates.
-  propose_backlog: { scope: "project", capability: "admin", replay: "retry", waitsForUser: true },
-  configure_feedback_board: { scope: "project", capability: "admin" },
-  update_integration_objective: { scope: "project", capability: "admin" },
-  create_integration: { scope: "project", capability: "admin" },
-  update_integration_webhook: { scope: "project", capability: "admin" },
-  revoke_integration: { scope: "project", capability: "admin", sensitive: "delete" },
-  update_project: { scope: "project", capability: "admin" },
+  propose_backlog: { family: "issueRelations", scope: "project", capability: "admin", replay: "retry", waitsForUser: true },
+  configure_feedback_board: { family: "feedback", scope: "project", capability: "admin" },
+  update_integration_objective: { family: "integrations", scope: "project", capability: "admin" },
+  create_integration: { family: "integrations", scope: "project", capability: "admin" },
+  update_integration_webhook: { family: "integrations", scope: "project", capability: "admin" },
+  revoke_integration: { family: "integrations", scope: "project", capability: "admin", sensitive: "delete" },
+  update_project: { family: "projectSettings", scope: "project", capability: "admin" },
 
-  remove_member: { scope: "project", capability: "admin", sensitive: "delete" },
-  update_member_role: { scope: "project", capability: "admin" },
+  remove_member: { family: "projectSettings", scope: "project", capability: "admin", sensitive: "delete" },
+  update_member_role: { family: "projectSettings", scope: "project", capability: "admin" },
 
-  create_routine: { scope: "project", capability: "admin" },
-  update_routine: { scope: "project", capability: "admin" },
+  create_routine: { family: "routines", scope: "project", capability: "admin" },
+  update_routine: { family: "routines", scope: "project", capability: "admin" },
 } as const satisfies Record<string, NumoToolPolicy>;
 
 export type NumoToolName = keyof typeof NUMO_TOOL_POLICY;

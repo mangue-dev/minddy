@@ -324,8 +324,9 @@ whatever the model (MIN-1001):
   `cache_control` caches up to the last block.
 - **Tool definitions are most of the prefix.** The 114 conversation tools
   weigh about five times the system prompt. Text repeated on every tool
-  points to the prompt instead of restating it: `PROJECT_ID_DESCRIPTION` and
-  `MENTIONS_IN_MARKDOWN` in `lib/server/assistant/tools.ts` refer to the
+  points to the prompt instead of restating it: `PROJECT_ID_DESCRIPTION` in
+  `lib/server/assistant/tools.ts` and `MENTIONS_IN_MARKDOWN` in
+  `lib/server/assistant/tools/schemas.ts` refer to the
   "Action targets" and Mentions rules, the `plan` field to the Plans section.
   Zod-generated schemas go through `withoutUuidPatterns`
   (`lib/server/json-schema-compact.ts`): `format: "uuid"` stays, its regex
