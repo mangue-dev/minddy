@@ -840,6 +840,40 @@ button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
     width: var(--spacing-dialog-w) !important;
     height: var(--spacing-dialog-h) !important;
   }
+
+  /* Floating side panels (components/ui/side-panel.tsx: an issue, a page
+     peek, the shortcuts) take the content pane's box, as the pane-mirroring
+     modals above do: below the tab strip, clear of the right and bottom
+     window bands, with the pane's corner curve. They keep their own width and
+     shadow, since they float over the pane instead of replacing it. Below
+     the tab strip they also stay clear of the caption buttons the desktop
+     app draws over the page's top band on Windows and Linux (MIN-1104).
+     These rules are outside any layer, so they beat the primitive's
+     `inset-y-4 right-4` utilities. */
+  &[data-app-shell]:not([data-first-run-open]) [data-slot="side-panel-content"] {
+    top: 44px;
+    bottom: calc(36px + env(safe-area-inset-bottom));
+    border-radius: var(--app-pane-radius);
+  }
+  &[data-app-shell]:not([data-first-run-open]) [data-slot="side-panel-content"][data-side="right"] {
+    right: 12px;
+  }
+  &[data-app-shell]:not([data-first-run-open]) [data-slot="side-panel-content"][data-side="left"] {
+    left: 320px;
+  }
+  &[data-app-shell]:not([data-first-run-open]) body[data-sidebar-hidden="true"] [data-slot="side-panel-content"][data-side="left"] {
+    left: 12px;
+  }
+}
+
+/* Without the shell's tab strip (a shared board, a first-run page), a
+   floating side panel keeps its own margins but starts below the band where
+   the operating system draws its window controls over the page: the macOS
+   traffic lights, the integrated Windows and Linux caption buttons
+   (`WINDOW_CONTROLS_SAFE_AREA`, components/ui/overlay-collision-padding.ts). */
+:root:is([data-desktop-platform="darwin"], [data-integrated-caption-controls]):not([data-app-shell]) [data-slot="side-panel-content"],
+:root:is([data-desktop-platform="darwin"], [data-integrated-caption-controls])[data-first-run-open] [data-slot="side-panel-content"] {
+  top: calc(44px + 1rem);
 }
 
 

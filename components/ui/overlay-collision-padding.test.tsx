@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { desktopTitleBarOverlay } from "@/lib/desktop/window-frame";
 
 import {
   overlayCollisionPadding,
@@ -99,5 +103,33 @@ describe("SelectContent position", () => {
   it("hangs from its trigger when window controls cover the page", async () => {
     html.setAttribute("data-desktop-platform", "darwin");
     expect((await openSelect())?.getAttribute("data-align-trigger")).toBe("false");
+  });
+});
+
+describe("floating side panel and the window controls (MIN-1104)", () => {
+  const css = readFileSync(join(process.cwd(), "app/globals.css"), "utf8");
+  // The declarations of the first rule whose selector line contains `selector`.
+  const rule = (selector: string) => {
+    const start = css.indexOf(selector);
+    expect(start, selector).toBeGreaterThan(-1);
+    return css.slice(css.indexOf("{", start), css.indexOf("}", start));
+  };
+
+  it("measures the band the desktop app gives its caption buttons", () => {
+    expect(desktopTitleBarOverlay("win32").height).toBe(WINDOW_CONTROLS_SAFE_AREA);
+    expect(desktopTitleBarOverlay("linux").height).toBe(WINDOW_CONTROLS_SAFE_AREA);
+  });
+
+  it("starts the panel below the band inside the app shell, on the content pane's box", () => {
+    const shell = rule('&[data-app-shell]:not([data-first-run-open]) [data-slot="side-panel-content"] {');
+    expect(shell).toContain(`top: ${WINDOW_CONTROLS_SAFE_AREA}px;`);
+    expect(shell).toContain("border-radius: var(--app-pane-radius);");
+    // The same box as the pane-mirroring wizards.
+    expect(rule(".dialog-pane-mirror {")).toContain(`inset: ${WINDOW_CONTROLS_SAFE_AREA}px 12px 36px 320px !important;`);
+  });
+
+  it("starts the panel below the band outside the shell when the OS draws over the page", () => {
+    const outside = rule(':root:is([data-desktop-platform="darwin"], [data-integrated-caption-controls]):not([data-app-shell]) [data-slot="side-panel-content"]');
+    expect(outside).toContain(`top: calc(${WINDOW_CONTROLS_SAFE_AREA}px + 1rem);`);
   });
 });
