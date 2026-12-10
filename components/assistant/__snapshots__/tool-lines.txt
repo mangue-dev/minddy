@@ -1027,6 +1027,11 @@ update_category — icon Tag01Icon — summary "1 update"
   success: Category updated
   failure: Couldn't update the category
 
+update_feedback — icon MessageMultiple01Icon — summary "1 update"
+  running: Updating the feedback…
+  success: Feedback updated
+  failure: Could not update the feedback
+
 update_integration_objective — icon Plug01Icon — summary "1 update"
   running: Updating integration objective…
   success: Integration objective updated

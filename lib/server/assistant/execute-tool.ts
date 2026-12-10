@@ -40,7 +40,6 @@ import {
 import { resolveProjectRole } from "@/lib/project-roles";
 import { guardProactiveTool } from "./proactive-guard";
 import {
-  UNATTENDED_REFUSAL,
   runsUnderBackgroundGuard,
   turnToolRefusal,
   type TurnToolMode,
@@ -94,7 +93,7 @@ import {
   addCommentToIssue,
   addCommentToObjective,
 } from "@/lib/server/add-comment";
-import { deleteIssueComment, type DeleteCommentResult } from "@/lib/server/delete-comment";
+import { deleteIssueComment } from "@/lib/server/delete-comment";
 import { setIssueCategories } from "@/lib/server/set-issue-categories";
 import { getServiceClient } from "@/lib/supabase-service";
 import { attachmentOffset, attachmentReadLimit, listConversationAttachments, readConversationAttachment,
@@ -124,9 +123,8 @@ import {
 import { createView, updateView } from "@/lib/server/views";
 import {
   createObjective,
-  patchObjectiveDescription,
-  updateObjective,
 } from "@/lib/server/objectives";
+import { updateObjectiveForAgent } from "@/lib/server/agent/objective-operations";
 import { createCategory, reorderCategories, updateCategory } from "@/lib/server/categories";
 import { updateProjectSettings } from "@/lib/server/update-project";
 import {
@@ -134,8 +132,29 @@ import {
   getRoutineForUser,
   listRoutinesForUser,
   updateRoutine,
-  type RoutineErrorKey,
 } from "@/lib/server/routines";
+import {
+  COMMENT_NOT_ALLOWED_MESSAGE,
+  DELETE_COMMENT_ERROR_TEXTS,
+  NOT_IN_CURRENT_CYCLE_TEXT,
+  PR_LINK_REFUSAL_TEXTS,
+  READ_ONLY_PROJECT_MESSAGE,
+  ROLE_ERROR_TEXTS,
+  ROUTINE_ERROR_TEXTS,
+  TRASH_ERROR_TEXTS,
+} from "@/lib/server/agent/error-texts";
+import {
+  decideFeedbackPostForAgent,
+  feedbackBoardForViewer,
+  readFeedbackThread,
+} from "@/lib/server/agent/feedback-operations";
+import {
+  appendBlockToIssueText,
+  applyPlanTaskChanges,
+  setIssueCycleForAgent,
+  statusKeptReason,
+  updateIssueForAgent,
+} from "@/lib/server/agent/issue-operations";
 import {
   routineOccurrenceDetail,
   routineRunSummaries,
@@ -198,7 +217,6 @@ import {
   type NewTask,
 } from "@/lib/scratchpad";
 import {
-  appendToPlan,
   isPlanTaskState,
   parsePlan,
   setTaskState,
@@ -221,7 +239,6 @@ import { resourceSummary } from "@/lib/server/resource-select";
 import {
   TRASH_RETENTION_DAYS,
   TRASH_TYPES,
-  type TrashResult,
   isTrashType,
   listTrashForUser,
   restoreItem,
@@ -233,8 +250,6 @@ import {
   getTeamFeedbackDetail,
 } from "@/lib/server/feedback/team-queries";
 import { isFeedbackPostStatus } from "@/lib/feedback/types";
-import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
-import { displayName } from "@/lib/display-name";
 import {
   linkFeedbackIssue,
   promoteFeedbackPost,
@@ -246,7 +261,6 @@ import type { RelationEndpointType } from "@/lib/types";
 import {
   linkPullRequestToIssue,
   resolveProjectPullRequest,
-  type PrLinkRefusal,
 } from "@/lib/server/agent/pr-link";
 import { linkCommitToIssue, unlinkCommitFromIssue } from "@/lib/server/git/commit-link";
 import { COMMIT_REFUSAL_MESSAGES } from "@/lib/server/git/commit-link-copy";
@@ -444,40 +458,12 @@ function toolError(message: string): ToolExecution {
   return { result: { error: message }, success: false };
 }
 
-/** What the model reads when a Reader's call is refused (MIN-693). */
-const READ_ONLY_PROJECT_MESSAGE =
-  "The user is a Reader in this project: it is read-only for them, so this " +
-  "action is not available. Tell the user plainly; do not retry and do not " +
-  "look for a workaround. The project owner can change their role.";
-
-const COMMENT_NOT_ALLOWED_MESSAGE =
-  "The user is a Reader in this project and is not allowed to comment. Tell " +
-  "the user plainly; do not retry. The project owner can allow comments.";
-
-/** Role refusals from the shared cores (MIN-693), in words Numo can relay. */
-const ROLE_ERROR_MESSAGES: Record<"readOnlyProject" | "commentNotAllowed", string> = {
-  readOnlyProject: READ_ONLY_PROJECT_MESSAGE,
-  commentNotAllowed: COMMENT_NOT_ALLOWED_MESSAGE,
-};
-
 /** Any other core error key is relayed as is. */
 function roleErrorMessage(errorKey: string): string {
-  return Object.hasOwn(ROLE_ERROR_MESSAGES, errorKey)
-    ? ROLE_ERROR_MESSAGES[errorKey as keyof typeof ROLE_ERROR_MESSAGES]
+  return Object.hasOwn(ROLE_ERROR_TEXTS, errorKey)
+    ? ROLE_ERROR_TEXTS[errorKey as keyof typeof ROLE_ERROR_TEXTS]
     : errorKey;
 }
-
-/** Why a comment delete failed (MIN-1049), in words Numo can relay. */
-const DELETE_COMMENT_ERRORS: Record<
-  Extract<DeleteCommentResult, { ok: false }>["error"],
-  string
-> = {
-  notFound: "No comment with this id on this issue: it may already be deleted.",
-  notIssueComment: "This comment is not on an issue; only issue comments can be deleted here.",
-  notAuthor: "Only the comment's author can delete it, and this one was written by someone else.",
-  notAllowed: COMMENT_NOT_ALLOWED_MESSAGE,
-  databaseError: "The comment could not be deleted. Try again.",
-};
 
 function libError(r: {
   errorKey?: string;
@@ -508,38 +494,8 @@ function capabilityDenied(toolName: string, capability: string): ToolExecution {
   return settingsError("ownerOnly");
 }
 
-/** Why a pull request could not be linked, for Numo to relay rather than invent a reason. */
-const PR_LINK_REFUSALS: Record<PrLinkRefusal, string> = {
-  pr_already_linked:
-    "The pull request could not be linked. Refresh it and try again.",
-  issue_already_linked:
-    "This issue already carries a live (draft or open) pull request. Only ONE live pull request per issue.",
-  issue_outside_repo:
-    "This issue belongs to a project that does not link the repository of that pull request.",
-};
-
-/**
- * Why a routine write failed (MIN-185), for Numo to relay rather than invent
- * a reason or look for a workaround: `ownerOnly` is a rule, not an obstacle.
- */
-const ROUTINE_ERROR_MESSAGES: Record<RoutineErrorKey, string> = {
-  ownerOnly:
-    "Only the project's OWNER can create or change a routine — it is their usage budget that runs every time. Tell the user plainly; there is no way around it, do not retry and do not offer one.",
-  projectNotFound: "Project not found or not accessible.",
-  routineNotFound: "No routine with that id. Call list_routines.",
-  promptRequired:
-    "prompt is required: it IS the instruction the agent gets at every run.",
-  unknownTimezone:
-    "That timezone is not a valid IANA name. Pass the user's timezone exactly as it appears in your context (e.g. 'Europe/Paris'), never a guess and never an abbreviation.",
-  invalidSchedule:
-    "The cadence does not hold together: 'weekly' needs at least one weekday in `weekdays` (0=Sunday…6=Saturday) and no days_of_month; 'monthly' needs at least one day in `days_of_month` (1–31) and no weekdays; hour is 0–23 and minute 0–59.",
-  noFieldsToUpdate: "Nothing to change — pass at least one field.",
-  invalidTrigger: "Could not save the routine.",
-  databaseError: "Could not save the routine.",
-};
-
-function routineErrorMessage(r: { errorKey: RoutineErrorKey }): string {
-  return ROUTINE_ERROR_MESSAGES[r.errorKey];
+function routineErrorMessage(r: { errorKey: keyof typeof ROUTINE_ERROR_TEXTS }): string {
+  return ROUTINE_ERROR_TEXTS[r.errorKey];
 }
 
 /** The days of a cadence, such as a model sends them (often in bulk). */
@@ -1620,7 +1576,7 @@ async function executeUserTool(
     // The loop pauses on ask_user before any tool runs: reaching here means
     // nobody is there to answer.
     case "ask_user":
-      return toolError(UNATTENDED_REFUSAL);
+      return toolError("Nobody can answer a question in this turn. Decide with what you have, or state the open point in your reply.");
     case "create_watch":
       return executeCreateWatch(args, ctx, null, null);
     case "notify_me":
@@ -2214,18 +2170,16 @@ async function executeProjectTool(
       const field = args.field === "description" ? "description" : "plan";
       const current = await readIssueText(ctx, issueId);
       if ("error" in current) return toolError(current.error);
-      const next = appendToPlan(current[field], markdown, section, {
-        beforeQuestions: field === "plan",
-      });
-      if (next === null) {
+      const appended = appendBlockToIssueText(current[field], field, markdown, section);
+      if (!appended.ok && appended.reason === "sectionNotFound") {
         return toolError(
           `This ${field} has no "${section}" heading. Read it with get_issue to see its headings, or omit "section" to append at the end.`,
         );
       }
-      const cap = field === "plan" ? MAX_PLAN_LENGTH : MAX_DESCRIPTION_LENGTH;
-      if (next.length > cap) {
-        return toolError(`The ${field} is capped at ${cap} characters.`);
+      if (!appended.ok) {
+        return toolError(`The ${field} is capped at ${appended.cap} characters.`);
       }
+      const next = appended.text;
       if (field === "description") {
         const result = await updateIssueFields({
           issueId,
@@ -2287,29 +2241,16 @@ async function executeProjectTool(
           "The plan changed since get_issue. Read the issue again for fresh plan_tasks and plan_rev, then retry.",
         );
       }
-      const parsed = parsePlan(current.plan);
-      // All or nothing: a stale index points at another task, so refuse the
-      // whole call rather than flip the wrong checkbox.
-      const invalid = changes
-        .map((c) => c.index)
-        .filter((i) => !parsed.tasks[i]);
-      if (invalid.length > 0) {
+      const changed = applyPlanTaskChanges(current.plan, changes);
+      if (!changed.ok) {
         return toolError(
-          `No plan task at index(es) ${[...new Set(invalid)].join(", ")} — this plan has ${parsed.tasks.length} task(s). Call get_issue again for fresh plan_tasks.`,
-        );
-      }
-      let next = current.plan;
-      for (const change of changes) {
-        next = setTaskState(
-          next,
-          parsed.tasks[change.index].line,
-          change.state,
+          `No plan task at index(es) ${changed.invalid.join(", ")} — this plan has ${changed.taskCount} task(s). Call get_issue again for fresh plan_tasks.`,
         );
       }
       return writePlan(
         ctx,
         issueId,
-        next,
+        changed.plan,
         changes.length,
         current.updatedAt || undefined,
       );
@@ -2438,7 +2379,7 @@ async function executeProjectTool(
         projectId,
         issueId,
       });
-      if (!result.ok) return toolError(DELETE_COMMENT_ERRORS[result.error]);
+      if (!result.ok) return toolError(DELETE_COMMENT_ERROR_TEXTS[result.error]);
       return {
         result: { deleted: true, comment_id: result.commentId, was_thread_root: result.isThreadRoot },
         success: true,
@@ -2871,7 +2812,7 @@ async function executeProjectTool(
         issue: { id: issueId, projectId },
         actorId: ctx.userId,
       });
-      if (!result.ok) return toolError(PR_LINK_REFUSALS[result.code]);
+      if (!result.ok) return toolError(PR_LINK_REFUSAL_TEXTS[result.code]);
 
       return {
         result: {
@@ -2988,43 +2929,32 @@ async function executeProjectTool(
         Array.isArray(rawEdits) && rawEdits.length > 0 ? rawEdits : null;
       const descriptionAppend =
         typeof rawAppend === "string" && rawAppend.trim() ? rawAppend : undefined;
-      const patches = Boolean(descriptionEdits || descriptionAppend);
-      if (patches && args.description !== undefined) {
-        return toolError(
-          "Pass either description (the whole text) or description_edits / description_append, not both.",
-        );
-      }
-      // Edits match the text people see: fold pending live typing in first.
-      if (patches) {
-        await materializePendingDescription("objective", objectiveId, projectId);
-      }
-      // Scope check: the objective must belong to the project in scope.
-      // The description is only read (and decrypted) when it is patched.
-      const { data: obj } = await objectiveStore(ctx.supabase)
-        .select(patches ? "id, description, updated_at" : "id")
-        .is("deleted_at", null)
-        .eq("id", objectiveId)
-        .eq("project_id", projectId)
-        .maybeSingle();
-      if (!obj) return toolError("Objective not found in this project.");
-      if (patches) {
-        const edit = patchObjectiveDescription(
-          (obj.description as string | null) ?? "",
-          { edits: numoTextEditList(descriptionEdits), append: descriptionAppend },
-          { read: "get_objective", replaceWhole: "update_objective { description }" },
-        );
-        if (!edit.ok) return toolError(edit.message);
-        input.description = edit.content;
-      }
-      const result = await updateObjective({
+      const outcome = await updateObjectiveForAgent({
+        client: ctx.supabase,
+        projectId,
         objectiveId,
         actorId: ctx.userId,
         input,
-        expectedUpdatedAt: patches ? (obj.updated_at as string) : null,
+        descriptionEdits: descriptionEdits ? numoTextEditList(descriptionEdits) : null,
+        descriptionAppend,
+        tools: { read: "get_objective", replaceWhole: "update_objective { description }" },
         viaAssistant: true,
       });
-      if (!result.ok) return libError(result);
-      return { result: { objective: result.objective }, success: true };
+      if (!outcome.ok) {
+        switch (outcome.reason) {
+          case "descriptionConflict":
+            return toolError(
+              "Pass either description (the whole text) or description_edits / description_append, not both.",
+            );
+          case "notFound":
+            return toolError("Objective not found in this project.");
+          case "edit":
+            return toolError(outcome.message);
+          case "core":
+            return libError(outcome.failure);
+        }
+      }
+      return { result: { objective: outcome.objective }, success: true };
     }
 
     case "create_category": {
@@ -3115,15 +3045,7 @@ async function executeProjectTool(
     // button for their own app. Absolute URLs: the code goes elsewhere.
     case "get_feedback_board": {
       const board = await getFeedbackBoardConfig(projectId, SITE_URL);
-      // The board token is a capability link readers do not receive.
-      return {
-        result: {
-          board: access.canWrite
-            ? board
-            : { ...board, token: null, public_url: null },
-        },
-        success: true,
-      };
+      return { result: { board: feedbackBoardForViewer(board, access.canWrite) }, success: true };
     }
 
     case "configure_feedback_board": {
@@ -3206,25 +3128,12 @@ async function executeProjectTool(
       const detail = await getTeamFeedbackDetail(projectId, postId);
       if (!detail)
         return toolError("Feedback post not found in this project.");
-      const { data: comments, error: commentsError } = await commentStore(ctx.service, "comments", ctx.userId)
-        .select(
-          "author_id, via_assistant, body, created_at, visibility, feedback_users!feedback_user_id (id, name, email, pseudonym)",
-        )
-        .eq("feedback_post_id", postId)
-        .order("created_at", { ascending: true });
-      if (commentsError) return toolError("Unable to read feedback comments.");
-      // Resolve author display names (never surface raw uuids to the model).
-      const commentAuthorIds = [
-        ...new Set(
-          (comments ?? [])
-            .map((c) => c.author_id as string | null)
-            .filter((v): v is string => !!v),
-        ),
-      ];
-      const commentUsers = await fetchAuthUsersById(
-        ctx.service,
-        commentAuthorIds,
-      );
+      const thread = await readFeedbackThread({
+        service: ctx.service,
+        actorId: ctx.userId,
+        postId,
+      });
+      if (!thread.ok) return toolError("Unable to read feedback comments.");
       return {
         result: {
           feedback: {
@@ -3251,37 +3160,59 @@ async function executeProjectTool(
                   status: detail.issue.status,
                 }
               : null,
-            comments: (comments ?? []).map((c) => {
-              // A public comment written by a VISITOR of the board: Numo
-              // works for the team, so he sees it named, like her.
-              const visitor = c.feedback_users as unknown as {
-                name: string | null;
-                email: string | null;
-                pseudonym: string;
-              } | null;
-              return {
-                author: visitor
-                  ? visitor.name?.trim() ||
-                    visitor.email?.trim() ||
-                    visitor.pseudonym
-                  : c.via_assistant
-                    ? "Numo"
-                    : displayName(
-                        toNamed(
-                          c.author_id
-                            ? commentUsers.get(c.author_id as string)
-                            : null,
-                        ),
-                        "User",
-                      ),
-                visibility: (c.visibility as string) ?? "internal",
-                body: c.body,
-                created_at: c.created_at,
-              };
-            }),
+            comments: thread.comments,
           },
         },
         success: true,
+      };
+    }
+
+    case "update_feedback": {
+      const first =
+        (typeof args.feedback_post_id === "string" && args.feedback_post_id) ||
+        ctx.feedbackPostId ||
+        "";
+      const input: Record<string, unknown> = {};
+      if (args.status !== undefined) input.status = args.status;
+      if (args.is_public !== undefined) input.is_public = args.is_public;
+      if (args.review_state !== undefined) input.review_state = args.review_state;
+      if (!first) return toolError("feedback_post_id is required.");
+      if (Object.keys(input).length === 0) {
+        return toolError("Pass at least one of status, is_public, review_state.");
+      }
+      const more = Array.isArray(args.feedback_post_ids)
+        ? args.feedback_post_ids.filter((v): v is string => typeof v === "string")
+        : [];
+      const postIds = [...new Set([first, ...more])];
+      if (postIds.length > MAX_BULK_ISSUES) {
+        return toolError(`One call decides on at most ${MAX_BULK_ISSUES} feedback posts.`);
+      }
+      const updated: Array<Record<string, unknown>> = [];
+      const failed: Array<{ feedback_post_id: string; error: string }> = [];
+      await mapWithConcurrency(postIds, BULK_WRITE_CONCURRENCY, async (postId) => {
+        const outcome = await decideFeedbackPostForAgent({
+          projectId,
+          postId,
+          actorId: ctx.userId,
+          input,
+          viaAssistant: true,
+        });
+        if (outcome.ok) updated.push(outcome.post);
+        else {
+          failed.push({
+            feedback_post_id: postId,
+            error:
+              outcome.reason === "notFound"
+                ? "Feedback post not found in this project."
+                : outcome.reason === "statusFollowsIssue"
+                  ? "This feedback post is linked to an issue: its public status is copied from that issue on every transition, so it can't be set directly. Move the issue instead (update_issues), or detach the post with unlink_feedback first."
+                  : roleErrorMessage(outcome.failure.errorKey),
+          });
+        }
+      });
+      return {
+        result: { updated, failed },
+        success: failed.length === 0,
       };
     }
 
@@ -3730,33 +3661,6 @@ function parseIssueIds(args: Record<string, unknown>): string[] | null {
 // the nightly purge removes trashed items after 30 days anyway. Everything
 // Numo does stays reversible.
 
-/** Readable message for Numo — cores render i18n keys, not sentences. */
-const TRASH_ERROR_MESSAGES: Record<
-  Extract<TrashResult, { ok: false }>["errorKey"],
-  string
-> = {
-  issueNotFound: "Issue not found, or not in a project you can access.",
-  objectiveNotFound: "Objective not found, or not in a project you can access.",
-  feedbackNotFound:
-    "Feedback post not found, or not in a project you can access.",
-  routineNotFound: "Routine not found, or not in a project you can access.",
-  projectNotFound: "Project not found, or not accessible.",
-  ownerOnly:
-    "Only the project's owner can trash or restore a project or a routine.",
-  readOnlyProject: READ_ONLY_PROJECT_MESSAGE,
-  projectKeyAlreadyUsed:
-    "Its key is now used by another project — restoring it would collide. Rename that other project's key first.",
-  projectLimitReached:
-    "Restoring it would exceed the projects the user's plan allows. Tell the user; they can upgrade or trash another project.",
-  issueLimitReached:
-    "Restoring it would exceed the issues this project's plan allows. Tell the user; the owner can upgrade.",
-  pageNotFound: "Page not found, or not in a project you can access.",
-  pageDatabaseRestoreParent:
-    "Restore the parent database before restoring this entry.",
-  pageStale: "The page changed since you read it. Read it again, then retry.",
-  databaseError: "A database error occurred.",
-};
-
 async function executeTrashTool(
   toolName: string,
   args: Record<string, unknown>,
@@ -3810,7 +3714,7 @@ async function executeTrashTool(
       ? await softDeleteItem(type, id, ctx.userId, "agent")
       : await restoreItem(type, id, ctx.userId, "agent");
   if (!result.ok) {
-    return toolError(TRASH_ERROR_MESSAGES[result.errorKey]);
+    return toolError(TRASH_ERROR_TEXTS[result.errorKey]);
   }
   return {
     result:
@@ -3983,32 +3887,21 @@ async function executeCycleTool(
       error: READ_ONLY_PROJECT_MESSAGE,
     }));
     for (const issueId of allowed) {
-      if (removing) {
-        // Only pull issues out of the user's OWN current cycle — never someone
-        // else's (project access alone would otherwise allow it).
-        const { data: row } = await issueStore(ctx.service).select("cycle_id")
-          .is("deleted_at", null)
-          .eq("id", issueId)
-          .maybeSingle();
-        if (!row || row.cycle_id !== current.id) {
-          failed.push({
-            id: issueId,
-            error: "Not in the user's current cycle.",
-          });
-          continue;
-        }
-      }
-      const r = await updateIssueFields({
+      const r = await setIssueCycleForAgent({
+        service: ctx.service,
         issueId,
         actorId: ctx.userId,
-        input: { cycle_id: removing ? null : current.id },
+        currentCycleId: current.id,
+        remove: removing,
         viaAssistant: true,
       });
       if (r.ok) done.push(issueId);
+      else if ("notInCurrentCycle" in r)
+        failed.push({ id: issueId, error: NOT_IN_CURRENT_CYCLE_TEXT });
       else
         failed.push({
           id: issueId,
-          error: r.rawMessage ?? r.errorKey ?? "failed",
+          error: r.failure.rawMessage ?? r.failure.errorKey ?? "failed",
         });
     }
     return {
@@ -4274,38 +4167,56 @@ async function executeUpdateIssues(
   // A batch that moves issues in the hierarchy runs one at a time.
   const movesParents = entries.some(({ fields }) => "parent_id" in fields);
   const seen = new Set<string>();
+  type Outcome = { failure: { id: string; error: string } } | { kept: string | null };
   const outcomes = await mapWithConcurrency(
     entries,
     movesParents ? 1 : BULK_WRITE_CONCURRENCY,
-    async ({ issueId, fields }): Promise<{ id: string; error: string } | null> => {
+    async ({ issueId, fields }): Promise<Outcome> => {
       if (Object.keys(fields).length === 0) {
-        return { id: issueId, error: "fields must contain at least one field to change." };
+        return { failure: { id: issueId, error: "fields must contain at least one field to change." } };
       }
       // Two entries for one issue would race each other.
       if (seen.has(issueId)) {
-        return { id: issueId, error: "Listed more than once: merge its fields into one entry." };
+        return { failure: { id: issueId, error: "Listed more than once: merge its fields into one entry." } };
       }
       seen.add(issueId);
       const scoped = await assertIssueInProject(ctx.supabase, issueId, projectId);
-      if (!scoped.ok) return { id: issueId, error: scoped.error };
-      const result = await updateIssueFields({
+      if (!scoped.ok) return { failure: { id: issueId, error: scoped.error } };
+      const written = await updateIssueForAgent({
         issueId,
         actorId: ctx.userId,
         input: fields,
+        reopen: args.reopen === true,
         viaAssistant: true,
       });
-      if (result.ok) return null;
+      const kept = written.statusKept ? issueId : null;
+      if (!written.result || written.result.ok) return { kept };
       return {
-        id: issueId,
-        error: result.rawMessage ?? result.errorKey ?? "update failed",
+        failure: {
+          id: issueId,
+          error: written.result.rawMessage ?? written.result.errorKey ?? "update failed",
+        },
       };
     },
   );
-  const failed = outcomes.filter(
-    (outcome): outcome is { id: string; error: string } => outcome !== null,
-  );
+  const failed = outcomes.flatMap((outcome) => ("failure" in outcome ? [outcome.failure] : []));
+  // A status the rule kept is not a failure: the other fields were written.
+  const statusKept = outcomes.flatMap((outcome) =>
+    "kept" in outcome && outcome.kept ? [outcome.kept] : []);
   return {
-    result: { updated: entries.length - failed.length, failed },
+    result: {
+      updated: entries.length - failed.length,
+      failed,
+      ...(statusKept.length
+        ? {
+            status_kept: statusKept.map((id) => ({
+              issue_id: id,
+              status: "done",
+              reason: statusKeptReason("This issue"),
+            })),
+          }
+        : {}),
+    },
     success: failed.length === 0,
   };
 }

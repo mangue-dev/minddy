@@ -65,7 +65,7 @@ describe("MCP routine writes", () => {
         projectId: "project" }));
       expect(result.isError).toBe(true);
       expect(JSON.parse(result.content[0].text).error).toEqual({ code: "not_found",
-        message: "No routine with that id in this project." });
+        message: expect.stringContaining("No routine with that id in this project") });
     }
   });
 });

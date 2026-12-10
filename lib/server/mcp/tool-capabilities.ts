@@ -21,6 +21,12 @@ import type { ProjectCapability } from "@/lib/server/project-access";
  * Enforcement cannot drift: `registerMinddyTools` refuses to register a tool
  * missing from this table, and runs each handler inside the declared
  * capability, which `requireProject`/`resolveProject` enforce.
+ *
+ * Surface gaps (MIN-1114): Numo and the MCP deliberately differ in what they
+ * offer. MCP-only on purpose: `minddy_get_project`, `minddy_get_resource`,
+ * `minddy_trash_page` and `minddy_delete_routine` (Numo trashes a page or a
+ * routine through `move_to_trash`). `update_feedback` exists on both. Numo-only
+ * tools, such as project settings, members and reminders, stay inside the app.
  */
 export type McpToolCapability = ProjectCapability | "user";
 

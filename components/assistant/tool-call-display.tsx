@@ -517,6 +517,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return args.objective_id === null ? t("feedbackObjectiveCleared") : t("feedbackObjectiveLinked");
     },
   },
+  update_feedback: { icon: MessageMultiple01Icon, running: "updatingFeedback", success: "feedbackStatusUpdated", failure: "updateFeedbackFailed" },
   unlink_feedback: { icon: Link02Icon, running: "unlinkingFeedback", success: "feedbackUnlinked", failure: "unlinkFeedbackFailed" },
   add_feedback_comment: { icon: MessageMultiple01Icon, running: "addingFeedbackComment", success: "feedbackCommentAdded", failure: "addFeedbackCommentFailed" },
   respond_to_feedback: {

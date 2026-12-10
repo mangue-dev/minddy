@@ -336,6 +336,12 @@ export const NUMO_TOOL_POLICY = {
     touches: (a) => ({ feedback: [a.feedback_post_id], issues: [a.issue_id] }),
   },
   unlink_feedback: { scope: "project", capability: "write", touches: FEEDBACK_ID },
+  update_feedback: {
+    scope: "project", capability: "write",
+    touches: (a) => ({
+      feedback: [a.feedback_post_id, ...(Array.isArray(a.feedback_post_ids) ? a.feedback_post_ids : [])],
+    }),
+  },
   // A public reply signed by the team.
   respond_to_feedback: { scope: "project", capability: "write", sensitive: "public_reply" },
   link_pull_request: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },

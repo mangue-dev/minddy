@@ -2276,6 +2276,10 @@
               "state"
             ]
           }
+        },
+        "expected_rev": {
+          "description": "The `updated_at` of the minddy_get_issue result whose plan_tasks indexes you use. The call is refused with 'conflict' when the issue changed since. Omit to flip the indexes against the plan as stored now.",
+          "type": "string"
         }
       },
       "required": [

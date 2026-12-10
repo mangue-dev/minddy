@@ -2234,7 +2234,7 @@
   {
     "name": "minddy_update_plan_task",
     "title": "Update plan tasks",
-    "description": "Flip one or several tasks of an issue's implementation plan to new states without resending the plan markdown, e.g. mark the finished tasks '- [x]' and the next one '- [~]' in a single call at the end of a work session. task_index comes from minddy_get_issue's plan_tasks (0-based, in document order; indexes are stable, state flips don't renumber). States: pending ('- [ ]'), in_progress ('- [~]'), completed ('- [x]'), cancelled ('- [-]'). All-or-nothing: an invalid index rejects the whole batch. Returns the refreshed plan_tasks and plan_progress.",
+    "description": "Flip one or several tasks of an issue's implementation plan to new states without resending the plan markdown, e.g. mark the finished tasks '- [x]' and the next one '- [~]' in a single call at the end of a work session. task_index comes from minddy_get_issue's plan_tasks (0-based, in document order; indexes are stable, state flips don't renumber). States: pending ('- [ ]'), in_progress ('- [~]'), completed ('- [x]'), cancelled ('- [-]'). All-or-nothing: an invalid index rejects the whole batch. Pass `expected_rev` (the `updated_at` of the minddy_get_issue whose plan_tasks you are using) to be refused when the plan changed since, instead of flipping whichever task now sits at that index. Returns the refreshed plan_tasks and plan_progress.",
     "inputSchema": {
       "type": "object",
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2276,6 +2276,10 @@
               "state"
             ]
           }
+        },
+        "expected_rev": {
+          "description": "The `updated_at` of the minddy_get_issue result whose plan_tasks indexes you use. The call is refused with 'conflict' when the issue changed since. Omit to flip the indexes against the plan as stored now.",
+          "type": "string"
         }
       },
       "required": [

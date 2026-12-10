@@ -206,7 +206,7 @@ export function segmentizeUsage(
  * background jobs; the per-account provider key cap (`managed-ai-key.ts`)
  * still bounds spending.
  */
-function budgetReadFailedOpen<T>(check: string, err: unknown, open: T): T {
+export function budgetReadFailedOpen<T>(check: string, err: unknown, open: T): T {
   console.error(`[usage] ${check} budget check failed, allowing the call:`, (err as Error).message);
   return open;
 }

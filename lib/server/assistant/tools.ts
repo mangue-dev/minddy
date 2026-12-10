@@ -28,7 +28,7 @@ import { AGENT_TARGET_IDS } from "@/lib/prompt-delivery";
 import { MAX_VOCABULARY_ENTRIES } from "@/lib/dictation-vocabulary";
 import { WEBHOOK_EVENTS, WEBHOOK_SCOPES } from "@/lib/server/webhooks";
 import { CYCLE_INTENSITIES } from "@/lib/cycle-prefs";
-import { FEEDBACK_POST_STATUSES } from "@/lib/feedback/types";
+import { FEEDBACK_POST_STATUSES, FEEDBACK_REVIEW_STATES } from "@/lib/feedback/types";
 import { GENERATED_FILE_FORMATS } from "@/lib/generated-files";
 import { DATABASE_NUMBER_FORMATS } from "@/lib/page-database-number";
 import {
@@ -738,6 +738,11 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
             },
             description:
               "MORE issues in the same call, each with its OWN fields (the first one goes in issue_ids + fields). Each issue once across issue_ids and updates; 50 issues in all at most.",
+          },
+          reopen: {
+            type: "boolean",
+            description:
+              "Move issues that their pushed or merged code completed out of done. Only when the user asked to reopen the work; without it their status stays done.",
           },
         },
         required: ["issue_ids", "fields"],
@@ -1972,6 +1977,43 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
           },
         },
         required: ["body"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "update_feedback",
+      description:
+        "Decide on a feedback post: set its `status` (the public answer the board shows: open, planned, in_progress, shipped, declined, or spam for a request set aside, which drops off the board entirely), its `is_public` (false keeps the request for the team only) and its `review_state` ('published' pushes a post out of the AI review queue by hand, 'pending' puts it back). Only the fields you send change. The status of a post LINKED TO AN ISSUE is not its own: it is copied from that issue on every transition, so setting it is refused; move the issue instead, with update_issues. To answer the person rather than decide, use respond_to_feedback. Triaging a batch? Put the other posts in `feedback_post_ids`: they get the same changes in the same call. Omit feedback_post_id to target the current post.",
+      parameters: {
+        type: "object",
+        properties: {
+          feedback_post_id: {
+            type: "string",
+            description: "Feedback post id. Omit to target the current post.",
+          },
+          feedback_post_ids: {
+            type: "array",
+            items: { type: "string" },
+            description:
+              "MORE posts that receive the same changes, after feedback_post_id. The result lists them in `updated` and the refused ones in `failed`; one refusal does not stop the others.",
+          },
+          status: {
+            type: "string",
+            enum: [...FEEDBACK_POST_STATUSES],
+            description: "Public status. Refused on a post linked to an issue.",
+          },
+          is_public: {
+            type: "boolean",
+            description: "false takes the request off the public board.",
+          },
+          review_state: {
+            type: "string",
+            enum: [...FEEDBACK_REVIEW_STATES],
+            description: "Publication queue: 'pending' or 'published'.",
+          },
+        },
       },
     },
   },

@@ -67,7 +67,7 @@ describe("Numo update_routine", () => {
     expect(h.updateRoutine).toHaveBeenCalledWith(expect.objectContaining({
       routineId: ROUTINE, projectId: PROJECT, actorId: "owner", enabled: false,
     }));
-    expect(result).toEqual({ success: false, result: { error: "No routine with that id. Call list_routines." } });
+    expect(result).toEqual({ success: false, result: { error: "No routine with that id in this project. List the routines to find the right id." } });
   });
 });
 

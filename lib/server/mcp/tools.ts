@@ -1,5 +1,17 @@
 import { withEventActor } from "@/lib/server/supabase-fetch";
-import { isDoneByCodeWork } from "@/lib/server/agent/issue-status-sync";
+import { updateObjectiveForAgent } from "@/lib/server/agent/objective-operations";
+import {
+  decideFeedbackPostForAgent,
+  feedbackBoardForViewer,
+  readFeedbackThread,
+} from "@/lib/server/agent/feedback-operations";
+import {
+  appendBlockToIssueText,
+  applyPlanTaskChanges,
+  setIssueCycleForAgent,
+  statusKeptReason,
+  updateIssueForAgent,
+} from "@/lib/server/agent/issue-operations";
 import { readProjectStats } from "@/lib/server/project-stats";
 import { ROUTINE_TRIGGER_SCHEMA, CREATE_ROUTINE_DESCRIPTION, updateRoutineDescription } from "@/lib/server/routine-tool-schema";
 import { materializePendingDescription } from "@/lib/server/description-collaboration";
@@ -44,9 +56,7 @@ import { getRepoProvider } from "@/lib/repo-providers";
 import {
   MAX_PLAN_LENGTH,
   PLAN_TASK_STATES,
-  appendToPlan,
   parsePlan,
-  setTaskState,
 } from "@/lib/plan";
 import {
   editIssueText,
@@ -125,8 +135,6 @@ import { FaviconError } from "@/lib/server/favicon";
 import { resolveLinkResource } from "@/lib/server/link-resource";
 import {
   createObjective,
-  patchObjectiveDescription,
-  updateObjective,
 } from "@/lib/server/objectives";
 import {
   createRoutine,
@@ -160,7 +168,6 @@ import { resolveLinkedRepository } from "@/lib/server/agent/repo-access";
 import {
   linkPullRequestToIssue,
   resolveProjectPullRequest,
-  type PrLinkRefusal,
 } from "@/lib/server/agent/pr-link";
 import {
   linkCommitToIssue,
@@ -246,6 +253,13 @@ import {
   INBOX_READ_CATEGORIES,
   INBOX_READ_STATES,
 } from "@/lib/inbox-tool";
+import {
+  DELETE_COMMENT_ERROR_TEXTS,
+  NOT_IN_CURRENT_CYCLE_TEXT,
+  PR_LINK_REFUSAL_TEXTS,
+  ROLE_ERROR_TEXTS,
+  ROUTINE_ERROR_TEXTS,
+} from "@/lib/server/agent/error-texts";
 import { MAX_BULK_ISSUES, MAX_EDIT_DIFF_CHARS } from "./surface-limits";
 import {
   compactToolDescription,
@@ -269,17 +283,6 @@ const MAX_INLINE_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
 /** A core failure's `errorKey`: a key of the app's `ApiErrors` messages. */
 type ApiErrorKey = MessageKey<"ApiErrors">;
 
-/** Why a pull request could not be linked. The shared core's `code` IS the
- MCP error code: one vocabulary. */
-const LINK_REFUSALS: Record<PrLinkRefusal, string> = {
-  pr_already_linked:
-    "The pull request could not be linked. Refresh it and try again.",
-  issue_already_linked:
-    "This issue already carries a live (draft or open) pull request. Only ONE live pull " +
-    "request per issue — wait for it to be merged or closed.",
-  issue_outside_repo:
-    "This issue belongs to a project that does not link the repository of that pull request.",
-};
 
 /** A list shows enough of a description to choose from, with the same ceiling
  as minddy_list_issues; minddy_get_objective reads the whole document. */
@@ -318,6 +321,8 @@ const CORE_MESSAGES: Partial<
   commentNotFound: () =>
     "parent_comment_id names no comment of this issue. Use the id of a comment " +
     "returned by minddy_get_issue for the same issue.",
+  readOnlyProject: () => ROLE_ERROR_TEXTS.readOnlyProject,
+  commentNotAllowed: () => ROLE_ERROR_TEXTS.commentNotAllowed,
 };
 
 interface CoreFailure {
@@ -335,38 +340,22 @@ function coreMessage(r: CoreFailure, fallback = "Request failed"): string {
   return known ? known(r.params) : (r.rawMessage ?? r.errorKey ?? fallback);
 }
 
-/** Stable MCP errors for the comment delete core (MIN-1049). */
+/** Stable MCP error codes for the comment delete core (MIN-1049). */
+const DELETE_COMMENT_CODES: Record<
+  Extract<DeleteCommentResult, { ok: false }>["error"],
+  string
+> = {
+  notFound: "not_found",
+  notIssueComment: "invalid_params",
+  notAuthor: "forbidden",
+  notAllowed: "forbidden",
+  databaseError: "database_error",
+};
+
 function deleteCommentFail(
   error: Extract<DeleteCommentResult, { ok: false }>["error"],
 ): ToolResult {
-  switch (error) {
-    case "notFound":
-      return fail(
-        "not_found",
-        "No comment with this id on this issue: it may already be deleted. " +
-          "Read the issue's comments with minddy_get_issue.",
-      );
-    case "notIssueComment":
-      return fail(
-        "invalid_params",
-        "This comment is not on an issue. Objective and feedback comments " +
-          "cannot be deleted through the MCP.",
-      );
-    case "notAuthor":
-      return fail(
-        "forbidden",
-        "Only the comment's author can delete it. This comment was written " +
-          "by someone else.",
-      );
-    case "notAllowed":
-      return fail(
-        "forbidden",
-        "Your role in this project does not allow commenting, so you cannot " +
-          "delete comments either.",
-      );
-    case "databaseError":
-      return fail("database_error", "The comment could not be deleted. Try again.");
-  }
+  return fail(DELETE_COMMENT_CODES[error], DELETE_COMMENT_ERROR_TEXTS[error]);
 }
 
 /** Map a lib/server/* core failure to a stable MCP error. */
@@ -512,41 +501,21 @@ function mcpRoutine(routine: Routine) {
   };
 }
 
-/** Each routine core refusal as the MCP error with its stable code. */
-const ROUTINE_FAILURES: Record<RoutineErrorKey, { code: string; message: string }> = {
-  ownerOnly: {
-    code: "forbidden",
-    message:
-      "Only the project's OWNER can create or change a routine — it is their AI usage budget that runs on every occurrence. There is no way around it.",
-  },
-  projectNotFound: { code: "not_found", message: "Project not found or not accessible." },
-  routineNotFound: { code: "not_found", message: "No routine with that id in this project." },
-  promptRequired: {
-    code: "invalid_params",
-    message: "prompt is required — it is the instruction each run receives.",
-  },
-  unknownTimezone: {
-    code: "invalid_params",
-    message:
-      "timezone must be a valid IANA name (e.g. 'Europe/Paris'). Pass the user's own timezone; never guess and never fall back to UTC.",
-  },
-  invalidSchedule: {
-    code: "invalid_params",
-    message:
-      "The cadence does not hold together: 'weekly' takes at least one day in weekdays (0=Sunday…6=Saturday) and no days_of_month; 'monthly' takes at least one day in days_of_month (1–31) and no weekdays.",
-  },
-  noFieldsToUpdate: { code: "invalid_params", message: "Pass at least one field to change." },
-  invalidTrigger: {
-    code: "invalid_params",
-    message:
-      "The trigger is not valid: check its type, its event or database, its conditions and its delay. Retrying the same call will fail.",
-  },
-  databaseError: { code: "database_error", message: "Could not save the routine." },
+/** The stable MCP error code of each routine core refusal. */
+const ROUTINE_FAILURE_CODES: Record<RoutineErrorKey, string> = {
+  ownerOnly: "forbidden",
+  projectNotFound: "not_found",
+  routineNotFound: "not_found",
+  promptRequired: "invalid_params",
+  unknownTimezone: "invalid_params",
+  invalidSchedule: "invalid_params",
+  noFieldsToUpdate: "invalid_params",
+  invalidTrigger: "invalid_params",
+  databaseError: "database_error",
 };
 
 function routineFailure(r: { errorKey: RoutineErrorKey }): ToolResult {
-  const { code, message } = ROUTINE_FAILURES[r.errorKey];
-  return fail(code, message);
+  return fail(ROUTINE_FAILURE_CODES[r.errorKey], ROUTINE_ERROR_TEXTS[r.errorKey]);
 }
 
 const ISSUE_REF = z
@@ -806,19 +775,6 @@ interface StatusKept {
   status: "done";
   requested: string;
   reason: string;
-}
-
-/**
- * Whether code work completed the issue. A failed read lets the write through:
- * the guard protects a status, it must not block an agent's other edits.
- */
-async function doneByCodeWork(issueId: string): Promise<boolean> {
-  try {
-    return await isDoneByCodeWork(issueId);
-  } catch {
-    console.error("[mcp] code work status read failed");
-    return false;
-  }
 }
 
 function mcpReadCtx(access: ProjectAccess, actorId?: string): ReadContext {
@@ -1800,7 +1756,7 @@ export function registerMinddyTools(
         issue: { id: ref.issue.id, projectId: scope.access.project.id },
         actorId: scope.userId,
       });
-      if (!result.ok) return fail(result.code, LINK_REFUSALS[result.code]);
+      if (!result.ok) return fail(result.code, PR_LINK_REFUSAL_TEXTS[result.code]);
 
       return ok({
         linked: true,
@@ -2741,42 +2697,29 @@ export function registerMinddyTools(
             prepared = own;
           }
 
-          // An agent closing its task must not reopen what its own push
-          // just completed (MIN-1067): the status stays, the rest is written.
-          let fields = prepared.fields;
-          let kept: StatusKept | undefined;
-          const requested = fields.status;
-          if (!args.reopen && typeof requested === "string" && requested !== "done" &&
-              await doneByCodeWork(resolved.issue.id)) {
-            const { status: _kept, ...rest } = fields;
-            fields = rest;
-            kept = {
-              issue: identifier,
-              status: "done",
-              requested,
-              reason:
-                `${identifier} stays done: a merged pull request or a commit that closes it ` +
-                "on the default branch completed it. Pass reopen: true only if the user " +
-                "asked to reopen it.",
+          const written = await updateIssueForAgent({
+            issueId: resolved.issue.id,
+            actorId: scope.userId,
+            input: prepared.fields,
+            reopen: args.reopen === true,
+            mcpKeyId: scope.keyId,
+          });
+          const kept: StatusKept | undefined = written.statusKept
+            ? {
+                issue: identifier,
+                status: "done",
+                requested: written.statusKept.requested,
+                reason: statusKeptReason(identifier),
+              }
+            : undefined;
+          const wroteFields = written.result !== null;
+          if (written.result && !written.result.ok) {
+            return {
+              failed: {
+                issue: identifier,
+                error: coreMessage(written.result, "update failed"),
+              },
             };
-          }
-          const wroteFields = Object.keys(fields).length > 0;
-
-          if (wroteFields) {
-            const result = await updateIssueFields({
-              issueId: resolved.issue.id,
-              actorId: scope.userId,
-              input: fields,
-              mcpKeyId: scope.keyId,
-            });
-            if (!result.ok) {
-              return {
-                failed: {
-                  issue: identifier,
-                  error: coreMessage(result, "update failed"),
-                },
-              };
-            }
           }
           if (prepared.categoryIds) {
             const result = await setIssueCategories({
@@ -2845,7 +2788,10 @@ export function registerMinddyTools(
         "task_index comes from minddy_get_issue's plan_tasks (0-based, in document " +
         "order; indexes are stable, state flips don't renumber). States: pending " +
         "('- [ ]'), in_progress ('- [~]'), completed ('- [x]'), cancelled ('- [-]'). " +
-        "All-or-nothing: an invalid index rejects the whole batch. Returns the " +
+        "All-or-nothing: an invalid index rejects the whole batch. Pass " +
+        "`expected_rev` (the `updated_at` of the minddy_get_issue whose plan_tasks " +
+        "you are using) to be refused when the plan changed since, instead of " +
+        "flipping whichever task now sits at that index. Returns the " +
         "refreshed plan_tasks and plan_progress.",
       inputSchema: z.object({
         project_id: ISSUE_PROJECT_ID,
@@ -2859,6 +2805,14 @@ export function registerMinddyTools(
           )
           .min(1)
           .max(50),
+        expected_rev: z
+          .string()
+          .optional()
+          .describe(
+            "The `updated_at` of the minddy_get_issue result whose plan_tasks " +
+              "indexes you use. The call is refused with 'conflict' when the issue " +
+              "changed since. Omit to flip the indexes against the plan as stored now.",
+          ),
       }),
       annotations: WRITE_IDEMPOTENT,
     },
@@ -2869,36 +2823,31 @@ export function registerMinddyTools(
 
       const current = await readIssueText(ref.issue.id, scope.access.project.id, scope.userId);
       if ("error" in current) return current.error;
-      const plan = current.plan;
-      const parsed = parsePlan(plan);
-
-      const invalid = args.tasks
-        .map((t) => t.task_index)
-        .filter((i) => !parsed.tasks[i]);
-      if (invalid.length > 0) {
+      if (args.expected_rev !== undefined && args.expected_rev !== current.updatedAt) {
         return fail(
-          "plan_task_not_found",
-          `No plan task at index(es) ${[...new Set(invalid)].join(", ")}: ` +
-            `${ref.issue.identifier} has ${parsed.tasks.length} task(s). ` +
-            "Fetch minddy_get_issue for plan_tasks.",
+          "conflict",
+          "The plan changed since minddy_get_issue. Read the issue again for fresh " +
+            "plan_tasks and updated_at, then retry.",
         );
       }
 
-      // Line numbers remain stable: setTaskState only rewrites the
-      // state marker, never the document structure.
-      let nextPlan = plan;
-      for (const t of args.tasks) {
-        nextPlan = setTaskState(
-          nextPlan,
-          parsed.tasks[t.task_index].line,
-          t.state,
+      const changed = applyPlanTaskChanges(
+        current.plan,
+        args.tasks.map((t) => ({ index: t.task_index, state: t.state })),
+      );
+      if (!changed.ok) {
+        return fail(
+          "plan_task_not_found",
+          `No plan task at index(es) ${changed.invalid.join(", ")}: ` +
+            `${ref.issue.identifier} has ${changed.taskCount} task(s). ` +
+            "Fetch minddy_get_issue for plan_tasks.",
         );
       }
 
       const result = await updateIssueFields({
         issueId: ref.issue.id,
         actorId: scope.userId,
-        input: { plan: nextPlan },
+        input: { plan: changed.plan },
         mcpKeyId: scope.keyId,
         expectedUpdatedAt: current.updatedAt || undefined,
       });
@@ -2969,10 +2918,8 @@ export function registerMinddyTools(
       if ("error" in current) return current.error;
 
       const field: IssueTextField = args.field ?? "plan";
-      const next = appendToPlan(current[field], args.markdown, section, {
-        beforeQuestions: field === "plan",
-      });
-      if (next === null) {
+      const appended = appendBlockToIssueText(current[field], field, args.markdown, section);
+      if (!appended.ok && appended.reason === "sectionNotFound") {
         return fail(
           "plan_section_not_found",
           `The ${field} of ${ref.issue.identifier} has no "${section}" heading. ` +
@@ -2980,14 +2927,14 @@ export function registerMinddyTools(
             `"section" to append at the end of the ${field}.`,
         );
       }
-      const cap = field === "plan" ? MAX_PLAN_LENGTH : MAX_DESCRIPTION_LENGTH;
-      if (next.length > cap) {
+      if (!appended.ok) {
         return fail(
           "invalid_params",
-          `The ${field} is capped at ${cap} characters; this block would ` +
-            `take it to ${next.length}.`,
+          `The ${field} is capped at ${appended.cap} characters; this block would ` +
+            `take it to ${appended.length}.`,
         );
       }
+      const next = appended.text;
 
       const result = await updateIssueFields({
         issueId: ref.issue.id,
@@ -4066,54 +4013,33 @@ export function registerMinddyTools(
         description_append: descriptionAppend,
         ...input
       } = args;
-      const patches = Boolean(descriptionEdits || descriptionAppend);
-      if (patches && args.description !== undefined) {
-        return fail(
-          "invalid_params",
-          "Pass either description (the whole text) or description_edits / description_append, not both.",
-        );
-      }
-
-      // Edits match the text people see: fold pending live typing in first.
-      if (patches) {
-        await materializePendingDescription(
-          "objective",
-          args.objective_id,
-          scope.access.project.id,
-        );
-      }
-      // The description is only read (and decrypted) when it is patched.
-      const { data: obj } = await objectiveStore(getServiceClient())
-        .select(patches ? "id, description, updated_at" : "id")
-        .is("deleted_at", null)
-        .eq("id", args.objective_id)
-        .eq("project_id", scope.access.project.id)
-        .maybeSingle();
-      if (!obj)
-        return fail("not_found", "Objective not found in this project.");
-
-      if (patches) {
-        const edit = patchObjectiveDescription(
-          (obj.description as string | null) ?? "",
-          {
-            edits: descriptionEdits ? toPassageEdits(descriptionEdits) : [],
-            append: descriptionAppend,
-          },
-          { read: "minddy_get_objective", replaceWhole: "minddy_update_objective { description }" },
-        );
-        if (!edit.ok) return fail(edit.code, edit.message);
-        input.description = edit.content;
-      }
-
-      const result = await updateObjective({
+      const outcome = await updateObjectiveForAgent({
+        client: getServiceClient(),
+        projectId: scope.access.project.id,
         objectiveId: args.objective_id,
         actorId: scope.userId,
         input,
-        expectedUpdatedAt: patches ? (obj.updated_at as string) : null,
+        descriptionEdits: descriptionEdits ? toPassageEdits(descriptionEdits) : null,
+        descriptionAppend: descriptionAppend || undefined,
+        tools: { read: "minddy_get_objective", replaceWhole: "minddy_update_objective { description }" },
         mcpKeyId: scope.keyId,
       });
-      if (!result.ok) return coreFail(result);
-      return ok({ objective: result.objective });
+      if (!outcome.ok) {
+        switch (outcome.reason) {
+          case "descriptionConflict":
+            return fail(
+              "invalid_params",
+              "Pass either description (the whole text) or description_edits / description_append, not both.",
+            );
+          case "notFound":
+            return fail("not_found", "Objective not found in this project.");
+          case "edit":
+            return fail(outcome.code, outcome.message);
+          case "core":
+            return coreFail(outcome.failure);
+        }
+      }
+      return ok({ objective: outcome.objective });
     },
   );
 
@@ -4771,17 +4697,19 @@ export function registerMinddyTools(
           });
           continue;
         }
-        const r = await updateIssueFields({
+        const r = await setIssueCycleForAgent({
+          service: getServiceClient(),
           issueId: resolved.issue.id,
           actorId: scope.userId,
-          input: { cycle_id: ensured.current.id },
+          currentCycleId: ensured.current.id,
+          remove: false,
           mcpKeyId: scope.keyId,
         });
         if (r.ok) added.push(resolved.issue.identifier);
-        else
+        else if ("failure" in r)
           failed.push({
             issue: resolved.issue.identifier,
-            error: coreMessage(r, "update failed"),
+            error: coreMessage(r.failure, "update failed"),
           });
       }
       return ok({ added, failed, cycle_id: ensured.current.id });
@@ -4910,30 +4838,24 @@ export function registerMinddyTools(
           });
           continue;
         }
-        // Only pull issues out of the owner's OWN current cycle — project
-        // access alone must not allow draining someone else's cycle.
-        const { data: row } = await issueStore(service).select("cycle_id")
-          .is("deleted_at", null)
-          .eq("id", resolved.issue.id)
-          .maybeSingle();
-        if (!row || row.cycle_id !== ensured.current.id) {
-          failed.push({
-            issue: resolved.issue.identifier,
-            error: "Not in the owner's current cycle.",
-          });
-          continue;
-        }
-        const r = await updateIssueFields({
+        const r = await setIssueCycleForAgent({
+          service,
           issueId: resolved.issue.id,
           actorId: scope.userId,
-          input: { cycle_id: null },
+          currentCycleId: ensured.current.id,
+          remove: true,
           mcpKeyId: scope.keyId,
         });
         if (r.ok) removed.push(resolved.issue.identifier);
+        else if ("notInCurrentCycle" in r)
+          failed.push({
+            issue: resolved.issue.identifier,
+            error: NOT_IN_CURRENT_CYCLE_TEXT,
+          });
         else
           failed.push({
             issue: resolved.issue.identifier,
-            error: coreMessage(r, "update failed"),
+            error: coreMessage(r.failure, "update failed"),
           });
       }
       return ok({ removed, failed });
@@ -5036,20 +4958,12 @@ export function registerMinddyTools(
           "Feedback post not found in this project.",
         );
 
-      const service = getServiceClient();
-      const { data: comments, error: commentsError } = await commentStore(service, "comments", scope.userId)
-        .select(
-          "author_id, via_assistant, body, created_at, visibility, feedback_users!feedback_user_id (id, name, email, pseudonym)",
-        )
-        .eq("feedback_post_id", args.feedback_post_id)
-        .order("created_at", { ascending: true });
-      if (commentsError) return fail("database_error", "Unable to read feedback comments.");
-      const users = await fetchAuthUsersById(
-        service,
-        (comments ?? [])
-          .map((c) => c.author_id as string | null)
-          .filter((v): v is string => !!v),
-      );
+      const thread = await readFeedbackThread({
+        service: getServiceClient(),
+        actorId: scope.userId,
+        postId: args.feedback_post_id,
+      });
+      if (!thread.ok) return fail("database_error", "Unable to read feedback comments.");
 
       return okWithImages({
         feedback: {
@@ -5086,33 +5000,7 @@ export function registerMinddyTools(
                 status: detail.issue.status,
               }
             : null,
-          comments: (comments ?? []).map((c) => {
-            const visitor = c.feedback_users as unknown as {
-              name: string | null;
-              email: string | null;
-              pseudonym: string;
-            } | null;
-            return {
-              // A public comment by a VISITOR carries their real name (the
-              // agent is on the team side, like the team view); the board
-              // only ever shows the avatar.
-              author: visitor
-                ? visitor.name?.trim() ||
-                  visitor.email?.trim() ||
-                  visitor.pseudonym
-                : c.via_assistant
-                  ? "Numo"
-                  : displayName(
-                      toNamed(
-                        c.author_id ? users.get(c.author_id as string) : null,
-                      ),
-                      "User",
-                    ),
-              visibility: (c.visibility as string) ?? "internal",
-              body: c.body,
-              created_at: c.created_at,
-            };
-          }),
+          comments: thread.comments,
         },
       });
     },
@@ -5228,14 +5116,20 @@ export function registerMinddyTools(
       const updateOne = async (
         postId: string,
       ): Promise<{ feedback: Record<string, unknown> } | { error: ToolResult }> => {
-        const ref = await resolveFeedbackPost(scope.access, postId);
-        if ("error" in ref) return ref;
-
-        // Same lock as the team view (`statusLocked`): a linked post takes its
-        // status from its issue, which `status-sync` copies on every
-        // transition. Accepting it here would offer a change the next
-        // transition overwrites.
-        if (args.status !== undefined && ref.post.issue_id) {
+        const outcome = await decideFeedbackPostForAgent({
+          projectId: scope.access.project.id,
+          postId,
+          actorId: scope.userId,
+          input,
+          mcpKeyId: scope.keyId,
+        });
+        if (outcome.ok) return { feedback: outcome.post };
+        if (outcome.reason === "notFound") {
+          return {
+            error: fail("feedback_not_found", "Feedback post not found in this project."),
+          };
+        }
+        if (outcome.reason === "statusFollowsIssue") {
           return {
             error: fail(
               "status_follows_issue",
@@ -5246,23 +5140,7 @@ export function registerMinddyTools(
             ),
           };
         }
-
-        const result = await updateFeedbackPostFields({
-          postId: ref.post.id,
-          actorId: scope.userId,
-          input,
-          mcpKeyId: scope.keyId,
-        });
-        if (!result.ok) return { error: coreFail(result) };
-        return {
-          feedback: {
-            id: result.post.id,
-            title: result.post.title,
-            status: result.post.status,
-            is_public: result.post.is_public,
-            review_state: result.post.review_state,
-          },
-        };
+        return { error: coreFail(outcome.failure) };
       };
 
       if (!args.feedback_post_ids) {
@@ -5513,12 +5391,7 @@ export function registerMinddyTools(
       const scope = await requireProject(extra, args.project_id);
       if ("error" in scope) return scope.error;
       const board = await getFeedbackBoardConfig(scope.access.project.id);
-      // The board token is a capability link readers do not receive (MIN-693).
-      return ok({
-        board: scope.access.canWrite
-          ? board
-          : { ...board, token: null, public_url: null },
-      });
+      return ok({ board: feedbackBoardForViewer(board, scope.access.canWrite) });
     },
   );
 

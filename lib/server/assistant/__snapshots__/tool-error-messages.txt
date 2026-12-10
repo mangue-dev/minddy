@@ -1,9 +1,9 @@
 ## update_routine
 projectNotFound | {"result":{"error":"Project not found or not accessible."},"success":false}
 ownerOnly | {"result":{"error":"Only the project's OWNER can create or change a routine — it is their usage budget that runs every time. Tell the user plainly; there is no way around it, do not retry and do not offer one."},"success":false}
-routineNotFound | {"result":{"error":"No routine with that id. Call list_routines."},"success":false}
+routineNotFound | {"result":{"error":"No routine with that id in this project. List the routines to find the right id."},"success":false}
 promptRequired | {"result":{"error":"prompt is required: it IS the instruction the agent gets at every run."},"success":false}
-invalidTrigger | {"result":{"error":"Could not save the routine."},"success":false}
+invalidTrigger | {"result":{"error":"The trigger is not valid: check its type, its event or database, its conditions and its delay. Retrying the same call will fail."},"success":false}
 invalidSchedule | {"result":{"error":"The cadence does not hold together: 'weekly' needs at least one weekday in `weekdays` (0=Sunday…6=Saturday) and no days_of_month; 'monthly' needs at least one day in `days_of_month` (1–31) and no weekdays; hour is 0–23 and minute 0–59."},"success":false}
 unknownTimezone | {"result":{"error":"That timezone is not a valid IANA name. Pass the user's timezone exactly as it appears in your context (e.g. 'Europe/Paris'), never a guess and never an abbreviation."},"success":false}
 noFieldsToUpdate | {"result":{"error":"Nothing to change — pass at least one field."},"success":false}

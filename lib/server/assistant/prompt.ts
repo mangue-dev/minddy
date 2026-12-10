@@ -780,7 +780,7 @@ const SELECTED_ITEM_GUIDE: Record<AssistantSelectedItemKind, { noun: string; idL
   feedback: {
     noun: "feedback posts",
     idLabel: "id",
-    tools: "Read each one with get_feedback; act on them with the feedback tools (link_feedback_to_objective, promote_feedback_to_issue, link_feedback_to_issue, add_feedback_comment, respond_to_feedback).",
+    tools: "Read each one with get_feedback; act on them with the feedback tools (link_feedback_to_objective, promote_feedback_to_issue, link_feedback_to_issue, add_feedback_comment, update_feedback, respond_to_feedback).",
   },
   routine: {
     noun: "routines",
@@ -876,7 +876,7 @@ export function buildPageContextBlock(ctx: AssistantPageContext): string {
   } else if (ctx.feedbackId) {
     lines.push(
       `- Open feedback post: "${ctx.feedbackTitle ?? "(untitled)"}" (id: ${ctx.feedbackId}).`,
-      `When the user says "ce feedback", "ce retour", "this feedback", "promeus-le", "réponds-lui" or similar, they mean the feedback post above — use its id directly with the feedback tools (get_feedback, link_feedback_to_objective, promote_feedback_to_issue, link_feedback_to_issue, respond_to_feedback). Do not search for it.`,
+      `When the user says "ce feedback", "ce retour", "this feedback", "promeus-le", "réponds-lui" or similar, they mean the feedback post above — use its id directly with the feedback tools (get_feedback, link_feedback_to_objective, promote_feedback_to_issue, link_feedback_to_issue, update_feedback, respond_to_feedback). Do not search for it.`,
     );
   } else if (ctx.pageId) {
     lines.push(

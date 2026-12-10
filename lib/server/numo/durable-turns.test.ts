@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   failActivity: false,
   managedAi: false,
   operationSpent: 0,
+  usageReadError: null as Error | null,
   userUsage: {
     usedUsd: 0,
     period: { start: "2026-09-01T00:00:00.000Z", end: "2026-10-01T00:00:00.000Z" },
@@ -205,7 +206,11 @@ vi.mock("@/lib/server/ai-usage", () => ({
   spentFromNumoOperation: vi.fn(async () => h.operationSpent),
 }));
 vi.mock("@/lib/server/usage", () => ({
-  getUserUsage: vi.fn(async () => h.userUsage),
+  getUserUsage: vi.fn(async () => {
+    if (h.usageReadError) throw h.usageReadError;
+    return h.userUsage;
+  }),
+  budgetReadFailedOpen: (_check: string, _err: unknown, open: unknown) => open,
 }));
 vi.mock("@/lib/managed-services", () => ({
   isManagedAiEnabled: () => h.managedAi,
@@ -304,6 +309,7 @@ beforeEach(() => {
   h.failActivity = false;
   h.managedAi = false;
   h.operationSpent = 0;
+  h.usageReadError = null;
   h.userUsage = {
     usedUsd: 0,
     period: { start: "2026-09-01T00:00:00.000Z", end: "2026-10-01T00:00:00.000Z" },
@@ -746,6 +752,19 @@ describe("durable Numo execution", () => {
     h.managedAi = true;
     h.userUsage.usedUsd = 0.6;
     h.operationSpent = 0.5;
+    let generated = false;
+    h.processChat.mockImplementation(async (...args: unknown[]) => {
+      await (args[3] as { beforeGeneration: () => Promise<void> }).beforeGeneration();
+      generated = true;
+      return { generations: [], fullContent: "Done" };
+    });
+    await executeNumoTurn({ turnId: h.turn?.id as string, readClient: service, aiRuntime: runtime });
+    expect(generated).toBe(true);
+  });
+
+  it("lets a managed turn run when the usage ledger cannot be read", async () => {
+    h.managedAi = true;
+    h.usageReadError = new Error("usage unavailable");
     let generated = false;
     h.processChat.mockImplementation(async (...args: unknown[]) => {
       await (args[3] as { beforeGeneration: () => Promise<void> }).beforeGeneration();

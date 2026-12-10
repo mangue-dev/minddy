@@ -1,6 +1,6 @@
 ## conversation
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 8d54f94e745a589678238de8dd04c60fdc2172ebe1e437cfb23822b09085a7ff
+catalog sha256: 0b2a95190d34a7c9e86651f915cd132a1f6ff22e2a3a61dba6feed20b4cc5ace
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -17,7 +17,7 @@ admin_set_account_plan | hidden | Instance administration needs an administrator
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-ask_user | offered | This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.
+ask_user | offered | Nobody can answer a question in this turn. Decide with what you have, or state the open point in your reply.
 call_mcp_tool | offered | Tool execution failed
 cancel_invitation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 cancel_watch | offered | No reminder with this id. Take ids from list_watches.
@@ -111,6 +111,7 @@ unlink_commit | offered | No explicit project target. Pass project_id (use list_
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_webhook | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -132,7 +133,7 @@ also offered: search_tools
 
 ## conversation with an admin session
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 6c0f1c2a61ffe17317675f77f055ff5b8a7e986ff08a176550691041fc029cbf
+catalog sha256: 0cae2eb611a40bcb0176fe367a016c5142b0797097a40c27acaabf3138758756
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -149,7 +150,7 @@ admin_set_account_plan | offered | Pass the account id from admin_find_account.
 admin_update_instance_models | offered | Pass 1 to 40 changes.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-ask_user | offered | This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.
+ask_user | offered | Nobody can answer a question in this turn. Decide with what you have, or state the open point in your reply.
 call_mcp_tool | offered | Tool execution failed
 cancel_invitation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 cancel_watch | offered | No reminder with this id. Take ids from list_watches.
@@ -243,6 +244,7 @@ unlink_commit | offered | No explicit project target. Pass project_id (use list_
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_webhook | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -264,7 +266,7 @@ also offered: search_tools
 
 ## conversation with the memory switched off
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 21808c84cd2551c4b43fcde2ff19ed251ffc1c139fe68d01c70251897dfad50c
+catalog sha256: d3bdea4b91ffa73fc72b0c08cc6ea60a1418b39dc689a828c8e27074fab1e4e2
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -281,7 +283,7 @@ admin_set_account_plan | hidden | Instance administration needs an administrator
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-ask_user | offered | This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.
+ask_user | offered | Nobody can answer a question in this turn. Decide with what you have, or state the open point in your reply.
 call_mcp_tool | offered | Tool execution failed
 cancel_invitation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 cancel_watch | offered | No reminder with this id. Take ids from list_watches.
@@ -375,6 +377,7 @@ unlink_commit | offered | No explicit project target. Pass project_id (use list_
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_webhook | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -396,7 +399,7 @@ also offered: search_tools
 
 ## conversation without web search
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: a272acca940c603b51403fed5da0fa0ff17aac7887b0c3bfc5270be983e3034a
+catalog sha256: e4c520254280b230d746e6a234532ae20752b3f8481e6a15c8238417a53deb35
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -413,7 +416,7 @@ admin_set_account_plan | hidden | Instance administration needs an administrator
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-ask_user | offered | This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.
+ask_user | offered | Nobody can answer a question in this turn. Decide with what you have, or state the open point in your reply.
 call_mcp_tool | offered | Tool execution failed
 cancel_invitation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 cancel_watch | offered | No reminder with this id. Take ids from list_watches.
@@ -507,6 +510,7 @@ unlink_commit | offered | No explicit project target. Pass project_id (use list_
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_webhook | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -639,6 +643,7 @@ unlink_commit | hidden | Only public documentation help is available in this con
 unlink_feedback | hidden | Only public documentation help is available in this conversation.
 update_account_settings | hidden | Only public documentation help is available in this conversation.
 update_category | hidden | Only public documentation help is available in this conversation.
+update_feedback | hidden | Only public documentation help is available in this conversation.
 update_integration_objective | hidden | Only public documentation help is available in this conversation.
 update_integration_webhook | hidden | Only public documentation help is available in this conversation.
 update_issues | hidden | Only public documentation help is available in this conversation.
@@ -659,7 +664,7 @@ web_search | hidden | Only public documentation help is available in this conver
 
 ## mention by a member
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 35a50288855c807ee1f63eeed400f9cbdc7624c68d70cc57773a9c6d645d512c
+catalog sha256: 224b8d17595ff2746eaa879f62a624f1f7fb733f54eebb46b8927e5157c35038
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -676,7 +681,7 @@ admin_set_account_plan | hidden | Instance administration needs an administrator
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-ask_user | offered | This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.
+ask_user | offered | Nobody can answer a question in this turn. Decide with what you have, or state the open point in your reply.
 call_mcp_tool | offered | Tool execution failed
 cancel_invitation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 cancel_watch | hidden | cancel_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
@@ -770,6 +775,7 @@ unlink_commit | offered | No explicit project target. Pass project_id (use list_
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_webhook | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -808,7 +814,7 @@ admin_set_account_plan | hidden | Instance administration needs an administrator
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-ask_user | offered | This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.
+ask_user | offered | Nobody can answer a question in this turn. Decide with what you have, or state the open point in your reply.
 call_mcp_tool | hidden | Tool execution failed
 cancel_invitation | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 cancel_watch | hidden | cancel_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
@@ -902,6 +908,7 @@ unlink_commit | hidden | No explicit project target. Pass project_id (use list_p
 unlink_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | hidden | Tool execution failed
 update_category | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_webhook | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_issues | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -940,7 +947,7 @@ admin_set_account_plan | hidden | Instance administration needs an administrator
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-ask_user | offered | This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.
+ask_user | offered | Nobody can answer a question in this turn. Decide with what you have, or state the open point in your reply.
 call_mcp_tool | hidden | Tool execution failed
 cancel_invitation | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 cancel_watch | hidden | cancel_watch is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.
@@ -1034,6 +1041,7 @@ unlink_commit | hidden | No explicit project target. Pass project_id (use list_p
 unlink_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | hidden | Tool execution failed
 update_category | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_webhook | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_issues | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1055,7 +1063,7 @@ also offered: search_tools
 
 ## routine occurrence
 sent: list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, search_tools
-catalog sha256: adce93d25bc5c3635dd0044fde96bbf27800f902f1798e9b179ebf8b77069845
+catalog sha256: 790b7096757ee8e0bd9196abb1738aaeb59746ae8a1b47701913d098d6a02d11
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1166,6 +1174,7 @@ unlink_commit | hidden | A routine cannot do this: it runs unattended, so it doe
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or call outside services. Leave it to the owner with notify_me.
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or call outside services. Leave it to the owner with notify_me.
 update_integration_webhook | hidden | A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or call outside services. Leave it to the owner with notify_me.
 update_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1187,7 +1196,7 @@ also offered: search_tools
 
 ## one-off reminder
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 3ddea1de7d2c750fdb567ea155d7d5bd61c3f9e25fc674f149c54d5dc3a6c184
+catalog sha256: c39018b468c2b6893849069e017befe50c83a6a7886e32e5c20eb1dae137b08d
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1298,6 +1307,7 @@ unlink_commit | offered | unlink_commit is refused in a reminder turn: it needs 
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | update_account_settings is refused in a reminder turn: it needs the user. Say in your reply what you would do and leave it to them.
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_webhook | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1319,7 +1329,7 @@ also offered: search_tools
 
 ## recurring reminder with grants
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 7a8cfd84879fa09cbb221e239d4040db730aaab88930e9a366d4953d5bd76f3c
+catalog sha256: bc5abee2547a7cfa736f128b4770db0c637f1f7cef8797dc40e4e4381baadd49
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1430,6 +1440,7 @@ unlink_commit | offered | unlink_commit refused: this action is sensitive (pull 
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | update_account_settings refused: this action is sensitive (account) and the user did not allow it for this reminder. Do not retry and do not look for a workaround: say so in a journal entry. The user can ask you in a conversation to change this reminder's permissions.
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_webhook | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1451,7 +1462,7 @@ also offered: search_tools
 
 ## background wake of an admin account
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 15709e7644212c4cc23047bf29dcc7eb428d4d3dc958e591fee98a16537af414
+catalog sha256: b105cb8b22ecc5b3e5cf9dbcac7284c03bc7dc403f570faf6b7fe144514ab0f1
 add_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered +authorized_by | Tool execution failed
@@ -1562,6 +1573,7 @@ unlink_commit | offered +authorized_by | unlink_commit refused: this action is s
 unlink_feedback | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered +authorized_by | update_account_settings refused: this action is sensitive (account) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_category | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | offered +authorized_by | update_integration_objective refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_integration_webhook | offered +authorized_by | update_integration_webhook refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_issues | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1583,7 +1595,7 @@ also offered: search_tools
 
 ## background wake
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 54e112d557c4cdd9dd93816b35e06236c30fa0b18a6f72f62b38327d9cd57a2e
+catalog sha256: 427fd50cfd33fd17050ebd738e16606bf60ac1cd5465778c6ba0aaf90d718d34
 add_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered +authorized_by | Tool execution failed
@@ -1694,6 +1706,7 @@ unlink_commit | offered +authorized_by | unlink_commit refused: this action is s
 unlink_feedback | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered +authorized_by | update_account_settings refused: this action is sensitive (account) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_category | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | offered +authorized_by | update_integration_objective refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_integration_webhook | offered +authorized_by | update_integration_webhook refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 update_issues | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1826,6 +1839,7 @@ unlink_commit | hidden | This review can only read the project it was asked in. 
 unlink_feedback | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 update_account_settings | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 update_category | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
+update_feedback | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 update_integration_objective | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 update_integration_webhook | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 update_issues | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
@@ -1847,7 +1861,7 @@ also offered: search_tools
 
 ## conversation held by a project Reader
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 8d54f94e745a589678238de8dd04c60fdc2172ebe1e437cfb23822b09085a7ff
+catalog sha256: 0b2a95190d34a7c9e86651f915cd132a1f6ff22e2a3a61dba6feed20b4cc5ace
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1864,7 +1878,7 @@ admin_set_account_plan | hidden | Instance administration needs an administrator
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
-ask_user | offered | This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.
+ask_user | offered | Nobody can answer a question in this turn. Decide with what you have, or state the open point in your reply.
 call_mcp_tool | offered | Tool execution failed
 cancel_invitation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 cancel_watch | offered | No reminder with this id. Take ids from list_watches.
@@ -1958,6 +1972,7 @@ unlink_commit | offered | No explicit project target. Pass project_id (use list_
 unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_account_settings | offered | Tool execution failed
 update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_integration_webhook | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 update_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.

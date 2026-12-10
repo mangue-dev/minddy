@@ -77,7 +77,7 @@ export const TOOL_FAMILIES = {
   feedback: {
     tools: [
       "get_feedback_board", "list_feedback", "get_feedback", "add_feedback_comment", "promote_feedback_to_issue",
-      "link_feedback_to_objective", "link_feedback_to_issue", "unlink_feedback", "respond_to_feedback",
+      "link_feedback_to_objective", "link_feedback_to_issue", "unlink_feedback", "update_feedback", "respond_to_feedback",
       "configure_feedback_board",
     ],
     catalog: { name: "Feedback", summary: "the public feedback board: read posts, answer, link, promote and configure it" },

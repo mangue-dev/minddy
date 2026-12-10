@@ -31,7 +31,7 @@ import { getProjectAccess } from "@/lib/server/project-access";
 import { BULK_WRITE_CONCURRENCY, mapWithConcurrency } from "@/lib/map-with-concurrency";
 import { resolveAiRuntime, type ResolvedAiRuntime } from "@/lib/server/ai-runtime";
 import { recordAiUsage, spentFromNumoOperation } from "@/lib/server/ai-usage";
-import { getUserUsage } from "@/lib/server/usage";
+import { budgetReadFailedOpen, getUserUsage } from "@/lib/server/usage";
 import { isPlanLimitError } from "@/lib/server/plan-limit-error";
 import { nextBillingPlanId, type BillingPlanId } from "@/lib/billing-plans";
 import { isManagedAiEnabled } from "@/lib/managed-services";
@@ -1088,7 +1088,13 @@ async function ensureNumoOperationBudget(
 
   let usage: Awaited<ReturnType<typeof getUserUsage>> | null = null;
   if (runtime.mode === "platform") {
-    usage = await getUserUsage(turn.user_id);
+    // An unreadable usage ledger lets the turn run, as every other budget
+    // check does (see `ensureUsageBudget`).
+    try {
+      usage = await getUserUsage(turn.user_id);
+    } catch (err) {
+      return budgetReadFailedOpen("numo turn", err, undefined);
+    }
     const included = usage.billing.plan.includedUsageUsd;
     if (usage.usedUsd >= included) {
       throw new NumoUsageExhaustedError({
@@ -1104,9 +1110,14 @@ async function ensureNumoOperationBudget(
 
   const operationCap = turn.intent.operationBudgetUsd;
   const spent = operationCap == null ? null : await spentFromNumoOperation(turn.id);
-  // Ledger reads fail open, like the existing account budget checks.
   if (operationCap == null || spent == null || spent < operationCap) return;
-  usage ??= await getUserUsage(turn.user_id);
+  if (!usage) {
+    try {
+      usage = await getUserUsage(turn.user_id);
+    } catch (err) {
+      return budgetReadFailedOpen("numo operation cap", err, undefined);
+    }
+  }
   const derivedPercent = usage.billing.plan.includedUsageUsd > 0
     ? Math.round((operationCap / usage.billing.plan.includedUsageUsd) * 100)
     : 100;
