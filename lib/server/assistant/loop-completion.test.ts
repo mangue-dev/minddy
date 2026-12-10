@@ -159,6 +159,20 @@ describe("Numo completion contract", () => {
       }));
     });
 
+    it("carries the raised ceiling into the tools checkpoint of the next round (MIN-1119)", async () => {
+      answer(truncatedText,
+        () => response([{ delta: { tool_calls: [CALL] }, finish_reason: "tool_calls" }]),
+        () => textResponse("The issue was created."));
+      const ctx = context();
+      await run(ctx);
+      expect(ctx.persistToolRound).toHaveBeenCalledWith(expect.objectContaining({ outputTokenBase: 8192 }));
+      // Every later write of the same checkpoint agrees with it.
+      const tools = vi.mocked(ctx.persistCheckpoint).mock.calls
+        .map(([checkpoint]) => checkpoint).filter((checkpoint) => checkpoint.phase === "tools");
+      expect(tools.length).toBeGreaterThan(0);
+      for (const checkpoint of tools) expect(checkpoint.outputTokenBase).toBe(8192);
+    });
+
     it("caps the ceiling and still fails explicitly when every reply is cut off", async () => {
       answer(() => response([
         { delta: { tool_calls: [{ ...CALL, function: { ...CALL.function, arguments: '{"title":"Lo' } }] },

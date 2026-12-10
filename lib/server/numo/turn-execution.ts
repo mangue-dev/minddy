@@ -25,10 +25,15 @@ import { NumoClaimLostError, NumoUsageExhaustedError, compositeRow } from "./tur
 import type { ExecuteNumoTurnResult, NumoTurn, NumoTurnCheckpoint } from "./turn-types";
 import { checkpointRecord, checkpointTurn, handOffNumoTurn, hydrateNumoTurn, saveFinalMessage, stopRequested } from "./turn-store";
 import { createDurableNumoEmitter } from "./turn-journal";
+import type { NumoStreamPayloads } from "@/lib/numo-stream-events";
 import { buildExecutionInput } from "./turn-input";
 import { createToolLedger } from "./turn-tool-ledger";
 import { ensureNumoOperationBudget, providerCapExhausted } from "./turn-budget";
 import { turnStopSignals } from "./turn-stop";
+
+type StreamEnd =
+  | { event: "done"; data: NumoStreamPayloads["done"] }
+  | { event: "error"; data: NumoStreamPayloads["error"] };
 
 /** Jobs a turn may use before it fails; a handoff (MIN-1010) does not count. */
 export const NUMO_TURN_MAX_ATTEMPTS = 3;
@@ -106,6 +111,37 @@ async function executeClaimedNumoTurn(input: {
   const emitter = createDurableNumoEmitter(service, claimed.id, input.liveEmitter,
     claimed.user_id);
   emitter.emit("conversation_id", { conversationId: claimed.conversation_id, turnId: claimed.id });
+
+  /**
+   * Every way of ending the job's stream: the closing event, if any, reaches
+   * the journal and the live reader, the journal is flushed, then the stream
+   * closes.
+   */
+  const endStream = async (last?: StreamEnd) => {
+    if (last?.event === "done") emitter.emit("done", last.data);
+    else if (last) emitter.emit("error", last.data);
+    await emitter.flush();
+    emitter.close();
+  };
+  /** Ends the turn as `stopped`, keeping `checkpoint`, and the stream with it. */
+  const endStopped = async (checkpoint: NumoTurnCheckpoint): Promise<ExecuteNumoTurnResult> => {
+    const turn = await checkpointTurn({
+      service,
+      turnId: claimed.id,
+      claimToken,
+      userId: claimed.user_id,
+      status: "stopped",
+      checkpoint: checkpointRecord(checkpoint),
+    });
+    await endStream({ event: "done", data: { status: "stopped" } });
+    return { status: turn.status, turn };
+  };
+  /** The turn row as the database holds it now, or `null` once it is gone. */
+  const reloadTurn = async (): Promise<NumoTurn | null> => {
+    const { data } = await service.from("numo_assistant_turns").select("*")
+      .eq("id", claimed.id).single();
+    return data ? await hydrateNumoTurn(data as NumoTurn) : null;
+  };
   const { data: savedFinal, error: savedFinalError } = await service.from("assistant_messages")
     .select("id,content,context,metadata,tool_call_id,tool_name,final_payload_version")
     .eq("turn_id", claimed.id)
@@ -130,9 +166,7 @@ async function executeClaimedNumoTurn(input: {
       userId: claimed.user_id,
     });
     emitter.emit("message_complete", { message_id: savedFinal.id });
-    emitter.emit("done", { status: "completed" });
-    await emitter.flush();
-    emitter.close();
+    await endStream({ event: "done", data: { status: "completed" } });
     return { status: turn.status, turn };
   }
   // Each claim spends an attempt, and a failure retries while attempts
@@ -150,9 +184,8 @@ async function executeClaimedNumoTurn(input: {
       userId: claimed.user_id,
     });
     console.error("[numo-turn] attempts spent", { turnId: claimed.id, attempts: claimed.attempts });
-    emitter.emit("error", { message: NUMO_TURN_ATTEMPTS_SPENT_MESSAGE, status: turn.status });
-    await emitter.flush();
-    emitter.close();
+    await endStream({ event: "error",
+      data: { message: NUMO_TURN_ATTEMPTS_SPENT_MESSAGE, status: turn.status } });
     return { status: turn.status, turn };
   }
   // A journal entry written or closed in this turn rewrites Numo's word on
@@ -355,18 +388,7 @@ async function executeClaimedNumoTurn(input: {
     }
 
     if (input.isStopRequestedLocally() || await stopRequested(service, claimed.id, claimToken)) {
-      const turn = await checkpointTurn({
-        service,
-        turnId: claimed.id,
-        claimToken,
-        userId: claimed.user_id,
-        status: "stopped",
-        checkpoint: checkpointRecord(latestCheckpoint),
-      });
-      emitter.emit("done", { status: "stopped" });
-      await emitter.flush();
-      emitter.close();
-      return { status: turn.status, turn };
+      return endStopped(latestCheckpoint);
     }
 
     if (result.suspension?.kind === "handoff") {
@@ -417,9 +439,7 @@ async function executeClaimedNumoTurn(input: {
       userId: claimed.user_id,
       costUsd: recordedOperationCost ?? fallbackCostUsd,
     });
-    emitter.emit("done", { status });
-    await emitter.flush();
-    emitter.close();
+    await endStream({ event: "done", data: { status } });
     return { status: turn.status, turn };
   } catch (caught) {
     // processChat threw after a journal write: the word still follows it.
@@ -449,50 +469,30 @@ async function executeClaimedNumoTurn(input: {
         costUsd: spent ?? claimed.cost_usd,
       });
       if (messageId) emitter.emit("message_complete", { message_id: messageId });
-      emitter.emit("done", { status: "completed" });
-      await emitter.flush();
-      emitter.close();
+      await endStream({ event: "done", data: { status: "completed" } });
       return { status: turn.status, turn, usageExhausted: true };
     }
     if (error instanceof AmbiguousToolExecutionError) {
-      emitter.emit("error", {
+      await endStream({ event: "error", data: {
         message: "A tool may have completed before its result was recorded. Review the external state before retrying.",
         code: "tool_reconciliation_required",
         tool: error.toolName,
         status: "reconciling",
-      });
-      await emitter.flush();
-      emitter.close();
-      const { data } = await service.from("numo_assistant_turns").select("*")
-        .eq("id", claimed.id).single();
-      if (!data) return { status: "not_claimed" };
-      return { status: "reconciling", turn: await hydrateNumoTurn(data as NumoTurn) };
+      } });
+      const reconciling = await reloadTurn();
+      if (!reconciling) return { status: "not_claimed" };
+      return { status: "reconciling", turn: reconciling };
     }
     if (error instanceof NumoClaimLostError) {
-      const { data } = await service.from("numo_assistant_turns").select("*")
-        .eq("id", claimed.id).single();
-      const current = data ? await hydrateNumoTurn(data as NumoTurn) : null;
+      const current = await reloadTurn();
       if (!current) {
         emitter.close();
         return { status: "not_claimed" };
       }
-      if (current?.status === "stopping" && current.claim_token === claimToken) {
-        const stopped = await checkpointTurn({
-          service,
-          turnId: claimed.id,
-          claimToken,
-          userId: claimed.user_id,
-          status: "stopped",
-          checkpoint: checkpointRecord(current.checkpoint),
-        });
-        emitter.emit("done", { status: "stopped" });
-        await emitter.flush();
-        emitter.close();
-        return { status: stopped.status, turn: stopped };
+      if (current.status === "stopping" && current.claim_token === claimToken) {
+        return endStopped(current.checkpoint);
       }
-      emitter.emit("done", { status: current.status });
-      await emitter.flush();
-      emitter.close();
+      await endStream({ event: "done", data: { status: current.status } });
       return { status: current.status, turn: current };
     }
 
@@ -530,9 +530,7 @@ async function executeClaimedNumoTurn(input: {
       // Do not overwrite a possibly committed checkpoint when the database
       // response itself was ambiguous. The stale-claim recovery will preserve
       // the authoritative row once connectivity returns.
-      emitter.emit("error", { message, status: "running" });
-      await emitter.flush();
-      emitter.close();
+      await endStream({ event: "error", data: { message, status: "running" } });
       throw error;
     }
     const storedFailureCheckpoint = (currentClaim as
@@ -555,31 +553,17 @@ async function executeClaimedNumoTurn(input: {
       });
     } catch (checkpointError) {
       if (!(checkpointError instanceof NumoClaimLostError)) throw checkpointError;
-      const { data } = await service.from("numo_assistant_turns").select("*")
-        .eq("id", claimed.id).single();
-      if (!data) {
+      const current = await reloadTurn();
+      if (!current) {
         emitter.close();
         return { status: "not_claimed" };
       }
-      turn = await hydrateNumoTurn(data as NumoTurn);
+      turn = current;
       if (turn.status === "stopping" && turn.claim_token === claimToken) {
-        turn = await checkpointTurn({
-          service,
-          turnId: claimed.id,
-          claimToken,
-          userId: claimed.user_id,
-          status: "stopped",
-          checkpoint: checkpointRecord(turn.checkpoint),
-        });
-        emitter.emit("done", { status: "stopped" });
-        await emitter.flush();
-        emitter.close();
-        return { status: turn.status, turn };
+        return endStopped(turn.checkpoint);
       }
     }
-    emitter.emit("error", { message, status: turn.status });
-    await emitter.flush();
-    emitter.close();
+    await endStream({ event: "error", data: { message, status: turn.status } });
     return { status: turn.status, turn };
   }
 }

@@ -33,6 +33,9 @@ function canonical(value: unknown): string {
 export async function numoToolArgumentsDigest(userId: string, value: unknown) {
   const owner = scope(userId);
   const keys = getBlindIndexKeys();
+  // current() creates the owner's first index key when none exists yet;
+  // byVersion(1) only reads, and fails for a user with no key. The digest
+  // stays on version 1 so it matches across key rotations.
   const current = await keys.current(owner);
   current.bytes.fill(0);
   const stable = await keys.byVersion(owner, 1);

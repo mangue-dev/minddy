@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AssistantToolCall } from "@/lib/assistant-types";
+import { toolsCheckpoint, type ToolsRound } from "./tools-checkpoint";
 import {
   decodeContextSummary,
   encodeContextSummary,
@@ -250,10 +251,11 @@ export async function sealToolRound(service: SupabaseClient, input: {
   messageId: string;
   round: {
     assistantContent: string | null;
-    assistantReasoning: unknown;
+    assistantReasoning: ToolsRound["assistantReasoning"];
     pendingToolCalls: AssistantToolCall[];
     roundCount: number;
     completionRepairs?: number;
+    outputTokenBase?: number;
   };
 }): Promise<{ message: { content: string; tool_payload_version: number };
   checkpoint: unknown } | null> {
@@ -264,14 +266,10 @@ export async function sealToolRound(service: SupabaseClient, input: {
     tool_calls: round.pendingToolCalls, context: null,
     metadata: round.assistantReasoning ? { reasoning: round.assistantReasoning } : {},
   });
-  const checkpoint = await encodeNumoCheckpoint(input.userId, input.turnId, {
-    phase: "tools", assistantContent: round.assistantContent,
-    assistantReasoning: round.assistantReasoning,
-    assistantMessageId: input.messageId,
-    pendingToolCalls: round.pendingToolCalls,
-    completedToolCallIds: [], roundCount: round.roundCount,
+  const checkpoint = await encodeNumoCheckpoint(input.userId, input.turnId, toolsCheckpoint({
+    ...round, assistantMessageId: input.messageId, completedToolCallIds: [],
     completionRepairs: round.completionRepairs ?? 0,
-  });
+  }) as unknown as Record<string, unknown>);
   return { message: { content: message.content, tool_payload_version: message.tool_payload_version },
     checkpoint };
 }

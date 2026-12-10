@@ -9,6 +9,7 @@ import { repairToolCallArguments } from "@/lib/tool-call-arguments";
 import { randomUUID } from "node:crypto";
 
 import type { AssistantToolCall } from "@/lib/assistant-types";
+import { toolsCheckpoint } from "@/lib/server/numo/tools-checkpoint";
 import { parseAskUserQuestions } from "@/lib/ask-user";
 import type { TurnEmitter } from "./sse";
 import {
@@ -375,6 +376,7 @@ export interface ProcessChatContext extends ToolContext {
     pendingToolCalls: AssistantToolCall[];
     roundCount: number;
     completionRepairs?: number;
+    outputTokenBase?: number;
   }) => Promise<string>;
   toolLedger: ToolExecutionLedger;
   /**
@@ -561,8 +563,12 @@ export async function processChat(
   // Raised for the rest of the job once a reply was cut off: a turn that
   // writes long content tends to do it again in its next rounds.
   let outputTokenBase = outputTokenBaseOf(resumeCheckpoint?.outputTokenBase);
-  const outputTokenCheckpoint = () =>
-    outputTokenBase !== BASE_OUTPUT_TOKENS ? { outputTokenBase } : {};
+  const raisedOutputTokenBase = () =>
+    outputTokenBase !== BASE_OUTPUT_TOKENS ? outputTokenBase : undefined;
+  const outputTokenCheckpoint = () => {
+    const raised = raisedOutputTokenBase();
+    return raised !== undefined ? { outputTokenBase: raised } : {};
+  };
   if (resumeCheckpoint?.phase === "model" && resumeCheckpoint.completionRepairPending) {
     messages.push({ role: "user", content: completionRepairPrompt(emptyAnswerRepair,
       tools.length > 0, resumeCheckpoint.completionProblem) });
@@ -1062,6 +1068,7 @@ export async function processChat(
             pendingToolCalls: assistantToolCalls,
             roundCount,
             completionRepairs,
+            outputTokenBase: raisedOutputTokenBase(),
           });
       if (!assistantMessageId) throw new Error("Assistant tool round was not saved");
       emitter.emit("message_complete", { message_id: assistantMessageId });
@@ -1069,17 +1076,18 @@ export async function processChat(
       const completedToolCallIds = new Set(
         resumingTools ? resumeCheckpoint?.completedToolCallIds ?? [] : [],
       );
+      const roundCheckpoint = () => toolsCheckpoint({
+        assistantContent: fullContent || null,
+        assistantReasoning: roundReasoning,
+        assistantMessageId,
+        pendingToolCalls: assistantToolCalls,
+        completedToolCallIds: [...completedToolCallIds],
+        roundCount,
+        completionRepairs,
+        outputTokenBase: raisedOutputTokenBase(),
+      });
       if (resumingTools) {
-        await context.persistCheckpoint({
-          phase: "tools",
-          assistantContent: fullContent || null,
-          assistantReasoning: roundReasoning,
-          assistantMessageId,
-          pendingToolCalls: assistantToolCalls,
-          completedToolCallIds: [...completedToolCallIds],
-          roundCount,
-          completionRepairs, ...outputTokenCheckpoint(),
-        });
+        await context.persistCheckpoint(roundCheckpoint());
       }
       resumeCheckpoint = null;
 
@@ -1140,16 +1148,7 @@ export async function processChat(
           });
           completedToolCallIds.add(acc.id);
           suspension = { kind: "input" };
-          await context.persistCheckpoint({
-            phase: "tools",
-            assistantContent: fullContent || null,
-            assistantReasoning: roundReasoning,
-            assistantMessageId,
-            pendingToolCalls: assistantToolCalls,
-            completedToolCallIds: [...completedToolCallIds],
-            roundCount,
-            completionRepairs, ...outputTokenCheckpoint(),
-          });
+          await context.persistCheckpoint(roundCheckpoint());
           continue;
         }
 
@@ -1293,16 +1292,7 @@ export async function processChat(
           ),
         });
         completedToolCallIds.add(acc.id);
-        await context.persistCheckpoint({
-          phase: "tools",
-          assistantContent: fullContent || null,
-          assistantReasoning: roundReasoning,
-          assistantMessageId,
-          pendingToolCalls: assistantToolCalls,
-          completedToolCallIds: [...completedToolCallIds],
-          roundCount,
-          completionRepairs, ...outputTokenCheckpoint(),
-        });
+        await context.persistCheckpoint(roundCheckpoint());
       }
 
       // Continue rules:

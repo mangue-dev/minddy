@@ -6,6 +6,10 @@ const sql = canonicalSql(
   readMigration("20270106680000_durable_numo_turns.sql"),
 );
 
+const toolRoundCeilingSql = canonicalSql(
+  readMigration("20270109200229_numo_tool_round_output_ceiling.sql"),
+);
+
 const reasoningDeltaSql = canonicalSql(
   readMigration("20270106920000_numo_turn_events_reasoning_delta.sql"),
 );
@@ -36,6 +40,14 @@ describe("durable Numo turns migration", () => {
     expect(operation).toContain("insert into public.assistant_messages");
     expect(operation).toContain("update public.numo_assistant_turns");
     expect(operation).toContain("'assistantmessageid', v_message_id");
+  });
+
+  it("keeps a raised output ceiling when a plain tool round starts (MIN-1119)", () => {
+    expect(toolRoundCeilingSql).toContain("create or replace function public.checkpoint_numo_tool_round");
+    expect(toolRoundCeilingSql).toContain("v_turn.checkpoint ? 'outputtokenbase'");
+    expect(toolRoundCeilingSql).toContain("'completionrepairs', coalesce(v_turn.checkpoint -> 'completionrepairs'");
+    expect(toolRoundCeilingSql).toContain("from public, anon, authenticated");
+    expect(toolRoundCeilingSql).toContain("to service_role");
   });
 
   it("refuses to replay an unfinished mutation", () => {

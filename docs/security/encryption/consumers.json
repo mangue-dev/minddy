@@ -8697,14 +8697,14 @@
     "file": "lib/server/numo/conversation-content.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 167,
+    "line": 168,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversation-content.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 331,
+    "line": 329,
     "storage": false
   },
   {
@@ -9243,49 +9243,42 @@
     "file": "lib/server/numo/turn-execution.ts",
     "operation": "rpc",
     "resource": "claim_numo_turn",
-    "line": 48,
+    "line": 53,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 141,
     "storage": false
   },
   {
     "file": "lib/server/numo/turn-execution.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 109,
+    "line": 145,
     "storage": false
   },
   {
     "file": "lib/server/numo/turn-execution.ts",
     "operation": "rpc",
     "resource": "checkpoint_numo_tool_round_protected",
-    "line": 229,
+    "line": 262,
     "storage": false
   },
   {
     "file": "lib/server/numo/turn-execution.ts",
     "operation": "rpc",
     "resource": "checkpoint_numo_tool_round",
-    "line": 235,
+    "line": 268,
     "storage": false
   },
   {
     "file": "lib/server/numo/turn-execution.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 296,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turn-execution.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 466,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turn-execution.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 472,
+    "line": 329,
     "storage": false
   },
   {
@@ -9293,13 +9286,6 @@
     "operation": "from",
     "resource": "numo_assistant_turns",
     "line": 523,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turn-execution.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 558,
     "storage": false
   },
   {
