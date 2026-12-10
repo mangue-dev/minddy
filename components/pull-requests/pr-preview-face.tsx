@@ -45,6 +45,7 @@ export function PullRequestPreviewFace({
   checksLabel,
   pending = false,
   oneLineTitle = false,
+  mergingLabel,
 }: {
   provider: RepoProviderId | null;
   repository: string | null;
@@ -58,6 +59,8 @@ export function PullRequestPreviewFace({
   pending?: boolean;
   /** The landing's figure stacks an issue card under it: one line, cut. */
   oneLineTitle?: boolean;
+  /** The merge is under way: an amber badge with this label replaces the state's. */
+  mergingLabel?: string;
 }) {
   const t = useTranslations("Agent");
   const Forge = provider === "gitlab" ? Gitlab : Github;
@@ -69,11 +72,13 @@ export function PullRequestPreviewFace({
         <span
           className={cn(
             "ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium",
-            PR_STATE_STYLES[state] || "bg-secondary text-secondary-foreground",
+            mergingLabel
+              ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+              : PR_STATE_STYLES[state] || "bg-secondary text-secondary-foreground",
           )}
         >
-          <AppIcon icon={PR_STATE_ICONS[state]} className="size-3" />
-          {t(STATE_LABELS[state])}
+          <AppIcon icon={mergingLabel ? Clock01Icon : PR_STATE_ICONS[state]} className="size-3" />
+          {mergingLabel ?? t(STATE_LABELS[state])}
         </span>
       </div>
       {pending ? (
