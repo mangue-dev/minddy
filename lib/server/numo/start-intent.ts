@@ -12,6 +12,7 @@ import type {
   NumoIntentAction,
   NumoIntentSource,
 } from "@/lib/assistant-types";
+import type { AiBackgroundSignals } from "@/lib/ai-router";
 import type { AttachmentInput } from "@/lib/types";
 import type { PromptAttachment } from "@/lib/server/assistant/attachment-parts";
 import { newRunId } from "@/lib/server/ai-usage";
@@ -80,8 +81,11 @@ export interface StartNumoIntentInput {
     budgetUsd: number | null;
     budgetPercent: number;
   };
-  /** Server-owned background wake (MIN-929): the batch that woke Numo. */
-  wake?: { batchId: string };
+  /**
+   * Server-owned background wake (MIN-929): the batch that woke Numo, and
+   * what it asks for the Auto router (MIN-1131).
+   */
+  wake?: { batchId: string; signals?: AiBackgroundSignals };
   /** Server-owned reminder (MIN-923) whose `act` turn this is. */
   reminder?: NumoReminderIntent;
 }
@@ -177,6 +181,7 @@ export async function startNumoIntent(
             ? "background"
             : input.triggerSource === "mention" ? "comment" : "chat",
         attachments: validated.mentions.length + (input.attachments?.length ?? 0),
+        ...(input.wake?.signals ? { background: input.wake.signals } : {}),
       },
       projectId,
     },

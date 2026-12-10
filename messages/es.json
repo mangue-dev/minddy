@@ -5293,13 +5293,14 @@
           "standard": "Estándar",
           "complex": "Compleja"
         },
-        "chosenBy": "Nivel elegido por",
+        "chosenBy": "Nivel de cada solicitud elegido por",
         "methods": {
           "task": "tipo de tarea {share}",
           "model": "modelo de decisión {share}",
           "heuristic": "reglas de respaldo {share}"
         },
         "classified": "{count, plural, one {# solicitud a Numo clasificada} other {# solicitudes a Numo clasificadas}}",
+        "requestCount": "{count, plural, one {# solicitud} other {# solicitudes}}",
         "classifierCost": "Llamadas de clasificación"
       }
     },

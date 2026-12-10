@@ -98,15 +98,15 @@ async function createConversation(service: SupabaseClient, userId: string, id: s
 
 /** The kept events, as the wake decision summarized them, with where each object lives. */
 async function wakeEvents(service: SupabaseClient, userId: string,
-  eventIds: number[]): Promise<WakeMessageEvent[]> {
+  eventIds: number[]): Promise<{ events: WakeMessageEvent[]; memories: number }> {
   const input = await loadWakeInput(service, { user_id: userId, event_ids: eventIds });
-  if (input.events.length === 0) return [];
+  if (input.events.length === 0) return { events: [], memories: 0 };
   const { data, error } = await service.from("routine_events")
     .select("id, project_id, subject_type, subject_id").in("id", input.events.map((event) => event.id));
   fail(error, "read_events");
   const rows = new Map(((data ?? []) as Array<{ id: number; project_id: string; subject_type: string; subject_id: string }>)
     .map((row) => [row.id, row]));
-  return input.events.flatMap((event) => {
+  const events = input.events.flatMap((event) => {
     const row = rows.get(event.id);
     if (!row) return [];
     const title = event.object.title?.slice(0, WAKE_TITLE_CHARS) ?? null;
@@ -117,6 +117,7 @@ async function wakeEvents(service: SupabaseClient, userId: string,
       subjectId: row.subject_id,
     }];
   });
+  return { events, memories: input.memories.length };
 }
 
 /** Undo a wake whose turn did not start: it must not count against the cap. */
@@ -146,7 +147,7 @@ export async function wakeNumo(request: NumoWakeRequest): Promise<NumoWakeOutcom
     return "capped";
   }
 
-  const events = await wakeEvents(service, request.userId, request.eventIds);
+  const { events, memories } = await wakeEvents(service, request.userId, request.eventIds);
   if (events.length === 0) return "empty";
   const locale = localeOf(metadata);
 
@@ -179,7 +180,16 @@ export async function wakeNumo(request: NumoWakeRequest): Promise<NumoWakeOutcom
       requestId: randomUUID(),
       executeInBackground: false,
       triggerSource: "chat",
-      wake: { batchId: request.batchId },
+      wake: {
+        batchId: request.batchId,
+        // The Auto router reads what the wake asks, not its event list (MIN-1131).
+        signals: {
+          events: events.length,
+          eventTypes: new Set(events.map(({ event }) => event.type)).size,
+          reason: request.reason,
+          instructions: memories,
+        },
+      },
     });
     turnId = started.turnId;
   } catch (startError) {

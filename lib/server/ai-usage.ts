@@ -11,7 +11,7 @@ import {
   type AiFeature,
   type AiUsageBillTo,
 } from "./ai-usage-shape";
-import { FEATURE_TIERS, type AiRouting } from "@/lib/ai-router";
+import { FEATURE_TIERS, type AiRouting, type AiTaskTier } from "@/lib/ai-router";
 
 export type {
   AiFeature,
@@ -139,6 +139,21 @@ export interface AiUsageInput {
    * (`FEATURE_TIERS`); other rows record none.
    */
   routing?: AiRouting | null;
+  /**
+   * The Auto router's classifier answer (MIN-1131), on its own `ai_routing`
+   * row only: the probability of each tier, its confidence and the tier that
+   * ran. Numbers and tier names, never the request.
+   */
+  routingAnswer?: AiRoutingAnswerRecord | null;
+}
+
+/** The `ai_usage.routing_answer` column: what calibrates the Auto router. */
+export interface AiRoutingAnswerRecord {
+  light: number | null;
+  standard: number | null;
+  complex: number | null;
+  confidence: number | null;
+  tier: AiTaskTier;
 }
 
 /** Imputation reason written in base — 1:1 with the migration check. */
@@ -185,6 +200,7 @@ function toRow(input: AiUsageInput) {
     numo_turn_id: input.numoTurnId ?? null,
     routine_id: input.routineId ?? null,
     ...routingColumns(input),
+    ...(input.routingAnswer ? { routing_answer: input.routingAnswer } : {}),
   };
 }
 
@@ -304,10 +320,15 @@ export async function recordAiUsage(
       ignoreDuplicates: true,
     });
     let { error } = await insert(rows);
+    // Code deployed before the classifier answer's migration (MIN-1131):
+    // the row still counts, without the answer.
+    if (error && MISSING_COLUMN_CODES.has(error.code ?? "") && rows.some((row) => "routing_answer" in row)) {
+      ({ error } = await insert(rows.map(({ routing_answer: _answer, ...row }) => row)));
+    }
     // Code deployed before the routing columns' migration (MIN-1097): the
     // spend still counts, without its tier.
     if (error && MISSING_COLUMN_CODES.has(error.code ?? "")) {
-      ({ error } = await insert(rows.map(({ model_tier: _tier, routed_by: _routedBy, ...row }) => row)));
+      ({ error } = await insert(rows.map(({ model_tier: _tier, routed_by: _routedBy, routing_answer: _answer, ...row }) => row)));
     }
     if (error) console.error("[ai-usage] insert failed:", error.message);
   } catch (err) {

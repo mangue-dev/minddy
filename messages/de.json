@@ -5293,13 +5293,14 @@
           "standard": "Standard",
           "complex": "Komplex"
         },
-        "chosenBy": "Stufe gewählt durch",
+        "chosenBy": "Stufe jeder Anfrage gewählt durch",
         "methods": {
           "task": "Aufgabentyp {share}",
           "model": "Entscheidungsmodell {share}",
           "heuristic": "Ersatzregeln {share}"
         },
         "classified": "{count, plural, one {# Numo-Anfrage eingeordnet} other {# Numo-Anfragen eingeordnet}}",
+        "requestCount": "{count, plural, one {# Anfrage} other {# Anfragen}}",
         "classifierCost": "Einordnungsaufrufe"
       }
     },

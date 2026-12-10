@@ -5292,7 +5292,7 @@
       "functionReferences": []
     },
     "get_ai_usage_stats(timestamp with time zone)": {
-      "sha256": "d36d73b00e69426388607d48387b23a03d991054222435c868b0667fea016c0f",
+      "sha256": "4f3c9be9ce1bd29b1e40308ecf9935b7836c0ba88e87251691e62f2cf3bad054",
       "securityDefiner": true,
       "configuration": [
         "search_path=public"

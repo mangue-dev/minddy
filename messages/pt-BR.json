@@ -5293,13 +5293,14 @@
           "standard": "Padrão",
           "complex": "Complexa"
         },
-        "chosenBy": "Nível escolhido por",
+        "chosenBy": "Nível de cada pedido escolhido por",
         "methods": {
           "task": "tipo de tarefa {share}",
           "model": "modelo de decisão {share}",
           "heuristic": "regras de reserva {share}"
         },
         "classified": "{count, plural, =0 {Nenhum pedido ao Numo classificado} one {# pedido ao Numo classificado} other {# pedidos ao Numo classificados}}",
+        "requestCount": "{count, plural, =0 {Nenhum pedido} one {# pedido} other {# pedidos}}",
         "classifierCost": "Chamadas de classificação"
       }
     },
