@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isCompactionMetadata } from "@/lib/numo-tool-messages";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { decodeConversationTitle } from "./conversation-title-content";
 import { hydrateNumoFinalMessages } from "./final-content";
@@ -236,8 +237,7 @@ export function conversationTexts(rows: readonly MessageRow[]): ConversationText
   for (const row of rows) {
     if (row.role !== "user" && row.role !== "assistant") continue;
     if (row.role === "assistant" && Array.isArray(row.tool_calls) && row.tool_calls.length > 0) continue;
-    const metadata = (row.metadata ?? {}) as Record<string, unknown>;
-    if (metadata.context_compaction === true) continue;
+    if (isCompactionMetadata(row.metadata)) continue;
     if (typeof row.content !== "string" || !row.content.trim()) continue;
     texts.push({ role: row.role, text: row.content, created_at: row.created_at });
   }

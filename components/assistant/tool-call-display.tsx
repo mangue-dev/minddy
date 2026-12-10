@@ -12,6 +12,7 @@ import { AppIcon } from "@/components/icon";
 import { SeedProposalCard } from "./seed-proposal-card";
 import { WatchProposalCard, watchProposalOf } from "./watch-proposal-card";
 import { liveSecretOf, SecretCallout } from "./secret-callout";
+import { resultObject, resultRecord, seedProposalFields } from "@/lib/numo-tool-results";
 import { useGroupedActions } from "./grouped-actions-context";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { isNumoReadTool, type NumoToolName } from "@/lib/server/assistant/tool-policy";
@@ -55,13 +56,8 @@ interface ToolCallListProps {
 function seedProposalOf(
   result: unknown,
 ): { projectId: string; proposal: SeedProposal } | null {
-  const r = result as
-    { project_id?: unknown; proposal?: { issues?: unknown } } | undefined;
-  if (typeof r?.project_id !== "string") return null;
-  if (!Array.isArray(r.proposal?.issues) || r.proposal.issues.length === 0) {
-    return null;
-  }
-  return { projectId: r.project_id, proposal: r.proposal as SeedProposal };
+  const fields = seedProposalFields(result);
+  return fields ? { projectId: fields.projectId, proposal: fields.proposal as unknown as SeedProposal } : null;
 }
 
 /** The `ToolCall` translator that `useTranslations` and `getTranslations`
@@ -184,7 +180,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("loadingIssue");
       if (!success) return t("issueNotFound");
-      const issue = result?.issue as Record<string, unknown> | undefined;
+      const issue = resultObject(result, "issue");
       const identifier =
         typeof issue?.identifier === "string" ? issue.identifier : null;
       return identifier
@@ -211,7 +207,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("creatingIssue");
       if (!success) return t("createIssueFailed");
-      const issue = result?.issue as Record<string, unknown> | undefined;
+      const issue = resultObject(result, "issue");
       const identifier =
         typeof issue?.identifier === "string" ? issue.identifier : null;
       return identifier
@@ -387,7 +383,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("sendingNumoMessage");
       if (!success) return t("sendNumoMessageFailed");
-      const reason = (result as { reason?: unknown } | null)?.reason;
+      const reason = result?.reason;
       if (reason === "muted") return t("numoMessageMuted");
       if (reason === "duplicate") return t("numoMessageDuplicate");
       return t("numoMessageSent");
@@ -414,7 +410,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("creatingView");
       if (!success) return t("createViewFailed");
-      const view = result?.view as Record<string, unknown> | undefined;
+      const view = resultObject(result, "view");
       const name = typeof view?.name === "string" ? view.name : null;
       return name ? t("viewCreatedWithName", { name }) : t("viewCreated");
     },
@@ -425,8 +421,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("creatingObjective");
       if (!success) return t("createObjectiveFailed");
-      const objective = result?.objective as
-        Record<string, unknown> | undefined;
+      const objective = resultObject(result, "objective");
       const name = typeof objective?.name === "string" ? objective.name : null;
       return name
         ? t("objectiveCreatedWithName", { name })
@@ -439,7 +434,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("creatingCategory");
       if (!success) return t("createCategoryFailed");
-      const category = result?.category as Record<string, unknown> | undefined;
+      const category = resultObject(result, "category");
       const name = typeof category?.name === "string" ? category.name : null;
       return name
         ? t("categoryCreatedWithName", { name })
@@ -500,7 +495,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("promotingFeedback");
       if (!success) return t("promoteFeedbackFailed");
-      const issue = result?.issue as Record<string, unknown> | undefined;
+      const issue = resultObject(result, "issue");
       const identifier =
         typeof issue?.identifier === "string" ? issue.identifier : null;
       return identifier
@@ -543,7 +538,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       if (!success) return t("createRoutineFailed");
       // The title comes from the result: the tool has no name argument, and
       // minddy writes the title from the instruction.
-      const routine = result?.routine as Record<string, unknown> | undefined;
+      const routine = resultObject(result, "routine");
       const title = typeof routine?.title === "string" ? routine.title : "";
       return title ? t("routineCreatedNamed", { title }) : t("routineCreated");
     },
@@ -767,7 +762,7 @@ export function toolCallLabel(item: ToolCallItem, t: TranslateFn): string {
       return t("readFailed");
     }
   }
-  const resultObj = item.result as Record<string, unknown> | undefined;
+  const resultObj = resultRecord(item.result);
   return metaLabel(meta, safeParseArgs(item.arguments), resultObj, success, item.status, t);
 }
 
@@ -839,11 +834,11 @@ const stringField = (record: Record<string, unknown> | undefined, key: string) =
 export function toolCallTarget(item: ToolCallItem): string | null {
   if (item.status !== "complete" || item.success === false) return null;
   const args = safeParseArgs(item.arguments);
-  const result = item.result as Record<string, unknown> | undefined;
+  const result = resultRecord(item.result);
   const argProject = stringField(args, "project_id");
 
   if (ISSUE_TOOLS.has(item.name)) {
-    const issue = result?.issue as Record<string, unknown> | undefined;
+    const issue = resultObject(result, "issue");
     const id = stringField(issue, "id");
     const projectId = stringField(issue, "project_id") ?? argProject;
     if (!id || !projectId) return null;
@@ -856,13 +851,13 @@ export function toolCallTarget(item: ToolCallItem): string | null {
     return pageId && projectId ? pagePath(projectId, pageId) : null;
   }
   if (OBJECTIVE_TOOLS.has(item.name)) {
-    const objective = result?.objective as Record<string, unknown> | undefined;
+    const objective = resultObject(result, "objective");
     const objectiveId = stringField(objective, "id") ?? stringField(args, "objective_id");
     const projectId = stringField(objective, "project_id") ?? argProject;
     return objectiveId && projectId ? objectiveHref(projectId, objectiveId) : null;
   }
   if (item.name === "create_routine") {
-    const routineId = stringField(result?.routine as Record<string, unknown> | undefined, "id");
+    const routineId = stringField(resultObject(result, "routine"), "id");
     return routineId ? routineHref(routineId, argProject) : null;
   }
   if (item.name === "read_pull_request") {
@@ -870,7 +865,7 @@ export function toolCallTarget(item: ToolCallItem): string | null {
     return pullRequestId ? pullRequestHref(pullRequestId) : null;
   }
   if (item.name === "create_view") {
-    const viewId = stringField(result?.view as Record<string, unknown> | undefined, "id");
+    const viewId = stringField(resultObject(result, "view"), "id");
     if (!viewId) return null;
     // A personal view lives on the cross-project board.
     return argProject

@@ -94,7 +94,13 @@ import { decodeNumoCheckpoint, encodeNumoCheckpoint,
   shouldProtectNumoToolContent } from "./tool-content";
 import { decodeNumoToolOperationValue, encodeNumoToolOperationValue,
   numoToolArgumentsDigest } from "./tool-operation-content";
-import type { SafeEmitter } from "@/lib/server/assistant/sse";
+import type { SafeEmitter, TurnEmitter } from "@/lib/server/assistant/sse";
+import {
+  numoStreamEventTraits,
+  type NumoStreamEventType,
+  type NumoStreamPayloads,
+} from "@/lib/numo-stream-events";
+import { isCompactionMetadata } from "@/lib/numo-tool-messages";
 import {
   failNumoSurfaceProjection,
   projectNumoSurfaceTurn,
@@ -323,37 +329,16 @@ export async function beginNumoTurn(input: BeginNumoTurnInput): Promise<NumoTurn
   return hydrateNumoTurn(turn, input.userId);
 }
 
-const PERSISTED_EVENT_TYPES = new Set([
-  "conversation_id",
-  "content_delta",
-  "reasoning_start",
-  "reasoning_delta",
-  "reasoning_end",
-  "tool_call_start",
-  "tool_call_args_delta",
-  "tool_call_complete",
-  "message_complete",
-  "done",
-  "error",
-]);
-
-/**
- * Events recorded only for journal readers: the live stream already carries
- * its own copy, which may show a fresh secret once (MIN-343).
- */
-const JOURNAL_ONLY_EVENT_TYPES = new Set(["tool_result"]);
-
 /**
  * Past this size a journaled tool result keeps only its outcome: the card
  * shows done, and the turn's final reload brings the full result.
  */
 const JOURNAL_TOOL_RESULT_MAX_CHARS = 32_000;
 
-interface DurableEmitter extends SafeEmitter {
-  journal(event: string, data: unknown): void;
+interface DurableEmitter extends TurnEmitter {
   flush(): Promise<void>;
   /** A last event for the live reader alone: the journal does not record it. */
-  finishLive(event: string, data: unknown): void;
+  finishLive<E extends NumoStreamEventType>(event: E, data: NumoStreamPayloads[E]): void;
 }
 
 const DURABLE_ACTIVITY_FLUSH_MS = 250;
@@ -443,7 +428,7 @@ export function createDurableNumoEmitter(
       if (closed || terminal) return;
       live?.emit(event, data);
       if (event === "content_delta") {
-        const delta = (data as { delta?: unknown } | null)?.delta;
+        const delta = (data as NumoStreamPayloads["content_delta"] | null)?.delta;
         if (typeof delta === "string" && delta) {
           pendingContent += delta;
           scheduleActivity();
@@ -451,27 +436,30 @@ export function createDurableNumoEmitter(
         return;
       }
       if (event === "reasoning_delta") {
-        const text = (data as { text?: unknown } | null)?.text;
+        const text = (data as NumoStreamPayloads["reasoning_delta"] | null)?.text;
         if (typeof text === "string") {
           pendingReasoning = text;
           scheduleActivity();
         }
         return;
       }
-      if (event === "reasoning_tick" || event === "tool_result") return;
+      const traits = numoStreamEventTraits(event);
+      if (traits?.journal !== "persisted") return;
       flushActivity();
-      if (PERSISTED_EVENT_TYPES.has(event)) append(event, data);
-      if (event === "done" || event === "error") terminal = true;
+      append(event, data);
+      if (traits.terminal) terminal = true;
     },
     journal(event, data) {
-      if (closed || terminal || !JOURNAL_ONLY_EVENT_TYPES.has(event)) return;
+      if (closed || terminal || numoStreamEventTraits(event)?.journal !== "journal_only") return;
       flushActivity();
-      const payload = data as Record<string, unknown> | null;
-      if (event === "tool_result" && payload && "result" in payload &&
-          (JSON.stringify(payload.result) ?? "").length > JOURNAL_TOOL_RESULT_MAX_CHARS) {
-        const { result: _result, ...outcome } = payload;
-        append(event, outcome);
-        return;
+      if (event === "tool_result") {
+        const payload = data as NumoStreamPayloads["tool_result"] | null;
+        if (payload && "result" in payload &&
+            (JSON.stringify(payload.result) ?? "").length > JOURNAL_TOOL_RESULT_MAX_CHARS) {
+          const { result: _result, ...outcome } = payload;
+          append(event, outcome);
+          return;
+        }
       }
       append(event, data);
     },
@@ -537,7 +525,7 @@ const NUMO_HISTORY_SAFETY_LIMIT = 300;
 
 /** A compaction step's own rows: shown in the thread, never sent to the model. */
 function isCompactionStepRow(message: StoredMessage): boolean {
-  return (message.metadata as { context_compaction?: unknown } | null)?.context_compaction === true
+  return isCompactionMetadata(message.metadata)
     || message.tool_name === COMPACTION_TOOL_NAME
     || (message.tool_calls ?? []).some((call) => call.function?.name === COMPACTION_TOOL_NAME);
 }

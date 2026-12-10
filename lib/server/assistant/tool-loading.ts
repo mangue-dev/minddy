@@ -1,4 +1,5 @@
 import { ADMIN_TOOL_CATALOG, TOOL_FAMILIES, alwaysSentTools } from "./tool-families";
+import { storedLoadedToolNames } from "@/lib/numo-tool-messages";
 import type { NumoToolName } from "./tool-policy";
 import type { AssistantToolDef } from "./tools";
 
@@ -194,8 +195,7 @@ export function loadedToolNames(
   };
   for (const row of rows) {
     if (row.tool_name === SEARCH_TOOLS_NAME) {
-      const loaded = (row.metadata as { loaded?: unknown } | null)?.loaded;
-      if (Array.isArray(loaded)) loaded.forEach(add);
+      storedLoadedToolNames(row.metadata).forEach(add);
     } else {
       add(row.tool_name);
     }

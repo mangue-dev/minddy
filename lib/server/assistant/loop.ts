@@ -1,4 +1,5 @@
 import "server-only";
+import { toolResultMetadata, type NumoToolResultMetadata } from "@/lib/numo-tool-messages";
 import { ADMIN_READ_TOOLS } from "./admin-tools";
 import { withConversationAttachmentPreviews } from "./conversation-attachments";
 import { visibleAssistantContent } from "./visible-content";
@@ -465,8 +466,8 @@ async function saveCompactionStep(
     id: callId, type: "function", function: { name: COMPACTION_TOOL_NAME, arguments: "{}" },
   };
   const result = JSON.stringify({ status: success ? "compacted" : "failed" });
-  const callMetadata = { context_compaction: true };
-  const resultMetadata = { success, context_compaction: true };
+  const callMetadata = { context_compaction: true as const };
+  const resultMetadata: NumoToolResultMetadata = { success, context_compaction: true };
   const callMessageId = randomUUID();
   const resultId = randomUUID();
   const protect = await shouldProtectNumoToolContent(context.service);
@@ -1325,13 +1326,14 @@ export async function processChat(
             content: JSON.stringify(forModel),
             tool_call_id: acc.id,
             tool_name: acc.name,
-            metadata: {
-              ...(modelResult === undefined ? { success } : { success, result: persistedResult }),
+            metadata: toolResultMetadata({
+              success,
+              ...(modelResult === undefined ? {} : { fullResult: { value: persistedResult } }),
               // What a later turn reloads (`loadedToolNames`).
               ...(acc.name === SEARCH_TOOLS_NAME && success
-                ? { loaded: (result as { loaded?: unknown }).loaded }
+                ? { loaded: { value: (result as { loaded?: unknown }).loaded } }
                 : {}),
-            },
+            }),
           });
         }
 

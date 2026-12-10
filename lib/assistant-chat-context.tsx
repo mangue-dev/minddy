@@ -33,6 +33,7 @@ import { resolveThemeAppearance } from "@/lib/theme-presets";
 import { applyDocumentAppearance } from "@/lib/theme-appearance";
 
 import type { AssistantPinnedContext } from "@/lib/assistant-types";
+import { settingsEcho } from "@/lib/numo-tool-results";
 
 type AssistantChatApi = ReturnType<typeof useAssistantChat>;
 
@@ -105,20 +106,18 @@ export function AssistantChatProvider({
       void refreshUser();
       // Hidden projects (MIN-692) are a table, not the account metadata.
       void queryClient?.invalidateQueries({ queryKey: HIDDEN_PROJECTS_KEY });
-      const nextLocale = (result as { settings?: { locale?: string } })
-        ?.settings?.locale;
+      const settings = settingsEcho(result);
+      const nextLocale = typeof settings?.locale === "string" ? settings.locale : undefined;
       if (nextLocale && nextLocale !== currentLocale) {
         void setLocaleCookie(nextLocale).then(() => router.refresh());
       }
       // The theme is saved on the account: adopt it immediately (the provider
       // write also refreshes the localStorage cache the pre-paint script and
       // the ThemeProvider read back).
-      const nextTheme = (result as { settings?: { theme?: unknown } })
-        ?.settings?.theme;
+      const nextTheme = settings?.theme;
       if (isAccountTheme(nextTheme)) setTheme(nextTheme);
       // Palettes and glass (MIN-696): the settings echo the saved values, so
       // the screen follows without waiting for the next document.
-      const settings = (result as { settings?: Record<string, unknown> })?.settings;
       if (settings && "theme_light" in settings) {
         applyDocumentAppearance(document.documentElement, resolveThemeAppearance(settings));
       }

@@ -16,6 +16,7 @@ import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import type { ToolCallItem } from "@/lib/tool-call-view";
 import { toast } from "sonner";
+import { resultObject, resultRecord } from "@/lib/numo-tool-results";
 
 /**
  * A credential Numo just created never goes through Numo's reply (MIN-343).
@@ -36,13 +37,13 @@ export function liveSecretOf(
   toolName: string,
   result: unknown
 ): { envLine: string } | null {
-  const r = result as Record<string, unknown> | undefined;
-  if (!r || typeof r !== "object") return null;
+  const r = resultRecord(result);
+  if (!r) return null;
 
   if (toolName === "create_integration") {
     const key = r.key;
     if (typeof key !== "string" || !key || key.includes(REDACTED_MARK)) return null;
-    const kind = (r.integration as { kind?: unknown } | undefined)?.kind;
+    const kind = resultObject(r, "integration")?.kind;
     return {
       envLine: integrationKeyEnvLine(isIntegrationKind(kind) ? kind : "issues", key),
     };

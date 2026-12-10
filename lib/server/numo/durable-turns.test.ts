@@ -1396,7 +1396,7 @@ describe("durable Numo execution", () => {
     const emitter = createDurableNumoEmitter(service, h.turn!.id as string, live);
     emitter.emit("content_delta", { delta: "Hello " });
     emitter.emit("content_delta", { delta: "world" });
-    emitter.emit("tool_result", { result: { key: "secret" } });
+    emitter.emit("tool_result", { id: "call", name: "create_integration", result: { key: "secret" }, success: true });
     emitter.emit("done", { status: "completed" });
     await emitter.flush();
 
@@ -1541,7 +1541,7 @@ describe("durable Numo execution", () => {
       try {
         emitter.emit("content_delta", { delta: "Pending" });
         if (boundary === "close") emitter.close();
-        else if (boundary !== "flush") emitter.emit(boundary, {});
+        else if (boundary !== "flush") emitter.emit(boundary, { status: "completed", message: "stop" });
         await emitter.flush();
         expect(vi.getTimerCount()).toBe(0);
         expect(h.events.filter(event => event.p_type === "content_delta"))
