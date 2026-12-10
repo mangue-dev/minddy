@@ -6649,6 +6649,7 @@
     "cardLinuxBody": "Wähle ein AppImage zum direkten Starten oder ein signiertes .deb- oder .rpm-Installationspaket.",
     "cardIosBody": "Deine Projekte in einer eigenen App, mit Benachrichtigungen auch bei geschlossener App.",
     "cardIosRequirement": "Erfordert iOS 16 oder neuer.",
+    "appStoreBadge": "Laden im App Store",
     "cardAndroidBody": "Installiere die Web-App über Chrome oder einen kompatiblen Browser.",
     "latestRelease": "Neueste Version",
     "metaTitle": "minddy für Computer, Smartphones und Tablets herunterladen",

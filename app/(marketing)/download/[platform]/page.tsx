@@ -15,7 +15,7 @@ import { MobilePwaGuideSteps } from "@/components/marketing/mobile-pwa-install-g
 import { standaloneMobileInstallGuideCopy } from "@/components/marketing/mobile-install-guide-copy";
 import { DownloadPlatformStructuredData } from "@/components/marketing/structured-data";
 import { signupHref } from "@/lib/env";
-import { APP_STORE_URL } from "@/lib/desktop/install-prompt";
+import { AppStoreBadge } from "@/components/marketing/app-store-badge";
 
 export function generateStaticParams() {
   return [{ platform: "mobile-pwa" }];
@@ -57,7 +57,7 @@ export default async function DownloadPlatformPage({ params }: { params: Promise
               <h2 className="text-3xl font-medium tracking-[-0.035em] text-balance sm:text-4xl">{td("iosGuideEyebrow")}</h2>
               <p className="mt-4 leading-relaxed text-pretty opacity-80">{t("iosBody")}</p>
             </div>
-            <Button asChild size="lg" className="w-fit shrink-0 rounded-full"><a href={APP_STORE_URL}>App Store<HugeiconsIcon icon={LinkSquare01Icon} data-icon="inline-end" /></a></Button>
+            <AppStoreBadge locale={locale} alt={td("appStoreBadge")} />
           </div>
         </div>
       </section>

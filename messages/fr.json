@@ -6649,6 +6649,7 @@
     "cardLinuxBody": "Choisissez une AppImage à lancer directement, ou un paquet d’installation .deb ou .rpm signé.",
     "cardIosBody": "Vos projets dans une app dédiée, avec des notifications même quand elle est fermée.",
     "cardIosRequirement": "Nécessite iOS 16 ou version ultérieure.",
+    "appStoreBadge": "Télécharger dans l’App Store",
     "cardAndroidBody": "Installez l’app web depuis Chrome ou un navigateur compatible.",
     "latestRelease": "Dernière version",
     "metaTitle": "Télécharger minddy sur ordinateur, téléphone et tablette",

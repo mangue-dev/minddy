@@ -19,12 +19,13 @@ const copy: DownloadPlatformCardsProps = {
     download: "Download", guide: "Installation guide", architecture: "Processor",
     macBody: "For Apple silicon and Intel.", windowsBody: "The Windows app.",
     windowsUpdates: "Automatic updates.", linuxBody: "AppImage and signed packages.",
-    iosBody: "The iPhone and iPad app.", iosRequirement: "Requires iOS 16 or later.", androidBody: "Install from Chrome.", iosTitle: "iPhone and iPad",
+    iosBody: "The iPhone and iPad app.", iosRequirement: "Requires iOS 16 or later.", appStoreBadge: "Download on the App Store", androidBody: "Install from Chrome.", iosTitle: "iPhone and iPad",
     androidInstall: "Install on Android",
   },
   macRelease: { arm64: "1.2.3 · 120 MB", x64: "1.2.3 · 130 MB" },
   linuxRelease: { arm64: "1.2.3 · 140 MB", x64: "1.2.3 · 150 MB" },
   mobileGuideHref: "/download/mobile-pwa",
+  locale: "en",
 };
 
 const guideCopy: MobileInstallGuideCopy = {
@@ -199,7 +200,9 @@ describe("DownloadPlatformCards", () => {
   ])("sends iPhone and iPad to the App Store, without a web-app guide, on %s", async (_name, probe) => {
     setNavigatorProbe(probe);
     await renderWithGuide();
-    expect(card("ios").querySelector(`a[href="${APP_STORE_URL}"]`)).not.toBeNull();
+    const badge = card("ios").querySelector<HTMLImageElement>(`a[href="${APP_STORE_URL}"] img`);
+    expect(badge?.getAttribute("src")).toBe("/badges/app-store/en.svg");
+    expect(badge?.alt).toBe(copy.copy.appStoreBadge);
     expect(card("ios").querySelector(`a[href="${copy.mobileGuideHref}"]`)).toBeNull();
     expect(card("ios").textContent).toContain(copy.copy.iosRequirement);
     expect(container.querySelector("section#mobile-install-guide")).toBeNull();
