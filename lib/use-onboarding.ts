@@ -143,19 +143,28 @@ export function useOnboarding(): UseOnboardingResult {
 
   // Completion is an event of the account, not of the page: the stamp in the
   // metadata keeps every later load of the app from sending it again.
+  // Only a tour finished while it was on screen is a completion: an account
+  // that finished before the stamp existed, or skipped the tour, is stamped
+  // without an event, so the funnel gets no burst of old completions (MIN-1106).
+  const tourShownRef = useRef(false);
+  useEffect(() => {
+    if (state.visible) tourShownRef.current = true;
+  }, [state.visible]);
   const completionSentRef = useRef(false);
   const completionStamped = !!meta?.[ONBOARDING_COMPLETED_AT_META_KEY];
   useEffect(() => {
     if (loading || !state.eligible || !state.allComplete || completionStamped || completionSentRef.current) return;
     completionSentRef.current = true;
     const completedAt = new Date().toISOString();
-    track("onboarding_completed", { steps_acknowledged: state.completedCount });
-    setPersonProperties(undefined, { onboarding_completed_at: completedAt });
+    if (tourShownRef.current && !state.dismissed) {
+      track("onboarding_completed", { steps_acknowledged: state.completedCount });
+      setPersonProperties(undefined, { onboarding_completed_at: completedAt });
+    }
     void updateUserMetadata({ [ONBOARDING_COMPLETED_AT_META_KEY]: completedAt }).catch(() => {
       // Unsaved, the stamp is written again on a later load; the event of this
       // load was already sent.
     });
-  }, [loading, state.eligible, state.allComplete, state.completedCount, completionStamped, track, setPersonProperties, updateUserMetadata]);
+  }, [loading, state.eligible, state.allComplete, state.dismissed, state.completedCount, completionStamped, track, setPersonProperties, updateUserMetadata]);
 
   const wasVisibleRef = useRef(false);
   const [finalScreen, setFinalScreen] = useState(false);

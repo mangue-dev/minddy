@@ -7,16 +7,29 @@ import { getAuthedUser } from "@/lib/server/api-auth";
 import {
   REAUTH_REQUIRED_CODE,
   hasFreshAal2Verification,
+  hasFreshRecoveryOrPrimaryAuthentication,
 } from "@/lib/server/reauth";
 
 /**
  * Completes a password reset behind the same verified-session and MFA boundary
  * as every other authenticated API mutation. A recovery link only creates an
  * AAL1 session; accounts protected by MFA must elevate it to AAL2 first.
+ *
+ * The session must come from the recovery link, or another sign-in, of the
+ * last 15 minutes (MIN-1106): any open session could otherwise set a new
+ * password, and that password then confirms an account deletion. The other
+ * sessions are signed out once the password changed.
  */
 export async function POST(request: NextRequest) {
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
+  if (!hasFreshRecoveryOrPrimaryAuthentication(auth.claims)) {
+    const t = await getTranslations("Auth");
+    return NextResponse.json(
+      { error: t("resetExpiredBody"), code: REAUTH_REQUIRED_CODE },
+      { status: 403 }
+    );
+  }
   if (
     hasMfaEnabled(auth.claims.app_metadata) &&
     !hasFreshAal2Verification(auth.claims)
@@ -51,6 +64,14 @@ export async function POST(request: NextRequest) {
       { error: error.message, code: error.code },
       { status }
     );
+  }
+
+  // Whoever held another session no longer holds the account. Best effort:
+  // the password is already changed, and the refresh tokens expire anyway.
+  try {
+    await auth.supabase.auth.signOut({ scope: "others" });
+  } catch {
+    console.warn("[password-reset] other_sessions_sign_out_failed");
   }
 
   return NextResponse.json({ ok: true });

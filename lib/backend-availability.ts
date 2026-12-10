@@ -1,3 +1,5 @@
+import { normalizeInternalPath } from "@/lib/auth-redirect";
+
 const RETRYABLE_ERROR_NAMES = new Set([
   "AbortError",
   "AuthRetryableFetchError",
@@ -22,14 +24,6 @@ export const BACKEND_REQUEST_TIMEOUT_MS = 8_000;
  */
 export const AUTH_RETRY_TIMEOUT_MS = 12_000;
 
-function hasControlCharacter(value: string): boolean {
-  for (let index = 0; index < value.length; index++) {
-    const code = value.charCodeAt(index);
-    if (code < 0x20 || code === 0x7f) return true;
-  }
-  return false;
-}
-
 /** Validates the already-decoded App Router query value used by the retry link. */
 export function sanitizeBackendRetryPath(
   raw: string | null | undefined,
@@ -37,18 +31,9 @@ export function sanitizeBackendRetryPath(
 ): string {
   const candidate = raw?.trim();
   if (!candidate) return fallback;
-  if (!candidate.startsWith("/") || candidate.startsWith("//")) return fallback;
-  if (candidate.includes("\\") || hasControlCharacter(candidate)) return fallback;
-  if (/^\/[^/]*:/i.test(candidate)) return fallback;
-
-  try {
-    const parsed = new URL(candidate, "https://minddy.invalid");
-    if (parsed.origin !== "https://minddy.invalid") return fallback;
-    if (parsed.pathname === SERVER_UNAVAILABLE_PATH) return fallback;
-    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
-  } catch {
-    return fallback;
-  }
+  const parsed = normalizeInternalPath(candidate);
+  if (!parsed || parsed.pathname === SERVER_UNAVAILABLE_PATH) return fallback;
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
 
 /**

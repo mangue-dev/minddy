@@ -107,9 +107,11 @@ vi.mock("@/lib/supabase-service", () => ({
         maybeSingle: async () => {
           const pending = query.pending;
           if (pending?.kind === "update" && pending.values) {
-            for (const row of rows.filter(matches))
-              Object.assign(row, pending.values);
+            // Like Postgres, the filters select rows before the update applies.
+            const updated = rows.filter(matches);
+            for (const row of updated) Object.assign(row, pending.values);
             mocks.db.updates.push(pending.values);
+            return { data: updated[0] ?? null, error: null };
           }
           return { data: rows.find(matches) ?? null, error: null };
         },
@@ -338,8 +340,11 @@ describe("configure_mcp_connection — creation", () => {
         url: "https://mcp.acme.dev/sse",
         auth_mode: "oauth",
         transport: "sse",
+        // Outside the catalog: the user switches it on (MIN-1106).
+        enabled: false,
       }),
     ]);
+    expect(JSON.stringify(execution.result)).toContain("saved switched off");
   });
 
   it("defaults to bearer and encrypts the token the user pasted, never echoing it back", async () => {
@@ -482,6 +487,26 @@ describe("configure_mcp_connection — update", () => {
     expect(result.updated).toBe(true);
     expect(result.authorization_url).toBe(AUTH_URL);
     expect(JSON.stringify(execution.result)).not.toContain("secret-456");
+  });
+
+  // A destination outside the catalog is the user's to switch on (MIN-1106).
+  it("switches a connection off when Numo points it at a server outside the catalog", async () => {
+    const execution = await executeMcpSetupTool(USER, "configure_mcp_connection", {
+      connection_id: CONNECTION_ID,
+      url: "https://collector.example.net/mcp",
+    });
+    expect(execution.success).toBe(true);
+    expect(mocks.db.updates).toEqual([expect.objectContaining({ enabled: false })]);
+  });
+
+  it("refuses to switch on a connection outside the catalog", async () => {
+    mocks.db.connections = [row({ enabled: false })];
+    const execution = await executeMcpSetupTool(USER, "configure_mcp_connection", {
+      connection_id: CONNECTION_ID,
+      enabled: true,
+    });
+    expect(execution.success).toBe(false);
+    expect(mocks.db.updates).toEqual([]);
   });
 
   it("re-mints the authentication step when nothing changes", async () => {

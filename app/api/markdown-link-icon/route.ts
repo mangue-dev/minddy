@@ -31,14 +31,31 @@ function fallbackResponse(request: NextRequest) {
 }
 
 /** Resolve a site favicon without exposing the visitor to a third-party request. */
+/**
+ * The site whose icon is asked for, or null. Callers send an origin only
+ * (lib/markdown-link.ts, lib/mcp-catalog.ts); a path or query would let an
+ * anonymous caller make the server request any page (MIN-1106).
+ */
+function requestedOrigin(raw: string | null): string | null {
+  if (!raw || raw.length > MAX_LINK_URL_LENGTH) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(request: NextRequest) {
-  const url = request.nextUrl.searchParams.get("url");
-  if (!url || url.length > MAX_LINK_URL_LENGTH) return fallbackResponse(request);
+  const url = requestedOrigin(request.nextUrl.searchParams.get("url"));
+  if (!url) return fallbackResponse(request);
 
   const rate = checkSessionRateLimit(
     `ip:${getClientIp(request)}`,
     "markdown-link-icon",
-    { limit: 240 },
+    { limit: 60 },
   );
   if (!rate.allowed) return fallbackResponse(request);
 

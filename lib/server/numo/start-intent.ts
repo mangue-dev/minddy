@@ -69,6 +69,12 @@ export interface StartNumoIntentInput {
   /** Let a surface bind its response destination before execution starts. */
   executeInBackground?: boolean;
   triggerSource?: "chat" | "mention";
+  /**
+   * Read the attached project only (MIN-1106): a review asked from the forge
+   * runs on the project owner's account for someone else, so it may neither
+   * change anything nor read beyond that project.
+   */
+  readOnlyProject?: boolean;
   /** Server-owned chain identity carried into the canonical turn. */
   /** Server-owned routine occurrence and its shared parent/worker budget. */
   routine?: {
@@ -222,6 +228,7 @@ export async function startNumoIntent(
         webSearchEnabled: true,
         memoryEnabled: resolveNumoMemoryEnabled(input.userMetadata),
         triggerSource: input.triggerSource ?? "chat",
+        ...(input.readOnlyProject ? { readOnlyProject: true } : {}),
         ...(input.routine
           ? {
               routineId: input.routine.id,

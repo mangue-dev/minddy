@@ -83,9 +83,17 @@ describe("the agent contract", () => {
   });
 
   it("replaces one family's selection and leaves the other alone", async () => {
-    await setBoardFamily("p1", "view", ["v-team", "v-unknown"]);
+    await setBoardFamily("p1", "view", ["v-team", "v-unknown"], "me");
     expect(await boardTargets("p1")).toEqual({ viewIds: ["v-team"], pageIds: ["pg-1"] });
-    await setBoardFamily("p1", "page", []);
+    await setBoardFamily("p1", "page", [], "me");
     expect(await boardTargets("p1")).toEqual({ viewIds: ["v-team"], pageIds: [] });
+  });
+
+  it("leaves someone else's personal view where its owner put it (MIN-1106)", async () => {
+    await setBoardFamily("p1", "view", ["v-team"], "owner");
+    expect(await boardTargets("p1")).toEqual({ viewIds: ["v-team", "v-mine"], pageIds: ["pg-1"] });
+    rows[1].on_board = false;
+    await setBoardFamily("p1", "view", ["v-mine"], "owner");
+    expect(rows[1].on_board).toBe(false);
   });
 });

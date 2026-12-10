@@ -94,7 +94,48 @@ export type PrResolveFailure =
   /** The project has no linked repository — there are no PRs to designate. */
   | "no_repository"
   /** The repository is linked, but it does not have a PR with this number. */
-  | "not_found";
+  | "not_found"
+  /** The URL names a pull request of another repository. */
+  | "outside_repo";
+
+const PROVIDER_HOSTS: Record<string, string> = {
+  "github.com": "github",
+  "www.github.com": "github",
+  "gitlab.com": "gitlab",
+  "www.gitlab.com": "gitlab",
+};
+
+/**
+ * Whether a pull request URL belongs to the project's repository: the path
+ * before `/pull/N` (GitHub) or `/-/merge_requests/N` (GitLab) must be its
+ * full name, and a known forge host must be its provider. A bare number
+ * names the project's repository by definition (MIN-1106).
+ */
+export function pullRequestUrlMatchesRepo(
+  ref: string | number | null | undefined,
+  repo: { provider: string; repoFullName: string },
+): boolean {
+  if (typeof ref !== "string" || !/^https?:\/\//i.test(ref.trim())) return true;
+  let url: URL;
+  try {
+    url = new URL(ref.trim());
+  } catch {
+    return false;
+  }
+  const provider = PROVIDER_HOSTS[url.hostname.toLowerCase()];
+  if (provider && provider !== repo.provider) return false;
+  const segments = url.pathname.split("/").filter(Boolean);
+  const end = segments.findIndex((part) => part === "-" || part === "pull" || part === "pulls"
+    || part === "merge_requests");
+  if (end < 2) return false;
+  let path: string;
+  try {
+    path = segments.slice(0, end).map((part) => decodeURIComponent(part)).join("/");
+  } catch {
+    return false;
+  }
+  return path.toLowerCase() === repo.repoFullName.toLowerCase();
+}
 
 /**
  * The pull request that a user DESIGNATES in a project: "#42", or
@@ -121,6 +162,7 @@ export async function resolveProjectPullRequest(opts: {
 
   const repo = await repoForProject(opts.projectId);
   if (!repo) return { error: "no_repository" };
+  if (!pullRequestUrlMatchesRepo(opts.ref, repo)) return { error: "outside_repo" };
 
   const existing = await findPullRequestByNumber({ ...repo, number });
   if (existing) return { pr: existing };

@@ -103,6 +103,17 @@ describe("instance variable overrides", () => {
     expect(await layer.setInstanceVariable("SUPABASE_SERVICE_ROLE_KEY", "attacker", ACTOR)).toMatchObject({ ok: false, reason: "not_overridable" });
   });
 
+  // A short webhook secret worked live, then stopped the next start (MIN-1106).
+  it("refuses a short webhook secret and ignores one already stored", async () => {
+    store.set("instance_variable:GITHUB_WEBHOOK_SECRET", "short");
+    vi.stubEnv("GITHUB_WEBHOOK_SECRET", "f".repeat(40));
+    const layer = await load();
+    await layer.hydrateInstanceVariables();
+    expect(process.env.GITHUB_WEBHOOK_SECRET).toBe("f".repeat(40));
+    expect(await layer.setInstanceVariable("GITHUB_WEBHOOK_SECRET", "short", ACTOR))
+      .toMatchObject({ ok: false, reason: "too_short" });
+  });
+
   it("refuses an administrator list that would lock out its author", async () => {
     const layer = await load();
     expect(await layer.setInstanceVariable("ADMIN_EMAILS", "other@example.test", ACTOR)).toMatchObject({ ok: false, reason: "cannot_remove_self" });

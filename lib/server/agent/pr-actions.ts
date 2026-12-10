@@ -57,7 +57,7 @@ const PR_ACTION_TABLE = {
   review: (a, body) => prReviewResponse(a.scope, body, a.userId),
   merge_with_numo: (a, body) => prAiMergeResponse(a.scope, body, a.userId),
   link_issue: (a, body) => prLinkIssueResponse(a.scope, a.supabase, body, a.userId),
-  unlink_issue: (a, body) => prUnlinkIssueResponse(a.scope, a.supabase, body),
+  unlink_issue: (a, body) => prUnlinkIssueResponse(a.scope, a.supabase, body, a.userId),
 } satisfies Record<PrAction, (auth: AuthorizedPrRequest, body: PrActionBody) => Promise<Response>>;
 
 /** Parses the body, refuses an unknown action before any lookup, then authorizes and dispatches. */

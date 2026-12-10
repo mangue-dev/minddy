@@ -49,13 +49,27 @@ export async function countAccessibleProjects(userId: string): Promise<number> {
   return (owned.count ?? 0) + (joined.count ?? 0);
 }
 
-/** Project creation guard: throw 403 `project_limit_reached` if full. */
-export async function ensureProjectLimit(ownerId: string): Promise<void> {
-  if (!isManagedBillingEnabled()) return;
+/**
+ * The number of projects the owner's plan allows, or null when unlimited
+ * (or billing is off). `create_project_guarded` re-counts against it under
+ * a lock, so two concurrent creations cannot both take the last slot.
+ */
+export async function getProjectLimit(ownerId: string): Promise<number | null> {
+  if (!isManagedBillingEnabled()) return null;
+  const { plan } = await getResolvedBilling(ownerId);
+  return plan.maxProjects ?? null;
+}
+
+/**
+ * Project creation guard: throw 403 `project_limit_reached` when `additional`
+ * new projects would not fit (one by default; an account import adds several).
+ */
+export async function ensureProjectLimit(ownerId: string, additional = 1): Promise<void> {
+  if (!isManagedBillingEnabled() || additional <= 0) return;
   const { plan } = await getResolvedBilling(ownerId);
   if (plan.maxProjects == null) return;
   const accessible = await countAccessibleProjects(ownerId);
-  if (accessible >= plan.maxProjects) {
+  if (accessible + additional > plan.maxProjects) {
     throw new PlanLimitError("project_limit_reached", {
       limit: plan.maxProjects,
     });
@@ -64,28 +78,41 @@ export async function ensureProjectLimit(ownerId: string): Promise<void> {
 
 /**
  * Issue creation guard: the issues/project limit of the OWNER plan of the
- * project. Called in `createIssueForProject` → covers all paths
- * (UI, API v1, MCP, Numo, CSV import, dictation).
+ * project. Called in `createIssueForProject` → covers every single-issue path
+ * (UI, API v1, MCP, Numo, dictation); the CSV import and the brief call it
+ * once with the size of their batch.
+ *
+ * `additional` issues must fit (one by default). `ownerId` names the owner of
+ * a project that does not exist yet, such as one an account import is about
+ * to create; otherwise the owner is read from the project.
  */
-export async function ensureIssueLimit(projectId: string): Promise<void> {
-  if (!isManagedBillingEnabled()) return;
+export async function ensureIssueLimit(
+  projectId: string,
+  additional = 1,
+  ownerId?: string,
+): Promise<void> {
+  if (!isManagedBillingEnabled() || additional <= 0) return;
   const service = getServiceClient();
-  const { data: project, error } = await service
-    .from("projects")
-    .select("owner_id")
-    .eq("id", projectId)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!project?.owner_id) return;
+  let owner = ownerId;
+  if (!owner) {
+    const { data: project, error } = await service
+      .from("projects")
+      .select("owner_id")
+      .eq("id", projectId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    owner = project?.owner_id ?? undefined;
+  }
+  if (!owner) return;
 
-  const { plan } = await getResolvedBilling(project.owner_id);
+  const { plan } = await getResolvedBilling(owner);
   if (plan.maxIssuesPerProject == null) return;
 
   const { count, error: countError } = await issueStore(service).select("id", { count: "exact", head: true })
     .is("deleted_at", null)
     .eq("project_id", projectId);
   if (countError) throw new Error(countError.message);
-  if ((count ?? 0) >= plan.maxIssuesPerProject) {
+  if ((count ?? 0) + additional > plan.maxIssuesPerProject) {
     throw new PlanLimitError("issue_limit_reached", {
       limit: plan.maxIssuesPerProject,
     });

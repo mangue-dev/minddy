@@ -12,6 +12,7 @@ import { getMemberLimit } from "@/lib/server/entitlements";
 import { decodeProjectName } from "@/lib/server/project-content";
 import { canInvite } from "@/lib/server/members";
 import { isMemberRole, type MemberRole } from "@/lib/project-roles";
+import { notifyInviter } from "./invitation-response";
 
 /**
  * The invite link of a project (MIN-1105): one per project, always there,
@@ -252,10 +253,14 @@ export async function joinByInviteLink(userId: string, token: string): Promise<J
     console.error("[invite-link] join failed:", error.message);
     return { ok: false, error: "databaseError" };
   }
-  const result = (data ?? {}) as { project_id?: unknown; joined?: unknown };
-  return {
-    ok: true,
-    projectId: typeof result.project_id === "string" ? result.project_id : preview.projectId,
-    joined: result.joined === true,
-  };
+  const result = (data ?? {}) as { project_id?: unknown; joined?: unknown; inviters?: unknown };
+  const projectId = typeof result.project_id === "string" ? result.project_id : preview.projectId;
+  // The email invitations the join settled: their senders hear it was
+  // accepted, as when it is answered from the inbox (MIN-1106).
+  if (Array.isArray(result.inviters)) {
+    for (const inviter of result.inviters) {
+      if (typeof inviter === "string") notifyInviter(userId, inviter, projectId, "accept");
+    }
+  }
+  return { ok: true, projectId, joined: result.joined === true };
 }

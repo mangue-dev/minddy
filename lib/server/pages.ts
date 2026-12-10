@@ -3,7 +3,7 @@ import "server-only";
 
 import { storePageVersion, hasRecentPageVersion } from "./page-version-store";
 import { type DatabaseValues, isDatabasePropertyValue, isDatabaseSchema } from "@/lib/page-databases";
-import { notifyAddedPeople } from "./page-database-people";
+import { notifyAddedPeople, peopleBelongToProject } from "./page-database-people";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import { getProjectAccess } from "@/lib/server/project-access";
@@ -847,7 +847,9 @@ export async function createPage({
         Object.entries(values).some(([id, value]) => {
           const property = parentSchema.find((p) => p.id === id);
           return !property || !isDatabasePropertyValue(property, value);
-        })) {
+        }) ||
+        !(await peopleBelongToProject(service, { projectId, schema: parentSchema,
+          values: Object.entries(values) }))) {
       return { ok: false, status: 400, errorKey: "pageDatabaseInvalid" };
     }
     propertyValues = values as DatabaseValues;

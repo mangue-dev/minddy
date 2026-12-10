@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isSafeStoragePath } from "@/lib/storage-path";
 import { createHash } from "node:crypto";
 import { SITE_URL } from "@/lib/site";
 
@@ -173,8 +174,7 @@ export function parseResourcesInput(
     const path = a.storage_path.trim();
     if (
       !path.startsWith(requiredPrefix) ||
-      path.includes("..") ||
-      path.length > 400
+      !isSafeStoragePath(path)
     ) {
       return null;
     }
@@ -241,10 +241,18 @@ export async function resolveAttachmentObjectPath(service: SupabaseClient,
   return data?.new_path ?? path;
 }
 
-/** Server-only object write; the browser never supplies bytes to Storage. */
+/**
+ * Server-only object write; the browser never supplies bytes to Storage.
+ *
+ * `uploaderId` records who sent the bytes in the object's metadata. The
+ * service role leaves `owner_id` empty, so this is the only proof of who
+ * uploaded an object when a client later names its path as a resource
+ * ({@link assertUploadedByActor}) or a failed request cleans it up
+ * ({@link removeUnretainedResources}).
+ */
 export async function uploadPrivateAttachmentObject(service: SupabaseClient,
   path: string, bytes: Uint8Array, mimeType: string,
-  upsert = false): Promise<void> {
+  upsert = false, uploaderId: string | null = null): Promise<void> {
   const protect = await protectAttachmentObjectWrites(service);
   if (protect) {
     const activated = await service.from("attachment_object_encryption_scope")
@@ -252,9 +260,13 @@ export async function uploadPrivateAttachmentObject(service: SupabaseClient,
     if (activated.error) throw new Error("Unable to activate attachment object encryption");
   }
   const stored = protect ? await encodeAttachmentObject(path, bytes) : bytes;
+  const metadata: Record<string, string | number> = {
+    ...(protect ? { minddy_logical_size: bytes.byteLength } : {}),
+    ...(uploaderId ? { minddy_uploader: uploaderId } : {}),
+  };
   const { error } = await service.storage.from("attachments").upload(path, stored,
     { contentType: protect ? "application/octet-stream" : mimeType, upsert,
-      ...(protect ? { metadata: { minddy_logical_size: bytes.byteLength } } : {}) });
+      ...(Object.keys(metadata).length > 0 ? { metadata } : {}) });
   if (error) throw new Error(`attachment upload failed: ${error.message}`);
   if (protect) {
     const metadata = attachmentObjectMetadata(stored);
@@ -294,7 +306,7 @@ export async function uploadAttachment(
     throw new Error("attachment upload refused: storage quota exceeded");
   }
   const path = opaqueAttachmentPath(`projects/${args.projectId}`);
-  await uploadPrivateAttachmentObject(service, path, args.data, mime);
+  await uploadPrivateAttachmentObject(service, path, args.data, mime, false, args.createdBy);
 
   try {
     const [row] = await insertAttachments(service, {
@@ -367,13 +379,13 @@ export async function copyResourcesToProject(
       if (page) out.push(a);
       continue;
     }
+    if (!isSafeStoragePath(a.storage_path)) continue;
     const sourcePid = PROJECT_PATH_RE.exec(a.storage_path)?.[1];
     if (!sourcePid) continue;
-    // Already in the target project — register as-is, no copy needed.
-    if (sourcePid === args.targetProjectId) {
-      out.push(a);
-      continue;
-    }
+    // Copied even within the target project: a row may only name an object
+    // its creator uploaded (assertUploadedByActor), and the source may be
+    // someone else's file or an image cited only by a description. Deleting
+    // the new row then removes the copy, never the source.
     let canReach = access.get(sourcePid);
     if (canReach === undefined) {
       canReach = !!(await getProjectAccess(args.actorId, sourcePid));
@@ -389,7 +401,8 @@ export async function copyResourcesToProject(
         Math.ceil(bytes.byteLength * 1.4) + 4096))) {
         throw new Error("Target storage quota exceeded");
       }
-      await uploadPrivateAttachmentObject(service, targetPath, bytes, a.mime_type);
+      await uploadPrivateAttachmentObject(service, targetPath, bytes, a.mime_type,
+        false, args.actorId);
     } catch (error) {
       console.error("[attachments] cross-project copy failed:",
         (error as Error).message);
@@ -532,24 +545,25 @@ async function assertPagesInProject(
 }
 
 /**
- * WHO UPLOADED THE OBJECT (MIN-343).
+ * WHO UPLOADED THE OBJECT (MIN-343, MIN-1106).
  *
- * `parseResourcesInput` only controls the PREFIX of the path (`projects/{id}/`):
- * it says in which project the file lives, never who it belongs to. A member
- * could therefore save a resource pointing to a colleague's file —
- * and the deletion, which filters of course on `created_by`, then deleted the object
- * of another while believing that it was only deleting its own line.
+ * `parseResourcesInput` only pins the path PREFIX (`projects/{id}/`): it says
+ * which project the file lives in, never who it belongs to. A row naming a
+ * colleague's file, or an image that a description cites by address only,
+ * would let its creator destroy that object by deleting their own row.
  *
- * The uploader, it is the storage which knows: a direct sending from the
- * browser carries the JWT of its author, and `storage.objects.owner_id` keeps it.
- * The `storage` schema is not exposed by PostgREST, hence the function
- * __keep server
- * of the MCP, cross-project copy). These objects are created next to their line,
- * and the real damage - destruction - is closed at the other end by
- * {@link removeStorageObjects}, which no longer removes an object still referenced.
- * - **absent object** — a line which names a non-existent object is useless and
- * does not destroy anything; refusing it would silently drop legitimate records
- * on the day the storage responds with a delay.
+ * The uploader is recorded by the server at upload time
+ * (`uploadPrivateAttachmentObject`, metadata `minddy_uploader`), because the
+ * service role leaves `storage.objects.owner_id` empty; the
+ * `attachment_object_owners` RPC returns either. Rules:
+ * - an object uploaded by someone else is refused;
+ * - an existing object with no recorded uploader (written before MIN-1106, or
+ *   by a server path that records none, such as inline description images)
+ *   is refused too: nothing proves it belongs to the actor;
+ * - an absent object is accepted: a row naming nothing destroys nothing, and
+ *   refusing it would drop legitimate records when Storage lags;
+ * - a path the encryption backfill moved is judged by the object it now
+ *   names, since removal follows the same alias (MIN-1106).
  */
 async function assertUploadedByActor(
   service: SupabaseClient,
@@ -565,22 +579,34 @@ async function assertUploadedByActor(
   ];
   if (paths.length === 0) return;
 
-  const { data, error } = await service.rpc("attachment_object_owners", { paths });
-  if (error) throw new Error(`resource owner check failed: ${error.message}`);
-
-  const owners = new Map<string, string | null>();
-  for (const row of (data ?? []) as { name: string; owner_id: string | null }[]) {
-    owners.set(row.name, row.owner_id);
-  }
+  const resolved = new Map(await Promise.all(paths.map(async (p) =>
+    [p, await resolveAttachmentObjectPath(service, p)] as const)));
+  const owners = await attachmentObjectOwners(service, [...new Set(resolved.values())]);
   const stolen = paths.filter((p) => {
-    const owner = owners.get(p);
-    return owner != null && owner !== createdBy;
+    const target = resolved.get(p) ?? p;
+    if (!owners.has(target)) return false;
+    const owner = owners.get(target);
+    return owner == null || owner !== createdBy;
   });
   if (stolen.length > 0) {
     throw new ResourceScopeError(
       `file uploaded by someone else: ${stolen.join(", ")}`
     );
   }
+}
+
+/** Existing objects of `paths` → their recorded uploader (null when unknown). */
+async function attachmentObjectOwners(
+  service: SupabaseClient,
+  paths: string[]
+): Promise<Map<string, string | null>> {
+  const { data, error } = await service.rpc("attachment_object_owners", { paths });
+  if (error) throw new Error(`resource owner check failed: ${error.message}`);
+  const owners = new Map<string, string | null>();
+  for (const row of (data ?? []) as { name: string; owner_id: string | null }[]) {
+    owners.set(row.name, row.owner_id);
+  }
+  return owners;
 }
 
 /** Insert the rows for resources — files already uploaded to storage, links
@@ -889,21 +915,33 @@ export async function removeStorageObjects(
   }
 }
 
-/** Remove pre-uploaded file objects whose resource rows could not be retained.
- * Shared-reference checks inside removeStorageObjects make this safe when a
- * descriptor points at an object that another live row still owns. */
+/**
+ * Remove pre-uploaded file objects whose resource rows could not be retained.
+ *
+ * The descriptors come from the client, so only objects that `actorId`
+ * uploaded are removed (MIN-1106): a failed request that names a colleague's
+ * file, or an image a description cites by address only, must not destroy it.
+ * Objects left behind are swept at night once nothing cites them.
+ */
 export async function removeUnretainedResources(
   service: SupabaseClient,
   resources: ResourceInput[],
+  actorId: string | null,
 ): Promise<void> {
-  await removeStorageObjects(
-    service,
-    resources.map((resource) =>
-      isLinkResource(resource) || isPageResource(resource)
-        ? null
-        : resource.storage_path,
-    ),
-  );
+  if (!actorId) return;
+  const paths = [...new Set(resources.flatMap((resource) =>
+    isLinkResource(resource) || isPageResource(resource) || !resource.storage_path
+      ? []
+      : [resource.storage_path]))];
+  if (paths.length === 0) return;
+  let owners: Map<string, string | null>;
+  try {
+    owners = await attachmentObjectOwners(service, paths);
+  } catch {
+    console.error("[attachments] unretained_owner_check_failed");
+    return;
+  }
+  await removeStorageObjects(service, paths.filter((p) => owners.get(p) === actorId));
 }
 
 /** The grace period for an orphaned object in the `attachments` bucket (MIN-348).
@@ -970,7 +1008,12 @@ export async function sweepOrphanAttachments(
     if (family === "chat" && owner) owners.add(owner);
   }
   const cited = await findCited(service, new Set(ids.values()), owners);
+  // A staged part (`chat/<user>/uploads/<upload>/<index>`) is never cited by
+  // address: older than the sweep's delay, its upload was abandoned. Kept as
+  // "uncitable", they used to stay forever and fill every night's batch.
+  const stagedPart = /^chat\/[0-9a-f-]{36}\/uploads\/[0-9a-f-]{36}\/\d+$/;
   const isKept = (path: string) => {
+    if (stagedPart.test(path)) return false;
     const id = ids.get(path);
     return !id || cited.has(id);
   };

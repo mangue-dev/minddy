@@ -60,6 +60,21 @@ export type ResolvedGuestActor = GuestPageActor & { rateKey: string };
 
 export type PageActor = MemberPageActor | ResolvedGuestActor;
 
+/**
+ * What a share guest sees of a page row, as in the branch list: the root
+ * without its parent, so nothing says where the branch hangs, and none of the
+ * project's favorites or trash bookkeeping (MIN-1106).
+ */
+export function pageForActor<T extends Record<string, unknown>>(actor: PageActor, page: T): T {
+  if (actor.kind !== "guest") return page;
+  const { deleted_root_id: _root, parent_block_removed: _removed, ...rest } = page;
+  return {
+    ...rest,
+    ...(page.id === actor.rootPageId ? { parent_id: null } : {}),
+    ...("favorite" in page ? { favorite: false } : {}),
+  } as unknown as T;
+}
+
 export type PageActorResult =
   | { ok: true; actor: PageActor }
   | { ok: false; response: NextResponse };

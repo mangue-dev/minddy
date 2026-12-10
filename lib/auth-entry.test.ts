@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isValidEmail, lookupAccount, parseAccountStatus, preserveAuthParams } from "./auth-entry";
+import { isValidEmail, normalizeEmailAddress, lookupAccount, parseAccountStatus, preserveAuthParams } from "./auth-entry";
 
 const reply = (status: number, body: unknown) =>
   vi.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
@@ -70,5 +70,25 @@ describe("preserveAuthParams", () => {
 
   it("reads a URLSearchParams as well as a string", () => {
     expect(preserveAuthParams(new URLSearchParams({ invite: "tok3n" }))).toBe("?invite=tok3n");
+  });
+});
+
+describe("normalizeEmailAddress (MIN-1106)", () => {
+  it("keeps one plain mailbox, lowercased and trimmed", () => {
+    expect(normalizeEmailAddress("  Jane.Doe+x@Example.COM ")).toBe("jane.doe+x@example.com");
+  });
+
+  it("refuses display names, lists, quoting and oversized values", () => {
+    for (const value of [
+      "x <victim@example.com>",
+      "a@example.com, b@example.com",
+      "a@example.com;b@example.com",
+      "\"a\"@example.com",
+      "a@example.com\u0000",
+      `${"a".repeat(250)}@example.com`,
+      42,
+    ]) {
+      expect(normalizeEmailAddress(value)).toBeNull();
+    }
   });
 });

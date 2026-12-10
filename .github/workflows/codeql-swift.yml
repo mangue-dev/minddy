@@ -62,9 +62,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
         run: |
           files="$(gh api --paginate "repos/$REPOSITORY/pulls/$PULL_REQUEST/files" --jq '.[].filename')"
-          if grep -qE '^(mobile/|\.github/workflows/codeql-swift\.yml$)' <<<"$files"; then
+          # The files endpoint stops at 3000 entries: a longer pull request
+          # might hide its iOS changes past the cap, so it is analyzed
+          # (MIN-1106).
+          listed="$(grep -c . <<<"$files" || true)"
+          if [ "$CHANGED_FILES" -gt "$listed" ] || [ "$listed" -ge 3000 ] \
+            || grep -qE '^(mobile/|\.github/workflows/codeql-swift\.yml$)' <<<"$files"; then
             echo "mobile=true" >> "$GITHUB_OUTPUT"
           else
             echo "mobile=false" >> "$GITHUB_OUTPUT"

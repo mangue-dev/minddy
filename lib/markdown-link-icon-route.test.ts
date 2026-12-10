@@ -35,4 +35,16 @@ describe("the link icon proxy", () => {
     const empty = await GET(request("fallback=none"));
     expect(empty.status).toBe(404);
   });
+
+  // MIN-1106: anyone could have the server fetch any page through this route.
+  it("asks a site for its icon from its origin only", async () => {
+    resolveFavicon.mockResolvedValue({ bytes: Buffer.from([1]), contentType: "image/png" });
+    for (const url of ["https://acme.io/admin?token=1", "https://acme.io/#x", "https://u:p@acme.io", "ftp://acme.io"]) {
+      const response = await GET(request(`url=${encodeURIComponent(url)}&fallback=none`));
+      expect(response.status).toBe(404);
+    }
+    expect(resolveFavicon).not.toHaveBeenCalled();
+    await GET(request(`url=${encodeURIComponent("https://acme.io/")}`));
+    expect(resolveFavicon).toHaveBeenCalledWith("https://acme.io");
+  });
 });

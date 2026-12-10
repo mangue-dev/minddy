@@ -4,6 +4,7 @@ import {
   applyStripeBillingEvent,
   findUserIdForStripeIdentifiers,
   syncSubscriptionToBillingAccount,
+  tracksAnotherLiveSubscription,
 } from "@/lib/server/billing-accounts";
 import {
   coerceStripePlanId,
@@ -122,6 +123,7 @@ async function handleCheckoutCompleted(
 ): Promise<void> {
   const userId = session.metadata?.user_id ?? null;
   if (!userId) throw new Error("Checkout session is missing metadata.user_id.");
+  if (session.subscription && await tracksAnotherLiveSubscription(userId, session.subscription)) return;
 
   await applyStripeBillingEvent(userId, event, {
     stripe_customer_id: session.customer ?? null,

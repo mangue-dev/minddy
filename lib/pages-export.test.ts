@@ -51,6 +51,17 @@ describe("exportPagesToFiles", () => {
     { id: "grand", parent_id: "kid", title: "Détails", icon: null, markdown: md("grand") },
   ];
 
+  // MIN-1106: a title used as link text must not be live HTML in the file.
+  it("escapes a title that would open an HTML tag in a link label", () => {
+    const files = exportPagesToFiles([
+      { id: "a", parent_id: null, title: "A", icon: null, markdown: md("a", "[[page:b]]") },
+      { id: "b", parent_id: null, title: "<img src=x>", icon: null, markdown: md("b") },
+    ]);
+    const root = files.find((file) => file.path.startsWith("A"));
+    expect(root?.markdown).toContain("[&lt;img src=x>]");
+    expect(root?.markdown).not.toContain("[<img");
+  });
+
   it("fait un dossier d'une page qui a des enfants, un fichier des autres", () => {
     const files = exportPagesToFiles(pages);
     expect(files.map((f) => f.path)).toEqual([

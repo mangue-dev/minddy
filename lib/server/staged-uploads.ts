@@ -22,9 +22,8 @@ import { downloadAttachment, removeStorageObjects,
  *
  * The parts live under `chat/{userId}/uploads/{uploadId}/{index}`: only their
  * uploader can read them back, and only their uploader can finalize them, as
- * the path is rebuilt from the authenticated user. A finalized upload removes
- * its parts; an abandoned one leaves them, like an abandoned composer leaves
- * its file.
+ * the path is rebuilt from the authenticated user. A finalized or refused
+ * upload removes its parts; the nightly orphan sweep removes abandoned ones.
  */
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -86,11 +85,16 @@ export async function readStagedUpload(service: SupabaseClient, userId: string,
   return Buffer.concat(chunks, ref.size);
 }
 
-/** Remove the parts of a staged upload; best effort, never throws. */
+/**
+ * Remove the parts of a staged upload; best effort, never throws. Every index
+ * the parts route accepts goes, not only the declared ones: an extra part
+ * would otherwise stay on the uploader's quota (MIN-1106).
+ */
 export async function discardStagedUpload(service: SupabaseClient, userId: string,
   ref: StagedUploadReference): Promise<void> {
   try {
-    await removeStorageObjects(service, partPaths(userId, ref));
+    await removeStorageObjects(service, Array.from({ length: MAX_UPLOAD_PARTS },
+      (_, index) => stagedPartPath(userId, ref.upload_id, index)));
   } catch {
     console.error("[uploads] staged_part_cleanup_failed");
   }

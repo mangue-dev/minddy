@@ -79,14 +79,43 @@ async function setEnabledFlag(userId: string, enabled: boolean): Promise<void> {
   if (updateError) throw new Error(updateError.message);
 }
 
+/**
+ * How long a factor verified without the flag may wait for its activation
+ * (POST /api/account/mfa) before it counts as an abandoned enrollment.
+ */
+export const UNFINISHED_ENROLLMENT_MS = 15 * 60_000;
+
+async function hasEnabledFlag(userId: string): Promise<boolean> {
+  const { data, error } = await getServiceClient().auth.admin.getUserById(userId);
+  if (error || !data.user) throw new Error(error?.message ?? "Unknown account");
+  return data.user.app_metadata?.[MFA_ENABLED_CLAIM] === true;
+}
+
+/**
+ * Only the flag turns 2FA on (MIN-1106). GoTrue lets an AAL1 session verify a
+ * factor on an account that has none, so a stolen session could add one; the
+ * database ignores such a factor, and an old one is deleted here so the
+ * owner can enroll their own.
+ */
 export async function getMfaStatus(userId: string): Promise<MfaStatus> {
-  const [factors, unused] = await Promise.all([
+  const [factors, unused, flagged] = await Promise.all([
     listFactors(userId),
     countUnusedRecoveryCodes(userId),
+    hasEnabledFlag(userId),
   ]);
-  const verified = factors.filter((f) => f.status === "verified");
+  let verified = factors.filter((f) => f.status === "verified");
+  if (!flagged && verified.length > 0) {
+    const cutoff = Date.now() - UNFINISHED_ENROLLMENT_MS;
+    const stale = verified.filter((f) => Date.parse(f.updated_at) < cutoff);
+    const service = getServiceClient();
+    for (const factor of stale) {
+      const { error } = await service.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
+      if (error) throw new Error(error.message);
+    }
+    verified = verified.filter((f) => !stale.includes(f));
+  }
   return {
-    enabled: verified.length > 0,
+    enabled: flagged && verified.length > 0,
     verifiedFactors: verified.length,
     unusedRecoveryCodes: unused,
   };

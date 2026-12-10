@@ -498,13 +498,18 @@ export async function projectsForRepo(
   const storedName = await repositoryStorageName(provider, repoFullName, false, service);
   const { data } = await service
     .from("project_git_links")
-    .select("project:projects(id, key)")
+    .select("project:projects(id, key, deleted_at)")
     .eq("provider", provider)
     .eq("repo_full_name", storedName);
   // Embedded to-one relationship: object at runtime, cast via unknown (see Supabase).
-  return ((data ?? []) as unknown as Array<{ project: RepoProject | null }>)
+  // A project in the trash no longer receives pull requests (MIN-1106), as
+  // `linkedProjects` already does for commits.
+  return ((data ?? []) as unknown as Array<{
+    project: (RepoProject & { deleted_at: string | null }) | null;
+  }>)
     .map((r) => r.project)
-    .filter((p): p is RepoProject => !!p);
+    .filter((p): p is RepoProject & { deleted_at: null } => !!p && p.deleted_at == null)
+    .map(({ id, key }) => ({ id, key }));
 }
 
 /**
@@ -535,8 +540,11 @@ export async function resolveIssueForPr(opts: {
   if (!ref) return null;
   const parsed = parseIssueRef(ref);
   if (!parsed) return null;
-  const project = projects.find((p) => p.key === parsed.key);
-  if (!project) return null;
+  // Keys are unique per owner only: two projects linking the repository may
+  // share one. The convention then names no single ticket (MIN-1106).
+  const matches = projects.filter((p) => p.key === parsed.key);
+  if (matches.length !== 1) return null;
+  const project = matches[0];
 
   const service = getServiceClient();
   const { data } = await issueStore(service).select("id")

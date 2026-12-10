@@ -65,9 +65,9 @@ vi.mock("@/lib/server/feedback/identity", () => ({
 
 const { GET } = await import("@/app/f/[token]/sso/route");
 
-function call(jwt: string): Promise<Response> {
+function call(jwt: string, fetchMetadata: Record<string, string> = {}): Promise<Response> {
   const url = `https://www.minddy.app/f/${BOARD_TOKEN}/sso?jwt=${encodeURIComponent(jwt)}`;
-  return GET(new NextRequest(url, { headers: { host: "www.minddy.app" } }), {
+  return GET(new NextRequest(url, { headers: { host: "www.minddy.app", ...fetchMetadata } }), {
     params: Promise.resolve({ token: BOARD_TOKEN }),
   }) as unknown as Promise<Response>;
 }
@@ -85,13 +85,13 @@ beforeEach(() => {
 });
 
 describe("GET /f/<token>/sso", () => {
-  it("ouvre la session sur un jeton valide", async () => {
+  it("opens a session for a valid token", async () => {
     const response = await call(signFeedbackSsoJwt({ sub: "user-1" }, SECRET));
     expect(landedOnBoard(response)).toBe(true);
     expect(sessions).toHaveLength(1);
   });
 
-  it("refuse le MÊME jeton une seconde fois", async () => {
+  it("refuses the SAME token a second time", async () => {
     const jwt = signFeedbackSsoJwt({ sub: "user-1" }, SECRET);
     expect(landedOnBoard(await call(jwt))).toBe(true);
 
@@ -106,7 +106,7 @@ describe("GET /f/<token>/sso", () => {
  * backend which signs is free of its `exp` — our signer has nothing to do with it.
  * Only the verifier can refuse it, and he must.
  */
-  it("refuse un jeton d'un an, pourtant correctement signé", async () => {
+  it("refuses a one-year token, however well signed", async () => {
     const now = Math.floor(Date.now() / 1000);
     const head = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString(
       "base64url"
@@ -120,11 +120,23 @@ describe("GET /f/<token>/sso", () => {
     expect(sessions).toHaveLength(0);
   });
 
-  it("refuse plutôt que de laisser passer quand la garde de rejeu est en panne", async () => {
+  it("refuses rather than lets through when the replay guard fails", async () => {
     insertFails = true;
     expect(landedOnBoard(await call(signFeedbackSsoJwt({ sub: "user-1" }, SECRET)))).toBe(
       false
     );
     expect(sessions).toHaveLength(0);
+  });
+
+  // MIN-1106: another site could load the landing as an image or a frame and
+  // sign the visitor into the identity it chose.
+  it("signs in only from a page the person opens", async () => {
+    const navigation = { "sec-fetch-dest": "document", "sec-fetch-mode": "navigate", "sec-fetch-site": "cross-site" };
+    expect(landedOnBoard(await call(signFeedbackSsoJwt({ sub: "user-1" }, SECRET), navigation))).toBe(true);
+    expect(landedOnBoard(await call(signFeedbackSsoJwt({ sub: "user-2" }, SECRET),
+      { "sec-fetch-dest": "image", "sec-fetch-mode": "no-cors" }))).toBe(false);
+    expect(landedOnBoard(await call(signFeedbackSsoJwt({ sub: "user-3" }, SECRET),
+      { "sec-fetch-dest": "iframe", "sec-fetch-mode": "navigate" }))).toBe(false);
+    expect(sessions).toHaveLength(1);
   });
 });

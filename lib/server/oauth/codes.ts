@@ -66,6 +66,36 @@ export async function createAuthorizationCode({
   return value;
 }
 
+/**
+ * Whether `code` was issued to this user for this client, is still unused and
+ * unexpired, and was bound to the redirect URI `matchesRedirectUri` accepts.
+ * The success interstitial follows only such a callback, so a crafted link
+ * cannot turn it into an open redirect (MIN-1106). Reads, never consumes.
+ */
+export async function isPendingCodeFor(
+  code: string,
+  clientId: string,
+  userId: string,
+  matchesRedirectUri: (redirectUri: string) => boolean,
+): Promise<boolean> {
+  const { data, error } = await getServiceClient()
+    .from("oauth_authorization_codes")
+    .select("*")
+    .eq("code_hash", sha256Hex(code))
+    .eq("client_id", clientId)
+    .eq("user_id", userId)
+    .is("used_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  if (error || !data) return false;
+  try {
+    const content = await decodeOAuthCodeContent(data as StoredOAuthCode);
+    return matchesRedirectUri(content.redirect_uri);
+  } catch {
+    return false;
+  }
+}
+
 export interface AuthorizationCodeExchange {
   clientId: string;
   redirectUri: string;

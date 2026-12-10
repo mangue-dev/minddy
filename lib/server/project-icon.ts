@@ -1,6 +1,7 @@
 import "server-only";
 
 import sharp from "sharp";
+import { IMAGE_INPUT_LIMITS } from "@/lib/server/image-input";
 import { getServiceClient } from "@/lib/supabase-service";
 import { projectIconPaths } from "./project-storage";
 import { downloadProtectedProjectIcon, projectIconRoute,
@@ -71,7 +72,7 @@ export async function compressIconFile(bytes: Buffer): Promise<Buffer> {
   if (bytes.byteLength === 0) throw new IconFileError("invalidFile");
   if (bytes.byteLength > MAX_ICON_UPLOAD_BYTES) throw new IconFileError("tooLarge");
   try {
-    const image = sharp(bytes, { animated: false, density: VECTOR_DENSITY });
+    const image = sharp(bytes, { ...IMAGE_INPUT_LIMITS, density: VECTOR_DENSITY });
     const { width, height } = await image.metadata();
     if (!width || !height) throw new IconFileError("invalidFile");
     const side = Math.min(ICON_SIZE, Math.max(width, height));

@@ -103,6 +103,9 @@ const rules = [
       // encryption version only, never content.
       "lib/server/rich-documents.ts", "app/api/documents/[kind]/[id]/route.ts",
       "lib/server/cycles.ts", "lib/server/recurrence.ts", "lib/server/smart-assign.ts",
+      // Plan limits and the imported issue counter (MIN-1106): the project id
+      // of a trashed issue and the highest number, never content.
+      "lib/server/trash.ts", "lib/server/account-import.ts",
       "captures/world/seed/002-projet-aurora.mjs", "captures/world/seed/003-projet-beacon.mjs",
       "captures/world/seed/004-cycle.mjs", "captures/world/seed/006-numo.mjs",
       "captures/world/seed/008-agent.mjs", "captures/world/seed/009-densite-aurora.mjs",
@@ -130,6 +133,9 @@ const rules = [
     allowed: new Set(["lib/server/comment-store.ts", "lib/server/git/issue-sync.ts",
       "lib/server/issue-reads.ts", "app/api/issues/[id]/comments/route.ts",
       "lib/server/encryption/github-comment-url-backfill.ts",
+      // Routine triggers (MIN-1106): whether a comment is a forge mirror, by
+      // comment id only, never the URL.
+      "lib/server/routine-event-processing.ts",
       // Demo seed (MIN-802): reads remote ids and comment ids, never the URL.
       "captures/world/seed/021-commentaires-pr.mjs"]),
   },

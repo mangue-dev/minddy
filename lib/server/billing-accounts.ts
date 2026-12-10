@@ -222,6 +222,25 @@ export async function applyStripeBillingEvent(
 // ── Sync Stripe ──────────────────────────────────────────────────────────────
 
 /**
+ * Whether the account already tracks a different subscription that is still
+ * live. An account follows one subscription: a second one (two checkouts
+ * paid, or an old subscription's late event) must not overwrite it, or
+ * cancellation and account deletion would act on the wrong one (MIN-1106).
+ * The duplicate is logged for the operator rather than cancelled here.
+ */
+export async function tracksAnotherLiveSubscription(
+  userId: string,
+  subscriptionId: string,
+): Promise<boolean> {
+  const account = await getBillingAccountForUser(userId);
+  const tracked = account?.stripe_subscription_id ?? null;
+  if (!tracked || tracked === subscriptionId) return false;
+  if (!shouldUseStripePlan(account?.stripe_subscription_status)) return false;
+  console.error(`[billing] duplicate_subscription user=${userId} kept=${tracked} ignored=${subscriptionId}`);
+  return true;
+}
+
+/**
  * Writes the status of a Stripe subscription to the account. User resolution:
  * metadata.user_id (set at checkout) → subscription id → customer id.
  * Shared by webhook and lazy re-sync.
@@ -238,6 +257,7 @@ export async function syncSubscriptionToBillingAccount(
       subscriptionId: subscription.id,
     }));
   if (!userId) throw new Error("Unable to resolve user for Stripe subscription.");
+  if (await tracksAnotherLiveSubscription(userId, subscription.id)) return userId;
 
   const priceId = subscription.items.data[0]?.price?.id ?? null;
   const stripePlanId =

@@ -141,13 +141,14 @@ export async function updateNumoMemory(service: SupabaseClient, userId: string,
   const content = normalizeNumoMemoryContent(input.content);
   if (!content) throw new NumoMemoryError("invalid_content", "A memory is one non-empty statement of 1,000 characters at most.");
   const { data: current, error: readError } = await service.from("numo_memories")
-    .select("id, project_id").eq("user_id", userId).eq("id", id).maybeSingle();
+    .select("id, project_id, encryption_version").eq("user_id", userId).eq("id", id).maybeSingle();
   if (readError) throw new NumoMemoryError("database", "Unable to read Numo's memory");
   if (!current) throw new NumoMemoryError("not_found", "No such memory.");
   const encoded = await encodeNumoMemoryRow({
     id, user_id: userId, content,
     project_id: input.projectId === undefined ? current.project_id : input.projectId,
-  }, userId);
+    // A sealed memory stays sealed while the switch is paused (MIN-1106).
+  }, userId, { force: Number(current.encryption_version) > 0 });
   const { data, error } = await service.from("numo_memories").update({
     project_id: encoded.project_id,
     content: encoded.content,

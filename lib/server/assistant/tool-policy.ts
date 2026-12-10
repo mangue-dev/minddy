@@ -392,6 +392,25 @@ function numoToolsWhere(match: (policy: NumoToolPolicy) => boolean): ReadonlySet
   return new Set(NUMO_TOOL_NAMES.filter((name) => match(NUMO_TOOL_POLICY[name])));
 }
 
+/**
+ * Tools a routine occurrence never has (MIN-1106). It runs unattended on the
+ * owner's account, often on text other people wrote (a comment, a feedback
+ * post, a synced issue), so it may organize the project's work but not
+ * administer the project or the account, act on the forge, answer publicly or
+ * call outside services.
+ */
+export const ROUTINE_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
+  ...numoToolsWhere((policy) =>
+    policy.capability === "admin" ||
+    policy.sensitive === "account" ||
+    policy.sensitive === "administration" ||
+    policy.sensitive === "external" ||
+    policy.sensitive === "pull_request" ||
+    policy.sensitive === "public_reply"),
+  // Inviting is a member's write since MIN-1105; its undo goes with it.
+  "cancel_invitation",
+]);
+
 /** Tools that wait for an answer: nobody is there to give one in an unattended turn. */
 export const WAITS_FOR_USER_TOOLS = numoToolsWhere((policy) => policy.waitsForUser === true);
 export const MEMORY_TOOLS = numoToolsWhere((policy) => policy.surface === "memory");

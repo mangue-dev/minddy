@@ -53,6 +53,7 @@
 
 import { Editor, type JSONContent } from "@tiptap/core";
 import {
+  escapeMarkdownTags,
   pageExtensions,
   type PageExtensionsOptions,
 } from "@/components/pages/page-extensions";
@@ -140,7 +141,9 @@ export function pageToMarkdown(page: PageProjection): string {
 function headLine({ title, icon }: PageProjection): string {
   const trimmed = title.trim();
   if (!trimmed && !icon) return "";
-  return `# ${icon ? `${icon} ` : ""}${trimmed}`.trimEnd();
+  // Escaped like body text: an export is rendered elsewhere, where a tag in
+  // a title would be live HTML (MIN-1106).
+  return escapeMarkdownTags(`# ${icon ? `${icon} ` : ""}${trimmed}`.trimEnd());
 }
 
 /** The body alone - what a surface sees which already has the title elsewhere. */
@@ -332,7 +335,8 @@ function splitHead(markdown: string): {
 
   // A `# titre` immediately followed by a `===` would be a setext title, not this
   // header — but markdown-it reads the `#` first, so nothing to untangle here.
-  const rest = head[1].trim();
+  // The inverse of the escape `headLine` applies (MIN-1106).
+  const rest = head[1].trim().replace(/&lt;(?=[A-Za-z/!?])/g, "<");
   const emoji = ICON_PREFIX.exec(rest);
   return {
     title: (emoji ? rest.slice(emoji[0].length) : rest).trim(),

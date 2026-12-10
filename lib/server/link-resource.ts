@@ -1,6 +1,7 @@
 import "server-only";
 
 import sharp from "sharp";
+import { IMAGE_INPUT_LIMITS, isRasterImage } from "@/lib/server/image-input";
 import { resolveLinkPreview } from "@/lib/server/favicon";
 import { MAX_ICON_DATA_URL_BYTES, MAX_PREVIEW_DATA_URL_BYTES } from "@/lib/server/attachments";
 import type { LinkResourceInput } from "@/lib/types";
@@ -56,7 +57,8 @@ export async function resolveLinkResource(
  */
 async function toPreviewDataUrl(image: { bytes: Buffer }): Promise<string | null> {
   try {
-    const webp = await sharp(image.bytes, { animated: false })
+    if (!isRasterImage(image.bytes)) return null;
+    const webp = await sharp(image.bytes, IMAGE_INPUT_LIMITS)
       .rotate()
       .resize(PREVIEW_WIDTH, PREVIEW_HEIGHT, { fit: "inside", withoutEnlargement: true })
       .webp({ quality: 72 })
@@ -75,13 +77,15 @@ async function toIconDataUrl(icon: {
   const mime = icon.contentType.split(";")[0]?.trim().toLowerCase() ?? "";
   const isIco = mime.includes("icon") || mime === "image/ico";
 
+  // Another site chose these bytes: only a raster image goes on (MIN-1106).
+  if (!isRasterImage(icon.bytes)) return null;
   if (isIco) {
     const raw = dataUrl("image/x-icon", icon.bytes);
     return raw.length <= MAX_ICON_DATA_URL_BYTES ? raw : null;
   }
 
   try {
-    const webp = await sharp(icon.bytes, { animated: false })
+    const webp = await sharp(icon.bytes, IMAGE_INPUT_LIMITS)
       .resize(ICON_SIZE, ICON_SIZE, {
         fit: "contain",
         background: { r: 0, g: 0, b: 0, alpha: 0 },

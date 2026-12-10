@@ -101,6 +101,7 @@ const ERROR_KEYS: Record<string, AdminKey> = {
   invalid_email: "instance.errors.invalid_email",
   invalid_url: "instance.errors.invalid_url",
   invalid_choice: "instance.errors.invalid_choice",
+  too_short: "instance.errors.too_short",
   empty: "instance.errors.empty",
   not_overridable: "instance.errors.not_overridable",
   disabled: "instance.errors.disabled",

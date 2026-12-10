@@ -19,6 +19,7 @@ import { SESSION_COOKIE_OPTIONS, serverSupabaseCookieOptions } from "@/lib/sessi
 import { hasAppleIdentity } from "@/lib/apple-sign-in";
 import { saveAppleAuthorization } from "@/lib/server/apple-sign-in";
 import { afterOrNow } from "@/lib/server/after-safe";
+import { canonicalAppOrigin } from "@/lib/server/app-origin";
 
 /**
  * Exchanges the auth code (OAuth) for a session, writing the session cookies,
@@ -71,7 +72,7 @@ export async function GET(request: NextRequest) {
    */
   if (searchParams.get(DESKTOP_CALLBACK_FLAG) === "1") {
     return NextResponse.redirect(
-      buildDesktopAuthUrl(desktopAuthLinkFromCallback(searchParams))
+      buildDesktopAuthUrl(desktopAuthLinkFromCallback(searchParams), canonicalAppOrigin())
     );
   }
 

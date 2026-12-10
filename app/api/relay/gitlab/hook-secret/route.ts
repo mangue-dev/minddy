@@ -10,7 +10,8 @@ import { getServiceClient } from "@/lib/supabase-service";
  * `POST /api/relay/gitlab/hook-secret` — the instance shares a per-repo hook
  * secret at hook-registration time and on every rotation (MIN-333 stays in
  * the core; only the sharing moves over the wire). Cloud verifies incoming
- * GitLab deliveries and re-signs the fan-out with this secret.
+ * GitLab deliveries against it; the fan-out itself is signed with the
+ * instance's relay webhook secret.
  */
 export async function POST(request: NextRequest) {
   if (!isManagedForgeEnabled()) {

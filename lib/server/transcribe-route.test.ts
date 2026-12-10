@@ -111,3 +111,15 @@ describe("POST /api/transcribe — vocabulary", () => {
     expect(body.text).toBe("alors euh revoir les New");
   });
 });
+
+// MIN-1106: the provider's answer can describe minddy's own account.
+describe("POST /api/transcribe — provider failure", () => {
+  it("answers a fixed error without the provider's body", async () => {
+    transcribe.mockRejectedValue(new Error("STT error 402: credit balance of account acct_42 is low"));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await POST(request() as never);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "Transcription failed" });
+    errors.mockRestore();
+  });
+});

@@ -210,6 +210,12 @@ final class MinddyShellPlugin: CAPPlugin, CAPBridgedPlugin {
     ///
     /// Only https pages can be opened, and only a custom scheme ends the
     /// round, so a page cannot use this to open something else.
+    ///
+    /// The sheet shares Safari's cookies, so its answer is a credential: only
+    /// a page of the server the app is on may ask, and an answer that names
+    /// another server (`origin`, set by `/auth/callback`) is refused
+    /// (MIN-1106). Otherwise a self-hosted page could run minddy Cloud's
+    /// sign-in and read the code meant for Cloud.
     @objc func authenticate(_ call: CAPPluginCall) {
         guard let raw = call.getString("url"), let url = URL(string: raw), url.scheme == "https",
               let scheme = call.getString("callbackScheme"), !scheme.isEmpty,
@@ -219,10 +225,18 @@ final class MinddyShellPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
+            guard self.controller?.showsServerPage == true else {
+                call.reject("Only the server's own pages may sign in.")
+                return
+            }
             self.authSession?.cancel()
             let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] callback, error in
                 self?.authSession = nil
                 if let callback {
+                    guard Self.callbackBelongsToServer(callback) else {
+                        call.reject("This sign-in answered for another server.")
+                        return
+                    }
                     call.resolve(["url": callback.absoluteString])
                 } else if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
                     call.resolve([:])
@@ -242,13 +256,31 @@ final class MinddyShellPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    /// The server that `/auth/callback` names in its answer must be the one
+    /// the app is on. A server too old to name itself is accepted: minddy
+    /// Cloud names itself, so a code meant for Cloud never passes for another
+    /// server.
+    static func callbackBelongsToServer(_ callback: URL) -> Bool {
+        guard let named = URLComponents(url: callback, resolvingAgainstBaseURL: false)?
+            .queryItems?.first(where: { $0.name == "origin" })?.value else { return true }
+        return ServerStore.normalize(named) == ServerStore.origin
+    }
+
     /// Signs in with Apple in the system sheet and resolves with the identity
     /// token, the raw nonce it was issued for, the one-time authorization code
     /// and, on the first authorization only, the person's name. Closing the
     /// sheet resolves with nothing. See `AppleSignIn`.
+    ///
+    /// The token is issued for this app, which minddy Cloud accepts: only a
+    /// page of minddy Cloud may ask for it (MIN-1106). A self-hosted server
+    /// signs in with Apple through its own web flow.
     @objc func signInWithApple(_ call: CAPPluginCall) {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
+            guard ServerStore.customOrigin == nil, self.controller?.showsServerPage == true else {
+                call.reject("Sign in with Apple is only available on minddy Cloud.")
+                return
+            }
             let signIn = AppleSignIn { [weak self] in
                 self?.controller?.view.window ?? ASPresentationAnchor()
             }

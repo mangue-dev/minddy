@@ -64,3 +64,31 @@ export async function readBoundedRequestBody(
     ? { ok: true, body: Buffer.from(incoming.body).toString("utf8") }
     : incoming;
 }
+
+export type BoundedFormData =
+  | { ok: true; form: FormData }
+  | { ok: false; error: "too_large" | "invalid" };
+
+/**
+ * A multipart body read within `maxBytes` before it is parsed. `formData()`
+ * alone buffers the whole body, and a chunked request declares no length to
+ * refuse it by (MIN-1106).
+ */
+export async function readBoundedFormData(
+  request: Request,
+  maxBytes: number,
+): Promise<BoundedFormData> {
+  const incoming = await readBoundedRequestBytes(request, maxBytes);
+  if (!incoming.ok) return incoming;
+  const contentType = request.headers.get("content-type");
+  try {
+    const form = await new Request("http://bounded.invalid/", {
+      method: "POST",
+      headers: contentType ? { "content-type": contentType } : undefined,
+      body: incoming.body.buffer,
+    }).formData();
+    return { ok: true, form };
+  } catch {
+    return { ok: false, error: "invalid" };
+  }
+}

@@ -15,6 +15,7 @@ import {SettingsGroup, SettingsRow} from "@/components/settings/settings-ui";
 import {SETTINGS_SECTIONS} from "@/lib/settings-sections";
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from "@/components/ui/dialog";
 import { TextLinesSkeleton } from "@/components/loading-skeletons";
+import { needsStagedUpload, stageUpload } from "@/lib/staged-upload-client";
 
 /**
  * Account settings → “Personal data” (MIN-119).
@@ -113,7 +114,12 @@ export function AccountDataSection() {
     setImporting(true);
     try {
       const form = new FormData();
-      form.set("file", file);
+      // Past the hosting platform's request limit, the file goes in parts.
+      if (needsStagedUpload(file.size)) {
+        form.set("staged", JSON.stringify(await stageUpload(file, file.name)));
+      } else {
+        form.set("file", file);
+      }
       const response = await fetch("/api/account/import", {
         method: "POST",
         body: form,

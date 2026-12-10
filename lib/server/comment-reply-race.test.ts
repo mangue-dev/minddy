@@ -101,9 +101,11 @@ describe("comment reply and root deletion races", () => {
     expect(result).toMatchObject({ ok: false, status: 500 });
     expect(mocks.insertAttachments).not.toHaveBeenCalled();
     expect(mocks.removeUnretainedResources).toHaveBeenCalledTimes(1);
+    // Only the actor's own uploads may be removed (MIN-1106).
     expect(mocks.removeUnretainedResources).toHaveBeenCalledWith(
       expect.anything(),
       resources,
+      "actor-1",
     );
   });
 
@@ -128,9 +130,11 @@ describe("comment reply and root deletion races", () => {
 
     expect(result).toMatchObject({ ok: true });
     expect(mocks.removeUnretainedResources).toHaveBeenCalledTimes(1);
+    // Only the actor's own uploads may be removed (MIN-1106).
     expect(mocks.removeUnretainedResources).toHaveBeenCalledWith(
       expect.anything(),
       resources,
+      "actor-1",
     );
   });
 });

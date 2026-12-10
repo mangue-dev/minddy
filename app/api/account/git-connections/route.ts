@@ -27,7 +27,8 @@ import {
 } from "@/lib/server/forge-relay/client";
 import { ensureForgeRelayProvisioned } from "@/lib/server/forge-relay/provisioning";
 import { signRelayGitlabState } from "@/lib/server/forge-relay/gitlab-broker";
-import { generateClaimCode } from "@/lib/server/forge-relay/claims";
+import { generateAccountBoundClaimCode } from "@/lib/server/forge-relay/claims";
+import { forgeRelaySigningKey } from "@/lib/server/forge-relay/client";
 import {
   ACCOUNT_CONNECT_PROJECT,
   signGitLinkState,
@@ -202,7 +203,11 @@ export async function POST(request: NextRequest) {
           { status: 503 },
         );
       }
-      const code = generateClaimCode();
+      // Bound to this account: the instance's claim poll refuses any other code.
+      const code = generateAccountBoundClaimCode({
+        userId: auth.user.id,
+        secret: forgeRelaySigningKey(),
+      });
       try {
         const url = await startGithubRelayClaim(code);
         return NextResponse.json({ mode: "claim", url, code });

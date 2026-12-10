@@ -341,7 +341,7 @@ Sous macOS et Windows 11, la barre latérale, les onglets et les bords de la fen
 
 Utilisez les commandes des onglets et la palette de commandes pour naviguer entre vos travaux. Suivez les raccourcis affichés pour votre plateforme : macOS utilise Command là où Windows et Linux utilisent généralement Control. Fermer la fenêtre la masque et laisse l’application active. Utilisez Quitter pour terminer l’application ; macOS propose Cmd+Q. Les notifications en arrière-plan dépendent du paquet et des capacités de la plateforme.
 
-macOS et les AppImage portables proposent les mises à jour dans l’application. Windows se met à jour depuis Microsoft Store. Pour `deb`/`rpm`, installez le nouveau paquet vérifié. Dans l’app de bureau, **Paramètres du compte** → **Préférences** → **Application de bureau** affiche le serveur connecté et la version de l’application, avec une vérification des mises à jour lorsque le paquet la prend en charge. Sur le web, la même carte mène à la page de téléchargement. Après une mise à jour, vérifiez la version desktop affichée et confirmez que l’instance voulue s’ouvre toujours.
+L’application macOS propose les mises à jour dans l’application. Windows se met à jour depuis Microsoft Store. Sur Linux, AppImage comme `deb`/`rpm`, installez la nouvelle version vérifiée. Dans l’app de bureau, **Paramètres du compte** → **Préférences** → **Application de bureau** affiche le serveur connecté et la version de l’application, avec une vérification des mises à jour lorsque le paquet la prend en charge. Sur le web, la même carte mène à la page de téléchargement. Après une mise à jour, vérifiez la version desktop affichée et confirmez que l’instance voulue s’ouvre toujours.
 
 ### Récupérer une fenêtre arrêtée {#desktop-renderer-recovery}
 

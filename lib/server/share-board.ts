@@ -87,16 +87,20 @@ export async function boardTargets(
 
 /**
  * Replace one family's place on the board: the links of `targetIds` go on it,
- * the family's other links come off. Ids without a link are ignored.
+ * the family's other links come off. Ids without a link are ignored, and so
+ * are other people's personal views: their links belong to their owners, as
+ * in `setShareOnBoard` (MIN-1106).
  */
 export async function setBoardFamily(
   projectId: string,
   family: BoardFamily,
-  targetIds: string[]
+  targetIds: string[],
+  actorId: string,
 ): Promise<void> {
   const wanted = new Set(targetIds);
   const rows = (await projectShareRows(projectId)).filter((row) =>
-    family === "view" ? row.view_id !== null : row.page_id !== null);
+    (family === "view" ? row.view_id !== null : row.page_id !== null) &&
+    (!row.owner || row.owner === actorId));
   const target = (row: BoardShareRow) => (family === "view" ? row.view_id : row.page_id) as string;
   await writeOnBoard(
     rows.filter((row) => !row.on_board && wanted.has(target(row))).map((row) => row.id), true);

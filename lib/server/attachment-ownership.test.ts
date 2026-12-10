@@ -4,8 +4,9 @@ import { vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { insertAttachments, removeStorageObjects, ResourceScopeError } =
-  await import("./attachments");
+const {
+  insertAttachments, removeStorageObjects, removeUnretainedResources, ResourceScopeError,
+} = await import("./attachments");
 
 /**
  * MIN-343 — ANOTHER'S FILE.
@@ -125,10 +126,23 @@ describe("registering a resource on someone else's file", () => {
     expect(inserted[0].storage_path).toBe(PATH);
   });
 
-  it("allows an object created by minddy itself through", async () => {
-    // Server-side sending (MCP) or inter-project copy: storage has no
-    // uploader to give, and the line is written in the same gesture.
-    const { client } = fake({ owners: { [PATH]: null } });
+  it("rejects an existing object with no recorded uploader", async () => {
+    // MIN-1106: the service role leaves `owner_id` empty, and an image that a
+    // description cites by address has no row at all. Nothing proves it is
+    // the actor's, and a row naming it would let its creator delete it.
+    const { client, inserted } = fake({ owners: { [PATH]: null } });
+    await expect(
+      insertAttachments(client, {
+        ...parent,
+        createdBy: BOB,
+        resources: [fileResource],
+      })
+    ).rejects.toBeInstanceOf(ResourceScopeError);
+    expect(inserted).toHaveLength(0);
+  });
+
+  it("accepts a path that names no object yet", async () => {
+    const { client } = fake();
     await expect(
       insertAttachments(client, {
         ...parent,
@@ -184,6 +198,37 @@ describe("removing bytes of a referenced object", () => {
     // of another user.
     const { client, removed } = fake({ referenceFails: true });
     await removeStorageObjects(client, [PATH]);
+    expect(removed).toHaveLength(0);
+  });
+});
+
+describe("cleaning up after a failed request (MIN-1106)", () => {
+  const imagePath = `projects/${PROJECT}/0f6c2b9e-1d3a-4c5b-9e7f-112233445566`;
+  const image = { ...fileResource, storage_path: imagePath };
+
+  it("never removes an object someone else uploaded", async () => {
+    // A failed comment that named a colleague's file, or an image that a
+    // description cites by address, must leave it in place.
+    const { client, removed } = fake({ owners: { [imagePath]: ALICE } });
+    await removeUnretainedResources(client, [image], BOB);
+    expect(removed).toHaveLength(0);
+  });
+
+  it("never removes an object with no recorded uploader", async () => {
+    const { client, removed } = fake({ owners: { [imagePath]: null } });
+    await removeUnretainedResources(client, [image], BOB);
+    expect(removed).toHaveLength(0);
+  });
+
+  it("removes the actor's own unregistered upload", async () => {
+    const { client, removed } = fake({ owners: { [imagePath]: BOB } });
+    await removeUnretainedResources(client, [image], BOB);
+    expect(removed).toEqual([[imagePath]]);
+  });
+
+  it("removes nothing without an actor", async () => {
+    const { client, removed } = fake({ owners: { [imagePath]: BOB } });
+    await removeUnretainedResources(client, [image], null);
     expect(removed).toHaveLength(0);
   });
 });

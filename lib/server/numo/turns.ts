@@ -67,7 +67,9 @@ import {
   MEMORY_TOOLS,
   REMINDER_TOOLS,
   REMINDER_WRITE_TOOLS,
+  ROUTINE_EXCLUDED_TOOLS,
   WAITS_FOR_USER_TOOLS,
+  numoToolPolicy,
 } from "@/lib/server/assistant/tool-policy";
 import {
   AmbiguousToolExecutionError,
@@ -145,6 +147,8 @@ export interface NumoTurnIntent {
   provider?: AiProviderChoice;
   /** Preserve comment-origin semantics for activity. */
   triggerSource?: "chat" | "mention";
+  /** Reads of the attached project only (MIN-1106, start-intent.ts). */
+  readOnlyProject?: boolean;
   /** Routine operation identity; the turn id is the occurrence identity. */
   routineId?: string | null;
   routineOrigin?: "scheduled" | "manual" | "event" | "database" | null;
@@ -602,6 +606,11 @@ function offeredTools(input: {
   if (intent.routineId || intent.reminder) {
     tools = tools.filter((tool) => !WAITS_FOR_USER_TOOLS.has(tool.function.name));
   }
+  // Nor does it administer, act on the forge, reply publicly or call outside
+  // services (MIN-1106): executeTool refuses them on every call too.
+  if (intent.routineId) {
+    tools = tools.filter((tool) => !ROUTINE_EXCLUDED_TOOLS.has(tool.function.name));
+  }
   // Reminders (MIN-923) are set and cancelled only in a conversation the
   // user holds with Numo: not by a routine or a mention, whose instructions
   // come from other people, nor by a reminder's own turn. A routine and a
@@ -622,6 +631,12 @@ function offeredTools(input: {
   // executeTool refuses writes in read-only projects.
   else if (readerAccess && intent.triggerSource === "mention") {
     tools = readerToolSet(tools, readerAccess.canComment);
+  }
+  // A forge review reads its own project and nothing else (MIN-1106); the
+  // reply reaches the thread through the surface, not through a tool.
+  if (intent.readOnlyProject) {
+    tools = readerToolSet(tools, false)
+      .filter((tool) => numoToolPolicy(tool.function.name)?.scope === "project");
   }
   return tools;
 }
@@ -1389,6 +1404,7 @@ async function executeClaimedNumoTurn(input: {
     // background batches never wake Numo, this user's or a teammate's, on it.
     const result = await withEventActor({ kind: "numo", userId: claimed.user_id }, () => withRoutineCause(claimed.intent.routineId ?? null, () => processChat(execution.messages, execution.tools, emitter, {
       projectId: claimed.intent.projectId,
+      pinnedProjectId: claimed.intent.readOnlyProject ? claimed.intent.projectId ?? null : null,
       documentationHelp: !!claimed.intent.documentation,
       userId: claimed.user_id,
       supabase: readClient,

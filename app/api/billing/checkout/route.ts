@@ -15,6 +15,7 @@ import {
   getStripePriceIdForPlan,
   isMissingCustomerError,
   isStripeConfigured,
+  closeStripeCheckoutSession,
 } from "@/lib/server/stripe";
 
 const RATE_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 } as const;
@@ -63,6 +64,18 @@ export async function POST(request: NextRequest) {
       { error: "Subscription already active — use the billing portal" },
       { status: 409 }
     );
+  }
+
+  // One payable checkout at a time (MIN-1106): an earlier session stayed open
+  // for 24 hours, and paying both left two subscriptions behind.
+  if (account?.stripe_checkout_session_id) {
+    const previous = await closeStripeCheckoutSession(account.stripe_checkout_session_id);
+    if (previous === "complete") {
+      return Response.json(
+        { error: "Subscription already active — use the billing portal" },
+        { status: 409 }
+      );
+    }
   }
 
   /**

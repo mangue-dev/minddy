@@ -91,10 +91,30 @@ async function readOverrides(): Promise<Map<string, string>> {
   return overrides;
 }
 
+const ignoredOverrides = new Set<string>();
+
+/**
+ * An override that no longer passes its own check (written before a rule
+ * existed, or by hand) is ignored in favor of the file value: a value from
+ * the database must never stop the instance from starting (MIN-1106).
+ */
+function usableOverride(key: string, value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  if (checkInstanceVariable(key, value).ok) {
+    ignoredOverrides.delete(key);
+    return value;
+  }
+  if (!ignoredOverrides.has(key)) {
+    ignoredOverrides.add(key);
+    console.error(`[instance-variables] ignoring the invalid override of ${key}; using the file value`);
+  }
+  return undefined;
+}
+
 function apply(overrides: Map<string, string>): void {
   const { fileValues } = processState();
   for (const variable of INSTANCE_VARIABLES) {
-    const value = overrides.get(variable.key) ?? fileValues.get(variable.key);
+    const value = usableOverride(variable.key, overrides.get(variable.key)) ?? fileValues.get(variable.key);
     if (value === undefined) delete process.env[variable.key];
     else process.env[variable.key] = value;
   }

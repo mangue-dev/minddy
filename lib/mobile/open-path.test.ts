@@ -24,4 +24,9 @@ describe("resolveOpenPath", () => {
     expect(resolveOpenPath("//example.com/inbox")).toBeNull();
     expect(resolveOpenPath("inbox")).toBeNull();
   });
+
+  it("refuses a dot-segment path that normalizes to another host (MIN-1106)", () => {
+    expect(resolveOpenPath("/home/..//evil.com")).toBeNull();
+    expect(resolveOpenPath("/home/%2e%2e//evil.com")).toBeNull();
+  });
 });

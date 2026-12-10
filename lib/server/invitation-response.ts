@@ -194,7 +194,7 @@ async function canInviteInto(projectId: string, userId: string): Promise<boolean
  * left the project in the meantime is refused by the target-scope trigger,
  * and the answer stands either way.
  */
-function notifyInviter(
+export function notifyInviter(
   inviteeId: string,
   inviterId: string,
   projectId: string,

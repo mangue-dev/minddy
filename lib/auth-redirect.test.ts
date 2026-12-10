@@ -34,6 +34,14 @@ describe("sanitizeInternalRedirectPath", () => {
     expect(sanitizeInternalRedirectPath("relative/path")).toBe("/home");
   });
 
+  // Dot segments collapse during normalization (MIN-1106).
+  it.each(["/.//evil.com/docs", "/%2e//evil.com", "/a/..//evil.com", "/./%2F/evil.com"])(
+    "rejects %s, which normalizes to a protocol-relative URL",
+    (raw) => {
+      expect(sanitizeInternalRedirectPath(raw)).toBe("/home");
+    },
+  );
+
   it("honours a custom fallback", () => {
     expect(sanitizeInternalRedirectPath("/", "/dashboard")).toBe("/dashboard");
     expect(sanitizeInternalRedirectPath(null, "/dashboard")).toBe("/dashboard");

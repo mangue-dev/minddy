@@ -8,6 +8,8 @@ import {
 } from "@/components/ui/card";
 import { appPageMetadata } from "@/lib/app-metadata";
 import { getClient } from "@/lib/server/oauth/clients";
+import { isPendingCodeFor } from "@/lib/server/oauth/codes";
+import { createServerSupabase } from "@/lib/supabase-server";
 import { OAuthSuccessCard } from "@/components/oauth/success-card";
 
 /**
@@ -15,7 +17,9 @@ import { OAuthSuccessCard } from "@/components/oauth/success-card";
  * before the automatic redirection to the client callback (which bears the
  * code). Anti open-redirect: `continue` is only followed if its base
  * (origin + pathname) matches EXACTLY a registered redirect_uri of the
- * client — otherwise error card, no redirection.
+ * client, and if it carries a code just issued to the signed-in user for
+ * that client and that redirect URI (MIN-1106). A link anyone can craft,
+ * with a client registered for the purpose, therefore redirects nowhere.
  */
 
 export const dynamic = "force-dynamic";
@@ -54,6 +58,22 @@ function continueMatchesClient(
   });
 }
 
+async function continueCarriesPendingCode(continueUrl: string, clientId: string): Promise<boolean> {
+  const parsed = new URL(continueUrl);
+  const code = parsed.searchParams.get("code");
+  if (!code) return false;
+  const supabase = await createServerSupabase();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+  return isPendingCodeFor(code, clientId, user.id, (redirectUri) => {
+    try {
+      return callbackBase(new URL(redirectUri)) === callbackBase(parsed);
+    } catch {
+      return false;
+    }
+  });
+}
+
 export default async function OAuthSuccessPage({
   searchParams,
 }: {
@@ -66,7 +86,8 @@ export default async function OAuthSuccessPage({
 
   const client = await getClient(clientId);
   const valid =
-    client && continueUrl && continueMatchesClient(continueUrl, client.redirect_uris);
+    client && continueUrl && continueMatchesClient(continueUrl, client.redirect_uris) &&
+    await continueCarriesPendingCode(continueUrl, client.client_id);
 
   if (!valid) {
     return (

@@ -4,6 +4,11 @@ import { isForgeRelayClientConfigured, relayRequest } from "@/lib/server/forge-r
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
 import { safeRelayReturnPath } from "@/lib/server/forge-relay/user-broker";
 import { upsertGitlabConnection } from "@/lib/server/git/connections";
+import {
+  readForgeCallbackSession,
+  sessionMatchesState,
+} from "@/lib/server/git/callback-session";
+import type { DeliveryResult } from "@/lib/server/forge-relay/user-broker";
 
 /**
  * GET /api/git/gitlab/relay-callback?delivery=<id> — the browser hop of the
@@ -15,6 +20,12 @@ import { upsertGitlabConnection } from "@/lib/server/git/connections";
  * The optional `return` param (mirrored from the instance-signed authorize
  * state by Cloud) leads back where the connect was started from — project
  * settings, creation wizard — instead of the account git settings.
+ *
+ * Like the local callback (MIN-324), the tokens land only in the account of
+ * the person signed in in this browser, and only if they started the flow:
+ * a forwarded authorize link must not store someone else's GitLab account
+ * under the sender's minddy account (MIN-1106). Every response passes
+ * through `applyCookies`.
  */
 const DELIVERY_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -35,51 +46,46 @@ function redirectTo(
 }
 
 export async function GET(request: NextRequest) {
+  const { userId: sessionUserId, applyCookies } = await readForgeCallbackSession(request);
+  const returnPath = request.nextUrl.searchParams.get("return");
   if (!isForgeRelayClientConfigured()) {
-    return redirectTo("error");
+    return applyCookies(redirectTo("error"));
   }
   const deliveryId = request.nextUrl.searchParams.get("delivery");
   if (!deliveryId || !DELIVERY_ID_PATTERN.test(deliveryId)) {
-    return redirectTo("error");
+    return applyCookies(redirectTo("error"));
   }
-  const returnPath = request.nextUrl.searchParams.get("return");
+  // No session, no delivery read: nobody here to receive it.
+  if (!sessionUserId) return applyCookies(redirectTo("error", returnPath));
 
   try {
-    const result = await relayRequest<{
-      status: "pending" | "delivered";
-      userId?: string;
-      account?: { id: number; login: string; avatarUrl: string | null };
-      tokens?: {
-        accessToken: string;
-        expiresAt: string;
-        refreshToken: string;
-        scope: string;
-      };
-    }>("/api/relay/gitlab/delivery", { deliveryId });
-
-    if (
-      !result.ok ||
-      !result.data ||
-      result.data.status !== "delivered" ||
-      !result.data.tokens ||
-      !result.data.account
-    ) {
+    const result = await relayRequest<DeliveryResult>("/api/relay/gitlab/delivery", { deliveryId });
+    const delivery = result.ok && result.data?.status === "delivered" ? result.data.delivery : null;
+    if (!delivery?.tokens?.refreshToken || !delivery.tokens.expiresAt || !delivery.account) {
       console.error("[git/gitlab/relay-callback] delivery unavailable:", result.error);
-      return redirectTo("error", returnPath);
+      return applyCookies(redirectTo("error", returnPath));
+    }
+    if (!sessionMatchesState(sessionUserId, delivery.userId)) {
+      return applyCookies(redirectTo("error", returnPath));
     }
 
     const connectionId = await upsertGitlabConnection({
-      userId: result.data.userId as string,
-      providerAccountId: String(result.data.account.id),
-      accountLogin: result.data.account.login || null,
-      tokens: result.data.tokens,
+      userId: delivery.userId,
+      providerAccountId: String(delivery.account.id),
+      accountLogin: delivery.account.login || null,
+      tokens: {
+        accessToken: delivery.tokens.accessToken,
+        refreshToken: delivery.tokens.refreshToken,
+        expiresAt: delivery.tokens.expiresAt,
+        scope: delivery.tokens.scope ?? "",
+      },
       // The token pair belongs to the MANAGED app's client: the marker routes
       // its refresh grants through the relay instead of a local app.
       source: "relay",
     });
-    return redirectTo("connected", returnPath, connectionId);
+    return applyCookies(redirectTo("connected", returnPath, connectionId));
   } catch (err) {
     console.error("[git/gitlab/relay-callback] failed:", err);
-    return redirectTo("error", returnPath);
+    return applyCookies(redirectTo("error", returnPath));
   }
 }

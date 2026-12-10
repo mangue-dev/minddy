@@ -2,7 +2,7 @@ import "server-only";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import type { RepoProviderId } from "@/lib/repo-providers";
-import { buildForgeAssigneeIndex } from "@/lib/server/git/forge-members";
+import { buildForgeAccountIdIndex } from "@/lib/server/git/forge-members";
 import { hasProjectAccess } from "@/lib/server/project-access";
 import { forgeMentionKeyIndex,
   shouldIndexForgeMentionKey } from "@/lib/server/encryption/forge-mention-key";
@@ -93,25 +93,31 @@ async function claim(key: string): Promise<number | null> {
 }
 
 /**
- * Resolve the exact minddy member connected to the forge comment author, among
- * people who can still write in that project (owner or `member`, live).
+ * Resolve the exact minddy member connected to the forge comment author, and
+ * the first project (in the given order) where that member can still write
+ * (owner or `member`, live). The author is matched by their stable forge
+ * account id, never by login (MIN-1106). The review then runs in THAT
+ * project: a member of one project must not act with the authority of
+ * another project that happens to link the same repository.
  */
-export async function forgeAuthorMemberId(params: {
+export async function forgeAuthorMember(params: {
   provider: RepoProviderId;
   projectIds: string[];
-  authorLogin: string | null;
-}): Promise<string | null> {
-  const login = params.authorLogin?.trim().toLowerCase();
-  if (!login) return null;
+  authorAccountId: string | null;
+}): Promise<{ actorId: string; projectId: string } | null> {
+  const accountId = params.authorAccountId?.trim();
+  if (!accountId) return null;
   // The indexes are database reads, built together; they are then walked in
   // project order, so the first match (or the first failure) is unchanged.
   const indexes = await Promise.allSettled(params.projectIds.map((projectId) =>
-    buildForgeAssigneeIndex({ projectId, provider: params.provider })));
+    buildForgeAccountIdIndex({ projectId, provider: params.provider })));
   for (const [position, projectId] of params.projectIds.entries()) {
     const built = indexes[position];
     if (built.status === "rejected") throw built.reason;
-    const userId = built.value.get(login);
-    if (userId && (await hasProjectAccess(userId, projectId))?.canWrite) return userId;
+    const userId = built.value.get(accountId);
+    if (userId && (await hasProjectAccess(userId, projectId))?.canWrite) {
+      return { actorId: userId, projectId };
+    }
   }
   return null;
 }

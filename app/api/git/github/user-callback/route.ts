@@ -7,7 +7,13 @@ import {
 import {
   exchangeGithubUserCode,
   getGithubUserAccount,
+  githubUserCanAccessInstallation,
 } from "@/lib/server/git/github-user-auth";
+import {
+  bindGithubInstallation,
+  githubSetupReturn,
+  githubSetupSuccessSuffix,
+} from "@/lib/server/git/github-installation-binding";
 import { upsertUserIdentity } from "@/lib/server/git/user-identities";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
 
@@ -51,6 +57,31 @@ export async function GET(request: NextRequest) {
   // Without a valid state we don't know where to return: return to account settings.
   if (!state || state.provider !== "github") {
     return applyCookies(redirectTo(DEFAULT_RETURN, origin, "error"));
+  }
+
+  // An installation waiting for proof of access (MIN-1106): the token is used
+  // for that check only and never stored, since installing the App is not
+  // consent to act in the user's name.
+  if (state.installationId !== undefined) {
+    const target = githubSetupReturn(state);
+    const fail = () => applyCookies(
+      NextResponse.redirect(new URL(`${target.base}&git=error`, origin)));
+    if (!sessionMatchesState(sessionUserId, state.userId) || !code) return fail();
+    try {
+      const tokens = await exchangeGithubUserCode({
+        code,
+        redirectUri: `${origin}/api/git/github/user-callback`,
+      });
+      if (!(await githubUserCanAccessInstallation(tokens.accessToken, state.installationId))) {
+        return fail();
+      }
+      const connectionId = await bindGithubInstallation(state.userId, state.installationId);
+      return applyCookies(NextResponse.redirect(new URL(
+        `${target.base}${githubSetupSuccessSuffix(target, connectionId)}`, origin)));
+    } catch (err) {
+      console.error("[git/github/user-callback] installation check failed:", err);
+      return fail();
+    }
   }
 
   const base = (state.origin && RETURN_TO[state.origin]) || DEFAULT_RETURN;

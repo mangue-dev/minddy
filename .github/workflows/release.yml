@@ -203,6 +203,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      # Dispatches the MCP registry publication once the release is out.
+      actions: write
       contents: write
       id-token: write
       attestations: write
@@ -343,7 +345,7 @@ jobs:
           node scripts/release-policy.mjs "$RELEASE_SHA"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "v$RELEASE_VERSION" -m "minddy v$RELEASE_VERSION" "${{ inputs.sha }}"
+          git tag -a "v$RELEASE_VERSION" -m "minddy v$RELEASE_VERSION" "$RELEASE_SHA"
           git push origin "v$RELEASE_VERSION"
 
       - name: Publish GitHub release
@@ -357,11 +359,21 @@ jobs:
           .release/release-manifest.json
           .release/RELEASE_NOTES.md
           .release/UPDATE.md
-          .release/minddy-v${{ inputs.version }}-container.txt
+          .release/minddy-v$RELEASE_VERSION-container.txt
           .release/SHA256SUMS
           --verify-tag
           --title "minddy v$RELEASE_VERSION"
           --notes-file .release/RELEASE_NOTES.md
+
+      # A release created with the workflow token starts no `release` event
+      # run, so the registry publication is dispatched explicitly. A registry
+      # hiccup must not fail a finished release: it is replayed by hand.
+      - name: Start the MCP registry publication
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: gh workflow run publish-mcp-registry.yml --ref production -f version="$RELEASE_VERSION"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

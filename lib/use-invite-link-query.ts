@@ -21,7 +21,12 @@ export function useInviteLinkQuery(projectId: string, enabled: boolean) {
     queryKey: key,
     queryFn: () => fetchInviteLinkApi(projectId),
     enabled,
-    staleTime: 60_000,
+    // No realtime event carries the link: another member's reset or role
+    // change shows the next time the section opens or the window regains
+    // focus, never from a cache up to a minute old (MIN-1106).
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
   });
   const store = (link: InviteLinkInfo) => queryClient.setQueryData(key, link);
   const changeRole = useMutation({
@@ -35,6 +40,8 @@ export function useInviteLinkQuery(projectId: string, enabled: boolean) {
   return {
     link: query.data ?? null,
     isPending: query.isPending,
+    isError: query.isError,
+    refetch: query.refetch,
     changeRole: changeRole.mutateAsync,
     changingRole: changeRole.isPending,
     reset: reset.mutateAsync,

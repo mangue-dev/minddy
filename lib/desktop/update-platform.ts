@@ -5,17 +5,15 @@ export interface DesktopUpdatePlatform {
 }
 
 /**
- * Automatic updates are safe for the signed macOS bundle and the portable
- * AppImage. Microsoft Store owns every Windows update; Debian and RPM builds
- * remain directly downloadable, but their updater invokes a local package
- * manager without checking our detached GPG signature, so users must install
- * the next verified package themselves.
+ * Automatic updates are safe only for the signed macOS bundle, whose new
+ * version Squirrel checks against our code signature. Microsoft Store owns
+ * every Windows update. On Linux, electron-updater checks only the digest the
+ * update feed itself announces, for the AppImage as for deb and rpm, so
+ * anyone able to write to the feed could ship code (MIN-1106): users install
+ * the next GPG-verified release themselves.
  */
-export function supportsAutomaticDesktopUpdates({
-  platform,
-  appImagePath,
-}: DesktopUpdatePlatform): boolean {
-  return platform === "darwin" || (platform === "linux" && Boolean(appImagePath?.trim()));
+export function supportsAutomaticDesktopUpdates({ platform }: DesktopUpdatePlatform): boolean {
+  return platform === "darwin";
 }
 
 /** The native menu explains which external channel owns an app's updates. */

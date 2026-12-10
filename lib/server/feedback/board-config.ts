@@ -99,6 +99,8 @@ export type ConfigureBoardResult =
  */
 export async function configureFeedbackBoard(input: {
   projectId: string;
+  /** Who configures: a personal view's link moves only for its owner. */
+  actorId: string;
   enabled?: boolean;
   generateSso?: boolean;
   /** Public page display options — same toggles as the PATCH of
@@ -165,10 +167,12 @@ export async function configureFeedbackBoard(input: {
     // switch any more, only links that are on the board or not.
     try {
       if (visibleViewIds !== undefined || showViews === false) {
-        await setBoardFamily(projectId, "view", showViews === false ? [] : visibleViewIds ?? []);
+        await setBoardFamily(projectId, "view",
+          showViews === false ? [] : visibleViewIds ?? [], input.actorId);
       }
       if (visiblePageIds !== undefined || showPages === false) {
-        await setBoardFamily(projectId, "page", showPages === false ? [] : visiblePageIds ?? []);
+        await setBoardFamily(projectId, "page",
+          showPages === false ? [] : visiblePageIds ?? [], input.actorId);
       }
     } catch {
       return { ok: false, errorKey: "databaseError" };

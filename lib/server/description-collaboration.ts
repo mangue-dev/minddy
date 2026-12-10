@@ -223,7 +223,12 @@ async function commitServerEdit(
   owner: Owner,
   actorId: string | null,
   build: (head: DocumentHead) => Promise<JSONContent | null>,
-  { authorId, markdownForHash }: { authorId: string | null; markdownForHash: string | null }
+  { authorId, markdownForHash, keptPending = () => false }: {
+    authorId: string | null;
+    markdownForHash: string | null;
+    /** Whether `build` kept typing the writer's Markdown does not have. */
+    keptPending?: () => boolean;
+  }
 ): Promise<DocumentHead | null> {
   const collab = pageCollaborationServer();
   const first = await readDocumentHead(owner, actorId);
@@ -234,8 +239,12 @@ async function commitServerEdit(
   const ours = collab.diffCollabSteps("body", first.content,
     collab.canonicalBodyJSON(target) as JSONContent);
   if (ours.length === 0) {
-    if (hash && hash !== first.materializedHash && first.materializedRevision >= first.revision) {
-      await markDocumentMaterialized(documentIdOf(owner), first.revision, hash);
+    if (hash && hash !== first.materializedHash) {
+      if (first.materializedRevision >= first.revision) {
+        await markDocumentMaterialized(documentIdOf(owner), first.revision, hash);
+      } else if (keptPending()) {
+        await markDocumentMaterialized(documentIdOf(owner), first.materializedRevision, hash);
+      }
     }
     return first;
   }
@@ -245,7 +254,9 @@ async function commitServerEdit(
   for (let attempt = 0; attempt < COMMIT_ATTEMPTS; attempt += 1) {
     const applied = collab.applyCollabSteps("body", head.content, steps);
     if (!applied.ok) return head;
-    const rebased = head.revision !== first.revision;
+    // Kept typing is treated like a rebase: the head carries text the
+    // writer's Markdown lacks, which stays pending for its materialization.
+    const rebased = head.revision !== first.revision || keptPending();
     const outcome = await commitDocument(owner, head, applied.doc as JSONContent, {
       base: head.revision,
       batchId: crypto.randomUUID(),
@@ -387,15 +398,27 @@ export async function syncDescriptionWrite(input: {
   authorId: string | null;
 }): Promise<void> {
   const owner = { kind: input.kind, id: input.id, projectId: input.projectId };
+  let keptPending = false;
   try {
     // The DOM-backed projection loads only for a description that has a stream.
     await commitServerEdit(owner, input.authorId,
       async (head) => {
         if (input.content) return input.content;
         const markdown = await descriptionMarkdownServer();
-        return markdown.reconcile(head.content, markdown.fromMarkdown(input.markdown));
+        const merged = markdown.reconcile(head.content, markdown.fromMarkdown(input.markdown));
+        // The writer read the Markdown last materialized: typing pending since
+        // is not in it, and a plain reconcile would revert every block it
+        // touched (MIN-1106). Those blocks stay, as under a forge write.
+        if (head.materializedRevision >= head.revision) return merged;
+        const pending = await readPendingBatches(owner, head.materializedRevision, head.revision);
+        if (!pending) return merged;
+        const touched = new Set(pageCollaborationServer().touchedBodyBlockIds(head.content,
+          pending.flatMap((batch) => batch.steps)));
+        if (touched.size === 0) return merged;
+        keptPending = true;
+        return keepTypedBlocks(head.content, merged, touched);
       },
-      { authorId: input.authorId, markdownForHash: input.markdown });
+      { authorId: input.authorId, markdownForHash: input.markdown, keptPending: () => keptPending });
   } catch (error) {
     // The Markdown is written and stays the authority; the next reader folds
     // it into the document through the fingerprint.

@@ -152,18 +152,28 @@ The official minddy GitHub App keeps its setup URL pointed at Cloud:
 2. The instance creates a claim code bound to the initiating local account,
    registers it over its signed relay channel (single use, 10 min TTL), then
    opens Cloud.
-3. Cloud redirects the operator to the standard GitHub App installation page.
+3. Cloud shows a confirmation page that names the claiming instance. Anyone
+   can register an instance and start a claim, so the redirect to the
+   standard GitHub App installation page happens only after a click on that
+   page, posted with a nonce that must match a strict same-site cookie the
+   page set. The page cannot be framed.
 4. After install, the GitHub setup URL lands on Cloud and reserves the returned
    installation for that pending claim. Because GitHub documents
    `installation_id` on setup URLs as spoofable, Cloud completes a GitHub user
    authorization and verifies a stable repository identity through the
    user-scoped installation endpoint before it binds
-   `(installation_id, repository, account)` to the claiming instance.
+   `(installation_id, repository, account)` to the claiming instance. That
+   endpoint also lists repositories the user can only read, so the verified
+   repository must be one the user administers.
 5. The instance polls (or receives via relay) the verified binding result and
    stores the connection via the existing `upsertGithubConnection` path
    (`app/api/git/github/setup/route.ts`), flagged as `source: "relay"`.
 
-Existing local-app installations remain supported. Precedence is
+Existing local-app installations remain supported. Their setup URL applies
+the same rule: an installation is bound to the signed-in account only after
+that user's GitHub account is shown to see it, through their linked GitHub
+identity or a GitHub user authorization whose token is used for that check
+only. Precedence is
 configuration-level for new connections: with a local app configured, new
 connections are local. A connection keeps the channel it was established
 through (its `source` marker) until it is reconnected via the other one.
@@ -226,6 +236,16 @@ user-callback URL is also fixed on the app, so Cloud must broker this flow too:
 2. Cloud runs the standard OAuth code exchange and POSTs the resulting identity
    (or an exchange code for it) back to the instance callback.
 
+Anyone can register an instance and sign such a state, and the forge may skip
+its consent screen for an App the user already authorized. Cloud therefore
+shows a page that names the instance and the origin that will receive the
+tokens, and goes to the forge only after a click on it
+(`lib/server/forge-relay/broker-consent.ts`). The page sets a nonce in a
+`SameSite=Lax` cookie; the confirmation POST must carry the same nonce, the
+Cloud state carries its hash, and the forge callback creates a delivery only
+for the browser that presents the cookie. GitHub and GitLab follow the same
+rule.
+
 ### Webhook relay
 
 - Cloud receives all official-app webhooks at its single webhook URL.
@@ -278,9 +298,13 @@ plus webhook relay:
   name/description set at creation, not its URL): if a marker-matching hook
   exists, its URL is updated to Cloud's instead of creating a new hook.
 - Cloud maps repo → instance (learned when the connection is claimed) and
-  re-signs `X-Gitlab-Token` with the instance's per-repo relay secret. The
-  instance verification path (`app/api/webhooks/gitlab/route.ts:551`) is
-  unchanged.
+  verifies the incoming `X-Gitlab-Token` against the per-repo secret's digest.
+  It cannot re-sign with that secret (it keeps only the digest), so the
+  fan-out goes to the instance's `/api/webhooks/gitlab`, signed in
+  `X-Minddy-Relay-Signature` with the instance's relay webhook secret, as
+  relayed GitHub deliveries are. The receiver checks that signature for
+  deliveries marked `X-Minddy-Relay: 1` and still requires the repository id
+  and name to match one of its links.
 - The per-repo secret generation/rotation logic (MIN-333) stays in the core.
   It is shared with Cloud at hook-registration time **and on every rotation**:
   when the instance rotates a per-repo secret, it pushes the new secret to
@@ -481,8 +505,9 @@ Phase 5 — GitLab broker + relay
   description (no duplicate hook when flipping local ↔ relay); the per-repo
   secret is shared via `POST /api/relay/gitlab/hook-secret` at registration
   AND on every rotation (MIN-333 stays in the core); Cloud verifies incoming
-  deliveries against it and the fan-out worker re-signs with the SAME secret,
-  so the instance verification path is unchanged. Repo → instance resolution
+  deliveries against it, and the fan-out worker signs with the instance's
+  relay webhook secret for the instance's GitLab receiver (MIN-1106).
+  Repo → instance resolution
   rides the link mirror pushed since Phase 3.
 
 Phase 6 — Hardening and rollout

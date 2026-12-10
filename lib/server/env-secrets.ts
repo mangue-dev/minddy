@@ -20,7 +20,7 @@ import "server-only";
  * DEPLOYED environment only. On a job, we work very well without
  * Stripe nor GitLab; what is not allowed to be missing online is this
  * on which a piece of already written data depends (the base envelopes) or a gate
- *    ouverte au public.
+ * open to the public.
  *
  * The control runs in [instrumentation.ts](../../instrumentation.ts), before
  * the first request, AND at the point of use via `requireSecret`: the first says
@@ -56,38 +56,38 @@ export const SECRET_SPECS: SecretSpec[] = [
     name: "GIT_STATE_SECRET",
     minLength: KEY_MIN,
     requiredWhenDeployed: false,
-    purpose: "HMAC des `state` de connexion git",
+    purpose: "HMAC of git connection `state` values",
   },
   {
     name: "GIT_TOKEN_ENCRYPTION_SECRET",
     aliases: ["GITLAB_TOKEN_ENCRYPTION_SECRET"],
     minLength: KEY_MIN,
     requiredWhenDeployed: false,
-    purpose: "chiffrement AES-GCM des tokens de forge",
+    purpose: "AES-GCM encryption of forge tokens",
   },
   {
     name: "AI_KEY_ENCRYPTION_SECRET",
     minLength: KEY_MIN,
     requiredWhenDeployed: false,
-    purpose: "chiffrement AES-GCM des clés IA apportées par les comptes",
+    purpose: "AES-GCM encryption of AI keys brought by accounts",
   },
   {
     name: "FEEDBACK_SSO_ENCRYPTION_SECRET",
     minLength: KEY_MIN,
     requiredWhenDeployed: false,
-    purpose: "chiffrement AES-GCM des secrets SSO des boards publics",
+    purpose: "AES-GCM encryption of public board SSO secrets",
   },
   {
     name: "CRON_SECRET",
     minLength: KEY_MIN,
     requiredWhenDeployed: false,
-    purpose: "authentification des routes de cron",
+    purpose: "authentication of cron routes",
   },
   {
     name: "SUPABASE_SERVICE_ROLE_KEY",
     minLength: 40,
     requiredWhenDeployed: true,
-    purpose: "clé de service Supabase",
+    purpose: "Supabase service key",
   },
   // Optional: the corresponding functionality turns off properly without them
   // (the provider is hidden, the webhook refuses everything). But if they are placed,
@@ -96,7 +96,7 @@ export const SECRET_SPECS: SecretSpec[] = [
     name: "GITHUB_WEBHOOK_SECRET",
     minLength: KEY_MIN,
     requiredWhenDeployed: false,
-    purpose: "signature des webhooks GitHub",
+    purpose: "signature of GitHub webhooks",
   },
   {
     name: "MINDDY_FORGE_RELAY_WEBHOOK_SECRET",
@@ -108,7 +108,7 @@ export const SECRET_SPECS: SecretSpec[] = [
     name: "GITLAB_WEBHOOK_SECRET",
     minLength: KEY_MIN,
     requiredWhenDeployed: false,
-    purpose: "repli historique du secret de webhook GitLab",
+    purpose: "legacy fallback for the GitLab webhook secret",
   },
   {
     name: "STRIPE_WEBHOOK_SECRET",
@@ -120,13 +120,13 @@ export const SECRET_SPECS: SecretSpec[] = [
     name: "VAPID_PRIVATE_KEY",
     minLength: KEY_MIN,
     requiredWhenDeployed: false,
-    purpose: "signature des notifications Web Push",
+    purpose: "signature of Web Push notifications",
   },
   {
     name: "APNS_PRIVATE_KEY",
     minLength: 64,
     requiredWhenDeployed: false,
-    purpose: "signature des notifications APNs de l'app macOS",
+    purpose: "signature of the macOS app's APNs notifications",
   },
   {
     name: "WNS_CLIENT_SECRET",
@@ -135,6 +135,15 @@ export const SECRET_SPECS: SecretSpec[] = [
     purpose: "OAuth authentication for Windows Push Notification Services",
   },
 ];
+
+/**
+ * A value copied from `.env.example` and never replaced. The placeholders are
+ * long enough to pass the length rule, so a forgotten one would leave the
+ * instance with a publicly known key (MIN-1106).
+ */
+export function isPlaceholderSecret(value: string): boolean {
+  return /^replace[-_]with\b/i.test(value.trim());
+}
 
 /** Deployed environment, at Vercel as on any production Node server. */
 function isDeployed(env: SecretEnv): boolean {
@@ -160,9 +169,9 @@ function readValue(
 }
 
 /**
- * The problems found, in plain English. Don't RISE: it's the caller who decides
- * what to do with it, and this is what makes the rule testable without manipulating
- * `process.env` du processus de test.
+ * The problems found, in plain English. Doesn't THROW: the caller decides what
+ * to do with them, which makes the rule testable without touching the test
+ * process's `process.env`.
  */
 export function findSecretProblems(env: SecretEnv = process.env): string[] {
   const problems: string[] = [];
@@ -170,23 +179,28 @@ export function findSecretProblems(env: SecretEnv = process.env): string[] {
 
   for (const spec of SECRET_SPECS) {
     const found = readValue(spec, env);
-    const names = [spec.name, ...(spec.aliases ?? [])].join(" ou ");
+    const names = [spec.name, ...(spec.aliases ?? [])].join(" or ");
 
     if (!found || found.value.length === 0) {
       // An empty optional capacity is disabled. A mandatory secret
       // empty remains a more precise error than a simple “absent”.
       if (found && spec.requiredWhenDeployed) {
-        problems.push(`${found.key} est vide (${spec.purpose}).`);
+        problems.push(`${found.key} is empty (${spec.purpose}).`);
       } else if (deployed && spec.requiredWhenDeployed) {
-        problems.push(`${names} est absent (${spec.purpose}).`);
+        problems.push(`${names} is missing (${spec.purpose}).`);
       }
       continue;
     }
 
-    if (found.value.length < spec.minLength) {
+    if (isPlaceholderSecret(found.value)) {
       problems.push(
-        `${found.key} fait ${found.value.length} caractères, il en faut au moins ` +
-          `${spec.minLength} (${spec.purpose}). Frappez-en un neuf : openssl rand -hex 32`
+        `${found.key} still holds the .env.example placeholder (${spec.purpose}). ` +
+          "Generate a new one: openssl rand -hex 32"
+      );
+    } else if (found.value.length < spec.minLength) {
+      problems.push(
+        `${found.key} has ${found.value.length} characters, at least ` +
+          `${spec.minLength} are required (${spec.purpose}). Generate a new one: openssl rand -hex 32`
       );
     }
   }
@@ -203,7 +217,7 @@ export function assertSecretsAreStrong(env: SecretEnv = process.env): void {
   const problems = findSecretProblems(env);
   if (problems.length === 0) return;
   throw new Error(
-    `Configuration refusée — ${problems.length} secret(s) d'environnement invalide(s) :\n` +
+    `Configuration refused: ${problems.length} invalid environment secret(s):\n` +
       problems.map((p) => `  • ${p}`).join("\n")
   );
 }
@@ -215,10 +229,13 @@ export function assertSecretsAreStrong(env: SecretEnv = process.env): void {
  */
 export function requireSecret(name: string, env: SecretEnv = process.env): string {
   const spec = SECRET_SPECS.find((s) => s.name === name);
-  if (!spec) throw new Error(`Unknown secret ${name} (absent de SECRET_SPECS)`);
+  if (!spec) throw new Error(`Unknown secret ${name} (not in SECRET_SPECS)`);
   const found = readValue(spec, env);
   if (!found || found.value.length === 0) {
     throw new Error(`Missing ${name} (${spec.purpose})`);
+  }
+  if (isPlaceholderSecret(found.value)) {
+    throw new Error(`${found.key} still holds the .env.example placeholder (${spec.purpose})`);
   }
   if (found.value.length < spec.minLength) {
     throw new Error(

@@ -209,10 +209,10 @@ npm --prefix desktop run dist:linux # AppImage, DEB, and RPM artifacts
 npm --prefix desktop run dist:win:store  # x64 and ARM64 Store MSIX packages
 ```
 
-The Linux reference download is the AppImage. Its x64 and ARM64 update feeds
-are signed with a project GPG key; the DEB and RPM packages carry the same
-detached signatures but are intentionally updated through the next verified
-package rather than by the in-app updater. See
+The Linux reference download is the AppImage. Its x64 and ARM64 files are
+signed with a project GPG key, as are the DEB and RPM packages. Every Linux
+package is updated through the next verified release rather than by the in-app
+updater, which would trust the feed's own digest (MIN-1106). See
 [docs/linux-desktop.md](../docs/linux-desktop.md) for the release,
 verification, XDG, deep-link, and local-runtime contracts.
 

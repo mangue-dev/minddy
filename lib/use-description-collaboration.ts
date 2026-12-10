@@ -164,7 +164,6 @@ export function useDescriptionCollaboration({
   onFatalRef.current = onFatal;
   const membersRef = useRef(members);
   membersRef.current = members;
-  const canWriteRef = useRef(false);
 
   // Hosts mount before their description opens: warm the stream module then.
   useEffect(scheduleIdleStreamPreload, []);
@@ -202,7 +201,10 @@ export function useDescriptionCollaboration({
           setStatus("unavailable", key);
           return;
         }
-        canWriteRef.current = snapshot.canWrite;
+        // Each stream keeps its own session's right: a shared ref followed
+        // the latest session, and a detached stream kept sending with it
+        // (MIN-1106). The server refuses a reader's batch either way.
+        const streamCanWrite = snapshot.canWrite;
         const clientId = sessionId();
         const attachedListeners = new Set<(attached: boolean) => void>();
         const stream = engine.createDescriptionStream({
@@ -210,7 +212,7 @@ export function useDescriptionCollaboration({
           id,
           snapshot,
           clientId,
-          canSend: () => canWriteRef.current,
+          canSend: () => streamCanWrite,
           onRefused: (reason, dropped) => {
             console.warn("[description-collaboration] batch refused:", reason);
             if (reason === "presentation-changed") {

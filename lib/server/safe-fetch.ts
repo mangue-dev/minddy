@@ -42,7 +42,20 @@ export class SafeFetchError extends Error {
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_MAX_REDIRECTS = 3;
-const REDIRECT_SENSITIVE_HEADERS = new Set(["authorization", "cookie", "proxy-authorization"]);
+/**
+ * The only caller headers a redirect may carry to another origin. Provider
+ * APIs authenticate with headers of their own (`x-api-key`,
+ * `x-goog-api-key`…), so a denylist would always miss one (MIN-1106).
+ */
+const CROSS_ORIGIN_HEADERS = new Set([
+  "accept", "accept-encoding", "accept-language", "content-type", "user-agent",
+]);
+/**
+ * How long a streamed response may take to start when the caller sets no
+ * deadline of its own: the request's own limit, so a silent host cannot hold
+ * the invocation for ever (MIN-1106).
+ */
+const RESPONSE_START_TIMEOUT_MS = 300_000;
 
 /** Parses a dotted-decimal IPv4 address into four bytes. */
 function ipv4Octets(address: string): number[] | null {
@@ -202,6 +215,7 @@ export function isPrivateAddress(address: string): boolean {
   if (groups.slice(0, 7).every((g) => g === 0) && g7 === 1) return true; // ::1
   if ((g0 & 0xff00) === 0xff00) return true; // multicast
   if ((g0 & 0xffc0) === 0xfe80) return true; // link-local fe80::/10
+  if ((g0 & 0xffc0) === 0xfec0) return true; // deprecated site-local fec0::/10
   if ((g0 & 0xfe00) === 0xfc00) return true; // ULA fc00::/7
   if (g0 === 0x2001 && g1 === 0x0db8) return true; // documentation
   if (g0 === 0x0100 && g1 === 0 && g2 === 0 && g3 === 0) return true; // discard
@@ -312,7 +326,14 @@ export async function safeFetchResponse(
   let method = request.method;
   let headers = new Headers(request.headers);
   let body = request.body ? Buffer.from(await request.arrayBuffer()) : undefined;
-  const signal = requestInit.signal ?? new AbortController().signal;
+  // Without a caller deadline, the response must start in time; the timer
+  // stops once it has, so a long stream keeps flowing.
+  const started = new AbortController();
+  const startTimer = requestInit.signal
+    ? null
+    : setTimeout(() => started.abort(), RESPONSE_START_TIMEOUT_MS);
+  const signal = requestInit.signal ?? started.signal;
+  try {
 
   for (let hop = 0; hop <= maxRedirects; hop++) {
     headers.set("accept-encoding", "identity");
@@ -344,7 +365,8 @@ export async function safeFetchResponse(
         throw new SafeFetchError("url");
       }
       if (next.origin !== target.url.origin) {
-        for (const name of REDIRECT_SENSITIVE_HEADERS) headers.delete(name);
+        headers = new Headers([...headers.entries()].filter(([name]) =>
+          CROSS_ORIGIN_HEADERS.has(name.toLowerCase())));
       }
       if (
         response.status === 303 ||
@@ -368,6 +390,9 @@ export async function safeFetchResponse(
     return result;
   }
   throw new SafeFetchError("unreachable");
+  } finally {
+    if (startTimer) clearTimeout(startTimer);
+  }
 }
 
 export async function safeFetch(
@@ -377,6 +402,8 @@ export async function safeFetch(
   const maxRedirects = options.maxRedirects ?? DEFAULT_MAX_REDIRECTS;
   const signal = AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   let target = await assertPublicHttpUrl(rawUrl);
+  let method = options.method;
+  let body = options.body;
 
   for (let hop = 0; hop <= maxRedirects; hop++) {
     let response;
@@ -387,14 +414,14 @@ export async function safeFetch(
           // No compression: we read a ceiling of bytes, and a body
           // compressed would lie about how much it costs to decompress.
           "accept-encoding": "identity",
-          ...(options.body === undefined
-            ? {}
-            : { "content-length": String(Buffer.byteLength(options.body)) }),
           ...options.headers,
+          // After the caller's headers: a length that no longer matches the
+          // body would leave the request hanging (MIN-1106).
+          ...(body === undefined ? {} : { "content-length": String(Buffer.byteLength(body)) }),
         },
         signal,
-        method: options.method,
-        body: hop === 0 ? options.body : undefined,
+        method,
+        body,
       });
     } catch {
       throw new SafeFetchError("unreachable");
@@ -417,24 +444,37 @@ export async function safeFetch(
           ...options,
           headers: Object.fromEntries(
             Object.entries(options.headers).filter(
-              ([name]) => !REDIRECT_SENSITIVE_HEADERS.has(name.toLowerCase()),
+              ([name]) => CROSS_ORIGIN_HEADERS.has(name.toLowerCase()),
             ),
           ),
         };
+      }
+      if (body !== undefined) {
+        // A body is never replayed: 303 (and 301/302 after a POST) turn the
+        // request into a GET, as browsers do; 307 and 308 would need it again.
+        if (response.status === 307 || response.status === 308) {
+          throw new SafeFetchError("unreachable");
+        }
+        method = "GET";
+        body = undefined;
+        if (options.headers) {
+          options = { ...options, headers: Object.fromEntries(Object.entries(options.headers)
+            .filter(([name]) => !["content-type", "content-length"].includes(name.toLowerCase()))) };
+        }
       }
       // Each jump is a new host to validate and pin.
       target = await assertPublicHttpUrl(next);
       continue;
     }
 
-    const body = await readCapped(response, options.maxBytes, options.onOverflow ?? "error");
+    const read = await readCapped(response, options.maxBytes, options.onOverflow ?? "error");
     return {
       status: response.status,
       ok: response.status >= 200 && response.status < 300,
       headers: response.headers,
       url: target.url,
-      bytes: body.bytes,
-      truncated: body.truncated,
+      bytes: read.bytes,
+      truncated: read.truncated,
     };
   }
   throw new SafeFetchError("unreachable");

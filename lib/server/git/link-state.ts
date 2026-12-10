@@ -35,6 +35,12 @@ interface GitLinkStatePayload {
   iat: number;
   /** Where the install was initiated from — controls callback redirection. */
   origin?: string;
+  /**
+   * A GitHub App installation waiting for proof that the user's GitHub
+   * account can see it (MIN-1106): set when the setup URL sends the user
+   * through GitHub user authorization before binding the installation.
+   */
+  installationId?: number;
 }
 
 function getStateSecret(): string {
@@ -56,6 +62,7 @@ export function signGitLinkState(params: {
   userId: string;
   provider: string;
   origin?: string;
+  installationId?: number;
 }): string {
   const payload: GitLinkStatePayload = {
     projectId: params.projectId,
@@ -64,6 +71,7 @@ export function signGitLinkState(params: {
     iat: Date.now(),
   };
   if (params.origin) payload.origin = params.origin;
+  if (params.installationId !== undefined) payload.installationId = params.installationId;
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${body}.${sign(body, getStateSecret())}`;
 }
@@ -76,7 +84,13 @@ export function signGitLinkState(params: {
 export function verifyGitLinkState(
   token: string | null | undefined,
   opts: { maxAgeMs?: number } = {},
-): { projectId: string; userId: string; provider: string; origin?: string } | null {
+): {
+  projectId: string;
+  userId: string;
+  provider: string;
+  origin?: string;
+  installationId?: number;
+} | null {
   if (!token) return null;
   const dotIndex = token.indexOf(".");
   if (dotIndex <= 0 || dotIndex === token.length - 1) return null;
@@ -124,5 +138,8 @@ export function verifyGitLinkState(
     userId: payload.userId,
     provider: payload.provider,
     origin: typeof payload.origin === "string" ? payload.origin : undefined,
+    installationId: Number.isSafeInteger(payload.installationId) && Number(payload.installationId) > 0
+      ? payload.installationId
+      : undefined,
   };
 }

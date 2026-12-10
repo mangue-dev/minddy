@@ -74,7 +74,7 @@ vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({ from: () => pagesQuery() }),
 }));
 
-const { resolvePageActor, requireMember } = await import("@/lib/server/page-actor");
+const { pageForActor, resolvePageActor, requireMember } = await import("@/lib/server/page-actor");
 const { currentPageGuest } = await import("@/lib/server/page-guest");
 
 function request(
@@ -216,5 +216,24 @@ describe("requireMember", () => {
     expect(!guest.ok && guest.response.status).toBe(403);
     state.user = { id: USER };
     expect((await requireMember(request())).ok).toBe(true);
+  });
+});
+
+// MIN-1106: the single-page read served a guest the root's real parent.
+describe("pageForActor", () => {
+  const guest = { kind: "guest", rootPageId: "root", rateKey: "g" } as unknown as Parameters<typeof pageForActor>[0];
+  const row = { id: "root", parent_id: "outside", favorite: true, deleted_root_id: null, parent_block_removed: false, title: "Plan" };
+
+  it("hides where the shared root hangs and the project's bookkeeping", () => {
+    expect(pageForActor(guest, row)).toEqual({ id: "root", parent_id: null, favorite: false, title: "Plan" });
+  });
+
+  it("keeps a descendant's parent, which the guest can see", () => {
+    expect(pageForActor(guest, { ...row, id: "child", parent_id: "root" }).parent_id).toBe("root");
+  });
+
+  it("leaves a member's row as it is", () => {
+    const member = { kind: "member" } as unknown as Parameters<typeof pageForActor>[0];
+    expect(pageForActor(member, row)).toBe(row);
   });
 });

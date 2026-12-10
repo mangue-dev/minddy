@@ -645,6 +645,53 @@ describe("POST /api/webhooks/github", () => {
   });
 });
 
+// Cloud cannot present a GitLab repository's own secret: it signs relayed
+// deliveries with the instance's relay secret (MIN-1106).
+describe("POST /api/webhooks/gitlab — relayed deliveries", () => {
+  function relayedGitlabRequest(body: unknown = GITLAB_ISSUE) {
+    return new Request("https://minddy.app/api/webhooks/gitlab", {
+      method: "POST",
+      headers: new Headers({
+        "content-type": "application/json",
+        "x-gitlab-event-uuid": crypto.randomUUID(),
+        "x-minddy-relay": "1",
+        "x-minddy-relay-signature": "sha256=relayed",
+      }),
+      body: JSON.stringify(body),
+    }) as unknown as Parameters<typeof gitlabPOST>[0];
+  }
+
+  it("verifies the relay signature with the relay secret and processes the event", async () => {
+    process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
+    const response = await gitlabPOST(relayedGitlabRequest());
+    expect(response.status).toBe(200);
+    expect(verifyGithubSignature).toHaveBeenCalledWith(expect.any(String), "sha256=relayed", "relay-webhook-secret");
+    expect(syncRemoteIssueEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a wrong relay signature", async () => {
+    process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
+    verifyGithubSignature.mockReturnValue(false);
+    const response = await gitlabPOST(relayedGitlabRequest());
+    expect(response.status).toBe(401);
+    expect(syncRemoteIssueEvent).not.toHaveBeenCalled();
+  });
+
+  it("still refuses a repository this instance does not link", async () => {
+    process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET = "relay-webhook-secret";
+    linkRows = [];
+    const response = await gitlabPOST(relayedGitlabRequest());
+    expect(response.status).toBe(401);
+    expect(syncRemoteIssueEvent).not.toHaveBeenCalled();
+  });
+
+  it("fails closed without a relay secret", async () => {
+    const response = await gitlabPOST(relayedGitlabRequest());
+    expect(response.status).toBe(503);
+    expect(syncRemoteIssueEvent).not.toHaveBeenCalled();
+  });
+});
+
 describe("POST /api/webhooks/github — relayed deliveries", () => {
   function relayedRequest(opts: { deliveryId?: string } = {}) {
     return new Request("https://minddy.app/api/webhooks/github", {

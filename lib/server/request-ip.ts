@@ -7,29 +7,25 @@ import "server-only";
  * HEAD entry is the one the caller sent. Reading it means letting a client
  * choose its own counter — a different header for each request and the limit no longer limits anything.
  *
- * What is trustworthy is what the last trusted relay,
- * wrote, i.e. ours :
- * - `x-vercel-forwarded-for` and `x-real-ip` are set by the platform and
- * overwrite what the client would have sent under these names;
- * - in `x-forwarded-for`, the QUEUE entry is the one added by the relay the
- * closer to us; the previous ones come from the caller.
+ * What is trustworthy is what the last trusted relay wrote, i.e. ours:
+ * - on Vercel, `x-vercel-forwarded-for` and `x-real-ip` are set by the
+ *   platform and overwrite what the client sent under these names;
+ * - anywhere else (self-hosted behind Caddy), nothing overwrites them: a
+ *   client could pick its own bucket with either (MIN-1106), so only the
+ *   QUEUE entry of `x-forwarded-for`, added by the relay closest to us, counts.
  *
  * Fallback "unknown": a shared bucket is better than no limit.
  */
 export function getClientIp(request: Request): string {
-  return (
-    lastHop(request.headers.get("x-vercel-forwarded-for")) ??
-    lastHop(request.headers.get("x-real-ip")) ??
-    lastHop(request.headers.get("x-forwarded-for")) ??
-    "unknown"
-  );
+  return clientIpFromHeaders(request.headers);
 }
 
 /** Same from a `Headers` already read (server actions, `headers()`). */
 export function clientIpFromHeaders(headers: Headers): string {
+  const onVercel = Boolean(process.env.VERCEL);
   return (
-    lastHop(headers.get("x-vercel-forwarded-for")) ??
-    lastHop(headers.get("x-real-ip")) ??
+    (onVercel ? lastHop(headers.get("x-vercel-forwarded-for")) : null) ??
+    (onVercel ? lastHop(headers.get("x-real-ip")) : null) ??
     lastHop(headers.get("x-forwarded-for")) ??
     "unknown"
   );

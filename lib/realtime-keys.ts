@@ -219,8 +219,14 @@ export function keysForUserEvent(change: BroadcastChange): Invalidation[] {
       ];
     case "project_invitations":
       return [active(["my-invitations"]), active(PROJECTS_KEY)];
-    case "views": // global (project-less) views broadcast on the user topic
-      return [active(GLOBAL_VIEWS_KEY)];
+    // A personal view comes on its owner's topic, its project's included: the
+    // project topic carries only the views every member sees (MIN-1106).
+    case "views": {
+      const projectId = change.record?.project_id ?? change.old_record?.project_id;
+      return typeof projectId === "string"
+        ? [active(viewsKey(projectId))]
+        : [active(GLOBAL_VIEWS_KEY)];
+    }
     case "cycles": // my cycle timeline moved (fill, capture, rollover — MIN-32)
       return [
         active(GLOBAL_BOARD_KEY),

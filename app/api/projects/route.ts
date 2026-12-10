@@ -7,11 +7,14 @@ import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import {
   canUseSmartAssign,
   ensureProjectLimit,
+  getProjectLimit,
 } from "@/lib/server/entitlements";
 import {
   isPlanLimitError,
+  PlanLimitError,
   planLimitResponse,
 } from "@/lib/server/plan-limit-error";
+import { getServiceClient } from "@/lib/supabase-service";
 import { seedDefaultCategories } from "@/lib/server/categories";
 import { DEFAULT_CATEGORIES } from "@/lib/default-categories";
 import { isValidKey, normalizeKey } from "@/lib/project-key";
@@ -142,12 +145,16 @@ export async function POST(request: NextRequest) {
       smart_assign_rules: {},
       icon_url: null,
     });
-  const { data, error } = await auth.supabase
-    .from("projects")
-    .insert({
+  // Clients cannot insert projects: the guarded function locks the owner and
+  // counts their projects against the plan in the same transaction as the
+  // insert, which the check above cannot do alone (MIN-1106).
+  const projectLimit = await getProjectLimit(auth.user.id);
+  const { data, error } = await getServiceClient().rpc("create_project_guarded", {
+    p_owner_id: auth.user.id,
+    p_project_limit: projectLimit,
+    p_project: {
       id,
       ...(orbSeed ? { orb_seed: orbSeed } : {}),
-      owner_id: auth.user.id,
       name: candidate.name,
       automations: candidate.automations,
       smart_assign_rules: candidate.smart_assign_rules,
@@ -159,11 +166,13 @@ export async function POST(request: NextRequest) {
       // A project born with Smart Assign on has it on from its first issue (MIN-903).
       ...(smartAssignEnabled ? { smart_assign_enabled_at: new Date().toISOString() } : {}),
       ...(teamLanguage ? { feedback_team_language: teamLanguage } : {}),
-    })
-    .select("*")
-    .single();
+    },
+  });
 
   if (error) {
+    if (error.message.includes("project_limit_reached")) {
+      return planLimitResponse(new PlanLimitError("project_limit_reached", { limit: projectLimit ?? 0 }));
+    }
     if (error.code === "23505") {
       return NextResponse.json(
         { error: t("projectKeyTaken", { key }) },

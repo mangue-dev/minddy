@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { readBoundedFormData } from "@/lib/server/forge-relay/request-body";
 import { getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
@@ -42,11 +43,13 @@ export async function POST(request: NextRequest) {
     if (refused) return refused;
 
     let file: unknown;
-    try {
-      file = (await request.formData()).get("file");
-    } catch {
-      return NextResponse.json({ error: t("iconInvalidFile") }, { status: 400 });
+    const body = await readBoundedFormData(request, MAX_ICON_UPLOAD_BYTES + 64 * 1024);
+    if (!body.ok) {
+      return body.error === "too_large"
+        ? NextResponse.json({ error: t("iconFileTooLarge") }, { status: 413 })
+        : NextResponse.json({ error: t("iconInvalidFile") }, { status: 400 });
     }
+    file = body.form.get("file");
     if (!(file instanceof File) || file.size === 0) {
       return NextResponse.json({ error: t("iconInvalidFile") }, { status: 400 });
     }

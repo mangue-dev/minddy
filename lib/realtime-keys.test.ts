@@ -564,3 +564,11 @@ describe("page stream wake-ups (MIN-688)", () => {
     }
   });
 });
+
+// MIN-1106: a personal view of a project now comes on its owner's topic.
+it("refreshes a project's views when a personal view of it changes", () => {
+  const personal = change("views", { record: { id: "v1", project_id: PROJECT, user_id: "u1" } });
+  expect(keysForUserEvent(personal)).toEqual(keysForProjectEvent(change("views"), PROJECT));
+  expect(keysForUserEvent(change("views", { record: { id: "v2", project_id: null } })))
+    .not.toEqual(keysForProjectEvent(change("views"), PROJECT));
+});

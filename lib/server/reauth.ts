@@ -128,6 +128,29 @@ export function hasFreshAal2Verification(
 }
 
 /**
+ * Whether the session opened from a password recovery link (or another
+ * primary sign-in) within the reauthentication window. Changing the password
+ * asks for it (MIN-1106): an open session alone, on a machine left unlocked,
+ * would otherwise set a new password and then use it to delete the account.
+ */
+export function hasFreshRecoveryOrPrimaryAuthentication(
+  claims: { amr?: unknown; iat?: unknown } | null | undefined,
+  nowSeconds: number = Math.floor(Date.now() / 1000)
+): boolean {
+  if (hasFreshPrimaryAuthentication(claims, nowSeconds)) return true;
+  if (!Array.isArray(claims?.amr)) return false;
+  return claims.amr.some((entry) => {
+    if (!entry || typeof entry !== "object") return false;
+    const { method, timestamp } = entry as { method?: unknown; timestamp?: unknown };
+    if (method !== "recovery" || typeof timestamp !== "number" || !Number.isFinite(timestamp)) {
+      return false;
+    }
+    const age = nowSeconds - timestamp;
+    return age >= 0 && age <= REAUTH_MAX_AGE_SECONDS;
+  });
+}
+
+/**
  * Require a recent primary sign-in before activating a newly enrolled factor.
  * A TOTP that was just enrolled cannot reauthenticate the owner of a stolen
  * AAL1 session; only the primary credential or identity provider can do that.

@@ -109,6 +109,7 @@ final class MinddyViewController: CAPBridgeViewController {
         navigationBar.onSelect = { [weak plugin] id in plugin?.navigationBarDidSelect(id) }
 
         guard let webView, let capacitorDelegate = webView.navigationDelegate as? NSObject else { return }
+        MainFrameMessageGate.install(on: webView, forwardingTo: capacitorDelegate)
         let guardDelegate = NavigationGuard(forwardingTo: capacitorDelegate, controller: self)
         navigationGuard = guardDelegate
         webView.navigationDelegate = guardDelegate
@@ -401,11 +402,32 @@ final class MinddyViewController: CAPBridgeViewController {
         bridge?.config.localURL.appendingPathComponent(name)
     }
 
+    /// The URL of the document the web view has committed. `webView.url`
+    /// already names a load that has only started, while the previous
+    /// document still runs and can still call the bridge (MIN-1106).
+    var committedURL: URL? {
+        webView?.backForwardList.currentItem?.url
+    }
+
     /// True when the document on screen is one of the app's own pages. Only
-    /// those may change the server.
+    /// those may change the server. Both the committed document and the
+    /// pending one must be local: a page that starts loading the local page
+    /// is still the page that asks.
     var showsLocalPage: Bool {
-        guard let current = webView?.url, let local = bridge?.config.localURL else { return false }
-        return current.scheme == local.scheme && current.host == local.host
+        guard let local = bridge?.config.localURL else { return false }
+        func isLocal(_ url: URL?) -> Bool {
+            guard let url else { return false }
+            return url.scheme == local.scheme && url.host == local.host
+        }
+        return isLocal(webView?.url) && isLocal(committedURL)
+    }
+
+    /// True when the document on screen belongs to the server the app is on,
+    /// committed and pending alike.
+    var showsServerPage: Bool {
+        guard let current = webView?.url, let committed = committedURL else { return false }
+        return ServerStore.url(current, isWithin: ServerStore.origin)
+            && ServerStore.url(committed, isWithin: ServerStore.origin)
     }
 
     func showServerChoice() {
@@ -769,6 +791,35 @@ final class MinddyViewController: CAPBridgeViewController {
 /// this WebView can reach the native bridge, so only the selected server may
 /// load in it. And a page that fails to load shows the bundled offline screen,
 /// except when the navigation was merely cancelled.
+/// Lets only the main frame reach the native plugins (MIN-1106).
+///
+/// Capacitor injects its bridge script into the main frame alone, but WebKit
+/// exposes the `bridge` message handler to every frame, so an embedded page
+/// (a previewed file, a frame inside a server page) could post a plugin call
+/// by hand and ask for sign-in while the top-level page passes the shell's
+/// URL checks. This gate replaces Capacitor's handler and forwards only the
+/// messages of the main frame.
+final class MainFrameMessageGate: NSObject, WKScriptMessageHandler {
+    static let handlerName = "bridge"
+    private let target: WKScriptMessageHandler
+
+    private init(target: WKScriptMessageHandler) {
+        self.target = target
+    }
+
+    static func install(on webView: WKWebView, forwardingTo capacitorHandler: NSObject) {
+        guard let target = capacitorHandler as? WKScriptMessageHandler else { return }
+        let contentController = webView.configuration.userContentController
+        contentController.removeScriptMessageHandler(forName: handlerName)
+        contentController.add(MainFrameMessageGate(target: target), name: handlerName)
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame else { return }
+        target.userContentController(userContentController, didReceive: message)
+    }
+}
+
 final class NavigationGuard: NSObject, WKNavigationDelegate {
     private let capacitorDelegate: NSObject
     private weak var controller: MinddyViewController?

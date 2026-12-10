@@ -29,6 +29,14 @@ vi.mock("@/lib/supabase-service", () => ({
 vi.mock("@/lib/managed-services", () => ({
   isManagedForgeEnabled: () => forgeEnabled,
 }));
+let instanceSessionUserId: string | null = "user-on-instance";
+vi.mock("@/lib/server/git/callback-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/git/callback-session")>()),
+  readForgeCallbackSession: async () => ({
+    userId: instanceSessionUserId,
+    applyCookies: (response: Response) => response,
+  }),
+}));
 vi.mock("@/lib/server/app-origin", () => ({
   canonicalAppOrigin: () => "https://cloud.example.com",
 }));
@@ -97,9 +105,12 @@ function seedInstance(): void {
 
 const { signRelayUserState } = await import("@/lib/server/forge-relay/user-broker");
 const { signRelayRequest } = await import("@/lib/server/forge-relay/protocol");
-const { GET: cloudAuthorize } = await import(
+const { GET: cloudAuthorize, POST: cloudAuthorizeConfirm } = await import(
   "@/app/api/relay/github/user-authorize/route"
 );
+const { NextRequest } = await import("next/server");
+const { consentHash } = await import("@/lib/server/forge-relay/broker-consent");
+const NONCE = "d".repeat(64);
 const { GET: cloudUserCallback } = await import(
   "@/app/api/relay/github/user-callback/route"
 );
@@ -110,8 +121,19 @@ const { GET: instanceUserCallback } = await import(
   "@/app/api/git/github/relay-user-callback/route"
 );
 
-function getRequest(url: string): never {
-  return { nextUrl: new URL(url) } as never;
+function getRequest(url: string, cookie?: string): never {
+  return new NextRequest(url, cookie ? { headers: { cookie } } : undefined) as never;
+}
+
+function confirmRequest(fields: Record<string, string>, cookie?: string): never {
+  return new NextRequest("https://cloud.example.com/api/relay/github/user-authorize", {
+    method: "POST",
+    body: new URLSearchParams(fields),
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      ...(cookie ? { cookie } : {}),
+    },
+  }) as never;
 }
 
 function signedDeliveryRequest(rawBody: string): Request {
@@ -138,7 +160,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/relay/github/user-authorize", () => {
-  it("redirects to GitHub with the Cloud callback URL after verifying the instance signature", async () => {
+  it("names the instance and where the token goes before anything else (MIN-1106)", async () => {
     const state = signRelayUserState({
       userId: "user-on-instance",
       origin: "settings",
@@ -148,13 +170,48 @@ describe("GET /api/relay/github/user-authorize", () => {
     const response = await cloudAuthorize(
       getRequest(`https://cloud.example.com/api/relay/github/user-authorize?instance=${INSTANCE_ID}&state=${encodeURIComponent(state)}`),
     );
-    expect(response.status).toBe(307);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    const html = await response.text();
+    expect(html).toContain("https://on-prem.example.com");
+    expect(html).toContain('method="post"');
+    expect(response.headers.get("set-cookie")).toMatch(/minddy_relay_broker=[0-9a-f]{64}.*SameSite=lax/i);
+  });
+
+  it("redirects to GitHub with the Cloud callback URL once this browser confirms", async () => {
+    const state = signRelayUserState({
+      userId: "user-on-instance",
+      origin: "settings",
+      callbackOrigin: "https://on-prem.example.com",
+      privateKey: privateKeyPem,
+    });
+    const response = await cloudAuthorizeConfirm(confirmRequest(
+      { instance: INSTANCE_ID, state, nonce: NONCE },
+      `minddy_relay_broker=${NONCE}`,
+    ));
+    expect(response.status).toBe(303);
     const location = new URL(response.headers.get("location") as string);
     expect(location.origin + location.pathname).toBe("https://github.com/login/oauth/authorize");
     expect(location.searchParams.get("client_id")).toBe("app-client-id");
     expect(location.searchParams.get("redirect_uri")).toBe(
       "https://cloud.example.com/api/relay/github/user-callback",
     );
+  });
+
+  it("refuses a confirmation posted without this browser's nonce", async () => {
+    const state = signRelayUserState({
+      userId: "user-on-instance",
+      callbackOrigin: "https://on-prem.example.com",
+      privateKey: privateKeyPem,
+    });
+    const missing = await cloudAuthorizeConfirm(
+      confirmRequest({ instance: INSTANCE_ID, state, nonce: NONCE }));
+    expect(missing.status).toBe(400);
+    const other = await cloudAuthorizeConfirm(confirmRequest(
+      { instance: INSTANCE_ID, state, nonce: NONCE },
+      `minddy_relay_broker=${"e".repeat(64)}`,
+    ));
+    expect(other.status).toBe(400);
   });
 
   it("refuses an unverifiable state and stays unavailable without the managed forge", async () => {
@@ -184,9 +241,13 @@ describe("GET /api/relay/github/user-callback", () => {
       userId: "user-on-instance",
       origin: "settings",
       callbackOrigin: "https://on-prem.example.com",
+      consent: consentHash(NONCE),
     });
     const response = await cloudUserCallback(
-      getRequest(`https://cloud.example.com/api/relay/github/user-callback?code=oauth-code&state=${encodeURIComponent(state)}`),
+      getRequest(
+        `https://cloud.example.com/api/relay/github/user-callback?code=oauth-code&state=${encodeURIComponent(state)}`,
+        `minddy_relay_broker=${NONCE}`,
+      ),
     );
 
     expect(response.status).toBe(307);
@@ -197,6 +258,21 @@ describe("GET /api/relay/github/user-callback", () => {
     const row = fakeTables["forge_relay_user_deliveries"]?.[0] as Record<string, unknown>;
     expect(row).toMatchObject({ instance_id: INSTANCE_ID, user_id: "user-on-instance" });
     expect(String(row.access_token_encrypted)).not.toContain("user-access-token");
+  });
+
+  it("creates no delivery for a browser that did not confirm (MIN-1106)", async () => {
+    const { signCloudUserState } = await import("@/lib/server/forge-relay/user-broker");
+    const state = signCloudUserState({
+      instanceId: INSTANCE_ID,
+      userId: "user-on-instance",
+      callbackOrigin: "https://on-prem.example.com",
+      consent: consentHash(NONCE),
+    });
+    const url = `https://cloud.example.com/api/relay/github/user-callback?code=oauth-code&state=${encodeURIComponent(state)}`;
+    expect((await cloudUserCallback(getRequest(url))).status).toBe(403);
+    expect((await cloudUserCallback(
+      getRequest(url, `minddy_relay_broker=${"e".repeat(64)}`))).status).toBe(403);
+    expect(fakeTables["forge_relay_user_deliveries"] ?? []).toHaveLength(0);
   });
 
   it("refuses an invalid state without exchanging anything", async () => {
@@ -251,15 +327,18 @@ describe("GET /api/git/github/relay-user-callback (instance)", () => {
     relayResponse = {
       ok: true,
       error: null,
+      // Cloud answers `consumeUserDelivery`'s result as is.
       data: {
         status: "delivered",
-        userId: "user-on-instance",
-        account: { id: 777, login: "octo", avatarUrl: null },
-        tokens: {
-          accessToken: "user-access-token",
-          expiresAt: null,
-          refreshToken: "user-refresh-token",
-          scope: "",
+        delivery: {
+          userId: "user-on-instance",
+          account: { id: 777, login: "octo", avatarUrl: null },
+          tokens: {
+            accessToken: "user-access-token",
+            expiresAt: null,
+            refreshToken: "user-refresh-token",
+            scope: "",
+          },
         },
       },
     };
@@ -279,6 +358,28 @@ describe("GET /api/git/github/relay-user-callback (instance)", () => {
     expect(relayCalls).toEqual([
       { path: "/api/relay/github/user-delivery", body: { deliveryId: expect.any(String) } },
     ]);
+  });
+
+  it("stores nothing for another signed-in account than the one that started (MIN-1106)", async () => {
+    instanceSessionUserId = "someone-else";
+    relayResponse = {
+      ok: true,
+      error: null,
+      data: {
+        status: "delivered",
+        delivery: {
+          userId: "user-on-instance",
+          account: { id: 777, login: "octo", avatarUrl: null },
+          tokens: { accessToken: "t", expiresAt: null, refreshToken: null, scope: "" },
+        },
+      },
+    };
+    const response = await instanceUserCallback(
+      getRequest(`http://localhost/api/git/github/relay-user-callback?delivery=${crypto.randomUUID()}`),
+    );
+    expect(response.headers.get("location")).toContain("git=error");
+    expect(upsertUserIdentity).not.toHaveBeenCalled();
+    instanceSessionUserId = "user-on-instance";
   });
 
   it("returns the user to settings with an error when the delivery is unavailable", async () => {

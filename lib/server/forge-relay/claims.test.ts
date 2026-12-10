@@ -194,11 +194,13 @@ describe("claim state", () => {
       instanceId: INSTANCE_ID,
       code: CODE,
       installationId: 4242,
+      consent: "a".repeat(64),
     });
     expect(verifyRelayClaimAuthorizationState(token)).toEqual({
       instanceId: INSTANCE_ID,
       code: CODE,
       installationId: 4242,
+      consent: "a".repeat(64),
     });
     expect(verifyRelayClaimAuthorizationState(`${token}x`)).toBeNull();
   });
@@ -353,5 +355,20 @@ describe("consumeRelayClaim", () => {
     await expect(consumeRelayClaim({ instanceId: INSTANCE_ID, code: CODE })).resolves.toEqual({
       status: "pending",
     });
+  });
+});
+
+describe("routes that start a claim (MIN-1106)", () => {
+  // The instance's claim poll accepts only codes bound to the polling
+  // account. A route that hands out a bare code registers a claim with Cloud
+  // that its own browser can never follow.
+  it.each([
+    "app/api/account/git-connections/route.ts",
+    "app/api/projects/[id]/git-link/route.ts",
+  ])("%s mints account-bound codes only", async (path) => {
+    const { readFile } = await import("node:fs/promises");
+    const source = await readFile(new URL(`../../../${path}`, import.meta.url), "utf8");
+    expect(source).not.toMatch(/\bgenerateClaimCode\s*\(/);
+    expect(source).toMatch(/generateAccountBoundClaimCode\(\{\s*userId: auth\.user\.id/);
   });
 });

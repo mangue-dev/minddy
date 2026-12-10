@@ -2,7 +2,8 @@ import { nameLastGuestWriters } from "@/lib/server/share-guests";
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { resolvePageActor } from "@/lib/server/page-actor";
+import { pageForActor, resolvePageActor } from "@/lib/server/page-actor";
+import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 import { discardPage, getPage, trashPage, updatePage } from "@/lib/server/pages";
 
 type RouteContext = { params: Promise<{ id: string; pageId: string }> };
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   }
   const [named] = await nameLastGuestWriters(id, [result.page],
     auth.actor.kind === "member" ? auth.actor.id : null);
-  return NextResponse.json(named);
+  return NextResponse.json(pageForActor(auth.actor, named as unknown as Record<string, unknown>));
 }
 
 /**
@@ -41,6 +42,10 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   const { id, pageId } = await params;
   const auth = await resolvePageActor(request, id, pageId);
   if (!auth.ok) return auth.response;
+  // Wide enough for a title typed live; a share link's guests count per
+  // address, as on the comment routes (MIN-1106).
+  const limited = rateLimitRefusal(auth.actor.rateKey, "page-update", { limit: 120 });
+  if (limited) return limited;
   const t = await getTranslations("ApiErrors");
 
   let body: unknown;
@@ -58,13 +63,14 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   if (!result.ok) {
     if (result.conflict) {
       return NextResponse.json(
-        { error: t(result.errorKey), conflict: true, page: result.conflict },
+        { error: t(result.errorKey), conflict: true,
+          page: pageForActor(auth.actor, result.conflict as unknown as Record<string, unknown>) },
         { status: result.status }
       );
     }
     return NextResponse.json({ error: t(result.errorKey) }, { status: result.status });
   }
-  return NextResponse.json(result.page);
+  return NextResponse.json(pageForActor(auth.actor, result.page as unknown as Record<string, unknown>));
 }
 
 /**

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
 import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
+import { readBoundedFormData } from "@/lib/server/forge-relay/request-body";
 import { UPLOAD_PART_BYTES } from "@/lib/attachment-upload-limits";
 import { StagedUploadError, storeStagedPart } from "@/lib/server/staged-uploads";
 
@@ -23,7 +24,8 @@ export async function POST(request: NextRequest) {
   const refused = rateLimitRefusal(auth.user.id, "upload-part", { limit: 120 });
   if (refused) return refused;
 
-  const form = await request.formData().catch(() => null);
+  const body = await readBoundedFormData(request, UPLOAD_PART_BYTES + 64 * 1024);
+  const form = body.ok ? body.form : null;
   const uploadId = form?.get("upload_id");
   const index = Number(form?.get("index"));
   const part = form?.get("part");

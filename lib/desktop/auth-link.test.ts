@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildDesktopAuthUrl,
   desktopAuthLinkFromCallback,
+  desktopAuthLinkMatchesServer,
   parseDesktopAuthLink,
   type DesktopAuthLink,
 } from "./auth-link";
@@ -163,5 +164,33 @@ describe("parseDesktopAuthLink", () => {
   it("refuse un lien vide et une URL illisible", () => {
     expect(parseDesktopAuthLink("minddy://auth")).toBeNull();
     expect(parseDesktopAuthLink("")).toBeNull();
+  });
+});
+
+describe("buildDesktopAuthUrl names its server (MIN-1106)", () => {
+  it("adds the issuing origin, which the link reader ignores", () => {
+    const url = buildDesktopAuthUrl(
+      { kind: "code", code: "c", next: "/home", turn: "t" },
+      "https://www.minddy.app",
+    );
+    expect(new URL(url).searchParams.get("origin")).toBe("https://www.minddy.app");
+    expect(parseDesktopAuthLink(url)).toEqual({ kind: "code", code: "c", next: "/home", turn: "t" });
+  });
+});
+
+describe("desktopAuthLinkMatchesServer (MIN-1106)", () => {
+  const cloud = "https://www.minddy.app";
+  it("delivers a link issued by the selected server", () => {
+    expect(desktopAuthLinkMatchesServer(`minddy://auth?code=c&origin=${encodeURIComponent(cloud)}`, cloud)).toBe(true);
+  });
+
+  it("drops a link issued by another server than the selected one", () => {
+    expect(desktopAuthLinkMatchesServer(
+      `minddy://auth?code=c&origin=${encodeURIComponent(cloud)}`, "https://minddy.example.com",
+    )).toBe(false);
+  });
+
+  it("accepts a link from a server too old to name itself", () => {
+    expect(desktopAuthLinkMatchesServer("minddy://auth?code=c", "https://minddy.example.com")).toBe(true);
   });
 });

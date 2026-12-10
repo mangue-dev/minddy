@@ -75,10 +75,13 @@ with the core release:
    `package.json` (see `scripts/prepare-release.mjs`).
 2. `scripts/mcp-registry-manifest.test.mjs` keeps the manifest honest in CI:
    namespace, hosted endpoint, schema, and version sync with `package.json`.
-3. Once the release ships, `.github/workflows/publish-mcp-registry.yml` runs
-   (on the GitHub release `published` event, or manually): it fetches the
-   checksum-pinned `mcp-publisher` (`scripts/fetch-mcp-publisher.mjs`), logs
-   in with OIDC, and publishes.
+3. Once the release ships, `release.yml` dispatches
+   `.github/workflows/publish-mcp-registry.yml` with the version. A release
+   created with the workflow token starts no `release` event run, so the
+   dispatch is explicit. The job waits for approval in the `public-release`
+   environment, checks out the release tag, fetches the checksum-pinned
+   `mcp-publisher` (`scripts/fetch-mcp-publisher.mjs`), logs in with OIDC, and
+   publishes.
 
 The workflow is separate from `release.yml` on purpose: a registry outage
 must neither fail a finished release nor make the release unreplayable.

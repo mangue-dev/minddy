@@ -205,7 +205,16 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
   const userId = searchParams.get("userId");
 
   // Cancel a pending invitation: the owner, or the member who sent it.
+  // Shares the invitation writes' limit: cancelling frees the address for
+  // another invitation email (MIN-1106).
   if (invitationId) {
+    const rl = checkSessionRateLimit(auth.user.id, "project-members-write", { limit: 20 });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Too many requests", retry_after: rl.retryAfter },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
+      );
+    }
     const result = await cancelInvitation({
       projectId: id,
       actorId: auth.user.id,

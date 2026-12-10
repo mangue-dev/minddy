@@ -1,4 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
+import {
+  brokerConsentMatches,
+  clearBrokerConsent,
+} from "@/lib/server/forge-relay/broker-consent";
 
 import { isManagedForgeEnabled } from "@/lib/managed-services";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
@@ -39,6 +43,13 @@ export async function GET(request: NextRequest) {
 
   if ((!state && !claimState) || !code) {
     return fail("This authorization request is invalid or expired.");
+  }
+  // A user authorization hands tokens to an instance, and a claim binds an
+  // installation to one: only the browser that confirmed on Cloud, or went
+  // through setup, may finish either (MIN-1106). The code is not exchanged
+  // otherwise.
+  if (!brokerConsentMatches(request, claimState ? claimState.consent : state?.consent)) {
+    return fail("This authorization was not confirmed in this browser.", 403);
   }
 
   try {
@@ -85,7 +96,7 @@ export async function GET(request: NextRequest) {
       `/api/git/github/relay-user-callback?delivery=${encodeURIComponent(deliveryId)}`,
       state.callbackOrigin,
     );
-    return NextResponse.redirect(returnUrl);
+    return clearBrokerConsent(NextResponse.redirect(returnUrl));
   } catch (err) {
     console.error("[relay/github/user-callback] failed:", err);
     return fail("GitHub refused the authorization.");

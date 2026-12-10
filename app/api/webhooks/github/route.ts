@@ -668,6 +668,7 @@ async function handleIssueComment(payload: IssueCommentEvent): Promise<void> {
     prNumber: number,
     body: payload.comment.body,
     authorLogin: actor?.login ?? null,
+    authorAccountId: actorAccountId(actor),
     sourceEventId: String(payload.comment.id ?? ""),
   });
 }

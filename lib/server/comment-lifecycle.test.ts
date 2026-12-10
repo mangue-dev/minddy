@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
@@ -69,5 +69,38 @@ describe("atomic comment attachment cleanup", () => {
       expect(source).toContain("deleted.storagePaths");
       expect(source).not.toContain('.in("comment_id", commentIds)');
     }
+  });
+});
+
+/**
+ * The definition in force: `marker` in the last migration that contains it,
+ * up to the end of its statement (`$$;` for a function, `;` otherwise).
+ */
+function latestDefinition(marker: string, end: string): string {
+  const dir = join(process.cwd(), "supabase/migrations");
+  const files = readdirSync(dir).filter((name) => name.endsWith(".sql")).sort().reverse();
+  for (const name of files) {
+    const sql = readFileSync(join(dir, name), "utf8");
+    const start = sql.lastIndexOf(marker);
+    if (start >= 0) return sql.slice(start, sql.indexOf(end, start) + end.length);
+  }
+  throw new Error(`no migration defines ${marker}`);
+}
+
+describe("comment deletion asks for the comment capability (MIN-1106)", () => {
+  it("authorizes the atomic delete like the comments_delete policy", () => {
+    const fn = latestDefinition("CREATE OR REPLACE FUNCTION public.delete_comment_thread_atomic(", "$$;");
+    expect(fn).toContain("public.can_comment_on_parent(");
+    expect(fn).not.toContain("can_access_comment_parent(");
+    expect(fn).toContain("OR v_target.via_assistant");
+  });
+
+  it("never lets a page comment author delete a Numo reply", () => {
+    expect(latestDefinition("CREATE POLICY page_comments_delete", ";\n")).toContain("via_assistant = false");
+    const route = readFileSync(
+      join(process.cwd(), "app/api/projects/[id]/pages/[pageId]/comments/[commentId]/route.ts"),
+      "utf8",
+    );
+    expect(route).toContain('.eq("via_assistant", false)');
   });
 });

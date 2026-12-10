@@ -175,14 +175,28 @@ export async function enqueueRelayDeliveryForProvider(input: {
   return !error;
 }
 
+/** `<origin>/api/webhooks/gitlab` of a registered webhook URL, or null. */
+export function gitlabReceiverUrl(webhookUrl: string): string | null {
+  try {
+    return new URL("/api/webhooks/gitlab", webhookUrl).toString();
+  } catch {
+    return null;
+  }
+}
+
 function fanoutSignature(secret: string, rawBody: string): string {
   return (
     "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex")
   );
 }
 
-/** Provider-specific fan-out headers. GitLab deliveries carry the per-repo
- * secret in `X-Gitlab-Token` — exactly what the instance receiver verifies. */
+/**
+ * Provider-specific fan-out headers. Both providers are signed with the
+ * instance's relay webhook secret: Cloud stores only a digest of a GitLab
+ * repository's own secret, so it cannot present it in `X-Gitlab-Token`. The
+ * instance's GitLab receiver verifies `X-Minddy-Relay-Signature` instead
+ * (MIN-1106).
+ */
 function fanoutHeaders(input: {
   provider: string;
   secret: string;
@@ -193,7 +207,7 @@ function fanoutHeaders(input: {
   if (input.provider === "gitlab") {
     return {
       "Content-Type": "application/json",
-      "X-Gitlab-Token": input.secret,
+      "X-Minddy-Relay-Signature": fanoutSignature(input.secret, input.rawBody),
       ...(input.event ? { "X-Gitlab-Event": input.event } : {}),
       "X-Gitlab-Event-UUID": input.guid,
       "X-Minddy-Relay": "1",
@@ -262,7 +276,11 @@ export async function processDueRelayDeliveries(limit = 25): Promise<FanoutOutco
       continue;
     }
 
-    const endpoint = target.webhook_url;
+    // The instance registers its GitHub receiver; GitLab events go to the
+    // GitLab receiver of the same origin.
+    const endpoint = target.webhook_url && row.provider === "gitlab"
+      ? gitlabReceiverUrl(target.webhook_url)
+      : target.webhook_url;
     const secret = target.webhook_secret;
 
     // Not registered (yet): this pass counts as an attempt on the same

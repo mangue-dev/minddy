@@ -55,8 +55,10 @@ export function safeRelayReturnPath(value: string | null | undefined): string {
     value.startsWith("/") &&
     !value.startsWith("//") &&
     !value.includes("\\") &&
-    !value.includes("\r") &&
-    !value.includes("\n")
+    // Every C0 control, tab included: the URL parser drops tabs and line
+    // breaks, so "/\t/evil.example" would become "//evil.example" (MIN-1106).
+    // oxlint-disable-next-line no-control-regex -- control characters are exactly what this rejects
+    !/[\u0000-\u001f\u007f]/.test(value)
       ? value
       : RELAY_DEFAULT_RETURN_PATH
   );
@@ -128,6 +130,8 @@ export function signCloudUserState(payload: {
   userId: string;
   origin?: string;
   callbackOrigin: string;
+  /** Hash of the consent nonce of the browser that confirmed (broker-consent.ts). */
+  consent: string;
 }): string {
   const body = Buffer.from(
     JSON.stringify({ kind: "forge-relay-user-cloud", ...payload, iat: Date.now() }),
@@ -137,7 +141,13 @@ export function signCloudUserState(payload: {
 
 export function verifyCloudUserState(
   token: string | null | undefined,
-): { instanceId: string; userId: string; origin?: string; callbackOrigin: string } | null {
+): {
+  instanceId: string;
+  userId: string;
+  origin?: string;
+  callbackOrigin: string;
+  consent?: string;
+} | null {
   if (!token) return null;
   const dotIndex = token.indexOf(".");
   if (dotIndex <= 0 || dotIndex === token.length - 1) return null;
@@ -159,6 +169,7 @@ export function verifyCloudUserState(
       userId?: string;
       origin?: string;
       callbackOrigin?: string;
+      consent?: string;
       iat?: number;
     };
     if (
@@ -177,6 +188,7 @@ export function verifyCloudUserState(
       userId: payload.userId,
       ...(payload.origin ? { origin: payload.origin } : {}),
       callbackOrigin: payload.callbackOrigin,
+      ...(typeof payload.consent === "string" ? { consent: payload.consent } : {}),
     };
   } catch {
     return null;

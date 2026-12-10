@@ -11,7 +11,7 @@ import { resolvePrScope, type PrScope } from "./pr-scope";
 import {
   claimDenialNotice,
   claimMemberMention,
-  forgeAuthorMemberId,
+  forgeAuthorMember,
   MENTION_LIMIT_PER_AUTHOR,
 } from "./forge-mention-guard";
 
@@ -61,10 +61,12 @@ import {
 
 /** The projects that have a say in this PR, in the order of the payer. */
 interface MentionScope {
-  /** The minddy account which will carry the proofreading. */
+  /** The owner of the first project, who answers a refusal. */
   userId: string;
-  /** All projects concerned: we look for the author among THEIR members. */
+  /** All live projects concerned: we look for the author among THEIR members. */
   projectIds: string[];
+  /** Each project's owner: the review is billed to the author's project. */
+  owners: Map<string, string>;
 }
 
 /**
@@ -81,17 +83,21 @@ interface MentionScope {
 async function scopeForPr(pr: PullRequestRow): Promise<MentionScope | null> {
   const service = getServiceClient();
   const ordered: Array<{ id: string; owner: string | null }> = [];
+  // A project in the trash has no say: neither its owner pays nor its members
+  // qualify (MIN-1106).
+  const live = (projects: { owner_id?: string; deleted_at?: string | null } | null | undefined) =>
+    projects && !projects.deleted_at ? projects.owner_id ?? null : null;
 
   if (pr.issue_id) {
-    const { data } = await issueStore(service).select("project_id, projects(owner_id)")
+    const { data } = await issueStore(service).select("project_id, projects(owner_id, deleted_at)")
       .eq("id", pr.issue_id)
       .maybeSingle();
     const row = data as {
       project_id?: string | null;
-      projects?: { owner_id?: string } | null;
+      projects?: { owner_id?: string; deleted_at?: string | null } | null;
     } | null;
-    if (row?.project_id) {
-      ordered.push({ id: row.project_id, owner: row.projects?.owner_id ?? null });
+    if (row?.project_id && live(row.projects)) {
+      ordered.push({ id: row.project_id, owner: live(row.projects) });
     }
   }
 
@@ -101,22 +107,27 @@ async function scopeForPr(pr: PullRequestRow): Promise<MentionScope | null> {
   // resend the invoice randomly.
   const { data } = await service
     .from("project_git_links")
-    .select("project_id, created_at, projects(owner_id)")
+    .select("project_id, created_at, projects(owner_id, deleted_at)")
     .eq("provider", pr.provider)
     .eq("repo_full_name", await repositoryStorageName(pr.provider,
       pr.repo_full_name,false,service))
     .order("created_at", { ascending: true });
   for (const row of (data ?? []) as Array<{
     project_id?: string | null;
-    projects?: { owner_id?: string } | null;
+    projects?: { owner_id?: string; deleted_at?: string | null } | null;
   }>) {
     if (!row.project_id || ordered.some((p) => p.id === row.project_id)) continue;
-    ordered.push({ id: row.project_id, owner: row.projects?.owner_id ?? null });
+    if (!live(row.projects)) continue;
+    ordered.push({ id: row.project_id, owner: live(row.projects) });
   }
 
-  const userId = ordered.find((p) => p.owner)?.owner;
-  if (!userId) return null;
-  return { userId, projectIds: ordered.map((p) => p.id) };
+  const owned = ordered.filter((p): p is { id: string; owner: string } => !!p.owner);
+  if (owned.length === 0) return null;
+  return {
+    userId: owned[0].owner,
+    projectIds: owned.map((p) => p.id),
+    owners: new Map(owned.map((p) => [p.id, p.owner])),
+  };
 }
 
 /**
@@ -159,6 +170,8 @@ export async function handleForgeNumoMention(opts: {
   prNumber: number;
   body: string | null | undefined;
   authorLogin: string | null;
+  /** The forge's stable id of the comment author: who it is (MIN-1106). */
+  authorAccountId: string | null;
   sourceEventId: string;
 }): Promise<void> {
   const body = opts.body ?? "";
@@ -182,16 +195,20 @@ export async function handleForgeNumoMention(opts: {
       );
       return;
     }
-    const { userId, projectIds } = target;
+    const { projectIds } = target;
 
     // MIN-330 — authorization BEFORE debit: a stranger must not consume
     // the counter of a deposit (this would be a denial of service to members), it
     // has his own, which only serves to answer him once.
-    const actorId = await forgeAuthorMemberId({
+    const member = await forgeAuthorMember({
       provider: opts.provider,
       projectIds,
-      authorLogin: opts.authorLogin,
+      authorAccountId: opts.authorAccountId,
     });
+    const actorId = member?.actorId ?? null;
+    // The review runs in the author's own project, billed to its owner
+    // (MIN-1106); a refusal is answered by the first project's owner.
+    const userId = (member && target.owners.get(member.projectId)) ?? target.userId;
     const throttle = actorId
       ? await claimMemberMention({
           provider: opts.provider,
@@ -233,7 +250,8 @@ export async function handleForgeNumoMention(opts: {
       userId,
       actorId,
       supabase: getServiceClient(),
-      projectId: projectIds[0] ?? null,
+      projectId: member?.projectId ?? null,
+      readOnlyProject: true,
       sourceEventId: opts.sourceEventId,
       question: { author: opts.authorLogin, body },
     });

@@ -168,7 +168,9 @@ function rewriteSubpageLinks(
 /** A page title as Markdown link text: brackets and backslashes would otherwise
     end the label early or swallow the next character. */
 function escapeLinkLabel(label: string): string {
-  return label.replace(/[\\[\]]/g, "\\$&");
+  // A `<` that could open an HTML tag too, as escapeMarkdownTags does for body
+  // text: a title must not be live HTML in the exported file (MIN-1106).
+  return label.replace(/[\\[\]]/g, "\\$&").replace(/<(?=[A-Za-z/!?])/g, "&lt;");
 }
 
 /**

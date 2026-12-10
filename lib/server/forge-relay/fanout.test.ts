@@ -249,6 +249,26 @@ describe("processDueRelayDeliveries", () => {
     });
   });
 
+  // Cloud keeps only a digest of a GitLab repository's own secret, so it
+  // signs with the instance's relay secret and targets its GitLab receiver
+  // (MIN-1106).
+  it("sends a GitLab delivery to the instance's GitLab receiver, signed with its relay secret", async () => {
+    const delivery = dueDelivery({ provider: "gitlab", event: "Merge Request Hook" });
+    seedWorld({ deliveries: [delivery] });
+
+    await processDueRelayDeliveries();
+    const { url, options } = safeFetchCalls[0];
+    expect(url).toBe("https://on-prem.example.com/api/webhooks/gitlab");
+    const headers = new Headers(options.headers);
+    expect(headers.get("x-gitlab-token")).toBeNull();
+    expect(headers.get("x-gitlab-event")).toBe("Merge Request Hook");
+    expect(headers.get("x-gitlab-event-uuid")).toBe(delivery.delivery_guid);
+    expect(headers.get("x-minddy-relay")).toBe("1");
+    expect(headers.get("x-minddy-relay-signature")).toBe(
+      "sha256=" + crypto.createHmac("sha256", WEBHOOK_SECRET).update(String(options.body)).digest("hex"),
+    );
+  });
+
   it("delivers through an authorized sealed instance without storing its endpoint or secret", async () => {
     const delivery = dueDelivery();
     seedWorld({ deliveries: [delivery] });

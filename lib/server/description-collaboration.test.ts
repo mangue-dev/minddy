@@ -257,6 +257,22 @@ describe("writers outside a session", () => {
     expect(await markdownOf(h.row!.content)).toBe("Context, being typed\n\nSteps, rewritten by Numo");
   });
 
+  // MIN-1106: typing pending before the agent's write was read used to be
+  // reverted, as the agent's Markdown predates it.
+  it("keeps pending typing the agent's Markdown predates", async () => {
+    const typed = doc(paragraph("Context, typed before the agent read", "a"), paragraph("Steps", "b"));
+    await authority.submitDescriptionBatch("issue", "issue-1",
+      submission(h.row!.revision, stepsBetween(h.row!.content, typed)), "user-2");
+    await authority.syncDescriptionWrite({
+      kind: "issue", id: "issue-1", projectId: "project-1",
+      markdown: "Context\n\nSteps, rewritten by Numo", authorId: "user-1",
+    });
+    expect(await markdownOf(h.row!.content))
+      .toBe("Context, typed before the agent read\n\nSteps, rewritten by Numo");
+    // The typing stays pending, so its materialization writes it out.
+    expect(h.row!.materializedRevision).toBeLessThan(h.row!.revision);
+  });
+
   it("folds a Markdown written outside the authority on the next read, only when nothing is pending", async () => {
     h.description = "Context\n\nSteps from GitHub";
     const snapshot = await authority.readDescriptionSnapshot("issue", "issue-1", "user-1");

@@ -159,7 +159,11 @@ async function enumerateCandidateRepos(
 
 export type BindResult =
   | { ok: true; link: ProjectGitLink }
-  | { ok: false; errorKey: "connectionNotFound" | "repoNotFound"; status: number };
+  | {
+      ok: false;
+      errorKey: "connectionNotFound" | "repoNotFound" | "repoNameConflict";
+      status: number;
+    };
 
 /**
  * Links a repository to a project. Verifies that the connection belongs to the user,
@@ -191,6 +195,22 @@ export async function bindRepo(params: {
   const storedName = protectNames
     ? await registerRepositoryName(connection.provider,repo.full_name)
     : repo.full_name;
+  // Pull requests and their policies find a repository by its name. A name
+  // still held by another project's link to a different repository (a
+  // recycled or renamed namespace) would let this link read that project's
+  // pull requests (MIN-1106).
+  const { data: homonyms, error: homonymError } = await supabase
+    .from("project_git_links")
+    .select("project_id")
+    .eq("provider", connection.provider)
+    .eq("repo_full_name", storedName)
+    .neq("external_repo_id", repo.external_repo_id)
+    .neq("project_id", params.projectId)
+    .limit(1);
+  if (homonymError) throw new Error(homonymError.message);
+  if ((homonyms ?? []).length > 0) {
+    return { ok: false, errorKey: "repoNameConflict", status: 409 };
+  }
   const previousNames = previousLink?.provider === connection.provider &&
     previousLink.external_repo_id === repo.external_repo_id
     ? previousLink.repo_previous_names ?? [] : [];

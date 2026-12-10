@@ -21,17 +21,34 @@ const OWNER_ID = "11111111-1111-4111-8111-111111111111";
 const MEMBER_ID = "22222222-2222-4222-8222-222222222222";
 const PR_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
+const OTHER_PROJECT_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+const OTHER_OWNER_ID = "44444444-4444-4444-8444-444444444444";
+
 const world = {
-  /** forge login → minddy user who connected this account. */
-  identities: [] as Array<{ user_id: string; account_login: string; provider: string }>,
+  /** forge account → minddy user who connected it. */
+  identities: [] as Array<{
+    user_id: string;
+    account_login: string;
+    provider: string;
+    provider_account_id?: string;
+    source?: string;
+  }>,
+  /** Members of PROJECT_ID. */
   members: [] as string[],
+  /** Members of OTHER_PROJECT_ID. */
+  otherMembers: [] as string[],
   /** Members whose project role is `reader` (MIN-693). */
   readers: new Set<string>(),
   links: [{ provider: "github", repo_full_name: REPO, project_id: PROJECT_ID }],
+  trashed: new Set<string>(),
   /** The persisted counter, as rendered by the SQL function. */
   counters: new Map<string, number>(),
   rpcFails: false,
 };
+
+function ownerOf(projectId: string): string {
+  return projectId === OTHER_PROJECT_ID ? OTHER_OWNER_ID : OWNER_ID;
+}
 
 vi.mock("@/lib/supabase-service", () => {
   const from = (table: string) => {
@@ -50,16 +67,23 @@ vi.mock("@/lib/supabase-service", () => {
           .map((l) => ({
             project_id: l.project_id,
             created_at: "2026-01-01T00:00:00Z",
-            projects: { owner_id: OWNER_ID },
+            projects: {
+              owner_id: ownerOf(l.project_id),
+              deleted_at: world.trashed.has(l.project_id) ? "2026-12-01" : null,
+            },
           }));
       }
-      if (table === "projects") return [{ owner_id: OWNER_ID }];
+      if (table === "projects") {
+        const id = (filters.id as string | undefined) ?? PROJECT_ID;
+        return world.trashed.has(id) ? [] : [{ id, owner_id: ownerOf(id) }];
+      }
       if (table === "project_members") {
-        return world.members
+        const projectId = (filters.project_id as string | undefined) ?? PROJECT_ID;
+        return (projectId === OTHER_PROJECT_ID ? world.otherMembers : world.members)
           .filter((user_id) => !filters.user_id || filters.user_id === user_id)
           .map((user_id) => ({
             user_id,
-            project_id: PROJECT_ID,
+            project_id: projectId,
             role: world.readers.has(user_id) ? "reader" : "member",
             can_comment: false,
           }));
@@ -68,7 +92,12 @@ vi.mock("@/lib/supabase-service", () => {
         return world.identities
           .filter((i) => i.provider === filters.provider)
           .filter((i) => !inValues || inValues.includes(i.user_id))
-          .map((i) => ({ user_id: i.user_id, account_login: i.account_login }));
+          .map((i) => ({
+            user_id: i.user_id,
+            account_login: i.account_login,
+            provider_account_id: i.provider_account_id ?? `id-${i.account_login}`,
+            source: i.source ?? "local",
+          }));
       }
       return [];
     };
@@ -123,7 +152,8 @@ const createPullRequestComment = vi.fn(async (_opts: { body: string }) => ({
   id: 1,
   html_url: "u",
 }));
-const startNumoPrReview = vi.fn(async (_input: { userId: string; actorId?: string }) => null);
+const startNumoPrReview = vi.fn(
+  async (_input: { userId: string; actorId?: string; projectId?: string | null }) => null);
 
 vi.mock("./pr-scope", () => ({
   resolvePrScope: vi.fn(async () => ({
@@ -136,13 +166,18 @@ vi.mock("./pr-numo-review", () => ({ startNumoPrReview }));
 const { handleForgeNumoMention } = await import("./pr-mention");
 const { MENTION_LIMIT_PER_AUTHOR } = await import("./forge-mention-guard");
 
-function mention(login: string | null, body = "@numo peux-tu relire ?") {
+function mention(
+  login: string | null,
+  body = "@numo peux-tu relire ?",
+  accountId: string | null = login ? `id-${login.toLowerCase()}` : null,
+) {
   return handleForgeNumoMention({
     provider: "github",
     repoFullName: REPO,
     prNumber: 42,
     body,
     authorLogin: login,
+    authorAccountId: accountId,
     sourceEventId: "forge-comment-1",
   });
 }
@@ -154,6 +189,9 @@ beforeEach(() => {
     { user_id: MEMBER_ID, account_login: "collegue", provider: "github" },
   ];
   world.members = [MEMBER_ID];
+  world.otherMembers = [];
+  world.links = [{ provider: "github", repo_full_name: REPO, project_id: PROJECT_ID }];
+  world.trashed.clear();
   world.readers.clear();
   world.counters.clear();
   world.rpcFails = false;
@@ -214,6 +252,42 @@ describe("handleForgeNumoMention — who may trigger", () => {
     await mention("collegue");
     expect(startNumoPrReview.mock.calls[0][0].userId).toBe(OWNER_ID);
     expect(startNumoPrReview.mock.calls[0][0].actorId).toBe(MEMBER_ID);
+  });
+});
+
+describe("handleForgeNumoMention — identity and authority (MIN-1106)", () => {
+  it("does not trust a login that now belongs to another forge account", async () => {
+    await mention("collegue", "@numo relis", "id-someone-who-took-the-login");
+    expect(startNumoPrReview).not.toHaveBeenCalled();
+  });
+
+  it("ignores demo connections", async () => {
+    world.identities = [{ user_id: MEMBER_ID, account_login: "collegue",
+      provider: "github", source: "demo" }];
+    await mention("collegue");
+    expect(startNumoPrReview).not.toHaveBeenCalled();
+  });
+
+  it("runs the review in the author's own project, billed to its owner", async () => {
+    world.links = [
+      { provider: "github", repo_full_name: REPO, project_id: PROJECT_ID },
+      { provider: "github", repo_full_name: REPO, project_id: OTHER_PROJECT_ID },
+    ];
+    world.members = [];
+    world.otherMembers = [MEMBER_ID];
+    await mention("collegue");
+    expect(startNumoPrReview).toHaveBeenCalledTimes(1);
+    expect(startNumoPrReview.mock.calls[0][0]).toMatchObject({
+      userId: OTHER_OWNER_ID,
+      actorId: MEMBER_ID,
+      projectId: OTHER_PROJECT_ID,
+    });
+  });
+
+  it("gives a project in the trash no say", async () => {
+    world.trashed.add(PROJECT_ID);
+    await mention("collegue");
+    expect(startNumoPrReview).not.toHaveBeenCalled();
   });
 });
 

@@ -100,7 +100,9 @@ type MembershipRow = {
  */
 export type ProjectMembersSource =
   | { ok: false; failure: typeof databaseError | typeof projectNotFound }
-  | { ok: true; ownerId: string; memberRows: MembershipRow[]; inviteRows: InvitationRow[]; users: Map<string, User> };
+  | { ok: true; ownerId: string; memberRows: MembershipRow[]; inviteRows: InvitationRow[]; users: Map<string, User>;
+      /** When the viewer last handed this project over, if they did. */
+      handedOverAt?: string | null };
 
 /** Read the member list inputs for `userId`; returns a failure instead of throwing. */
 export async function readProjectMembersSource(userId: string, projectId: string): Promise<ProjectMembersSource> {
@@ -143,7 +145,17 @@ export async function readProjectMembersSource(userId: string, projectId: string
     }
     // Only a caller who may see the project resolves its accounts.
     const users = await fetchAuthUsersById(service, [ownerId, ...memberRows.map((member) => member.user_id)]);
-    return { ok: true, ownerId, memberRows, inviteRows, users };
+    // A former owner's membership row is written by the transfer: it is not
+    // a new arrival, and the welcome card must not treat it as one (MIN-1106).
+    let handedOverAt: string | null = null;
+    if (ownerId !== userId) {
+      const { data: handover, error: handoverError } = await service.from("project_permission_events")
+        .select("created_at").eq("project_id", projectId).eq("kind", "ownership_transferred")
+        .eq("actor_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (handoverError) return { ok: false, failure: databaseError };
+      handedOverAt = (handover?.created_at as string | undefined) ?? null;
+    }
+    return { ok: true, ownerId, memberRows, inviteRows, users, handedOverAt };
   } catch {
     console.error("[api/members] complete list failed");
     return { ok: false, failure: databaseError };
@@ -156,7 +168,7 @@ export async function buildProjectMembers(
 ): Promise<ProjectWorkingSetReadResult<MembersResponse>> {
   if (!source.ok) return source.failure;
   try {
-    const { ownerId, memberRows, inviteRows, users } = source;
+    const { ownerId, memberRows, inviteRows, users, handedOverAt } = source;
     const isOwner = ownerId === auth.user.id;
     // Members invite too (MIN-1105); readers do not.
     const canInvite = isOwner || memberRows.some((member) =>
@@ -192,7 +204,10 @@ export async function buildProjectMembers(
       : undefined;
     // When and through whom the viewer joined, for the welcome card (MIN-1105).
     const myRow = memberRows.find((member) => member.user_id === auth.user.id);
-    const joined = myRow
+    // The row the viewer's own transfer wrote is no arrival; a later rejoin is.
+    const handedOver = myRow && handedOverAt
+      && Date.parse(handedOverAt) >= Date.parse(myRow.created_at);
+    const joined = myRow && !handedOver
       ? { at: myRow.created_at, invitedBy: myRow.added_by ?? null }
       : undefined;
     return { ok: true, data: { members, invitations: pending, isOwner, canInvite, seats, joined,

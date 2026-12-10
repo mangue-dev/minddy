@@ -676,6 +676,15 @@ async function routeRequest(request: NextRequest) {
     }
   }
 
+  // A sign-in that goes straight to the invitation or invite link page
+  // answers it there, without passing /login, /signup or /home: the
+  // remembered destination is spent here, or the next /home would bounce
+  // back to it (MIN-1106).
+  const remembered = parseAuthReturn(request.cookies.get(AUTH_RETURN_COOKIE)?.value);
+  if (remembered && remembered === pathname) {
+    response.cookies.set(AUTH_RETURN_COOKIE, "", { path: "/", maxAge: 0 });
+  }
+
   return response;
 }
 

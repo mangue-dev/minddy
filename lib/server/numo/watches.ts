@@ -411,7 +411,9 @@ export async function updateNumoWatch(service: SupabaseClient, userId: string, i
     timezone: watch.timezone,
     now,
   });
-  const sealed = await encodeNumoWatchRow({ ...(stored as Row), instruction: valid.instruction }, userId);
+  // A sealed reminder stays sealed while the switch is paused (MIN-1106).
+  const sealed = await encodeNumoWatchRow({ ...(stored as Row), instruction: valid.instruction }, userId,
+    { force: Number((stored as Row).encryption_version) > 0 });
   const moved = changes.recurrence !== undefined && changes.recurrence !== null;
   const { data, error } = await service.from("numo_watches")
     .update({

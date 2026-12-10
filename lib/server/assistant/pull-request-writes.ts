@@ -129,7 +129,9 @@ export async function resolvePullRequest(
             ? "pull_request must be a pull request number (42, '#42', '!42') or its URL on the forge."
             : found.error === "no_repository"
               ? "This project has no linked repository."
-              : "No pull request with that number in the repository linked to this project. list_pull_requests lists them.",
+              : found.error === "outside_repo"
+                ? "This pull request belongs to another repository than the one linked to this project."
+                : "No pull request with that number in the repository linked to this project. list_pull_requests lists them.",
       };
     }
     row = found.pr;
