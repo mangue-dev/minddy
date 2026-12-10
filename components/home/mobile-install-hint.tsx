@@ -12,14 +12,16 @@ import { standaloneMobileInstallGuideCopy } from "@/components/marketing/mobile-
 import { usePwaInstall } from "@/components/marketing/use-pwa-install";
 import { useAuth } from "@/lib/auth-context";
 import { isNativeApp } from "@/lib/native-app";
-import { resolveInstallPlatform } from "@/lib/desktop/install-prompt";
+import { APP_STORE_URL, resolveInstallPlatform } from "@/lib/desktop/install-prompt";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
-import type { MobileInstallGuidePlatform } from "@/lib/mobile-install-guide";
 import type { Locale } from "@/i18n/config";
 
 export const PWA_PROMPT_DISMISSED_META_KEY = "pwa_prompt_dismissed";
 
-/** Offer an account-dismissible install guide only in a mobile browser. */
+/**
+ * Offer an account-dismissible install hint only in a mobile browser: the App
+ * Store on iPhone and iPad, the web-app guide on Android.
+ */
 export function MobileInstallHint() {
   const t = useTranslations("Home");
   const td = useTranslations("Download");
@@ -27,7 +29,7 @@ export function MobileInstallHint() {
   const locale = useLocale() as Locale;
   const { user, updateUserMetadata } = useAuth();
   const mobile = useMobileLayout();
-  const [platform, setPlatform] = useState<MobileInstallGuidePlatform | null>(null);
+  const [platform, setPlatform] = useState<"ios" | "android" | null>(null);
   const [installed, setInstalled] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -73,27 +75,39 @@ export function MobileInstallHint() {
     if (outcome === "accepted") { setInstalled(true); setOpen(false); }
   };
 
+  const hintLabel = <>
+    <AppIcon icon={SmartPhone01Icon} className="size-4 shrink-0" aria-hidden />
+    <span className="min-w-0 flex-1">{t("pwaInstallHint")}</span>
+  </>;
+  const hintClassName = "h-auto min-h-11 min-w-0 flex-1 justify-start gap-2 whitespace-normal px-2 py-2 text-left text-xs text-muted-foreground";
+  const dismissButton = <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 text-muted-foreground" aria-label={t("desktopBannerDismiss")} onClick={dismiss}>
+    <AppIcon icon={Cancel01Icon} className="size-4" aria-hidden />
+  </Button>;
+
+  // iPhone and iPad install the App Store app, which the store page explains.
+  if (platform === "ios") {
+    return <div data-home-pwa-hint className="flex min-w-0 items-center gap-1 text-muted-foreground">
+      <Button asChild variant="ghost" className={hintClassName}><a href={APP_STORE_URL}>{hintLabel}</a></Button>
+      {dismissButton}
+    </div>;
+  }
+
   return <Dialog open={open} onOpenChange={setOpen}>
     <div data-home-pwa-hint className="flex min-w-0 items-center gap-1 text-muted-foreground">
       <DialogTrigger asChild>
-        <Button type="button" variant="ghost" className="h-auto min-h-11 min-w-0 flex-1 justify-start gap-2 whitespace-normal px-2 py-2 text-left text-xs text-muted-foreground">
-          <AppIcon icon={SmartPhone01Icon} className="size-4 shrink-0" aria-hidden />
-          <span className="min-w-0 flex-1">{t("pwaInstallHint")}</span>
-        </Button>
+        <Button type="button" variant="ghost" className={hintClassName}>{hintLabel}</Button>
       </DialogTrigger>
-      <Button type="button" variant="ghost" size="icon" className="size-11 shrink-0 text-muted-foreground" aria-label={t("desktopBannerDismiss")} onClick={dismiss}>
-        <AppIcon icon={Cancel01Icon} className="size-4" aria-hidden />
-      </Button>
+      {dismissButton}
     </div>
-    <DialogContent data-pwa-install-guide={platform} className="flex flex-col gap-4 overflow-hidden">
+    <DialogContent data-pwa-install-guide="android" className="flex flex-col gap-4 overflow-hidden">
       <DialogHeader className="shrink-0 pr-12 text-left">
         <DialogTitle>{t("pwaInstallTitle")}</DialogTitle>
-        <DialogDescription>{platform === "ios" ? copy.iosBody : copy.androidBody}</DialogDescription>
+        <DialogDescription>{copy.androidBody}</DialogDescription>
       </DialogHeader>
       <MobileSheetScrollArea className="min-h-0 overflow-y-auto">
-        <MobilePwaGuideSteps platform={platform} copy={copy} locale={locale} id="home-pwa-install-guide" manualAndroid compact />
+        <MobilePwaGuideSteps copy={copy} locale={locale} id="home-pwa-install-guide" manualAndroid compact />
       </MobileSheetScrollArea>
-      {platform === "android" && canPrompt && <Button type="button" className="min-h-11 w-full shrink-0" disabled={installing} onClick={() => void install()}>{copy.uiInstallApp}</Button>}
+      {canPrompt && <Button type="button" className="min-h-11 w-full shrink-0" disabled={installing} onClick={() => void install()}>{copy.uiInstallApp}</Button>}
     </DialogContent>
   </Dialog>;
 }

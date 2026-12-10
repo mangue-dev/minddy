@@ -75,7 +75,7 @@ export default async function DownloadPage() {
             copy={{
               download: t("cardDownload"), guide: t("cardGuide"), architecture: t("cardArchitecture"),
               macBody: t("cardMacBody"), windowsBody: t("cardWindowsBody"), linuxBody: t("cardLinuxBody"),
-              iosBody: t("cardIosBody"), androidBody: t("cardAndroidBody"), iosTitle: t("iosGuideEyebrow"),
+              iosBody: t("cardIosBody"), iosRequirement: t("cardIosRequirement"), androidBody: t("cardAndroidBody"), iosTitle: t("iosGuideEyebrow"),
               androidInstall: t("downloadButtonAndroid"),
               windowsUpdates: t("cardWindowsUpdates"),
             }}

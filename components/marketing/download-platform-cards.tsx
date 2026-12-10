@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
 import { ArrowUpRight01Icon, Download04Icon as ArrowDownToLine } from "@hugeicons/core-free-icons";
 import { useEffect, useState, type ReactNode } from "react";
-import { resolveInstallPlatform, WINDOWS_STORE_DEEP_LINK, type InstallPlatform } from "@/lib/desktop/install-prompt";
+import { APP_STORE_URL, resolveInstallPlatform, WINDOWS_STORE_DEEP_LINK, type InstallPlatform } from "@/lib/desktop/install-prompt";
 import { showMobileInstallGuide } from "@/lib/mobile-install-guide";
 import { TrackedDownloadLink } from "./tracked-download-link";
 import { usePwaInstall } from "./use-pwa-install";
@@ -25,6 +25,7 @@ export interface DownloadPlatformCardsProps {
     windowsUpdates: string;
     linuxBody: string;
     iosBody: string;
+    iosRequirement: string;
     androidBody: string;
     iosTitle: string;
     androidInstall: string;
@@ -134,10 +135,13 @@ export function DownloadPlatformCards({ copy, macRelease, linuxRelease, mobileGu
               ))}
             </span>
           </div>
-          </> : card.platform === "android" && platform === "android" && canPrompt ? (
+          </> : card.platform === "ios" ? <>
+          <a href={APP_STORE_URL} className={`${ACTION} w-full`}>App Store<HugeiconsIcon icon={ArrowUpRight01Icon} className="size-4" aria-hidden /></a>
+          <p className="mt-3 text-xs opacity-70">{copy.iosRequirement}</p>
+          </> : platform === "android" && canPrompt ? (
             <button type="button" className={ACTION} onClick={() => void promptInstall()}>{copy.androidInstall}<AppIcon icon={ArrowDownToLine} className="size-4" aria-hidden /></button>
           ) : (
-            <a href={mobileGuideHref} className={TEXT_LINK} onClick={event => { event.preventDefault(); showMobileInstallGuide(card.platform as "ios" | "android"); }}>
+            <a href={mobileGuideHref} className={TEXT_LINK} onClick={event => { event.preventDefault(); showMobileInstallGuide(); }}>
               {copy.guide}<HugeiconsIcon icon={ArrowUpRight01Icon} className="size-4" aria-hidden />
             </a>
           )}

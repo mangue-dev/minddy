@@ -12,14 +12,14 @@ import {
   type MobileInstallGuideCopy,
 } from "@/components/marketing/mobile-pwa-install-guide";
 import type { Locale } from "@/i18n/config";
-import { WINDOWS_STORE_DEEP_LINK } from "@/lib/desktop/install-prompt";
+import { APP_STORE_URL, WINDOWS_STORE_DEEP_LINK } from "@/lib/desktop/install-prompt";
 
 const copy: DownloadPlatformCardsProps = {
   copy: {
     download: "Download", guide: "Installation guide", architecture: "Processor",
     macBody: "For Apple silicon and Intel.", windowsBody: "The Windows app.",
     windowsUpdates: "Automatic updates.", linuxBody: "AppImage and signed packages.",
-    iosBody: "Install from Safari.", androidBody: "Install from Chrome.", iosTitle: "iPhone and iPad",
+    iosBody: "The iPhone and iPad app.", iosRequirement: "Requires iOS 16 or later.", androidBody: "Install from Chrome.", iosTitle: "iPhone and iPad",
     androidInstall: "Install on Android",
   },
   macRelease: { arm64: "1.2.3 · 120 MB", x64: "1.2.3 · 130 MB" },
@@ -28,16 +28,6 @@ const copy: DownloadPlatformCardsProps = {
 };
 
 const guideCopy: MobileInstallGuideCopy = {
-  iosEyebrow: "iPhone and iPad",
-  iosTitle: "Put minddy on your Home Screen",
-  iosBody: "Install from Safari.",
-  iosStepShareTitle: "Open Share",
-  iosStepShareBody: "Tap Share.",
-  iosStepHomeTitle: "Choose Home Screen",
-  iosStepHomeBody: "Tap Add to Home Screen.",
-  iosStepAddTitle: "Confirm the web app",
-  iosStepAddBody: "Tap Add.",
-  androidEyebrow: "Android",
   androidTitle: "Install minddy like an app",
   androidBody: "Install from your browser.",
   androidStepPromptTitle: "Tap Install",
@@ -45,14 +35,9 @@ const guideCopy: MobileInstallGuideCopy = {
   androidStepMenuTitle: "If no window appears",
   androidStepMenuBody: "Open the browser menu.",
   uiShare: "Share",
-  uiAddToHome: "Add to Home Screen",
-  uiOpenAsWebApp: "Open as Web App",
-  uiAdd: "Add",
-  uiCancel: "Cancel",
   uiInstallApp: "Install app",
   uiInstall: "Install",
   uiNotNow: "Not now",
-  uiCopy: "Copy",
   uiSettings: "Settings",
 };
 
@@ -201,13 +186,23 @@ describe("DownloadPlatformCards", () => {
     expect(card("android").querySelector(`a[href="${copy.mobileGuideHref}"]`)).not.toBeNull();
   });
 
-  it.each(["ios", "android"])("opens the %s tutorial from its card on a desktop browser", async platform => {
+  it("opens the Android tutorial from its card on a desktop browser", async () => {
     setNavigatorProbe({ userAgentDataPlatform: "macOS" });
     await renderWithGuide();
-    act(() => card(platform).querySelector<HTMLAnchorElement>(`a[href="${copy.mobileGuideHref}"]`)?.click());
-    expect(container.querySelector("section#mobile-install-guide h2")?.textContent).toBe(
-      platform === "ios" ? guideCopy.iosTitle : guideCopy.androidTitle,
-    );
+    act(() => card("android").querySelector<HTMLAnchorElement>(`a[href="${copy.mobileGuideHref}"]`)?.click());
+    expect(container.querySelector("section#mobile-install-guide h2")?.textContent).toBe(guideCopy.androidTitle);
+  });
+
+  it.each([
+    ["iPhone", { platform: "iPhone", userAgent: "Mozilla/5.0 iPhone", maxTouchPoints: 5 }],
+    ["macOS", { userAgentDataPlatform: "macOS" }],
+  ])("sends iPhone and iPad to the App Store, without a web-app guide, on %s", async (_name, probe) => {
+    setNavigatorProbe(probe);
+    await renderWithGuide();
+    expect(card("ios").querySelector(`a[href="${APP_STORE_URL}"]`)).not.toBeNull();
+    expect(card("ios").querySelector(`a[href="${copy.mobileGuideHref}"]`)).toBeNull();
+    expect(card("ios").textContent).toContain(copy.copy.iosRequirement);
+    expect(container.querySelector("section#mobile-install-guide")).toBeNull();
   });
 
   it("uses the current locale for the Android guide screenshot", async () => {

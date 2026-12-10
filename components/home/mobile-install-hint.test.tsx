@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
+import { APP_STORE_URL } from "@/lib/desktop/install-prompt";
 import { MobileInstallHint, PWA_PROMPT_DISMISSED_META_KEY } from "./mobile-install-hint";
 
 const state = vi.hoisted(() => ({
@@ -39,19 +40,14 @@ describe("mobile home install hint", () => {
   it.each([
     { userAgent: "iPhone", platform: "iPhone", maxTouchPoints: 5 },
     { userAgent: "Macintosh", platform: "MacIntel", maxTouchPoints: 5 },
-  ])("opens only iOS instructions for iPhone and iPad probes ($platform)", async (probe) => {
+  ])("links iPhone and iPad probes to the App Store instead of a web-app guide ($platform)", async (probe) => {
     vi.stubGlobal("navigator", probe);
-    await render(); await openGuide();
-    const guide = document.querySelector('[data-pwa-install-guide="ios"]');
-    expect(guide?.textContent).toContain(messages.Download.iosStepShareBody);
-    expect(guide?.textContent).toContain(messages.Download.iosStepAddBody);
-    expect(guide?.textContent).not.toContain(messages.DownloadMobile.androidMenuBody);
-    expect(guide?.querySelectorAll("li")).toHaveLength(3);
-    await act(() => guide?.querySelector<HTMLButtonElement>('[aria-label="Close"]')?.click());
-    await act(() => new Promise(resolve => setTimeout(resolve, 20)));
+    await render();
+    const link = container.querySelector<HTMLAnchorElement>("[data-home-pwa-hint] a");
+    expect(link?.getAttribute("href")).toBe(APP_STORE_URL);
+    expect(link?.textContent).toBe(messages.Home.pwaInstallHint);
+    expect(container.querySelector("[data-home-pwa-hint] button[aria-haspopup]")).toBeNull();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(state.updateMetadata).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(container.querySelector('[data-home-pwa-hint] button'));
   });
 
   it("offers the Android menu path without requiring an install event", async () => {
@@ -59,7 +55,6 @@ describe("mobile home install hint", () => {
     await render(); await openGuide();
     const guide = document.querySelector('[data-pwa-install-guide="android"]');
     expect(guide?.querySelector("li")?.textContent).toContain(messages.DownloadMobile.androidMenuBody);
-    expect(guide?.textContent).not.toContain(messages.Download.iosStepShareBody);
     expect(guide?.querySelectorAll("li")).toHaveLength(2);
   });
 
@@ -109,6 +104,7 @@ describe("mobile home install hint", () => {
   });
 
   it("removes an open guide when another install path succeeds", async () => {
+    vi.stubGlobal("navigator", { userAgent: "Android", platform: "Linux", maxTouchPoints: 5 });
     await render(); await openGuide();
     await act(() => window.dispatchEvent(new Event("appinstalled")));
     expect(container.querySelector("[data-home-pwa-hint]")).toBeNull();
