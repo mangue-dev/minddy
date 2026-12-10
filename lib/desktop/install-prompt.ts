@@ -30,6 +30,13 @@ export const DESKTOP_PROMPT_DISMISSED_META_KEY = "desktop_prompt_dismissed";
 export const WINDOWS_STORE_DEEP_LINK =
   "ms-windows-store://pdp/?ProductId=9P181CDLRFBC";
 
+/**
+ * The minddy listing on the App Store, for iPhone and iPad. The US storefront
+ * page always opens on the web, even where the app is not yet listed; the App
+ * Store app opens the listing in the visitor's own storefront.
+ */
+export const APP_STORE_URL = "https://apps.apple.com/us/app/minddy/id6833584790";
+
 export type InstallPlatform =
   | "macos"
   | "windows"

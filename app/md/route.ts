@@ -23,6 +23,7 @@ import {
 } from "@/lib/comparisons";
 import { TOOL_LISTS, listTools, toolCellKey, type ToolList } from "@/lib/tool-lists";
 import { MCP_AGENTS } from "@/lib/mcp-agents";
+import { APP_STORE_URL } from "@/lib/desktop/install-prompt";
 import { localizedHref } from "@/lib/locale-href";
 import { comparisonGuides } from "@/lib/server/comparison-guides";
 import {
@@ -401,11 +402,8 @@ async function renderDownload(locale: Locale, canonical: string): Promise<string
         return `- ${t(labelKey)}: ${SITE_URL}${publicPathForLocale(route, locale)}`;
       })
       .join("\n"),
-    `## ${t("iosGuideTitle")}`,
-    t("iosGuideBody"),
-    (["Share", "Home", "Add"] as const)
-      .map((step, index) => `${index + 1}. **${t(`iosStep${step}Title`)}.** ${t(`iosStep${step}Body`)}`)
-      .join("\n"),
+    `## ${t("iosGuideEyebrow")}`,
+    `${t("cardIosBody")} ${t("cardIosRequirement")} [App Store](${APP_STORE_URL})`,
     `## ${t("androidGuideTitle")}`,
     `[${t("platformGuideMobile")}](${SITE_URL}${publicPathForLocale(routeByKey("downloadMobile"), locale)})`,
     `## ${t("pointsTitle")}`,
@@ -438,12 +436,10 @@ async function renderDownloadPlatform(
     header(t("metaTitle"), t("metaDescription"), canonical, locale),
     `## ${t("heroTitle")}`,
     t("heroSubtitle"),
+    `## ${td("iosGuideEyebrow")}`,
+    `${t("iosBody")} [App Store](${APP_STORE_URL})`,
     `## ${t("availabilityTitle")}`,
     t("availabilityBody"),
-    `## ${copy.iosTitle}`,
-    copy.iosBody,
-    [[copy.iosStepShareTitle, copy.iosStepShareBody], [copy.iosStepHomeTitle, copy.iosStepHomeBody], [copy.iosStepAddTitle, copy.iosStepAddBody]]
-      .map(([title, body], index) => `${index + 1}. **${title}.** ${body}`).join("\n"),
     `## ${copy.androidTitle}`,
     copy.androidBody,
     [[copy.androidStepMenuTitle, copy.androidStepMenuBody], [copy.androidStepPromptTitle, copy.androidStepPromptBody]]

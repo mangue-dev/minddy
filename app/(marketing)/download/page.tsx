@@ -75,13 +75,14 @@ export default async function DownloadPage() {
             copy={{
               download: t("cardDownload"), guide: t("cardGuide"), architecture: t("cardArchitecture"),
               macBody: t("cardMacBody"), windowsBody: t("cardWindowsBody"), linuxBody: t("cardLinuxBody"),
-              iosBody: t("cardIosBody"), androidBody: t("cardAndroidBody"), iosTitle: t("iosGuideEyebrow"),
+              iosBody: t("cardIosBody"), iosRequirement: t("cardIosRequirement"), appStoreBadge: t("appStoreBadge"), androidBody: t("cardAndroidBody"), iosTitle: t("iosGuideEyebrow"),
               androidInstall: t("downloadButtonAndroid"),
               windowsUpdates: t("cardWindowsUpdates"),
             }}
             macRelease={{ arm64: releaseLabel(release, "arm64"), x64: releaseLabel(release, "x64") }}
             linuxRelease={{ arm64: releaseLabel(linuxRelease, "arm64"), x64: releaseLabel(linuxRelease, "x64") }}
             mobileGuideHref={publicPathForLocale(routeByKey("downloadMobile"), locale)}
+            locale={locale}
           />
         </div>
       </section>

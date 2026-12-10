@@ -204,7 +204,7 @@ for (const locale of locales) {
       await page.getByText(messages.Routines.spendCapLabel, { exact: true }).waitFor();
     }, { width: 1440, height: 1050 });
     const pwaPaths = { en: "/download/mobile-pwa", fr: "/fr/telecharger/pwa-mobile", de: "/de/herunterladen/mobile-pwa", es: "/es/descargar/pwa-movil", it: "/it/scarica/pwa-mobile", "pt-BR": "/pt-br/baixar/pwa-movel" };
-    await capture("install-the-pwa-workflow", pwaPaths[locale], "#ios-install");
+    await capture("install-the-pwa-workflow", pwaPaths[locale], "#android-install");
     const wizardPaths = { en: "/self-hosting/install", fr: "/fr/auto-hebergement/installer", de: "/de/selbst-hosten/installieren", es: "/es/autoalojamiento/instalar", it: "/it/hosting-autonomo/installa", "pt-BR": "/pt-br/auto-hospedagem/instalar" };
     const installer = messages.SelfHostingInstall;
     for (const mode of ["local", "team"]) await capture(mode === "local" ? "install-locally-wizard" : "install-a-server-wizard", `${wizardPaths[locale]}?route=${mode}`, () => page.locator("h1").locator("..").locator(".."), async () => {
