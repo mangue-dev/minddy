@@ -75,7 +75,6 @@ export interface StartNumoIntentInput {
    * change anything nor read beyond that project.
    */
   readOnlyProject?: boolean;
-  /** Server-owned chain identity carried into the canonical turn. */
   /** Server-owned routine occurrence and its shared parent/worker budget. */
   routine?: {
     id: string;

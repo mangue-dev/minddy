@@ -7,18 +7,17 @@ import type { RoutineCondition } from "@/lib/routine-triggers";
 import { ROUTINE_FREQUENCIES } from "@/lib/routine-schedule";
 
 /**
- * The SCHEMA for the `create_routine` tool, written once (MIN-185).
+ * The routine tool schemas and descriptions, written once (MIN-185).
  *
- * Three surfaces use it — Numo chat, the Numo agent in its sandbox, and MCP
- * (which re-describes it in Zod because its SDK requires that, but with the same
- * wording). The description cannot differ across all three: it defines what a
- * routine IS, and a model that reads three definitions of the same thing invents
- * a fourth.
+ * Numo and the MCP both use the tool descriptions; the MCP re-describes the
+ * parameters in Zod, as its SDK requires. The description cannot differ
+ * between surfaces: it defines what a routine IS, and a model that reads two
+ * definitions of the same thing invents a third.
  *
- * The description must include the following, because the model sees it nowhere else:
- * - **this is NOT a recurring ticket** (`recurrence` on a ticket) and
- * combines schedules and product events. The definitions must remain consistent;
- * a client that confuses them creates the wrong thing;
+ * The description must say the following, because the model sees it nowhere else:
+ * - **this is NOT a recurring issue** (`recurrence` on an issue): a routine
+ *   runs on schedules and product events, and a client that confuses the two
+ *   creates the wrong thing;
  * - **each occurrence is a Numo conversation** that can use Minddy tools and
  *   runs unattended, never asking questions;
  * - **only the project owner can create one**;
@@ -49,12 +48,16 @@ export const CREATE_ROUTINE_DESCRIPTION =
   "owner's monthly usage budget by default — it cannot silently take the whole " +
   "month (`max_spend_percent`).";
 
-export const UPDATE_ROUTINE_DESCRIPTION =
-  "Change an existing routine: turn it on or off (`enabled`), move its cadence, " +
-  "replace its trigger or nested AND/OR conditions, or rewrite its instruction (its title follows). OWNER ONLY. " +
-  "Configuration changes invalidate pending armings; re-enabling listens to future events without replaying the past. " +
-  "Touching the cadence or re-enabling it recomputes the next run — so 'move it to 7am' takes effect at the " +
-  "NEXT occurrence, not at the one already scheduled. Get the id from list_routines.";
+/** The `update_routine` description, pointing at the surface's own list tool. */
+export function updateRoutineDescription(listTool: string): string {
+  return (
+    "Change an existing routine: turn it on or off (`enabled`), move its cadence, " +
+    "replace its trigger or nested AND/OR conditions, or rewrite its instruction (its title follows). OWNER ONLY. " +
+    "Configuration changes invalidate pending armings; re-enabling listens to future events without replaying the past. " +
+    "Touching the cadence or re-enabling it recomputes the next run — so 'move it to 7am' takes effect at the " +
+    "NEXT occurrence, not at the one already scheduled. Get the id from " + listTool + "."
+  );
+}
 
 export const LIST_ROUTINES_DESCRIPTION =
   "List the routines of a project without loading every instruction: id, title " +
@@ -69,10 +72,9 @@ export const LIST_ROUTINES_DESCRIPTION =
   "of stacking a second routine that does the same job.";
 
 /**
- * The spending ceiling for one occurrence.
- * Without the sentence about the default, a client
- * resets it to 100 “to avoid getting in the way” and reopens exactly the hole the
- * ceiling is meant to close.
+ * The spending ceiling for one occurrence. Without the sentence about the
+ * default, a client resets it to 100 "to stay out of the way" and reopens the
+ * hole the ceiling closes.
  */
 const MAX_SPEND_PERCENT_PROPERTY = {
   type: "number",
@@ -219,11 +221,11 @@ export const CREATE_ROUTINE_PARAMETERS = {
     ...ROUTINE_SCHEDULE_PROPERTIES,
     max_spend_percent: MAX_SPEND_PERCENT_PROPERTY,
   } as Record<string, unknown>,
-  // `minute`, `weekdays`, and `days_of_month` remain outside `required`: the latter
-  // two depend on the schedule, and a field that is required but forbidden for some
-  // frequencies is a trap. Everything else IS required — a small model will not fill
-  // an optional field, and omitting `timezone` starts the routine three hours away
-  // without anyone noticing. No `title`: minddy writes it from the instruction.
+  // `minute`, `weekdays` and `days_of_month` stay outside `required`: the last
+  // two depend on the schedule, and a field required but forbidden for some
+  // frequencies is a trap. `timezone` IS required: a small model does not fill
+  // an optional field, and a missing timezone runs the routine hours off without
+  // anyone noticing. No `title`: minddy writes it from the instruction.
   required: ["prompt", "timezone"],
 };
 

@@ -16,6 +16,7 @@ import { useGroupedActions } from "./grouped-actions-context";
 import type { MessageKey } from "@/lib/i18n-keys";
 import type { NumoToolName } from "@/lib/server/assistant/tool-policy";
 import type { SeedProposal } from "@/lib/seed/types";
+import { WAITS_FOR_USER_TOOL_NAMES, type ToolCallItem } from "@/lib/tool-call-view";
 import { ROUTINE_ICON } from "@/components/feature-icons";
 import { issueHref, objectiveHref, pagePath } from "@/lib/app-urls";
 import { McpServiceLogo } from "@/components/mcp-service-logo";
@@ -23,43 +24,34 @@ import { useAuthOptional } from "@/lib/auth-context";
 import { mcpServiceForUrl } from "@/lib/mcp-catalog";
 import { useMcpConnections } from "@/lib/use-mcp-connections";
 
-export interface ToolCallItem {
-  id: string;
-  name: string;
-  arguments?: string;
-  status: "running" | "complete";
-  result?: unknown;
-  success?: boolean;
-}
-
 interface ToolCallListProps {
   items: ToolCallItem[];
   /**
-   * Hides the ask_user lines in this group: the ACTIVE question is rendered by
-   * the host surface INSTEAD of the composer (MIN-86) — the wire only shows the
-   * past questions, folded online from tool-call.
+   * Hides the ask_user lines in this group: the host draws the open question
+   * in place of the composer (MIN-86), and the thread only shows past
+   * questions, as folded tool lines.
    */
   askUserHidden?: boolean;
   /**
-   * User response to the ask_user questions in this message (the message
-   * user following, hidden from the thread) — displayed in the row details.
+   * The user's answer to this message's ask_user questions (the next user
+   * message, hidden from the thread), shown in the line's details.
    */
   askUserAnswer?: string | null;
   /**
-   * Does this message carry the primer proposal (MIN-173) which is still WAITING
-   * the user? It is then displayed as a card, to be checked and created; THE
-   * proposals from past rounds remain lines.
+   * Whether this message carries the seed proposal (MIN-173) that still waits
+   * for the user. It then shows as a card to review and create; proposals
+   * from earlier turns stay lines.
    */
   seedLive?: boolean;
-  /** The proposal tickets have just been written (their number). */
+  /** The proposal's tickets were just created (how many). */
   onSeedCreated?: (created: number) => void;
   /** Draws a reminder's approval card under its line. Off where the host
    *  draws it under the turn's answer instead. */
   watchProposals?: boolean;
 }
 
-/** The proposition carried by a result of `propose_backlog`, if it has
- * survived the trip (result of an old format, truncated message, etc.). */
+/** The proposal a `propose_backlog` result carries, unless it was lost on the
+ * way (an older result format, a truncated message). */
 function seedProposalOf(
   result: unknown,
 ): { projectId: string; proposal: SeedProposal } | null {
@@ -72,22 +64,40 @@ function seedProposalOf(
   return { projectId: r.project_id, proposal: r.proposal as SeedProposal };
 }
 
-/** The translator of the namespace `ToolCall`, as rendered by `useTranslations`
- * and `getTranslations`. Typed from source rather than rewritten by hand:
- * a house signature `(key: string, values?: any)` accepts everything, including
- * a placeholder key called without its values. */
+/** The `ToolCall` translator that `useTranslations` and `getTranslations`
+ * return. A hand-written `(key: string, values?: any)` signature would accept
+ * any key, including a placeholder key called without its values. */
 type TranslateFn = ReturnType<typeof useTranslations<"ToolCall">>;
 
-interface ToolMeta {
+type ToolCallKey = MessageKey<"ToolCall">;
+
+/** A line whose label reads the call's arguments or result. */
+interface ToolLabelFn {
   icon: AppIcon;
   getLabel: (
     args: Record<string, unknown>,
     result: Record<string, unknown> | undefined,
     success: boolean,
-    status: string,
+    status: ToolCallItem["status"],
     t: TranslateFn,
   ) => string;
 }
+
+/**
+ * A line that only depends on the call's state: one message while running,
+ * one once done, and one on failure. Without `failure`, a failed call keeps
+ * the done message. `count` passes the length of a result list, or a number
+ * field of the result, to the done message.
+ */
+interface ToolLabelKeys {
+  icon: AppIcon;
+  running: ToolCallKey;
+  success: ToolCallKey;
+  failure?: ToolCallKey;
+  count?: { list: string } | { number: string };
+}
+
+type ToolMeta = ToolLabelFn | ToolLabelKeys;
 
 function safeParseArgs(args?: string): Record<string, unknown> {
   if (!args) return {};
@@ -104,13 +114,35 @@ function queryLabel(args: Record<string, unknown>): string {
   return raw.length > 40 ? `${raw.slice(0, 40)}…` : raw;
 }
 
-/** Count of rows in a `{key: [...]}` tool result. */
 function resultCount(
   result: Record<string, unknown> | undefined,
   key: string,
 ): number {
   const rows = result?.[key] as Array<unknown> | undefined;
   return rows?.length ?? 0;
+}
+
+function resultNumber(result: Record<string, unknown> | undefined, key: string): number {
+  const value = result?.[key];
+  return typeof value === "number" ? value : 0;
+}
+
+function metaLabel(
+  meta: ToolMeta,
+  args: Record<string, unknown>,
+  result: Record<string, unknown> | undefined,
+  success: boolean,
+  status: ToolCallItem["status"],
+  t: TranslateFn,
+): string {
+  if ("getLabel" in meta) return meta.getLabel(args, result, success, status, t);
+  if (status === "running") return t(meta.running);
+  if (!success && meta.failure) return t(meta.failure);
+  if (!meta.count) return t(meta.success);
+  const count = "list" in meta.count
+    ? resultCount(result, meta.count.list)
+    : resultNumber(result, meta.count.number);
+  return t(meta.success, { count });
 }
 
 /** Reading a wiki page, or a database page's views. */
@@ -129,36 +161,10 @@ const PAGE_READ_META: ToolMeta = {
  * does not compile); the instance administration tools are listed too.
  */
 const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | undefined> = {
-  get_help: {
-    icon: MessageCircleQuestion,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("readingProductHelp");
-      return success ? t("productHelpRead") : t("readProductHelpFailed");
-    },
-  },
-  list_projects: {
-    icon: LayoutGridIcon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingProjects");
-      return t("foundProjects", { count: resultCount(result, "projects") });
-    },
-  },
-  list_inbox: {
-    icon: InboxIcon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingInbox");
-      return t("foundInboxNotifications", {
-        count: resultCount(result, "notifications"),
-      });
-    },
-  },
-  list_issues: {
-    icon: ListIcon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingIssues");
-      return t("foundIssues", { count: resultCount(result, "issues") });
-    },
-  },
+  get_help: { icon: MessageCircleQuestion, running: "readingProductHelp", success: "productHelpRead", failure: "readProductHelpFailed" },
+  list_projects: { icon: LayoutGridIcon, running: "loadingProjects", success: "foundProjects", count: { list: "projects" } },
+  list_inbox: { icon: InboxIcon, running: "loadingInbox", success: "foundInboxNotifications", count: { list: "notifications" } },
+  list_issues: { icon: ListIcon, running: "loadingIssues", success: "foundIssues", count: { list: "issues" } },
   search_issues: {
     icon: Search01Icon,
     getLabel: (args, result, _success, status, t) => {
@@ -180,20 +186,8 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
         : t("issueLoaded");
     },
   },
-  list_members: {
-    icon: UserGroupIcon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingMembers");
-      return t("foundMembers", { count: resultCount(result, "members") });
-    },
-  },
-  get_project_stats: {
-    icon: Activity01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("loadingProjectStats");
-      return success ? t("projectStatsLoaded") : t("loadProjectStatsFailed");
-    },
-  },
+  list_members: { icon: UserGroupIcon, running: "loadingMembers", success: "foundMembers", count: { list: "members" } },
+  get_project_stats: { icon: Activity01Icon, running: "loadingProjectStats", success: "projectStatsLoaded", failure: "loadProjectStatsFailed" },
   get_objective: {
     icon: Target01Icon,
     getLabel: (_args, result, success, status, t) => {
@@ -201,27 +195,9 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return t("foundObjectives", { count: success && result?.objective ? 1 : 0 });
     },
   },
-  list_objectives: {
-    icon: Target01Icon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingObjectives");
-      return t("foundObjectives", { count: resultCount(result, "objectives") });
-    },
-  },
-  list_categories: {
-    icon: TagsIcon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingCategories");
-      return t("foundCategories", { count: resultCount(result, "categories") });
-    },
-  },
-  list_views: {
-    icon: SlidersHorizontalIcon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingViews");
-      return t("foundViews", { count: resultCount(result, "views") });
-    },
-  },
+  list_objectives: { icon: Target01Icon, running: "loadingObjectives", success: "foundObjectives", count: { list: "objectives" } },
+  list_categories: { icon: TagsIcon, running: "loadingCategories", success: "foundCategories", count: { list: "categories" } },
+  list_views: { icon: SlidersHorizontalIcon, running: "loadingViews", success: "foundViews", count: { list: "views" } },
   create_issue: {
     icon: FilePlus2,
     getLabel: (_args, result, success, status, t) => {
@@ -235,9 +211,9 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
         : t("issueCreated");
     },
   },
-  // Starting a project through conversation (MIN-173). The LIVING proposal
-  // is displayed as a map (see below); this line is what one remains
-  // once the conversation starts again.
+  // Starting a project through conversation (MIN-173). The proposal that
+  // still waits shows as a card (see `ToolCallList`); this line is what
+  // remains once the conversation moves on.
   propose_backlog: {
     icon: SparklesIcon,
     getLabel: (_args, result, success, status, t) => {
@@ -288,8 +264,8 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   edit_issue_text: {
     icon: FilePen,
     getLabel: (args, _result, success, status, t) => {
-      // The targeted field changes what the user reads: “the plan” and “the
-      // description” are not corrected in the same place on the screen.
+      // The plan and the description sit in different places on screen, so
+      // the line names the one that changed.
       const plan = args.field !== "description";
       if (status === "running")
         return plan ? t("editingPlanText") : t("editingDescriptionText");
@@ -297,14 +273,8 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return plan ? t("planTextEdited") : t("descriptionTextEdited");
     },
   },
-  // ── Pages: the project wiki (MIN-273) ─────────────────────────────────
-  list_pages: {
-    icon: BookOpen01Icon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingPages");
-      return t("foundPages", { count: resultCount(result, "pages") });
-    },
-  },
+  // Pages: the project wiki (MIN-273).
+  list_pages: { icon: BookOpen01Icon, running: "loadingPages", success: "foundPages", count: { list: "pages" } },
   search_pages: {
     icon: BookOpen01Icon,
     getLabel: (args, result, _success, status, t) => {
@@ -340,49 +310,13 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return title ? t("databaseCreatedWithTitle", { title }) : t("pageCreated");
     },
   },
-  update_page_database: {
-    icon: Book02Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingPage");
-      return success ? t("pageUpdated") : t("updatePageFailed");
-    },
-  },
+  update_page_database: { icon: Book02Icon, running: "updatingPage", success: "pageUpdated", failure: "updatePageFailed" },
   list_page_database_views: PAGE_READ_META,
-  update_page_database_views: {
-    icon: Book02Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingPage");
-      return success ? t("pageUpdated") : t("updatePageFailed");
-    },
-  },
-  update_page: {
-    icon: Book02Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingPage");
-      return success ? t("pageUpdated") : t("updatePageFailed");
-    },
-  },
-  append_to_page: {
-    icon: Book01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("appendingToPage");
-      return success ? t("pageAppended") : t("appendToPageFailed");
-    },
-  },
-  edit_page_text: {
-    icon: FilePen,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("editingPageText");
-      return success ? t("pageTextEdited") : t("editPageTextFailed");
-    },
-  },
-  add_page_comment: {
-    icon: Message01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("addingComment");
-      return success ? t("commentAdded") : t("addCommentFailed");
-    },
-  },
+  update_page_database_views: { icon: Book02Icon, running: "updatingPage", success: "pageUpdated", failure: "updatePageFailed" },
+  update_page: { icon: Book02Icon, running: "updatingPage", success: "pageUpdated", failure: "updatePageFailed" },
+  append_to_page: { icon: Book01Icon, running: "appendingToPage", success: "pageAppended", failure: "appendToPageFailed" },
+  edit_page_text: { icon: FilePen, running: "editingPageText", success: "pageTextEdited", failure: "editPageTextFailed" },
+  add_page_comment: { icon: Message01Icon, running: "addingComment", success: "commentAdded", failure: "addCommentFailed" },
   resolve_page_thread: {
     icon: CheckIcon,
     getLabel: (args, _result, success, status, t) => {
@@ -392,27 +326,9 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return t(reopen ? "pageThreadReopened" : "pageThreadResolved");
     },
   },
-  set_issue_categories: {
-    icon: TagsIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("settingCategories");
-      return success ? t("categoriesSet") : t("setCategoriesFailed");
-    },
-  },
-  add_comment: {
-    icon: Message01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("addingComment");
-      return success ? t("commentAdded") : t("addCommentFailed");
-    },
-  },
-  delete_comment: {
-    icon: Delete02Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("deletingComment");
-      return success ? t("commentDeleted") : t("deleteCommentFailed");
-    },
-  },
+  set_issue_categories: { icon: TagsIcon, running: "settingCategories", success: "categoriesSet", failure: "setCategoriesFailed" },
+  add_comment: { icon: Message01Icon, running: "addingComment", success: "commentAdded", failure: "addCommentFailed" },
+  delete_comment: { icon: Delete02Icon, running: "deletingComment", success: "commentDeleted", failure: "deleteCommentFailed" },
   // Numo's memory (MIN-915): the thread says that a memory changed; Numo's
   // reply says which.
   remember: {
@@ -423,13 +339,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return args.replaces ? t("memoryUpdated") : t("memorySaved");
     },
   },
-  forget: {
-    icon: AiBrain01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("deletingMemory");
-      return success ? t("memoryDeleted") : t("memoryFailed");
-    },
-  },
+  forget: { icon: AiBrain01Icon, running: "deletingMemory", success: "memoryDeleted", failure: "memoryFailed" },
   // Numo's search in earlier conversations (MIN-956).
   search_conversations: {
     icon: MessageMultiple01Icon,
@@ -441,13 +351,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return t("conversationsFound", { count: resultCount(result, "conversations") });
     },
   },
-  read_conversation: {
-    icon: MessageMultiple01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("readingConversation");
-      return success ? t("conversationRead") : t("readConversationFailed");
-    },
-  },
+  read_conversation: { icon: MessageMultiple01Icon, running: "readingConversation", success: "conversationRead", failure: "readConversationFailed" },
   // Numo's reminders (MIN-923): set and cancelled at the user's request.
   create_watch: {
     icon: CalendarClockIcon,
@@ -459,43 +363,13 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return args.replaces ? t("watchUpdated") : t("watchSet");
     },
   },
-  update_watch: {
-    icon: CalendarClockIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingWatch");
-      return success ? t("watchUpdated") : t("watchUpdateFailed");
-    },
-  },
-  list_watches: {
-    icon: CalendarClockIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("listingWatches");
-      return success ? t("watchesListed") : t("watchesListFailed");
-    },
-  },
-  cancel_watch: {
-    icon: CalendarClockIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("cancelingWatch");
-      return success ? t("watchCanceled") : t("watchCancelFailed");
-    },
-  },
+  update_watch: { icon: CalendarClockIcon, running: "updatingWatch", success: "watchUpdated", failure: "watchUpdateFailed" },
+  list_watches: { icon: CalendarClockIcon, running: "listingWatches", success: "watchesListed", failure: "watchesListFailed" },
+  cancel_watch: { icon: CalendarClockIcon, running: "cancelingWatch", success: "watchCanceled", failure: "watchCancelFailed" },
   // Numo's journal (MIN-927): the entry itself reaches the user on the home
   // page, so the thread only says that one was written or closed.
-  journal_write: {
-    icon: Activity01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("writingJournal");
-      return success ? t("journalWritten") : t("journalFailed");
-    },
-  },
-  journal_close: {
-    icon: TaskDone01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("closingJournal");
-      return success ? t("journalClosed") : t("journalFailed");
-    },
-  },
+  journal_write: { icon: Activity01Icon, running: "writingJournal", success: "journalWritten", failure: "journalFailed" },
+  journal_close: { icon: TaskDone01Icon, running: "closingJournal", success: "journalClosed", failure: "journalFailed" },
   notify_me: {
     icon: InboxIcon,
     getLabel: (_args, result, success, status, t) => {
@@ -507,23 +381,9 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return t("numoMessageSent");
     },
   },
-  add_objective_comment: {
-    icon: Message01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("addingComment");
-      return success ? t("commentAdded") : t("addCommentFailed");
-    },
-  },
-  list_conversation_attachments: {
-    icon: FileStack,
-    getLabel: (_a, _r, success, status, t) => status === "running"
-      ? t("listingConversationFiles") : success ? t("conversationFilesListed") : t("listConversationFilesFailed"),
-  },
-  read_conversation_attachment: {
-    icon: FileSearchIcon,
-    getLabel: (_a, _r, success, status, t) => status === "running"
-      ? t("readingConversationFile") : success ? t("conversationFileRead") : t("readConversationFileFailed"),
-  },
+  add_objective_comment: { icon: Message01Icon, running: "addingComment", success: "commentAdded", failure: "addCommentFailed" },
+  list_conversation_attachments: { icon: FileStack, running: "listingConversationFiles", success: "conversationFilesListed", failure: "listConversationFilesFailed" },
+  read_conversation_attachment: { icon: FileSearchIcon, running: "readingConversationFile", success: "conversationFileRead", failure: "readConversationFileFailed" },
   create_file: {
     icon: FilePlus2,
     getLabel: (_a, result, success, status, t) => {
@@ -534,23 +394,9 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
         : t("fileCreated");
     },
   },
-  view_image: {
-    icon: Image01Icon,
-    getLabel: (_a, _r, success, status, t) => status === "running"
-      ? t("viewingImage") : success ? t("imageViewed") : t("viewImageFailed"),
-  },
-  embed_image: {
-    icon: Image01Icon,
-    getLabel: (_a, _r, success, status, t) => status === "running"
-      ? t("embeddingImage") : success ? t("imageEmbedded") : t("embedImageFailed"),
-  },
-  add_resource: {
-    icon: Link02Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("addingResource");
-      return success ? t("resourceAdded") : t("addResourceFailed");
-    },
-  },
+  view_image: { icon: Image01Icon, running: "viewingImage", success: "imageViewed", failure: "viewImageFailed" },
+  embed_image: { icon: Image01Icon, running: "embeddingImage", success: "imageEmbedded", failure: "embedImageFailed" },
+  add_resource: { icon: Link02Icon, running: "addingResource", success: "resourceAdded", failure: "addResourceFailed" },
   create_view: {
     icon: SlidersHorizontalIcon,
     getLabel: (_args, result, success, status, t) => {
@@ -561,13 +407,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return name ? t("viewCreatedWithName", { name }) : t("viewCreated");
     },
   },
-  update_view: {
-    icon: SlidersHorizontalIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingView");
-      return success ? t("viewUpdated") : t("updateViewFailed");
-    },
-  },
+  update_view: { icon: SlidersHorizontalIcon, running: "updatingView", success: "viewUpdated", failure: "updateViewFailed" },
   create_objective: {
     icon: Target01Icon,
     getLabel: (_args, result, success, status, t) => {
@@ -581,13 +421,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
         : t("objectiveCreated");
     },
   },
-  update_objective: {
-    icon: Target01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingObjective");
-      return success ? t("objectiveUpdated") : t("updateObjectiveFailed");
-    },
-  },
+  update_objective: { icon: Target01Icon, running: "updatingObjective", success: "objectiveUpdated", failure: "updateObjectiveFailed" },
   create_category: {
     icon: Tag01Icon,
     getLabel: (_args, result, success, status, t) => {
@@ -612,110 +446,30 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return t("triageApplied");
     },
   },
-  update_project: {
-    icon: Settings02Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingProject");
-      return success ? t("projectUpdated") : t("updateProjectFailed");
-    },
-  },
-  invite_member: {
-    icon: UserAdd01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("invitingMember");
-      return success ? t("memberInvited") : t("inviteMemberFailed");
-    },
-  },
-  remove_member: {
-    icon: UserMinus01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("removingMember");
-      return success ? t("memberRemoved") : t("removeMemberFailed");
-    },
-  },
-  update_member_role: {
-    icon: UserSettings01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingMemberRole");
-      return success ? t("memberRoleUpdated") : t("updateMemberRoleFailed");
-    },
-  },
-  cancel_invitation: {
-    icon: MailRemove01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("cancellingInvitation");
-      return success ? t("invitationCancelled") : t("cancelInvitationFailed");
-    },
-  },
-  update_category: {
-    icon: Tag01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingCategory");
-      return success ? t("categoryUpdated") : t("updateCategoryFailed");
-    },
-  },
-  reorder_categories: {
-    icon: TagsIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("reorderingCategories");
-      return success ? t("categoriesReordered") : t("reorderCategoriesFailed");
-    },
-  },
-  create_integration: {
-    icon: Plug01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("creatingIntegration");
-      return success ? t("integrationCreated") : t("createIntegrationFailed");
-    },
-  },
-  update_integration_webhook: {
-    icon: Plug01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingWebhook");
-      return success ? t("webhookUpdated") : t("updateWebhookFailed");
-    },
-  },
-  update_integration_objective: {
-    icon: Plug01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingIntegrationObjective");
-      return success ? t("integrationObjectiveUpdated") : t("updateIntegrationObjectiveFailed");
-    },
-  },
-  revoke_integration: {
-    icon: Plug01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("revokingIntegration");
-      return success ? t("integrationRevoked") : t("revokeIntegrationFailed");
-    },
-  },
-  get_feedback_board: {
-    icon: GlobeIcon,
-    getLabel: (_args, _result, _success, status, t) => {
-      if (status === "running") return t("loadingFeedbackBoard");
-      return t("feedbackBoardLoaded");
-    },
-  },
+  update_project: { icon: Settings02Icon, running: "updatingProject", success: "projectUpdated", failure: "updateProjectFailed" },
+  invite_member: { icon: UserAdd01Icon, running: "invitingMember", success: "memberInvited", failure: "inviteMemberFailed" },
+  remove_member: { icon: UserMinus01Icon, running: "removingMember", success: "memberRemoved", failure: "removeMemberFailed" },
+  update_member_role: { icon: UserSettings01Icon, running: "updatingMemberRole", success: "memberRoleUpdated", failure: "updateMemberRoleFailed" },
+  cancel_invitation: { icon: MailRemove01Icon, running: "cancellingInvitation", success: "invitationCancelled", failure: "cancelInvitationFailed" },
+  update_category: { icon: Tag01Icon, running: "updatingCategory", success: "categoryUpdated", failure: "updateCategoryFailed" },
+  reorder_categories: { icon: TagsIcon, running: "reorderingCategories", success: "categoriesReordered", failure: "reorderCategoriesFailed" },
+  create_integration: { icon: Plug01Icon, running: "creatingIntegration", success: "integrationCreated", failure: "createIntegrationFailed" },
+  update_integration_webhook: { icon: Plug01Icon, running: "updatingWebhook", success: "webhookUpdated", failure: "updateWebhookFailed" },
+  update_integration_objective: { icon: Plug01Icon, running: "updatingIntegrationObjective", success: "integrationObjectiveUpdated", failure: "updateIntegrationObjectiveFailed" },
+  revoke_integration: { icon: Plug01Icon, running: "revokingIntegration", success: "integrationRevoked", failure: "revokeIntegrationFailed" },
+  get_feedback_board: { icon: GlobeIcon, running: "loadingFeedbackBoard", success: "feedbackBoardLoaded" },
   configure_feedback_board: {
     icon: GlobeIcon,
     getLabel: (args, _result, success, status, t) => {
       if (status === "running") return t("configuringFeedbackBoard");
       if (!success) return t("configureFeedbackBoardFailed");
-      // Publication is the only effect that is visible from the outside: we name it.
+      // Publishing is the only effect visible from outside, so the line names it.
       if (args.enabled === true) return t("feedbackBoardPublished");
       if (args.enabled === false) return t("feedbackBoardUnpublished");
       return t("feedbackBoardConfigured");
     },
   },
-  list_integrations: {
-    icon: Plug01Icon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingIntegrations");
-      return t("foundIntegrations", {
-        count: resultCount(result, "integrations"),
-      });
-    },
-  },
+  list_integrations: { icon: Plug01Icon, running: "loadingIntegrations", success: "foundIntegrations", count: { list: "integrations" } },
   link_issues: {
     icon: Link02Icon,
     getLabel: (args, _result, success, status, t) => {
@@ -727,21 +481,8 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return removing ? t("issuesUnlinked") : t("issuesLinked");
     },
   },
-  // ── Feedback ─────────────────────────────────────────────────────────
-  list_feedback: {
-    icon: MessageMultiple01Icon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingFeedback");
-      return t("foundFeedback", { count: resultCount(result, "feedback") });
-    },
-  },
-  get_feedback: {
-    icon: MessageMultiple01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("loadingFeedbackPost");
-      return success ? t("feedbackPostLoaded") : t("feedbackPostNotFound");
-    },
-  },
+  list_feedback: { icon: MessageMultiple01Icon, running: "loadingFeedback", success: "foundFeedback", count: { list: "feedback" } },
+  get_feedback: { icon: MessageMultiple01Icon, running: "loadingFeedbackPost", success: "feedbackPostLoaded", failure: "feedbackPostNotFound" },
   promote_feedback_to_issue: {
     icon: FilePlus2,
     getLabel: (_args, result, success, status, t) => {
@@ -755,13 +496,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
         : t("feedbackPromoted");
     },
   },
-  link_feedback_to_issue: {
-    icon: Link02Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("linkingFeedback");
-      return success ? t("feedbackLinked") : t("linkFeedbackFailed");
-    },
-  },
+  link_feedback_to_issue: { icon: Link02Icon, running: "linkingFeedback", success: "feedbackLinked", failure: "linkFeedbackFailed" },
   link_feedback_to_objective: {
     icon: Link02Icon,
     getLabel: (args, _result, success, status, t) => {
@@ -770,27 +505,13 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return args.objective_id === null ? t("feedbackObjectiveCleared") : t("feedbackObjectiveLinked");
     },
   },
-  unlink_feedback: {
-    icon: Link02Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("unlinkingFeedback");
-      return success ? t("feedbackUnlinked") : t("unlinkFeedbackFailed");
-    },
-  },
-  add_feedback_comment: {
-    icon: MessageMultiple01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("addingFeedbackComment");
-      return success
-        ? t("feedbackCommentAdded")
-        : t("addFeedbackCommentFailed");
-    },
-  },
+  unlink_feedback: { icon: Link02Icon, running: "unlinkingFeedback", success: "feedbackUnlinked", failure: "unlinkFeedbackFailed" },
+  add_feedback_comment: { icon: MessageMultiple01Icon, running: "addingFeedbackComment", success: "feedbackCommentAdded", failure: "addFeedbackCommentFailed" },
   respond_to_feedback: {
     icon: MessageMultiple01Icon,
     getLabel: (args, _result, success, status, t) => {
-      // The VIDED public response is not a published response: it is its
-      // indent, and that's what the user should read in the thread.
+      // An empty public response removes the published one: the line says
+      // it was cleared, not answered.
       const clearing =
         typeof args.response === "string" && !args.response.trim();
       if (status === "running")
@@ -801,61 +522,35 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return clearing ? t("feedbackResponseCleared") : t("feedbackResponded");
     },
   },
-  // ── Routines (MIN-185) ───────────────────────────────────────────────
+  // Routines (MIN-185).
   create_routine: {
     icon: ROUTINE_ICON,
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("creatingRoutine");
       if (!success) return t("createRoutineFailed");
-      // The title comes from the RESULT, never from the arguments: there is no
-      // “name” field in the tool — minddy writes it herself from
-      // instruction. Reading it in `args` therefore never returned anything.
+      // The title comes from the result: the tool has no name argument, and
+      // minddy writes the title from the instruction.
       const routine = result?.routine as Record<string, unknown> | undefined;
       const title = typeof routine?.title === "string" ? routine.title : "";
       return title ? t("routineCreatedNamed", { title }) : t("routineCreated");
     },
   },
-  list_routines: {
-    icon: ROUTINE_ICON,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingRoutines");
-      return t("foundRoutines", { count: resultCount(result, "routines") });
-    },
-  },
+  list_routines: { icon: ROUTINE_ICON, running: "loadingRoutines", success: "foundRoutines", count: { list: "routines" } },
   update_routine: {
     icon: ROUTINE_ICON,
     getLabel: (args, _result, success, status, t) => {
       if (status === "running") return t("updatingRoutine");
       if (!success) return t("updateRoutineFailed");
-      // Activate/deactivate is the gesture that we read the most: it is said.
+      // Turning a routine on or off is the change people look for: name it.
       if (args.enabled === false) return t("routineDisabled");
       if (args.enabled === true) return t("routineEnabled");
       return t("routineUpdated");
     },
   },
-  // ── Routine runs (MIN-589) ─────────────────────────────────────────────
-  list_routine_runs: {
-    icon: ROUTINE_ICON,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingRoutineRuns");
-      return t("foundRoutineRuns", { count: resultCount(result, "runs") });
-    },
-  },
-  read_routine_occurrence: {
-    icon: ROUTINE_ICON,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("loadingRoutineOccurrence");
-      return success ? t("routineOccurrenceLoaded") : t("routineOccurrenceNotFound");
-    },
-  },
-  list_pull_requests: {
-    icon: GitPullRequestIcon,
-    getLabel: (_args, result, success, status, t) => {
-      if (status === "running") return t("loadingPullRequests");
-      if (!success) return t("listPullRequestsFailed");
-      return t("foundPullRequests", { count: resultCount(result, "pull_requests") });
-    },
-  },
+  // Routine runs (MIN-589).
+  list_routine_runs: { icon: ROUTINE_ICON, running: "loadingRoutineRuns", success: "foundRoutineRuns", count: { list: "runs" } },
+  read_routine_occurrence: { icon: ROUTINE_ICON, running: "loadingRoutineOccurrence", success: "routineOccurrenceLoaded", failure: "routineOccurrenceNotFound" },
+  list_pull_requests: { icon: GitPullRequestIcon, running: "loadingPullRequests", success: "foundPullRequests", failure: "listPullRequestsFailed", count: { list: "pull_requests" } },
   read_pull_request: {
     icon: GitPullRequestIcon,
     getLabel: (_args, result, success, status, t) => {
@@ -867,66 +562,30 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
         : t("pullRequestLoaded");
     },
   },
-  link_pull_request: {
-    icon: GitPullRequestIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("linkingPullRequest");
-      return success ? t("pullRequestLinked") : t("linkPullRequestFailed");
-    },
-  },
-  link_commit: {
-    icon: GitCommitIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("linkingCommit");
-      return success ? t("commitLinked") : t("linkCommitFailed");
-    },
-  },
-  unlink_commit: {
-    icon: GitCommitIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("unlinkingCommit");
-      return success ? t("commitUnlinked") : t("unlinkCommitFailed");
-    },
-  },
-  // ── PR management without touching the code (MIN-550) ─────────────────
+  link_pull_request: { icon: GitPullRequestIcon, running: "linkingPullRequest", success: "pullRequestLinked", failure: "linkPullRequestFailed" },
+  link_commit: { icon: GitCommitIcon, running: "linkingCommit", success: "commitLinked", failure: "linkCommitFailed" },
+  unlink_commit: { icon: GitCommitIcon, running: "unlinkingCommit", success: "commitUnlinked", failure: "unlinkCommitFailed" },
+  // Pull request management without touching the code (MIN-550).
   merge_pull_request: {
     icon: GitMergeIcon,
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("mergingPullRequest");
       if (!success) return t("mergePullRequestFailed");
-      // A PR already merged (the pre-check caught it) is a nothing-to-do,
-      // not a merge: say it.
+      // A pull request that was already merged (the pre-check caught it) is
+      // not a merge: the line says so.
       if (result?.note) return t("pullRequestAlreadyMerged");
       return t("pullRequestMerged");
     },
   },
-  update_pull_request: {
-    icon: FilePen,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingPullRequest");
-      return success ? t("pullRequestUpdated") : t("updatePullRequestFailed");
-    },
-  },
-  post_pull_request_comment: {
-    icon: Message01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("postingPrComment");
-      return success ? t("prCommentPosted") : t("prCommentFailed");
-    },
-  },
-  edit_own_pull_request_comment: {
-    icon: MessageMultiple01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("editingPrComment");
-      return success ? t("prCommentEdited") : t("editPrCommentFailed");
-    },
-  },
+  update_pull_request: { icon: FilePen, running: "updatingPullRequest", success: "pullRequestUpdated", failure: "updatePullRequestFailed" },
+  post_pull_request_comment: { icon: Message01Icon, running: "postingPrComment", success: "prCommentPosted", failure: "prCommentFailed" },
+  edit_own_pull_request_comment: { icon: MessageMultiple01Icon, running: "editingPrComment", success: "prCommentEdited", failure: "editPrCommentFailed" },
   resolve_pull_request_threads: {
     icon: CheckIcon,
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("resolvingPrConversations");
       if (!success) return t("resolvePrConversationsFailed");
-      // The result sorts the conversations: moved, already in place, the rest.
+      // The result sorts the threads: changed, already in that state, failed.
       const changed = Array.isArray(result?.changed) ? result.changed.length : 0;
       const unchanged = Array.isArray(result?.unchanged)
         ? result.unchanged.length
@@ -945,71 +604,17 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return t("resolvePrConversationsFailed");
     },
   },
-  // ── Corbeille (MIN-133) ──────────────────────────────────────────────
-  list_trash: {
-    icon: Delete02Icon,
-    getLabel: (_args, result, _success, status, t) => {
-      if (status === "running") return t("loadingTrash");
-      return t("foundTrashItems", { count: resultCount(result, "items") });
-    },
-  },
-  move_to_trash: {
-    icon: Delete02Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("movingToTrash");
-      return success ? t("movedToTrash") : t("moveToTrashFailed");
-    },
-  },
-  restore_from_trash: {
-    icon: Undo02Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("restoringFromTrash");
-      return success ? t("restoredFromTrash") : t("restoreFromTrashFailed");
-    },
-  },
-  list_global_filter_options: {
-    icon: SlidersHorizontalIcon,
-    getLabel: (_args, _result, _success, status, t) => {
-      if (status === "running") return t("loadingFilterOptions");
-      return t("filterOptionsLoaded");
-    },
-  },
-  get_account_settings: {
-    icon: UserIcon,
-    getLabel: (_args, _result, _success, status, t) => {
-      if (status === "running") return t("loadingAccountSettings");
-      return t("accountSettingsLoaded");
-    },
-  },
-  get_user_stats: {
-    icon: Activity01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("loadingUserStats");
-      return success ? t("userStatsLoaded") : t("loadUserStatsFailed");
-    },
-  },
+  // Trash (MIN-133).
+  list_trash: { icon: Delete02Icon, running: "loadingTrash", success: "foundTrashItems", count: { list: "items" } },
+  move_to_trash: { icon: Delete02Icon, running: "movingToTrash", success: "movedToTrash", failure: "moveToTrashFailed" },
+  restore_from_trash: { icon: Undo02Icon, running: "restoringFromTrash", success: "restoredFromTrash", failure: "restoreFromTrashFailed" },
+  list_global_filter_options: { icon: SlidersHorizontalIcon, running: "loadingFilterOptions", success: "filterOptionsLoaded" },
+  get_account_settings: { icon: UserIcon, running: "loadingAccountSettings", success: "accountSettingsLoaded" },
+  get_user_stats: { icon: Activity01Icon, running: "loadingUserStats", success: "userStatsLoaded", failure: "loadUserStatsFailed" },
   // Instance administration (MIN-829), offered only to an admin session.
-  admin_get_instance_models: {
-    icon: BotIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("loadingInstanceModels");
-      return success ? t("instanceModelsLoaded") : t("loadInstanceModelsFailed");
-    },
-  },
-  admin_get_costs: {
-    icon: DashboardSpeedIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("loadingInstanceCosts");
-      return success ? t("instanceCostsLoaded") : t("loadInstanceCostsFailed");
-    },
-  },
-  admin_update_instance_models: {
-    icon: BotIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingInstanceModels");
-      return success ? t("instanceModelsUpdated") : t("updateInstanceModelsFailed");
-    },
-  },
+  admin_get_instance_models: { icon: BotIcon, running: "loadingInstanceModels", success: "instanceModelsLoaded", failure: "loadInstanceModelsFailed" },
+  admin_get_costs: { icon: DashboardSpeedIcon, running: "loadingInstanceCosts", success: "instanceCostsLoaded", failure: "loadInstanceCostsFailed" },
+  admin_update_instance_models: { icon: BotIcon, running: "updatingInstanceModels", success: "instanceModelsUpdated", failure: "updateInstanceModelsFailed" },
   admin_import_instance_models: {
     icon: FileImportIcon,
     getLabel: (args, _result, success, status, t) => {
@@ -1018,93 +623,17 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return args.apply === true ? t("instanceModelsImported") : t("instanceModelsImportPreviewed");
     },
   },
-  admin_find_account: {
-    icon: Search01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("findingAccount");
-      return success ? t("accountFound") : t("findAccountFailed");
-    },
-  },
-  admin_get_account: {
-    icon: UserIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("loadingAccount");
-      return success ? t("accountLoaded") : t("loadAccountFailed");
-    },
-  },
-  admin_set_account_plan: {
-    icon: GiftIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("settingAccountPlan");
-      return success ? t("accountPlanSet") : t("setAccountPlanFailed");
-    },
-  },
-  get_plan_usage: {
-    icon: DashboardSpeedIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("loadingPlanUsage");
-      return success ? t("planUsageLoaded") : t("loadPlanUsageFailed");
-    },
-  },
-  update_account_settings: {
-    icon: UserSettings01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingAccountSettings");
-      return success
-        ? t("accountSettingsUpdated")
-        : t("updateAccountSettingsFailed");
-    },
-  },
-  get_cycle: {
-    icon: AiAutoRotateIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("loadingCycle");
-      return success ? t("cycleLoaded") : t("loadCycleFailed");
-    },
-  },
-  fill_cycle: {
-    icon: AiAutoRotateIcon,
-    getLabel: (_args, result, success, status, t) => {
-      if (status === "running") return t("fillingCycle");
-      if (!success) return t("fillCycleFailed");
-      const added = typeof result?.added === "number" ? result.added : 0;
-      return t("cycleFilled", { count: added });
-    },
-  },
-  add_issues_to_cycle: {
-    icon: AiAutoRotateIcon,
-    getLabel: (_args, result, success, status, t) => {
-      if (status === "running") return t("addingToCycle");
-      if (!success) return t("addToCycleFailed");
-      const added = typeof result?.added === "number" ? result.added : 0;
-      return t("addedToCycle", { count: added });
-    },
-  },
-  move_issues: {
-    icon: AiAutoRotateIcon,
-    getLabel: (_args, result, success, status, t) => {
-      if (status === "running") return t("movingBetweenCycles");
-      if (!success) return t("moveBetweenCyclesFailed");
-      const moved = typeof result?.moved === "number" ? result.moved : 0;
-      return t("movedBetweenCycles", { count: moved });
-    },
-  },
-  remove_issues_from_cycle: {
-    icon: AiAutoRotateIcon,
-    getLabel: (_args, result, success, status, t) => {
-      if (status === "running") return t("removingFromCycle");
-      if (!success) return t("removeFromCycleFailed");
-      const removed = typeof result?.removed === "number" ? result.removed : 0;
-      return t("removedFromCycle", { count: removed });
-    },
-  },
-  get_scratchpad: {
-    icon: NotebookIcon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("loadingScratchpad");
-      return success ? t("scratchpadLoaded") : t("loadScratchpadFailed");
-    },
-  },
+  admin_find_account: { icon: Search01Icon, running: "findingAccount", success: "accountFound", failure: "findAccountFailed" },
+  admin_get_account: { icon: UserIcon, running: "loadingAccount", success: "accountLoaded", failure: "loadAccountFailed" },
+  admin_set_account_plan: { icon: GiftIcon, running: "settingAccountPlan", success: "accountPlanSet", failure: "setAccountPlanFailed" },
+  get_plan_usage: { icon: DashboardSpeedIcon, running: "loadingPlanUsage", success: "planUsageLoaded", failure: "loadPlanUsageFailed" },
+  update_account_settings: { icon: UserSettings01Icon, running: "updatingAccountSettings", success: "accountSettingsUpdated", failure: "updateAccountSettingsFailed" },
+  get_cycle: { icon: AiAutoRotateIcon, running: "loadingCycle", success: "cycleLoaded", failure: "loadCycleFailed" },
+  fill_cycle: { icon: AiAutoRotateIcon, running: "fillingCycle", success: "cycleFilled", failure: "fillCycleFailed", count: { number: "added" } },
+  add_issues_to_cycle: { icon: AiAutoRotateIcon, running: "addingToCycle", success: "addedToCycle", failure: "addToCycleFailed", count: { number: "added" } },
+  move_issues: { icon: AiAutoRotateIcon, running: "movingBetweenCycles", success: "movedBetweenCycles", failure: "moveBetweenCyclesFailed", count: { number: "moved" } },
+  remove_issues_from_cycle: { icon: AiAutoRotateIcon, running: "removingFromCycle", success: "removedFromCycle", failure: "removeFromCycleFailed", count: { number: "removed" } },
+  get_scratchpad: { icon: NotebookIcon, running: "loadingScratchpad", success: "scratchpadLoaded", failure: "loadScratchpadFailed" },
   add_scratchpad_tasks: {
     icon: Notebook01Icon,
     getLabel: (args, result, success, status, t) => {
@@ -1133,43 +662,11 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
       return t("scratchpadTasksUpdated", { count: updated });
     },
   },
-  set_scratchpad: {
-    icon: Notebook01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingScratchpad");
-      return success ? t("scratchpadUpdated") : t("updateScratchpadFailed");
-    },
-  },
-  edit_scratchpad_text: {
-    icon: Notebook01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("updatingScratchpad");
-      return success ? t("scratchpadUpdated") : t("updateScratchpadFailed");
-    },
-  },
-  list_mcp_tools: {
-    icon: Plug01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("listingMcpTools");
-      return success ? t("mcpToolsListed") : t("listMcpToolsFailed");
-    },
-  },
-  list_mcp_presets: {
-    icon: Plug01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("listingMcpPresets");
-      return success ? t("mcpPresetsListed") : t("listMcpPresetsFailed");
-    },
-  },
-  configure_mcp_connection: {
-    icon: Plug01Icon,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("configuringMcpConnection");
-      return success
-        ? t("mcpConnectionConfigured")
-        : t("configureMcpConnectionFailed");
-    },
-  },
+  set_scratchpad: { icon: Notebook01Icon, running: "updatingScratchpad", success: "scratchpadUpdated", failure: "updateScratchpadFailed" },
+  edit_scratchpad_text: { icon: Notebook01Icon, running: "updatingScratchpad", success: "scratchpadUpdated", failure: "updateScratchpadFailed" },
+  list_mcp_tools: { icon: Plug01Icon, running: "listingMcpTools", success: "mcpToolsListed", failure: "listMcpToolsFailed" },
+  list_mcp_presets: { icon: Plug01Icon, running: "listingMcpPresets", success: "mcpPresetsListed", failure: "listMcpPresetsFailed" },
+  configure_mcp_connection: { icon: Plug01Icon, running: "configuringMcpConnection", success: "mcpConnectionConfigured", failure: "configureMcpConnectionFailed" },
   call_mcp_tool: {
     icon: Plug01Icon,
     getLabel: (args, _result, success, status, t) => {
@@ -1214,22 +711,10 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   },
   // Answered by the loop, not a minddy tool: Numo loads the tools it was
   // not sent yet (MIN-1001).
-  search_tools: {
-    icon: FileStack,
-    getLabel: (_args, result, success, status, t) => {
-      if (status === "running") return t("loadingTools");
-      return success ? t("toolsLoaded", { count: resultCount(result, "loaded") }) : t("loadToolsFailed");
-    },
-  },
+  search_tools: { icon: FileStack, running: "loadingTools", success: "toolsLoaded", failure: "loadToolsFailed", count: { list: "loaded" } },
   // Not a tool Numo calls: the server compacts the context (MIN-954) and
   // shows it as a step of the turn.
-  compact_context: {
-    icon: FileStack,
-    getLabel: (_args, _result, success, status, t) => {
-      if (status === "running") return t("compactingContext");
-      return success ? t("contextCompacted") : t("contextCompactionFailed");
-    },
-  },
+  compact_context: { icon: FileStack, running: "compactingContext", success: "contextCompacted", failure: "contextCompactionFailed" },
   ask_user: {
     icon: MessageCircleQuestion,
     getLabel: (args, _result, _success, status, t) => {
@@ -1244,7 +729,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
 
 const DEFAULT_ICON = LayoutGridIcon;
 
-function getDefaultLabel(status: string, t: TranslateFn): string {
+function getDefaultLabel(status: ToolCallItem["status"], t: TranslateFn): string {
   if (status === "running") return t("processing");
   return t("done");
 }
@@ -1254,7 +739,7 @@ function getDefaultLabel(status: string, t: TranslateFn): string {
 export function toolRunningLabel(name: string, t: TranslateFn): string {
   const meta = TOOL_META[name];
   if (!meta) return t("processing");
-  return meta.getLabel({}, undefined, true, "running", t);
+  return metaLabel(meta, {}, undefined, true, "running", t);
 }
 
 export function toolCallLabel(item: ToolCallItem, t: TranslateFn): string {
@@ -1262,11 +747,10 @@ export function toolCallLabel(item: ToolCallItem, t: TranslateFn): string {
   const parsedArgs = safeParseArgs(item.arguments);
   const resultObj = item.result as Record<string, unknown> | undefined;
   return meta
-    ? meta.getLabel(parsedArgs, resultObj, item.success ?? true, item.status, t)
+    ? metaLabel(meta, parsedArgs, resultObj, item.success ?? true, item.status, t)
     : getDefaultLabel(item.status, t);
 }
 
-/** The icon of a tool's line, shared by the line and its group heading. */
 export function toolCallIcon(name: string): AppIcon {
   return TOOL_META[name]?.icon ?? DEFAULT_ICON;
 }
@@ -1301,10 +785,6 @@ function ToolCallFigure({ item }: { item: ToolCallItem }) {
   const connectionId = toolCallMcpConnectionId(item);
   if (connectionId) return <McpToolCallFigure connectionId={connectionId} />;
   return <AppIcon icon={toolCallIcon(item.name)} className={TOOL_ICON_CLASS} />;
-}
-
-function getToolView(item: ToolCallItem, t: TranslateFn) {
-  return { Icon: toolCallIcon(item.name), label: toolCallLabel(item, t) };
 }
 
 const toolSet = (...names: NumoToolName[]): ReadonlySet<string> => new Set(names);
@@ -1359,20 +839,18 @@ export function toolCallTarget(item: ToolCallItem): string | null {
   return null;
 }
 
-// ── Summary of a burst of actions ────────────────────── ──────────────────────
-//
-// A completed salvo is not told by its LAST action: it is told by what it
-// did, per family — “Looking up 4 items, updating 2 items, searching the web
-// once.” Families are voluntarily coarse: the line fits on one line, and the
-// detail is one click away.
+// Summary of a group of actions. A finished group is described by what it
+// did, per family ("2 lookups, 1 update"), not by its last action. Families
+// are coarse on purpose: the summary fits on one line, and the detail is one
+// click away.
 
 type ActionKind = "search" | "lookup" | "update" | "other";
 
-/** Reading order of families in the sentence (chess brings up the rear). */
+/** The order of families in the summary; failures come last. */
 const ACTION_ORDER: readonly ActionKind[] = ["search", "lookup", "update", "other"];
 
-/** Messages in LOWER CASE: they are linked in a sentence of which only the first
- * letter is capitalized (see `summarizeActions`). */
+/** Lower-case messages: they are joined into one sentence whose first letter
+ * alone is capitalized (see `summarizeToolCalls`). */
 const SUMMARY_KEYS: Record<ActionKind, MessageKey<"ToolCall">> = {
   search: "summarySearch",
   lookup: "summaryLookup",
@@ -1380,15 +858,12 @@ const SUMMARY_KEYS: Record<ActionKind, MessageKey<"ToolCall">> = {
   other: "summaryOther",
 };
 
-/** The tools whose family cannot be guessed by the name. Everything else goes through
- * rule of `actionKind`: a minddy tool that READS is called `list_`/`get_`/
- * `read_`/`search_`, the others write. */
+/** The tools whose family their name does not give. For the others,
+ * `actionKind` reads the name: a minddy tool that reads is called `list_`,
+ * `get_`, `read_` or `search_`, and the rest write. */
 const ACTION_KIND: Record<string, ActionKind> = {
   call_mcp_tool: "other",
   web_search: "search",
-  // A seed proposal does not write anything: it waits for the user.
-  propose_backlog: "other",
-  ask_user: "other",
   compact_context: "other",
   search_tools: "other",
 };
@@ -1396,13 +871,15 @@ const ACTION_KIND: Record<string, ActionKind> = {
 function actionKind(name: string): ActionKind {
   const known = ACTION_KIND[name];
   if (known) return known;
+  // A question or a seed proposal writes nothing: it waits for the user.
+  if (WAITS_FOR_USER_TOOL_NAMES.has(name)) return "other";
   if (/^(list|get|read|search)_/.test(name)) return "lookup";
   // A tool the thread does not know (since removed) is counted without
   // claiming what it did.
   return name in TOOL_META ? "update" : "other";
 }
 
-/** “Look up 4 items, update 2 items, 1 failure”. */
+/** "4 lookups, 2 updates, 1 failure". */
 export function summarizeToolCalls(items: ToolCallItem[], t: TranslateFn): string {
   const counts = new Map<ActionKind, number>();
   let failed = 0;
@@ -1415,8 +892,8 @@ export function summarizeToolCalls(items: ToolCallItem[], t: TranslateFn): strin
   const parts = ACTION_ORDER.filter((kind) => counts.get(kind)).map((kind) =>
     t(SUMMARY_KEYS[kind], { count: counts.get(kind)! }),
   );
-  // A failure is no longer seen by the color of the line (the summary covers everything
-  // the group, not on the wrongful action): it is SAID, at the end of the sentence.
+  // The summary covers the whole group, so a failure is not shown by the
+  // line's color: it is counted at the end of the sentence.
   if (failed > 0) parts.push(t("summaryFailed", { count: failed }));
 
   const line = parts.join(", ");
@@ -1424,9 +901,9 @@ export function summarizeToolCalls(items: ToolCallItem[], t: TranslateFn): strin
 }
 
 /**
- * Past question: a LINE in the style of tool-calls (the reading thread remains
- * clean), foldable — the click unfolds the questions asked and the answers
- * data. The user's response is no longer displayed in a bubble: she lives here.
+ * A past question, as a foldable tool line: opening it shows the questions
+ * and the answers given. The user's answer has no bubble of its own in the
+ * thread; it is shown here.
  */
 function AskUserSummaryRow({
   item,
@@ -1438,8 +915,8 @@ function AskUserSummaryRow({
   t: TranslateFn;
 }) {
   const [open, setOpen] = useState(false);
-  // Understands current form {questions: [...]} as well as legacy form
-  // single-question {question, suggestions} from old persisted messages.
+  // Reads the current `{questions: [...]}` form and the legacy single
+  // `{question, suggestions}` form of older stored messages.
   const questions = parseAskUserQuestions(safeParseArgs(item.arguments));
   if (questions.length === 0) return null;
 
@@ -1477,7 +954,7 @@ function AskUserSummaryRow({
               )}
             </div>
           ))}
-          {/* Unmatchable response (skip, free text outside the map): in bulk. */}
+          {/* An answer that matches no question (skipped, or free text): shown whole. */}
           {answer && !matched && (
             <div className="text-sm text-foreground">{answer}</div>
           )}
@@ -1495,7 +972,7 @@ export const TOOL_LINE_CLASS = "flex items-center gap-2 py-0.5 text-sm leading-r
 export const TOOL_ICON_CLASS = "size-4 shrink-0";
 
 function ToolCallRow({ item, t }: { item: ToolCallItem; t: TranslateFn }) {
-  const { label } = getToolView(item, t);
+  const label = toolCallLabel(item, t);
   const isError = item.status === "complete" && item.success === false;
   const href = toolCallTarget(item);
 
@@ -1507,9 +984,8 @@ function ToolCallRow({ item, t }: { item: ToolCallItem; t: TranslateFn }) {
       )}
     >
       <ToolCallFigure item={item} />
-      {/* Action IN PROGRESS → the label itself shimmers (no spinner: the text
-          which breathes already says “it runs”). A completed action that
-          touched one object opens it. */}
+      {/* A running action's label shimmers instead of showing a spinner. A
+          completed action that touched one object opens it. */}
       {href ? (
         <Link
           href={href}
@@ -1550,8 +1026,8 @@ export function ToolCallList({
   const askUserCallouts = items.filter(
     (i) => i.name === "ask_user" && i.status === "complete",
   );
-  // The pending primer proposition takes the place of its line: it is a
-  // insight to reread, not a past action.
+  // The seed proposal that still waits replaces its line: it is something to
+  // review, not a past action.
   const seedCallouts =
     seedLive && onSeedCreated
       ? items.filter(
@@ -1573,7 +1049,7 @@ export function ToolCallList({
       return rowItems.map((item) => <ToolCallRow key={item.id} item={item} t={t} />);
     }
 
-    // Unique action: the line shimmers by itself as long as it rotates.
+    // A single action is its own line, shimmering while it runs.
     if (rowItems.length === 1) return <ToolCallRow item={rowItems[0]} t={t} />;
 
     const anyRunning = rowItems.some((i) => i.status === "running");
@@ -1581,22 +1057,20 @@ export function ToolCallList({
     const lastError =
       lastItem.status === "complete" && lastItem.success === false;
 
-    // Salvo COMPLETED: the header line no longer shows the last action but
-    // what the ENTIRE salvo did, and it is the SAME sentence folded or unfolded
-    // — the click only opens the detail, it does not change what is said.
+    // A finished group's heading says what the whole group did, folded or
+    // unfolded alike: the click only opens the detail.
     //
-    // Salve IN PROGRESS: nothing to summarize, an account would be false from one line to the next
-    // the other. We keep the live - the last action to date once folded,
-    // the current account once unfolded — and the shimmer which says “it’s running”.
+    // A running group has nothing to summarize yet, since a count would be
+    // stale by the next line. Folded, the heading shows the latest action;
+    // unfolded, the count so far; both shimmer while the group runs.
     const summary = anyRunning ? null : summarizeToolCalls(rowItems, t);
     const label =
       summary ??
       (expanded
         ? t("toolCallSummary", { count: rowItems.length })
-        : getToolView(lastItem, t).label);
-    // Red only applies to the “last action” line: a summary of
-    // group remains NEUTRAL (it SAYS its failures), and only the lines of action
-    // faulty, unfolded, appear in red.
+        : toolCallLabel(lastItem, t));
+    // Only the "latest action" heading turns red. A summary stays neutral (it
+    // counts its failures), and the failed lines show red once unfolded.
     const headerError = !summary && !expanded && lastError;
 
     return (
@@ -1646,8 +1120,8 @@ export function ToolCallList({
             t={t}
           />
         ))}
-      {/* The living identifier that the result has just brought (MIN-343): it
- is displayed IN ADDITION to the action line, and only live — upon reloading the history only shows `[redacted]`. */}
+      {/* A credential the result just returned (MIN-343) shows under the
+          action line, live only: a reloaded thread holds `[redacted]`. */}
       {items.map((item) => {
         const secret =
           item.status === "complete" && item.success !== false

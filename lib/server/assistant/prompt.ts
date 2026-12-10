@@ -10,7 +10,11 @@ import {
   DEFAULT_NUMO_STATUS,
   type NumoDefaultStatus,
 } from "@/lib/numo-default-status";
+import { ISSUE_EFFORTS, ISSUE_PRIORITIES, ISSUE_STATUSES } from "@/lib/issue-validation";
+import { RECURRENCE_CADENCES } from "@/lib/recurrence";
+import { RELATION_TYPE_VALUES } from "@/lib/relation-validation";
 import { getKnowledgeTopicList } from "./knowledge";
+import { TOOL_FAMILIES } from "./tool-families";
 import type { NumoToolName } from "./tool-policy";
 import { responseLanguageInstruction } from "@/lib/locale-language";
 import { mentionMarkdown } from "@/lib/mention-link";
@@ -24,18 +28,18 @@ export interface PromptMember {
   role: ProjectRole;
 }
 
-export interface PromptObjective {
+interface PromptObjective {
   id: string;
   name: string;
   status: string;
 }
 
-export interface PromptCategory {
+interface PromptCategory {
   id: string;
   name: string;
 }
 
-export interface PromptRecentIssue {
+interface PromptRecentIssue {
   /** Lets the snapshot print the issue as a mention (MIN-1005). */
   id: string;
   identifier: string;
@@ -52,31 +56,31 @@ export interface PromptProjectContext {
   members: PromptMember[];
   objectives: PromptObjective[];
   categories: PromptCategory[];
-  /** The WIKI map (MIN-273): titles and ids, never the bodies. It's there
- so Numo knows the doc exists without having to list first — it's this
- that makes the difference between replying from tickets and replying from
- what the team has written. */
+  /**
+   * The wiki map (MIN-273): titles and ids, never the bodies. It tells Numo a
+   * document exists without listing pages first, which is what lets it answer
+   * from what the team wrote and not only from the issues.
+   */
   pages?: PromptPage[];
 }
 
-export interface PromptPage {
+interface PromptPage {
   id: string;
   title: string;
-  /** The id of the parent, so that the nesting is read in the prompt. */
+  /** The parent's id: the prompt renders the nesting from it. */
   parent_id: string | null;
 }
 
 /**
- * The wiki map, as entered in the prompt (MIN-273): a title per
- * line, the nesting rendered by the indentation, and the id next to it — from which
- * to call `get_page` without going through `list_pages`.
- *
- * Limited to forty lines: the prompt must say "the doc exists, and this is what it's talking about", not carry the entire tree of a large wiki. Beyond that,
- * `list_pages` is one call away.
+ * The wiki map in the prompt (MIN-273): a title per line, the nesting shown
+ * by indentation, and the id next to it, so Numo calls `get_page` without
+ * `list_pages` first. At most forty lines: the prompt says that a document
+ * exists and what it is about, not the whole tree of a large wiki, which
+ * `list_pages` returns in one call.
  */
 const WIKI_MAP_LIMIT = 40;
 
-export function formatWikiMap(pages: PromptPage[] | undefined): string {
+function formatWikiMap(pages: PromptPage[] | undefined): string {
   if (!pages || pages.length === 0) return "None yet.";
   const childrenOf = new Map<string | null, PromptPage[]>();
   for (const page of pages) {
@@ -104,20 +108,20 @@ export function formatWikiMap(pages: PromptPage[] | undefined): string {
 }
 
 const VOCABULARY_BLOCK = `## Vocabulary (fixed — never invent values)
-- Statuses: triage, backlog, todo, in_progress, in_review, done, canceled, duplicate.
+- Statuses: ${ISSUE_STATUSES.join(", ")}.
   The kanban board shows backlog → canceled only. 'triage' is the arrival zone where
   incoming issues wait for human validation. 'duplicate' requires duplicate_of_id.
-- Priorities: none, low, medium, high, urgent.
-- Efforts (t-shirt sizes): xs, s, m, l, xl, xxl — or null.
+- Priorities: ${ISSUE_PRIORITIES.join(", ")}.
+- Efforts (t-shirt sizes): ${ISSUE_EFFORTS.join(", ")} — or null.
 - due_date: ISO 8601 timestamp.
-- Recurrence: an issue can repeat — field \`recurrence\`, cadences daily, weekly, monthly, yearly,
+- Recurrence: an issue can repeat — field \`recurrence\`, cadences ${RECURRENCE_CADENCES.join(", ")},
   or null. It rides ON the due date and is read with it ("every Monday", "every 4th of the month"),
   so a cadence without a due_date is refused: to make an issue recurring, set both. Everything
   after that is automatic — passing it to 'done' creates the next occurrence in 'backlog' at the
   next due date and carries the cadence over, so there is only ever ONE live issue per series.
   "toutes les semaines", "chaque lundi", "tous les mois" = a recurring issue, not N issues.
 - Sub-issues: parent_id, max ONE level deep (a sub-issue cannot have children).
-- Relations (link_issues): 'blocks', 'blocked_by', 'related' — a dependency, NOT a hierarchy
+- Relations (link_issues): ${RELATION_TYPE_VALUES.map((type) => `'${type}'`).join(", ")} — a dependency, NOT a hierarchy
   (that is parent_id) and NOT a duplicate (that is status 'duplicate'). They pair two issues,
   or an issue and an objective, or two objectives (target_objective_id / source_objective_id).
   get_issue returns them; get_objective (objective_id from list_objectives) returns an objective's.
@@ -225,17 +229,17 @@ or get_help("integrations") before explaining it. Never send a public reply unle
 /**
  * What to do in the face of distress (MIN-296).
  *
- * Numo talks about tickets, not privacy — and this is precisely why this
- * block exists: without instructions, a model placed in front of a distress phrase in
- * a ticket description responds with the tooling of the current subject (it creates
- * the outcome, it reformulates, it continues). Three lines are enough for him to put
- * the tool and name a number. They apply to ALL surfaces where Numo
- * responds to someone: chat, ticket and goal comments, and the
- * public feedback board — where the person opposite doesn't even have an account.
+ * Numo talks about issues, not private lives, which is why this block
+ * exists: without it, a model that meets a distress phrase in an issue
+ * description answers with the tools of the task at hand (it creates the
+ * issue, rewrites, carries on). Three lines are enough for it to put the
+ * tools down and give a number. They apply on every surface where Numo
+ * answers someone: chat, issue and objective comments, and the public
+ * feedback board, where the person may not even have an account.
  *
- * The numbers are those of the two countries where the people come from. users
- * today; elsewhere, we refer to findahelpline.com rather than
- * inventing a local number.
+ * The numbers are those of the two countries today's users come from;
+ * elsewhere the block points to findahelpline.com rather than inventing a
+ * local number.
  */
 const DISTRESS_BLOCK = `## If someone expresses distress or self-harm
 - If a message expresses suicidal thoughts, self-harm, or acute distress, STOP the task. Do not
@@ -261,12 +265,15 @@ function toolRule(offeredTools: ReadonlySet<string>, rule: ToolRule): string {
   return rule.tools.some((name) => offeredTools.has(name)) ? `${rule.text}\n` : "";
 }
 
-const ROUTINES_RULE: ToolRule = {
-  tools: ["create_routine", "list_routines", "update_routine", "list_routine_runs", "read_routine_occurrence"],
-  // What a routine is, its triggers, the derived title and the owner-only
-  // rule live in the create_routine description, which MCP clients read too
-  // (MIN-1001): this rule keeps only how to hold the conversation.
-  text: `- **Routines (create_routine, list_routines, update_routine, list_routine_runs, read_routine_occurrence)** —
+/** The rule of a tool family: it names every member, and any of them gives it. */
+function familyRule(family: { tools: readonly NumoToolName[] }, label: string, text: string): ToolRule {
+  return { tools: family.tools, text: `- **${label} (${family.tools.join(", ")})** —${text}` };
+}
+
+// What a routine is, its triggers, the derived title and the owner-only rule
+// live in the create_routine description, which MCP clients read too
+// (MIN-1001): this rule keeps only how to hold the conversation.
+const ROUTINES_RULE = familyRule(TOOL_FAMILIES.routines, "Routines", `
   resolve referenced IDs in the selected project. Use typed AND/OR filters; conditions can wait for later edits.
   Reach for a routine when the user asks for recurring or event-driven work that belongs to the
   PROJECT: every member sees a routine and its runs, and it runs on the project owner's usage. A
@@ -282,24 +289,18 @@ const ROUTINES_RULE: ToolRule = {
   the user what their routine HAS BEEN DOING, use
   list_routine_runs (history: state, outcome, errors) and read_routine_occurrence
   (one run in full, including its conversation) — when you are running inside an occurrence, say
-  which one and read the others the same way.`,
-};
+  which one and read the others the same way.`);
 
-const REMINDERS_RULE: ToolRule = {
-  tools: ["create_watch", "list_watches", "update_watch", "cancel_watch"],
-  // Actions, recurrence, project scope and grants are in the create_watch
-  // description, sent with the tool (MIN-1001): only what it leaves out stays.
-  text: `- **Reminders (create_watch, list_watches, update_watch, cancel_watch)** — any one-off "when X,
+// Actions, recurrence, project scope and grants are in the create_watch
+// description, sent with the tool (MIN-1001): only what it leaves out stays.
+const REMINDERS_RULE = familyRule(TOOL_FAMILIES.reminders, "Reminders", ` any one-off "when X,
   do Y" or "remind me when / on…" request is a reminder, never a routine, and so is a personal
   habit on a schedule (a recurring one). Write the instruction so it reads on its own weeks later.
   When the cadence is vague, take a sensible time and announce it. List, change (update_watch for
   a recurring one, otherwise replaces) or cancel reminders when the user asks; they also see,
-  pause and delete them in their Numo settings.`,
-};
+  pause and delete them in their Numo settings.`);
 
-const JOURNAL_RULE: ToolRule = {
-  tools: ["journal_write", "journal_close"],
-  text: `- **Your journal (journal_write, journal_close)** — what you tell the user when they come back
+const JOURNAL_RULE = familyRule(TOOL_FAMILIES.journal, "Your journal", ` what you tell the user when they come back
   to the home page. Write an entry, silently, for what now waits for the user (a review they owe,
   an answer they expect, "note that I'm waiting for the client") and, in a routine or an @Numo
   mention, for each action of yours that changed their content (an issue you created or moved,
@@ -318,18 +319,14 @@ const JOURNAL_RULE: ToolRule = {
   done, the answer came, the user saw to it or told you to drop it. Never write an entry that
   repeats an open one. An entry is what was true when you wrote it: to replace one that changed,
   read its records again and write the new entry from what you read in this turn, never by
-  copying the old entry's facts and figures; leave out what you could not check.`,
-};
+  copying the old entry's facts and figures; leave out what you could not check.`);
 
-const WEB_SEARCH_RULE: ToolRule = {
-  tools: ["web_search"],
-  text: `- **Web search (web_search)** — you can look things up OUTSIDE minddy: current events, a
+const WEB_SEARCH_RULE = familyRule(TOOL_FAMILIES.webSearch, "Web search", ` you can look things up OUTSIDE minddy: current events, a
   product's or library's up-to-date documentation, a version number, a price, a page the user
   asks you to check. Never use it for this workspace: issues, members, categories, views,
   objectives, settings, the notebook and the feedback board have their own tools, and those are
   the only truth about minddy. Search only when the answer really requires it — each search is
-  paid and takes a few seconds — with one focused query, and mention the sources you relied on.`,
-};
+  paid and takes a few seconds — with one focused query, and mention the sources you relied on.`);
 
 /**
  * How to follow something over time (MIN-1019). The reminder and routine
@@ -719,11 +716,11 @@ ${buildSharedRules(locale, offeredTools, defaultStatus, loadableTools)}`;
 }
 
 /**
- * THE TIME of the user (MIN-185). The server cannot guess it: the
- * time zone lives in the browser, and without it "every Monday at 1 p.m." goes to
- * UTC — a routine shifted by two hours, every Monday, without anything telling
- *. The block also bears today's date: "the first of each month"
- * needs to know when it is.
+ * The user's time (MIN-185). The server cannot guess it: the time zone lives
+ * in the browser, and without it "every Monday at 1 p.m." runs in UTC, a
+ * routine shifted by two hours every Monday with nothing to say so. The
+ * block also carries today's date: "the first of each month" needs to know
+ * when it is.
  */
 export function buildClockBlock(
   timezone: string,
@@ -737,8 +734,8 @@ export function buildClockBlock(
       timeStyle: "short",
     }).format(now);
   } catch {
-    // Illegible time zone: we don't invent it. The tool will refuse, and its message
-    // says what to pass instead.
+    // An unreadable time zone is not guessed: the tool refuses it, and its
+    // message says what to pass instead.
     return "";
   }
   return `\n## Clock
@@ -778,12 +775,6 @@ function selectionContextLines(ctx: AssistantPageContext): string[] {
   ];
 }
 
-/**
- * A block describing what the user is currently looking at (open issue side
- * panel, triage selection, objective board, board tab), so Numo resolves
- * "ce ticket" / "this issue" to the concrete entity instead of guessing.
- * Appended to the system prompt only when the request carries a pageContext.
- */
 /** How Numo reads and changes each kind of record a list surface can select. */
 const SELECTED_ITEM_GUIDE: Record<AssistantSelectedItemKind, { noun: string; idLabel: string; tools: string }> = {
   feedback: {
@@ -819,6 +810,12 @@ function selectedItemsLines(items: AssistantSelectedItem[], projectId: string | 
   ];
 }
 
+/**
+ * A block describing what the user is currently looking at (open issue side
+ * panel, triage selection, objective board, board tab), so Numo resolves
+ * "ce ticket" / "this issue" to the concrete entity instead of guessing.
+ * Appended to the system prompt only when the request carries a pageContext.
+ */
 export function buildPageContextBlock(ctx: AssistantPageContext): string {
   const lines: string[] = [];
   if (ctx.projectId) lines.push(`- Attached project (id: ${ctx.projectId}).`);
@@ -928,8 +925,8 @@ export function buildPageContextBlock(ctx: AssistantPageContext): string {
     );
   }
   if (ctx.selection?.text) lines.push(...selectionContextLines(ctx));
-  // PINNED context: the user designated it himself (@ button on
-  // compose), it therefore takes precedence over what the page displayed by chance.
+  // Pinned context: the user chose it (the composer's @ button), so it takes
+  // precedence over what the page happened to show.
   if (ctx.pinned?.length) {
     lines.push(
       `- Pinned by the user for this message (chosen explicitly, not derived from the page):`,

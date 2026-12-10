@@ -4,8 +4,6 @@ import type { ResourceInput } from "./types";
 import type { IssueStatus } from "./issue-constants";
 import type { SelfHostingHelpContext } from "./self-hosting-help-context";
 
-// ── Numo (AI assistant) shared types ─────────────────────────────────
-
 export type ConversationStatus = "idle" | "generating" | "error";
 export type NumoTurnStatus =
   | "queued"
@@ -49,11 +47,11 @@ export interface NumoConversation extends Omit<Conversation, "user_id"> {
   last_read_at: string | null;
   /** Time of Numo's latest answer; null while the conversation has none. */
   last_answer_at: string | null;
-  /** Explicit conversation choice; null preserves the account default. */
   /** Provider of the conversation (MIN-826); null follows Numo's default provider. */
   provider?: string | null;
+  /** Explicit conversation choice; null follows the account default. */
   model?: string | null;
-  /** Explicit conversation choice; null preserves the compatible legacy default. */
+  /** Explicit conversation choice; null follows the default reasoning level. */
   reasoning_level?: ReasoningLevel | null;
 }
 
@@ -93,7 +91,6 @@ export interface NumoConversationPatch {
   pinned?: boolean;
   archived?: boolean;
   read?: boolean;
-  /** Empty or null follows the active assistant provider default. */
   /** Provider of the conversation (MIN-826); null follows Numo's default provider. */
   provider?: string | null;
   model?: string | null;
@@ -127,7 +124,7 @@ export interface AssistantMessage {
       message (AttachmentInput[] shape) — chat files have no DB row. */
   metadata: Record<string, unknown>;
   /**
-   * The page context the message was sent with (open issue, board onglet…),
+   * The page context the message was sent with (open issue, objective…),
    * persisted so the chat can render a context badge above the user bubble.
    * Only set on user messages sent from a contextual surface; null otherwise.
    */
@@ -135,25 +132,27 @@ export interface AssistantMessage {
   created_at: string;
 }
 
+/** What a pinned pill can refer to. */
+export const ASSISTANT_PINNED_KINDS = ["issue", "project", "member", "objective", "page"] as const;
+
 /**
- * A hand-chosen context element (@ button on the composer): a ticket,
- * a project or a team member. The label comes from the client — it's only there
- * so Numo can name the thing without re-resolving its id.
+ * A context element chosen by hand (the composer's @ button): an issue, a
+ * project, a team member, an objective or a page. The label comes from the
+ * client, so Numo can name the element without resolving its id again.
  */
 export interface AssistantPinnedContext {
   /** Validated project provenance of the referenced resource. */
   projectId?: string;
-  kind: "issue" | "project" | "member" | "objective" | "page";
+  kind: (typeof ASSISTANT_PINNED_KINDS)[number];
   id: string;
-  /** Examples such as “MIN-42”, “minddy”, and “Clément Guérin” — what the pill displays. */
+  /** What the pill displays, such as "MIN-42", "minddy" or a member's name. */
   label: string;
-  /** Secondary detail: ticket title, member email. */
+  /** Secondary detail: issue title, member email. */
   detail?: string;
-  /** Members: the portrait seed (public.user_avatars), which is NOT
- still the user_id — inferring it would show another face. */
+  /** Members: the portrait seed (public.user_avatars), which is not always
+   *  the user id: inferring it would show another face. */
   avatarSeed?: string;
-  /** Objectives: their color — this is what their target wears, here like
- everywhere else in the application. */
+  /** Objectives: their color, worn by their target here as everywhere else. */
   color?: string | null;
   /** Objectives: their status, shown instead of the target (MIN-785). */
   objectiveStatus?: ObjectiveStatus;
@@ -161,15 +160,18 @@ export interface AssistantPinnedContext {
   icon?: string | null;
 }
 
+/** What an "@" mention in a message can name. */
+export const ASSISTANT_MENTION_TYPES = ["member", "project", "issue", "objective", "page"] as const;
+
 /**
- * An "@" mention written IN the message (team member, project, ticket
- * or goal), resolved at the time of typing. Persisted on
- * `metadata.mentions` of the user message: it is used to return the pill
- * to the bubble, and to tell Numo who/what this name designates exactly.
+ * An "@" mention written in the message (team member, project, issue,
+ * objective or page), resolved while typing. Persisted on the user message's
+ * `metadata.mentions`: it restores the pill in the bubble and tells Numo
+ * exactly what the name refers to.
  */
 export interface AssistantMention {
   projectId?: string;
-  type: "member" | "project" | "issue" | "objective" | "page";
+  type: (typeof ASSISTANT_MENTION_TYPES)[number];
   id: string;
   /** The text written after the “@” in the message. */
   label: string;
@@ -213,9 +215,9 @@ export interface AssistantPageContext {
   /** The admin dashboard tab the assistant was opened from (MIN-829). */
   admin?: "accounts" | "costs" | "models" | "instance";
   /**
-   * Context PINED by hand from the composer (@ button), as opposed to
-   * from the rest of this object, inferred from the page. It survives navigation: it's
-   * the user who chose it, not the page that published it.
+   * Context pinned by hand from the composer (@ button), as opposed to the
+   * rest of this object, inferred from the page. It survives navigation: the
+   * user chose it, not the page.
    */
   pinned?: AssistantPinnedContext[];
   /** Legacy (pre views-v2): the board tab the message was sent from. No longer
@@ -267,12 +269,12 @@ export interface AssistantPageContext {
   viewName?: string;
   /** The cycle displayed in cycle mode (MIN-32), when any. */
   cycleId?: string;
-  /** Human date-range label ("6–19 juil") — used for the context badge. */
+  /** Human date-range label ("Jul 6–19"), used for the context badge. */
   cycleLabel?: string;
   /**
-   * The opened wiki PAGE (MIN-273). The title travels with the id so that the
-   * pill says it without rereading the page, and so that Numo can name it before
-   * its first call of tool.
+   * The open wiki page (MIN-273). The title travels with the id so the pill
+   * shows it without reading the page again, and Numo can name the page
+   * before its first tool call.
    */
   pageId?: string;
   pageTitle?: string;
@@ -313,41 +315,52 @@ export interface AssistantSelectedItem {
   label: string;
 }
 
-export type AssistantSelectedItemKind = "feedback" | "routine" | "objective" | "page";
+export const ASSISTANT_SELECTED_ITEM_KINDS = ["feedback", "routine", "objective", "page"] as const;
+
+export type AssistantSelectedItemKind = (typeof ASSISTANT_SELECTED_ITEM_KINDS)[number];
 
 /** The quoted passage of `AssistantPageContext.selection`. */
 interface AssistantSelectionContext {
   text: string;
 }
 
+/** The intent sources a client may send to the chat route. */
+export const CLIENT_NUMO_INTENT_SOURCES = [
+  "home",
+  "issue",
+  "objective",
+  "feedback",
+  "page",
+  "scratchpad",
+  "pull_request",
+  "bulk",
+] as const;
+
 /** Where a voluntary request entered Numo. This is product context, not an
  * execution choice: repository work is still delegated by Numo itself. */
 export type NumoIntentSource =
-  | "home"
-  | "issue"
-  | "objective"
-  | "feedback"
-  | "page"
-  | "scratchpad"
+  | (typeof CLIENT_NUMO_INTENT_SOURCES)[number]
+  // The rest are set by the server only.
   | "code_worker"
-  | "pull_request"
   | "routine"
-  | "bulk"
   /** Background Numo (MIN-929): a wake on workspace events, never a client gesture. */
   | "background"
   /** A reminder the user asked Numo for (MIN-923) whose condition was met. */
   | "reminder";
 
+export const NUMO_INTENT_ACTIONS = [
+  "discuss",
+  "implement",
+  "plan",
+  "verify",
+  "custom",
+  "review",
+  "fix",
+  "promote",
+] as const;
+
 /** The distinction the originating action promised to preserve. */
-export type NumoIntentAction =
-  | "discuss"
-  | "implement"
-  | "plan"
-  | "verify"
-  | "custom"
-  | "review"
-  | "fix"
-  | "promote";
+export type NumoIntentAction = (typeof NUMO_INTENT_ACTIONS)[number];
 
 /**
  * The single client-side entry contract for a voluntary Numo request.
@@ -389,15 +402,15 @@ export interface AssistantChatRequest {
     runId: string;
     questionId: string;
   };
-  /** Model selected for this conversation; omitted/null follows its default. */
   /** Conversation provider (MIN-826): `minddy` or a credential provider; null follows the Numo default. */
   provider?: string | null;
+  /** Model selected for this conversation; omitted/null follows its default. */
   model?: string | null;
   /** Reasoning selected for this conversation; omitted/null follows its default. */
   reasoningLevel?: ReasoningLevel | null;
   /**
-   * What the user is currently viewing (open issue, board onglet, objective).
-   * Injected into the system prompt so Numo can resolve "ce ticket" precisely.
+   * What the user is currently viewing (open issue, objective, page).
+   * Injected into the prompt so Numo can resolve "this issue" precisely.
    * Carried on the messages of the originating session.
    */
   pageContext?: AssistantPageContext;
@@ -413,18 +426,17 @@ export interface AssistantChatRequest {
     size_bytes: number;
   }>;
   /**
-   * The "@" written in the message (members, projects), resolved on the client side.
-   * Persisted on the message metadata and given to Numo in the form of a
-   * resolution line name → id.
+   * The "@" mentions written in the message, resolved by the client.
+   * Persisted on the message metadata and given to Numo as name → id lines.
    */
   mentions?: AssistantMention[];
   /** Repository entrypoints selected through the slash or add menu. */
   skillPaths?: string[];
   skills?: AssistantSkillSelection[];
   /**
-   * The browser's IANA zone (MIN-185). Without it, "creates a routine every
-   * Mondays at 1 p.m." would go into UTC without anyone knowing — and would find out weeks later, when the routine runs. This is
-   * data that only the client knows: the server cannot guess it.
+   * The browser's IANA zone (MIN-185). Without it, "create a routine every
+   * Monday at 1 p.m." would silently run in UTC, which nobody notices until
+   * the routine runs. Only the client knows it.
    */
   timezone?: string;
 }

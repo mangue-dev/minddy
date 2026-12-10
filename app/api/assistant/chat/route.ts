@@ -11,18 +11,10 @@ import {
   planLimitResponse,
 } from "@/lib/server/plan-limit-error";
 import { numoConversationConfigErrorResponse } from "@/lib/server/assistant/conversation-config-response";
-import type {
-  AssistantChatRequest,
-  AssistantMention,
-  AssistantPageContext,
-  AssistantPinnedContext,
-  AssistantSelectedItem,
-  AssistantSelectedItemKind,
-} from "@/lib/assistant-types";
-import { createSafeEmitter } from "@/lib/server/assistant/sse";
+import type { AssistantChatRequest } from "@/lib/assistant-types";
+import { parseMentions, parseNumoIntent, parsePageContext } from "@/lib/server/assistant/chat-request";
+import { createSafeEmitter, sseEncode } from "@/lib/server/assistant/sse";
 import { parseSelectedSkills } from "@/lib/server/assistant/skills";
-import { parseSelfHostingHelpContext } from "@/lib/self-hosting-help-context";
-import { normalizeSelectionText } from "@/lib/assistant-selection";
 import { sanitizeAssistantMessageContent } from "@/lib/server/assistant/sanitize";
 import { longMessageAttachment } from "@/lib/server/assistant/long-message";
 import { MAX_CHAT_ATTACHMENTS, pastedTextStamp } from "@/lib/numo-message-limits";
@@ -63,11 +55,7 @@ export const maxDuration = 300;
 const ASSISTANT_CHAT_RATE_LIMIT = { limit: 20 };
 
 function settledTurnResponse(conversationId: string, turnId: string, status: string) {
-  const body = [
-    `event: conversation_id\ndata: ${JSON.stringify({ conversationId, turnId })}\n`,
-    `event: done\ndata: ${JSON.stringify({ status })}\n`,
-    "",
-  ].join("\n");
+  const body = sseEncode("conversation_id", { conversationId, turnId }) + sseEncode("done", { status });
   return new Response(body, {
     headers: {
       "Content-Type": "text/event-stream",
@@ -79,244 +67,6 @@ function settledTurnResponse(conversationId: string, turnId: string, status: str
   });
 }
 
-const NUMO_INTENT_SOURCES = new Set([
-  "home",
-  "issue",
-  "objective",
-  "feedback",
-  "page",
-  "scratchpad",
-  "pull_request",
-  "bulk",
-]);
-const NUMO_INTENT_ACTIONS = new Set([
-  "discuss",
-  "implement",
-  "plan",
-  "verify",
-  "custom",
-  "review",
-  "fix",
-  "promote",
-]);
-
-function parseNumoIntent(raw: unknown): AssistantChatRequest["intent"] {
-  if (!raw || typeof raw !== "object") return undefined;
-  const intent = raw as Record<string, unknown>;
-  if (
-    !NUMO_INTENT_SOURCES.has(intent.source as string) ||
-    !NUMO_INTENT_ACTIONS.has(intent.action as string)
-  ) return undefined;
-  return {
-    source: intent.source as NonNullable<AssistantChatRequest["intent"]>["source"],
-    action: intent.action as NonNullable<AssistantChatRequest["intent"]>["action"],
-  };
-}
-
-/** What a pinned pill can refer to, and what an “@” can quote. THE
- * two tables are side by side because they follow each other: what is pinned to the
- * @ button is also quoted in the text. */
-const PINNED_KINDS: ReadonlySet<string> = new Set([
-  "issue",
-  "project",
-  "member",
-  "objective",
-  "page",
-]);
-const SELECTED_ITEM_KINDS: ReadonlySet<string> = new Set([
-  "feedback",
-  "routine",
-  "objective",
-  "page",
-]);
-const MENTION_TYPES: ReadonlySet<string> = new Set([
-  "member",
-  "project",
-  "issue",
-  "objective",
-  "page",
-]);
-
-/** Validate the untrusted client-sent page context (prompt-only trust: every
- *  write it could lead to is access-gated in executeTool / lib/server). */
-function parsePageContext(raw: unknown): AssistantPageContext | null {
-  if (!raw || typeof raw !== "object") return null;
-  const obj = raw as Record<string, unknown>;
-  if (obj.documentation && typeof obj.documentation === "object") {
-    const documentation = obj.documentation as Record<string, unknown>;
-    const locale = typeof documentation.locale === "string" ? supportedLocaleForTag(documentation.locale) : null;
-    const selfHosting = documentation.selfHosting === undefined ? undefined : parseSelfHostingHelpContext(documentation.selfHosting);
-    if (selfHosting === null) return null;
-    if (locale && (documentation.articleId === null || typeof documentation.articleId === "string" && /^[a-z0-9-]{1,100}$/.test(documentation.articleId))) {
-      return { documentation: { articleId: documentation.articleId as string | null, locale, ...(selfHosting ? { selfHosting } : {}) } };
-    }
-  }
-  const pick = (key: string): string | undefined =>
-    typeof obj[key] === "string" && (obj[key] as string).length <= 500
-      ? (obj[key] as string)
-      : undefined;
-  // Bulk selection: a board hands over up to a few dozen tickets. Same string
-  // budget per entry, and a hard cap so a forged payload can't bloat the prompt.
-  const pickList = (key: string): string[] | undefined => {
-    const raw = obj[key];
-    if (!Array.isArray(raw)) return undefined;
-    const list = raw
-      .filter((v): v is string => typeof v === "string" && v.length <= 500)
-      .slice(0, 50);
-    return list.length > 0 ? list : undefined;
-  };
-  // Context pinned by hand (@ button of the composer): some entries,
-  // short wording. The ids are only quoted in the prompt — each tool
-  // goes back through the user's RLS, so nothing opens here.
-  const pinned = ((): AssistantPinnedContext[] | undefined => {
-    if (!Array.isArray(obj.pinned)) return undefined;
-    const list = obj.pinned
-      .filter((v): v is Record<string, unknown> => !!v && typeof v === "object")
-      .filter(
-        (v) =>
-          PINNED_KINDS.has(v.kind as string) &&
-          typeof v.id === "string" &&
-          v.id.length <= 100 &&
-          typeof v.label === "string" &&
-          v.label.length <= 200,
-      )
-      .slice(0, 20)
-      .map((v) => ({
-        kind: v.kind as AssistantPinnedContext["kind"],
-        id: v.id as string,
-        label: v.label as string,
-        ...(typeof v.projectId === "string" && v.projectId.length <= 100 ? { projectId: v.projectId } : {}),
-        ...(typeof v.detail === "string" && v.detail.length <= 500
-          ? { detail: v.detail }
-          : {}),
-        ...(typeof v.avatarSeed === "string" && v.avatarSeed.length <= 100
-          ? { avatarSeed: v.avatarSeed }
-          : {}),
-        ...(typeof v.color === "string" && v.color.length <= 32
-          ? { color: v.color }
-          : {}),
-        ...(typeof v.icon === "string" && v.icon.length <= 32
-          ? { icon: v.icon }
-          : {}),
-      }));
-    return list.length > 0 ? list : undefined;
-  })();
-
-  // Records selected together on a list surface (MIN-873): one kind, the
-  // same cap as a board's ticket selection. Only quoted in the prompt; every
-  // tool re-checks access.
-  const selectedItems = ((): AssistantSelectedItem[] | undefined => {
-    if (!Array.isArray(obj.selectedItems)) return undefined;
-    const list = obj.selectedItems
-      .filter((v): v is Record<string, unknown> => !!v && typeof v === "object")
-      .filter(
-        (v) =>
-          SELECTED_ITEM_KINDS.has(v.kind as string) &&
-          typeof v.id === "string" &&
-          v.id.length <= 100 &&
-          typeof v.label === "string" &&
-          v.label.length <= 500,
-      )
-      .slice(0, 50)
-      .map((v) => ({
-        kind: v.kind as AssistantSelectedItemKind,
-        id: v.id as string,
-        label: v.label as string,
-      }));
-    const kind = list[0]?.kind;
-    const sameKind = list.filter((item) => item.kind === kind);
-    return sameKind.length > 0 ? sameKind : undefined;
-  })();
-
-  const ctx: AssistantPageContext = {
-    projectId: pick("projectId"),
-    inbox: obj.inbox === true ? true : undefined,
-    settings:
-      obj.settings === "account" || obj.settings === "project"
-        ? obj.settings
-        : undefined,
-    admin:
-      obj.admin === "accounts" || obj.admin === "costs" || obj.admin === "models" || obj.admin === "instance"
-        ? obj.admin
-        : undefined,
-    pinned,
-    onglet: obj.onglet === "my" || obj.onglet === "all" ? obj.onglet : undefined,
-    issueId: pick("issueId"),
-    issueIds: pickList("issueIds"),
-    issueIdentifiers: pickList("issueIdentifiers"),
-    issueTitles: pickList("issueTitles"),
-    issueIdentifier: pick("issueIdentifier"),
-    issueTitle: pick("issueTitle"),
-    prNumber:
-      typeof obj.prNumber === "number" && Number.isInteger(obj.prNumber) && obj.prNumber >= 0
-        ? obj.prNumber
-        : undefined,
-    prState: pick("prState"),
-    objectiveId: pick("objectiveId"),
-    objectiveName: pick("objectiveName"),
-    objectiveColor: pick("objectiveColor"),
-    feedbackId: pick("feedbackId"),
-    feedbackTitle: pick("feedbackTitle"),
-    routineId: pick("routineId"),
-    routineTitle: pick("routineTitle"),
-    newRoutine: obj.newRoutine === true ? true : undefined,
-    viewId: pick("viewId"),
-    viewName: pick("viewName"),
-    cycleId: pick("cycleId"),
-    cycleLabel: pick("cycleLabel"),
-    pageId: pick("pageId"),
-    pageTitle: pick("pageTitle"),
-    pageIcon: pick("pageIcon"),
-    selectedItems,
-    pullRequestId: pick("pullRequestId"),
-    prHeadRef: pick("prHeadRef"),
-    prBaseRef: pick("prBaseRef"),
-    // A quoted editor selection: normalized and capped again here, whatever
-    // the client did. It is only quoted in the prompt, as data.
-    selection: ((): AssistantPageContext["selection"] => {
-      const raw = obj.selection;
-      if (!raw || typeof raw !== "object") return undefined;
-      const text = normalizeSelectionText((raw as Record<string, unknown>).text);
-      return text ? { text } : undefined;
-    })(),
-  };
-  const hasAnything = Object.values(ctx).some((v) => v !== undefined);
-  return hasAnything ? ctx : null;
-}
-
-/** The “@” written in the message, resolved on the client side. Same confidence as the
- * context: they are only used to name, never to provide access. */
-function parseMentions(raw: unknown): AssistantMention[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((v): v is Record<string, unknown> => !!v && typeof v === "object")
-    .filter(
-      (v) =>
-        MENTION_TYPES.has(v.type as string) &&
-        typeof v.id === "string" &&
-        v.id.length <= 100 &&
-        typeof v.label === "string" &&
-        v.label.length > 0 &&
-        v.label.length <= 200,
-    )
-    .slice(0, 20)
-    .map((v) => ({
-      type: v.type as AssistantMention["type"],
-      id: v.id as string,
-      label: v.label as string,
-      ...(typeof v.projectId === "string" && v.projectId.length <= 100 ? { projectId: v.projectId } : {}),
-      ...(typeof v.avatarSeed === "string" && v.avatarSeed.length <= 100
-        ? { avatarSeed: v.avatarSeed }
-        : {}),
-      ...(typeof v.color === "string" && v.color.length <= 32
-        ? { color: v.color }
-        : {}),
-      ...(typeof v.icon === "string" && v.icon.length <= 32
-        ? { icon: v.icon }
-        : {}),
-    }));
-}
-
 export async function POST(request: NextRequest) {
   // The mobile app asks before any AI work (MIN-907, guideline 5.1.2(i)).
   const consentRefusal = await aiConsentRefusal();
@@ -325,9 +75,9 @@ export async function POST(request: NextRequest) {
   // Admission eats into this function's 300 s: the turn hands itself to a
   // new job before the limit (MIN-1010).
   const turnDeadlineAt = numoJobDeadline();
-  // getAuthedUser rather than a direct getUser(): it is he who carries the gate
-  // Global MFA (aal2) and 503 “instance unreachable” — a protected account
-  // by TOTP should not be able to talk to the assistant in aal1 (MIN-118).
+  // getAuthedUser rather than a direct getUser(): it carries the global MFA
+  // gate (aal2) and the 503 "instance unreachable". An account protected by
+  // TOTP must not talk to the assistant at aal1 (MIN-118).
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
   const { user, supabase } = auth;
@@ -350,15 +100,14 @@ export async function POST(request: NextRequest) {
   let body: AssistantChatRequest;
   try {
     const parsed: unknown = await request.json();
-    // Non-object body (null, string…): refused here rather than crashing further down.
     if (!parsed || typeof parsed !== "object") throw new Error("not an object");
     body = parsed as AssistantChatRequest;
   } catch {
     return Response.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  // Coerced root fields: Wacky types should neither crash nor terminate
-  // in a query. A uuid is 36 characters long — beyond 100, forged body.
+  // Root fields of the wrong type must neither crash nor reach a query. A
+  // UUID is 36 characters long: past 100, the body is forged.
   // A message past MAX_INLINE_MESSAGE_CHARS becomes a text attachment below
   // (MIN-916); otherwise sanitizeAssistantMessageContent cuts it with a marker.
   const projectId =
@@ -455,7 +204,7 @@ export async function POST(request: NextRequest) {
     };
   }
 
-  // Plan usage budget (MIN-72) — pre-flight before a new Numo LLM call.
+  // Plan usage budget (MIN-72), checked before a new Numo model call.
   try {
     if (pageContext?.documentation) await ensureUsageBudget(user.id);
     else await ensureUsageBudget(user.id, "assistant", "assistant_model");
@@ -523,8 +272,8 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Where Numo-created issues land without an explicit status — the user's
-  // Account → Preferences choice (defaults to triage).
+  // Where Numo-created issues land without an explicit status: the user's
+  // Account → Preferences choice (triage by default).
   const numoDefaultStatus = resolveNumoDefaultStatus(user.user_metadata);
 
   // Instance administration (MIN-829): an administrator's chat turn records
@@ -534,7 +283,6 @@ export async function POST(request: NextRequest) {
     ? null
     : await adminGrantForRequest(user, auth.claims as Record<string, unknown> | undefined);
 
-  // Fetch project (only when projectId is provided — project-scoped mode).
   // RLS does the access check: an invisible project reads as not found.
   if (projectId) {
     const { data } = await supabase
@@ -614,9 +362,9 @@ export async function POST(request: NextRequest) {
     throw error;
   }
 
-  // Summary of the title by a small model: launched without being expected (the sidebar has
-  // already the truncated fallback), then waited before closing the flow — that's what
-  // guarantees that it succeeds without delaying the first token of the response.
+  // A small model writes the title. It starts without being awaited (the
+  // sidebar already shows the truncated fallback) and is awaited before the
+  // stream closes, so it completes without delaying the answer's first token.
   let titleDone: Promise<void> | null = null;
   const titleController = new AbortController();
   // A title is read as text: each typed mention (MIN-872) as the name its
@@ -650,8 +398,8 @@ export async function POST(request: NextRequest) {
     if (created) pendingTitle = { conversationId: reservedConversationId, fallback: title };
     // Sent from under Numo's summary on Home (MIN-933): the summary opens the
     // new conversation as Numo's first message, so Numo answers in its
-    // continuation. Only a version of this user's; a failure costs nothing
-    // but that context.
+    // continuation. Only a version of this user's own summary is used; a
+    // failure costs nothing but that context.
     const homeBriefId = typeof body.homeBriefId === "string" && NUMO_UUID.test(body.homeBriefId)
       ? body.homeBriefId : null;
     if (created && homeBriefId && !pageContext?.documentation) {

@@ -144,14 +144,14 @@ export async function routineRunBudgetUsd(routine: {
 
 export interface CreateRoutineInput {
   projectId: string;
-  /** Who asks. The owner's guard is on HIM, whatever the door. */
+  /** Who asks. The owner check applies to this account, whatever the entry point. */
   actorId: string;
   /**
- * NO title: it is WRITTEN by a small model from the instruction,
- * here and nowhere else (cf. `titleFor`). No door offers one —
- * a name given by hand is one more field to fill in for a worse result
- *, and it diverged from the instruction from the first rewrite.
- */
+   * No title: a small model writes it from the instruction, here and nowhere
+   * else (see `titleFor`). No entry point accepts one: a typed name is one
+   * more field to fill in, and it stops matching the instruction at the first
+   * rewrite.
+   */
   prompt: string;
   promptMentions?: AssistantMention[] | null;
   /** Per-occurrence cap as a percentage of monthly usage (1–100). Default: 15. */
@@ -198,12 +198,11 @@ function toSchedule(input: {
  * The TITLE of a routine: written by the small model which already names the
  * notebook sessions and Numo's conversations, from its instruction.
  *
- * It is never requested from the user, and it REDOES each time
- * the instruction changes: a name entered once stops describing the routine as soon as
- * the first rewrite, and no one thinks to correct it. The call costs
- * a few cents of a thousand tokens, once per edition — to compare to
- * title that MIN-185 rightly removed from the launch, which was repaid for EACH
- * passage.
+ * It is never asked of the user, and it is rewritten each time the
+ * instruction changes: a name typed once stops describing the routine at the
+ * first rewrite, and nobody thinks to correct it. The call costs about a
+ * thousand tokens once per edit, against the per-run title that MIN-185
+ * removed, which was paid on every run.
  *
  * The expense is that of routine (`routine_code`), like everything else it
  * does.
@@ -312,7 +311,12 @@ export interface UpdateRoutineInput {
   trigger?: unknown;
   routineId: string;
   actorId: string;
-  /** Rewrite the instruction REDOES the title: cf. `titleFor`. */
+  /**
+   * The project the caller was authorized in (an agent tool call): a routine
+   * of another project is not found, whatever the caller may do there.
+   */
+  projectId?: string;
+  /** Rewriting the instruction rewrites the title (see `titleFor`). */
   prompt?: string;
   promptMentions?: AssistantMention[] | null;
   /**
@@ -354,6 +358,9 @@ export async function updateRoutine(
     .eq("id", input.routineId)
     .maybeSingle();
   if (!current) return { ok: false, status: 404, errorKey: "routineNotFound" };
+  if (input.projectId !== undefined && current.project_id !== input.projectId) {
+    return { ok: false, status: 404, errorKey: "routineNotFound" };
+  }
   const access = await getProjectAccess(input.actorId, current.project_id as string);
   if (!access) return { ok: false, status: 404, errorKey: "routineNotFound" };
   if (!access.isOwner) return { ok: false, status: 403, errorKey: "ownerOnly" };
@@ -479,26 +486,32 @@ export async function updateRoutine(
 /**
  * Deletes a routine — in the TRASH (MIN-201), not for good.
  *
- * It was a dry `delete`, and it took all its passages with it: the
- * conversations that read there disappeared with a click, with no possible return. The
- * routine therefore leaves where the tickets, objectives, returns
- * and projects already leave: marked, exit from the app, restoreable for 30 days identically
- * — cadence, instruction, model, deadline and history unchanged, since nothing
- * is detached. It's the nightly scan that decides next.
+ * This used to be a hard `delete` that took every run with it: the
+ * conversations they wrote vanished in one click, with no way back. A routine
+ * now goes to the trash like issues, objectives, feedback and projects:
+ * marked, hidden from the app, restorable for 30 days exactly as it was
+ * (cadence, instruction, model, limit and history), since nothing is detached.
+ * The nightly purge decides what happens after that.
  *
- * The owner guard AND the writing live in `softDeleteItem`: two
- * implementations of “trash a routine” — one here, one for the screen of
- * trash and the Numo tool — would end up diverge.
+ * The owner check and the write both live in `softDeleteItem`: two
+ * implementations of "trash a routine" (here, and for the trash screen and
+ * the Numo tool) would drift apart.
  */
 export async function deleteRoutine(input: {
   routineId: string;
   actorId: string;
+  /** As in `UpdateRoutineInput`: a routine of another project is not found. */
+  projectId?: string;
 }): Promise<{ ok: true } | Extract<RoutineResult<never>, { ok: false }>> {
+  if (input.projectId !== undefined) {
+    const { data } = await getServiceClient().from("agent_routines")
+      .select("project_id").eq("id", input.routineId).maybeSingle();
+    if (data?.project_id !== input.projectId) return { ok: false, status: 404, errorKey: "routineNotFound" };
+  }
   const result = await softDeleteItem("routine", input.routineId, input.actorId);
   if (result.ok) return { ok: true };
-  // The basket only returns, for a routine, these three keys; the withdrawal
-  // cover the impossible rather than letting a key pass that the UI doesn't know
-  // translate.
+  // For a routine the trash returns only these three keys; the fallback covers
+  // any other rather than pass on a key the UI cannot translate.
   const errorKey: RoutineErrorKey =
     result.errorKey === "routineNotFound" || result.errorKey === "ownerOnly"
       ? result.errorKey

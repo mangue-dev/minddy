@@ -1,6 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProcessChatCheckpoint, ProcessChatContext } from "./loop";
+import { loopContext, loopEmitter } from "./loop-test-context";
 
 const h = vi.hoisted(() => ({ fetchModel: vi.fn(), executeTool: vi.fn(), modelInfo: vi.fn() }));
 vi.mock("./execute-tool", () => ({ executeTool: h.executeTool }));
@@ -42,32 +42,18 @@ function textResponse(text: string): Response {
   return response([{ delta: { content: text }, finish_reason: "stop" }]);
 }
 
-function service(): SupabaseClient {
-  return { from: (table: string) => table === "numo_tool_content_scope" ? {
-    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
-  } : {
-    insert: () => ({ select: () => ({ single: async () => ({ data: { id: "tool-result" }, error: null }) }) }),
-  } } as unknown as SupabaseClient;
-}
-
 function context(overrides: Partial<ProcessChatContext> = {}): ProcessChatContext {
-  const client = service();
-  return { model: "model", conversationId: "conversation", projectId: "project",
-    userId: "user", locale: "en", supabase: client, service: client,
-    persistCheckpoint: vi.fn(), persistToolRound: vi.fn(async () => "tool-round"),
-    onGeneration: vi.fn(), beforeGeneration: vi.fn(),
-    ...overrides };
+  return loopContext({ beforeGeneration: vi.fn(), ...overrides });
 }
 
-function run(ctx = context(), emitter = { emit: vi.fn() }) {
+function run(ctx = context(), emitter = loopEmitter()) {
   return processChat([{ role: "user", content: "Correct the untranslated strings" }],
-    [TOOL], emitter as never, ctx);
+    [TOOL], emitter, ctx);
 }
 
 describe("Numo completion contract", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.OPENROUTER_API_KEY = "test-key";
     h.executeTool.mockResolvedValue({ success: true, result: { id: "issue" } });
     h.modelInfo.mockResolvedValue(null);
   });
@@ -234,10 +220,10 @@ describe("Numo completion contract", () => {
       { delta: { content: "\n" }, finish_reason: "stop" },
     ]) }).mockResolvedValueOnce({ model: "model", response: textResponse("The implementation plan was saved to MIN-677.") });
     const ctx = context();
-    const emitter = { emit: vi.fn() };
+    const emitter = loopEmitter();
     const result = await processChat([
       { role: "user", content: "Generate an implementation plan for MIN-677." },
-    ], [], emitter as never, ctx);
+    ], [], emitter, ctx);
 
     expect(result.fullContent).toBe("The implementation plan was saved to MIN-677.");
     expect(result.suspension).toBeNull();
@@ -324,7 +310,7 @@ describe("Numo completion contract", () => {
       ]) }).mockResolvedValueOnce({ model: "model", response: textResponse("No issues were found.") });
     const result = await processChat([{ role: "user", content: "List the issues." }],
       [{ ...TOOL, function: { ...TOOL.function, name: "list_issues" } }],
-      { emit: vi.fn() } as never, context());
+      loopEmitter(), context());
     expect(result.fullContent).toBe("No issues were found.");
     expect(h.fetchModel.mock.calls[1][2]("model").reasoning).toEqual({ enabled: false });
     expect(h.fetchModel.mock.calls[2][2]("model").reasoning).toEqual({ effort: "medium" });

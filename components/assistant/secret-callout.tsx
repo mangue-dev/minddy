@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { REDACTED_MARK } from "@/lib/server/agent/redact";
+import { REDACTED_MARK } from "@/lib/redaction-mark";
 import { ssoEnvLine } from "@/lib/feedback/env-lines";
 import {
   integrationKeyEnvLine,
@@ -14,25 +14,24 @@ import {
 } from "@/lib/feedback/integration-contract";
 import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
+import type { ToolCallItem } from "@/lib/tool-call-view";
 import { toast } from "sonner";
 
 /**
- * THE LIVING IDENTIFIER NO LONGER GOES THROUGH THE PHRASE OF NUMO (MIN-343).
+ * A credential Numo just created never goes through Numo's reply (MIN-343).
  *
- * A freshly created `mdy_` key, the SSO secret of a board: they arrive at
- * browser with the tool result, live, and nowhere else — the
- * loop substitutes them before writing `assistant_messages` and before returning the
- * hand to model. The model therefore does not see them, and cannot copy them
- * in his response: it's this card that shows them, once.
+ * A new `mdy_` key or a feedback board's SSO secret reaches the browser with
+ * the tool result, live, and nowhere else: the loop redacts it before writing
+ * `assistant_messages` and before handing the result to the model. The model
+ * never sees it and cannot repeat it, so this card shows it, once.
  *
- * Hence the form: LINE of `.env` (`MINDDY_API_KEY=…`), not the bare value —
- * This is already what the settings show, and this is exactly what the
- * Integration documentation is waiting there. Reload the wire and card
- * disappears: the persisted history only carries `[redacted]`, which is the goal.
+ * It shows a `.env` line (`MINDDY_API_KEY=…`) rather than the bare value:
+ * that is what the settings show and what the integration documentation
+ * expects. A reloaded thread holds only `[redacted]`, so the card is gone.
  */
 
-/** The secret carried by a tool result, if it is still ALIVE — a thread
- * reloaded reads `[redacted]` again, and the card is then not displayed at all. */
+/** The secret a tool result carries, while it is still live: a reloaded
+ * thread reads `[redacted]`, and no card shows. */
 export function liveSecretOf(
   toolName: string,
   result: unknown
@@ -61,13 +60,7 @@ export function liveSecretOf(
 }
 
 /** Track newly available credentials by call ID, never by credential material. */
-export function liveSecretRevealKey(calls: readonly {
-  id: string;
-  name: string;
-  status?: "running" | "complete";
-  success?: boolean;
-  result?: unknown;
-}[]): string | undefined {
+export function liveSecretRevealKey(calls: readonly ToolCallItem[]): string | undefined {
   const ids = calls.filter((call) =>
     call.status === "complete" && call.success !== false && liveSecretOf(call.name, call.result),
   ).map((call) => call.id);

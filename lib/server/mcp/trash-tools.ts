@@ -9,6 +9,7 @@ import {
   softDeleteItem,
   TRASH_RETENTION_DAYS,
   TRASH_TYPES,
+  type TrashResult,
   type TrashType,
 } from "@/lib/server/trash";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -41,8 +42,10 @@ const TRASH_TYPE = z
   .enum(TRASH_TYPES as [TrashType, ...TrashType[]])
   .describe("The item's kind, as given by minddy_list_trash.");
 
+type TrashErrorKey = Extract<TrashResult, { ok: false }>["errorKey"];
+
 /** Readable messages for the stable error keys of lib/server/trash.ts. */
-const TRASH_ERRORS: Record<string, { code: string; message: string }> = {
+const TRASH_ERRORS: Record<TrashErrorKey, { code: string; message: string }> = {
   pageNotFound: { code: "not_found", message: "Page not found, or not in a project you can access." },
   issueNotFound: { code: "not_found", message: "Issue not found, or not in a project you can access." },
   objectiveNotFound: { code: "not_found", message: "Objective not found, or not in a project you can access." },
@@ -71,9 +74,9 @@ const TRASH_ERRORS: Record<string, { code: string; message: string }> = {
   databaseError: { code: "database_error", message: "A database error occurred." },
 };
 
-function trashFailure(errorKey: string): ToolResult {
-  const known = TRASH_ERRORS[errorKey];
-  return known ? fail(known.code, known.message) : fail("database_error", errorKey);
+function trashFailure(errorKey: TrashErrorKey): ToolResult {
+  const { code, message } = TRASH_ERRORS[errorKey];
+  return fail(code, message);
 }
 
 export function registerTrashTools(server: McpServer): void {

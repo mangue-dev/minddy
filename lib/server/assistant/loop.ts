@@ -10,7 +10,7 @@ import { encodeNumoToolMessage,
 
 import type { AssistantToolCall } from "@/lib/assistant-types";
 import { parseAskUserQuestions } from "@/lib/ask-user";
-import type { SafeEmitter } from "./sse";
+import type { TurnEmitter } from "./sse";
 import {
   executeTool,
   toolCallSafeToReplay,
@@ -23,7 +23,6 @@ import { matchDeferredTools, SEARCH_TOOLS_NAME } from "./tool-loading";
 import { toolRulesFor } from "./prompt";
 import { redactDeep, SecretRedactor } from "@/lib/server/agent/redact";
 import { fetchAiChat, type ResolvedAiRuntime } from "@/lib/server/ai-runtime";
-import { managedAiKeyMode } from "@/lib/managed-services";
 import {
   getCachedOpenRouterModelInfo,
   getOpenRouterModelInfo,
@@ -56,9 +55,6 @@ import {
   providerErrorFromResponse,
   reportProviderError,
 } from "@/lib/server/ai-provider-errors";
-
-// ── OpenRouter streaming agent loop (ported from AutoKap's assistant) ───
-
 
 /** One entry of a multimodal message content array (OpenRouter chat format). */
 export type ChatContentPart =
@@ -93,7 +89,6 @@ export interface GenerationInfo {
 export interface ProcessChatResult {
   fullContent: string;
   finalReasoning: AssistantReasoning | null;
-  allToolCalls: AssistantToolCall[];
   generations: GenerationInfo[];
   suspension: ProcessChatSuspension | null;
 }
@@ -366,21 +361,23 @@ export interface ProcessChatContext extends ToolContext {
   model: string;
   conversationId: string;
   reasoningLevel?: ReasoningLevel;
-  /** Solved by the way. Optional for internal calls/historical tests. */
-  aiRuntime?: ResolvedAiRuntime;
-  /** Durable assistant turn. Absent for legacy entry points such as comments. */
-  turnId?: string;
+  aiRuntime: ResolvedAiRuntime;
+  turnId: string;
   resumeCheckpoint?: ProcessChatCheckpoint | null;
-  persistCheckpoint?: (checkpoint: ProcessChatCheckpoint) => Promise<void>;
-  persistToolRound?: (input: {
+  persistCheckpoint: (checkpoint: ProcessChatCheckpoint) => Promise<void>;
+  /**
+   * Commits the assistant message of a tool round with its `tools`
+   * checkpoint, before any of its tools runs. Returns the message id.
+   */
+  persistToolRound: (input: {
     assistantContent: string | null;
     assistantReasoning: AssistantReasoning | null;
     pendingToolCalls: AssistantToolCall[];
     roundCount: number;
     completionRepairs?: number;
   }) => Promise<string>;
-  toolLedger?: ToolExecutionLedger;
-  shouldStop?: () => Promise<boolean>;
+  toolLedger: ToolExecutionLedger;
+  shouldStop: () => Promise<boolean>;
   /**
    * Registers a synchronous stop listener, called the instant a stop request
    * lands in this process. It stays armed across generation and tool rounds,
@@ -397,14 +394,14 @@ export interface ProcessChatContext extends ToolContext {
   /** Budget gate immediately before every provider generation. */
   beforeGeneration?: (roundCount: number) => Promise<void>;
   /** Persist one generation before any tool it requested can launch work. */
-  onGeneration?: (
+  onGeneration: (
     generation: GenerationInfo,
     roundCount: number,
   ) => Promise<void>;
   /**
    * The turn's pool tools not sent yet (MIN-1001), loaded by search_tools or
    * by a direct call. Present, a call to a tool outside the turn's pool is
-   * refused; absent (internal callers), the tool list is fixed.
+   * refused; absent, the tool list is fixed.
    */
   deferredTools?: AssistantToolDef[];
   /**
@@ -430,7 +427,7 @@ export interface NumoCompactionContext {
   recordUsage: (generation: GenerationInfo, roundCount: number) => Promise<void>;
 }
 
-export function toolReplayPolicy(toolName: string): "retry" | "reconcile" {
+function toolReplayPolicy(toolName: string): "retry" | "reconcile" {
   return numoToolPolicy(toolName)?.replay === "retry" || ADMIN_READ_TOOLS.has(toolName) ? "retry" : "reconcile";
 }
 
@@ -449,7 +446,7 @@ async function saveToolResultMessage(
   // A completed ledger entry can be replayed after the message insert committed
   // but before its checkpoint did. The per-turn partial unique index proves that
   // this conflict is the same tool result, so it is safe to reuse.
-  if (context.turnId && error.code === "23505") return;
+  if (error.code === "23505") return;
   throw new Error(error.message);
 }
 
@@ -485,15 +482,14 @@ async function saveCompactionStep(
     : [null, null];
   // Explicit times keep the call before its result in the thread's order.
   const at = Date.now();
-  const turn = context.turnId ? { turn_id: context.turnId } : {};
   const { error } = await context.service.from("assistant_messages").insert([
     {
-      id: callMessageId, conversation_id: context.conversationId, ...turn, role: "assistant",
+      id: callMessageId, conversation_id: context.conversationId, turn_id: context.turnId, role: "assistant",
       content: null, tool_calls: [call], metadata: callMetadata,
       created_at: new Date(at).toISOString(), ...protectedCall,
     },
     {
-      id: resultId, conversation_id: context.conversationId, ...turn, role: "tool",
+      id: resultId, conversation_id: context.conversationId, turn_id: context.turnId, role: "tool",
       content: result, tool_call_id: callId, tool_name: COMPACTION_TOOL_NAME, metadata: resultMetadata,
       created_at: new Date(at + 1).toISOString(), ...protectedResult,
     },
@@ -503,16 +499,15 @@ async function saveCompactionStep(
 }
 
 /**
- * The agentic while-loop: stream one OpenRouter completion, forward deltas to
- * the client as SSE, execute any tool calls, persist every intermediate
- * message, feed results back, and repeat within a bounded tool budget. A final
- * text-only round always closes the turn. `ask_user` pauses the loop — the
- * user's answer arrives as the next POST.
+ * The agentic while-loop: stream one completion, forward deltas to the
+ * emitter, execute any tool calls, persist every intermediate message, feed
+ * results back, and repeat until a text-only round closes the turn. `ask_user`
+ * pauses the loop: the user's answer arrives as the next turn.
  */
 export async function processChat(
   messages: ChatMessage[],
   initialTools: AssistantToolDef[],
-  emitter: SafeEmitter,
+  emitter: TurnEmitter,
   context: ProcessChatContext
 ): Promise<ProcessChatResult> {
   // The list grows when the turn loads deferred tools (MIN-1001); a loaded
@@ -520,6 +515,7 @@ export async function processChat(
   const tools = [...initialTools];
   const deferredPool = [...(context.deferredTools ?? [])];
   const loadingTools = context.deferredTools !== undefined;
+  const offersAskUser = [...tools, ...deferredPool].some((tool) => tool.function.name === "ask_user");
   /**
    * A call the loop answers itself: search_tools, or a refusal for a tool
    * outside the turn's pool. `null` runs the tool, after loading it when the
@@ -566,46 +562,25 @@ export async function processChat(
     }
     return { success: false, result: { error: `${name} is not available in this turn. Do not retry.` } };
   };
-  // Numo turns always pass their resolved runtime. The shared-key default only
-  // serves a shared-key deployment: on Minddy Cloud, every billed call pays
-  // with its account's own key (MIN-761).
-  if (!context.aiRuntime && managedAiKeyMode() === "per_user") {
-    throw new Error("A Numo turn needs its resolved AI runtime on Minddy Cloud");
-  }
-  const aiRuntime: ResolvedAiRuntime = context.aiRuntime ?? {
-    apiKey: process.env.OPENROUTER_API_KEY ?? "",
-    mode: "platform",
-    provider: "openrouter",
-    baseUrl: "https://openrouter.ai/api/v1",
-    model: context.model,
-    requestProfile: {
-      usageAccounting: true,
-      streamUsage: true,
-      outputTokenField: "max_completion_tokens",
-      defaultMaxOutputTokens: 8192,
-      attribution: true,
-      promptCaching: true,
-    },
-  };
+  const aiRuntime = context.aiRuntime;
   if (!aiRuntime.apiKey) throw new Error("OPENROUTER_API_KEY not configured");
 
   const generations: GenerationInfo[] = [];
   let finalContent = "";
   let finalReasoning: AssistantReasoning | null = null;
-  const allToolCalls: AssistantToolCall[] = [];
   let continueLoop = true;
   let roundCount = context.resumeCheckpoint?.roundCount ?? 0;
-  // The template sent, including routing suffix (MIN-263) — it may lose its
-  // suffix being looped if OpenRouter refuses it.
+  // The model requested, with its routing suffix (MIN-263). It may lose the
+  // suffix within the loop if OpenRouter refuses it.
   let requestModel = context.model;
   // A turn has no tool round limit (MIN-1008): it ends when the model answers,
   // the user stops it, or a spend budget runs out (the routine cap per turn,
   // the account's included usage). `roundCount` still numbers the rounds for
   // the usage ledger and the checkpoints.
   const reasoningLevel = context.reasoningLevel ?? DEFAULT_REASONING_LEVEL;
-  // Living IDs seen during the tour (MIN-343). The register is
-  // CUMULATIVE on purpose: a key returned in round 1 must remain substituted in
-  // what a round 3 `list_integrations` would rewrite.
+  // Live secrets seen during the turn (MIN-343). The register is cumulative on
+  // purpose: a key returned in round 1 must stay redacted in what a round 3
+  // `list_integrations` would print again.
   const redactor = new SecretRedactor();
   let suspension: ProcessChatSuspension | null = null;
   // Generations and tools this job ran. A job always takes one step before it
@@ -645,7 +620,7 @@ export async function processChat(
   };
   const pollStop = async () => {
     try {
-      if (await context.shouldStop?.()) observeStop();
+      if (await context.shouldStop()) observeStop();
     } catch {
       // Retry transient authority reads while the execution remains live.
     } finally {
@@ -716,13 +691,13 @@ export async function processChat(
       success: !!summary,
     };
     emitter.emit("tool_result", compactionResult);
-    emitter.journal?.("tool_result", compactionResult);
+    emitter.journal("tool_result", compactionResult);
   };
 
   try {
   while (continueLoop) {
     continueLoop = false;
-    if (await context.shouldStop?.()) observeStop();
+    if (await context.shouldStop()) observeStop();
     if (stopObserved) break;
     if (resumeCheckpoint?.completionRepairExhausted) {
       throw new NumoCompletionError(resumeCheckpoint.completionProblem
@@ -817,7 +792,7 @@ export async function processChat(
         } finally {
           generationController.signal.removeEventListener("abort", rejectPreparation);
         }
-        if (stopObserved || await context.shouldStop?.()) {
+        if (stopObserved || await context.shouldStop()) {
           observeStop();
           closeRound();
           break;
@@ -834,7 +809,7 @@ export async function processChat(
         // permits disabling reasoning; mandatory and unknown models keep theirs.
         const repairWithoutReasoning = emptyAnswerRepair && aiRuntime.provider === "openrouter"
           && (await getOpenRouterModelInfo(requestModel, aiRuntime.apiKey))?.reasoning?.mandatory === false;
-        if (stopObserved || await context.shouldStop?.()) {
+        if (stopObserved || await context.shouldStop()) {
           observeStop();
           closeRound();
           break;
@@ -1038,7 +1013,7 @@ export async function processChat(
       };
       generations.push(generation);
       stepsRun++;
-      await context.onGeneration?.(generation, roundCount);
+      await context.onGeneration(generation, roundCount);
       if (stopObserved) {
         // The stop was requested while this round streamed: hand the turn back
         // without persisting a partial round. `executeNumoTurnCore` observes
@@ -1073,7 +1048,7 @@ export async function processChat(
         : emptyAnswer ? "the response was empty"
         : null;
       if (completionProblem) {
-        if (await context.shouldStop?.()) observeStop();
+        if (await context.shouldStop()) observeStop();
         if (stopObserved) break;
         const exhausted = completionRepairs >= MAX_COMPLETION_REPAIRS;
         if (completionProblem === "the response was empty") emptyAnswerRepair = true;
@@ -1083,7 +1058,7 @@ export async function processChat(
         if (!exhausted && OUTPUT_SIZE_PROBLEMS.has(completionProblem)) {
           outputTokenBase = Math.min(MAX_OUTPUT_TOKENS, outputTokenBase * 2);
         }
-        await context.persistCheckpoint?.({
+        await context.persistCheckpoint({
           phase: "model", roundCount, completionRepairs,
           completionRepairPending: !exhausted,
           completionRepairExhausted: exhausted,
@@ -1101,7 +1076,6 @@ export async function processChat(
       emptyAnswerRepair = false;
     }
 
-    // Process completed tool calls
     if (toolCallAccumulators.size > 0 && !stopObserved) {
       const assistantToolCalls: AssistantToolCall[] = [];
       for (const [, acc] of toolCallAccumulators) {
@@ -1118,61 +1092,28 @@ export async function processChat(
         });
       }
 
-      // Durable turns commit this message and their tool checkpoint atomically.
-      // Legacy callers keep the historical direct insert path.
-      let savedIntermediate: { id: string | null };
-      if (resumingTools) {
-        savedIntermediate = { id: resumeCheckpoint?.assistantMessageId ?? null };
-      } else if (context.persistToolRound) {
-        savedIntermediate = {
-          id: await context.persistToolRound({
+      // A fresh round commits its message and its `tools` checkpoint at once.
+      const assistantMessageId = resumingTools
+        ? resumeCheckpoint?.assistantMessageId ?? null
+        : await context.persistToolRound({
             assistantContent: fullContent || null,
             assistantReasoning: roundReasoning,
             pendingToolCalls: assistantToolCalls,
             roundCount,
             completionRepairs,
-          }),
-        };
-      } else {
-        const protectedRow = await shouldProtectNumoToolContent(context.service)
-          ? await encodeNumoToolMessage(context.userId, randomUUID(), {
-              role: "assistant",content: fullContent || null,
-              tool_calls: assistantToolCalls,context: null,
-              metadata: roundReasoning ? { reasoning: roundReasoning } : {},
-            }) : null;
-        const { data, error } = await context.service
-          .from("assistant_messages")
-          .insert({
-            conversation_id: context.conversationId,
-            ...(context.turnId ? { turn_id: context.turnId } : {}),
-            role: "assistant",
-            content: fullContent || null,
-            tool_calls: assistantToolCalls,
-            ...(roundReasoning ? { metadata: { reasoning: roundReasoning } } : {}),
-            ...protectedRow,
-          })
-          .select("id")
-          .single();
-        if (error) throw new Error(error.message);
-        savedIntermediate = { id: (data?.id as string | undefined) ?? null };
-      }
-      if (!savedIntermediate.id) throw new Error("Assistant tool round was not saved");
-
-      if (savedIntermediate?.id) {
-        emitter.emit("message_complete", {
-          message_id: savedIntermediate.id,
-        });
-      }
+          });
+      if (!assistantMessageId) throw new Error("Assistant tool round was not saved");
+      emitter.emit("message_complete", { message_id: assistantMessageId });
 
       const completedToolCallIds = new Set(
         resumingTools ? resumeCheckpoint?.completedToolCallIds ?? [] : [],
       );
-      if (resumingTools || !context.persistToolRound) {
-        await context.persistCheckpoint?.({
+      if (resumingTools) {
+        await context.persistCheckpoint({
           phase: "tools",
           assistantContent: fullContent || null,
           assistantReasoning: roundReasoning,
-          assistantMessageId: savedIntermediate.id,
+          assistantMessageId,
           pendingToolCalls: assistantToolCalls,
           completedToolCallIds: [...completedToolCallIds],
           roundCount,
@@ -1181,7 +1122,6 @@ export async function processChat(
       }
       resumeCheckpoint = null;
 
-      // Add to chat history for LLM context
       messages.push({
         role: "assistant",
         content: fullContent || null,
@@ -1189,12 +1129,10 @@ export async function processChat(
         ...(roundReasoningDetails.length > 0 ? { reasoning_details: roundReasoningDetails } : {}),
       });
 
-      allToolCalls.push(...assistantToolCalls);
-
       // ask_user pauses immediately: the loop stops and waits for the user.
-      // A routine or a background turn runs unattended: its ask_user goes to
-      // executeTool, which refuses it, and the run carries on.
-      const askUserPauses = !context.routineId && !context.proactive;
+      // A turn that does not offer it (a routine, a reminder, a background
+      // turn) has its call refused instead, and the run carries on.
+      const askUserPauses = offersAskUser;
       const hasAskUser = askUserPauses && [...toolCallAccumulators.values()].some(
         (acc) => acc.name === "ask_user"
       );
@@ -1206,16 +1144,15 @@ export async function processChat(
       // slow tool runs also reaches the read transport. Mutating tools retain
       // their durable completion boundary before the stopped turn is returned.
       for (const [, acc] of toolCallAccumulators) {
-        if (await context.shouldStop?.()) observeStop();
+        if (await context.shouldStop()) observeStop();
         if (stopObserved) break;
         const alreadyCompleted = completedToolCallIds.has(acc.id);
         if (acc.name === "ask_user" && askUserPauses) {
-          // ask_user: emit a synthetic result and do NOT continue the loop
           let parsed: Record<string, unknown> = {};
           try {
             parsed = JSON.parse(acc.arguments);
           } catch {
-            // Invalid JSON from LLM
+            // Unreachable: arguments are checked to be a JSON object before the round runs.
           }
           const questions = parseAskUserQuestions(parsed).map(
             (q) => q.question
@@ -1224,12 +1161,12 @@ export async function processChat(
           const askResult = { status: "awaiting_user_response", questions };
           const askToolResult = { id: acc.id, name: "ask_user", result: askResult, success: true };
           emitter.emit("tool_result", askToolResult);
-          emitter.journal?.("tool_result", askToolResult);
+          emitter.journal("tool_result", askToolResult);
 
           if (!alreadyCompleted) {
             await saveToolResultMessage(context, {
               conversation_id: context.conversationId,
-              ...(context.turnId ? { turn_id: context.turnId } : {}),
+              turn_id: context.turnId,
               role: "tool",
               content: JSON.stringify(askResult),
               tool_call_id: acc.id,
@@ -1245,11 +1182,11 @@ export async function processChat(
           });
           completedToolCallIds.add(acc.id);
           suspension = { kind: "input" };
-          await context.persistCheckpoint?.({
+          await context.persistCheckpoint({
             phase: "tools",
             assistantContent: fullContent || null,
             assistantReasoning: roundReasoning,
-            assistantMessageId: savedIntermediate.id,
+            assistantMessageId,
             pendingToolCalls: assistantToolCalls,
             completedToolCallIds: [...completedToolCallIds],
             roundCount,
@@ -1262,7 +1199,7 @@ export async function processChat(
         try {
           args = JSON.parse(acc.arguments);
         } catch {
-          // Invalid JSON from LLM
+          // Unreachable: arguments are checked to be a JSON object before the round runs.
         }
 
         let execution: ToolExecution;
@@ -1275,14 +1212,12 @@ export async function processChat(
         if (!local && !alreadyCompleted && handOffBefore("tool")) break;
         const ledgerClaim = local
           ? { action: "local" as const }
-          : context.toolLedger
-          ? await context.toolLedger.claim({
+          : await context.toolLedger.claim({
               toolCallId: acc.id,
               toolName: acc.name,
               args,
               replayPolicy: toolReplayPolicy(acc.name),
-            })
-          : { action: "execute" as const };
+            });
         if (ledgerClaim.action === "reconcile") {
           throw new AmbiguousToolExecutionError(acc.name, acc.id);
         }
@@ -1293,7 +1228,7 @@ export async function processChat(
           && !await toolCallSafeToReplay(acc.name, args, context);
         if (ledgerClaim.action === "resolve") {
           console.warn("[numo-turn] interrupted tool call resumed", {
-            turnId: context.turnId ?? null, tool: acc.name, replayed: !interrupted,
+            turnId: context.turnId, tool: acc.name, replayed: !interrupted,
           });
         }
         const holdsCall = ledgerClaim.action === "execute" || ledgerClaim.action === "resolve";
@@ -1308,7 +1243,7 @@ export async function processChat(
         } else if (interrupted) {
           execution = INTERRUPTED_TOOL_EXECUTION;
         } else {
-          if (stopObserved || await context.shouldStop?.()) {
+          if (stopObserved || await context.shouldStop()) {
             observeStop();
             break;
           }
@@ -1335,7 +1270,7 @@ export async function processChat(
             execution = await pendingExecution;
           }
         }
-        if (await context.shouldStop?.()) observeStop();
+        if (await context.shouldStop()) observeStop();
         if (stopObserved && (cancellableRead || ledgerClaim.action === "reuse")) break;
         const { result, success, modelResult, pause, secrets } = execution;
         if (pause) pausedByTool = true;
@@ -1353,7 +1288,7 @@ export async function processChat(
         const forModel = redactDeep(modelResult ?? result, redactor.redact);
         const persistedResult = redactDeep(result, redactor.redact);
         if (holdsCall) {
-          await context.toolLedger?.complete({
+          await context.toolLedger.complete({
             toolCallId: acc.id,
             success,
             result: persistedResult,
@@ -1372,7 +1307,7 @@ export async function processChat(
         });
         // A reader following the journal (after a handoff, or a reconnect)
         // gets the redacted result the tool message stores (MIN-1010).
-        emitter.journal?.("tool_result", {
+        emitter.journal("tool_result", {
           id: acc.id,
           name: acc.name,
           result: persistedResult,
@@ -1381,7 +1316,7 @@ export async function processChat(
         if (!alreadyCompleted) {
           await saveToolResultMessage(context, {
             conversation_id: context.conversationId,
-            ...(context.turnId ? { turn_id: context.turnId } : {}),
+            turn_id: context.turnId,
             role: "tool",
             content: JSON.stringify(forModel),
             tool_call_id: acc.id,
@@ -1406,11 +1341,11 @@ export async function processChat(
           ),
         });
         completedToolCallIds.add(acc.id);
-        await context.persistCheckpoint?.({
+        await context.persistCheckpoint({
           phase: "tools",
           assistantContent: fullContent || null,
           assistantReasoning: roundReasoning,
-          assistantMessageId: savedIntermediate.id,
+          assistantMessageId,
           pendingToolCalls: assistantToolCalls,
           completedToolCallIds: [...completedToolCallIds],
           roundCount,
@@ -1423,7 +1358,7 @@ export async function processChat(
       // - other tools: continue with tools enabled; minddy tools chain
       //   legitimately (create issue → set categories → comment)
       if (!hasAskUser && !pausedByTool && !stopObserved && !handingOff) {
-        await context.persistCheckpoint?.({ phase: "model", roundCount, completionRepairs,
+        await context.persistCheckpoint({ phase: "model", roundCount, completionRepairs,
           ...outputTokenCheckpoint() });
         continueLoop = true;
       }
@@ -1438,7 +1373,6 @@ export async function processChat(
   return {
     fullContent: finalContent,
     finalReasoning,
-    allToolCalls,
     generations,
     suspension: handingOff ? { kind: "handoff" } : suspension,
   };

@@ -53,8 +53,8 @@ export async function gatherProjectPromptContext({
       .select("id, name")
       .eq("project_id", project.id)
       .order("position", { ascending: true }),
-    // The WIKI (MIN-273): titles and parents, never the bodies — the map holds
-    // in the prompt, the documents are read page by page with get_page.
+    // The wiki (MIN-273): titles and parents, never the bodies. The map fits
+    // in the prompt; Numo reads the documents one by one with get_page.
     supabase
       .from("pages")
       .select("id, project_id, title, parent_id, encrypted_content, encryption_version")

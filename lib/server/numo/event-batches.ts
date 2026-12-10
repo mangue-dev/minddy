@@ -105,7 +105,7 @@ export async function sweepUnroutedEvents(limit: number): Promise<number> {
  * two overlapping ticks never get the same batch. A batch whose worker died
  * is handed out again after 15 minutes, at most three times in all.
  */
-export async function claimDueBatches(limit: number): Promise<NumoEventBatch[]> {
+async function claimDueBatches(limit: number): Promise<NumoEventBatch[]> {
   const { data, error } = await getServiceClient().rpc("claim_numo_event_batches", { p_limit: limit });
   check(error);
   return (data ?? []) as NumoEventBatch[];
@@ -117,14 +117,8 @@ export async function claimDueBatches(limit: number): Promise<NumoEventBatch[]> 
  */
 const MAX_BATCH_ATTEMPTS = 3;
 
-/**
- * What happens to a claimed batch. The clock passes the wake decision
- * (`triageNumoEventBatch`, MIN-928); this default, used by the tests, wakes
- * nobody: the batch is only closed.
- */
-export type NumoBatchTriage = (batch: NumoEventBatch) => Promise<unknown>;
-
-const closeWithoutWaking: NumoBatchTriage = async () => {};
+/** What happens to a claimed batch: the wake decision (`triageNumoEventBatch`, MIN-928). */
+type NumoBatchTriage = (batch: NumoEventBatch) => Promise<unknown>;
 
 /** False when another worker reclaimed the batch meanwhile: it owns it now. */
 async function closeBatch(batch: NumoEventBatch, errorCode: string | null): Promise<boolean> {
@@ -137,7 +131,7 @@ async function closeBatch(batch: NumoEventBatch, errorCode: string | null): Prom
 }
 
 /** Triage one claimed batch, then close it. A failure is retried by a later tick. */
-export async function processNumoEventBatch(batch: NumoEventBatch, triage: NumoBatchTriage = closeWithoutWaking) {
+async function processNumoEventBatch(batch: NumoEventBatch, triage: NumoBatchTriage) {
   try {
     await triage(batch);
   } catch (error) {
@@ -153,7 +147,7 @@ export async function processNumoEventBatch(batch: NumoEventBatch, triage: NumoB
  */
 const BATCH_CONCURRENCY = 5;
 /** The longest a round of triages should take: claiming one needs this much time left. */
-export const BATCH_ROUND_MS = 45_000;
+const BATCH_ROUND_MS = 45_000;
 
 /**
  * The clock's share of the work: claim due batches round by round and
@@ -161,7 +155,7 @@ export const BATCH_ROUND_MS = 45_000;
  * for it, so a tick that ran long never claims batches it cannot finish:
  * a claimed batch left behind would wait out its lease and lose an attempt.
  */
-export async function drainNumoEventBatches(limit = 20, triage?: NumoBatchTriage,
+export async function drainNumoEventBatches(limit: number, triage: NumoBatchTriage,
   options: { deadline?: number } = {}) {
   const outcomes: Array<{ id: string; outcome: string }> = [];
   let claimed = 0;

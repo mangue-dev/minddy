@@ -28,11 +28,16 @@ vi.mock("@/lib/server/numo/conversation-search", async (original) => ({
 
 import { executeTool, type ToolContext } from "./execute-tool";
 import { CONVERSATION_ASSISTANT_TOOLS } from "./tools";
-import { readerToolSet } from "./tool-capabilities";
+import { readerToolSet, turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import { NumoMemoryError } from "@/lib/server/numo/memory-content";
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const MEMORY = "22222222-2222-4222-8222-222222222222";
+const READ_ONLY_MEMORY = [
+  { name: "switched off", intent: { memoryEnabled: false } },
+  { name: "a routine", intent: { routineId: "routine-1", projectId: PROJECT } },
+  { name: "a mention", intent: { triggerSource: "mention" as const, projectId: PROJECT } },
+];
 
 function context(overrides: Partial<ToolContext> = {}): ToolContext {
   return {
@@ -42,7 +47,7 @@ function context(overrides: Partial<ToolContext> = {}): ToolContext {
     service: {} as SupabaseClient,
     locale: "en",
     conversationId: "conversation-1",
-    memoryWritable: true,
+    mode: turnToolMode({}),
     ...overrides,
   };
 }
@@ -118,8 +123,8 @@ describe("Numo memory tools (MIN-915)", () => {
     expect((await executeTool("forget", { id: MEMORY }, context())).success).toBe(false);
   });
 
-  it("writes nothing where memory is read-only: switched off, a routine or a mention", async () => {
-    const readOnly = context({ memoryWritable: false });
+  it.each(READ_ONLY_MEMORY)("writes nothing where memory is read-only: $name", async ({ intent }) => {
+    const readOnly = context({ mode: turnToolMode(intent) });
     expect((await executeTool("remember",
       { content: "x", project_id: null, replaces: null }, readOnly)).success).toBe(false);
     expect((await executeTool("forget", { id: MEMORY }, readOnly)).success).toBe(false);
@@ -162,8 +167,8 @@ describe("Numo's search in earlier conversations (MIN-956)", () => {
     expect(H.readNumoConversation).toHaveBeenCalledTimes(1);
   });
 
-  it("reads nothing where the memory is off, in a routine or in a mention", async () => {
-    const readOnly = context({ memoryWritable: false });
+  it.each(READ_ONLY_MEMORY)("reads no history where memory is read-only: $name", async ({ intent }) => {
+    const readOnly = context({ mode: turnToolMode(intent) });
     expect((await executeTool("search_conversations",
       { query: "pricing", after: null, before: null, limit: null }, readOnly)).success).toBe(false);
     expect((await executeTool("read_conversation",

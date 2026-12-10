@@ -1,7 +1,7 @@
 import { withEventActor } from "@/lib/server/supabase-fetch";
 import { isDoneByCodeWork } from "@/lib/server/agent/issue-status-sync";
 import { readProjectStats } from "@/lib/server/project-stats";
-import { ROUTINE_TRIGGER_SCHEMA, CREATE_ROUTINE_DESCRIPTION, UPDATE_ROUTINE_DESCRIPTION } from "@/lib/server/routine-tool-schema";
+import { ROUTINE_TRIGGER_SCHEMA, CREATE_ROUTINE_DESCRIPTION, updateRoutineDescription } from "@/lib/server/routine-tool-schema";
 import { materializePendingDescription } from "@/lib/server/description-collaboration";
 import {
   locateDocumentImage,
@@ -33,6 +33,7 @@ import {
   listMembers,
   searchIssues,
   type ReadContext,
+  type ResolvedIssueRef,
 } from "@/lib/server/issue-reads";
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { joinedPage, resourceSummary } from "@/lib/server/resource-select";
@@ -58,6 +59,7 @@ import {
   ISSUE_STATUSES,
 } from "@/lib/issue-validation";
 import { OBJECTIVE_STATUS_VALUES } from "@/lib/objective-validation";
+import { RELATION_TYPE_VALUES } from "@/lib/relation-validation";
 import { RECURRENCE_CADENCES, RECURRENCE_MAX_INTERVAL } from "@/lib/recurrence";
 import { createIssueForProject, type CreateIssueResult } from "@/lib/server/create-issue";
 import {
@@ -147,6 +149,7 @@ import {
   type PromptPullRequest,
 } from "@/lib/issue-prompt";
 import type { Issue } from "@/lib/types";
+import type { MessageKey } from "@/lib/i18n-keys";
 import {
   pullRequestFileView,
   pullRequestState,
@@ -225,7 +228,6 @@ import {
   READ_ONLY,
   WRITE,
   WRITE_IDEMPOTENT,
-  type ResolvedIssue,
   type ToolExtra,
   type ToolResult,
 } from "@/lib/server/mcp/tool-helpers";
@@ -237,9 +239,13 @@ import { registerTrashTools } from "@/lib/server/mcp/trash-tools";
 import { agentSetupGuide } from "@/lib/server/mcp/setup-guide";
 import { captureServerEvent } from "@/lib/server/posthog";
 import { durationBucket } from "@/lib/analytics-sanitize";
-import { isKnownTimezone } from "@/lib/routine-schedule";
+import { isKnownTimezone, ROUTINE_FREQUENCIES } from "@/lib/routine-schedule";
 import { readInboxNotifications } from "@/lib/server/inbox";
-import { buildInboxToolResult } from "@/lib/inbox-tool";
+import {
+  buildInboxToolResult,
+  INBOX_READ_CATEGORIES,
+  INBOX_READ_STATES,
+} from "@/lib/inbox-tool";
 import { MAX_BULK_ISSUES, MAX_EDIT_DIFF_CHARS } from "./surface-limits";
 import {
   compactToolDescription,
@@ -250,8 +256,8 @@ import {
  * MCP tools from minddy — named minddy_<verb>_<noun>, a deliberately reduced
  * surface: projects, issues (+ plan), objectives, comments, resources, pages,
  * scratchpad, cycles, pull requests, feedback board, integrations and routines.
- * No views, no member management, and no deletion except routines
- * (minddy_delete_routine).
+ * No views and no member management; deletion covers routines, the caller's
+ * own issue comments, wiki pages (to the trash) and integration keys.
  * Each tool re-authenticates (requireUser) and re-verifies project access —
  * there is no session state between two calls (stateless transport).
  */
@@ -259,6 +265,9 @@ import {
 /** Above this, minddy_get_resource never embeds bytes inline (base64 would
     swamp the model's context) — the signed download_url is the way in. */
 const MAX_INLINE_ATTACHMENT_BYTES = 10 * 1024 * 1024; // 10 MB
+
+/** A core failure's `errorKey`: a key of the app's `ApiErrors` messages. */
+type ApiErrorKey = MessageKey<"ApiErrors">;
 
 /** Why a pull request could not be linked. The shared core's `code` IS the
  MCP error code: one vocabulary. */
@@ -272,22 +281,14 @@ const LINK_REFUSALS: Record<PrLinkRefusal, string> = {
     "This issue belongs to a project that does not link the repository of that pull request.",
 };
 
-/** Description rendered by a LIST: something to choose from, not enough to read —
- same ceiling as the truncated description of minddy_list_issues. The entire
- document is read by unit reading (minddy_get_objective). */
+/** A list shows enough of a description to choose from, with the same ceiling
+ as minddy_list_issues; minddy_get_objective reads the whole document. */
 const MAX_LIST_DESCRIPTION_CHARS = 200;
 
 function truncate(text: string | null | undefined, max: number): string | null {
   if (typeof text !== "string" || !text) return null;
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
-
-/** Metadata of a resource as rendered by MCP readings: a
- link carries its url, a file its name/type/size — its bytes remain
- behind minddy_get_resource. */
-/** The form shared with the ticket and the chat (lib/server/resource-select.ts):
- three forms, one by `kind`, and the title of a page reread from the join. */
-const resourceMeta = resourceSummary;
 
 /** Text-ish MIME → return the file as readable text rather than a base64 blob. */
 function isTextMime(mime: string): boolean {
@@ -303,13 +304,12 @@ function isTextMime(mime: string): boolean {
   );
 }
 
-/** What a failure of heart SAYS to the agent. The `errorKey` are keys of the
- * namespace i18n `ApiErrors`: naked, they mean nothing outside the app,
- * and the `params` that the core calculated (the limit of the plan) were lost on the
- * route. Here we render them in English, like the rest of the MCP surface. */
-const CORE_MESSAGES: Record<
-  string,
-  (params?: Record<string, string | number>) => string
+/** What a core failure tells the agent. Cores return `ApiErrors` i18n keys,
+ * which mean nothing outside the app, and the route dropped the `params` the
+ * core computed (the plan's limit); this renders them in English, like the
+ * rest of the MCP surface. */
+const CORE_MESSAGES: Partial<
+  Record<ApiErrorKey, (params?: Record<string, string | number>) => string>
 > = {
   issueLimitReached: (params) =>
     `This project has reached the ${params?.limit ?? "issue"} issue limit of its ` +
@@ -324,14 +324,14 @@ interface CoreFailure {
   status: number;
   errorKey?: string;
   rawMessage?: string;
-  /** ICU values ​​of the message (e.g. `limit` for `issueLimitReached`). */
+  /** ICU values of the message (e.g. `limit` for `issueLimitReached`). */
   params?: Record<string, string | number>;
 }
 
-/** The readable message of a core failure — that of `coreFail`, reused by
- * tools that render their failures BY TICKET in a `failed` array. */
+/** The message `coreFail` sends, also used by tools that report failures per
+ * issue in a `failed` array. */
 function coreMessage(r: CoreFailure, fallback = "Request failed"): string {
-  const known = r.errorKey ? CORE_MESSAGES[r.errorKey] : undefined;
+  const known = r.errorKey ? CORE_MESSAGES[r.errorKey as ApiErrorKey] : undefined;
   return known ? known(r.params) : (r.rawMessage ?? r.errorKey ?? fallback);
 }
 
@@ -371,11 +371,11 @@ function deleteCommentFail(
 
 /** Map a lib/server/* core failure to a stable MCP error. */
 function coreFail(r: CoreFailure): ToolResult {
-  // 403 = a PLAN limit, therefore a definitive refusal as long as nothing changes
-  // account side — never a breakdown. Making it `database_error` said
-  // “try again” to an agent who could never have succeeded: he tried again without
-  // end and no one learned the cause. Same reasoning, and same code
-  // stable, que l'API publique (app/api/v1/issues/route.ts).
+  // 403 is a PLAN limit: a definitive refusal until something changes on the
+  // account, never an outage. As `database_error` it told the agent to retry
+  // a call that could never succeed, so it retried endlessly and nobody
+  // learned the cause. Same reasoning and same stable code as the public API
+  // (app/api/v1/issues/route.ts).
   if (r.status === 403) return fail("plan_limit_reached", coreMessage(r));
   if (r.status === 409) return fail("conflict", coreMessage(r));
   const code =
@@ -388,11 +388,10 @@ function coreFail(r: CoreFailure): ToolResult {
 }
 
 /**
- * The plan and description of a ticket AS THEY ARE STORED — the point of
- * obligatory departure from surgical writings (append, patch): what we read
- * firstly, we cannot overwrite it without seeing it. The two columns at once,
- * in a single literal string (`select` types its columns by READING this text,
- * a concatenation makes the result opaque).
+ * The plan and description of an issue AS STORED, which every partial write
+ * (append, patch) starts from: text that was not read cannot be overwritten
+ * blindly. Both columns come in one literal string, because `select` infers
+ * its column types from that text; a concatenation would make them opaque.
  */
 async function readIssueText(
   issueId: string,
@@ -488,8 +487,8 @@ const ISSUE_PROJECT_ID = PROJECT_ID.optional().describe(
     "your projects share the identifier's key.",
 );
 
-/** A routine (MIN-185) such that an MCP client rereads it — cadence in clear,
- never a cron expression: this is what it must redisplay to the user. */
+/** A routine (MIN-185) as an MCP client reads it back: the cadence spelled
+ out, never a cron expression, since that is what it shows the user. */
 function mcpRoutine(routine: Routine) {
   return {
     id: routine.id,
@@ -507,44 +506,43 @@ function mcpRoutine(routine: Routine) {
     enabled: routine.enabled,
     next_run_at: routine.next_run_at,
     last_run_at: routine.last_run_at,
-    // CODE of the last missed passage ('quota', 'launchFailed'…): to translate next
-    // client, never to display as is.
+    // The CODE of the last missed occurrence ('quota', 'launchFailed'…): the
+    // client translates it and never shows it as is.
     last_error: routine.last_error,
   };
 }
 
-/** A routine core refusal as the MCP error with its stable code. */
+/** Each routine core refusal as the MCP error with its stable code. */
+const ROUTINE_FAILURES: Record<RoutineErrorKey, { code: string; message: string }> = {
+  ownerOnly: {
+    code: "forbidden",
+    message:
+      "Only the project's OWNER can create or change a routine — it is their AI usage budget that runs on every occurrence. There is no way around it.",
+  },
+  projectNotFound: { code: "not_found", message: "Project not found or not accessible." },
+  routineNotFound: { code: "not_found", message: "No routine with that id in this project." },
+  promptRequired: {
+    code: "invalid_params",
+    message: "prompt is required — it is the instruction each run receives.",
+  },
+  unknownTimezone: {
+    code: "invalid_params",
+    message:
+      "timezone must be a valid IANA name (e.g. 'Europe/Paris'). Pass the user's own timezone; never guess and never fall back to UTC.",
+  },
+  invalidSchedule: {
+    code: "invalid_params",
+    message:
+      "The cadence does not hold together: 'weekly' takes at least one day in weekdays (0=Sunday…6=Saturday) and no days_of_month; 'monthly' takes at least one day in days_of_month (1–31) and no weekdays.",
+  },
+  noFieldsToUpdate: { code: "invalid_params", message: "Pass at least one field to change." },
+  invalidTrigger: { code: "database_error", message: "Could not save the routine." },
+  databaseError: { code: "database_error", message: "Could not save the routine." },
+};
+
 function routineFailure(r: { errorKey: RoutineErrorKey }): ToolResult {
-  switch (r.errorKey) {
-    case "ownerOnly":
-      return fail(
-        "forbidden",
-        "Only the project's OWNER can create or change a routine — it is their AI usage budget that runs on every occurrence. There is no way around it.",
-      );
-    case "projectNotFound":
-      return fail("not_found", "Project not found or not accessible.");
-    case "routineNotFound":
-      return fail("not_found", "No routine with that id in this project.");
-    case "promptRequired":
-      return fail(
-        "invalid_params",
-        "prompt is required — it is the instruction each run receives.",
-      );
-    case "unknownTimezone":
-      return fail(
-        "invalid_params",
-        "timezone must be a valid IANA name (e.g. 'Europe/Paris'). Pass the user's own timezone; never guess and never fall back to UTC.",
-      );
-    case "invalidSchedule":
-      return fail(
-        "invalid_params",
-        "The cadence does not hold together: 'weekly' takes at least one day in weekdays (0=Sunday…6=Saturday) and no days_of_month; 'monthly' takes at least one day in days_of_month (1–31) and no weekdays.",
-      );
-    case "noFieldsToUpdate":
-      return fail("invalid_params", "Pass at least one field to change.");
-    default:
-      return fail("database_error", "Could not save the routine.");
-  }
+  const { code, message } = ROUTINE_FAILURES[r.errorKey];
+  return fail(code, message);
 }
 
 const ISSUE_REF = z
@@ -595,7 +593,7 @@ const LINK_FIELDS = z.object({
         "objective → objective). UUID, or 'obj:<name>'.",
     ),
   relation: z
-    .enum(["blocks", "blocked_by", "related"])
+    .enum(RELATION_TYPE_VALUES)
     .describe("Relation type from the source's perspective."),
   target: z
     .string()
@@ -713,7 +711,6 @@ async function prepareIssueUpdate(
   return { fields, categoryIds, unmatched, available };
 }
 
-/** The message of a `fail()` result, for tools that report failures per item. */
 /**
  * The procedure returned with an issue read through a short prompt (MIN-951).
  * The caller has already resolved its access to the issue. Pull requests that
@@ -758,6 +755,7 @@ function issueFailureCode(result: ToolResult): string {
   }
 }
 
+/** The message of a `fail()` result, for tools that report failures per item. */
 function toolErrorMessage(result: ToolResult): string {
   try {
     const parsed = JSON.parse(result.content[0]?.text ?? "") as {
@@ -781,7 +779,7 @@ async function resolveCycleIssues(
   projectId: string | undefined,
   refs: readonly string[],
 ): Promise<
-  | { resolved: Array<{ issue: ResolvedIssue } | { error: ToolResult }> }
+  | { resolved: Array<{ issue: ResolvedIssueRef } | { error: ToolResult }> }
   | { error: ToolResult }
 > {
   if (projectId) {
@@ -859,12 +857,11 @@ async function resolveFeedbackPost(
   return { post: { id: post.id, title: post.title, issue_id: post.issue_id } };
 }
 
-/** The last 20 activity events of a ticket OR goal, actors
- resolved into readable labels (member, "Numo", "key (mcp)", integration) —
- chronological order, to answer "what happened here?" ".
- `issue_events` is polymorphic from the objective activity
- (20260728091000_objective_activity.sql): a line hangs from a ticket or an objective
-, never from both. */
+/** The last 20 activity events of an issue or an objective, oldest first, with
+ actors resolved to readable labels (member, "Numo", "key (mcp)", integration),
+ to answer "what happened here?". `issue_events` is polymorphic since the
+ objective activity migration (20260728091000_objective_activity.sql): a row
+ belongs to an issue or an objective, never both. */
 async function recentActivity(
   parent: { issue_id: string } | { objective_id: string },
   actorId: string, projectId: string,
@@ -899,9 +896,9 @@ async function recentActivity(
       await decodeIntegrationField(row,"name",row.name)] as const)));
 
   return events.map((e) => {
-    // PR/MR action from a webhook provider: no minddy actor — the login
-    // provider takes the place of an actor, DECODED (the `gitlab:` prefix of from_value
-    // is an internal encoding, cf. forgeActorValue, it should not leak here).
+    // A pull request event from a forge webhook has no minddy actor: the forge
+    // login stands in for it, DECODED (the `gitlab:` prefix of from_value is an
+    // internal encoding, see forgeActorValue, and must not leak here).
     const forge = isForgePrEvent(e as { type: string; actor_id: string | null })
       ? forgePrActor(e.from_value as string | null)
       : null;
@@ -924,8 +921,8 @@ async function recentActivity(
   });
 }
 
-/** Detailed mode of minddy_list_issues: names (assigned, objective, categories)
- next to UUIDs — “human-readable identifiers” principle. */
+/** Detailed mode of minddy_list_issues: names (assignee, objective, categories)
+ next to the UUIDs, so an agent can show readable identifiers. */
 async function withNames(
   rows: Array<Record<string, unknown>>,
   access: ProjectAccess,
@@ -987,9 +984,9 @@ interface ResolvedCategoryRefs {
  * What matches NOTHING goes back to the caller (`categories_unmatched`) with
  * the names it could have used (`categories_available`), so a wrong guess is
  * fixed in one call instead of a `minddy_list_categories` round trip that
- * agents skip. The core, for its part, filters silently
- * ([create-issue.ts](../create-issue.ts)), and an invented name that vanished
- * without a word read "category set" on the agent side.
+ * agents skip. The core drops unknown ids silently
+ * ([create-issue.ts](../create-issue.ts)), so an invented name used to vanish
+ * while the agent believed the category was set.
  *
  * The project's categories are read at most once per call, which matters for
  * a call that resolves many sets (sub-issues, one per issue of a bulk update).
@@ -1061,11 +1058,11 @@ function matchCategoryRefs(
   return { ids: [...resolved], unmatched };
 }
 
-/** A relationship requested when creating a ticket: the target can be a
- ticket that already exists, or `sub:N` — the Nth sub-ticket of the SAME call. */
+/** A relation requested when creating an issue: the target is an existing
+ issue, or `sub:N`, the Nth sub-issue of the SAME call. */
 const RELATION_INPUT = z.object({
   relation: z
-    .enum(["blocks", "blocked_by", "related"])
+    .enum(RELATION_TYPE_VALUES)
     .describe("Relation type, from THIS issue's point of view."),
   target: z
     .string()
@@ -1080,13 +1077,13 @@ const RELATION_INPUT = z.object({
 type RelationInput = z.infer<typeof RELATION_INPUT>;
 
 /**
- * The relationships requested at creation, placed AFTER everything exists.
+ * The relations requested at creation, written AFTER every issue exists.
  *
- * Two reasons not to place them as they arise: a sub-ticket can en
- * block another created later in the same call (`sub:3` since `sub:1`),
- * and a relationship that fails should not cancel anything — the ticket is written.
- * Hence the contract rendered: `relations` for what was placed, `relations_failed`
- * for what was not, never an error set.
+ * Two reasons not to write them as they come: a sub-issue can block one
+ * created later in the same call (`sub:3` from `sub:1`), and a failed relation
+ * must not undo anything, since the issue is written. Hence the result:
+ * `relations` for what was written, `relations_failed` for what was not,
+ * never an error.
  */
 async function applyCreatedRelations(
   scope: { userId: string; keyId: string | null; access: ProjectAccess },
@@ -1177,41 +1174,86 @@ async function applyCreatedRelations(
   return { applied, failed };
 }
 
+interface DiscoveryToolConfig {
+  description?: string;
+  annotations?: DiscoveryAnnotations;
+  [key: string]: unknown;
+}
+
 /**
- * `registerTool` wrapper to track EACH MCP tool call (MIN-78).
+ * Wraps `registerTool` so every minddy tool gets the same edge, whatever
+ * module registers it:
  *
- * A single decorator rather than forty `captureServerEvent` copied into the
- * handlers: coverage is total, it cannot drift, and a tool
- * added tomorrow is instrumented without thinking about it. We measure the name of the tool, its
- * duration and its outcome (success / application error) — never the arguments, which
- * carry titles and descriptions of tickets.
- *
- * This is the only window on agent use of minddy: by construction, none
- * browser is not involved here, so no client events would see it.
+ * - its declared project capability (MIN-693): registering a tool missing
+ *   from `MCP_TOOL_CAPABILITIES` throws, and the handler runs inside that
+ *   capability, which `requireProject`/`resolveProject` enforce against the
+ *   caller's live role;
+ * - mentions written without a label (MIN-872), the connected user as the
+ *   actor of its writes in the event journal (MIN-926), and mentions read
+ *   back with each target's current label (MIN-734);
+ * - one `mcp_tool_called` event per call (MIN-78): tool name, duration and
+ *   outcome, never the arguments, which carry issue titles and descriptions.
+ *   No browser takes part in an MCP call, so this is the only analytics
+ *   signal of agent usage;
+ * - the compact discovery description unless the full one is asked for.
  */
-function withToolAnalytics(server: McpServer): McpServer {
-  const original = server.registerTool.bind(server) as (
-    ...args: unknown[]
+function withMinddyToolEdge(
+  server: McpServer,
+  descriptions: RegisterMinddyToolsOptions["descriptions"],
+): McpServer {
+  const register = server.registerTool.bind(server) as (
+    name: string,
+    config: DiscoveryToolConfig,
+    handler: (...args: unknown[]) => Promise<ToolResult>,
   ) => unknown;
 
-  const wrapped = (name: string, config: unknown, handler: unknown) => {
-    const tracked = async (...args: unknown[]) => {
-      const extra = args[args.length - 1] as ToolExtra | undefined;
+  const registerTool = (
+    name: string,
+    config: DiscoveryToolConfig,
+    handler: (...args: unknown[]) => unknown,
+  ) => {
+    const capability = mcpToolCapability(name);
+    if (!capability) {
+      throw new Error(
+        `MCP tool ${name} has no capability in MCP_TOOL_CAPABILITIES.`,
+      );
+    }
+    const announced =
+      descriptions === "full"
+        ? config
+        : {
+            ...config,
+            description: compactToolDescription(
+              config.description,
+              config.annotations,
+            ),
+          };
+
+    return register(name, announced, async (...args: unknown[]) => {
+      const [input, ...rest] = args;
+      const userId = getUserId((args[args.length - 1] ?? {}) as ToolExtra);
       const startedAt = Date.now();
       let outcome = "ok";
       try {
-        const result = (await (
-          handler as (...a: unknown[]) => Promise<ToolResult>
-        )(...args)) as ToolResult;
-        // The tools do not raise: they return `fail(...)`, marked isError.
-        if (result?.isError) outcome = "error";
-        return result;
+        const run = () =>
+          runWithToolCapability(capability, () =>
+            handler(withoutMentionLabels(input), ...rest),
+          );
+        const result = (
+          userId
+            ? await withEventActor({ kind: "user", userId }, async () => run())
+            : await run()
+        ) as ToolResult;
+        const read = userId ? await mentionsForReader(result, userId) : result;
+        // Tools do not throw: they return `fail(...)`, marked isError.
+        if (read?.isError) outcome = "error";
+        return read;
       } catch (err) {
         outcome = "exception";
         throw err;
       } finally {
         captureServerEvent({
-          distinctId: getUserId(extra ?? {}) ?? "mcp:anonymous",
+          distinctId: userId ?? "mcp:anonymous",
           event: "mcp_tool_called",
           properties: {
             tool_name: name,
@@ -1220,102 +1262,16 @@ function withToolAnalytics(server: McpServer): McpServer {
           },
         });
       }
-    };
-    return original(name, config, tracked);
+    });
   };
 
-  // Proxy rather than mutation: the MCP server belongs to `mcp-handler`, we
-  // don't rewrite its methods in place.
+  // A proxy rather than a mutation: the server belongs to `mcp-handler`,
+  // whose methods are not rewritten in place.
   return new Proxy(server, {
     get(target, prop, receiver) {
-      if (prop === "registerTool") return wrapped;
-      // `Reflect.get` is the trap API here, not a typing bypass:
-      // it is the only access which transmits `receiver`, therefore the only one which keeps the
-      // `this` correct on a server getter. `target[prop]` would lose it.
-      // oxlint-disable-next-line anti-slop/no-reflect-get
-      const value = Reflect.get(target, prop, receiver);
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  }) as McpServer;
-}
-
-/**
- * `registerTool` wrapper that binds each tool to its declared project
- * capability (MIN-693). Registering a tool missing from
- * `MCP_TOOL_CAPABILITIES` throws, so a new tool cannot ship without a
- * classification; the handler then runs inside that capability, which
- * `requireProject`/`resolveProject` enforce against the caller's live role.
- */
-function withToolCapabilities(server: McpServer): McpServer {
-  const original = server.registerTool.bind(server) as (
-    ...args: unknown[]
-  ) => unknown;
-
-  const wrapped = (name: string, config: unknown, handler: unknown) => {
-    const capability = mcpToolCapability(name);
-    if (!capability) {
-      throw new Error(
-        `MCP tool ${name} has no capability in MCP_TOOL_CAPABILITIES.`,
-      );
-    }
-    const scoped = async (...args: unknown[]) => {
-      // What the agent writes stores its mentions without a label (MIN-872).
-      const [input, ...rest] = args;
-      const userId = getUserId((args[1] ?? {}) as ToolExtra);
-      const run = () => runWithToolCapability(capability, () =>
-        (handler as (...a: unknown[]) => unknown)(withoutMentionLabels(input), ...rest),
-      );
-      // The agent acts as the user who connected it: its writes are that
-      // user's gestures in the event journal (MIN-926).
-      const result = userId
-        ? await withEventActor({ kind: "user", userId }, async () => run())
-        : await run();
-      // Typed mentions in what the agent reads carry the target's current
-      // label, or a neutral one when the caller may not see it (MIN-734).
-      return userId ? mentionsForReader(result as ToolResult, userId) : result;
-    };
-    return original(name, config, scoped);
-  };
-
-  return new Proxy(server, {
-    get(target, prop, receiver) {
-      if (prop === "registerTool") return wrapped;
-      // oxlint-disable-next-line anti-slop/no-reflect-get
-      const value = Reflect.get(target, prop, receiver);
-      return typeof value === "function" ? value.bind(target) : value;
-    },
-  }) as McpServer;
-}
-
-interface DiscoveryToolConfig {
-  description?: string;
-  annotations?: DiscoveryAnnotations;
-  [key: string]: unknown;
-}
-
-function withCompactDiscoveryMetadata(server: McpServer): McpServer {
-  const original = server.registerTool.bind(server) as (
-    name: string,
-    config: DiscoveryToolConfig,
-    handler: unknown,
-  ) => unknown;
-
-  return new Proxy(server, {
-    get(target, prop, receiver) {
-      if (prop === "registerTool") {
-        return (name: string, config: DiscoveryToolConfig, handler: unknown) =>
-          original(
-            name,
-            {
-              ...config,
-              description: compactToolDescription(
-                config.description,
-                config.annotations,
-              ),
-            },
-            handler,
-          );
-      }
+      if (prop === "registerTool") return registerTool;
+      // `Reflect.get` is the only access that passes `receiver`, so a getter
+      // on the server keeps its `this`; `target[prop]` would lose it.
       // oxlint-disable-next-line anti-slop/no-reflect-get
       const value = Reflect.get(target, prop, receiver);
       return typeof value === "function" ? value.bind(target) : value;
@@ -1332,19 +1288,15 @@ export function registerMinddyTools(
   rawServer: McpServer,
   options: RegisterMinddyToolsOptions = {},
 ): void {
-  const discoveryServer =
-    options.descriptions === "full"
-      ? rawServer
-      : withCompactDiscoveryMetadata(rawServer);
-  const server = withToolCapabilities(withToolAnalytics(discoveryServer));
+  const server = withMinddyToolEdge(rawServer, options.descriptions);
 
-  // PAGES (MIN-273) live in their own module, but register here:
-  // it is this call which gives them the analytics of the tools and their place in the
-  // catalogue public (lib/server/mcp/catalog.ts).
+  // Page (MIN-273) and trash tools live in their own modules but register
+  // through this server, which gives them the same edge and their place in
+  // the public catalog (lib/server/mcp/catalog.ts).
   registerPageTools(server);
   registerTrashTools(server);
 
-  // ── Lectures ──────────────────────────────────────────────────────────
+  // ── Reads ─────────────────────────────────────────────────────────────
 
   // The agent setup (MIN-1101): the prompt copied from minddy sends an agent
   // here once it is connected. Static, so every agent gets the same text.
@@ -1447,8 +1399,8 @@ export function registerMinddyTools(
         "comment excerpts, and target ids. Use it to answer what the user missed or " +
         "what is waiting for them. Defaults to unread notifications.",
       inputSchema: z.object({
-        state: z.enum(["all", "unread", "read"]).optional(),
-        category: z.enum(["all", "mentions"]).optional(),
+        state: z.enum(INBOX_READ_STATES).optional(),
+        category: z.enum(INBOX_READ_CATEGORIES).optional(),
         query: z.string().max(500).optional(),
         limit: z.number().int().min(1).max(100).optional(),
       }),
@@ -2086,7 +2038,7 @@ export function registerMinddyTools(
       description:
         "List a project's objectives (issue groups with a shared goal): id, name, " +
         "a TRUNCATED description, " +
-        "status (planned/in_progress/done/canceled), lead, target date, " +
+        `status (${OBJECTIVE_STATUS_VALUES.join("/")}), lead, target date, ` +
         "progress: { done, total, percent } computed from linked issues — done " +
         "counts every closed status (done/canceled/duplicate), percent is " +
         "effort-weighted, same as the UI's progress bar. Plus, when " +
@@ -2137,16 +2089,16 @@ export function registerMinddyTools(
           scope.userId, scope.access.project.id);
         const id = row.objective_id as string;
         const list = resourcesByObjective.get(id) ?? [];
-        list.push(resourceMeta(row));
+        list.push(resourceSummary(row));
         resourcesByObjective.set(id, list);
       }
 
-      // Progress: done/total remain raw ticket counts for the
-      // label, but percent is weighted by effort in Fibonacci points
-      // (effortToPoints) with partial credit by status — same calculation as
-      // objectiveProgress in lib/use-objectives-query.ts (MIN-56). `done`
-      // counts every closed status (done, canceled, duplicate), as does the
-      // percentage, which already credits them at 100%: a canceled issue is settled.
+      // Progress: done/total stay raw issue counts for the label, but percent
+      // is weighted by effort in Fibonacci points (effortToPoints) with
+      // partial credit by status, the same calculation as objectiveProgress
+      // in lib/use-objectives-query.ts (MIN-56). `done` counts every closed
+      // status (done, canceled, duplicate), as does the percentage, which
+      // credits them at 100%: a canceled issue is settled.
       const progress = new Map<
         string,
         {
@@ -2189,9 +2141,9 @@ export function registerMinddyTools(
           const atts = resourcesByObjective.get(o.id as string);
           return {
             ...o,
-            // Truncated: a list is used to CHOOSE. The entire document is in
-            // minddy_get_objective, and twenty complete descriptions would drown
-            // the answer for the only one that interests the caller.
+            // Truncated: a list is for CHOOSING. minddy_get_objective has the
+            // whole document, and twenty complete descriptions would drown the
+            // one the caller wants.
             description: truncate(
               o.description as string | null,
               MAX_LIST_DESCRIPTION_CHARS,
@@ -2332,7 +2284,7 @@ export function registerMinddyTools(
     },
   );
 
-  // ── Writes (no deletions) ───────────────────────────────────
+  // ── Writes ───────────────────────────────────────────────────
 
   server.registerTool(
     "minddy_create_issue",
@@ -2543,13 +2495,13 @@ export function registerMinddyTools(
       const created = { id: result.issue.id as string, identifier };
       await noteSmartFilled(identifier, result);
 
-      // Sub-tickets: created in order, failures reported individually —
-      // the parent already exists, we cannot rollback it.
+      // Sub-issues: created in order, failures reported one by one; the
+      // parent already exists and cannot be rolled back.
       const subIssues: Array<Record<string, unknown>> = [];
       const subIssuesFailed: Array<{ title: string; error: string }> = [];
-      // 1-based index → ​​subticket actually created, to resolve 'sub:N'.
-      // A failed sub-ticket does not enter: the relationships that targeted it
-      // will come out as `relations_failed` rather than aiming aside.
+      // 1-based index → the sub-issue actually created, to resolve 'sub:N'.
+      // A failed sub-issue is left out: relations that targeted it come out
+      // in `relations_failed` instead of landing on the wrong issue.
       const subsByIndex = new Map<number, { id: string; identifier: string }>();
       const relationRequests: Array<{
         source: { id: string; identifier: string };
@@ -2601,8 +2553,8 @@ export function registerMinddyTools(
         }
       }
 
-      // Relations LAST: a sub-ticket can block another created
-      // after it in the same call ('sub:3' from 'sub:1').
+      // Relations LAST: a sub-issue can block one created after it in the
+      // same call ('sub:3' from 'sub:1').
       const relations = await applyCreatedRelations(
         scope,
         relationRequests,
@@ -2916,7 +2868,6 @@ export function registerMinddyTools(
       const plan = current.plan;
       const parsed = parsePlan(plan);
 
-      // All-or-nothing: validate each index before touching markdown.
       const invalid = args.tasks
         .map((t) => t.task_index)
         .filter((i) => !parsed.tasks[i]);
@@ -3098,8 +3049,8 @@ export function registerMinddyTools(
       });
       if (!edit.ok) return fail(edit.code, edit.message);
 
-      // Description is silently TRUNCATED by updateIssueFields beyond
-      // its terminal: checking it here is the only way to tell.
+      // updateIssueFields silently TRUNCATES a description beyond its limit:
+      // checking it here is the only way to report it.
       const cap = field === "plan" ? MAX_PLAN_LENGTH : MAX_DESCRIPTION_LENGTH;
       if (edit.content.length > cap) {
         return fail(
@@ -3310,8 +3261,8 @@ export function registerMinddyTools(
       if ("error" in scope) return scope.error;
       const ref = scope;
 
-      // The three forms are exclusive: a call which carries two (or
-      //none) is an ambiguous intention, not something to be guessed at.
+      // The three forms are exclusive: a call that carries two (or none) is
+      // an ambiguous intent, not something to guess.
       const wantsLink = !!args.url?.trim();
       const wantsFile = !!args.content_base64;
       const wantsPage = !!args.page_id?.trim();
@@ -3344,9 +3295,9 @@ export function registerMinddyTools(
 
       if (wantsPage) {
         const pageId = (args.page_id as string).trim();
-        // The title is reread HERE rather than asked of the caller: this is the
-        // only source that cannot lie, and the photo that the
-        // ligne ne sert qu'aux lecteurs sans jointure.
+        // The title is read again HERE rather than taken from the caller: it is
+        // the only source that cannot lie, and the copy stored on the row only
+        // serves readers without the join.
         const { data: page } = await getServiceClient()
           .from("pages")
           .select("id, project_id, title, encrypted_content, encryption_version")
@@ -3602,14 +3553,14 @@ export function registerMinddyTools(
       // A page either: its body is read by minddy_get_page, which renders
       // markdown — copying it here would make it a second door to hold.
       if (row.kind === "page") {
-        // Reading in SERVICE key: the join also goes back a page
-        // trashed, hence the explicit `deleted_at` rather than an absence.
+        // Read with the SERVICE key: the join also returns a trashed page,
+        // hence the explicit `deleted_at` check rather than a missing row.
         const page = joinedPage(row.page);
         return ok({
           id: row.id,
           kind: "page",
           page_id: row.page_id,
-          // The ALIVE title when the page is there, the photo of the line otherwise.
+          // The live title when the page exists, the row's stored copy otherwise.
           title: page?.title?.trim() || row.file_name,
           page_in_trash: !!page?.deleted_at,
           read_with: "minddy_get_page",
@@ -4127,7 +4078,6 @@ export function registerMinddyTools(
           scope.access.project.id,
         );
       }
-      // Scope check: the objective must belong to the project in question.
       // The description is only read (and decrypted) when it is patched.
       const { data: obj } = await objectiveStore(getServiceClient())
         .select(patches ? "id, description, updated_at" : "id")
@@ -4203,9 +4153,9 @@ export function registerMinddyTools(
       const scope = await requireProject(extra, args.project_id);
       if ("error" in scope) return scope.error;
 
-      // Scope check: the objective must belong to the project in question. The heart
-      // checks access to the PROJECT of the objective, not that it is THIS project —
-      // without that, an objective of another accessible project would pass.
+      // The core checks access to the objective's project, not that it is THIS
+      // project: without this, an objective of another accessible project
+      // would pass.
       const { data: obj } = await objectiveStore(getServiceClient())
         .select("id")
         .is("deleted_at", null)
@@ -4226,11 +4176,10 @@ export function registerMinddyTools(
     },
   );
 
-  // ── Scratchpad (Notes) — the UNIQUE personal note of the key owner:
-  // a markdown notebook of small tasks of the moment (“problems.md”
-  // integrated), same check boxes as plans (lib/plan.ts). No
-  // project_id: it's personal and cross-project. get lit, set REPLACES all
-  // document — reread first so as not to overwrite anything.
+  // ── Scratchpad: the key owner's single personal note, a markdown notebook
+  // of small current tasks with the same checkboxes as plans (lib/plan.ts).
+  // No project_id: it is personal and cross-project. get reads it, set
+  // REPLACES the whole document, so read it first to overwrite nothing.
   server.registerTool(
     "minddy_get_scratchpad",
     {
@@ -4371,8 +4320,8 @@ export function registerMinddyTools(
         "Flip the state of ONE or more existing scratchpad tasks WITHOUT " +
         "rewriting the whole doc: the precise way to tick items off. Tasks are " +
         "0-indexed in document order (the `tasks` array of minddy_get_scratchpad); " +
-        "each task keeps its text, only its checkbox marker changes. States: " +
-        "pending, in_progress, completed, cancelled. To add tasks use " +
+        "each task keeps its text, only its checkbox marker changes. " +
+        `States: ${PLAN_TASK_STATES.join(", ")}. To add tasks use ` +
         "minddy_add_scratchpad_tasks; to edit their text or remove them, " +
         "minddy_edit_scratchpad_text. Indices are validated " +
         "all-or-nothing: a single out-of-range index rejects the whole call. Pass " +
@@ -4410,8 +4359,6 @@ export function registerMinddyTools(
       const auth = requireUser(extra);
       if ("error" in auth) return auth.error;
       try {
-        // Logic shared with the `update_scratchpad_task` tool of the security agent
-        // code (MIN-84): same indexes, same guards (rev expired, all-or-nothing).
         const result = await applyScratchpadTaskChanges(
           getServiceClient(),
           auth.userId,
@@ -4609,11 +4556,10 @@ export function registerMinddyTools(
     },
   );
 
-  // ── Cycles (MIN-32) — the personal cross-project cycle of the owner of
-  // the key. No project_id on reads/fill (cycle crosses
-  // projects); add/remove resolve their issue references in ONE project,
-  // like all other tools — call once per project if necessary.
-  // Same cores as Numo (lib/server/cycles.ts): parity by construction.
+  // ── Cycles (MIN-32): the key owner's personal cross-project cycle. Reads
+  // and fill take no project_id, since a cycle spans projects; the tools that
+  // take issues resolve them as `resolveCycleIssues` describes. Same cores as
+  // Numo (lib/server/cycles.ts).
 
   /** Common guard of cycle tools: auth + prefs (activated cycles). */
   async function requireCycle(extra: ToolExtra): Promise<
@@ -4998,7 +4944,7 @@ export function registerMinddyTools(
       description:
         "List a project's feedback posts (user requests from the feedback board, its " +
         "API, or internal entry): id (the feedback_post_id other feedback tools " +
-        "take), title, status (open/planned/in_progress/shipped/declined/spam — " +
+        `take), title, status (${FEEDBACK_POST_STATUSES.join("/")} — ` +
         "'spam' is a request the team or the AI review set aside, and it never " +
         "shows on the public board), vote_count, is_public, review_state, source, " +
         "category_ids, objective_id, and the linked tracking issue if any. Sorted by votes; " +
@@ -5026,10 +4972,9 @@ export function registerMinddyTools(
     async (args, extra) => {
       const scope = await requireProject(extra, args.project_id);
       if ("error" in scope) return scope.error;
-      // The filter goes INTO the request: the listTeamFeedback ceiling of 500
-      // is applied after sorting by votes, so filter the returned window
-      // would have rendered an empty list on voiceless statuses — `spam` in
-      // premier, celui qu'on vient justement de rendre demandable.
+      // The filter goes INTO the query: listTeamFeedback caps at 500 after
+      // sorting by votes, so filtering the returned window would give an empty
+      // list for statuses without votes, `spam` first.
       const posts = await listTeamFeedback(scope.access.project.id, {
         statuses: args.status,
         objectiveId: args.objective_id,
@@ -5040,9 +4985,8 @@ export function registerMinddyTools(
         status: p.status,
         vote_count: p.vote_count,
         is_public: p.is_public,
-        // Without it, a return still in the AI ​​review queue is
-        // indistinguishable from a published return (see the visibility rule
-        // announced in the description).
+        // Without it, a post still in the AI review queue is indistinguishable
+        // from a published one (see the visibility rule in the description).
         review_state: p.review_state,
         source: p.source,
         category_ids: p.category_ids,
@@ -5111,10 +5055,10 @@ export function registerMinddyTools(
           objective_id: detail.objective_id,
           submitted_title: detail.submitted_title,
           submitted_body: detail.submitted_body,
-          // The translation lives NEXT to the text, never in its place: the board
-          // public always shows the original, the team view prefers it
-          // translation when it is in ITS language. The MCP is the channel
-          // team — so he needs both, and the language of each.
+          // The translation sits NEXT to the text, never in its place: the
+          // public board always shows the original, and the team view prefers
+          // the translation in the viewer's language. The MCP is a team
+          // channel, so it gets both, with the language of each.
           source_language: detail.source_language,
           translated_title: detail.translated_title,
           translated_body: detail.translated_body,
@@ -5145,9 +5089,9 @@ export function registerMinddyTools(
               pseudonym: string;
             } | null;
             return {
-              // A public comment written by a VISITOR is named by its name
-              // real identity (the agent is on the team side, like the team view);
-              // the board only ever shows the avatar.
+              // A public comment by a VISITOR carries their real name (the
+              // agent is on the team side, like the team view); the board
+              // only ever shows the avatar.
               author: visitor
                 ? visitor.name?.trim() ||
                   visitor.email?.trim() ||
@@ -5283,9 +5227,10 @@ export function registerMinddyTools(
         const ref = await resolveFeedbackPost(scope.access, postId);
         if ("error" in ref) return ref;
 
-        // Same lock as the team view (`statusLocked`): a linked return holds its
-        // status of his ticket, which `status-sync` copies at each transition.
-        // Accepting it here would offer a gesture that the next transition overwrites.
+        // Same lock as the team view (`statusLocked`): a linked post takes its
+        // status from its issue, which `status-sync` copies on every
+        // transition. Accepting it here would offer a change the next
+        // transition overwrites.
         if (args.status !== undefined && ref.post.issue_id) {
           return {
             error: fail(
@@ -5542,9 +5487,9 @@ export function registerMinddyTools(
   );
 
   // ── Setup: the public board and the integration keys (MIN-106) ──────────
-  // What the tools above couldn't do: connect the app
-  // user ON minddy. The agent reading this is in the customer's depot —
-  // he can write a `.env` and code, which Numo, in chat, cannot.
+  // What the tools above cannot do: connect the user's own app TO minddy.
+  // The agent reading this works in the customer's repository: it can write
+  // a `.env` and code, which Numo in the chat cannot.
 
   server.registerTool(
     "minddy_get_feedback_board",
@@ -5641,7 +5586,7 @@ export function registerMinddyTools(
           .max(50)
           .optional()
           .describe(
-            "Which published page ids (pages and databases, from list_pages) have a tab on " +
+            "Which published page ids (pages and databases, from minddy_list_pages) have a tab on " +
               "the collaboration board. The list replaces the current selection; " +
               "pages without a link or from another project are ignored. A " +
               "password-protected link shows its name and asks for its password.",
@@ -5729,9 +5674,8 @@ export function registerMinddyTools(
           created_at: row.created_at,
           last_used_at: row.last_used_at,
           revoked: row.revoked_at !== null,
-          // An integration without a URL has no webhook: say `null` instead
-          // that a half-filled object avoids pretending to be a webhook
-          // off but configured.
+          // An integration without a URL has no webhook: `null`, rather than a
+          // half-filled object that passes for a configured, disabled webhook.
           webhook: row.webhook_url
             ? {
                 url: row.webhook_url,
@@ -5926,8 +5870,8 @@ export function registerMinddyTools(
           url: result.integration.webhook_url,
           events: result.integration.webhook_events,
           scope: result.integration.webhook_scope,
-          // Turning off the webhook means no longer having to implement anything: the
-          // receiver contract only follows when there is a URL.
+          // Without a URL there is nothing to implement: the receiver contract
+          // only comes with a URL.
           ...(result.integration.webhook_url
             ? { contract: integrationWebhookDoc() }
             : {}),
@@ -5939,10 +5883,10 @@ export function registerMinddyTools(
   // ── Routines (MIN-185) ──────────────────────────────────────────────
   //
   // The description of `minddy_create_routine` is what `catalog.ts` replays
-  // in `/llms.txt`: it must be sufficient in itself, and above all SAY WHAT
-  // IS NOT a routine. A recurring ticket and
-  // a routine looks the same from a distance; without this phrase, a client creates the
-  // bad of the three and no one notices it until it turns.
+  // in `/llms.txt`: it must stand alone and, above all, SAY WHAT A ROUTINE IS
+  // NOT. A recurring issue and a routine look alike from a distance; without
+  // that sentence a client creates the wrong one, and nobody notices until
+  // it runs.
   server.registerTool(
     "minddy_list_routines",
     {
@@ -5985,7 +5929,7 @@ export function registerMinddyTools(
               "language. Numo may use Minddy tools or pause for owner input.",
           ),
         frequency: z
-          .enum(["daily", "weekly", "monthly"]).optional()
+          .enum(ROUTINE_FREQUENCIES).optional()
           .describe(
             "'daily', 'weekly' (then pass weekdays) or 'monthly' (then pass days_of_month).",
           ),
@@ -6073,7 +6017,7 @@ export function registerMinddyTools(
     "minddy_update_routine",
     {
       title: "Update routine",
-      description: UPDATE_ROUTINE_DESCRIPTION,
+      description: updateRoutineDescription("minddy_list_routines"),
       inputSchema: z.object({
         project_id: PROJECT_ID,
         trigger: ROUTINE_TRIGGER_SCHEMA.optional(),
@@ -6092,7 +6036,7 @@ export function registerMinddyTools(
           .describe(
             "false pauses the routine; true re-arms it on its next occurrence.",
           ),
-        frequency: z.enum(["daily", "weekly", "monthly"]).optional(),
+        frequency: z.enum(ROUTINE_FREQUENCIES).optional(),
         hour: z.number().int().min(0).max(23).optional(),
         minute: z.number().int().min(0).max(59).optional(),
         weekdays: z
@@ -6126,6 +6070,8 @@ export function registerMinddyTools(
       if ("error" in scope) return scope.error;
       const result = await updateRoutine({
         routineId: args.routine_id,
+        // The routine must belong to the project the call was authorized in.
+        projectId: scope.access.project.id,
         trigger: args.trigger,
         actorId: scope.userId,
         ...(args.prompt !== undefined ? { prompt: args.prompt } : {}),
@@ -6171,6 +6117,7 @@ export function registerMinddyTools(
       if ("error" in scope) return scope.error;
       const result = await deleteRoutine({
         routineId: args.routine_id,
+        projectId: scope.access.project.id,
         actorId: scope.userId,
       });
       if (!result.ok) return routineFailure(result);

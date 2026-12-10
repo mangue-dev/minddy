@@ -1,0 +1,420 @@
+{
+  "every tool offered": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "fresh conversation": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": [
+      "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
+      "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets, configure_mcp_connection)",
+      "- Project settings and members: project settings and statistics, invitations, roles and members (get_project_stats, update_project, invite_member, remove_member, update_member_role, cancel_invitation)",
+      "- Integrations: API integrations and webhooks of a project (list_integrations, update_integration_objective, create_integration, update_integration_webhook, revoke_integration)",
+      "- Issue relations and backlog: link issues (blocks, relates, duplicates) and propose a starting backlog (propose_backlog, link_issues)",
+      "- Pages and databases: create and edit wiki pages, databases, their entries and views, and the calculations under their number columns; answer and resolve a page's comment threads (create_page, create_page_database, update_page_database, list_page_database_views, update_page_database_views, update_page, append_to_page, edit_page_text, add_page_comment, resolve_page_thread)",
+      "- Issue comments: delete one of the user's own comments on an issue (delete_comment)",
+      "- Reminders: watch something for the user and act or notify when it happens: an issue reaching a status, a new comment on an issue, an objective reaching a status, a date (\"tell me when MIN-42 is done\", \"remind me on Friday\"), and the user's own recurring habits (create_watch, list_watches, cancel_watch, update_watch)",
+      "- Objectives and categories: create and edit objectives and their comments, create, rename and order categories (add_objective_comment, create_objective, update_objective, create_category, update_category, reorder_categories)",
+      "- Feedback: the public feedback board: read posts, answer, link, promote and configure it (get_feedback_board, configure_feedback_board, list_feedback, get_feedback, promote_feedback_to_issue, link_feedback_to_objective, link_feedback_to_issue, unlink_feedback, add_feedback_comment, respond_to_feedback)",
+      "- Account and usage: the user's settings, statistics and AI usage (get_account_settings, update_account_settings, get_user_stats, get_plan_usage)",
+      "- Trash: list what was deleted and restore it (list_trash, restore_from_trash)",
+      "- Cycles: the user's personal planning cycle: read, fill, add, move and remove issues (get_cycle, fill_cycle, add_issues_to_cycle, move_issues, remove_issues_from_cycle)",
+      "- Task notebook: tick, rewrite or replace tasks of the user's notebook (update_scratchpad_tasks, set_scratchpad, edit_scratchpad_text)",
+      "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (create_routine, update_routine, list_routine_runs, read_routine_occurrence)",
+      "- Commits: link a commit pushed without a pull request to an issue, or unlink it (link_commit, unlink_commit)",
+      "- Pull request actions: merge, edit, comment on and resolve threads of a pull request (merge_pull_request, update_pull_request, post_pull_request_comment, edit_own_pull_request_comment, resolve_pull_request_threads)",
+      "- Instance administration: the instance's AI models, costs and accounts (administrators only) (admin_get_instance_models, admin_update_instance_models, admin_import_instance_models, admin_get_costs, admin_find_account, admin_get_account, admin_set_account_plan)"
+    ]
+  },
+  "reader": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": [
+      "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views)",
+      "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets)",
+      "- Project settings and members: project settings and statistics, invitations, roles and members (get_project_stats)",
+      "- Pages and databases: create and edit wiki pages, databases, their entries and views, and the calculations under their number columns; answer and resolve a page's comment threads (list_page_database_views)",
+      "- Reminders: watch something for the user and act or notify when it happens: an issue reaching a status, a new comment on an issue, an objective reaching a status, a date (\"tell me when MIN-42 is done\", \"remind me on Friday\"), and the user's own recurring habits (create_watch, list_watches, cancel_watch, update_watch)",
+      "- Feedback: the public feedback board: read posts, answer, link, promote and configure it (get_feedback_board, list_feedback, get_feedback)",
+      "- Account and usage: the user's settings, statistics and AI usage (get_account_settings, get_user_stats, get_plan_usage)",
+      "- Trash: list what was deleted and restore it (list_trash)",
+      "- Cycles: the user's personal planning cycle: read, fill, add, move and remove issues (get_cycle)",
+      "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (list_routine_runs, read_routine_occurrence)"
+    ],
+    "sent": "list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, list_categories, list_pages, search_pages, get_page, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, get_scratchpad, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, search_tools"
+  },
+  "reader who comments": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": [
+      "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views)",
+      "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets)",
+      "- Project settings and members: project settings and statistics, invitations, roles and members (get_project_stats)",
+      "- Pages and databases: create and edit wiki pages, databases, their entries and views, and the calculations under their number columns; answer and resolve a page's comment threads (list_page_database_views, add_page_comment, resolve_page_thread)",
+      "- Issue comments: delete one of the user's own comments on an issue (delete_comment)",
+      "- Reminders: watch something for the user and act or notify when it happens: an issue reaching a status, a new comment on an issue, an objective reaching a status, a date (\"tell me when MIN-42 is done\", \"remind me on Friday\"), and the user's own recurring habits (create_watch, list_watches, cancel_watch, update_watch)",
+      "- Objectives and categories: create and edit objectives and their comments, create, rename and order categories (add_objective_comment)",
+      "- Feedback: the public feedback board: read posts, answer, link, promote and configure it (get_feedback_board, list_feedback, get_feedback, add_feedback_comment)",
+      "- Account and usage: the user's settings, statistics and AI usage (get_account_settings, get_user_stats, get_plan_usage)",
+      "- Trash: list what was deleted and restore it (list_trash)",
+      "- Cycles: the user's personal planning cycle: read, fill, add, move and remove issues (get_cycle)",
+      "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (list_routine_runs, read_routine_occurrence)"
+    ],
+    "sent": "list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, list_categories, list_pages, search_pages, get_page, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, get_scratchpad, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, search_tools"
+  },
+  "routine": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7d9ef6e52b3388c7",
+    "catalog": [
+      "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
+      "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets)",
+      "- Project settings and members: project settings and statistics, invitations, roles and members (get_project_stats)",
+      "- Integrations: API integrations and webhooks of a project (list_integrations)",
+      "- Pages and databases: create and edit wiki pages, databases, their entries and views, and the calculations under their number columns; answer and resolve a page's comment threads (create_page, create_page_database, update_page_database, list_page_database_views, update_page_database_views, update_page, append_to_page, edit_page_text, add_page_comment, resolve_page_thread)",
+      "- Issue relations and backlog: link issues (blocks, relates, duplicates) and propose a starting backlog (link_issues)",
+      "- Issue comments: delete one of the user's own comments on an issue (delete_comment)",
+      "- Objectives and categories: create and edit objectives and their comments, create, rename and order categories (add_objective_comment, create_objective, update_objective, create_category, update_category, reorder_categories)",
+      "- Feedback: the public feedback board: read posts, answer, link, promote and configure it (get_feedback_board, list_feedback, get_feedback, promote_feedback_to_issue, link_feedback_to_objective, link_feedback_to_issue, unlink_feedback, add_feedback_comment)",
+      "- Account and usage: the user's settings, statistics and AI usage (get_account_settings, get_user_stats, get_plan_usage)",
+      "- Trash: list what was deleted and restore it (list_trash, restore_from_trash)",
+      "- Cycles: the user's personal planning cycle: read, fill, add, move and remove issues (get_cycle, fill_cycle, add_issues_to_cycle, move_issues, remove_issues_from_cycle)",
+      "- Task notebook: tick, rewrite or replace tasks of the user's notebook (update_scratchpad_tasks, set_scratchpad, edit_scratchpad_text)",
+      "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (list_routine_runs, read_routine_occurrence)"
+    ],
+    "sent": "list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, search_tools"
+  },
+  "mention": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7d9ef6e52b3388c7",
+    "catalog": [
+      "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
+      "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets, configure_mcp_connection)",
+      "- Project settings and members: project settings and statistics, invitations, roles and members (get_project_stats, update_project, invite_member, remove_member, update_member_role, cancel_invitation)",
+      "- Integrations: API integrations and webhooks of a project (list_integrations, update_integration_objective, create_integration, update_integration_webhook, revoke_integration)",
+      "- Issue relations and backlog: link issues (blocks, relates, duplicates) and propose a starting backlog (propose_backlog, link_issues)",
+      "- Pages and databases: create and edit wiki pages, databases, their entries and views, and the calculations under their number columns; answer and resolve a page's comment threads (create_page, create_page_database, update_page_database, list_page_database_views, update_page_database_views, update_page, append_to_page, edit_page_text, add_page_comment, resolve_page_thread)",
+      "- Issue comments: delete one of the user's own comments on an issue (delete_comment)",
+      "- Objectives and categories: create and edit objectives and their comments, create, rename and order categories (add_objective_comment, create_objective, update_objective, create_category, update_category, reorder_categories)",
+      "- Feedback: the public feedback board: read posts, answer, link, promote and configure it (get_feedback_board, configure_feedback_board, list_feedback, get_feedback, promote_feedback_to_issue, link_feedback_to_objective, link_feedback_to_issue, unlink_feedback, add_feedback_comment, respond_to_feedback)",
+      "- Account and usage: the user's settings, statistics and AI usage (get_account_settings, update_account_settings, get_user_stats, get_plan_usage)",
+      "- Trash: list what was deleted and restore it (list_trash, restore_from_trash)",
+      "- Cycles: the user's personal planning cycle: read, fill, add, move and remove issues (get_cycle, fill_cycle, add_issues_to_cycle, move_issues, remove_issues_from_cycle)",
+      "- Task notebook: tick, rewrite or replace tasks of the user's notebook (update_scratchpad_tasks, set_scratchpad, edit_scratchpad_text)",
+      "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (create_routine, update_routine, list_routine_runs, read_routine_occurrence)",
+      "- Commits: link a commit pushed without a pull request to an issue, or unlink it (link_commit, unlink_commit)",
+      "- Pull request actions: merge, edit, comment on and resolve threads of a pull request (merge_pull_request, update_pull_request, post_pull_request_comment, edit_own_pull_request_comment, resolve_pull_request_threads)"
+    ],
+    "sent": "list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools"
+  },
+  "reminder turn": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7d9ef6e52b3388c7",
+    "catalog": [
+      "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
+      "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets, configure_mcp_connection)",
+      "- Project settings and members: project settings and statistics, invitations, roles and members (get_project_stats, update_project, invite_member, remove_member, update_member_role, cancel_invitation)",
+      "- Integrations: API integrations and webhooks of a project (list_integrations, update_integration_objective, create_integration, update_integration_webhook, revoke_integration)",
+      "- Pages and databases: create and edit wiki pages, databases, their entries and views, and the calculations under their number columns; answer and resolve a page's comment threads (create_page, create_page_database, update_page_database, list_page_database_views, update_page_database_views, update_page, append_to_page, edit_page_text, add_page_comment, resolve_page_thread)",
+      "- Issue relations and backlog: link issues (blocks, relates, duplicates) and propose a starting backlog (link_issues)",
+      "- Issue comments: delete one of the user's own comments on an issue (delete_comment)",
+      "- Reminders: watch something for the user and act or notify when it happens: an issue reaching a status, a new comment on an issue, an objective reaching a status, a date (\"tell me when MIN-42 is done\", \"remind me on Friday\"), and the user's own recurring habits (list_watches)",
+      "- Objectives and categories: create and edit objectives and their comments, create, rename and order categories (add_objective_comment, create_objective, update_objective, create_category, update_category, reorder_categories)",
+      "- Feedback: the public feedback board: read posts, answer, link, promote and configure it (get_feedback_board, configure_feedback_board, list_feedback, get_feedback, promote_feedback_to_issue, link_feedback_to_objective, link_feedback_to_issue, unlink_feedback, add_feedback_comment, respond_to_feedback)",
+      "- Account and usage: the user's settings, statistics and AI usage (get_account_settings, update_account_settings, get_user_stats, get_plan_usage)",
+      "- Trash: list what was deleted and restore it (list_trash, restore_from_trash)",
+      "- Cycles: the user's personal planning cycle: read, fill, add, move and remove issues (get_cycle, fill_cycle, add_issues_to_cycle, move_issues, remove_issues_from_cycle)",
+      "- Task notebook: tick, rewrite or replace tasks of the user's notebook (update_scratchpad_tasks, set_scratchpad, edit_scratchpad_text)",
+      "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (create_routine, update_routine, list_routine_runs, read_routine_occurrence)",
+      "- Commits: link a commit pushed without a pull request to an issue, or unlink it (link_commit, unlink_commit)",
+      "- Pull request actions: merge, edit, comment on and resolve threads of a pull request (merge_pull_request, update_pull_request, post_pull_request_comment, edit_own_pull_request_comment, resolve_pull_request_threads)"
+    ],
+    "sent": "list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools"
+  },
+  "loaded routines": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": [
+      "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
+      "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets, configure_mcp_connection)",
+      "- Project settings and members: project settings and statistics, invitations, roles and members (get_project_stats, update_project, invite_member, remove_member, update_member_role, cancel_invitation)",
+      "- Integrations: API integrations and webhooks of a project (list_integrations, update_integration_objective, create_integration, update_integration_webhook, revoke_integration)",
+      "- Issue relations and backlog: link issues (blocks, relates, duplicates) and propose a starting backlog (propose_backlog, link_issues)",
+      "- Pages and databases: create and edit wiki pages, databases, their entries and views, and the calculations under their number columns; answer and resolve a page's comment threads (create_page, create_page_database, update_page_database, list_page_database_views, update_page_database_views, update_page, append_to_page, edit_page_text, add_page_comment, resolve_page_thread)",
+      "- Issue comments: delete one of the user's own comments on an issue (delete_comment)",
+      "- Reminders: watch something for the user and act or notify when it happens: an issue reaching a status, a new comment on an issue, an objective reaching a status, a date (\"tell me when MIN-42 is done\", \"remind me on Friday\"), and the user's own recurring habits (create_watch, list_watches, cancel_watch, update_watch)",
+      "- Objectives and categories: create and edit objectives and their comments, create, rename and order categories (add_objective_comment, create_objective, update_objective, create_category, update_category, reorder_categories)",
+      "- Feedback: the public feedback board: read posts, answer, link, promote and configure it (get_feedback_board, configure_feedback_board, list_feedback, get_feedback, promote_feedback_to_issue, link_feedback_to_objective, link_feedback_to_issue, unlink_feedback, add_feedback_comment, respond_to_feedback)",
+      "- Account and usage: the user's settings, statistics and AI usage (get_account_settings, update_account_settings, get_user_stats, get_plan_usage)",
+      "- Trash: list what was deleted and restore it (list_trash, restore_from_trash)",
+      "- Cycles: the user's personal planning cycle: read, fill, add, move and remove issues (get_cycle, fill_cycle, add_issues_to_cycle, move_issues, remove_issues_from_cycle)",
+      "- Task notebook: tick, rewrite or replace tasks of the user's notebook (update_scratchpad_tasks, set_scratchpad, edit_scratchpad_text)",
+      "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (create_routine, update_routine, list_routine_runs, read_routine_occurrence)",
+      "- Commits: link a commit pushed without a pull request to an issue, or unlink it (link_commit, unlink_commit)",
+      "- Pull request actions: merge, edit, comment on and resolve threads of a pull request (merge_pull_request, update_pull_request, post_pull_request_comment, edit_own_pull_request_comment, resolve_pull_request_threads)",
+      "- Instance administration: the instance's AI models, costs and accounts (administrators only) (admin_get_instance_models, admin_update_instance_models, admin_import_instance_models, admin_get_costs, admin_find_account, admin_get_account, admin_set_account_plan)"
+    ],
+    "sent": "list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, create_routine, update_routine, search_tools"
+  },
+  "without catalog Saved views": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "8c66f513b6b7178f"
+  },
+  "every tool but catalog Saved views": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog MCP connections": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "fb9bf4becf7672bb"
+  },
+  "every tool but catalog MCP connections": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Project settings and members": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "8910d662387b8924"
+  },
+  "every tool but catalog Project settings and members": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Integrations": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "70ae91b54b23574e"
+  },
+  "every tool but catalog Integrations": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Issue relations and backlog": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "c347c659f943c245"
+  },
+  "every tool but catalog Issue relations and backlog": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Pages and databases": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "d65668a9ce6ad295"
+  },
+  "every tool but catalog Pages and databases": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Issue comments": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "91f19426ccefe343"
+  },
+  "every tool but catalog Issue comments": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Reminders": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7d9ef6e52b3388c7",
+    "catalog": "b0cc26d9620199cd"
+  },
+  "every tool but catalog Reminders": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7d9ef6e52b3388c7",
+    "catalog": []
+  },
+  "without catalog Objectives and categories": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "b529e96c2d5ffbe6"
+  },
+  "every tool but catalog Objectives and categories": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Feedback": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "fa827cd9132fcedd"
+  },
+  "every tool but catalog Feedback": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Account and usage": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "cb40c563f45ab5f1"
+  },
+  "every tool but catalog Account and usage": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Trash": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "d40f4e561d4956c6"
+  },
+  "every tool but catalog Trash": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Cycles": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "9f5ba7d17b084643"
+  },
+  "every tool but catalog Cycles": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Task notebook": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "da07c338db966474"
+  },
+  "every tool but catalog Task notebook": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Routines": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "c484c89ecbfc150d"
+  },
+  "every tool but catalog Routines": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Commits": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "a05aad0463d6881a"
+  },
+  "every tool but catalog Commits": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Pull request actions": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "d2817bbad4a3f937"
+  },
+  "every tool but catalog Pull request actions": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without catalog Instance administration": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "4d2733b95ac1a576"
+  },
+  "every tool but catalog Instance administration": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without rule Starting a project": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "533db92a5202f211"
+  },
+  "every tool but rule Starting a project": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without rule Routines": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "ef150cd4b0ca06d0",
+    "catalog": "c484c89ecbfc150d"
+  },
+  "every tool but rule Routines": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c2d55ff9d1e899a2",
+    "catalog": []
+  },
+  "without rule Reminders": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7d9ef6e52b3388c7",
+    "catalog": "b0cc26d9620199cd"
+  },
+  "every tool but rule Reminders": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7d9ef6e52b3388c7",
+    "catalog": []
+  },
+  "without rule Notes to the user": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "af0664f237225083"
+  },
+  "every tool but rule Notes to the user": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without rule Your journal": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Pull requests | Web search | MCP connections",
+    "sharedRules": "cf6f6290ed721d66",
+    "catalog": "af0664f237225083"
+  },
+  "every tool but rule Your journal": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Pull requests | Web search | MCP connections",
+    "sharedRules": "3eac44c78ab387db",
+    "catalog": []
+  },
+  "without rule Pull requests": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "85d88ab4955d9073"
+  },
+  "every tool but rule Pull requests": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  },
+  "without rule Web search": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | MCP connections",
+    "sharedRules": "717b282f0276fe22",
+    "catalog": "af0664f237225083"
+  },
+  "every tool but rule Web search": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | MCP connections",
+    "sharedRules": "3dc7a1f93cc50c25",
+    "catalog": []
+  },
+  "without rule MCP connections": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "7b6f31b68db23e7d",
+    "catalog": "fb9bf4becf7672bb"
+  },
+  "every tool but rule MCP connections": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Following something over time | Routines | Reminders | Notes to the user | Your journal | Pull requests | Web search | MCP connections",
+    "sharedRules": "c7df3db10b04cb70",
+    "catalog": []
+  }
+}

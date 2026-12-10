@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ToolContext } from "./execute-tool";
 import { executeTool } from "./execute-tool";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import { EncryptedStore } from "@/lib/server/encryption/store";
 import { encodeNumoUserMessage } from "@/lib/server/numo/user-message-content";
 import { encodeNumoToolMessage } from "@/lib/server/numo/tool-content";
@@ -10,6 +11,7 @@ import { attachmentOffset, attachmentReadLimit, copyConversationAttachment, list
   withConversationAttachmentPreviews } from "./conversation-attachments";
 import { CONVERSATION_ASSISTANT_TOOLS } from "./tools";
 import { processChat, type ChatMessage } from "./loop";
+import { loopContext, loopEmitter } from "./loop-test-context";
 import { serializeToolResult, getToolResultCharLimit } from "./tool-result-serialization";
 
 const h = vi.hoisted(() => ({ access: vi.fn(), download: vi.fn(), upload: vi.fn(),
@@ -71,7 +73,7 @@ function database() {
   } };
 }
 function ctx(): ToolContext {
-  return { userId: USER, conversationId: "current", projectId: null,
+  return { mode: turnToolMode({}), userId: USER, conversationId: "current", projectId: null,
     service: database() as never,
     supabase: database() as never, locale: "en" };
 }
@@ -269,10 +271,8 @@ describe("multimodal rereads and durable replay", () => {
       return { model: "model", response: new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`) };
     });
     await processChat([{ role: "user", content: "Review the old image" }], CONVERSATION_ASSISTANT_TOOLS,
-      { emit: vi.fn() } as never, { ...ctx(), conversationId: "current", model: "model",
-        aiRuntime: { apiKey: "test", provider: "openrouter", mode: "platform", baseUrl: "https://example.com", model: "model",
-          requestProfile: { usageAccounting: true, streamUsage: true, outputTokenField: "max_completion_tokens",
-            defaultMaxOutputTokens: 8192, attribution: true, promptCaching: true } } });
+      loopEmitter(), loopContext({ ...ctx(), conversationId: "current",
+        persistToolRound: async (round) => { persisted.push(round); return "assistant-round"; } }));
     expect(requests).toHaveLength(3);
     for (const request of requests.slice(1)) {
       expect(request.at(-1)).toMatchObject({ role: "user", content: expect.arrayContaining([

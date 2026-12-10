@@ -26,6 +26,7 @@ import {
   MessageResponse,
 } from "@/components/ai-elements/message";
 import { ToolCallList } from "./tool-call-display";
+import { toolCallItemsOf, type ToolCallItem, type ToolCallResult } from "@/lib/tool-call-view";
 import { ContextPill } from "./context-pill";
 import { contextChips } from "@/lib/assistant-context";
 import { useProjects } from "@/lib/projects-context";
@@ -56,26 +57,23 @@ import { useCopyFeedback } from "@/lib/use-copy-feedback";
 
 interface ChatMessageProps {
   message: AssistantMessage;
-  toolCallResults?: Map<
-    string,
-    { status: "running" | "complete"; result?: unknown; success?: boolean }
-  >;
+  toolCallResults?: ReadonlyMap<string, ToolCallResult>;
   /**
-   * Hides the ask_user line from this message: the ACTIVE question is rendered by the
-   * host surface in place of the composer (MIN-86), not like a wire bubble.
+   * Hides this message's ask_user line: the host draws the open question in
+   * place of the composer (MIN-86), not as a bubble in the thread.
    */
   askUserHidden?: boolean;
   /**
-   * User response to the ask_user questions in this message (the user bubble
-   * which followed, hidden from the thread) — displayed in the line details.
+   * The user's answer to this message's ask_user questions (the next user
+   * message, hidden from the thread), shown in the line's details.
    */
   askUserAnswer?: string | null;
   /**
-   * Does this message carry the primer proposal (MIN-173) which is still waiting
-   * the user? It is then displayed as a card to check and create.
+   * Whether this message carries the seed proposal (MIN-173) that still waits
+   * for the user. It then shows as a card to review and create.
    */
   seedLive?: boolean;
-  /** The tickets for this proposal have just been written (their number). */
+  /** The proposal's tickets were just created (how many). */
   onSeedCreated?: (created: number) => void;
   /** Whether this assistant message renders a Copy button under its text.
    *  Only a turn's final answer should — everything folded into the work
@@ -164,10 +162,10 @@ function MessageActions({
   );
 }
 
-// ── Contexte d'un message ─────────────────────────────────────────────
+// ── Message context ───────────────────────────────────────────────────
 
-/** What Numo had in mind for THIS message, its project included: Numo
- receives it with the message, so the row says so too. */
+/** The context Numo received with this message, its project included, so
+ the row shows it too. */
 function MessageContextRow({
   context,
   resources,
@@ -333,9 +331,9 @@ function rehypeUserSkills(skills: AssistantSkillSelection[]) {
   return () => (tree: UserMarkdownNode) => walk(tree);
 }
 
-/** The bubble text, with the “@” rendered as pills. The mentions are
- persisted on the message metadata (name + id): we therefore do not have to
- guess which member “@Clément” referred to at the time of sending. */
+/** The bubble text, with the “@” mentions rendered as pills. The mentions
+ are stored in the message metadata (name and id), so there is no guessing
+ later which member a name referred to when it was sent. */
 function UserText({
   content,
   mentions,
@@ -345,13 +343,13 @@ function UserText({
   mentions: AssistantMention[];
   skills: AssistantSkillSelection[];
 }) {
-  // A mentioned project shows its true face. Its orb takes shape from
-  // of its id alone: ​​even a project that has become inaccessible keeps its own, alone
-  // the imported favicon asks to know the project.
+  // A mentioned project shows its own orb, drawn from its id alone, so a
+  // project the user can no longer open keeps it; only an imported favicon
+  // needs the project itself.
   const { projects } = useProjects();
-  // A SENT message is reread: the pill of a ticket or an objective that we
-  // cited leads to him, as in a description. Composing it has no
-  // destinations — we write there, a click places the cursor there (chat-input.tsx).
+  // A sent message is for reading: a cited ticket's or objective's pill opens
+  // it, as in a description. While composing, pills have no link: a click
+  // places the cursor (chat-input.tsx).
   const links = useMentionLinks();
 
   return (
@@ -459,18 +457,17 @@ function AssistantText({ content }: { content: string }) {
 // ── Message components ────────────────────────────────────────────────
 
 /**
- * MEMORIZED, and it's structural: a message already written never changes again.
+ * Memoized, because a message already written never changes.
  *
- * Agent thread re-renders ~4 times per second while model writes
- * (the direct pushes its text at this pace). Without this guard, each of these
- * images re-rendered ALL messages in the thread — therefore re-rendered all their markdown
- * and stirred up all their DOM — to change only one, the last. On a
- * somewhat long session, that's what saturated the main thread.
+ * The thread re-renders about four times per second while the model writes
+ * (the stream pushes text at that pace). Without memoization each of those
+ * renders redrew every message, markdown and DOM included, to change only
+ * the last one; on a long session that saturated the main thread.
  *
- * The contract that makes it effective: the owners must keep their identity between
- * two renderings. `message` and `toolCallResults` come from a `useMemo` on the
- * events (stable as long as no event arrives) and `onSeedCreated` /
- * `onOpenFile` must be stable callbacks on the calling side.
+ * It only works if the props keep their identity between renders:
+ * `message` and `toolCallResults` come from a `useMemo` on the events
+ * (stable until an event arrives), and `onSeedCreated` must be a stable
+ * callback on the caller's side.
  */
 export const ChatMessage = memo(function ChatMessage({
   message,
@@ -564,17 +561,7 @@ export const ChatMessage = memo(function ChatMessage({
 
             {message.tool_calls && message.tool_calls.length > 0 && (
               <ToolCallList
-                items={message.tool_calls.map((tc) => {
-                  const status = toolCallResults?.get(tc.id);
-                  return {
-                    id: tc.id,
-                    name: tc.function.name,
-                    arguments: tc.function.arguments,
-                    status: status?.status || "running",
-                    result: status?.result,
-                    success: status?.success ?? true,
-                  };
-                })}
+                items={toolCallItemsOf(message.tool_calls, toolCallResults)}
                 askUserHidden={askUserHidden}
                 askUserAnswer={askUserAnswer}
                 seedLive={seedLive}
@@ -589,20 +576,13 @@ export const ChatMessage = memo(function ChatMessage({
   );
 });
 
-// Streaming message (not yet persisted)
+// A streaming message, not stored yet.
 export function StreamingMessage({
   content,
   activeToolCalls,
 }: {
   content: string;
-  activeToolCalls: Array<{
-    id: string;
-    name: string;
-    arguments: string;
-    status: "running" | "complete";
-    result?: unknown;
-    success?: boolean;
-  }>;
+  activeToolCalls: ToolCallItem[];
 }) {
   const hasContent = content.length > 0;
   const hasToolCalls = activeToolCalls.length > 0;
@@ -619,16 +599,9 @@ export function StreamingMessage({
         )}
         {hasToolCalls && (
           <ToolCallList
-            items={activeToolCalls.map((tc) => ({
-              id: tc.id,
-              name: tc.name,
-              arguments: tc.arguments,
-              status: tc.status,
-              result: tc.result,
-              success: tc.success,
-            }))}
-            // The question during the stream is not displayed in a bubble: from the
-            // end of the turn, the LIVING card takes the place of the composer.
+            items={activeToolCalls}
+            // A question asked during the stream gets no line: once the turn
+            // ends, the question card takes the composer's place.
             askUserHidden
             // Streamed calls sit in the turn's folded work: the shell draws a
             // reminder's approval card under the answer.

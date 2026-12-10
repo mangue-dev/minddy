@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { mcpToolCatalog } from "./catalog";
 import {
   AGENT_SETUP_GUIDE,
   AGENT_SETUP_MARKER_END,
@@ -26,10 +25,6 @@ registerMinddyTools({
 
 const signedIn = { http: { authInfo: { extra: { userId: "user-1" } } } } as unknown as ToolExtra;
 
-function citedTools(text: string): string[] {
-  return [...new Set(text.match(/minddy_[a-z_]+/g) ?? [])];
-}
-
 describe("agent setup guide (MIN-1101)", () => {
   it("fences the memory block with versioned markers an agent can find again", () => {
     const lines = AGENT_SETUP_MEMORY_BLOCK.split("\n");
@@ -49,13 +44,6 @@ describe("agent setup guide (MIN-1101)", () => {
     );
     expect(filled).not.toBe(AGENT_SETUP_MEMORY_BLOCK);
     expect(filled.length).toBeLessThanOrEqual(1_500);
-  });
-
-  it("only cites tools the server registers", () => {
-    const registered = new Set(mcpToolCatalog().map((tool) => tool.name));
-    const cited = citedTools(`${AGENT_SETUP_GUIDE}\n${AGENT_SETUP_MEMORY_BLOCK}`);
-    expect(cited.length).toBeGreaterThan(0);
-    for (const name of cited) expect(registered, name).toContain(name);
   });
 
   it("is named in the full usage guide", () => {

@@ -14,7 +14,6 @@ import {
   TOOL_LINE_CLASS,
   toolCallIcon,
   toolCallLabel,
-  type ToolCallItem,
 } from "@/components/assistant/tool-call-display";
 import { GroupedActionsProvider } from "./grouped-actions-context";
 
@@ -36,11 +35,11 @@ function ActionGroup({
   // leaves: the summary counts only what the tools did.
   const active = Boolean(runningTool) || group.active;
   const label = runningTool
-    ? toolCallLabel(runningTool as ToolCallItem, t)
+    ? toolCallLabel(runningTool, t)
     : group.active
       ? t("thinking")
       : toolCalls.length > 0
-        ? summarizeToolCalls(toolCalls as ToolCallItem[], t)
+        ? summarizeToolCalls(toolCalls, t)
         : t("toolCallSummary", { count: group.count });
   const headingIcon = runningTool
     ? toolCallIcon(runningTool.name)

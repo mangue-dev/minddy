@@ -1,3 +1,7 @@
+import { FEEDBACK_POST_STATUSES } from "@/lib/feedback/types";
+import { ISSUE_EFFORTS, ISSUE_PRIORITIES, ISSUE_STATUSES } from "@/lib/issue-validation";
+import { RECURRENCE_CADENCES } from "@/lib/recurrence";
+
 /**
  * Compact server metadata sent during MCP initialization.
  *
@@ -66,9 +70,10 @@ export const MCP_FULL_USAGE_GUIDE =
       "identifier names its project, so a tool that designates issues needs no " +
       "project_id; pass it with a bare issue number, or when the error " +
       "'ambiguous_issue_ref' lists two of your projects sharing a key. A project_id " +
-      "that is not the issue's own project returns 'issue_not_found'. Statuses: triage, " +
-      "backlog, todo, in_progress, in_review, done, canceled, duplicate. Priorities: " +
-      "none, low, medium, high, urgent. Efforts (t-shirt): xs, s, m, l, xl, xxl. " +
+      "that is not the issue's own project returns 'issue_not_found'. " +
+      `Statuses: ${ISSUE_STATUSES.join(", ")}. ` +
+      `Priorities: ${ISSUE_PRIORITIES.join(", ")}. ` +
+      `Efforts (t-shirt): ${ISSUE_EFFORTS.join(", ")}. ` +
       "A prompt copied or sent from minddy may only name an issue and a brief " +
       "('plan', 'implement', 'verify', 'comments' or 'custom'). Pass that brief to " +
       "minddy_get_issue and follow the `brief` it returns: it is the procedure " +
@@ -107,7 +112,7 @@ export const MCP_FULL_USAGE_GUIDE =
       "`feedback_post_ids`. Up to 50 items per call; issue and feedback batches " +
       "run in parallel and independently, so read `failed` and retry only those. " +
       "An issue " +
-      "can RECUR: field 'recurrence' (daily, weekly, monthly, yearly) riding on its " +
+      `can RECUR: field 'recurrence' (${RECURRENCE_CADENCES.join(", ")}) riding on its ` +
       "due date — 'every Monday' is the cadence plus the date, so a cadence without " +
       "a due_date is refused — and 'recurrence_interval' for every N of them " +
       "(monthly + 3 = every 3 months). Completing a recurring issue creates the next " +
@@ -229,7 +234,7 @@ export const MCP_FULL_USAGE_GUIDE =
       "minddy_unlink_feedback wire it to an existing one (once linked, the post's " +
       "public status follows the issue, and can no longer be set by hand); " +
       "minddy_update_feedback decides on a post that is NOT linked — status " +
-      "(open, planned, in_progress, shipped, declined, spam), visibility, " +
+      `(${FEEDBACK_POST_STATUSES.join(", ")}), visibility, ` +
       "publication; minddy_add_feedback_comment leaves an " +
       "internal note; minddy_respond_feedback publishes the team's PUBLIC reply. " +
       "You can also WIRE THE USER'S OWN APPLICATION to minddy from their repo, " +
@@ -274,9 +279,3 @@ export const MCP_FULL_USAGE_GUIDE =
       "is never stored." + MCP_MENTIONS_IN_MARKDOWN + " " +
       "Start with minddy_list_projects to discover project ids for the tools that " +
       "act on a whole project.";
-
-/**
- * Compatibility alias for code and tests written before discovery metadata was split.
- * New server initialization code must use `MCP_DISCOVERY_INSTRUCTIONS`.
- */
-export const MCP_SERVER_INSTRUCTIONS = MCP_FULL_USAGE_GUIDE;

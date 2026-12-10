@@ -126,7 +126,7 @@ export const MCP_TOOL_CAPABILITIES = {
   minddy_revoke_integration: "admin",
 } as const satisfies Record<string, McpToolCapability>;
 
-export type McpToolName = keyof typeof MCP_TOOL_CAPABILITIES;
+type McpToolName = keyof typeof MCP_TOOL_CAPABILITIES;
 
 export function mcpToolCapability(name: string): McpToolCapability | null {
   return Object.hasOwn(MCP_TOOL_CAPABILITIES, name)
@@ -136,7 +136,6 @@ export function mcpToolCapability(name: string): McpToolCapability | null {
 
 const currentCapability = new AsyncLocalStorage<McpToolCapability>();
 
-/** Runs a tool handler inside its declared capability. */
 export function runWithToolCapability<T>(
   capability: McpToolCapability,
   run: () => T

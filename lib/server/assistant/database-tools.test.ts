@@ -25,13 +25,16 @@ vi.mock("@/lib/server/page-tools", () => ({
   createPageForAgent: h.create,
 }));
 import { executeTool } from "./execute-tool";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import { buildPageContextBlock } from "./prompt";
 import { CONVERSATION_ASSISTANT_TOOLS } from "./tools";
 const ctx = {
+  mode: turnToolMode({}),
   projectId: "project",
   userId: "actor",
   locale: "en",
 } as ToolContext;
+const DOCUMENTATION = turnToolMode({ documentation: { articleId: "issues" } });
 beforeEach(() => {
   vi.clearAllMocks();
   h.access.mockResolvedValue({ project: { id: "project" }, isOwner: false, isMember: true, role: "member", canWrite: true, canComment: true });
@@ -66,13 +69,13 @@ beforeEach(() => {
 
 describe("Numo database tool dispatch", () => {
   it("provides canonical production citations for public documentation help", async () => {
-    const result = await executeTool("get_help", { topic: "issues" }, { ...ctx, locale: "fr", documentationHelp: true });
+    const result = await executeTool("get_help", { topic: "issues" }, { ...ctx, locale: "fr", mode: DOCUMENTATION });
     expect(result).toMatchObject({ success: true, result: {
       id: "issues", sourceUrl: "https://minddy.app/fr/documentation/issues",
     } });
   });
   it.each(["get_issue", "list_projects", "create_issue", "update_account_settings", "web_search", "call_mcp_tool"])("blocks %s on the public documentation surface before dispatch", async tool => {
-    const result = await executeTool(tool, {}, { ...ctx, documentationHelp: true });
+    const result = await executeTool(tool, {}, { ...ctx, mode: DOCUMENTATION });
     expect(result.success).toBe(false);
     expect(result.result).toEqual({ error: "Only public documentation help is available in this conversation." });
     expect(h.access).not.toHaveBeenCalled();

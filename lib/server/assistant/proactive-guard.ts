@@ -87,7 +87,7 @@ function isProjectWrite(toolName: string): boolean {
 }
 
 /** Tools a background turn never runs: those that wait for an answer, and the reminder writes. */
-function proactiveExclusion(toolName: string): string | null {
+export function proactiveExclusion(toolName: string): string | null {
   if (WAITS_FOR_USER_TOOLS.has(toolName)) {
     return `${toolName} is not available in the background: nobody is there to answer. Write a journal entry instead.`;
   }

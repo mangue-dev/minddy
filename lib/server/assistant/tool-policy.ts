@@ -102,6 +102,17 @@ interface PolicyTraits {
   background?: "own" | "changes_nothing" | "own_rule";
   /** The objects a project write changes; without it, the write changes the project itself. */
   touches?: TargetsOf;
+  /**
+   * A project tool that can name one issue by `issue_id` (MIN-952): the issue
+   * carries its project, so the tool's `project_id` is optional and the
+   * executor reads the project from the issue.
+   */
+  projectFromIssue?: true;
+  /**
+   * Never offered to a routine occurrence, whatever its capability and
+   * sensitivity: the undo of a write the routine exclusion already covers.
+   */
+  notInRoutine?: true;
 }
 
 /**
@@ -213,7 +224,7 @@ export const NUMO_TOOL_POLICY = {
     scope: "project", capability: "read", replay: "retry", resultLimit: ISSUE_LIST_RESULT_CHAR_LIMIT,
   },
   get_issue: {
-    scope: "project", capability: "read", replay: "retry",
+    scope: "project", projectFromIssue: true, capability: "read", replay: "retry",
     resultLimit: DOCUMENT_READ_RESULT_CHAR_LIMIT, readsDocument: true,
   },
   list_members: { scope: "project", capability: "read", replay: "retry" },
@@ -256,15 +267,15 @@ export const NUMO_TOOL_POLICY = {
   },
   // The pull request's body, up to 30 conversation comments of 2,000
   // characters, its review threads and file patches of 4,000 characters.
-  read_pull_request: { scope: "project", capability: "read", replay: "retry", resultLimit: 64_000 },
+  read_pull_request: { scope: "project", projectFromIssue: true, capability: "read", replay: "retry", resultLimit: 64_000 },
   // At most 50 rows of a few short fields each, with their attached issues.
   list_pull_requests: { scope: "project", capability: "read", replay: "retry", resultLimit: 32_000 },
 
   // ── Internal comments ───────────────────────────────────────────────
-  add_comment: { scope: "project", capability: "comment", touches: ISSUE_ID },
+  add_comment: { scope: "project", projectFromIssue: true, capability: "comment", touches: ISSUE_ID },
   // Permanent, so a background turn needs the user's leave to delete
   // (MIN-1049); the core also checks the user wrote the comment.
-  delete_comment: { scope: "project", capability: "comment", touches: ISSUE_ID, sensitive: "delete" },
+  delete_comment: { scope: "project", projectFromIssue: true, capability: "comment", touches: ISSUE_ID, sensitive: "delete" },
   add_objective_comment: { scope: "project", capability: "comment", touches: OBJECTIVE_ID },
   add_feedback_comment: { scope: "project", capability: "comment", touches: FEEDBACK_ID },
   add_page_comment: { scope: "project", capability: "comment", touches: PAGE_ID },
@@ -277,7 +288,7 @@ export const NUMO_TOOL_POLICY = {
   list_integrations: { scope: "project", capability: "write", replay: "retry", background: "changes_nothing" },
   // The receiver of the resource; `page_id` is the page attached, not changed.
   add_resource: {
-    scope: "project", capability: "write",
+    scope: "project", projectFromIssue: true, capability: "write",
     touches: (a) => ({ issues: flat(a.issue_id), objectives: flat(a.objective_id) }),
   },
   create_issue: { scope: "project", capability: "write" },
@@ -285,13 +296,13 @@ export const NUMO_TOOL_POLICY = {
     scope: "project", capability: "write",
     touches: (a) => ({ issues: flat(a.issue_ids, list(a.updates).map((u) => u.issue_id)) }),
   },
-  append_to_plan: { scope: "project", capability: "write", touches: ISSUE_ID },
-  update_plan_tasks: { scope: "project", capability: "write", touches: ISSUE_ID },
-  edit_issue_text: { scope: "project", capability: "write", touches: ISSUE_ID },
-  set_issue_categories: { scope: "project", capability: "write", touches: ISSUE_ID },
+  append_to_plan: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID },
+  update_plan_tasks: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID },
+  edit_issue_text: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID },
+  set_issue_categories: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID },
   // A relation shows on both sides: both ends must be the user's.
   link_issues: {
-    scope: "project", capability: "write",
+    scope: "project", projectFromIssue: true, capability: "write",
     touches: (a) => {
       const links = [a, ...list(a.links)];
       return {
@@ -300,7 +311,7 @@ export const NUMO_TOOL_POLICY = {
       };
     },
   },
-  triage_decision: { scope: "project", capability: "write", touches: ISSUE_ID },
+  triage_decision: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID },
   create_page: { scope: "project", capability: "write" },
   create_page_database: { scope: "project", capability: "write" },
   update_page: {
@@ -321,25 +332,26 @@ export const NUMO_TOOL_POLICY = {
     touches: (a) => ({ feedback: [a.feedback_post_id], objectives: [a.objective_id] }),
   },
   link_feedback_to_issue: {
-    scope: "project", capability: "write",
+    scope: "project", projectFromIssue: true, capability: "write",
     touches: (a) => ({ feedback: [a.feedback_post_id], issues: [a.issue_id] }),
   },
   unlink_feedback: { scope: "project", capability: "write", touches: FEEDBACK_ID },
   // A public reply signed by the team.
   respond_to_feedback: { scope: "project", capability: "write", sensitive: "public_reply" },
-  link_pull_request: { scope: "project", capability: "write", sensitive: "pull_request" },
-  link_commit: { scope: "project", capability: "write", touches: ISSUE_ID, sensitive: "pull_request" },
-  unlink_commit: { scope: "project", capability: "write", touches: ISSUE_ID, sensitive: "pull_request" },
-  merge_pull_request: { scope: "project", capability: "write", sensitive: "pull_request" },
-  update_pull_request: { scope: "project", capability: "write", sensitive: "pull_request" },
-  post_pull_request_comment: { scope: "project", capability: "write", sensitive: "pull_request" },
-  edit_own_pull_request_comment: { scope: "project", capability: "write", sensitive: "pull_request" },
-  resolve_pull_request_threads: { scope: "project", capability: "write", sensitive: "pull_request" },
+  link_pull_request: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
+  link_commit: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID, sensitive: "pull_request" },
+  unlink_commit: { scope: "project", projectFromIssue: true, capability: "write", touches: ISSUE_ID, sensitive: "pull_request" },
+  merge_pull_request: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
+  update_pull_request: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
+  post_pull_request_comment: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
+  edit_own_pull_request_comment: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
+  resolve_pull_request_threads: { scope: "project", projectFromIssue: true, capability: "write", sensitive: "pull_request" },
 
   // Members invite and cancel their own invitations (MIN-1105). Inviting
-  // stays guarded in the background like administration.
+  // stays guarded in the background and out of routines like
+  // administration, and cancelling goes with it.
   invite_member: { scope: "project", capability: "write", sensitive: "administration" },
-  cancel_invitation: { scope: "project", capability: "write", sensitive: "delete" },
+  cancel_invitation: { scope: "project", capability: "write", sensitive: "delete", notInRoutine: true },
 
   // ── Owner-only administration ───────────────────────────────────────
   // Writes nothing: the thread shows the proposal, which the user creates.
@@ -387,7 +399,6 @@ export function numoToolCapability(name: string): NumoToolCapability {
   return numoToolPolicy(name)?.capability ?? "admin";
 }
 
-/** The tools whose policy matches, as a set of names. */
 function numoToolsWhere(match: (policy: NumoToolPolicy) => boolean): ReadonlySet<string> {
   return new Set(NUMO_TOOL_NAMES.filter((name) => match(NUMO_TOOL_POLICY[name])));
 }
@@ -399,17 +410,14 @@ function numoToolsWhere(match: (policy: NumoToolPolicy) => boolean): ReadonlySet
  * administer the project or the account, act on the forge, answer publicly or
  * call outside services.
  */
-export const ROUTINE_EXCLUDED_TOOLS: ReadonlySet<string> = new Set([
-  ...numoToolsWhere((policy) =>
-    policy.capability === "admin" ||
-    policy.sensitive === "account" ||
-    policy.sensitive === "administration" ||
-    policy.sensitive === "external" ||
-    policy.sensitive === "pull_request" ||
-    policy.sensitive === "public_reply"),
-  // Inviting is a member's write since MIN-1105; its undo goes with it.
-  "cancel_invitation",
-]);
+export const ROUTINE_EXCLUDED_TOOLS = numoToolsWhere((policy) =>
+  policy.capability === "admin" ||
+  policy.sensitive === "account" ||
+  policy.sensitive === "administration" ||
+  policy.sensitive === "external" ||
+  policy.sensitive === "pull_request" ||
+  policy.sensitive === "public_reply" ||
+  policy.notInRoutine === true);
 
 /** Tools that wait for an answer: nobody is there to give one in an unattended turn. */
 export const WAITS_FOR_USER_TOOLS = numoToolsWhere((policy) => policy.waitsForUser === true);

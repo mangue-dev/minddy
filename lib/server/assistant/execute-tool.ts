@@ -39,16 +39,16 @@ import {
 } from "@/lib/server/project-access";
 import { resolveProjectRole } from "@/lib/project-roles";
 import { guardProactiveTool } from "./proactive-guard";
-import { COMMENT_NOT_ALLOWED_MESSAGE, READ_ONLY_PROJECT_MESSAGE } from "./tool-capabilities";
 import {
-  REMINDER_TOOLS,
-  REMINDER_WRITE_TOOLS,
-  ROUTINE_EXCLUDED_TOOLS,
-  WAITS_FOR_USER_TOOLS,
+  UNATTENDED_REFUSAL,
+  runsUnderBackgroundGuard,
+  turnToolRefusal,
+  type TurnToolMode,
+} from "@/lib/server/numo/turn-tool-access";
+import {
   numoToolCapability,
   numoToolPolicy,
   type ProjectScopedToolName,
-  type SensitiveCategory,
   type UserScopedToolName,
 } from "./tool-policy";
 import { createIssueForProject } from "@/lib/server/create-issue";
@@ -221,6 +221,7 @@ import { resourceSummary } from "@/lib/server/resource-select";
 import {
   TRASH_RETENTION_DAYS,
   TRASH_TYPES,
+  type TrashResult,
   isTrashType,
   listTrashForUser,
   restoreItem,
@@ -289,8 +290,6 @@ import {
   NumoJournalError,
   closeJournalEntry,
   writeJournalEntry,
-  type JournalScope,
-  type NumoJournalSource,
 } from "@/lib/server/numo/journal-content";
 import {
   NumoWatchError,
@@ -337,8 +336,8 @@ import { readPlanUsageTool, readUserStatsTool } from "./stats-tools";
 // every event/notification stays attributed to the human who asked.
 
 export interface ToolContext {
-  /** The public documentation surface can only read the help corpus. */
-  documentationHelp?: boolean;
+  /** What this turn may do with its tools: its kind and grants (turn-tool-access.ts). */
+  mode: TurnToolMode;
   /** Cancels the database transport of project and issue listing tools. */
   readAbortSignal?: AbortSignal;
   /**
@@ -346,11 +345,6 @@ export interface ToolContext {
    * names its own target in `project_id`.
    */
   projectId: string | null;
-  /**
-   * Set when the turn may read this project only (MIN-1106): every call must
-   * be a project read that targets it.
-   */
-  pinnedProjectId?: string | null;
   userId: string;
   /** Model of the current generation — Numo's PR comments carry it in their signature. */
   model?: string;
@@ -389,71 +383,10 @@ export interface ToolContext {
    */
   adminGrant?: AdminGrant | null;
   /**
-   * Numo may write the user's memory in this turn (MIN-915): only in a
-   * conversation the user holds with Numo, with the memory switched on. A
-   * routine or an @Numo mention reads the memory but never writes it.
-   */
-  memoryWritable?: boolean;
-  /**
-   * The kind of turn that may write the user's journal (MIN-927): a
-   * conversation, an @Numo mention, a routine occurrence or a background
-   * wake. Absent where Numo has no journal (public help).
-   */
-  journalSource?: NumoJournalSource | null;
-  /**
-   * Set on a shared surface (a mention, a routine): the journal entries this
-   * turn may close, those of its project and those about no project.
-   */
-  journalScope?: JournalScope | null;
-  /**
    * Called after a journal entry was written or closed in this turn: the
    * turn then rewrites Numo's word on the home page once it ends (MIN-930).
    */
   onJournalChange?: () => void;
-  /**
-   * A background turn (MIN-929): nobody is watching, so every call first
-   * goes through `guardProactiveTool` (sensitive actions and scope).
-   */
-  proactive?: boolean;
-  /**
-   * The turn of a reminder that fired (MIN-923): unattended, so it refuses
-   * what waits for an answer, the reminder tools and the sensitive actions.
-   */
-  reminder?: boolean;
-  /**
-   * An occurrence of a recurring reminder (MIN-953): the categories the user
-   * granted it. The turn is `proactive` too, and the background guard reads
-   * these grants in place of the user's memories.
-   */
-  reminderGrants?: readonly SensitiveCategory[] | null;
-}
-
-/**
- * Who may use the reminder tools (MIN-923). Setting or cancelling one is the
- * user's own request in a conversation with Numo; a routine or a mention
- * runs on other people's words, and a mention replies on a shared thread,
- * so neither sees the reminders at all.
- */
-function watchToolRefusal(toolName: string, ctx: ToolContext): string | null {
-  if (!REMINDER_TOOLS.has(toolName)) return null;
-  if (ctx.journalSource === "routine" || ctx.journalSource === "mention") {
-    return `${toolName} is not available here: reminders are set, listed and cancelled only in a conversation with the user. Do not retry.`;
-  }
-  if (REMINDER_WRITE_TOOLS.has(toolName) && (ctx.reminder || ctx.journalSource !== "conversation")) {
-    return `${toolName} is not available in this turn: reminders are set and cancelled only when the user asks in a conversation. Do not retry.`;
-  }
-  return null;
-}
-
-/** What a reminder's unattended turn refuses, with the reason the model reads. */
-function reminderRefusal(toolName: string): string | null {
-  if (WAITS_FOR_USER_TOOLS.has(toolName)) {
-    return `${toolName} is not available: this reminder turn runs unattended and nobody can answer. Decide, or leave it to the user in your reply.`;
-  }
-  if (numoToolPolicy(toolName)?.sensitive) {
-    return `${toolName} is refused in a reminder turn: it needs the user. Say in your reply what you would do and leave it to them.`;
-  }
-  return null;
 }
 
 /** Web search in one turn (one Numo answer, one @Numo reply). */
@@ -508,23 +441,32 @@ export interface ToolExecution {
   pause?: boolean;
 }
 
-/** Why a routine run cannot use an administrative or outward tool (MIN-1106). */
-const ROUTINE_EXCLUDED_REFUSAL =
-  "A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or call outside services. Leave it to the owner with notify_me.";
-
-/** Why a routine run cannot use a tool that waits for the user. */
-const UNATTENDED_REFUSAL =
-  "This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.";
-
 function toolError(message: string): ToolExecution {
   return { result: { error: message }, success: false };
 }
 
+/** What the model reads when a Reader's call is refused (MIN-693). */
+const READ_ONLY_PROJECT_MESSAGE =
+  "The user is a Reader in this project: it is read-only for them, so this " +
+  "action is not available. Tell the user plainly; do not retry and do not " +
+  "look for a workaround. The project owner can change their role.";
+
+const COMMENT_NOT_ALLOWED_MESSAGE =
+  "The user is a Reader in this project and is not allowed to comment. Tell " +
+  "the user plainly; do not retry. The project owner can allow comments.";
+
 /** Role refusals from the shared cores (MIN-693), in words Numo can relay. */
-const ROLE_ERROR_MESSAGES: Record<string, string> = {
+const ROLE_ERROR_MESSAGES: Record<"readOnlyProject" | "commentNotAllowed", string> = {
   readOnlyProject: READ_ONLY_PROJECT_MESSAGE,
   commentNotAllowed: COMMENT_NOT_ALLOWED_MESSAGE,
 };
+
+/** Any other core error key is relayed as is. */
+function roleErrorMessage(errorKey: string): string {
+  return Object.hasOwn(ROLE_ERROR_MESSAGES, errorKey)
+    ? ROLE_ERROR_MESSAGES[errorKey as keyof typeof ROLE_ERROR_MESSAGES]
+    : errorKey;
+}
 
 /** Why a comment delete failed (MIN-1049), in words Numo can relay. */
 const DELETE_COMMENT_ERRORS: Record<
@@ -544,7 +486,7 @@ function libError(r: {
 }): ToolExecution {
   return toolError(
     r.rawMessage ??
-      (r.errorKey ? ROLE_ERROR_MESSAGES[r.errorKey] ?? r.errorKey : undefined) ??
+      (r.errorKey ? roleErrorMessage(r.errorKey) : undefined) ??
       "Request failed",
   );
 }
@@ -581,25 +523,24 @@ const PR_LINK_REFUSALS: Record<PrLinkRefusal, string> = {
  * Why a routine write failed (MIN-185), for Numo to relay rather than invent
  * a reason or look for a workaround: `ownerOnly` is a rule, not an obstacle.
  */
+const ROUTINE_ERROR_MESSAGES: Record<RoutineErrorKey, string> = {
+  ownerOnly:
+    "Only the project's OWNER can create or change a routine — it is their usage budget that runs every time. Tell the user plainly; there is no way around it, do not retry and do not offer one.",
+  projectNotFound: "Project not found or not accessible.",
+  routineNotFound: "No routine with that id. Call list_routines.",
+  promptRequired:
+    "prompt is required: it IS the instruction the agent gets at every run.",
+  unknownTimezone:
+    "That timezone is not a valid IANA name. Pass the user's timezone exactly as it appears in your context (e.g. 'Europe/Paris'), never a guess and never an abbreviation.",
+  invalidSchedule:
+    "The cadence does not hold together: 'weekly' needs at least one weekday in `weekdays` (0=Sunday…6=Saturday) and no days_of_month; 'monthly' needs at least one day in `days_of_month` (1–31) and no weekdays; hour is 0–23 and minute 0–59.",
+  noFieldsToUpdate: "Nothing to change — pass at least one field.",
+  invalidTrigger: "Could not save the routine.",
+  databaseError: "Could not save the routine.",
+};
+
 function routineErrorMessage(r: { errorKey: RoutineErrorKey }): string {
-  switch (r.errorKey) {
-    case "ownerOnly":
-      return "Only the project's OWNER can create or change a routine — it is their usage budget that runs every time. Tell the user plainly; there is no way around it, do not retry and do not offer one.";
-    case "projectNotFound":
-      return "Project not found or not accessible.";
-    case "routineNotFound":
-      return "No routine with that id. Call list_routines.";
-    case "promptRequired":
-      return "prompt is required: it IS the instruction the agent gets at every run.";
-    case "unknownTimezone":
-      return "That timezone is not a valid IANA name. Pass the user's timezone exactly as it appears in your context (e.g. 'Europe/Paris'), never a guess and never an abbreviation.";
-    case "invalidSchedule":
-      return "The cadence does not hold together: 'weekly' needs at least one weekday in `weekdays` (0=Sunday…6=Saturday) and no days_of_month; 'monthly' needs at least one day in `days_of_month` (1–31) and no weekdays; hour is 0–23 and minute 0–59.";
-    case "noFieldsToUpdate":
-      return "Nothing to change — pass at least one field.";
-    default:
-      return "Could not save the routine.";
-  }
+  return ROUTINE_ERROR_MESSAGES[r.errorKey];
 }
 
 /** The days of a cadence, such as a model sends them (often in bulk). */
@@ -613,7 +554,7 @@ function numberList(value: unknown): number[] {
 
 /** Readable messages for the settings cores' errorKeys — the assistant does not
     run these through i18n, so it needs plain sentences to relay to the user. */
-const SETTINGS_ERROR_MESSAGES: Record<string, string> = {
+const SETTINGS_ERROR_MESSAGES = {
   ownerOnly: "Only the project owner can change this.",
   readerCannotInvite: "Readers cannot invite people or manage invitations. The owner and members can.",
   projectNotFound: "Project not found or not accessible.",
@@ -658,10 +599,23 @@ const SETTINGS_ERROR_MESSAGES: Record<string, string> = {
     "Smart Assign is not included in the owner's plan, so it cannot be turned on. Relay this meaning in the user's language.",
   webhookIssuesOnly:
     "That is a 'feedback' key: it creates no issue, so it has no webhook. Only an 'issues' key can have one.",
+  // No sentence: the key itself is relayed.
+  invalidRequest: null,
+  objectiveNotFound: null,
+  invalidSmartAssignFromStatus: null,
+  invalidSmartTriageMode: null,
+  collaboratorNotFound: null,
+  transferTargetNotMember: null,
+  transferKeyConflict: null,
+  transferStorageQuota: null,
+  readOnlyProject: null,
   databaseError: "A database error occurred.",
-};
+} satisfies Record<string, string | null>;
 
-function settingsError(errorKey: string): ToolExecution {
+/** A settings core that returns a key missing from the table fails the type check. */
+function settingsError(
+  errorKey: keyof typeof SETTINGS_ERROR_MESSAGES,
+): ToolExecution {
   return toolError(SETTINGS_ERROR_MESSAGES[errorKey] ?? errorKey);
 }
 
@@ -1098,26 +1052,22 @@ export async function executeTool(
   args: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<ToolExecution> {
-  // A background turn acts while the user is away: the server decides what
-  // it may do on its own, before any tool runs (MIN-929).
-  const watchRefusal = watchToolRefusal(toolName, ctx);
-  if (watchRefusal) return toolError(watchRefusal);
-  // An occurrence of a recurring reminder is checked by the guard below,
-  // against its grants.
-  if (ctx.reminder && !ctx.reminderGrants) {
-    const refusal = reminderRefusal(toolName);
-    if (refusal) return toolError(refusal);
-  }
+  const refusal = turnToolRefusal(ctx.mode, toolName);
+  if (refusal) return toolError(refusal);
   // An issue names its project: a call that gives only the issue runs, and
   // is guarded, in that project (MIN-952).
   if (ISSUE_TARGETED_TOOLS.has(toolName)) args = await withIssueProject(ctx, args);
-  if (ctx.pinnedProjectId !== undefined && ctx.pinnedProjectId !== null) {
-    const pinned = await pinnedProjectArgs(toolName, args, ctx, ctx.pinnedProjectId);
+  const pinnedProjectId = ctx.mode.readOnly?.projectId;
+  if (pinnedProjectId) {
+    const pinned = await pinnedProjectArgs(toolName, args, ctx, pinnedProjectId);
     if (!pinned) return toolError(PINNED_PROJECT_REFUSAL);
     args = pinned;
   }
-  if (ctx.proactive) {
-    const guard = await guardProactiveTool(toolName, args, ctx);
+  // A background turn acts while the user is away: the server decides what
+  // it may do on its own, before the tool runs (MIN-929).
+  if (runsUnderBackgroundGuard(ctx.mode)) {
+    const guard = await guardProactiveTool(toolName, args,
+      { userId: ctx.userId, service: ctx.service, turnId: ctx.turnId, reminderGrants: ctx.mode.reminderGrants });
     if (!guard.ok) return toolError(guard.error);
     args = guard.args;
   }
@@ -1150,7 +1100,7 @@ async function executeMemoryTool(
   args: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<ToolExecution> {
-  if (!ctx.memoryWritable) {
+  if (ctx.mode.memory !== "write") {
     return toolError("Memory is not available here: it is switched off, or this is a routine or a comment mention. Do not retry.");
   }
   try {
@@ -1205,7 +1155,7 @@ async function executeConversationSearchTool(
 ): Promise<ToolExecution> {
   // The same gate as the memory: the user's history is searched only in a
   // conversation they hold with Numo, with the memory switched on.
-  if (!ctx.memoryWritable) {
+  if (ctx.mode.memory !== "write") {
     return toolError("The conversation history is not available here: Numo's memory is switched off, or this is a routine or a comment mention. Do not retry.");
   }
   try {
@@ -1238,7 +1188,8 @@ async function executeJournalTool(
   args: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<ToolExecution> {
-  if (!ctx.journalSource) {
+  const journal = ctx.mode.journal;
+  if (!journal) {
     return toolError("The journal is not available here. Do not retry.");
   }
   try {
@@ -1246,7 +1197,7 @@ async function executeJournalTool(
       const entryId = uuidArg(args.entry_id);
       if (!entryId) return toolError("No open journal entry with this id. Take ids from your journal list.");
       const entry = await closeJournalEntry(ctx.service, ctx.userId, entryId, args.reason,
-        { scope: ctx.journalScope ?? undefined });
+        { scope: journal.scope ?? undefined });
       ctx.onJournalChange?.();
       return { result: { closed: { id: entry.id, reason: entry.closed_reason } }, success: true };
     }
@@ -1258,7 +1209,7 @@ async function executeJournalTool(
       }
     }
     const entry = await writeJournalEntry(ctx.service, ctx.userId, {
-      content: args.content, projectId, source: ctx.journalSource,
+      content: args.content, projectId, source: journal.source,
       sourceConversationId: ctx.conversationId ?? null,
     });
     ctx.onJournalChange?.();
@@ -1563,7 +1514,7 @@ async function executeNotifyMe(
     link,
     turnId: ctx.turnId ?? null,
     // Set only by the background guard, once it accepted the urgency.
-    urgent: ctx.proactive === true && args.urgent === true,
+    urgent: runsUnderBackgroundGuard(ctx.mode) && args.urgent === true,
   });
   if (!result.ok) return toolError(result.error);
   return {
@@ -1594,9 +1545,6 @@ async function executeToolUnlisted(
   args: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<ToolExecution> {
-  if (ctx.documentationHelp && toolName !== "get_help") {
-    return toolError("Only public documentation help is available in this conversation.");
-  }
   if (ctx.readAbortSignal && numoToolPolicy(toolName)?.cancellableRead) {
     ctx = { ...ctx,
       service: abortableReadClient(ctx.service, ctx.readAbortSignal),
@@ -1629,12 +1577,6 @@ async function dispatchTool(
   }
   const policy = numoToolPolicy(toolName);
   if (!policy) return toolError(`Unknown tool: ${toolName}`);
-  if (policy.waitsForUser && (ctx.routineId || ctx.proactive)) {
-    return toolError(UNATTENDED_REFUSAL);
-  }
-  if (ctx.routineId && ROUTINE_EXCLUDED_TOOLS.has(toolName)) {
-    return toolError(ROUTINE_EXCLUDED_REFUSAL);
-  }
   // A personal reminder or note (MIN-982) names no project.
   if (policy.scope !== "project" &&
       !(policy.scope === "project_or_personal" && args.project_id !== null)) {
@@ -1686,7 +1628,7 @@ async function executeUserTool(
       const topic = typeof args.topic === "string" ? args.topic : "";
       const article = getKnowledgeArticle(topic, resolveApplicationLocale(ctx.locale));
       return article
-        ? { result: ctx.documentationHelp && article.sourceUrl
+        ? { result: ctx.mode.kind === "documentation" && article.sourceUrl
             ? { ...article, sourceUrl: new URL(article.sourceUrl, DOCUMENTATION_HELP_ORIGIN).href }
             : article, success: true }
         : {
@@ -2038,15 +1980,13 @@ async function executeProjectTool(
       };
     }
     case "list_objectives": {
-      // RESOURCES come with it, and that's what the tool description says
-      // has always promised — she promised it without anything happening
-      // send (MIN-275). A lens that carries the page of its spec said so
-      // so in the app and nowhere for Numo, who went back to glue a
-      // markdown link in a description.
+      // Resources come with each objective, as the tool description promises
+      // (MIN-275): without them Numo could not see an objective's spec page
+      // and pasted Markdown links into descriptions instead.
       //
-      // Read to the SESSION client, therefore under `pages_select`: a page
-      // basket goes back down `page: null`, and the pill remains inert without
-      // that we have to take care of the trash (lib/server/resource-select.ts).
+      // Read with the session client, so under `pages_select`: a trashed page
+      // comes back as `page: null` and its pill stays inert, with no trash
+      // check here (lib/server/resource-select.ts).
       const [{ data, error }, { data: attachmentRows }] = await Promise.all([
         objectiveStore(ctx.supabase)
           .select("id, name, status, lead_user_id, target_date")
@@ -2102,7 +2042,10 @@ async function executeProjectTool(
       return { result: { categories: data ?? [] }, success: true };
     }
     case "list_integrations": {
-      const { data, error } = await ctx.supabase
+      // `authenticated` cannot select integrations (initial_data migration):
+      // the service client reads them, only in the project the dispatcher
+      // resolved and gated for this call.
+      const { data, error } = await ctx.service
         .from("integrations")
         // A single literal string: `select` types its columns as READ
         // this text, and a concatenation makes the result opaque.
@@ -2683,8 +2626,8 @@ async function executeProjectTool(
         minute: typeof args.minute === "number" ? args.minute : undefined,
         weekdays: args.weekdays === undefined ? undefined : numberList(args.weekdays),
         daysOfMonth: args.days_of_month === undefined ? undefined : numberList(args.days_of_month),
-        // The browser's time zone is in the context of Numo: if it does not
-        // has not passed it, we refuse rather than leaving in UTC.
+        // Numo's context carries the browser's time zone: without one the
+        // core refuses rather than defaulting to UTC.
         timezone: typeof args.timezone === "string" ? args.timezone : "",
       });
       if (!result.ok) return toolError(routineErrorMessage(result));
@@ -2715,8 +2658,10 @@ async function executeProjectTool(
       if (!routineId)
         return toolError("routine_id is required (see list_routines).");
       const result = await updateRoutine({
-        trigger: args.trigger,          routineId,
+        routineId,
+        projectId,
         actorId: ctx.userId,
+        trigger: args.trigger,
         ...(typeof args.prompt === "string" ? { prompt: args.prompt } : {}),
         ...(typeof args.enabled === "boolean"
           ? { enabled: args.enabled }
@@ -2746,7 +2691,7 @@ async function executeProjectTool(
       };
     }
 
-    // ── Routine runs (MIN-589) : relire ce que les occurrences ont fait ──
+    // ── Routine runs (MIN-589): what the occurrences did ──
     case "list_routine_runs": {
       const routineId =
         typeof args.routine_id === "string" ? args.routine_id : "";
@@ -3776,17 +3721,20 @@ function parseIssueIds(args: Record<string, unknown>): string[] | null {
 }
 
 // ── Trash (MIN-133) ────────────────────────────────────────────────────
-// All three tools delegate to lib/server/trash.ts, which carries ITS checks
-// access (client service, RLS bypassed): a project member deletes and
-// restores its content, a project only responds to its owner. Nothing to
-// check here, so — like the routes to /api/me/trash.
+// The three tools delegate to lib/server/trash.ts, which runs its own access
+// checks with the service client, as the /api/me/trash routes do: a project
+// member trashes and restores its content, and only the owner a project.
 //
-// The definitive purge is deliberately NOT exposed: it does not catch up,
-// and night scanning does it anyway after 30 days. That
-// Numo can make remains reversible.
+// Permanent deletion is deliberately not exposed: it cannot be undone, and
+// the nightly purge removes trashed items after 30 days anyway. Everything
+// Numo does stays reversible.
 
 /** Readable message for Numo — cores render i18n keys, not sentences. */
-const TRASH_ERROR_MESSAGES: Record<string, string> = {
+/** `null`: no sentence, the key itself is relayed. */
+const TRASH_ERROR_MESSAGES: Record<
+  Extract<TrashResult, { ok: false }>["errorKey"],
+  string | null
+> = {
   issueNotFound: "Issue not found, or not in a project you can access.",
   objectiveNotFound: "Objective not found, or not in a project you can access.",
   feedbackNotFound:
@@ -3802,6 +3750,9 @@ const TRASH_ERROR_MESSAGES: Record<string, string> = {
     "Restoring it would exceed the projects the user's plan allows. Tell the user; they can upgrade or trash another project.",
   issueLimitReached:
     "Restoring it would exceed the issues this project's plan allows. Tell the user; the owner can upgrade.",
+  pageNotFound: null,
+  pageDatabaseRestoreParent: null,
+  pageStale: null,
   databaseError: "A database error occurred.",
 };
 
@@ -3849,10 +3800,10 @@ async function executeTrashTool(
     );
   }
 
-  // `kind: "agent"` (MIN-278): the gesture runs under the id of the account that has it
-  // allowed, but it was Numo who did it. Without this word, the activity of a page
-  // basketed by the agent would name the human — the false attribution that the
-  // identity rule prohibited, and which page writing already avoids.
+  // `kind: "agent"` (MIN-278): the action runs under the id of the account that
+  // allowed it, but Numo performed it. Without it, the activity of a page the
+  // agent trashed would name the human, the false attribution the identity
+  // rule forbids and page writes already avoid.
   const result =
     toolName === "move_to_trash"
       ? await softDeleteItem(type, id, ctx.userId, "agent")
@@ -3898,8 +3849,15 @@ async function splitWritableIssues(
   return { allowed, denied };
 }
 
+type CycleToolName =
+  | "get_cycle"
+  | "fill_cycle"
+  | "add_issues_to_cycle"
+  | "move_issues"
+  | "remove_issues_from_cycle";
+
 async function executeCycleTool(
-  toolName: string,
+  toolName: CycleToolName,
   args: Record<string, unknown>,
   ctx: ToolContext,
 ): Promise<ToolExecution> {
@@ -4060,7 +4018,8 @@ async function executeCycleTool(
     };
   }
 
-  return toolError(`Unknown cycle tool: ${toolName}`);
+  const unknownTool: never = toolName;
+  return toolError(`Unknown cycle tool: ${unknownTool}`);
 }
 
 // ── Scratchpad (the personal task notebook) ─────────────────────────────
@@ -4105,8 +4064,21 @@ const STALE_REV = (expected: number, actual: number, indices: boolean) =>
  * refusals (`get_page`, not `minddy_get_page`), otherwise a model which follows the
  * advice of an error message burns a turn on an "Unknown tool .
  */
+type PageToolName =
+  | "list_pages"
+  | "search_pages"
+  | "get_page"
+  | "update_page_database"
+  | "list_page_database_views"
+  | "update_page_database_views"
+  | "update_page"
+  | "append_to_page"
+  | "edit_page_text"
+  | "add_page_comment"
+  | "resolve_page_thread";
+
 async function executePageTool(
-  toolName: string,
+  toolName: PageToolName,
   args: Record<string, unknown>,
   ctx: ToolContext,
   projectId: string,
@@ -4225,8 +4197,10 @@ async function executePageTool(
         }),
       );
     }
-    default:
-      return toolError(`Unknown page tool: ${toolName}`);
+    default: {
+      const unknownTool: never = toolName;
+      return toolError(`Unknown page tool: ${unknownTool}`);
+    }
   }
 }
 

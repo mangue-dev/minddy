@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { loopContext, loopEmitter } from "./loop-test-context";
 
 vi.mock("server-only", () => ({}));
 
@@ -39,7 +39,6 @@ function responseWith(deltas: Record<string, unknown>[]): Response {
 describe("Numo chat reasoning stream", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.OPENROUTER_API_KEY = "test-key";
   });
 
   it("forwards real reasoning deltas before content and returns the durable trace", async () => {
@@ -52,24 +51,16 @@ describe("Numo chat reasoning stream", () => {
       ]),
     });
     const events: Array<{ type: string; data: Record<string, unknown> }> = [];
-    const service = {} as SupabaseClient;
 
     const result = await processChat(
       [{ role: "user", content: "Help me" }],
       [],
       {
-        emit: (type: string, data: Record<string, unknown>) =>
-          events.push({ type, data }),
-      } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: null,
-        userId: "user",
-        supabase: service,
-        service,
-        locale: "en",
+        ...loopEmitter(),
+        emit: (type: string, data: unknown) =>
+          events.push({ type, data: data as Record<string, unknown> }),
       },
+      loopContext(),
     );
 
     expect(result.fullContent).toBe("Done.");
@@ -115,11 +106,7 @@ describe("Numo generation usage (MIN-1001)", () => {
         },
       }), { status: 200 }),
     });
-    const service = {} as SupabaseClient;
-    const result = await processChat([{ role: "user", content: "Help me" }], [], { emit: () => {} } as never, {
-      model: "model", conversationId: "conversation", projectId: null, userId: "user",
-      supabase: service, service, locale: "en",
-    });
+    const result = await processChat([{ role: "user", content: "Help me" }], [], loopEmitter(), loopContext());
     expect(result.generations[0]).toMatchObject({ promptTokens: 100, cachedTokens: 80, cacheWriteTokens: 15 });
   });
 });

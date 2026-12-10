@@ -1,4 +1,5 @@
 import "server-only";
+import { INBOX_READ_CATEGORIES, INBOX_READ_STATES } from "@/lib/inbox-tool";
 import { DATABASE_TOOL_PARAMETERS, databaseToolDescription } from "@/lib/server/database-tool-schema";
 import {
   DATABASE_VIEWS_TOOL_PARAMETERS,
@@ -7,7 +8,7 @@ import {
 } from "@/lib/server/database-view-tools";
 
 import { MCP_CLIENT_TOOLS, MCP_SETUP_TOOLS } from "@/lib/mcp-client-tools";
-import { NUMO_TOOL_POLICY, type NumoToolName } from "./tool-policy";
+import { NUMO_TOOL_NAMES, NUMO_TOOL_POLICY, type NumoToolName } from "./tool-policy";
 import { COMMIT_OR_PULL_REQUEST_RULE } from "@/lib/server/git/commit-link-copy";
 
 import {
@@ -28,12 +29,20 @@ import { MAX_VOCABULARY_ENTRIES } from "@/lib/dictation-vocabulary";
 import { WEBHOOK_EVENTS, WEBHOOK_SCOPES } from "@/lib/server/webhooks";
 import { CYCLE_INTENSITIES } from "@/lib/cycle-prefs";
 import { FEEDBACK_POST_STATUSES } from "@/lib/feedback/types";
+import { GENERATED_FILE_FORMATS } from "@/lib/generated-files";
+import { DATABASE_NUMBER_FORMATS } from "@/lib/page-database-number";
+import {
+  NUMO_WATCH_ACTIONS,
+  NUMO_WATCH_CADENCES,
+  NUMO_WATCH_GRANTS,
+  NUMO_WATCH_WHEN,
+} from "@/lib/numo-watches";
 
 import {
   CREATE_ROUTINE_DESCRIPTION,
   CREATE_ROUTINE_PARAMETERS,
   LIST_ROUTINES_DESCRIPTION,
-  UPDATE_ROUTINE_DESCRIPTION,
+  updateRoutineDescription,
   UPDATE_ROUTINE_PARAMETERS,
 } from "@/lib/server/routine-tool-schema";
 import { OBJECTIVE_STATUS_VALUES } from "@/lib/objective-validation";
@@ -67,17 +76,10 @@ export type AssistantToolDef<Name extends string = string> = {
   };
 };
 
-/** What a page body accepts, says where the model reads it — the same prose
- as on the MCP side (lib/server/mcp/page-tools.ts): this is the only way to use the
- syntax, and a subpage link cannot be guessed. */
 /**
- * IMAGES and FILES of a page (MIN-280), said to the model in three
- * sentences because it cannot guess them and would destroy some without the
- * namely: `update_page` replaces the ENTIRE body, therefore one line of image that one
- * has not copied is a file detached from its document.
- *
- * The same prose on both surfaces (MCP and Numo), like the
- * remains of the instructions for using the syntax.
+ * Images and files of a page (MIN-280), told to the model because it cannot
+ * guess them: `update_page` replaces the WHOLE body, so an image line the
+ * model does not copy back detaches the file from its document.
  */
 const PAGE_FILES_DESCRIPTION =
   "An image reads '![caption](url)' and a file '[name](url)' — those are REAL " +
@@ -89,10 +91,10 @@ const PAGE_FILES_DESCRIPTION =
 /**
  * Numo cites what it writes about as typed mentions (MIN-734), in every
  * Markdown it stores, not only in its replies: the app renders each as a live
- * pill and a mentioned member is notified.
+ * pill and a mentioned member is notified. Appended to every markdown field
+ * (MIN-1001): the types, labels and date forms are in the prompt's Mentions
+ * rule, so each copy keeps the format only.
  */
-// Appended to every markdown field (MIN-1001): the types, labels and date
-// forms are in the prompt's Mentions rule, so each copy keeps the format only.
 const MENTIONS_IN_MARKDOWN =
   " Cite each record whose id you resolved, and each specific day, as a typed mention " +
   "('[@Label](mention:<type>/<id>)', '[@](mention:date/YYYY-MM-DD)'; see the Mentions rule). " +
@@ -106,6 +108,12 @@ const IMAGES_IN_MARKDOWN =
   " When an image illustrates the text, show it on its own line as '![alt](src)', with a src " +
   "from a read or from embed_image (see the Images rule).";
 
+/**
+ * What a page body accepts, said where the model reads it: it cannot use a
+ * syntax nobody told it about, nor guess how a page links another. The MCP's
+ * page body (`lib/server/mcp/page-tools.ts`) says more than this one: it adds
+ * callouts and that a dollar that is not math stays plain.
+ */
 const PAGE_BODY_DESCRIPTION =
   "The page BODY in markdown. Supported: headings (## and ###, since a single " +
   "'# ' is the page title), bold/italic/inline code, links, bullet and numbered " +
@@ -389,12 +397,12 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
           },
           state: {
             type: "string",
-            enum: ["all", "unread", "read"],
+            enum: [...INBOX_READ_STATES],
             description: "Read state to return. Defaults to unread.",
           },
           category: {
             type: "string",
-            enum: ["all", "mentions"],
+            enum: [...INBOX_READ_CATEGORIES],
             description:
               "Return every notification or only mentions. Defaults to all.",
           },
@@ -565,7 +573,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
       description: "Write a file the user can download: a document, a report, an export, a table, a calendar. Formats: txt, md, csv, tsv, json, html, xml, svg, ics, and pdf, which you write as Markdown (headings, paragraphs, lists, tables, quotes, code; Western European characters only). To build on a file of the conversation, read it first with read_conversation_attachment. The file appears as a card under your answer with its download options, so never paste its contents or a link in your reply. Its attachment_id goes to add_resource to put it on an issue, an objective or a comment. Only create a file when the user asks for one or when a file is clearly the expected deliverable.",
       parameters: { type: "object", properties: {
         file_name: { type: "string", description: "Short human name, without a path. The extension is added from format." },
-        format: { type: "string", enum: ["txt", "md", "csv", "tsv", "json", "html", "xml", "svg", "ics", "pdf"], description: "The file type." },
+        format: { type: "string", enum: Object.keys(GENERATED_FILE_FORMATS), description: "The file type." },
         content: { type: "string", description: "The complete file content. For pdf: Markdown. For csv: a header row, comma-separated, quoted where needed. For html: a complete standalone document." },
       }, required: ["file_name", "format", "content"] },
     },
@@ -845,10 +853,10 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
 
   // ── Pages: the project wiki (MIN-273) ─────────────────────────────────
   //
-  // The same set of six gestures as on the MCP, and for the same reason: a
-  // ticket says what to do, a page says why it's like that. Both
-  // surgical writings (append, edit) exist here too — without them,
-  // correcting a sentence costs the entire document.
+  // Like the MCP's page tools, and for the same reason: an issue says what to
+  // do, a page says why things are the way they are. The two surgical writes
+  // (append, edit) exist here too: without them, correcting a sentence costs
+  // a rewrite of the whole document.
   {
     type: "function",
     function: {
@@ -978,7 +986,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
               properties: {
                 name: { type: "string", description: "Column name, unique in this database." },
                 type: { type: "string", enum: ["text", "number", "select", "multi_select", "date", "checkbox", "people", "created_at", "updated_at", "created_by", "updated_by"], description: "select for a status or a category (one choice), multi_select for tags, date for any date (it may recur), number for amounts, percentages and scores, checkbox for yes/no, people for project members, text otherwise. Four read-only columns fill themselves from each row: created_at (creation date), updated_at (last edit), created_by and updated_by (who created and last edited it)." },
-                number_format: { type: ["string", "null"], enum: ["number", "percent", "currency", null], description: "For a number column: percent shows 25 as 25 %, currency shows an amount in the column's currency, number or null shows the figure as typed. null for other types." },
+                number_format: { type: ["string", "null"], enum: [...DATABASE_NUMBER_FORMATS, null], description: "For a number column: percent shows 25 as 25 %, currency shows an amount in the column's currency, number or null shows the figure as typed. null for other types." },
                 currency: { type: ["string", "null"], description: "For number_format currency: the ISO 4217 code, e.g. EUR, USD or GBP. null otherwise." },
                 options: { type: ["array", "null"], items: { type: "string" }, description: "For select and multi_select: the choice names, e.g. [\"Applied\", \"Interview\", \"Offer\", \"Rejected\"]. null for other types." },
               },
@@ -1358,7 +1366,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
         properties: {
           when: {
             type: "string",
-            enum: ["issue_status", "issue_comment", "objective_status", "date"],
+            enum: [...NUMO_WATCH_WHEN],
             description: "issue_status: an issue reaches a status. issue_comment: someone else comments on an issue. objective_status: an objective reaches a status. date: a date and time comes.",
           },
           issue: {
@@ -1371,7 +1379,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
           },
           status: {
             type: ["string", "null"],
-            description: "For issue_status (triage, backlog, todo, in_progress, in_review, done, canceled, duplicate) and objective_status (planned, in_progress, done, canceled): the status that fires the reminder. null means done.",
+            description: `For issue_status (${ISSUE_STATUSES.join(", ")}) and objective_status (${OBJECTIVE_STATUS_VALUES.join(", ")}): the status that fires the reminder. null means done.`,
           },
           at: {
             type: ["string", "null"],
@@ -1379,7 +1387,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
           },
           repeat: {
             type: ["string", "null"],
-            enum: ["daily", "weekdays", "weekly", "monthly", null],
+            enum: [...NUMO_WATCH_CADENCES, null],
             description: "Only with when 'date' and action 'act': makes the reminder recurring. daily: every day. weekdays: Monday to Friday. weekly: one day a week (weekday). monthly: one day a month (day_of_month). null for a one-off reminder.",
           },
           time: {
@@ -1398,13 +1406,13 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
             type: "array",
             items: {
               type: "string",
-              enum: ["notification", "outside_scope", "pull_request", "external", "public_reply", "trash", "delete", "account", "administration"],
+              enum: [...NUMO_WATCH_GRANTS],
             },
             description: "With repeat only, otherwise []. What the user explicitly allowed this reminder to do unattended. notification: send them a note that is not urgent (pass it when they asked to be told or warned). outside_scope: in a project with other members, change what is not theirs or create content. pull_request: act on pull requests. external: call external MCP tools. public_reply: reply publicly to feedback. trash: trash and restore. delete: delete comments, remove members, invitations, integrations. account: change their account settings. administration: project administration and, for an instance administrator, the admin_* tools (model configuration, AI costs, accounts). [] when they asked for none.",
           },
           action: {
             type: "string",
-            enum: ["notify", "act"],
+            enum: [...NUMO_WATCH_ACTIONS],
             description: "notify: a note to the user, no model call. act: you carry the instruction out.",
           },
           instruction: {
@@ -1464,7 +1472,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
           },
           repeat: {
             type: ["string", "null"],
-            enum: ["daily", "weekdays", "weekly", "monthly", null],
+            enum: [...NUMO_WATCH_CADENCES, null],
             description: "The new cadence, with time (and weekday or day_of_month). null to keep the cadence.",
           },
           time: { type: ["string", "null"], description: "With repeat: HH:MM in 24 hours on the user's clock. null otherwise." },
@@ -3071,7 +3079,7 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
     type: "function",
     function: {
       name: "update_routine",
-      description: UPDATE_ROUTINE_DESCRIPTION,
+      description: updateRoutineDescription("list_routines"),
       parameters: UPDATE_ROUTINE_PARAMETERS,
     },
   },
@@ -3192,8 +3200,8 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
               "The pull request: its number ('42'), '#42', '!42' for a GitLab merge request, or its full URL on the forge.",
           },
         },
-        // BOTH are required: on a small model, an optional field is not
-        // not filled, and a half-designated attachment makes no sense.
+        // BOTH are required: a small model leaves an optional field empty,
+        // and an attachment with only one end makes no sense.
         required: ["issue_id", "pull_request"],
       },
     },
@@ -3443,7 +3451,12 @@ export const ASSISTANT_TOOLS: AssistantToolDef<NumoToolName>[] = [
   },
 ];
 
-const PERSONAL_PROJECT_ID_DESCRIPTION: Record<string, string> = {
+type ProjectOrPersonalToolName = {
+  [Name in NumoToolName]: (typeof NUMO_TOOL_POLICY)[Name]["scope"] extends "project_or_personal" ? Name : never
+}[NumoToolName];
+
+/** What `project_id` means to each tool that may also act for the user alone (MIN-982). */
+const PERSONAL_PROJECT_ID_DESCRIPTION: Record<ProjectOrPersonalToolName, string> = {
   create_watch: "The project the reminder belongs to (use list_projects to resolve one the user names), or null for a personal reminder that belongs to no project, such as a habit of the user's own (\"every day at 9:00, check the web for a concert by X\"). Only a date reminder can be personal: one on an issue or an objective names its project.",
   notify_me: "The project the note is about (use list_projects to resolve one the user names), or null for a personal note about no project, which takes no link. In a personal reminder's turn, pass null.",
 };
@@ -3456,7 +3469,6 @@ const PROJECT_ID_DESCRIPTION =
 const VIEW_PROJECT_ID_DESCRIPTION =
   "Explicit project ID, or null for the user's personal cross-project views.";
 
-/** A required `project_id`, first among the tool's parameters. */
 function withProjectId<Name extends string>(
   tool: AssistantToolDef<Name>,
   projectId: { type: string | string[]; description: string },
@@ -3504,21 +3516,18 @@ function withProjectFilter<Name extends string>(tool: AssistantToolDef<Name>): A
 }
 
 /**
- * The project tools that name one issue by `issue_id` (MIN-952): the issue
- * already carries its project, so `project_id` is optional there and the
- * executor fills it from the issue (`withIssueProject`).
+ * The project tools that name one issue by `issue_id` (MIN-952, the policy's
+ * `projectFromIssue`): the issue already carries its project, so `project_id`
+ * is optional there and the executor fills it from the issue
+ * (`withIssueProject`).
  */
 export const ISSUE_TARGETED_TOOLS: ReadonlySet<string> = new Set(
-  ASSISTANT_TOOLS
-    .filter((tool) => NUMO_TOOL_POLICY[tool.function.name].scope === "project" &&
-      "issue_id" in tool.function.parameters.properties)
-    .map((tool) => tool.function.name),
+  NUMO_TOOL_NAMES.filter((name) => "projectFromIssue" in NUMO_TOOL_POLICY[name]),
 );
 
 const ISSUE_PROJECT_ID_DESCRIPTION =
   `${PROJECT_ID_DESCRIPTION} Optional when issue_id is given: the issue's own project is used.`;
 
-/** An optional `project_id`, first among the tool's parameters. */
 function withOptionalProjectId<Name extends string>(
   tool: AssistantToolDef<Name>,
 ): AssistantToolDef<Name> {
@@ -3550,7 +3559,10 @@ function conversationTool(tool: AssistantToolDef<NumoToolName>): AssistantToolDe
         ? withOptionalProjectId(tool)
         : withProjectId(tool, { type: "string", description: PROJECT_ID_DESCRIPTION });
     case "project_or_personal":
-      return withProjectId(tool, { type: ["string", "null"], description: PERSONAL_PROJECT_ID_DESCRIPTION[name] });
+      return withProjectId(tool, {
+        type: ["string", "null"],
+        description: PERSONAL_PROJECT_ID_DESCRIPTION[name as ProjectOrPersonalToolName],
+      });
     case "view":
       return withProjectId(
         tool.function.parameters.properties.filters ? withProjectFilter(tool) : tool,

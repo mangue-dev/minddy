@@ -8,8 +8,6 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AiProviderChoice } from "@/lib/ai-surfaces";
 import {
-  ADMIN_ASSISTANT_TOOLS,
-  ADMIN_BACKGROUND_GRANT,
   ADMIN_PROMPT_BLOCK,
   BACKGROUND_ADMIN_PROMPT_BLOCK,
   REMINDER_ADMIN_PROMPT_BLOCK,
@@ -57,20 +55,13 @@ import { authorizedSkillsNotes } from "@/lib/server/assistant/skills";
 import { buildDocumentationHelpPrompt } from "@/lib/server/assistant/documentation-help";
 import { sanitizeAssistantMessageContent } from "@/lib/server/assistant/sanitize";
 import { replayedToolResult, toolCallArgumentsById } from "@/lib/server/assistant/tool-result-serialization";
+import type { AssistantToolDef } from "@/lib/server/assistant/tools";
 import {
-  CONVERSATION_ASSISTANT_TOOLS,
-  type AssistantToolDef,
-} from "@/lib/server/assistant/tools";
-import { readerToolSet } from "@/lib/server/assistant/tool-capabilities";
-import {
-  JOURNAL_TOOLS,
-  MEMORY_TOOLS,
-  REMINDER_TOOLS,
-  REMINDER_WRITE_TOOLS,
-  ROUTINE_EXCLUDED_TOOLS,
-  WAITS_FOR_USER_TOOLS,
-  numoToolPolicy,
-} from "@/lib/server/assistant/tool-policy";
+  adminGrantToVerify,
+  offeredTools,
+  turnToolMode,
+  type TurnToolMode,
+} from "./turn-tool-access";
 import {
   AmbiguousToolExecutionError,
   NumoCompletionError,
@@ -87,7 +78,6 @@ import { COMPACTION_TOOL_NAME } from "@/lib/server/assistant/context-compaction"
 import { decodeContextSummary, encodeContextSummary,
   shouldProtectContextSummary } from "./context-summary-content";
 import type { ToolExecution } from "@/lib/server/assistant/execute-tool";
-import { withoutWebSearch } from "@/lib/server/web-search";
 import { decodeNumoTurnIntent, encodeNumoTurnIntent,
   shouldProtectNumoTurnIntent } from "./turn-intent-content";
 import { encodeNumoUserMessage, hydrateNumoUserMessages,
@@ -124,8 +114,6 @@ import { loadNumoJournalPrompt } from "./journal-prompt";
 import { NUMO_WAKE_PROMPT_BLOCK } from "./wake-prompt";
 import { buildNumoReminderPromptBlock, type NumoReminderIntent } from "./watch-prompt";
 import { buildRoutineHistoryPromptBlock } from "./routine-history-prompt";
-import { proactiveToolSet } from "@/lib/server/assistant/proactive-guard";
-import type { JournalScope, NumoJournalSource } from "./journal-content";
 export interface NumoTurnIntent {
   /** Public help uses the same billing and durable lifecycle, with restricted tools. */
   documentation?: Omit<NonNullable<AssistantPageContext["documentation"]>, "locale">;
@@ -581,66 +569,6 @@ async function loadContextSummary(service: SupabaseClient, turn: NumoTurn): Prom
   }
 }
 
-/** The tools a turn offers, decided before its prompt is written. */
-function offeredTools(input: {
-  intent: NumoTurn["intent"];
-  adminGrant: AdminGrant | null;
-  memoryWritable: boolean;
-  journalSource: NumoJournalSource | null;
-  recurringGrants: NonNullable<NonNullable<NumoTurn["intent"]["reminder"]>["recurring"]>["grants"] | null;
-  readerAccess: { canComment: boolean } | null;
-}): AssistantToolDef[] {
-  const { intent, adminGrant, memoryWritable, journalSource, recurringGrants, readerAccess } = input;
-  let tools: AssistantToolDef[] = adminGrant
-    ? [...CONVERSATION_ASSISTANT_TOOLS, ...ADMIN_ASSISTANT_TOOLS]
-    : CONVERSATION_ASSISTANT_TOOLS;
-  if (!intent.webSearchEnabled) tools = withoutWebSearch(tools);
-  // The search in earlier conversations (MIN-956) goes with the memory:
-  // offered where the user talks to Numo directly, never on a shared surface
-  // (a mention) or in an unattended turn, whose instructions may come from
-  // someone else.
-  if (!memoryWritable) tools = tools.filter((tool) => !MEMORY_TOOLS.has(tool.function.name));
-  if (!journalSource) tools = tools.filter((tool) => !JOURNAL_TOOLS.has(tool.function.name));
-  // A routine runs unattended: nobody is there to answer a question or review
-  // a proposal, so the tools that wait for the user are not offered.
-  if (intent.routineId || intent.reminder) {
-    tools = tools.filter((tool) => !WAITS_FOR_USER_TOOLS.has(tool.function.name));
-  }
-  // Nor does it administer, act on the forge, reply publicly or call outside
-  // services (MIN-1106): executeTool refuses them on every call too.
-  if (intent.routineId) {
-    tools = tools.filter((tool) => !ROUTINE_EXCLUDED_TOOLS.has(tool.function.name));
-  }
-  // Reminders (MIN-923) are set and cancelled only in a conversation the
-  // user holds with Numo: not by a routine or a mention, whose instructions
-  // come from other people, nor by a reminder's own turn. A routine and a
-  // mention do not list them either: a mention replies on a shared thread.
-  if (intent.routineId || intent.reminder || intent.triggerSource === "mention") {
-    const hidden = intent.reminder ? REMINDER_WRITE_TOOLS : REMINDER_TOOLS;
-    tools = tools.filter((tool) => !hidden.has(tool.function.name));
-  }
-  // A background turn is unattended too, and its guarded tools take the
-  // memory that allows them (`authorized_by`). An occurrence of a recurring
-  // reminder is guarded by its grants instead.
-  if (intent.wake) tools = proactiveToolSet(tools);
-  else if (recurringGrants) tools = proactiveToolSet(tools, { reminderGrants: recurringGrants });
-  if (intent.documentation) tools = CONVERSATION_ASSISTANT_TOOLS.filter(tool => tool.function.name === "get_help");
-  // An @Numo mention runs on the shared surface of this one project: a
-  // reader's mention is offered read tools only (plus comments when allowed).
-  // Chat conversations stay cross-project, so there the per-call gate in
-  // executeTool refuses writes in read-only projects.
-  else if (readerAccess && intent.triggerSource === "mention") {
-    tools = readerToolSet(tools, readerAccess.canComment);
-  }
-  // A forge review reads its own project and nothing else (MIN-1106); the
-  // reply reaches the thread through the surface, not through a tool.
-  if (intent.readOnlyProject) {
-    tools = readerToolSet(tools, false)
-      .filter((tool) => numoToolPolicy(tool.function.name)?.scope === "project");
-  }
-  return tools;
-}
-
 async function buildExecutionInput(input: {
   turn: NumoTurn;
   readClient: SupabaseClient;
@@ -653,10 +581,8 @@ async function buildExecutionInput(input: {
   tools: AssistantToolDef[];
   /** The turn's pool tools kept behind search_tools (MIN-1001). */
   deferredTools: AssistantToolDef[];
+  mode: TurnToolMode;
   adminGrant: AdminGrant | null;
-  memoryWritable: boolean;
-  journalSource: NumoJournalSource | null;
-  journalScope: JournalScope | null;
 }> {
   const { turn, readClient, service, runtime } = input;
   const intent = turn.intent;
@@ -669,45 +595,14 @@ async function buildExecutionInput(input: {
     throw new Error("The attached project is no longer accessible");
   }
   const readerAccess = access?.role === "reader" ? { canComment: access.canComment } : null;
+  const mode = turnToolMode(intent);
   // Instance administration (MIN-829): re-verified on every execution, like
   // the project role above, so a retried turn uses the session's state NOW.
-  // Background Numo (MIN-944) acts for the user alone: an admin account's
-  // wake gets a session-less grant, checked against the live account here
-  // and before every call, and the background guard limits what it does.
-  // A recurring reminder (MIN-953) gets the same session-less grant, only
-  // when the user granted it `administration`: the account must be an admin
-  // NOW, at this occurrence, whatever it was when the reminder was set.
-  const recurringGrants = intent.reminder?.recurring?.grants ?? null;
-  let adminGrant: AdminGrant | null = null;
-  if (intent.wake || recurringGrants) {
-    if ((intent.wake || recurringGrants?.includes("administration")) &&
-      !intent.documentation && !intent.routineId && intent.triggerSource !== "mention" &&
-      await adminGrantIsLive(turn.user_id, ADMIN_BACKGROUND_GRANT)) {
-      adminGrant = ADMIN_BACKGROUND_GRANT;
-    }
-  } else if (!intent.documentation && !intent.routineId && intent.triggerSource !== "mention" &&
-    intent.adminSession && await adminGrantIsLive(turn.user_id, intent.adminSession)) {
-    adminGrant = intent.adminSession;
-  }
-  // Numo's memory (MIN-915): read in every turn of a user with the memory on,
-  // written only where the user talks to Numo directly. A routine runs
-  // unattended and a comment mention sits on a shared surface, so neither can
-  // change what Numo remembers.
-  const memoryOn = !intent.documentation && intent.memoryEnabled !== false;
-  const memoryWritable = memoryOn && !intent.routineId && !intent.wake && !intent.reminder &&
-    intent.triggerSource !== "mention";
-  // Numo's journal (MIN-927): every turn but public help reads and writes
-  // it, a routine and an @Numo mention included: what Numo did there, or
-  // found waiting for the user, belongs on their home page as much.
-  const journalSource: NumoJournalSource | null = intent.documentation
-    ? null
-    : intent.wake ? "wake"
-    : intent.routineId ? "routine" : intent.triggerSource === "mention" ? "mention" : "conversation";
-  // A mention replies on a project's shared thread, and a routine runs on
-  // instructions and content other members wrote: both see and close only
-  // the entries of their project and those about no project.
-  const journalScope: JournalScope | null = journalSource === "routine" || journalSource === "mention"
-    ? { projectId: intent.projectId }
+  // A recurring reminder's grant (MIN-953) needs an admin account NOW, at
+  // this occurrence, whatever it was when the reminder was set.
+  const adminCandidate = adminGrantToVerify(mode, intent.adminSession);
+  const adminGrant = adminCandidate && await adminGrantIsLive(turn.user_id, adminCandidate)
+    ? adminCandidate
     : null;
   // The history resumes after the stored summary (MIN-954): what it covers
   // reaches the model through the summary, appended to the system prompt.
@@ -741,7 +636,7 @@ async function buildExecutionInput(input: {
   // in a turn that offers it. The turn's pool keeps every filter; it sends
   // the core tools and those this conversation loaded, and keeps the rest
   // behind search_tools (MIN-1001).
-  const pool = offeredTools({ intent, adminGrant, memoryWritable, journalSource, recurringGrants, readerAccess });
+  const pool = offeredTools(mode, { adminGrant, readerAccess });
   const { active, deferred } = splitToolPool(pool, loadedToolNames(history));
   const tools = deferred.length > 0 ? [...active, searchToolsDefinition()] : active;
   const offeredToolNames = new Set(tools.map((tool) => tool.function.name));
@@ -784,12 +679,12 @@ async function buildExecutionInput(input: {
   systemPrompt += deferredToolsCatalog(splitToolPool(pool, []).deferred);
   if (adminGrant) {
     turnPrompt += !("background" in adminGrant) ? ADMIN_PROMPT_BLOCK
-      : recurringGrants ? REMINDER_ADMIN_PROMPT_BLOCK : BACKGROUND_ADMIN_PROMPT_BLOCK;
+      : mode.reminderGrants ? REMINDER_ADMIN_PROMPT_BLOCK : BACKGROUND_ADMIN_PROMPT_BLOCK;
   }
-  if (memoryOn) {
+  if (mode.memory !== "off") {
     // An unreadable memory degrades the turn rather than failing it.
     const memory = await loadNumoMemoryPrompt({
-      service, userId: turn.user_id, projectId: intent.projectId, writable: memoryWritable,
+      service, userId: turn.user_id, projectId: intent.projectId, writable: mode.memory === "write",
     }).catch(() => {
       console.error("[numo-memory] prompt_load_failed");
       return null;
@@ -799,10 +694,10 @@ async function buildExecutionInput(input: {
       afterOrNow(() => touchNumoMemories(service, turn.user_id, memory.shownIds));
     }
   }
-  if (journalSource) {
+  if (mode.journal) {
     // An unreadable journal degrades the turn rather than failing it.
     const journal = await loadNumoJournalPrompt({
-      service, userId: turn.user_id, scope: journalScope ?? undefined, projectId: intent.projectId,
+      service, userId: turn.user_id, scope: mode.journal.scope ?? undefined, projectId: intent.projectId,
     }).catch(() => {
       console.error("[numo-journal] prompt_load_failed");
       return null;
@@ -954,7 +849,7 @@ async function buildExecutionInput(input: {
   for (const message of historyMessages) if (message) messages.push(message);
   return {
     messages, contextSummary: stored.summary, originOf: (message) => origins.get(message),
-    tools, deferredTools: deferred, adminGrant, memoryWritable, journalSource, journalScope,
+    tools, deferredTools: deferred, mode, adminGrant,
   };
 }
 
@@ -1231,7 +1126,7 @@ export const NUMO_TURN_ATTEMPTS_SPENT_MESSAGE =
 
 async function executeNumoTurnCore(input: {
   turnId: string;
-  readClient?: SupabaseClient;
+  readClient: SupabaseClient;
   liveEmitter?: SafeEmitter;
   aiRuntime?: ResolvedAiRuntime;
   allowRetryable?: boolean;
@@ -1283,7 +1178,7 @@ async function executeClaimedNumoTurn(input: {
   turnId: string;
   turn: NumoTurn;
   claimToken: string;
-  readClient?: SupabaseClient;
+  readClient: SupabaseClient;
   liveEmitter?: SafeEmitter;
   aiRuntime?: ResolvedAiRuntime;
   allowRetryable?: boolean;
@@ -1356,21 +1251,6 @@ async function executeClaimedNumoTurn(input: {
     emitter.close();
     return { status: turn.status, turn };
   }
-  if (!input.readClient) {
-    const turn = await checkpointTurn({
-      service,
-      turnId: claimed.id,
-      claimToken,
-      status: "retryable",
-      checkpoint: checkpointRecord(claimed.checkpoint),
-      errorMessage: "The turn was interrupted before it reached a durable boundary. Retry after reconnecting.",
-    });
-    emitter.emit("error", { message: turn.error_message, status: turn.status });
-    await emitter.flush();
-    emitter.close();
-    return { status: turn.status, turn };
-  }
-
   // A journal entry written or closed in this turn rewrites Numo's word on
   // the home page once the turn ends, whatever its outcome (MIN-930): the
   // entry itself is already durable.
@@ -1391,7 +1271,7 @@ async function executeClaimedNumoTurn(input: {
     const runtime = claimed.model && claimed.model !== resolvedRuntime.model
       ? { ...resolvedRuntime, model: claimed.model }
       : resolvedRuntime;
-    const readClient = input.readClient ?? service;
+    const { readClient } = input;
     const execution = await buildExecutionInput({
       turn: claimed,
       readClient,
@@ -1404,8 +1284,7 @@ async function executeClaimedNumoTurn(input: {
     // background batches never wake Numo, this user's or a teammate's, on it.
     const result = await withEventActor({ kind: "numo", userId: claimed.user_id }, () => withRoutineCause(claimed.intent.routineId ?? null, () => processChat(execution.messages, execution.tools, emitter, {
       projectId: claimed.intent.projectId,
-      pinnedProjectId: claimed.intent.readOnlyProject ? claimed.intent.projectId ?? null : null,
-      documentationHelp: !!claimed.intent.documentation,
+      mode: execution.mode,
       userId: claimed.user_id,
       supabase: readClient,
       service,
@@ -1414,18 +1293,12 @@ async function executeClaimedNumoTurn(input: {
       numoDefaultStatus: claimed.intent.numoDefaultStatus,
       adminGrant: execution.adminGrant,
       deferredTools: execution.deferredTools,
-      memoryWritable: execution.memoryWritable,
-      journalSource: execution.journalSource,
-      journalScope: execution.journalScope,
       onJournalChange: () => { journalChanged = true; },
-      proactive: !!claimed.intent.wake || !!claimed.intent.reminder?.recurring,
-      reminder: !!claimed.intent.reminder,
-      reminderGrants: claimed.intent.reminder?.recurring?.grants ?? null,
       model: runtime.model,
       aiRuntime: runtime,
       conversationId: claimed.conversation_id,
       reasoningLevel: claimed.reasoning_level ?? undefined,
-      webSearch: claimed.intent.webSearchEnabled
+      webSearch: execution.mode.webSearch
         ? { runId: claimed.run_id, used: 0 }
         : undefined,
       turnId: claimed.id,
@@ -1889,7 +1762,7 @@ function relayNumoTurn(turnId: string): void {
 /** Execute one durable turn and keep any shared comment projection in sync. */
 export async function executeNumoTurn(input: {
   turnId: string;
-  readClient?: SupabaseClient;
+  readClient: SupabaseClient;
   liveEmitter?: SafeEmitter;
   aiRuntime?: ResolvedAiRuntime;
   allowRetryable?: boolean;
@@ -2166,12 +2039,7 @@ async function runQueuedNumoTurn(
   // A `retryable` turn carries a checkpoint and waits on nobody: for a turn
   // started server-side (PR review, routine, automation) there is no
   // interactive client to press "Retry", so the drain is the only thing
-  // that can resume it. The service client is passed as the read client on
-  // purpose: without it, `executeNumoTurnCore` treats any resume as an
-  // interrupted request and flips the turn straight back to
-  // `retryable` without ever running it, leaving the claim to churn every
-  // tick with `attempts` unbounded. The attempt ceiling still bounds a
-  // poisoned turn once the real execution path records its failures.
+  // that can resume it, reading with the service client.
   const result = await executeNumoTurn({
     turnId: row.id,
     readClient: service,

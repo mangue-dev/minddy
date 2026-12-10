@@ -34,8 +34,7 @@ vi.mock("@/lib/server/feedback/board-config", async (original) => ({
 }));
 
 const { executeTool } = await import("./execute-tool");
-const { CONVERSATION_ASSISTANT_TOOLS } = await import("./tools");
-const { readerToolSet } = await import("./tool-capabilities");
+const { turnToolMode } = await import("@/lib/server/numo/turn-tool-access");
 
 const USER = "69300000-0000-4000-8000-000000000001";
 const PROJECT = "69300000-0000-4000-8000-000000000002";
@@ -63,6 +62,7 @@ const service = {
 } as unknown as SupabaseClient;
 
 const ctx = {
+  mode: turnToolMode({}),
   projectId: null,
   userId: USER,
   supabase: service,
@@ -78,17 +78,6 @@ beforeEach(() => {
 });
 
 describe("Numo tool capabilities", () => {
-  it("offers a reader's mention turn read tools only, plus comments when allowed", () => {
-    const names = (canComment: boolean) =>
-      readerToolSet(CONVERSATION_ASSISTANT_TOOLS, canComment).map((tool) => tool.function.name);
-    expect(names(false)).toContain("get_issue");
-    expect(names(false)).not.toContain("create_issue");
-    expect(names(false)).not.toContain("add_comment");
-    expect(names(false)).not.toContain("set_scratchpad");
-    expect(names(true)).toContain("add_comment");
-    expect(names(true)).not.toContain("respond_to_feedback");
-  });
-
   it("refuses a write tool to a reader before the core runs", async () => {
     h.access.mockResolvedValue(accessFor("reader", true));
     const out = await executeTool("create_issue", { project_id: PROJECT, title: "Track it" }, ctx);

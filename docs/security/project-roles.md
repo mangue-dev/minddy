@@ -217,10 +217,11 @@ the feedback SSO secret.
   throws for an undeclared tool, and `requireProject` / `resolveProject`
   enforce the declared capability of the running tool (fail-closed to
   `admin` outside a declared tool).
-- Numo: `lib/server/assistant/tool-capabilities.ts` declares every tool; one
-  gate in `executeTool` enforces it, plus the trash, view and cycle branches.
-  A reader's mention turns are offered only read (and, with the option,
-  comment) tools.
+- Numo: `numoToolCapability` in `lib/server/assistant/tool-policy.ts`
+  declares every tool; one gate in `executeTool` enforces it, plus the trash,
+  view and cycle branches. `lib/server/numo/turn-tool-access.ts` decides what
+  each turn kind offers and refuses: a reader's mention turns are offered only
+  read (and, with the option, comment) tools.
 - Invitations and the invite link: `accept_project_invitation_guarded` checks
   the inviter's authority at acceptance; `join_project_by_invite_link` checks
   the guest limit, keeps an existing membership and applies the stronger

@@ -29,7 +29,9 @@ vi.mock("@/lib/server/mcp-client", async (original) => ({
 
 const { executeTool } = await import("./execute-tool");
 const { ASSISTANT_TOOLS, CONVERSATION_ASSISTANT_TOOLS, ISSUE_TARGETED_TOOLS } = await import("./tools");
-const { NUMO_TOOL_NAMES, NUMO_TOOL_POLICY } = await import("./tool-policy");
+const { NUMO_TOOL_NAMES, NUMO_TOOL_POLICY, WAITS_FOR_USER_TOOLS, numoToolPolicy } = await import("./tool-policy");
+const { guardProactiveTool } = await import("./proactive-guard");
+const { turnToolMode } = await import("@/lib/server/numo/turn-tool-access");
 
 const USER = "93800000-0000-4000-8000-000000000001";
 const PROJECT = "93800000-0000-4000-8000-000000000002";
@@ -40,6 +42,7 @@ const ctx = {
   supabase: noDatabase,
   service: noDatabase,
   locale: "en",
+  mode: turnToolMode({ webSearchEnabled: true }),
 };
 
 beforeEach(() => {
@@ -60,13 +63,19 @@ describe("the Numo tool policy", () => {
     expect(schemas.toSorted()).toEqual(NUMO_TOOL_NAMES.toSorted());
   });
 
-  // proactive-guard.ts has one branch per tool below; a new `own_rule` tool
-  // needs its branch there (until then the guard refuses it) and a line here.
-  it("gives a background rule of its own only to the tools the guard has a branch for", () => {
-    const ownRule = Object.entries(NUMO_TOOL_POLICY)
-      .filter(([, policy]) => "background" in policy && policy.background === "own_rule")
-      .map(([name]) => name);
-    expect(ownRule.toSorted()).toEqual(["add_issues_to_cycle", "create_view", "notify_me", "update_view"]);
+  // A tool whose policy promises the background guard a rule of its own
+  // falls back, without one, to a refusal in every unattended turn. These
+  // arguments pass each rule: a personal view, an unknown view, no issue,
+  // and a reminder allowed to notify.
+  it("gives a background rule of its own only to the tools the guard has a branch for", async () => {
+    const ownRule = NUMO_TOOL_NAMES.filter((name) => numoToolPolicy(name)?.background === "own_rule");
+    expect(ownRule.length).toBeGreaterThan(0);
+    for (const name of ownRule) {
+      const guarded = await guardProactiveTool(name, { project_id: null, personal: true, view_id: "", issue_ids: [] }, {
+        userId: USER, service: noDatabase, reminderGrants: ["notification"],
+      });
+      expect(guarded, name).toMatchObject({ ok: true });
+    }
   });
 
   it("gives each tool the project_id its scope says", () => {
@@ -81,9 +90,11 @@ describe("the Numo tool policy", () => {
         case "per_item":
           expect(tool, name).toBe(ASSISTANT_TOOLS[index]);
           break;
-        // A tool that names its issue finds the project there (MIN-952).
+        // A tool that names its issue finds the project there (MIN-952): the
+        // policy declares it, and it is exactly the tools with an issue_id.
         case "project":
           expect(projectId?.type, name).toBe("string");
+          expect(ISSUE_TARGETED_TOOLS.has(name), name).toBe("issue_id" in properties);
           if (ISSUE_TARGETED_TOOLS.has(name)) expect(required, name).not.toContain("project_id");
           else expect(required, name).toContain("project_id");
           break;
@@ -119,9 +130,14 @@ describe("executeTool's error boundary", () => {
 });
 
 describe("tools that wait for the user", () => {
+  it("are the ones the client treats as handing the turn over", async () => {
+    const { WAITS_FOR_USER_TOOL_NAMES } = await import("@/lib/tool-call-view");
+    expect([...WAITS_FOR_USER_TOOLS].sort()).toEqual([...WAITS_FOR_USER_TOOL_NAMES].sort());
+  });
+
   it("are refused to an unattended routine before any project is resolved", async () => {
-    for (const name of ["ask_user", "propose_backlog"]) {
-      const execution = await executeTool(name, { questions: [] }, { ...ctx, routineId: "routine-1" });
+    for (const name of WAITS_FOR_USER_TOOLS) {
+      const execution = await executeTool(name, { questions: [] }, { ...ctx, routineId: "routine-1", mode: turnToolMode({ routineId: "routine-1" }) });
       expect(execution.success, name).toBe(false);
       expect(JSON.stringify(execution.result), name).toMatch(/runs unattended/);
     }

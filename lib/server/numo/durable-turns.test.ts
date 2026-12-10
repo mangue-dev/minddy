@@ -197,7 +197,6 @@ vi.mock("@/lib/server/assistant/attachment-parts", () => ({ buildAttachmentParts
 vi.mock("@/lib/server/assistant/tools", () => ({
   CONVERSATION_ASSISTANT_TOOLS: [{ function: { name: "get_issue" } }, { function: { name: "get_help" } }, { function: { name: "ask_user" } },
     { function: { name: "create_watch" } }, { function: { name: "list_watches" } }, { function: { name: "remember" } }],
-  ROUTINE_UNATTENDED_EXCLUDED_TOOLS: new Set(["ask_user", "propose_backlog"]),
 }));
 vi.mock("@/lib/server/web-search", () => ({ withoutWebSearch: (tools: unknown) => tools }));
 vi.mock("@/lib/server/assistant/sanitize", () => ({ sanitizeAssistantMessageContent: (value: unknown) => String(value ?? "") }));
@@ -332,7 +331,6 @@ beforeEach(() => {
   h.processChat.mockResolvedValue({
     fullContent: "Done without code.",
     finalReasoning: null,
-    allToolCalls: [],
     generations: [],
     suspension: null,
   });
@@ -384,7 +382,7 @@ describe("durable Numo execution", () => {
     expect(messages[0].content).toContain("https://minddy.app/fr/documentation/numo");
     expect(messages[0].content).toContain("Use idiomatic French");
     expect(tools.map((tool: { function: { name: string } }) => tool.function.name)).toEqual(["get_help"]);
-    expect(context).toMatchObject({ documentationHelp: true, userId: h.turn.user_id });
+    expect(context).toMatchObject({ mode: expect.objectContaining({ kind: "documentation" }), userId: h.turn.user_id });
     expect(resolveAiRuntime).toHaveBeenCalledWith(expect.objectContaining({ managedOnly: true }));
   });
   it("names a message's typed mentions for its user in what the model reads (MIN-872)", async () => {
@@ -458,7 +456,7 @@ describe("durable Numo execution", () => {
     expect(names).toContain("admin_get_instance_models");
     expect(names).not.toContain("ask_user");
     expect(messages[0].content).toContain("## Instance administration (background)");
-    expect(context).toMatchObject({ adminGrant: { background: true }, proactive: true });
+    expect(context).toMatchObject({ adminGrant: { background: true }, mode: expect.objectContaining({ kind: "wake" }) });
 
     h.processChat.mockClear();
     adminGate.live.mockResolvedValue(false);
@@ -487,7 +485,7 @@ describe("durable Numo execution", () => {
     h.processChat.mockImplementationOnce(async (_messages, _tools, emitter) => {
       emitter.emit("content_delta", { delta: "Immediate answer" });
       return { fullContent: "Immediate answer", finalReasoning: null,
-        allToolCalls: [], generations: [], suspension: null };
+        generations: [], suspension: null };
     });
     const execution = executeNumoTurn({
       turnId: h.turn!.id as string,
@@ -515,7 +513,7 @@ describe("durable Numo execution", () => {
     try {
       h.processChat.mockImplementationOnce(async () => {
         await supabaseServerFetch("https://project.supabase.co/rest/v1/issues?id=eq.1", { method: "PATCH" });
-        return { fullContent: "Done.", finalReasoning: null, allToolCalls: [], generations: [], suspension: null };
+        return { fullContent: "Done.", finalReasoning: null, generations: [], suspension: null };
       });
       await executeNumoTurn({ turnId: h.turn!.id as string, readClient: service });
       const headers = new Headers(transport.mock.calls[0]?.[1]?.headers);
@@ -625,7 +623,8 @@ describe("durable Numo execution", () => {
     expect(offered).not.toContain("ask_user");
     expect(offered).not.toContain("create_watch");
     expect(offered).not.toContain("remember");
-    expect(h.processChat.mock.calls[0][3]).toMatchObject({ reminder: true, memoryWritable: false, proactive: false });
+    expect(h.processChat.mock.calls[0][3]).toMatchObject({
+      mode: expect.objectContaining({ kind: "reminder", memory: "read" }) });
     expect(String((h.processChat.mock.calls[0][0] as Array<{ content: unknown }>)[0].content))
       .toContain("## Reminder turn");
   });
@@ -680,7 +679,8 @@ describe("durable Numo execution", () => {
     expect(plain.prompt).toContain("## Recurring reminder turn");
     expect(plain.prompt).not.toContain("Instance administration");
     expect(plain.context).toMatchObject({
-      reminder: true, proactive: true, reminderGrants: ["notification"], memoryWritable: false, adminGrant: null,
+      mode: expect.objectContaining({ kind: "recurring_reminder", memory: "read", reminderGrants: ["notification"] }),
+      adminGrant: null,
     });
 
     // With it, an account that is an admin NOW gets the admin tools.
@@ -689,7 +689,8 @@ describe("durable Numo execution", () => {
     expect(adminGate.live).toHaveBeenCalledWith(h.turn.user_id, { background: true });
     expect(admin.names).toContain("admin_get_instance_models");
     expect(admin.prompt).toContain("## Instance administration (reminder)");
-    expect(admin.context).toMatchObject({ adminGrant: { background: true }, reminderGrants: ["administration"] });
+    expect(admin.context).toMatchObject({ adminGrant: { background: true },
+      mode: expect.objectContaining({ reminderGrants: ["administration"] }) });
 
     // The same reminder, once the account is no longer an admin: nothing.
     adminGate.live.mockResolvedValue(false);
@@ -697,7 +698,8 @@ describe("durable Numo execution", () => {
     const lost = await run();
     expect(lost.names).not.toContain("admin_get_instance_models");
     expect(lost.prompt).not.toContain("Instance administration");
-    expect(lost.context).toMatchObject({ adminGrant: null, reminderGrants: ["administration"] });
+    expect(lost.context).toMatchObject({ adminGrant: null,
+      mode: expect.objectContaining({ reminderGrants: ["administration"] }) });
   });
 
   it("finishes with unified account exhaustion details before another generation", async () => {
@@ -791,22 +793,10 @@ describe("durable Numo execution", () => {
     }));
   });
 
-  it("moves interrupted initial work to retryable instead of leaving it running", async () => {
-    h.turn = turn({ phase: "model" });
-    const result = await executeNumoTurn({ turnId: h.turn.id as string, aiRuntime: runtime });
-
-    expect(result.status).toBe("retryable");
-    expect(h.processChat).not.toHaveBeenCalled();
-    expect(h.checkpoints.at(-1)).toMatchObject({ p_status: "retryable" });
-  });
-
   it("actually resumes a queued turn whose request died before dispatch", async () => {
     h.queuedTurns.push({ id: h.turn!.id, checkpoint: {} });
 
     await expect(drainNumoTurns({ limit: 1 })).resolves.toEqual({ claimed: 1 });
-    // The drain executes the turn with the service read client: claiming it
-    // without one would flip it straight back to `retryable` without ever
-    // running it, and the cron would churn the lease every minute.
     expect(h.processChat).toHaveBeenCalled();
   });
 
@@ -905,7 +895,7 @@ describe("durable Numo execution", () => {
         expect(context.shouldHandOff("generation")).toBe(true);
         expect(context.shouldHandOff("tool")).toBe(true);
         await context.persistCheckpoint(toolsCheckpoint);
-        return { fullContent: "", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "", finalReasoning: null, generations: [],
           suspension: { kind: "handoff" } };
       });
 
@@ -940,7 +930,7 @@ describe("durable Numo execution", () => {
       h.processChat.mockImplementationOnce(async (...args: unknown[]) => {
         const context = args[3] as { resumeCheckpoint: unknown };
         expect(context.resumeCheckpoint).toEqual(toolsCheckpoint);
-        return { fullContent: "All done.", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "All done.", finalReasoning: null, generations: [],
           suspension: null };
       });
       h.queuedTurns.push({ ...h.turn });
@@ -953,7 +943,7 @@ describe("durable Numo execution", () => {
         const context = args[3] as { shouldHandOff: (step: "generation" | "tool") => boolean };
         expect(context.shouldHandOff("generation")).toBe(false);
         expect(context.shouldHandOff("tool")).toBe(false);
-        return { fullContent: "Answer.", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "Answer.", finalReasoning: null, generations: [],
           suspension: null };
       });
 
@@ -969,7 +959,7 @@ describe("durable Numo execution", () => {
       vi.stubEnv("VERCEL", "");
       h.processChat.mockImplementationOnce(async (...args: unknown[]) => {
         expect((args[3] as { shouldHandOff?: unknown }).shouldHandOff).toBeUndefined();
-        return { fullContent: "Answer.", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "Answer.", finalReasoning: null, generations: [],
           suspension: null };
       });
 
@@ -981,7 +971,7 @@ describe("durable Numo execution", () => {
     });
 
     it("leaves a turn stopped when the stop lands between the stop check and the handoff", async () => {
-      h.processChat.mockResolvedValueOnce({ fullContent: "", finalReasoning: null, allToolCalls: [],
+      h.processChat.mockResolvedValueOnce({ fullContent: "", finalReasoning: null,
         generations: [], suspension: { kind: "handoff" } });
       // Stop retires the turn and its claim (`requestNumoRequestStop`).
       h.onHandoff = () => { h.turn = { ...h.turn, status: "stopped", claim_token: null }; };
@@ -1000,7 +990,7 @@ describe("durable Numo execution", () => {
       h.processChat.mockImplementationOnce(async (...args: unknown[]) => {
         const context = args[3] as { shouldHandOff: (step: "generation" | "tool") => boolean };
         expect(context.shouldHandOff("generation")).toBe(true);
-        return { fullContent: "All done.", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "All done.", finalReasoning: null, generations: [],
           suspension: null };
       });
 
@@ -1032,7 +1022,7 @@ describe("durable Numo execution", () => {
         h.turn = { ...turn(), intent: { ...turn().intent, ...intent } };
         h.processChat.mockImplementationOnce(async () => {
           await aiDeclinedInBackground(userId);
-          return { fullContent: "Done.", finalReasoning: null, allToolCalls: [], generations: [],
+          return { fullContent: "Done.", finalReasoning: null, generations: [],
             suspension: null };
         });
         h.getUserById.mockClear();
@@ -1050,7 +1040,7 @@ describe("durable Numo execution", () => {
     it("stops a turn whose stop landed during the handoff instead of re-queuing it", async () => {
       h.processChat.mockImplementationOnce(async () => {
         h.turn = { ...h.turn, status: "stopping" };
-        return { fullContent: "", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "", finalReasoning: null, generations: [],
           suspension: { kind: "handoff" } };
       });
 

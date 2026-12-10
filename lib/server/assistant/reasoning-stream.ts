@@ -9,11 +9,10 @@ import type { SafeEmitter } from "./sse";
 const REASONING_TICK_MS = 250;
 
 /**
- * Turn model reasoning deltas into the same compact live signal used by the
- * code agent. Each delta is forwarded as a `reasoning_delta` snapshot of the
- * trace accumulated so far — the browser streams the thinking live under the
- * reflective row while it runs, and the full trace is re-broadcast once by
- * `reasoning_end` for the durable replay.
+ * Turns model reasoning deltas into live events. Each delta is forwarded as a
+ * `reasoning_delta` snapshot of the trace so far, which the browser shows
+ * while the model thinks, and `reasoning_end` sends the full trace once for
+ * the durable replay.
  */
 export class AssistantReasoningStream {
   private startedAt: number | null = null;
