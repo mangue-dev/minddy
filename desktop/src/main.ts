@@ -18,7 +18,7 @@ import {
   type IpcMainInvokeEvent,
 } from "electron";
 
-import { parseDesktopAuthLink } from "@/lib/desktop/auth-link";
+import { desktopAuthLinkMatchesServer, parseDesktopAuthLink } from "@/lib/desktop/auth-link";
 import { createDesktopAuthLinkDelivery } from "@/lib/desktop/auth-link-delivery";
 import {
   DESKTOP_APP_NAME,
@@ -556,7 +556,7 @@ function receiveDeepLink(raw: string): void {
   }
 
   const link = parseDesktopAuthLink(raw);
-  if (!link) return;
+  if (!link || !desktopAuthLinkMatchesServer(raw, origin)) return;
   authLinkDelivery.receive(link);
   const window = mainWindow;
   if (!window) return;

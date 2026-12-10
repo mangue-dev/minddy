@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { afterOrNow } from "@/lib/server/after-safe";
 import {
   cleanupOrphanClients,
   isAllowedRedirectUri,
@@ -120,7 +121,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  cleanupOrphanClients();
+  afterOrNow(() => cleanupOrphanClients());
 
   return NextResponse.json(
     {

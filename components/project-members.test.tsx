@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   userId: "u-other",
   inviteLink: { token: "link-tok", role: "member", canComment: false } as
     { token: string; role: "member" | "reader"; canComment: boolean } | null,
+  inviteLinkError: false,
+  refetchInviteLink: vi.fn(),
 }));
 vi.mock("next-intl", () => ({
   useFormatter: () => ({ dateTime: (date: Date) => date.toISOString().slice(0, 10) }),
@@ -35,7 +37,8 @@ vi.mock("@/lib/use-members-query", () => ({
 }));
 vi.mock("@/lib/use-invite-link-query", () => ({
   useInviteLinkQuery: () => ({
-    link: mocks.inviteLink, isPending: false, changeRole: vi.fn(), changingRole: false,
+    link: mocks.inviteLink, isPending: false, isError: mocks.inviteLinkError,
+    refetch: mocks.refetchInviteLink, changeRole: vi.fn(), changingRole: false,
     reset: vi.fn(), resetting: false,
   }),
 }));
@@ -82,6 +85,8 @@ beforeEach(async () => {
   mocks.maxMembers = null;
   mocks.userId = "u-other";
   mocks.inviteLink = { token: "link-tok", role: "member", canComment: false };
+  mocks.inviteLinkError = false;
+  mocks.refetchInviteLink.mockReset();
   mocks.collaborators = [ana, bo, cy];
   mocks.members = [owner, { ...owner, user_id: "u-bo", email: "bo@example.com", full_name: "Bo Lind", role: "member", is_owner: false, can_comment: false }];
   mocks.invitations = [{ id: "i1", project_id: "p", invited_email: "cy@example.com", status: "pending", created_at: "2026-12-01T10:00:00Z", expires_at: "2026-12-31T10:00:00Z", role: "member", can_comment: false }];
@@ -237,6 +242,19 @@ describe("share panel — the same member management in a narrow column (MIN-108
     expect(section.textContent).toContain(en.Members.inviteLinkJoinsAs);
     // A reader link says whether its readers may comment.
     expect(section.querySelector("[role=switch]")).toBeTruthy();
+  });
+
+  // MIN-1106: a failed read left the section on its skeleton for good.
+  it("says when the invite link cannot be loaded and offers to try again", async () => {
+    mocks.inviteLink = null;
+    mocks.inviteLinkError = true;
+    await renderPanel();
+    const section = [...host.querySelectorAll("section")]
+      .find((candidate) => candidate.querySelector("h3")?.textContent === en.Members.inviteLinkTitle)!;
+    expect(section.textContent).toContain(en.Members.inviteLinkLoadError);
+    const retry = [...section.querySelectorAll("button")].find((button) => button.textContent === en.Common.retry)!;
+    await act(async () => retry.click());
+    expect(mocks.refetchInviteLink).toHaveBeenCalled();
   });
 
   it("counts a capped project's guests beside the member title instead of a sentence", async () => {

@@ -1,6 +1,7 @@
 import "server-only";
 
 import sharp from "sharp";
+import { IMAGE_INPUT_LIMITS } from "@/lib/server/image-input";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   uploadedAvatarSource,
@@ -41,7 +42,7 @@ export async function compressAvatarFile(bytes: Buffer): Promise<Buffer> {
     throw new AvatarFileError("tooLarge");
   }
   try {
-    const image = sharp(bytes, { animated: false });
+    const image = sharp(bytes, IMAGE_INPUT_LIMITS);
     const { width, height } = await image.metadata();
     if (!width || !height) throw new AvatarFileError("invalidFile");
     return await image
@@ -279,7 +280,14 @@ export async function clearAvatarUploadToken(
   metadata: Record<string, unknown> | null | undefined,
 ): Promise<void> {
   if (!metadata || !("avatar_upload_token" in metadata)) return;
-  const next = { ...metadata };
+  // The session's metadata can be one token lifetime old: writing it back
+  // would revert preferences changed elsewhere since (MIN-1106). Rewrite the
+  // live record, minus the token.
+  const live = await service.auth.admin.getUserById(userId);
+  if (live.error) throw new Error(live.error.message);
+  const current = (live.data.user?.user_metadata ?? {}) as Record<string, unknown>;
+  if (!("avatar_upload_token" in current)) return;
+  const next = { ...current };
   delete next.avatar_upload_token;
   const { error } = await service.auth.admin.updateUserById(userId, {
     user_metadata: next,

@@ -397,6 +397,19 @@ describe("recurring reminders (MIN-953)", () => {
     expect(await updateNumoWatch(service, ALICE, (await create(service)).id, { instruction: "x" })).toBeNull();
   });
 
+  // MIN-1106: pausing the switch rewrote sealed reminders in clear.
+  it("keeps a sealed reminder sealed when it is reworded after the switch is paused", async () => {
+    vi.stubEnv("MINDDY_CONTENT_ENCRYPTION_ENABLED", "true");
+    const rows: Row[] = [];
+    const service = fakeService(rows);
+    const watch = await recurring(service, ALICE);
+    vi.stubEnv("MINDDY_CONTENT_ENCRYPTION_ENABLED", "false");
+    await updateNumoWatch(service, ALICE, watch.id, { instruction: "Reworded secret", now: NOW });
+    expect(rows[0]?.encryption_version).not.toBe(0);
+    expect(JSON.stringify(rows[0])).not.toContain("Reworded secret");
+    vi.unstubAllEnvs();
+  });
+
   it("gives each occurrence its own turn request id, found by the reminders lane", async () => {
     const rows: Row[] = [];
     const service = fakeService(rows);

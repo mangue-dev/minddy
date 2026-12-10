@@ -30,6 +30,10 @@ const baseUrl = process.env.MINDDY_SCHEDULER_URL ?? "http://minddy:3000";
 if (!secret || secret.length < 32) {
   throw new Error("CRON_SECRET must contain at least 32 characters when scheduled jobs are enabled.");
 }
+// The .env.example placeholder passes the length rule (MIN-1106).
+if (/^replace[-_]with\b/i.test(secret.trim())) {
+  throw new Error("CRON_SECRET still holds the .env.example placeholder: generate one with openssl rand -hex 32.");
+}
 
 function matchesField(expression, value) {
   if (expression === "*") return true;

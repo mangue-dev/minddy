@@ -92,6 +92,8 @@ interface RelayClaimAuthorizationStatePayload {
   instanceId: string;
   code: string;
   installationId: number;
+  /** Hash of the nonce cookie of the browser that went through setup. */
+  consent: string;
   iat: number;
 }
 
@@ -165,6 +167,7 @@ export function signRelayClaimAuthorizationState(input: {
   instanceId: string;
   code: string;
   installationId: number;
+  consent: string;
   now?: number;
 }): string {
   const payload: RelayClaimAuthorizationStatePayload = {
@@ -172,6 +175,7 @@ export function signRelayClaimAuthorizationState(input: {
     instanceId: input.instanceId,
     code: input.code,
     installationId: input.installationId,
+    consent: input.consent,
     iat: input.now ?? Date.now(),
   };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
@@ -181,7 +185,7 @@ export function signRelayClaimAuthorizationState(input: {
 /** Verifies the OAuth confirmation state, or null on any anomaly. */
 export function verifyRelayClaimAuthorizationState(
   token: string | null | undefined,
-): { instanceId: string; code: string; installationId: number } | null {
+): { instanceId: string; code: string; installationId: number; consent: string } | null {
   if (!token) return null;
   const dotIndex = token.indexOf(".");
   if (dotIndex <= 0 || dotIndex === token.length - 1) return null;
@@ -207,6 +211,8 @@ export function verifyRelayClaimAuthorizationState(
       !isValidClaimCode(payload.code) ||
       !Number.isSafeInteger(payload.installationId) ||
       payload.installationId <= 0 ||
+      typeof payload.consent !== "string" ||
+      !/^[0-9a-f]{64}$/.test(payload.consent) ||
       typeof payload.iat !== "number" ||
       now - payload.iat > CLAIM_STATE_MAX_AGE_MS ||
       payload.iat - now > CLOCK_SKEW_TOLERANCE_MS
@@ -217,6 +223,7 @@ export function verifyRelayClaimAuthorizationState(
       instanceId: payload.instanceId,
       code: payload.code,
       installationId: payload.installationId,
+      consent: payload.consent,
     };
   } catch {
     return null;

@@ -11,6 +11,7 @@ import { Github } from "@/components/git/provider-icons";
 import { gitConnectionsQueryKey } from "@/lib/use-git-connections-query";
 import { gitIdentitiesQueryKey } from "@/lib/use-git-identities-query";
 import { useTranslations } from "next-intl";
+import { normalizeInternalPath } from "@/lib/auth-redirect";
 
 /**
  * Claim interstitial for the managed forge relay (docs/managed-forge-relay-plan.md).
@@ -71,9 +72,8 @@ async function pollClaim(code: string): Promise<{
 }
 
 function safeReturnPath(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//")
-    ? value
-    : "/settings?tab=git";
+  const parsed = value ? normalizeInternalPath(value) : null;
+  return parsed ? `${parsed.pathname}${parsed.search}${parsed.hash}` : "/settings?tab=git";
 }
 
 export function RelayGithubConnect() {

@@ -115,7 +115,6 @@ const { validateAuthorizeRequest } = await import(
 const { rotateRefreshToken, revokeGrantForReuse } = await import(
   "@/lib/server/oauth/grants"
 );
-const { selectClientsWithoutGrants } = await import("@/lib/server/oauth/clients");
 const { sha256Hex } = await import("@/lib/server/oauth/crypto");
 const { getClientIp } = await import("@/lib/server/request-ip");
 
@@ -278,49 +277,20 @@ describe("refresh token bound to its client", () => {
   });
 });
 
-describe("purge DCR : ne supprimer que ce qu'on a lu en entier", () => {
-  /** An active customer whose grants fall beyond the first page. */
-  it("ne condamne pas un client dont les grants dépassent la page", async () => {
-    const candidates = ["cli_a", "cli_b"];
-    // 1000 grants of cli_a (a full page), then the only grant of cli_b.
-    const grants = [
-      ...Array.from({ length: 1000 }, () => "cli_a"),
-      "cli_b",
-    ];
-    const doomed = await selectClientsWithoutGrants(candidates, async (_ids, from, to) => ({
-      clientIds: grants.slice(from, to + 1),
-    }));
-    expect(doomed).toEqual([]);
-  });
-
-  it("condamne les candidats sans aucun grant", async () => {
-    const doomed = await selectClientsWithoutGrants(
-      ["cli_spam1", "cli_spam2", "cli_used"],
-      async () => ({ clientIds: ["cli_used"] })
-    );
-    expect(doomed).toEqual(["cli_spam1", "cli_spam2"]);
-  });
-
-  it("ne supprime rien si la lecture des grants échoue", async () => {
-    const doomed = await selectClientsWithoutGrants(["cli_a"], async () => ({
-      failed: true as const,
-    }));
-    expect(doomed).toEqual([]);
-  });
-});
-
-describe("IP du client : le dernier relais, jamais l'appelant", () => {
+describe("client IP: the last relay, never the caller", () => {
   const req = (headers: Record<string, string>) =>
     new Request("https://www.minddy.app/api/oauth/token", { headers });
+  afterEach(() => vi.unstubAllEnvs());
 
-  it("ignore la valeur de tête que le client a injectée", () => {
+  it("ignores the head value the client injected", () => {
     // The caller sent "1.2.3.4"; the relay added the real one.
     expect(getClientIp(req({ "x-forwarded-for": "1.2.3.4, 203.0.113.7" }))).toBe(
       "203.0.113.7"
     );
   });
 
-  it("préfère les en-têtes que la plateforme écrase", () => {
+  it("prefers the headers Vercel overwrites, on Vercel", () => {
+    vi.stubEnv("VERCEL", "1");
     expect(
       getClientIp(
         req({ "x-forwarded-for": "1.2.3.4", "x-vercel-forwarded-for": "203.0.113.7" })
@@ -331,7 +301,19 @@ describe("IP du client : le dernier relais, jamais l'appelant", () => {
     ).toBe("203.0.113.7");
   });
 
-  it("retombe sur un bucket partagé plutôt que sur rien", () => {
+  // Caddy overwrites neither header: a client would pick its own bucket (MIN-1106).
+  it("ignores those headers off Vercel", () => {
+    vi.stubEnv("VERCEL", "");
+    expect(
+      getClientIp(req({
+        "x-forwarded-for": "203.0.113.7",
+        "x-real-ip": "198.51.100.1",
+        "x-vercel-forwarded-for": "198.51.100.2",
+      }))
+    ).toBe("203.0.113.7");
+  });
+
+  it("falls back to a shared bucket rather than to nothing", () => {
     expect(getClientIp(req({}))).toBe("unknown");
     expect(getClientIp(req({ "x-forwarded-for": "  " }))).toBe("unknown");
   });

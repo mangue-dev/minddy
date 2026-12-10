@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isSafeStoragePath } from "@/lib/storage-path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { downloadAttachment, resolveAttachmentObjectPath, signedAttachmentUrl } from "@/lib/server/attachments";
 import { getPageFilePath } from "@/lib/server/page-files";
@@ -96,7 +97,7 @@ export function locateDocumentImage(src: string): Located | null {
   if (url.pathname === "/api/attachments/file") {
     const path = url.searchParams.get("path") ?? "";
     const [family, owner] = path.split("/");
-    if (path.includes("..") || path.split("/").length < 3) return null;
+    if (!isSafeStoragePath(path)) return null;
     if (family === "projects" && PROJECT_UUID.test(owner)) {
       return { kind: "attachment", projectId: owner, ownerId: null, storagePath: path };
     }

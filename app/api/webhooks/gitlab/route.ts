@@ -27,6 +27,11 @@ import { ingestPush, reconcilePullRequestCommits } from "@/lib/server/git/commit
 import { normalizeGitlabPush } from "@/lib/server/git/push-core";
 import { isForgeTokenCryptoConfigured } from "@/lib/server/git/token-crypto";
 import { rotateGitlabWebhookSecret } from "@/lib/server/git/gitlab-app";
+import { verifyGithubSignature } from "@/lib/server/git/github-app";
+import {
+  getProvisionedWebhookSecret,
+  loadProvisionedRelayConfig,
+} from "@/lib/server/forge-relay/provisioning";
 import {
   findPullRequestByNumber,
   resolveIssueForPr,
@@ -506,6 +511,7 @@ async function handleNote(
     prNumber: iid,
     body: payload.object_attributes.note,
     authorLogin: payload.user?.username ?? null,
+    authorAccountId: actorAccountId(payload.user),
     sourceEventId: String(payload.object_attributes.id ?? ""),
   });
 }
@@ -650,10 +656,32 @@ export async function POST(request: NextRequest) {
     provider: "gitlab",
     externalRepoId: repoId,
   });
-  const verdict = verifyWebhookToken(
-    request.headers.get("x-gitlab-token"),
-    candidates,
-  );
+  // A RELAYED delivery (fan-out from the managed forge relay) is signed by
+  // Cloud with this instance's relay webhook secret, as relayed GitHub
+  // deliveries are: Cloud keeps only a digest of the per-repository secret, so
+  // it cannot present it (MIN-1106). The registered-repository check below
+  // applies to both kinds.
+  const relayed = request.headers.get("x-minddy-relay") === "1";
+  let verdict: ReturnType<typeof verifyWebhookToken>;
+  if (relayed) {
+    let relaySecret = process.env.MINDDY_FORGE_RELAY_WEBHOOK_SECRET;
+    if (!relaySecret) {
+      await loadProvisionedRelayConfig();
+      relaySecret = getProvisionedWebhookSecret() ?? undefined;
+    }
+    if (!relaySecret) {
+      console.error("[webhooks/gitlab] relay webhook secret is not set — relayed event refused");
+      return NextResponse.json({ error: "webhook secret not configured" }, { status: 503 });
+    }
+    const signed = verifyGithubSignature(
+      rawBody,
+      request.headers.get("x-minddy-relay-signature"),
+      relaySecret,
+    );
+    verdict = signed ? "own" : "rejected";
+  } else {
+    verdict = verifyWebhookToken(request.headers.get("x-gitlab-token"), candidates);
+  }
   // A token belonging to another repository is absent from this candidate set.
   if (verdict === "rejected") {
     return NextResponse.json({ error: "invalid token" }, { status: 401 });

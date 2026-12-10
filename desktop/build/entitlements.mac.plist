@@ -46,39 +46,13 @@
          missing, nothing happens. -->
     <key>com.apple.security.device.audio-input</key>
     <true/>
-    <!-- THE LOCAL AGENT (MIN-293), and this is the most consequential entitlement
-         in the file.
-
-         The round launches `opencode`, a 144 MB native binary installed by
-         `npm i` on the machine and **which we do not sign**. Under the hardened
-         runtime, the kernel refuses to load code signed by someone else into a
-         process signed by us: without this key, `opencode serve` does not start
-         once the app is packaged — and, like the microphone before MIN-294, the
-         failure NEVER occurs during development, where the shell runs under
-         Electron.app.
-
-         ⚠ WHAT IT OPENS, AND WHY YOU MUST READ THIS WHOLE BLOCK.
-
-         Alone, it says “this process may load unvalidated code”.
-         **Combined with `com.apple.security.cs.allow-dyld-environment-variables`,
-         three lines above, it makes minddy a TCC inheritance vehicle**: a process
-         launched from the app inherits its permissions (Documents, Desktop,
-         Downloads, microphone), and `DYLD_INSERT_LIBRARIES` becomes a way to
-         make any library load into a binary that carries them. The second key
-         cannot be removed — Electron needs it for its own child processes
-         (renderer, GPU) — so the combination is the cost of the package, not an
-         accident to fix.
-
-         What makes it tenable lies elsewhere, and does not fit in a plist: the
-         round dies with the app (`before-quit` requests this, MIN-293), nothing it
-         launches survives it (`run_background` is removed from the local path, the
-         child registry finishes the job), and the harness itself is fingerprinted
-         before every fork. Removing any of these three without removing this key
-         would be the real defect.
-
-         ⚠ It changes the republishing fingerprint (scripts/desktop-fingerprint.mjs,
-         `PACKAGING_INPUTS`): republishing + re-notarization. -->
-    <key>com.apple.security.cs.disable-library-validation</key>
-    <true/>
+    <!-- No `com.apple.security.cs.disable-library-validation` (MIN-1106). It
+         was added for the local agent (MIN-293), which left the shell
+         (MIN-721). Combined with `allow-dyld-environment-variables`, which
+         Electron needs for its own helpers, it let `DYLD_INSERT_LIBRARIES`
+         load any unsigned library into minddy and inherit its permissions.
+         The self-hosting installer starts git, pnpm and Docker as separate
+         executables, which do not need it. Changing this list changes the
+         republishing fingerprint (scripts/desktop-fingerprint.mjs). -->
   </dict>
 </plist>

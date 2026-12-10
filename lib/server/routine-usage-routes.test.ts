@@ -67,11 +67,11 @@ describe("routine occurrence usage consumers", () => {
     }
   });
 
-  it("keeps the owner's included-usage percentage private from other members", async () => {
+  it("keeps the owner's spend and included-usage percentage private from other members", async () => {
     h.isOwner = false;
     const { GET } = await import("@/app/api/routines/[id]/runs/route");
     const response = await GET({} as never, { params: Promise.resolve({ id: "routine" }) });
-    expect((await response.json()).runs[0]).toMatchObject({ cost_usd: 2.07, usage_percent: null });
+    expect((await response.json()).runs[0]).toMatchObject({ cost_usd: null, usage_percent: null });
   });
 
   it("includes BYOK and every resumed turn when enforcing the occurrence cap", async () => {

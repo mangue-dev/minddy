@@ -169,6 +169,20 @@ describe("Numo memory repository", () => {
       .resolves.toMatchObject({ content: "Bob's first" });
   });
 
+  // MIN-1106: pausing the switch rewrote sealed memories in clear.
+  it("keeps a sealed memory sealed when it is rewritten after the switch is paused", async () => {
+    vi.stubEnv("MINDDY_CONTENT_ENCRYPTION_ENABLED", "true");
+    const rows: Row[] = [];
+    const service = fakeService(rows);
+    const created = await createNumoMemory(service, ALICE, { content: "Sealed", projectId: null });
+    vi.stubEnv("MINDDY_CONTENT_ENCRYPTION_ENABLED", "false");
+    await expect(updateNumoMemory(service, ALICE, created.id, { content: "Still sealed" }))
+      .resolves.toMatchObject({ content: "Still sealed" });
+    expect(rows[0]).toMatchObject({ encryption_version: expect.any(Number) });
+    expect(rows[0]?.encryption_version).not.toBe(0);
+    expect(JSON.stringify(rows[0])).not.toContain("Still sealed");
+  });
+
   it("refuses empty or overlong text", async () => {
     const service = fakeService([]);
     await expect(createNumoMemory(service, ALICE, { content: " ", projectId: null }))

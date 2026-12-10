@@ -76,7 +76,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
 }
 
 /**
- * DELETE removes the caller's own comment. A root carries its replies through
+ * DELETE removes the caller's own comment, never a Numo reply. A root carries its replies through
  * the `parent_id` cascade. RLS and the explicit filters both enforce ownership,
  * page identity, and the live-page guard.
  */
@@ -94,6 +94,9 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     .eq("id", commentId)
     .eq("page_id", pageId)
     .eq(own.column, own.value)
+    // A Numo reply is stored under whoever mentioned Numo, but it is not
+    // theirs to delete (MIN-1106), as on issues and objectives.
+    .eq("via_assistant", false)
     .select("id")
     .maybeSingle();
 

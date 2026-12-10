@@ -106,8 +106,14 @@ the feedback SSO secret.
   Numo comment runs a Numo turn as the commenter, with the full tool set,
   billed to the commenter. Tools re-check access on every call
   (`execute-tool.ts`), and turns re-check at execution (`numo/turns.ts`).
-- `@numo` in a forge PR comment runs as the project owner and is billed to the
-  owner, gated only on the author being any member of a linked project.
+- `@numo` in a forge PR comment runs as the owner of a project that links the
+  repository and is billed to that owner. The author must be the owner or a
+  Member of that same project, recognized by their stable forge account id
+  (never by login, never through a demo connection); a trashed project has no
+  say. The turn reads that project only and changes nothing: write tools,
+  personal tools and other projects are refused on every call
+  (`pinnedProjectId` in `execute-tool.ts`). The reply reaches the PR thread
+  through the surface, not through a tool.
 - The coding agent and native subscription connections were removed by
   MIN-721; no launch, approval or worker stage remains.
 
@@ -149,18 +155,20 @@ the feedback SSO secret.
 | Topic | Decision |
 | --- | --- |
 | Owner cardinality | Exactly one owner, still `projects.owner_id`. The owner can transfer ownership to an existing Member. |
-| Transfer | Atomic RPC: the new owner's member row is removed, the former owner becomes a Member, pending invitations are re-attributed to the new owner, and the former owner's routines in the project are disabled (they stop paying; the new owner re-creates what they want). Storage moves to the new owner and the transfer fails if their quota cannot hold it. Issue and member limits follow the new owner's plan without retroactive enforcement. Subscriptions, payment methods, BYOK keys and Git identities never move. |
+| Transfer | Atomic RPC: the new owner's member row is removed, the former owner becomes a Member, the former owner's pending invitations are re-attributed to the new owner (those Members sent stay theirs), and the former owner's routines in the project are disabled (they stop paying; the new owner re-creates what they want). Storage moves to the new owner and the transfer fails if their quota cannot hold it. Issue and member limits follow the new owner's plan without retroactive enforcement. Subscriptions, payment methods, BYOK keys and Git identities never move. |
 | Last owner | Cannot be lost: the owner cannot leave, be removed or be demoted; only a transfer changes it. Account deletion keeps today's behavior (owned projects are deleted with their files, as the deletion preview warns). |
 | Roles | `member` (unchanged baseline) and `reader` on `project_members.role`, enforced by a CHECK. `owner` is never stored in `project_members`. |
 | Can comment | `project_members.can_comment`, only meaningful for readers (always false for members). Off by default; reset to off whenever someone becomes a Reader, unless the same change sets it explicitly. |
 | Comment scope | With the option, a reader can comment on issues, objectives, internal feedback threads and pages; reply; mention people; attach files inside their own comment; edit and delete their own comments. Not included: public team replies on the feedback board, PR comments and reactions, moderation of other people's comments, standalone resources. |
 | Numo for readers | A reader's Numo turns (chat or `@Numo` in a comment they are allowed to post) use read-only tools only, billed to the reader. The reply comment is written as the reader's comment. |
-| Routines and reader comments | A comment whose author is a reader does not arm `issue.comment_added` routines, so a reader cannot start owner-authority, owner-billed work. |
-| Forge `@numo` | Only owners and Members (not readers) can trigger a PR mention. |
-| Assignment | Readers are not assignable, not objective leads, not Smart Assign candidates, and not routine trigger people. Demotion to Reader unassigns their open issues and clears their objective leads in the same transaction, which also removes those issues from their cycle. |
+| Routines and reader comments | A comment whose author is a reader does not arm `issue.comment_added` routines, so a reader cannot start owner-authority, owner-billed work. A comment mirrored from the forge does not arm them either: it is stored under the account that linked the repository, but anyone who can comment on the forge wrote it. |
+| Forge `@numo` | Only owners and Members (not readers) of the project the review runs in can trigger a PR mention, matched by forge account id. The review is read-only and limited to that project. |
+| Assignment | Readers are not assignable, not objective leads, not Smart Assign candidates, and not routine trigger people. Demotion to Reader unassigns their open issues and clears their objective leads in the same transaction, which also removes those issues from their cycle. Removal and leaving run the same cleanup (`remove_project_member_guarded`), and the cycle overview only lists issues of projects the person can still open. |
 | Mentions | Readers stay mentionable (they can read). |
 | Plan slots | Readers count against guests-per-project like members, and so do pending reader invitations. No seat billing. |
-| Invitations | The owner chooses the role and comment option when inviting and can change them while the invitation is pending. Acceptance applies the invitation's stored role, never a client value, and never overwrites an existing membership. |
+| Invitations | The owner chooses the role and comment option when inviting and can change them while the invitation is pending. Acceptance applies the invitation's stored role, never a client value, and never overwrites an existing membership. Members invite too and manage the invitations they sent. Leaving, removal and demotion to Reader cancel that person's pending invitations; a resend never revives an expired invitation; an account sends or resends at most 50 invitations a day; invitations to a project in the trash are hidden from the invitee. |
+| Invite link | The owner and Members read the project's link, set the role it grants and reset it; Readers cannot. The link has no expiry: it works until it is reset. Removing a member, a member leaving and a demotion to Reader delete the link in the same transaction, and the next read creates a new token, so a person whose access was reduced cannot come back through a link they read earlier. A join counts against the owner's guests-per-project limit like an invitation, never changes an existing membership, and keeps the stronger of the link's role and the role of a live email invitation whose inviter may still invite; that invitation is settled as accepted and its sender is notified. |
+| Answering an invitation | Acceptance trusts an invitation only while its inviter is the owner or a `member` of the project. Opening the email link never accepts on its own: the page offers Join, which sends the inbox's own request (live session, origin check). |
 | Reader-sensitive reads | Readers do not see integrations (webhook URLs, key prefixes), share tokens or the feedback board token, and cannot publish or revoke links. They keep the member read access to content, members, routines and routine outcomes. |
 | Personal bookkeeping | Readers can hide a project, watch pages (presence), manage their notifications, scratchpad, personal views and personal cycle. Page favorites are shared project state and need write access. |
 | Revocation timing | Server checks are live on every request, MCP call, Numo tool call and routine/Numo execution. Already delivered data and signed URLs (up to 10 minutes) are not recalled. |
@@ -188,7 +196,8 @@ the feedback SSO secret.
 | Integrations: read summaries | yes | yes | no |
 | Settings, icon, import, brief, feedback board settings | yes | no | no |
 | Integrations, Git link, routines (manage, run) | yes | no | no |
-| Invite, change roles and comment option, remove members | yes | no | no |
+| Invite by email; cancel and resend the invitations one sent; read, reset and set the role of the invite link | yes | yes | no |
+| Change roles and comment option, change a pending invitation's role, remove members | yes | no | no |
 | Transfer ownership, delete project | yes | no | no |
 | Leave the project | no | yes | yes |
 
@@ -212,6 +221,11 @@ the feedback SSO secret.
   gate in `executeTool` enforces it, plus the trash, view and cycle branches.
   A reader's mention turns are offered only read (and, with the option,
   comment) tools.
+- Invitations and the invite link: `accept_project_invitation_guarded` checks
+  the inviter's authority at acceptance; `join_project_by_invite_link` checks
+  the guest limit, keeps an existing membership and applies the stronger
+  role of the link and a live invitation (`lib/server/invite-link.ts`,
+  `lib/server/invitation-response.ts`).
 - Routines: comment-triggered events from readers are skipped at processing.
 - Cycles: rollover and fill skip projects where the user cannot write.
 - Clients: `Project.my_role` / `my_can_comment` and `MembersResponse.myRole`

@@ -375,5 +375,16 @@
   "20270109200214_projects_select_sees_new_rows.sql": "116b18403b0bc6f682545f1ed4f83846f42adb876d5d2b1b1e23d8a522f88c87",
   "20270109200215_realtime_topic_tables_changed_since.sql": "ff0fceb5fca0e784f9926fc3afbb5986c024a01acc7fb8033db6a35ba1d0dc16",
   "20270109200216_routine_events_created_at_index.sql": "d2fae3ac1865680748b814a4bdccd0c5393807ead0ba7c9f1aa62b29d09ceb71",
-  "20270109200217_member_invitations_and_invite_links.sql": "538b229388aa592d63e6249e42f0a3e1c77a037fd62a730571e3ba3871a67ab4"
+  "20270109200217_member_invitations_and_invite_links.sql": "538b229388aa592d63e6249e42f0a3e1c77a037fd62a730571e3ba3871a67ab4",
+  "20270109200218_service_only_definer_grants.sql": "96bcf735ce07b9b831749c8b6b8e6f024fa84f48d562ca1dddafe2ad29c078b8",
+  "20270109200219_attachment_object_uploader.sql": "2bf35003e174d1e124e8ce36384ab45c65e71ce1d47886ddf9b5b16193ce31b1",
+  "20270109200220_revoke_invite_link_with_access.sql": "633cbfed38841c34c6b8f57c91a1c08f469f0bdac84dc24e97dd4d6907635df4",
+  "20270109200221_invitations_follow_inviter.sql": "76a683fd4fa9ce23fd7af3c2d84d91f1e4d7e3a6978c3dd6e515f158049c39a1",
+  "20270109200222_comment_delete_capability.sql": "18d187d8e34ff1bd1b3b14014284f2f7b9dbf8a303618785442be328597890ed",
+  "20270109200223_guarded_project_and_member_inserts.sql": "495bf4fe5ef7a30e6bff29f7f48b442773857b3a199a8fd614a74b17a33198de",
+  "20270109200224_account_deletion_page_guards.sql": "a0ac3050ffd87481a02b43e8a73ae9ccd7aa2c744f0b73343e0be4a296c7a0fb",
+  "20270109200225_mfa_flag_enables_enforcement.sql": "75a5fb6dad3f6e42412ec12a08fff8e177d718d9aae58ef818abeb47610032fe",
+  "20270109200226_private_quota_and_view_broadcasts.sql": "2bff2f3b9c36b7777f62562bfc7d799abf5a6b2a54ab461f9c3ad42dea4934f9",
+  "20270109200227_oauth_orphan_client_sweep.sql": "d48461b154da7ec7cf71f44cd0e5da1850e4a2526c11158df18d64ca1cd01397",
+  "20270109200228_invite_link_join_keeps_invitation_role.sql": "ce72183de5bb074b743fa6b74adab7a8121a08b759cffbb60e2a0b3513557e6a"
 }

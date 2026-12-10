@@ -97,7 +97,9 @@ export async function authenticateIntegrationKey(
 
   return { ok: true, integration: { ...integration,
       name: (await decodeIntegrationField(integration,"name",integration.name))! } as AuthedIntegration,
-    project: { ...project, name: await decodeProjectName(project) } };
+    // Only what the public contract names: the sealed envelope stays here
+    // (MIN-1106).
+    project: { id: project.id, key: project.key, name: await decodeProjectName(project) } };
 }
 
 /** Usage guard: an issues key does not leave feedback and vice versa.

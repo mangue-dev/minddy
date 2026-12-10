@@ -387,5 +387,7 @@ test("the public release publishes a signed multi-platform OCI image", () => {
     /cosign sign --yes --new-bundle-format=false --use-signing-config=false /,
   );
   assert.match(workflow, /Reject an existing OCI release tag/);
-  assert.match(workflow, /minddy-v\$\{\{ inputs\.version \}\}-container\.txt/);
+  // Inputs reach the shell through env, never interpolated into it (MIN-1106).
+  assert.match(workflow, /minddy-v\$RELEASE_VERSION-container\.txt/);
+  assert.doesNotMatch(workflow, /run:[^\n]*\$\{\{ inputs\./);
 });

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isSafeStoragePath } from "@/lib/storage-path";
 import { randomUUID } from "node:crypto";
 import { getEncryptedStore } from "./registry";
 
@@ -10,7 +11,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
 
 export function attachmentObjectScope(path: string) {
   const parts = path.split("/");
-  if (parts.length < 3 || !parts[1] || !parts[2] || path.includes("..")) {
+  if (!isSafeStoragePath(path)) {
     throw new Error("Invalid attachment object path");
   }
   const scope = parts[0] === "projects"

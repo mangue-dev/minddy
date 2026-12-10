@@ -5,7 +5,6 @@ import { noteVerifiedSigningKey, verificationJwks } from "@/lib/server/auth-jwks
 import { fetchAuthUsersById } from "@/lib/server/auth-users";
 import { acceptedInvitationProject, findInvitationByToken } from "@/lib/server/invitation-token";
 import { getProjectAccess } from "@/lib/server/project-access";
-import { respondToInvitation } from "@/lib/server/invitation-response";
 import { claimPendingInvitationsLate } from "@/lib/server/members";
 import { projectPath } from "@/lib/app-urls";
 import { appPageMetadata } from "@/lib/app-metadata";
@@ -20,10 +19,10 @@ export function generateMetadata() {
  * proxy sends `/login?invite=<token>` and `/signup?invite=<token>` here when
  * a session exists, instead of `/home` where the token was lost.
  *
- * Same address as the invitation: the invitation is accepted and the project
- * opens. Another address: the page says which one it was sent to. The token
- * still opens nothing on its own: accepting goes through the same checks as
- * the inbox (`respondToInvitation`), on the session's verified address.
+ * Same address as the invitation: the page offers to join, and the project
+ * opens once accepted. Another address: the page says which one it was sent
+ * to. The token opens nothing on its own: accepting is the inbox's own
+ * request, with its checks, on the session's verified address.
  */
 export default async function InvitationPage({
   params,
@@ -65,7 +64,13 @@ export default async function InvitationPage({
   // An invitation sent before the account existed is attached to it on the
   // verified address; the inbox does the same catch-up when it lists them.
   await claimPendingInvitationsLate(account);
-  const result = await respondToInvitation(account, invitation.invitationId, "accept");
-  if (!result.ok) return <InvitationLanding state="unavailable" />;
-  redirect(projectPath(result.projectId));
+  // Joining is a POST from the person's own click, through the inbox route
+  // (live session, origin check): a GET render never accepts (MIN-1106).
+  return (
+    <InvitationLanding
+      state="accept"
+      invitationId={invitation.invitationId}
+      projectName={invitation.projectName}
+    />
+  );
 }

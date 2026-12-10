@@ -55,6 +55,7 @@ function insertInvitationRow(payload: Record<string, unknown>) {
   const row: Row = {
     id: newId(),
     created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
     token: `tok-${newId()}`,
     expires_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
     encryption_version: 0,
@@ -82,7 +83,12 @@ function table(name: string, rows: () => Row[]) {
     return cap == null ? hits : hits.slice(0, cap);
   };
 
-  query.select = () => query;
+  /** `select(..., { count: "exact" })`: the result also carries the count. */
+  let counted = false;
+  query.select = (_columns?: string, options?: { count?: string }) => {
+    counted = options?.count === "exact";
+    return query;
+  };
   query.insert = (payload: Payload) => {
     staged = { kind: "insert", payload };
     return query;
@@ -110,6 +116,12 @@ function table(name: string, rows: () => Row[]) {
   query.gt = (column: string, value: unknown) => {
     filters.push(
       (row) => Date.parse(String(row[column])) > Date.parse(String(value))
+    );
+    return query;
+  };
+  query.gte = (column: string, value: unknown) => {
+    filters.push(
+      (row) => Date.parse(String(row[column])) >= Date.parse(String(value))
     );
     return query;
   };
@@ -154,7 +166,8 @@ function table(name: string, rows: () => Row[]) {
       rows().push(...kept);
       return { data: [...doomed], error: null };
     }
-    return { data: matching(), error: null };
+    const data = matching();
+    return counted ? { data, count: data.length, error: null } : { data, error: null };
   };
 
   query.single = async () => resolve();
@@ -181,6 +194,12 @@ vi.mock("@/lib/supabase-service", () => ({
     rpc: async (name: string, args: Record<string, unknown>) => {
       rpcCalls.push({ name, args });
       if (name in permissionRpcResults) return permissionRpcResults[name]!;
+      if (name === "remove_project_member_guarded") {
+        // The removal itself; the issue, objective and link cleanup is SQL.
+        memberRows = memberRows.filter((row) =>
+          !(row.project_id === args.p_project_id && row.user_id === args.p_user_id));
+        return { data: { removed: true }, error: null };
+      }
       if (name !== "create_project_invitation_role_guarded") {
         return { data: null, error: { message: "unknown RPC" } };
       }
@@ -816,6 +835,14 @@ describe("project roles (MIN-693)", () => {
     ).resolves.toEqual({ ok: true });
     expect(memberRows.map((row) => row.user_id)).toEqual([MEMBER]);
   });
+
+  it("removes through the guarded function that retires the invite link (MIN-1106)", async () => {
+    await removeMember({ projectId: PROJECT, actorId: OWNER, userId: MEMBER });
+    expect(rpcCalls).toEqual([{
+      name: "remove_project_member_guarded",
+      args: { p_project_id: PROJECT, p_actor_id: OWNER, p_user_id: MEMBER },
+    }]);
+  });
 });
 
 describe("inviting a collaborator by account (MIN-689)", () => {
@@ -970,6 +997,38 @@ describe("members invite (MIN-1105)", () => {
     expect(row.token).not.toBe(oldToken);
     expect(sendInvitationEmail).toHaveBeenCalledTimes(1);
     expect(sendInvitationEmail.mock.calls[0]![0]).toMatchObject({ to: "slow@example.test", token: row.token });
+  });
+
+  it("does not revive an expired invitation (MIN-1106)", async () => {
+    await inviteMember({ projectId: PROJECT, actorId: OWNER, email: "late@example.test" });
+    const row = invitationRows[0]!;
+    row.expires_at = new Date(Date.now() - 1000).toISOString();
+    await expect(resendInvitation({ projectId: PROJECT, actorId: OWNER, invitationId: row.id }))
+      .resolves.toMatchObject({ ok: false, status: 404, errorKey: "invitationNotFound" });
+    expect(Date.parse(String(row.expires_at))).toBeLessThan(Date.now());
+  });
+
+  it("caps the invitations one account sends in a day, cancelled ones included (MIN-1106)", async () => {
+    const recent = new Date().toISOString();
+    for (let i = 0; i < 50; i++) {
+      invitationRows.push({
+        id: `old-${i}`, project_id: PROJECT, invited_by: OWNER, status: "cancelled",
+        invited_email: null, created_at: recent, updated_at: recent,
+      });
+    }
+    await expect(inviteMember({ projectId: PROJECT, actorId: OWNER, email: "one-more@example.test" }))
+      .resolves.toMatchObject({ ok: false, status: 429, errorKey: "invitationDailyLimit" });
+    for (const row of invitationRows) row.updated_at = new Date(Date.now() - 25 * 3_600_000).toISOString();
+    await expect(inviteMember({ projectId: PROJECT, actorId: OWNER, email: "one-more@example.test" }))
+      .resolves.toMatchObject({ ok: true });
+  });
+
+  it("refuses an address that is not one plain mailbox (MIN-1106)", async () => {
+    for (const email of ["x <victim@example.test>", "a@example.test, b@example.test", "\"q\"@example.test", "nodomain@local"]) {
+      await expect(inviteMember({ projectId: PROJECT, actorId: OWNER, email }))
+        .resolves.toMatchObject({ ok: false, status: 400, errorKey: "invalidEmail" });
+    }
+    expect(invitationRows).toHaveLength(0);
   });
 
   it("does not resend someone else's invitation for a member", async () => {

@@ -6,7 +6,7 @@ import "server-only";
 import { afterOrNow } from "@/lib/server/after-safe";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getServiceClient } from "@/lib/supabase-service";
-import { writableProjectIds } from "@/lib/server/project-access";
+import { accessibleProjectIds, writableProjectIds } from "@/lib/server/project-access";
 import { listHiddenProjectIds } from "@/lib/server/hidden-projects";
 import { insertEvents, type EventRow } from "@/lib/server/issue-events";
 import { resolveCyclePrefs, type CyclePrefs } from "@/lib/cycle-prefs";
@@ -547,6 +547,21 @@ export interface CycleOverview {
 }
 
 /**
+ * Keeps the rows of projects the user can still open. A cycle and an
+ * assignment outlive a membership that ended, and the overview reads with
+ * the service client, so a former member would otherwise keep reading those
+ * issues (MIN-1106).
+ */
+async function withinAccess<T extends { project_id?: unknown }>(
+  userId: string,
+  rows: readonly T[],
+): Promise<T[]> {
+  const projectIds = [...new Set(rows.map((row) => row.project_id as string))];
+  const allowed = await accessibleProjectIds(userId, projectIds);
+  return rows.filter((row) => allowed.has(row.project_id as string));
+}
+
+/**
  * One cycle with its content and the reco-ordered pool — the shared read
  * behind Numo's get_cycle and the MCP's minddy_get_cycle (agent parity by
  * construction). Runs ensureCycles first, so reading also reconciles.
@@ -578,7 +593,7 @@ export async function getCycleOverview({
     .eq("cycle_id", cycle.id)
     .is("deleted_at", null)
     .order("number", { ascending: true });
-  const issues: CycleIssueSummary[] = (issueRows ?? []).map((row) => ({
+  const issues: CycleIssueSummary[] = (await withinAccess(userId, issueRows ?? [])).map((row) => ({
     id: row.id as string,
     identifier: issueIdentifier(
       ((row.projects as { key?: string } | null)?.key ?? "").toString(),
@@ -605,7 +620,7 @@ export async function getCycleOverview({
     .in("status", CYCLE_OPEN_STATUSES as string[])
     .is("projects.deleted_at", null)
     .is("deleted_at", null);
-  const pool = (poolRows ?? []).map((row) => ({
+  const pool = (await withinAccess(userId, poolRows ?? [])).map((row) => ({
     id: row.id as string,
     project_id: row.project_id as string,
     title: (row.title as string) ?? "",

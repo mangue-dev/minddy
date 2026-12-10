@@ -42,11 +42,21 @@ defaults and loaded from the next launch on.
 The rules are the desktop app's: an origin only, HTTPS for remote servers, HTTP
 for `localhost` and loopback addresses alone.
 
-Three properties protect that choice:
+Four properties protect that choice:
 
 - Only the pages bundled in the app may change the server. `connect` and
   `useCloud` reject a call from a page served by any server, minddy Cloud
-  included.
+  included. The check reads the document the WebView has committed as well
+  as the one it is loading: a page that starts loading the bundled page is
+  still the page that asks.
+- Native sign-in answers go to the selected server only. `authenticate`
+  answers a page of that server, and refuses a callback whose `origin` names
+  another server (`/auth/callback` adds it). `signInWithApple` answers
+  minddy Cloud's pages only: its token is issued for this app, which Cloud
+  accepts.
+- Only the main frame reaches the native plugins. WebKit offers Capacitor's
+  `bridge` message handler to every frame, so `MainFrameMessageGate` drops a
+  message from an embedded frame before Capacitor reads it.
 - The WebView stays on the selected origin, compared by scheme, host and port.
   A main-frame navigation to another site opens in the browser.
 - A page that fails to load shows the bundled offline screen, which retries
@@ -283,7 +293,9 @@ The page checks the nonce and exchanges the code itself, because the PKCE
 verifier stays in the WebView's storage (`lib/mobile/auth-session.ts`).
 
 The `minddy` scheme is not registered with iOS: only the open sheet can catch
-it. iOS names the app in the sheet's prompt from `CFBundleName`, so that key
+it. `/auth/callback` adds its own `origin` to that URL, and the shell refuses
+an answer that names another server than the one it is on, so a self-hosted
+page cannot run minddy Cloud's sign-in and read its code. iOS names the app in the sheet's prompt from `CFBundleName`, so that key
 holds `minddy` rather than the target name.
 
 ## Signing in with Apple
@@ -293,7 +305,9 @@ App Review asks for Sign in with Apple next to Google and GitHub (guideline
 Apple's sheet (`App/AppleSignIn.swift`), with a random nonce whose SHA-256 goes
 to Apple. The page gets the identity token and the raw nonce and opens its
 session with `signInWithIdToken` (`lib/apple-sign-in.ts`); no browser round is
-involved. Apple gives the person's name on the first authorization only: it
+involved. Only minddy Cloud's pages may ask: a self-hosted server signs in with
+Apple through its own web flow. Apple gives the person's name on the first
+authorization only: it
 becomes the account's display name when the account has none. The target's
 `App.entitlements` carries the Sign in with Apple capability of
 `app.minddy.ios`.

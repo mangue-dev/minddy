@@ -2011,7 +2011,7 @@ function FeedbackDetail({
           <div className={cn("flex flex-col", PAGE_HEADING_GAP)}>
             <h2 className={cn("content-selectable", PAGE_TITLE)}>{translation.title}</h2>
             {translation.body ? (
-              <Markdown className="comment-selectable text-sm">{translation.body}</Markdown>
+              <Markdown className="comment-selectable text-sm" remoteImages="link">{translation.body}</Markdown>
             ) : null}
             <p className="text-xs text-muted-foreground">{t("translatedReadOnly")}</p>
           </div>

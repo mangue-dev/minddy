@@ -23,7 +23,10 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { getScratchpad, setScratchpad } from "@/lib/server/scratchpad";
 import { MAX_SCRATCHPAD_LENGTH } from "@/lib/scratchpad";
 import { appendStatEvents, type StatEventRow } from "@/lib/server/stat-events";
-import { uploadPrivateAttachmentObject } from "@/lib/server/attachments";
+import { opaqueAttachmentPath, uploadPrivateAttachmentObject } from "@/lib/server/attachments";
+import { getProjectAccess, type ProjectAccess } from "@/lib/server/project-access";
+import { ensureIssueLimit, ensureProjectLimit } from "@/lib/server/entitlements";
+import { projectStorageAllowed } from "@/lib/server/storage-quota";
 import { storeProjectIcon } from "@/lib/server/project-icon";
 import { encodeView } from "@/lib/server/view-content";
 import { encodePage } from "@/lib/server/page-content";
@@ -60,9 +63,21 @@ export class AccountImportScopeError extends Error {
   }
 }
 
+/** The transfer would not fit the account's storage quota. */
+export class AccountImportQuotaError extends Error {
+  constructor() {
+    super("The transfer does not fit the storage quota");
+    this.name = "AccountImportQuotaError";
+  }
+}
+
 interface AccountImportScope {
   existingProjectIds: Set<string>;
   memberProjectIds: Set<string>;
+  /** Existing projects the importer owns, plus the ones the import creates. */
+  ownedProjectIds: Set<string>;
+  /** Existing project id → owner id. */
+  projectOwners: Map<string, string>;
 }
 
 function stringValue(row: TransferRow, key: string): string | null {
@@ -282,16 +297,17 @@ async function validateAccountImportScope(
     [...projectIds],
     "id, owner_id",
   );
-  const { data: memberships, error: membershipError } = projectIds.size
-    ? await service
-        .from("project_members")
-        .select("project_id")
-        .eq("user_id", userId)
-        .in("project_id", [...projectIds])
-    : { data: [], error: null };
-  if (membershipError) throw new Error(`project_members: ${membershipError.message}`);
+  // A membership alone is not a write right (MIN-1106): a reader may not add
+  // issues, files or comments, and only the owner manages routines. The role
+  // is read the same way the REST routes read it.
+  const accessByProject = new Map<string, ProjectAccess | null>();
+  for (const projectId of projectIds) {
+    const project = existingProjects.get(projectId);
+    if (!project || stringValue(project, "owner_id") === userId) continue;
+    accessByProject.set(projectId, await getProjectAccess(userId, projectId));
+  }
   const memberProjectIds = new Set(
-    ((memberships ?? []) as TransferRow[]).map((row) => requiredUuid(row, "project_id")),
+    [...accessByProject].flatMap(([projectId, access]) => access ? [projectId] : []),
   );
 
   for (const projectId of projectIds) {
@@ -312,12 +328,30 @@ async function validateAccountImportScope(
   const sameProject = (existing: TransferRow, source: TransferRow) =>
     stringValue(existing, "project_id") === stringValue(source, "project_id");
 
-  for (const row of [...document.objectives, ...(document.categories ?? []), ...document.pages]) {
+  const access = (projectId: string) => accessByProject.get(projectId) ?? null;
+  const canWrite = (projectId: string) => ownsProject(projectId) || !!access(projectId)?.canWrite;
+  const canComment = (projectId: string) =>
+    ownsProject(projectId) || !!access(projectId)?.canComment;
+
+  for (const row of [
+    ...document.objectives,
+    ...(document.categories ?? []),
+    ...document.pages,
+    ...(document.agent_routines ?? []),
+  ]) {
     if (!ownsProject(requiredUuid(row, "project_id"))) scopeError();
   }
   for (const row of document.issues) {
     const projectId = requiredUuid(row, "project_id");
+    if (!canWrite(projectId)) scopeError();
     if (!ownsProject(projectId) && sourceUserId !== stringValue(row, "created_by")) scopeError();
+  }
+  for (const row of [...document.attachments, ...document.page_files]) {
+    if (!canWrite(requiredUuid(row, "project_id"))) scopeError();
+  }
+  for (const row of document.comments) {
+    const issue = referencedRow(row, "issue_id", issuesById);
+    if (!issue || !canComment(projectOf(issue))) scopeError();
   }
 
   await Promise.all([
@@ -357,7 +391,83 @@ async function validateAccountImportScope(
     ),
   ]);
 
-  return { existingProjectIds: new Set(existingProjects.keys()), memberProjectIds };
+  const projectOwners = new Map<string, string>();
+  for (const [projectId, project] of existingProjects) {
+    const owner = stringValue(project, "owner_id");
+    if (owner) projectOwners.set(projectId, owner);
+  }
+  return {
+    existingProjectIds: new Set(existingProjects.keys()),
+    memberProjectIds,
+    ownedProjectIds: new Set([...projectIds].filter(ownsProject)),
+    projectOwners,
+  };
+}
+
+/** Decoded size of a base64 payload, without decoding it. */
+function base64Bytes(value: unknown): number {
+  if (typeof value !== "string") return 0;
+  const padding = value.endsWith("==") ? 2 : value.endsWith("=") ? 1 : 0;
+  return Math.max(0, Math.floor(value.length * 3 / 4) - padding);
+}
+
+/**
+ * The plan limits every other creation path checks (MIN-1106): new projects,
+ * issues per project and stored bytes. Runs before any write, so a transfer
+ * that does not fit changes nothing.
+ */
+async function enforceAccountImportLimits(
+  service: Service,
+  document: AccountTransferDocument,
+  userId: string,
+  scope: AccountImportScope,
+): Promise<void> {
+  const newProjects = document.owned_projects.filter((row) => {
+    const id = uuidValue(row, "id");
+    return !id || scope.projectOwners.get(id) !== userId;
+  }).length;
+  await ensureProjectLimit(userId, newProjects);
+
+  const existingIssues = await existingById(service, "issues",
+    document.issues.map((row) => uuidValue(row, "id")).filter((id): id is string => id !== null),
+    "id, project_id");
+  const newIssues = new Map<string, number>();
+  for (const row of document.issues) {
+    const projectId = requiredUuid(row, "project_id");
+    const existing = existingIssues.get(requiredUuid(row, "id"));
+    if (existing && existing.project_id === projectId) continue;
+    newIssues.set(projectId, (newIssues.get(projectId) ?? 0) + 1);
+  }
+  for (const [projectId, count] of newIssues) {
+    await ensureIssueLimit(projectId, count, scope.projectOwners.get(projectId) ?? userId);
+  }
+
+  const bytesByProject = new Map<string, number>();
+  for (const row of [...document.attachments, ...document.page_files]) {
+    const bytes = base64Bytes(row.storage_base64);
+    if (bytes === 0) continue;
+    const projectId = requiredUuid(row, "project_id");
+    bytesByProject.set(projectId, (bytesByProject.get(projectId) ?? 0) + bytes);
+  }
+  // The same margin as the upload route: an encrypted object is a little
+  // larger than its content.
+  const stored = (bytes: number) => Math.ceil(bytes * 1.4) + 4096;
+  let newProjectBytes = 0;
+  for (const [projectId, bytes] of bytesByProject) {
+    if (!scope.projectOwners.has(projectId)) {
+      newProjectBytes += bytes;
+      continue;
+    }
+    if (!(await projectStorageAllowed(service, projectId, stored(bytes)))) {
+      throw new AccountImportQuotaError();
+    }
+  }
+  if (newProjectBytes > 0) {
+    const quota = await service.rpc("account_storage_quota_allows", {
+      p_user: userId, p_additional_bytes: stored(newProjectBytes),
+    });
+    if (quota.error || quota.data !== true) throw new AccountImportQuotaError();
+  }
 }
 
 async function upsertRows(
@@ -372,6 +482,20 @@ async function upsertRows(
       .upsert(rows.slice(i, i + 200), { onConflict });
     if (error) throw new Error(`${table}: ${error.message}`);
   }
+}
+
+/** Move a project's issue counter past its highest number. */
+async function advanceIssueSequence(service: Service, projectId: string): Promise<void> {
+  const [{ data: top, error: topError }, { data: project, error: projectError }] = await Promise.all([
+    service.from("issues").select("number").eq("project_id", projectId)
+      .order("number", { ascending: false }).limit(1).maybeSingle(),
+    service.from("projects").select("issue_seq").eq("id", projectId).maybeSingle(),
+  ]);
+  if (topError || projectError) throw new Error("Unable to read the issue counter");
+  const gap = Number(top?.number ?? 0) - Number(project?.issue_seq ?? 0);
+  if (gap <= 0) return;
+  const { error } = await service.rpc("next_issue_numbers", { p_project_id: projectId, p_count: gap });
+  if (error) throw new Error("Unable to advance the issue counter");
 }
 
 function pick(row: TransferRow, keys: string[]): TransferRow {
@@ -428,11 +552,14 @@ async function importProjects(
     .map((row) => uuidValue(row, "id"))
     .filter((id): id is string => id !== null);
   const existing = await existingById(service, "projects", sourceIds, "*");
+  // A project the archive updates in place keeps its key: leaving its own key
+  // in the used set would rename it (MIN-42 becoming IMP1-42).
   const usedKeys = new Set<string>();
-  const { data: owned } = await service.from("projects").select("key").eq("owner_id", userId);
+  const { data: owned } = await service.from("projects").select("id, key").eq("owner_id", userId);
   for (const row of (owned ?? []) as TransferRow[]) {
     const key = stringValue(row, "key");
-    if (key) usedKeys.add(key.toUpperCase());
+    const id = stringValue(row, "id");
+    if (key && !(id && existing.has(id))) usedKeys.add(key.toUpperCase());
   }
 
   const projectIds = new Map<string, string>();
@@ -476,7 +603,9 @@ async function importProjects(
       icon_url: null,
       id: targetId,
       owner_id: userId,
-      key: await freeProjectKey(service, sourceKey ?? `IMP${rows.length + 1}`, userId, usedKeys),
+      key: old?.key && typeof old.key === "string" && !usedKeys.has(old.key.toUpperCase())
+        ? (usedKeys.add(old.key.toUpperCase()), old.key)
+        : await freeProjectKey(service, sourceKey ?? `IMP${rows.length + 1}`, userId, usedKeys),
       name: source.name ?? old?.name,
       automations: source.automations ?? old?.automations ?? [],
       smart_assign_rules: source.smart_assign_rules ?? old?.smart_assign_rules ?? {},
@@ -595,6 +724,7 @@ async function importAccountTransferCore(
 ): Promise<AccountImportResult> {
   const service = getServiceClient();
   const scope = await validateAccountImportScope(service, document, userId);
+  await enforceAccountImportLimits(service, document, userId, scope);
   const sourceUserId = stringValue(document.account, "id") ?? "";
   const warnings: string[] = [];
   const result: AccountImportResult = {
@@ -660,7 +790,7 @@ async function importAccountTransferCore(
     service,
     "issues",
     document.issues.map((row) => uuidValue(row, "id")).filter((id): id is string => id !== null),
-    "id, project_id",
+    "id, project_id, number",
   );
   for (const source of document.issues) {
     const sourceId = uuidValue(source, "id");
@@ -674,14 +804,40 @@ async function importAccountTransferCore(
     }
     issueIds.set(sourceId, targetId);
   }
+  // In a project the importer does not own, the archive may not choose issue
+  // numbers, dates or a forge origin (MIN-1106): an existing issue keeps its
+  // number, a new one takes the next free number, and the server-owned fields
+  // are left out.
+  const ownedTargets = new Set([...scope.ownedProjectIds]
+    .map((id) => projects.projectIds.get(id) ?? id));
+  const newIssueCounts = new Map<string, number>();
+  for (const source of document.issues) {
+    const sourceId = uuidValue(source, "id");
+    const projectId = mapId(source.project_id, projects.projectIds);
+    if (!sourceId || !projectId || ownedTargets.has(projectId)) continue;
+    const targetId = issueIds.get(sourceId);
+    if (targetId && existingIssues.get(targetId)?.project_id === projectId) continue;
+    newIssueCounts.set(projectId, (newIssueCounts.get(projectId) ?? 0) + 1);
+  }
+  const nextNumber = new Map<string, number>();
+  for (const [projectId, count] of newIssueCounts) {
+    const { data, error } = await service.rpc("next_issue_numbers", {
+      p_project_id: projectId, p_count: count,
+    });
+    if (error || typeof data !== "number") throw new Error("Unable to number imported issues");
+    nextNumber.set(projectId, data);
+  }
+  const importedAt = new Date().toISOString();
   for (const source of document.issues) {
     const sourceId = uuidValue(source, "id");
     const projectId = mapId(source.project_id, projects.projectIds);
     if (!sourceId || !projectId) continue;
     const targetId = issueIds.get(sourceId);
     if (!targetId) continue;
-    issueRows.push({
-      ...pick(source, ["number", "title", "description", "plan", "status", "priority", "effort", "due_date", "position", "created_at", "updated_at", "completed_at", "deleted_at", "recurrence", "recurrence_interval", "remote_provider", "remote_repo_id", "remote_number", "remote_url", "automation_override"]),
+    const owned = ownedTargets.has(projectId);
+    const row: TransferRow = {
+      ...pick(source, ["number", "title", "description", "plan", "status", "priority", "effort", "due_date", "position", "created_at", "updated_at", "completed_at", "deleted_at", "recurrence", "recurrence_interval", "automation_override",
+        ...(owned ? ["remote_provider", "remote_repo_id", "remote_number", "remote_url"] : [])]),
       id: targetId,
       project_id: projectId,
       created_by: remapUser(source.created_by, sourceUserId, userId),
@@ -689,10 +845,31 @@ async function importAccountTransferCore(
       objective_id: mapId(source.objective_id, objectiveIds),
       parent_id: mapId(source.parent_id, issueIds),
       cycle_id: mapId(source.cycle_id, cycleIds),
-    });
+    };
+    if (owned && typeof row.remote_url === "string" && !/^https:\/\//i.test(row.remote_url)) {
+      row.remote_url = null;
+    }
+    if (!owned) {
+      const existing = existingIssues.get(targetId);
+      if (existing && existing.project_id === projectId) {
+        row.number = existing.number;
+      } else {
+        const number = nextNumber.get(projectId) ?? 0;
+        nextNumber.set(projectId, number + 1);
+        row.number = number;
+        row.created_at = importedAt;
+      }
+      row.updated_at = importedAt;
+    }
+    issueRows.push(row);
   }
   await upsertRows(service, "issues", await Promise.all(issueRows.map((row) => encodeIssue(row))));
   result.issues = issueRows.length;
+  // An owned project keeps the archive's numbers; its counter moves past them
+  // so the next issue created there does not collide.
+  for (const projectId of new Set(issueRows.map((row) => String(row.project_id)))) {
+    if (ownedTargets.has(projectId)) await advanceIssueSequence(service, projectId);
+  }
 
   const issueCategoryRows = (document.issue_categories ?? []).flatMap((row) => {
     const issueId = mapId(row.issue_id, issueIds);
@@ -763,10 +940,12 @@ async function importAccountTransferCore(
   for (const row of pageFiles) {
     const source = document.page_files.find((item) => item.id === row.id);
     if (!source || typeof source.storage_base64 !== "string") continue;
-    const path = `projects/${row.project_id}/pages/${row.page_id}/${row.id}`;
+    // A fresh opaque path: an imported id must never name an object that
+    // already exists, which an overwriting upload would replace.
+    const path = opaqueAttachmentPath(`projects/${row.project_id}/pages/${row.page_id}`);
     await uploadPrivateAttachmentObject(service, path,
       Buffer.from(source.storage_base64, "base64"),
-      String(row.mime_type ?? "application/octet-stream"), true);
+      String(row.mime_type ?? "application/octet-stream"), false, userId);
     row.storage_path = path;
   }
   const protectAttachmentMetadata = await shouldEncryptAttachmentMetadata(service);
@@ -784,12 +963,17 @@ async function importAccountTransferCore(
     const id = uuidValue(source, "id");
     if (id) commentIds.set(id, id);
   }
+  // Whether Numo or an MCP agent wrote a comment is recorded by the server
+  // that received it; an archive may not claim it (MIN-1106). Dates are kept
+  // only in the importer's own projects.
+  const issueProject = new Map(issueRows.map((row) => [String(row.id), String(row.project_id)]));
   const comments = document.comments.flatMap((source) => {
     const issueId = mapId(source.issue_id, issueIds);
     const id = uuidValue(source, "id");
     if (!id || !issueId) return [];
+    const owned = ownedTargets.has(issueProject.get(issueId) ?? "");
     return [{
-      ...pick(source, ["id", "body", "via_assistant", "via_mcp", "created_at", "updated_at"]),
+      ...pick(source, ["id", "body", ...(owned ? ["created_at", "updated_at"] : [])]),
       id,
       issue_id: issueId,
       author_id: userId,
@@ -824,10 +1008,10 @@ async function importAccountTransferCore(
   for (const row of attachments) {
     const source = document.attachments.find((item) => item.id === row.id);
     if (source?.kind === "file" && typeof source.storage_base64 === "string") {
-      const path = `projects/${row.project_id}/${row.id}`;
+      const path = opaqueAttachmentPath(`projects/${row.project_id}`);
       await uploadPrivateAttachmentObject(service, path,
         Buffer.from(source.storage_base64, "base64"),
-        String(row.mime_type ?? "application/octet-stream"), true);
+        String(row.mime_type ?? "application/octet-stream"), false, userId);
       row.storage_path = path;
     }
     if (protectAttachmentMetadata) {
@@ -1109,15 +1293,9 @@ async function importAccountTransferCore(
       issue_id: mapId(source.issue_id, issueIds),
     };
   }));
-  await upsertRows(
-    service,
-    "ai_usage",
-    document.ai_usage.flatMap((source) => [{
-      ...pick(source, ["feature", "model", "total_tokens", "created_at"]),
-      user_id: userId,
-    }]),
-  );
-  result.personalData += notifications.length + document.statistics.length + document.ai_usage.length;
+  // `ai_usage` is minddy's usage ledger, not the account's data: it is
+  // exported for reading but never imported (MIN-1106).
+  result.personalData += notifications.length + document.statistics.length;
 
   for (const membership of document.memberships) {
     const projectId = mapId(membership.project_id, projects.projectIds);

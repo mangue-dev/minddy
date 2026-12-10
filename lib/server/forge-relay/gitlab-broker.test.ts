@@ -140,10 +140,12 @@ describe("cloud-signed GitLab state", () => {
       userId: "u",
       callbackOrigin: "https://on-prem.example.com",
       returnPath: "/projects/p-1/settings?tab=git",
+      consent: "c".repeat(64),
     });
     expect(verifyCloudGitlabState(token)).toMatchObject({
       instanceId: INSTANCE_ID,
       returnPath: "/projects/p-1/settings?tab=git",
+      consent: "c".repeat(64),
     });
     expect(verifyCloudGitlabState(`${token}x`)).toBeNull();
   });
@@ -154,6 +156,7 @@ describe("cloud-signed GitLab state", () => {
       userId: "u",
       callbackOrigin: "https://on-prem.example.com",
       returnPath: "//evil.example",
+      consent: "c".repeat(64),
     });
     const verified = verifyCloudGitlabState(token);
     expect(verified?.returnPath).toBeUndefined();

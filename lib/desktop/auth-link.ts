@@ -80,8 +80,12 @@ export type DesktopAuthLink =
  * web redirection to `/login`, so that the app displays the same sentences. */
   | { kind: "error"; error: string; reason: string };
 
-/** `minddy://auth?…` — the URL that the system browser opens to wake the app. */
-export function buildDesktopAuthUrl(link: DesktopAuthLink): string {
+/**
+ * `minddy://auth?…` — the URL that the system browser opens to wake the app.
+ * `origin` names the server that issued the link: the iOS app refuses a
+ * sign-in answer that names another server than the one it is on (MIN-1106).
+ */
+export function buildDesktopAuthUrl(link: DesktopAuthLink, origin?: string): string {
   const params = new URLSearchParams();
   if (link.kind === "code") {
     params.set("code", link.code);
@@ -96,6 +100,7 @@ export function buildDesktopAuthUrl(link: DesktopAuthLink): string {
     params.set("error", link.error);
     params.set("reason", link.reason);
   }
+  if (origin) params.set("origin", origin);
   return `${DESKTOP_PROTOCOL}://${DESKTOP_AUTH_HOST}?${params.toString()}`;
 }
 
@@ -130,6 +135,28 @@ export function desktopAuthLinkFromCallback(
   if (tokenHash && type) return { kind: "otp", tokenHash, type, next, turn };
 
   return { kind: "error", error: "auth_callback_failed", reason: "missing_params" };
+}
+
+/**
+ * Whether a received `minddy://auth` link may go to the page of the selected
+ * server. A link that names its issuer (`origin`, set by `/auth/callback`)
+ * goes only to that server: a page of another server could otherwise start a
+ * sign-in round on minddy Cloud and receive its code (MIN-1106). A link from
+ * a server too old to name itself is accepted, as before.
+ */
+export function desktopAuthLinkMatchesServer(raw: string, selectedOrigin: string): boolean {
+  let issuer: string | null;
+  try {
+    issuer = new URL(raw).searchParams.get("origin");
+  } catch {
+    return false;
+  }
+  if (issuer === null) return true;
+  try {
+    return new URL(issuer).origin === new URL(selectedOrigin).origin;
+  } catch {
+    return false;
+  }
 }
 
 /**

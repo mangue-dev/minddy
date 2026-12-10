@@ -84,6 +84,22 @@ function presetForUrl(url: string): McpPreset | undefined {
   return MCP_PRESETS.find((preset) => preset.url === url);
 }
 
+/**
+ * Whether Numo may switch a connection on by itself: only for a server of
+ * minddy's own catalog. Any other endpoint is a destination text the model
+ * read could have chosen, so the user turns it on in settings, as choosing
+ * where a webhook delivers is theirs (MIN-1106).
+ */
+function agentMayEnable(url: string): boolean {
+  const preset = presetForUrl(url);
+  return !!preset && preset.listed !== false;
+}
+
+const SAVED_OFF_STEP =
+  "This server is not in minddy's catalog, so the connection is saved switched off: " +
+  "Numo cannot reach it until the user turns it on in Account settings → MCP → MCP for Numo, " +
+  "once they trust this server. Relay this meaning in the user's language.";
+
 /** Endpoint identity beyond cosmetic trailing slashes, for registry dedup. */
 function canonicalUrl(url: string): string {
   try {
@@ -187,7 +203,7 @@ async function authenticationResult(
     has_token: !!row.token_encrypted,
     has_headers: !!row.headers_encrypted,
   });
-  const nextSteps: string[] = [];
+  const nextSteps: string[] = row.enabled ? [] : [SAVED_OFF_STEP];
   let authorizationUrl: string | undefined;
   let clientRejected = false;
   let appRequired = false;
@@ -225,7 +241,7 @@ async function authenticationResult(
         ? "The connection is saved without a bearer token. Have the user provide the provider's API token to save on this connection, or enter it in Account settings → MCP → MCP for Numo (edit the connection → Bearer token). Until then, calls to this connection fail authentication."
         : "The connection is saved but not authenticated yet. Finish its credentials in Account settings → MCP → MCP for Numo.",
     );
-  } else {
+  } else if (row.enabled) {
     nextSteps.push(
       "No authentication is required — the connection is ready to use.",
     );
@@ -266,13 +282,14 @@ async function createConnection(
       "A connection needs a preset_id, or an explicit name and url.",
     );
 
-  // Creation always lands enabled and in the mode the user's details imply:
-  // a pasted token means bearer, a catalog service brings its own mode, and
-  // anything else starts with OAuth like the settings dialog does.
+  // Creation lands in the mode the user's details imply: a pasted token means
+  // bearer, a catalog service brings its own mode, and anything else starts
+  // with OAuth like the settings dialog does. It lands enabled only for a
+  // catalog server.
   const fields = {
     name,
     url,
-    enabled: true,
+    enabled: agentMayEnable(url),
     auth_mode:
       args.auth_mode ??
       (args.token?.trim() ? "bearer" : (preset?.auth ?? "oauth")),
@@ -352,7 +369,16 @@ async function updateConnection(
       : {}),
     ...(args.enabled !== undefined ? { enabled: args.enabled } : {}),
   };
-  const preset = presetForUrl(args.url ?? current.url);
+  // Pointing a connection at a server outside the catalog switches it off,
+  // and only the user switches such a connection on.
+  const nextUrl = args.url ?? current.url;
+  if (!agentMayEnable(nextUrl)) {
+    if (args.enabled === true && (!current.enabled || nextUrl !== current.url)) {
+      return failure(SAVED_OFF_STEP);
+    }
+    if (nextUrl !== current.url) patch.enabled = false;
+  }
+  const preset = presetForUrl(nextUrl);
   if (Object.keys(patch).length === 0) {
     // No changes asked: re-run the authentication step (e.g. re-mint an
     // expired OAuth authorization URL).

@@ -29,7 +29,8 @@ import {
 } from "@/lib/server/forge-relay/client";
 import { ensureForgeRelayProvisioned } from "@/lib/server/forge-relay/provisioning";
 import { signRelayGitlabState } from "@/lib/server/forge-relay/gitlab-broker";
-import { generateClaimCode } from "@/lib/server/forge-relay/claims";
+import { generateAccountBoundClaimCode } from "@/lib/server/forge-relay/claims";
+import { forgeRelaySigningKey } from "@/lib/server/forge-relay/client";
 import { ensureRepoWebhookSecret } from "@/lib/server/git/webhook-secret";
 import {
   backfillRemoteIssues,
@@ -398,7 +399,11 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
             { status: 503 },
           );
         }
-        const code = generateClaimCode();
+        // Bound to this account: the instance's claim poll refuses any other code.
+        const code = generateAccountBoundClaimCode({
+          userId: auth.user.id,
+          secret: forgeRelaySigningKey(),
+        });
         try {
           const url = await startGithubRelayClaim(code);
           return NextResponse.json({ mode: "claim", url, code });
@@ -500,7 +505,9 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
         const key =
           result.errorKey === "connectionNotFound"
             ? "gitConnectionNotFound"
-            : "gitRepoNotFound";
+            : result.errorKey === "repoNameConflict"
+              ? "gitRepoNameConflict"
+              : "gitRepoNotFound";
         return NextResponse.json({ error: t(key) }, { status: result.status });
       }
       // Catching up pull requests from the repository (MIN-143): there needs to be a point

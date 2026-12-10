@@ -5,6 +5,8 @@ import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import { getProjectAccess } from "@/lib/server/project-access";
 import { createObjective } from "@/lib/server/objectives";
 import { importIssuesIntoProject } from "@/lib/server/import-issues";
+import { ensureIssueLimit } from "@/lib/server/entitlements";
+import { isPlanLimitError, planLimitResponse } from "@/lib/server/plan-limit-error";
 import {
   sanitizeSeedProposal,
   seedProposalToImportedIssues,
@@ -61,6 +63,15 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const proposal = sanitizeSeedProposal((body as { proposal?: unknown } | null)?.proposal);
   if (proposal.issues.length === 0) {
     return NextResponse.json({ error: t("importNoIssues") }, { status: 400 });
+  }
+
+  // The whole batch must fit in the owner's plan, as one created issue must
+  // (MIN-1106).
+  try {
+    await ensureIssueLimit(id, proposal.issues.length);
+  } catch (error) {
+    if (isPlanLimitError(error)) return planLimitResponse(error);
+    throw error;
   }
 
   // Objectives first: a ticket needs the identifier of its own BEFORE

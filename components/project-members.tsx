@@ -223,7 +223,7 @@ function InviteLinkSection({
 }) {
   const t = useTranslations("Members");
   const tc = useTranslations("Common");
-  const { link: data, isPending, changeRole, changingRole, reset, resetting } =
+  const { link: data, isPending, isError, refetch, changeRole, changingRole, reset, resetting } =
     useInviteLinkQuery(projectId, enabled);
   const [confirmReset, setConfirmReset] = useState(false);
   const setRole = (role: MemberRole, canComment: boolean) => {
@@ -244,7 +244,15 @@ function InviteLinkSection({
 
   return (
     <MembersSection layout={layout} title={t("inviteLinkTitle")} help={t("inviteLinkHint")} variant="block">
-      {isPending || !data ? (
+      {isError && !data ? (
+        // A failed read used to leave the skeleton forever (MIN-1106).
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">{t("inviteLinkLoadError")}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+            {tc("retry")}
+          </Button>
+        </div>
+      ) : isPending || !data ? (
         <div className="flex flex-col gap-2">
           <Skeleton className="h-9 w-full" />
         </div>

@@ -138,11 +138,19 @@ describe("fetchAvatarSeeds", () => {
 });
 
 describe("clearAvatarUploadToken", () => {
-  it("removes only the consumed signup token from auth metadata", async () => {
+  // The session's copy can be one token lifetime old (MIN-1106): the live
+  // record is the one rewritten, so a preference changed since survives.
+  it("removes only the consumed signup token from the live metadata", async () => {
     const writes: Array<Record<string, unknown>> = [];
     const client = {
       auth: {
         admin: {
+          getUserById: async () => ({
+            data: { user: { user_metadata: {
+              full_name: "Ada", avatar_seed: "seed", theme: "dark", avatar_upload_token: "single-use",
+            } } },
+            error: null,
+          }),
           updateUserById: async (_userId: string, attributes: Record<string, unknown>) => {
             writes.push(attributes);
             return { error: null };
@@ -154,11 +162,12 @@ describe("clearAvatarUploadToken", () => {
     await clearAvatarUploadToken(client, "user-id", {
       full_name: "Ada",
       avatar_seed: "seed",
+      theme: "light",
       avatar_upload_token: "single-use",
     });
 
     expect(writes).toEqual([
-      { user_metadata: { full_name: "Ada", avatar_seed: "seed" } },
+      { user_metadata: { full_name: "Ada", avatar_seed: "seed", theme: "dark" } },
     ]);
   });
 });

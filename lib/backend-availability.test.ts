@@ -28,6 +28,12 @@ describe("sanitizeBackendRetryPath", () => {
   });
 });
 
+describe("sanitizeBackendRetryPath after normalization", () => {
+  it("rejects a dot-segment path that becomes protocol-relative (MIN-1106)", () => {
+    expect(sanitizeBackendRetryPath("/a/..//evil.com")).toBe("/home");
+  });
+});
+
 describe("isBackendUnavailableError", () => {
   it("recognizes retryable Supabase and upstream failures", () => {
     expect(

@@ -34,6 +34,7 @@ import {
 import { recordAiUsage, newRunId } from "@/lib/server/ai-usage";
 import { ownerHasUsageBudget } from "@/lib/server/usage";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
+import { normalizeEmailAddress } from "@/lib/auth-entry";
 import { clientIpFromHeaders } from "@/lib/server/request-ip";
 import { consumeFeedbackVoiceLimit } from "@/lib/server/feedback/voice-limits";
 import type {
@@ -86,10 +87,10 @@ export async function requestOtpAction(
 ): Promise<OtpRequestState> {
   const ctx = await resolveBoard(token);
   if (!ctx) return { ok: false, error: "sendFailed" };
-  const trimmed = email.trim().toLowerCase();
-  if (!trimmed.includes("@") || trimmed.length < 5) {
-    return { ok: false, error: "invalidEmail" };
-  }
+  // One plain mailbox: it becomes the recipient, and its spelling the key
+  // of the per-address limit (MIN-1106).
+  const trimmed = normalizeEmailAddress(email);
+  if (!trimmed) return { ok: false, error: "invalidEmail" };
   const locale = (await getLocale()) as Locale;
   const result = await requestFeedbackOtp({
     boardId: ctx.board.id,

@@ -66,6 +66,8 @@ vi.mock("@/lib/server/members", () => ({
   canInvite: (value: { canWrite: boolean }) => value.canWrite,
 }));
 vi.mock("@/lib/server/entitlements", () => ({ getMemberLimit: async () => 5 }));
+const notifyInviter = vi.fn();
+vi.mock("@/lib/server/invitation-response", () => ({ notifyInviter }));
 vi.mock("@/lib/server/project-content", () => ({
   decodeProjectName: async (project: { name: string }) => project.name,
 }));
@@ -151,6 +153,19 @@ describe("invite link (MIN-1105)", () => {
       ok: false,
       error: "memberLimitReached",
     });
+  });
+
+  // MIN-1106: a join that settles email invitations tells their senders.
+  it("tells the senders of the invitations a join settled", async () => {
+    const created = await getInviteLink("p1", "member-1");
+    if (!created.ok) throw new Error("no link");
+    notifyInviter.mockReset();
+    rpcResult = { data: { project_id: "p1", joined: true, inviters: ["member-1", "owner-1"] }, error: null };
+    await joinByInviteLink("guest-1", created.link.token);
+    expect(notifyInviter.mock.calls).toEqual([
+      ["guest-1", "member-1", "p1", "accept"],
+      ["guest-1", "owner-1", "p1", "accept"],
+    ]);
   });
 
   it("an unknown link joins nothing", async () => {

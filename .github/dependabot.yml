@@ -8,6 +8,12 @@ updates:
       time: "07:00"
       timezone: Europe/Paris
     open-pull-requests-limit: 5
+    # A new version waits a few days before its pull request: compromised
+    # npm releases are usually caught and unpublished within that time
+    # (MIN-1106). Security updates are not delayed.
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
     labels:
       - dependencies
     commit-message:
@@ -37,6 +43,9 @@ updates:
       time: "07:15"
       timezone: Europe/Paris
     open-pull-requests-limit: 3
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
     labels:
       - dependencies
     commit-message:
@@ -57,6 +66,9 @@ updates:
       time: "07:30"
       timezone: Europe/Paris
     open-pull-requests-limit: 3
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
     labels:
       - dependencies
     commit-message:

@@ -38,6 +38,7 @@ import type {
   ReviewVerdict,
 } from "@/lib/pull-request-contract";
 import type { CommitDiff, CommitExtras, DeploymentOutcome, ReviewSubmission } from "./pr";
+import { FORGE_FILE_TIMEOUT_MS, MAX_FORGE_FILE_BYTES, readBoundedBytes } from "@/lib/server/bounded-response";
 
 /**
  * GitLab merge request operations (MIN-69), the mirror of `pr.ts` for GitLab
@@ -903,7 +904,10 @@ export async function getFileBytesAtRef(opts: {
   const url =
     `${GITLAB_API_BASE}/projects/${projectPath(opts.repoFullName)}/repository/files/` +
     `${encodeURIComponent(opts.path)}/raw?ref=${encodeURIComponent(opts.ref)}`;
-  const res = await fetch(url, { headers: gitlabHeaders(opts.token, "application/octet-stream") });
+  const res = await fetch(url, {
+    headers: gitlabHeaders(opts.token, "application/octet-stream"),
+    signal: AbortSignal.timeout(FORGE_FILE_TIMEOUT_MS),
+  });
   if (res.status === 404) return null;
   if (!res.ok) {
     let data: unknown = null;
@@ -914,7 +918,10 @@ export async function getFileBytesAtRef(opts: {
     }
     throw new GitlabApiError(errorMessage(data, res.status), res.status);
   }
-  return res.arrayBuffer();
+  // Previews only: a larger file is refused without being held (MIN-1106).
+  const bytes = await readBoundedBytes(res, MAX_FORGE_FILE_BYTES);
+  if (!bytes) throw new GitlabApiError("File too large to preview", 413);
+  return bytes;
 }
 
 /**

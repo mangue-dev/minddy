@@ -52,9 +52,17 @@ export function eventCancelsArming(trigger: RoutineTrigger, event: RoutineEventR
  * owner-authority work. Numo's reply to a reader's mention is written as the
  * reader's comment, so it is covered the same way. Members' and owners'
  * comments behave as before; a removed author is not a reader.
+ *
+ * A comment mirrored from the forge does not arm them either (MIN-1106): it
+ * is stored under the account that linked the repository, but anyone who can
+ * comment on the forge wrote it.
  */
-async function commentByReader(projectId: string, event: Pick<RoutineEventRow, "event" | "source_id">): Promise<boolean> {
+async function commentCannotArm(projectId: string, event: Pick<RoutineEventRow, "event" | "source_id">): Promise<boolean> {
   if (event.event !== "issue.comment_added" || !event.source_id) return false;
+  const mirrored = await getServiceClient().from("github_issue_comment_syncs")
+    .select("comment_id").eq("comment_id", event.source_id).maybeSingle();
+  check(mirrored.error);
+  if (mirrored.data) return true;
   const result = await commentStore(getServiceClient()).select("author_id").eq("id", event.source_id).maybeSingle();
   check(result.error);
   const authorId = result.data?.author_id;
@@ -110,7 +118,7 @@ async function evaluateArming(arming: Arming, routine: Routine, budget: Admissio
   if (trigger.type === "event" && trigger.event === "issue.comment_added") {
     const sourceResult = event?.id === arming.event_id ? { data: event, error: null } : await service.from("routine_events").select("event, source_id").eq("id", arming.event_id).maybeSingle();
     check(sourceResult.error);
-    if (sourceResult.data && await commentByReader(routine.project_id, sourceResult.data)) { await update({ state: "cancelled" }); return; }
+    if (sourceResult.data && await commentCannotArm(routine.project_id, sourceResult.data)) { await update({ state: "cancelled" }); return; }
   }
   if (event?.cause_routine_id === routine.id || event?.cause_routine_ids?.includes(routine.id)) return;
   if (event && event.id !== arming.event_id && eventCancelsArming(trigger, event)) { await update({ state: "cancelled" }); return; }
@@ -188,11 +196,11 @@ async function processEvent(event: RoutineEventRow, budget: AdmissionBudget) {
   const service = getServiceClient();
   const result = await service.from("agent_routines").select("*").eq("project_id", event.project_id).eq("enabled", true).is("deleted_at", null).neq("trigger_type", "schedule");
   check(result.error);
-  const readerComment = (result.data?.length ?? 0) > 0 && await commentByReader(event.project_id, event);
+  const untrustedComment = (result.data?.length ?? 0) > 0 && await commentCannotArm(event.project_id, event);
   for (const row of result.data ?? []) {
     const routine = await decodeRoutine(row, row.owner_id) as unknown as Routine;
     const trigger = parseRoutineTrigger(routine.trigger);
-    if (!readerComment && eventMatchesTrigger(trigger, event) && event.cause_routine_id !== routine.id && !event.cause_routine_ids?.includes(routine.id) && (event.cause_routine_ids?.length ?? 0) < 8) {
+    if (!untrustedComment && eventMatchesTrigger(trigger, event) && event.cause_routine_id !== routine.id && !event.cause_routine_ids?.includes(routine.id) && (event.cause_routine_ids?.length ?? 0) < 8) {
       const armed = await service.rpc("arm_routine_event", { p_routine_id: routine.id, p_revision: routine.trigger_revision, p_event_id: event.id, p_delay_minutes: trigger.type === "schedule" ? 0 : trigger.delayMinutes ?? 0 });
       check(armed.error);
     }

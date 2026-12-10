@@ -33,9 +33,10 @@ import {
  * Hook relay: GitLab hooks live ON THE REPOSITORY. In relay mode the hook URL
  * points at Cloud's `/api/relay/gitlab/webhook`, which verifies the per-repo
  * `X-Gitlab-Token` against the secret the instance pushed at hook-registration
- * time (`registerGitlabHookSecret`) and enqueues a fan-out delivery that the
- * worker re-signs with the SAME secret — the instance verification path is
- * unchanged.
+ * time (`registerGitlabHookSecret`) and enqueues a fan-out delivery. Cloud
+ * keeps only that secret's digest, so the worker signs the delivery with the
+ * instance's relay webhook secret (`X-Minddy-Relay-Signature`), which the
+ * instance's GitLab receiver verifies (MIN-1106).
  */
 
 export const RELAY_GITLAB_STATE_KIND = "forge-relay-gitlab-authorize";
@@ -113,6 +114,8 @@ export function signCloudGitlabState(payload: {
   userId: string;
   callbackOrigin: string;
   returnPath?: string;
+  /** Hash of the consent nonce of the browser that confirmed (broker-consent.ts). */
+  consent: string;
 }): string {
   const body = Buffer.from(
     JSON.stringify({ kind: "forge-relay-gitlab-cloud", ...payload, iat: Date.now() }),
@@ -127,6 +130,7 @@ export function verifyCloudGitlabState(
   userId: string;
   callbackOrigin: string;
   returnPath?: string;
+  consent?: string;
 } | null {
   if (!token) return null;
   const dotIndex = token.indexOf(".");
@@ -149,6 +153,7 @@ export function verifyCloudGitlabState(
       userId?: string;
       callbackOrigin?: string;
       returnPath?: string;
+      consent?: string;
       iat?: number;
     };
     if (
@@ -169,6 +174,7 @@ export function verifyCloudGitlabState(
       safeRelayReturnPath(payload.returnPath) === payload.returnPath
         ? { returnPath: payload.returnPath }
         : {}),
+      ...(typeof payload.consent === "string" ? { consent: payload.consent } : {}),
     };
   } catch {
     return null;

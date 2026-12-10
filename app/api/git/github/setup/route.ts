@@ -1,16 +1,23 @@
-import { projectPath } from "@/lib/app-urls";
 import { type NextRequest, NextResponse } from "next/server";
-import { verifyGitLinkState, ACCOUNT_CONNECT_PROJECT } from "@/lib/server/git/link-state";
+import { signGitLinkState, verifyGitLinkState } from "@/lib/server/git/link-state";
 import {
   readForgeCallbackSession,
   sessionMatchesState,
 } from "@/lib/server/git/callback-session";
-import { getServiceClient } from "@/lib/supabase-service";
-import { getInstallationAccount } from "@/lib/server/git/github-app";
-import { getGithubUserAuthorizeUrl } from "@/lib/server/git/github-user-auth";
-import { upsertGithubConnection } from "@/lib/server/git/connections";
+import {
+  getGithubUserAuthorizeUrl,
+  githubUserCanAccessInstallation,
+  isLocalGithubUserAuthConfigured,
+} from "@/lib/server/git/github-user-auth";
+import { getGithubUserToken } from "@/lib/server/git/user-identities";
+import {
+  bindGithubInstallation,
+  githubSetupReturn,
+  githubSetupSuccessSuffix,
+} from "@/lib/server/git/github-installation-binding";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
 import { isManagedForgeEnabled } from "@/lib/managed-services";
+import { bindBrowserToForgeFlow } from "@/lib/server/forge-relay/broker-consent";
 import {
   reserveRelayClaimInstallation,
   signRelayClaimAuthorizationState,
@@ -23,9 +30,11 @@ import {
  * After the user installs the minddy app on an account/repository, GitHub
  * redirects here with `installation_id`, `setup_action` and our signed `state`. The
  * `state` says which project to return to; the SESSION says which account owns
- * the installation (MIN-324 — see callback-session.ts). After checking both,
- * we save the connection at account level, then return
- * the user to the project settings to choose a repository.
+ * the installation (MIN-324 — see callback-session.ts). The user's GitHub
+ * account must also see the installation (MIN-1106), checked with their
+ * linked GitHub identity or through GitHub user authorization. Then we save
+ * the connection at account level and return the user to the project
+ * settings to choose a repository.
  *
  * RELAY claims (docs/managed-forge-relay-plan.md): when the state is a
  * forge-relay claim state, the callback reserves one installation for the
@@ -77,17 +86,21 @@ export async function GET(request: NextRequest) {
       );
     }
     try {
+      // Only this browser may finish the claim: an authorize link handed to
+      // someone else fails at the callback (MIN-1106).
+      const browser = bindBrowserToForgeFlow();
       const state = signRelayClaimAuthorizationState({
         instanceId: relayClaim.instanceId,
         code: relayClaim.code,
         installationId,
+        consent: browser.consent,
       });
-      return NextResponse.redirect(
+      return browser.apply(NextResponse.redirect(
         getGithubUserAuthorizeUrl({
           redirectUri: `${origin}/api/relay/github/user-callback`,
           state,
         }),
-      );
+      ));
     } catch (err) {
       console.error("[git/github/setup] claim authorization failed:", err);
       return failPage(
@@ -110,17 +123,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const isAccount = state.projectId === ACCOUNT_CONNECT_PROJECT;
-  // An install initiated from the creation wizard (MIN-62) returns to
-  // /home: at this stage the project does not yet exist, it is the draft in
-  // session which reopens the wizard where it left off. Otherwise, return to
-  // git settings of the project (or account).
-  const isWizard = isAccount && state.origin === "wizard";
-  const base = isWizard
-    ? "/home?setup=git"
-    : isAccount
-      ? "/settings?tab=git"
-      : `${projectPath(state.projectId, "settings")}?tab=git`;
+  const target = githubSetupReturn(state);
+  const { base } = target;
 
   // A valid `state` is not an identity: its bearer may have minted it
   // from another account. Without a corresponding session, nothing is written.
@@ -131,7 +135,7 @@ export async function GET(request: NextRequest) {
   }
 
   const installationId = installationIdRaw ? Number(installationIdRaw) : NaN;
-  if (!Number.isFinite(installationId) || installationId <= 0) {
+  if (!Number.isSafeInteger(installationId) || installationId <= 0) {
     // setup_action === 'request' (org approval pending) or install canceled.
     return applyCookies(
       NextResponse.redirect(new URL(`${base}&git=error`, origin)),
@@ -139,43 +143,33 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // An installation CLAIMED by a relay instance must not become a Cloud
-    // connection: the webhook receiver routes claimed installations to their
-    // instance and skips local handlers, so the Cloud account would silently
-    // stop receiving PR and issue events.
-    const { data: relayClaimed } = await getServiceClient()
-      .from("forge_relay_installations")
-      .select("id")
-      .eq("installation_id", installationId)
-      .limit(1)
-      .maybeSingle();
-    if (relayClaimed) {
-      console.error(
-        "[git/github/setup] installation is claimed by a forge-relay instance",
-      );
+    // GitHub documents this `installation_id` as spoofable (MIN-1106): the
+    // installation is bound only once the user's own GitHub account is shown
+    // to see it. A linked GitHub identity answers directly; otherwise GitHub
+    // user authorization does, and the callback finishes the binding.
+    const identity = await getGithubUserToken(state.userId);
+    if (identity && await githubUserCanAccessInstallation(identity.token, installationId)) {
+      const connectionId = await bindGithubInstallation(state.userId, installationId);
+      return applyCookies(NextResponse.redirect(
+        new URL(`${base}${githubSetupSuccessSuffix(target, connectionId)}`, origin),
+      ));
+    }
+    if (!isLocalGithubUserAuthConfigured()) {
+      console.error("[git/github/setup] installation access cannot be verified");
       return applyCookies(
         NextResponse.redirect(new URL(`${base}&git=error`, origin)),
       );
     }
-    const account = await getInstallationAccount(installationId);
-    const connectionId = await upsertGithubConnection({
-      // `state.userId` rather than `sessionUserId`: the guard above has them
-      // made equal, and this is typed `string`.
-      userId: state.userId,
-      installationId,
-      accountLogin: account?.login ?? null,
-      accountType: account?.type ?? null,
-      repositorySelection: account?.repositorySelection ?? null,
-    });
-    // The wizard needs the login id to open the repository selector
-    // on the return; the account settings don't do anything about it.
-    const suffix =
-      isAccount && !isWizard
-        ? "&git=connected"
-        : `&git=connected&connection=${encodeURIComponent(connectionId)}`;
-    return applyCookies(
-      NextResponse.redirect(new URL(`${base}${suffix}`, origin)),
-    );
+    return applyCookies(NextResponse.redirect(getGithubUserAuthorizeUrl({
+      redirectUri: `${origin}/api/git/github/user-callback`,
+      state: signGitLinkState({
+        projectId: state.projectId,
+        userId: state.userId,
+        provider: "github",
+        origin: state.origin,
+        installationId,
+      }),
+    })));
   } catch (err) {
     // Including `GithubInstallationOwnedByAnotherUserError`: the screen says
     // “error”, and nothing more — especially not who owns the installation.

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { BROKER_CONSENT_COOKIE, consentHash } from "@/lib/server/forge-relay/broker-consent";
 
 import {
   FakeQuery,
@@ -89,11 +90,15 @@ function setupRequest(state: string, installationId = "4242") {
   } as never;
 }
 
-function callbackRequest(state: string) {
+/** The forge's return, in the browser that went through setup when `from` is given. */
+function callbackRequest(state: string, from?: Response) {
+  const nonce = (from as { cookies?: { get(name: string): { value: string } | undefined } } | undefined)
+    ?.cookies?.get(BROKER_CONSENT_COOKIE)?.value;
   return {
     nextUrl: new URL(
       `http://localhost/api/relay/github/user-callback?code=oauth-code&state=${encodeURIComponent(state)}`,
     ),
+    cookies: { get: (name: string) => (name === BROKER_CONSENT_COOKIE && nonce ? { value: nonce } : undefined) },
   } as never;
 }
 
@@ -138,7 +143,7 @@ describe("GET /api/git/github/setup — relay claim branch", () => {
       setupResponse.headers.get("location") as string,
     );
     const response = await confirmClaim(
-      callbackRequest(authorizationUrl.searchParams.get("state") as string),
+      callbackRequest(authorizationUrl.searchParams.get("state") as string, setupResponse),
     );
     expect(response.status).toBe(200);
     const html = await response.text();
@@ -192,7 +197,7 @@ describe("GET /api/git/github/setup — relay claim branch", () => {
       setupResponse.headers.get("location") as string,
     );
     const response = await confirmClaim(
-      callbackRequest(authorizationUrl.searchParams.get("state") as string),
+      callbackRequest(authorizationUrl.searchParams.get("state") as string, setupResponse),
     );
     expect(response.status).toBe(409);
     const html = await response.text();
@@ -201,17 +206,33 @@ describe("GET /api/git/github/setup — relay claim branch", () => {
     expect(fakeTables["forge_relay_installations"]).toHaveLength(0);
   });
 
+  // MIN-1106: an authorize link carried to another browser (a repository
+  // admin lured by the instance's owner) must not bind the installation.
+  it("refuses a claim finished in a browser that did not go through setup", async () => {
+    const state = await prepareClaim();
+    const setupResponse = await setup(setupRequest(state));
+    const authorizationUrl = new URL(setupResponse.headers.get("location") as string);
+    const response = await confirmClaim(
+      callbackRequest(authorizationUrl.searchParams.get("state") as string),
+    );
+    expect(response.status).toBe(403);
+    expect(fakeTables["forge_relay_installations"]).toHaveLength(0);
+  });
+
   it("refuses an authorized callback that swaps the reserved installation", async () => {
     const state = await prepareClaim();
     const setupResponse = await setup(setupRequest(state, "4242"));
     expect(setupResponse.status).toBe(307);
 
+    const nonce = (setupResponse as unknown as { cookies: { get(name: string): { value: string } } })
+      .cookies.get(BROKER_CONSENT_COOKIE).value;
     const swappedState = signRelayClaimAuthorizationState({
       instanceId: INSTANCE_ID,
       code: CODE,
       installationId: 9999,
+      consent: consentHash(nonce),
     });
-    const response = await confirmClaim(callbackRequest(swappedState));
+    const response = await confirmClaim(callbackRequest(swappedState, setupResponse));
     expect(response.status).toBe(409);
     const html = await response.text();
     expect(html).toContain("GitHub authorization failed");

@@ -4,10 +4,13 @@ name: Publish to MCP registry
 # (registry.modelcontextprotocol.io) after each core release, and on demand.
 # Runs outside `release.yml` on purpose: a registry hiccup must neither fail a
 # finished release nor make the release workflow unreplayable.
+#
+# `release.yml` dispatches it once the release is published: a release created
+# with the workflow token starts no `release` event run (MIN-1106). The job
+# sits behind the `public-release` environment, like every other publication,
+# and publishes the manifest of the release tag, never of the dispatching ref.
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       version:
@@ -15,9 +18,7 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
-  id-token: write
+permissions: {}
 
 concurrency:
   group: publish-mcp-registry
@@ -28,14 +29,19 @@ jobs:
     name: Publish server.json to the official registry
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: public-release
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: v${{ inputs.version }}
           persist-credentials: false
 
       - name: Check the manifest matches the released version
         env:
-          RELEASE_VERSION: ${{ github.event.release.tag_name || inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version }}
         run: |
           VERSION=${RELEASE_VERSION#v}
           test "$(node -p "require('./server.json').version")" = "$VERSION" || {

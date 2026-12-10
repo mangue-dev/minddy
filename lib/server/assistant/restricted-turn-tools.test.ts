@@ -1,0 +1,86 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { executeTool, type ToolContext } from "./execute-tool";
+
+/**
+ * MIN-1106 — a review asked from the forge runs on the project owner's
+ * account for someone else, so its turn reads the project it was asked in and
+ * nothing else. The refusal comes before any tool runs.
+ */
+
+const PINNED = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const REFUSAL = "This review can only read the project it was asked in";
+
+const h = vi.hoisted(() => ({ getProjectAccess: vi.fn() }));
+vi.mock("@/lib/server/project-access", async (original) => ({
+  ...await original<typeof import("@/lib/server/project-access")>(),
+  getProjectAccess: h.getProjectAccess,
+}));
+
+function context(): ToolContext {
+  return {
+    projectId: PINNED,
+    pinnedProjectId: PINNED,
+    userId: "owner",
+    supabase: {} as SupabaseClient,
+    service: {} as SupabaseClient,
+    locale: "en",
+  };
+}
+
+const errorOf = (execution: { result: unknown }) =>
+  String((execution.result as { error?: unknown }).error ?? "");
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.getProjectAccess.mockResolvedValue(null);
+});
+
+describe("a turn pinned to one project", () => {
+  it("refuses writes, even in that project", async () => {
+    const result = await executeTool("create_issue", { project_id: PINNED, title: "x" }, context());
+    expect(errorOf(result)).toContain(REFUSAL);
+    expect(h.getProjectAccess).not.toHaveBeenCalled();
+  });
+
+  it("refuses the account's personal reads", async () => {
+    expect(errorOf(await executeTool("list_projects", {}, context()))).toContain(REFUSAL);
+  });
+
+  it("refuses reads of another project", async () => {
+    const result = await executeTool("list_issues", { project_id: OTHER }, context());
+    expect(errorOf(result)).toContain(REFUSAL);
+    expect(h.getProjectAccess).not.toHaveBeenCalled();
+  });
+
+  it("lets a read of its own project through, aimed at it", async () => {
+    const result = await executeTool("list_issues", {}, context());
+    expect(errorOf(result)).not.toContain(REFUSAL);
+  });
+});
+
+describe("a routine occurrence (MIN-1106)", () => {
+  const routine = (): ToolContext => ({ ...context(), pinnedProjectId: null, routineId: "routine-1" });
+
+  it("never administers, acts on the forge, replies publicly or calls outside", async () => {
+    for (const [tool, args] of [
+      ["invite_member", { project_id: PINNED, email: "a@example.com" }],
+      ["update_member_role", { project_id: PINNED, user_id: "u", role: "member" }],
+      ["create_routine", { project_id: PINNED }],
+      ["merge_pull_request", { project_id: PINNED, pull_request_id: "pr" }],
+      ["respond_to_feedback", { project_id: PINNED, feedback_post_id: "f", body: "x" }],
+      ["call_mcp_tool", { connection_id: "c", tool: "t" }],
+      ["update_account_settings", {}],
+      ["cancel_invitation", { project_id: PINNED, invitation_id: "i" }],
+    ] as const) {
+      expect(errorOf(await executeTool(tool, { ...args }, routine()))).toContain("A routine cannot do this");
+    }
+    expect(h.getProjectAccess).not.toHaveBeenCalled();
+  });
+
+  it("keeps organizing work", async () => {
+    const result = await executeTool("list_issues", { project_id: PINNED }, routine());
+    expect(errorOf(result)).not.toContain("A routine cannot do this");
+  });
+});

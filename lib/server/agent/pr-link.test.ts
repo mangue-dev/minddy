@@ -309,6 +309,13 @@ describe("resolveProjectPullRequest", () => {
     });
   });
 
+  it("refuses the URL of another repository's pull request (MIN-1106)", async () => {
+    await expect(resolve("https://github.com/someone/else/pull/42")).resolves.toEqual({ error: "outside_repo" });
+    await expect(resolve(`https://gitlab.com/${REPO}/-/merge_requests/42`)).resolves.toEqual({ error: "outside_repo" });
+    await expect(resolve(`https://github.com/${REPO.toUpperCase()}/pull/42`)).resolves.toEqual({ pr: world.prs[0] });
+    expect(sweep).not.toHaveBeenCalled();
+  });
+
   it("rejects references that do not name a pull request", async () => {
     await expect(resolve("MIN-42")).resolves.toEqual({ error: "invalid_ref" });
   });

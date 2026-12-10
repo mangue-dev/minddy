@@ -151,6 +151,7 @@ describe("cloud-signed state", () => {
       instanceId: INSTANCE_ID,
       userId: "user-on-instance",
       callbackOrigin: "https://on-prem.example.com",
+      consent: "c".repeat(64),
     });
     expect(verifyCloudUserState(token)).toMatchObject({
       instanceId: INSTANCE_ID,
@@ -223,5 +224,17 @@ describe("user deliveries", () => {
         deliveryId,
       }),
     ).resolves.toEqual({ status: "pending" });
+  });
+});
+
+describe("safeRelayReturnPath (MIN-1106)", () => {
+  it("refuses control characters the URL parser would drop", async () => {
+    const { safeRelayReturnPath, RELAY_DEFAULT_RETURN_PATH } = await import("./user-broker");
+    for (const hostile of ["/\t/evil.example", "/\u000b/evil.example", "/\u0000x", "/\r\n/evil.example"]) {
+      expect(safeRelayReturnPath(hostile)).toBe(RELAY_DEFAULT_RETURN_PATH);
+      expect(new URL(safeRelayReturnPath(hostile), "https://on-prem.example.com").origin)
+        .toBe("https://on-prem.example.com");
+    }
+    expect(safeRelayReturnPath("/projects/p-1/settings?tab=git")).toBe("/projects/p-1/settings?tab=git");
   });
 });

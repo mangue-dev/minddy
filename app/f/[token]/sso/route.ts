@@ -34,6 +34,15 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
   const jwt = request.nextUrl.searchParams.get("jwt");
   if (!jwt) return NextResponse.redirect(failureUrl);
 
+  // Only a page the person opens signs them in: an image, frame or script
+  // another site loads cannot sign a visitor into its own identity
+  // (MIN-1106). Browsers that send no fetch metadata pass.
+  const dest = request.headers.get("sec-fetch-dest");
+  const mode = request.headers.get("sec-fetch-mode");
+  if ((dest && dest !== "document") || (mode && mode !== "navigate")) {
+    return NextResponse.redirect(failureUrl);
+  }
+
   const rate = checkSessionRateLimit(getClientIp(request), `feedback-sso:${token}`, {
     limit: 20,
   });

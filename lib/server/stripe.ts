@@ -179,8 +179,10 @@ export function isMissingCustomerError(error: unknown): boolean {
 type StripeRequestTarget =
   | { resource: "customers" }
   | { resource: "checkoutSessions" }
+  | { resource: "checkoutSession"; sessionId: string; action?: "expire" }
   | { resource: "portalSessions" }
   | { resource: "subscription"; subscriptionId: string }
+  | { resource: "customerSubscriptions"; customerId: string }
   | { resource: "price"; priceId: string };
 
 function stripeRequestUrl(target: StripeRequestTarget): URL {
@@ -189,12 +191,24 @@ function stripeRequestUrl(target: StripeRequestTarget): URL {
       return new URL("https://api.stripe.com/v1/customers");
     case "checkoutSessions":
       return new URL("https://api.stripe.com/v1/checkout/sessions");
+    case "checkoutSession":
+      return new URL(
+        `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(target.sessionId)}` +
+          (target.action ? `/${target.action}` : ""),
+      );
     case "portalSessions":
       return new URL("https://api.stripe.com/v1/billing_portal/sessions");
     case "price":
       return new URL(
         `https://api.stripe.com/v1/prices/${encodeURIComponent(target.priceId)}`,
       );
+    case "customerSubscriptions": {
+      const url = new URL("https://api.stripe.com/v1/subscriptions");
+      url.searchParams.set("customer", target.customerId);
+      url.searchParams.set("status", "all");
+      url.searchParams.set("limit", "100");
+      return url;
+    }
     case "subscription":
       return new URL(
         `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(target.subscriptionId)}`,
@@ -311,6 +325,38 @@ export async function createStripePortalSession(params: {
 
 export async function fetchStripePrice(priceId: string): Promise<StripePrice> {
   return stripeRequest<StripePrice>({ resource: "price", priceId });
+}
+
+/**
+ * Closes an earlier checkout session before a new one opens (MIN-1106): each
+ * stayed payable for 24 hours, and paying two left two subscriptions while
+ * the account tracked only the last. Returns `complete` when that session was
+ * already paid, so the caller opens no second one; a session Stripe no longer
+ * knows, or one already expired, reads `closed`.
+ */
+export async function closeStripeCheckoutSession(
+  sessionId: string,
+): Promise<"closed" | "complete"> {
+  try {
+    await stripeRequest({ resource: "checkoutSession", sessionId, action: "expire" },
+      new URLSearchParams());
+    return "closed";
+  } catch (error) {
+    if (!(error instanceof StripeApiError)) throw error;
+    if (error.status === 404) return "closed";
+    const session = await stripeRequest<{ status?: string | null }>(
+      { resource: "checkoutSession", sessionId });
+    return session.status === "complete" ? "complete" : "closed";
+  }
+}
+
+/** Subscriptions of a customer that still bill, whichever one the account tracks. */
+export async function listLiveStripeSubscriptionIds(customerId: string): Promise<string[]> {
+  const list = await stripeRequest<{ data?: Array<{ id: string; status: string }> }>(
+    { resource: "customerSubscriptions", customerId });
+  return (list.data ?? [])
+    .filter((s) => s.status !== "canceled" && s.status !== "incomplete_expired")
+    .map((s) => s.id);
 }
 
 export async function fetchStripeSubscription(

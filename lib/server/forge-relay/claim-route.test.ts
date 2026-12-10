@@ -28,13 +28,14 @@ vi.mock("@/lib/server/git/github-app", () => ({
   getGithubAppSlug: () => "minddy",
 }));
 
-const { GET: claim } = await import("@/app/api/relay/github/claim/route");
+const { GET: claim, POST: confirm } = await import("@/app/api/relay/github/claim/route");
+const { NextRequest } = await import("next/server");
 const { createPendingRelayClaim } = await import("@/lib/server/forge-relay/claims");
 
 function claimRequest() {
-  return new Request(
+  return new NextRequest(
     `http://localhost/api/relay/github/claim?instance=${INSTANCE_ID}&code=${CODE}`,
-  ) as never;
+  );
 }
 
 beforeEach(() => {
@@ -50,13 +51,53 @@ beforeEach(() => {
 });
 
 describe("GET /api/relay/github/claim", () => {
-  it("redirects an active instance's claim to the GitHub App installation page", async () => {
+  it("names the instance and asks for confirmation before GitHub (MIN-1106)", async () => {
     await createPendingRelayClaim({ instanceId: INSTANCE_ID, code: CODE });
     const response = await claim(claimRequest());
-    expect(response.status).toBe(307);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(await response.text()).toContain("Connect GitHub to on-prem?");
+    expect(response.headers.get("set-cookie")).toMatch(/minddy_relay_claim=[0-9a-f]{64}.*SameSite=strict/i);
+  });
+
+  it("escapes the instance name its operator chose", async () => {
+    setFakeTable("forge_relay_instances", [
+      { id: INSTANCE_ID, name: "<script>alert(1)</script>", status: "active" },
+    ]);
+    await createPendingRelayClaim({ instanceId: INSTANCE_ID, code: CODE });
+    const html = await (await claim(claimRequest())).text();
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("&#60;script&#62;");
+  });
+
+  function confirmation(nonce: string, cookie: string | null) {
+    const body = new URLSearchParams({ instance: INSTANCE_ID, code: CODE, nonce });
+    return new NextRequest("http://localhost/api/relay/github/claim", {
+      method: "POST",
+      body,
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        ...(cookie ? { cookie: `minddy_relay_claim=${cookie}` } : {}),
+      },
+    });
+  }
+
+  it("redirects to the GitHub App installation page once confirmed", async () => {
+    await createPendingRelayClaim({ instanceId: INSTANCE_ID, code: CODE });
+    const nonce = "a".repeat(64);
+    const response = await confirm(confirmation(nonce, nonce));
+    expect(response.status).toBe(303);
     expect(response.headers.get("location")).toContain(
       "https://github.com/apps/minddy/installations/new",
     );
+  });
+
+  it("refuses a confirmation posted without the page's cookie", async () => {
+    await createPendingRelayClaim({ instanceId: INSTANCE_ID, code: CODE });
+    const nonce = "a".repeat(64);
+    expect((await confirm(confirmation(nonce, null))).status).toBe(403);
+    expect((await confirm(confirmation(nonce, "b".repeat(64)))).status).toBe(403);
   });
 
   it("refuses a syntactically valid code that the instance did not register", async () => {

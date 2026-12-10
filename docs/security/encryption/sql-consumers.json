@@ -24,9 +24,9 @@
       "relations": [
         "projects",
         "conversations",
+        "assistant_messages",
         "numo_conversation_ids",
-        "numo_conversation_state",
-        "assistant_messages"
+        "numo_conversation_state"
       ]
     },
     "ai_decision_evaluations_weekly": {
@@ -36,24 +36,13 @@
       ]
     },
     "numo_user_conversation_history": {
-      "sha256": "84571d18cf3c74a38e29a3254626fa2c60ab31a7f6b6179192f9c4ee5c297d00",
+      "sha256": "7e5d1df9b656c837c6844f751db94ec7e9ecc78ea8a11167b3bbe2d7e482837c",
       "relations": [
         "numo_conversation_history"
       ]
     }
   },
   "functions": {
-    "auth_account_status(text)": {
-      "sha256": "b895b133149dc24cea17f344cb6dac0c49d95a1637f180656d6d622e705996d5",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [],
-      "protectedRelations": [],
-      "functionReferences": []
-    },
     "mfa_aal_ok()": {
       "sha256": "1a2e877e145c5635b966e5ed6adb0add1ad2a9d6c8b749a37ff41af12fe6f45f",
       "securityDefiner": true,
@@ -158,8 +147,43 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "capture_numo_event()": {
+      "sha256": "b513b71e06645761b7e975d165b492ccf70e11d0bafc54bfbb56759e307928f4",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "pages",
+        "issues",
+        "projects",
+        "objectives",
+        "issue_events",
+        "notifications",
+        "page_comments",
+        "agent_routines",
+        "feedback_posts",
+        "routine_events",
+        "numo_routine_occurrences"
+      ],
+      "protectedRelations": [
+        "pages",
+        "issues",
+        "projects",
+        "objectives",
+        "issue_events",
+        "page_comments",
+        "agent_routines",
+        "feedback_posts",
+        "numo_routine_occurrences"
+      ],
+      "functionReferences": [
+        "routine_event_actor"
+      ]
+    },
     "guard_page_content()": {
-      "sha256": "ede1ee6e41958cbcc752c5c07e0903f6bd6e3624f4c84de27e54763dca9a9e0f",
+      "sha256": "d23efb42a85207223c7c9afdc1fb2ee75feaf118b44ffdbaba115893744ee69b",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -172,7 +196,9 @@
       "protectedRelations": [
         "pages"
       ],
-      "functionReferences": []
+      "functionReferences": [
+        "only_clears_columns"
+      ]
     },
     "guard_push_content()": {
       "sha256": "7095dba1b98432547083496fb1a2763a4247f1792a81515525cf39aca96a6eb3",
@@ -204,7 +230,7 @@
       "functionReferences": []
     },
     "broadcast_views_row()": {
-      "sha256": "25b667054b19d1210f83de904e7666f24e334222e28950f624a046ca8436dbbd",
+      "sha256": "19129c0a12e3fef3b56a1dd3604b3efd1b08252d6840f1aa3431931830e645ec",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -265,6 +291,23 @@
         "objectives",
         "agent_routines",
         "user_scratchpad"
+      ],
+      "functionReferences": []
+    },
+    "triage_issue_counts()": {
+      "sha256": "aae6b4be6e223c0a7f6d33977f96b71a199bd6e6c5542adfcc09ebe149f4a67f",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "issues",
+        "projects"
+      ],
+      "protectedRelations": [
+        "issues",
+        "projects"
       ],
       "functionReferences": []
     },
@@ -366,19 +409,16 @@
       "functionReferences": []
     },
     "storage_quota_ok(uuid)": {
-      "sha256": "65afd52cdd66cf9de4c23dc877f3d08549901904ac35f5f15f7734a494df32d3",
+      "sha256": "22debec06a51ff1ee20fbeea80aa8b8bfffb78d99d46d94931e517bc6ca686c6",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
       ],
       "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "plan_storage_quotas"
-      ],
+      "relations": [],
       "protectedRelations": [],
       "functionReferences": [
-        "effective_plan_id",
-        "account_storage_bytes"
+        "storage_quota_ok_for"
       ]
     },
     "activate_page_content()": {
@@ -492,15 +532,15 @@
       "configuration": [
         "search_path=\"\""
       ],
-      "acl": "{postgres=X/postgres}",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
         "issues",
         "comments",
         "projects",
         "objectives",
         "feedback_posts",
-        "issue_categories",
-        "routine_events"
+        "routine_events",
+        "issue_categories"
       ],
       "protectedRelations": [
         "issues",
@@ -853,7 +893,7 @@
       "functionReferences": []
     },
     "set_comment_updated_at()": {
-      "sha256": "d8d7e3b097a2dfb0d7079faa14888c727a95211028c82396fdba5094c3e1dd7f",
+      "sha256": "546d82ff025bb9bc7988c024025d3b4e5451c0ad940cf98872ab3444d18a6c14",
       "securityDefiner": false,
       "configuration": [
         "search_path=\"\""
@@ -879,6 +919,17 @@
         "pages",
         "projects"
       ],
+      "functionReferences": []
+    },
+    "auth_account_status(text)": {
+      "sha256": "b895b133149dc24cea17f344cb6dac0c49d95a1637f180656d6d622e705996d5",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
       "functionReferences": []
     },
     "auth_session_is_current()": {
@@ -930,6 +981,28 @@
       "functionReferences": [
         "is_project_owner"
       ]
+    },
+    "clear_stale_page_writer()": {
+      "sha256": "29ddf83a02ece563fe4c8d2a6786ea77046425590e9eda101169c3f76f421e54",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "get_role_admin_accounts()": {
+      "sha256": "1f1317bbe6142d23dff287a81b46943fb0cc2196ee020fc2b279ebb262bc278f",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
     },
     "guard_forge_mention_key()": {
       "sha256": "1651cb3b83af5d0fbf42227c1904e164a46e3d1d4f6d0fb615f87b4171ca8ce0",
@@ -1021,6 +1094,17 @@
       "functionReferences": [
         "rotate_user_realtime_generation"
       ]
+    },
+    "routine_event_actor(uuid)": {
+      "sha256": "b7b4ce216d763a27f2453cf471939622abc0afdddbd60c9aa907d94347f95058",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
     },
     "activate_api_key_content()": {
       "sha256": "df8d60fa3f20f2deee5fb1d028751971192fef0de10d60d3fe58f8b022edeef3",
@@ -1160,7 +1244,7 @@
       "functionReferences": []
     },
     "guard_history_encryption()": {
-      "sha256": "1bbf66ddcabcf20d6bfcc5166daec1dab96db53d66c64b5aad9f99ef536e1102",
+      "sha256": "47a530465d152f434e9b66d504fafdd3cece667537e9657a1af476a2ec76e5b0",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -1258,7 +1342,7 @@
       "functionReferences": []
     },
     "recover_stale_numo_turns()": {
-      "sha256": "94adecabb8430e693fa1625dd160144e5966bf011bfa54eca6e12797db01e922",
+      "sha256": "482f4531eb2a0dc2312784d40e53c61e0a785414305d4fd86d0ecbcea47d47d5",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -1266,11 +1350,13 @@
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
         "conversations",
-        "numo_assistant_turns"
+        "numo_assistant_turns",
+        "numo_routine_occurrences"
       ],
       "protectedRelations": [
         "conversations",
-        "numo_assistant_turns"
+        "numo_assistant_turns",
+        "numo_routine_occurrences"
       ],
       "functionReferences": []
     },
@@ -1293,7 +1379,7 @@
       ]
     },
     "retry_numo_turn(uuid,uuid)": {
-      "sha256": "5caa59ee709e47ddafd46cb010cdfab073a188e06d3141511e974742e9167e1f",
+      "sha256": "6fa7018f96d653f1268d0c54f33f7abb675c3fc2b54db5e66e18ec3e3107b455",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -1320,8 +1406,39 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "storage_quota_ok_for(uuid)": {
+      "sha256": "80aeb8b55b7c1d0ec61dd62434633fb5a94dd065220c338e6ebb6ecea29e7a3d",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "plan_storage_quotas"
+      ],
+      "protectedRelations": [],
+      "functionReferences": [
+        "effective_plan_id",
+        "account_storage_bytes"
+      ]
+    },
+    "upsert_issue_commit(jsonb)": {
+      "sha256": "6b785e1b88a5f0645e613dde960fe06e01363a727b71ea7cfad4f2070a3208c3",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "issue_commits"
+      ],
+      "protectedRelations": [
+        "issue_commits"
+      ],
+      "functionReferences": []
+    },
     "account_storage_bytes(uuid)": {
-      "sha256": "dc8bc177943e51565dde6f4c1f4c83f36be29bab5e36b1ed88081e6b99616c40",
+      "sha256": "4d0c3ab8445a7c09bc3759b4caeab93b15b77ae6060783335dfe017dad4e0525",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -1330,11 +1447,39 @@
       "relations": [
         "projects",
         "attachments",
+        "account_data_usage",
         "project_storage_owners"
       ],
       "protectedRelations": [
         "projects",
         "attachments"
+      ],
+      "functionReferences": [
+        "storage_object_size_bytes"
+      ]
+    },
+    "account_storage_usage(uuid)": {
+      "sha256": "9dff8c89df275ebc88451b9a97072f0e6ba383a8e62f12a5bc5a21ca644e001b",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "pages",
+        "projects",
+        "page_files",
+        "attachments",
+        "pull_requests",
+        "account_data_usage",
+        "project_storage_owners"
+      ],
+      "protectedRelations": [
+        "pages",
+        "projects",
+        "page_files",
+        "attachments",
+        "pull_requests"
       ],
       "functionReferences": [
         "storage_object_size_bytes"
@@ -1408,6 +1553,21 @@
       ],
       "protectedRelations": [
         "project_invitations"
+      ],
+      "functionReferences": []
+    },
+    "broadcast_issue_code_work()": {
+      "sha256": "491c4f6b8629764be7bc06a924d104653b2c6f3b418a42059d2aeaa828dea01b",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "issues"
+      ],
+      "protectedRelations": [
+        "issues"
       ],
       "functionReferences": []
     },
@@ -1527,6 +1687,21 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "issue_resource_counts(uuid)": {
+      "sha256": "665ebdb803146a6133bc2322e050c767e7ddf30a47000e94b5e4176bdaeda5e3",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "attachments"
+      ],
+      "protectedRelations": [
+        "attachments"
+      ],
+      "functionReferences": []
+    },
     "lock_mfa_amr_epoch_delete()": {
       "sha256": "c757bbeb717a29897ec25dbeecb1e13fc45ca4b71efeda47c3fe2511c428e86e",
       "securityDefiner": true,
@@ -1536,6 +1711,21 @@
       "acl": "{postgres=X/postgres}",
       "relations": [],
       "protectedRelations": [],
+      "functionReferences": []
+    },
+    "objective_issue_tally(uuid)": {
+      "sha256": "98a9ed489b210b707a16053cc5d28e6608be9578c532fd8c1fca25cd229c14a7",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "issues"
+      ],
+      "protectedRelations": [
+        "issues"
+      ],
       "functionReferences": []
     },
     "set_scratchpad_updated_at()": {
@@ -1765,6 +1955,21 @@
         "pull_request_content_encryption_scope"
       ],
       "protectedRelations": [],
+      "functionReferences": []
+    },
+    "open_feedback_counts(uuid[])": {
+      "sha256": "ad89d330734300a1b7d57b5078fca0a508cf3c0593cd77fcf7e71e1c10b525b7",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "feedback_posts"
+      ],
+      "protectedRelations": [
+        "feedback_posts"
+      ],
       "functionReferences": []
     },
     "register_numo_conversation()": {
@@ -2050,6 +2255,40 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "hand_off_numo_turn(uuid,uuid)": {
+      "sha256": "042a59880ec18c30306b557242e5fa3b89fb3784046c280cb78bda6d065f705a",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "numo_assistant_turns"
+      ],
+      "protectedRelations": [
+        "numo_assistant_turns"
+      ],
+      "functionReferences": []
+    },
+    "record_share_visit(uuid,text)": {
+      "sha256": "87ce34b126c130591456e84f2901e7c051fe52999b9023aa8d5c71cea99c6a3b",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "views",
+        "view_shares",
+        "share_daily_stats",
+        "share_visitor_days"
+      ],
+      "protectedRelations": [
+        "views",
+        "view_shares"
+      ],
+      "functionReferences": []
+    },
     "rekey_deleted_auth_sessions()": {
       "sha256": "1c94c34a277eec8b9fc0f0922fdc626e86df5736b6be30114c5bc8f5aa0223ed",
       "securityDefiner": true,
@@ -2225,6 +2464,23 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "guard_issue_category_project()": {
+      "sha256": "a7ad99e497b3598b2d8bcbe14377da5951a8147acf6896ef310c79ddc4c61ab6",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "issues",
+        "categories"
+      ],
+      "protectedRelations": [
+        "issues",
+        "categories"
+      ],
+      "functionReferences": []
+    },
     "guard_project_icon_reference()": {
       "sha256": "ddd65f0e8c7e0834acdc4742733d25d8b8e7fa8579e63621cead0de274e87118",
       "securityDefiner": true,
@@ -2295,7 +2551,7 @@
       "functionReferences": []
     },
     "project_storage_quota_ok(uuid)": {
-      "sha256": "9e2c0d9f69f9dbbae39d461624c0d86df7362ec8be1e97d6dd0d4732b9a0ea7b",
+      "sha256": "4e4674b61b6c4215c36b0ae386a01f69fbd1441fbb46b1d6425698edfef240ba",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -2308,7 +2564,8 @@
         "projects"
       ],
       "functionReferences": [
-        "storage_quota_ok"
+        "can_access_project",
+        "storage_quota_ok_for"
       ]
     },
     "rekey_project_git_link_after()": {
@@ -2375,6 +2632,17 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "rotate_view_share_generation()": {
+      "sha256": "1f49fc4f9a28b868ec03dddd7c534af10958c4407420d82479d934d310aa5c8a",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
     "set_feedback_post_updated_at()": {
       "sha256": "537161a2cff81178efbee620070c5c3c43d65a287a9c1fc8e25ba4ec2ae44ad2",
       "securityDefiner": false,
@@ -2434,6 +2702,21 @@
         "require_encryption_read_committed"
       ]
     },
+    "broadcast_numo_home_brief_row()": {
+      "sha256": "79a7b55ff68ee607cf8bae4e6be33bfe8a92ec0f014489f85e703f4a7d5bb460",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "numo_home_briefs"
+      ],
+      "protectedRelations": [
+        "numo_home_briefs"
+      ],
+      "functionReferences": []
+    },
     "delete_notification_numo_note()": {
       "sha256": "8457606e9566423f4b68665bc6b35e4fbda8cca1bcd1562542b3041c12158f48",
       "securityDefiner": true,
@@ -2464,19 +2747,6 @@
       ],
       "functionReferences": []
     },
-    "get_ai_cost_breakdown(timestamp with time zone,timestamp with time zone,text)": {
-      "sha256": "0962a178406eb0b1a79f2f516a0906bbc07126915c4fcb0a94f24206cc42ff95",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "ai_usage"
-      ],
-      "protectedRelations": [],
-      "functionReferences": []
-    },
     "get_ai_cost_daily(integer,text)": {
       "sha256": "0f26519d604f5f8fb4c4cbe8708f3f46c7e0ffa30468eeeb96e5e65f27c55c33",
       "securityDefiner": true,
@@ -2503,6 +2773,19 @@
       "functionReferences": [
         "require_encryption_read_committed"
       ]
+    },
+    "guard_issue_code_work_content()": {
+      "sha256": "2825162bf2361f3300e45fc4a9c0e2839dfff9f5badf8d97a16386afa48d2c22",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "pull_request_content_encryption_scope"
+      ],
+      "protectedRelations": [],
+      "functionReferences": []
     },
     "guard_numo_conversation_title()": {
       "sha256": "9e42b824fd4b37d57f282cd4ef1d300c6caabb9ff8a58eb1ac4454c1f096ca8d",
@@ -2603,6 +2886,35 @@
       ],
       "functionReferences": []
     },
+    "account_data_bytes_measure(uuid)": {
+      "sha256": "dddc7e28c70ad83bd337e3940128eb07aa41a6fcb8d516941d0ae7b8e4721347",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres}",
+      "relations": [
+        "issues",
+        "projects",
+        "conversations",
+        "pull_requests",
+        "numo_turn_events",
+        "assistant_messages",
+        "numo_assistant_turns"
+      ],
+      "protectedRelations": [
+        "issues",
+        "projects",
+        "conversations",
+        "pull_requests",
+        "numo_turn_events",
+        "assistant_messages",
+        "numo_assistant_turns"
+      ],
+      "functionReferences": [
+        "storage_row_width_sql"
+      ]
+    },
     "activate_agent_routine_content()": {
       "sha256": "27210d332d4d9dc0733a91ce2d1ff84fed57b6cc3cd63edfeb18fdfbea1b8f03",
       "securityDefiner": true,
@@ -2639,7 +2951,7 @@
       ]
     },
     "attachment_object_owners(text[])": {
-      "sha256": "5d41918325841dca94af618df7594bb5991dc29fe4a27e6580c4bd14bb8dc706",
+      "sha256": "ac11c64823521ae5844607525b20648928ca55bdf458e5ad16b37b6780017ab1",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -2650,6 +2962,28 @@
       ],
       "protectedRelations": [
         "attachments"
+      ],
+      "functionReferences": []
+    },
+    "disable_share_guarded(uuid,uuid)": {
+      "sha256": "822fcc7d3e6afe0d8a691115dac04f227aa78e5d7ff68f03a872fdd6d265d13e",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "pages",
+        "views",
+        "view_shares",
+        "share_guests",
+        "project_permission_events"
+      ],
+      "protectedRelations": [
+        "pages",
+        "views",
+        "view_shares",
+        "share_guests"
       ],
       "functionReferences": []
     },
@@ -2808,6 +3142,23 @@
       ],
       "functionReferences": []
     },
+    "numo_event_recipients(uuid,uuid)": {
+      "sha256": "1c0c34669c4aaf20731492da5cdbb197bb9595c6e3bbf03feb917404dc28364d",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\"",
+        "TimeZone=UTC"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "projects",
+        "project_members"
+      ],
+      "protectedRelations": [
+        "projects"
+      ],
+      "functionReferences": []
+    },
     "realtime_topic_project_ids(text)": {
       "sha256": "68a99c5acfc38ae4d601a31ddbcd3761d9c90e1aebbfa7b31f97b4e16d741f87",
       "securityDefiner": true,
@@ -2853,6 +3204,22 @@
         "objectives"
       ],
       "functionReferences": []
+    },
+    "route_numo_event(bigint,boolean)": {
+      "sha256": "d5b81fe892fb53618cc1e80c03f241d369144f5fb6f5add14e814740cd837db7",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "routine_events",
+        "numo_event_batches"
+      ],
+      "protectedRelations": [],
+      "functionReferences": [
+        "numo_event_recipients"
+      ]
     },
     "storage_object_size_bytes(jsonb)": {
       "sha256": "819d4f7951d6d33c174b67dce0ca4ddfc2aaa18c83f4d5a746a77874017c304f",
@@ -2953,6 +3320,19 @@
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
         "forge_mention_throttle"
+      ],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "claim_numo_event_batches(integer)": {
+      "sha256": "ba101f2dcb9e69a9deaeb60865eafebae43e1c68d7a7a965506f1e0dd243ae26",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "numo_event_batches"
       ],
       "protectedRelations": [],
       "functionReferences": []
@@ -3077,7 +3457,7 @@
       "functionReferences": []
     },
     "guard_forge_oauth_token_content()": {
-      "sha256": "809518d6c4e55f49b1df17670aabf0004a3fdc124cc75f9c157bdcdec7f7041c",
+      "sha256": "a1d91f277b04f92725d222d4e5441fa65fcd68efb2c774eea120a1fdf1fab786",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -3219,6 +3599,17 @@
       ],
       "functionReferences": []
     },
+    "broadcast_page_database_view_row()": {
+      "sha256": "452b3a420bc425fce76886b45d813ad1adec8d166de77a6ac50d41440d0c9bb6",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
     "claim_numo_turn(uuid,uuid,boolean)": {
       "sha256": "4b86e0c3e58e45d1d099b78e17d55e26a349f75468a807a19ce6ba6d1d95bdc9",
       "securityDefiner": true,
@@ -3235,7 +3626,7 @@
       "functionReferences": []
     },
     "delete_comment_thread_atomic(uuid)": {
-      "sha256": "3493f33399af5fdda04c2fb06e5204bfaf3366a7a9bca7bc33896f77276e476b",
+      "sha256": "cc28451582333d56949bc0483604090b4058e8b279c0bd99a2d8be531e92eb20",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -3250,11 +3641,11 @@
         "attachments"
       ],
       "functionReferences": [
-        "can_access_comment_parent"
+        "can_comment_on_parent"
       ]
     },
     "guard_live_page_comment_mutation()": {
-      "sha256": "4bc59016a8e3630e65ffb38dceda5180312ec91d1cffbaa1938674592974c9bc",
+      "sha256": "a7afbf6fe8f2a37a74cf06f8f1abd35ab49903369215648a12c18402782c1688",
       "securityDefiner": false,
       "configuration": [
         "search_path=\"\""
@@ -3266,7 +3657,9 @@
       "protectedRelations": [
         "pages"
       ],
-      "functionReferences": []
+      "functionReferences": [
+        "only_clears_columns"
+      ]
     },
     "guard_notification_client_update()": {
       "sha256": "a46c6e8c25caa1a22192c5ae805f76f81db779bfc57c5414450c5e04adbc9bda",
@@ -3541,6 +3934,22 @@
       ],
       "functionReferences": []
     },
+    "delete_orphan_oauth_clients(integer)": {
+      "sha256": "1f17ee0ab9cadaeea9aef19139731adaa72df2fbbf36930776ae086498e7a2d4",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "oauth_grants",
+        "oauth_clients"
+      ],
+      "protectedRelations": [
+        "oauth_clients"
+      ],
+      "functionReferences": []
+    },
     "filter_unlinked_pull_request_issue()": {
       "sha256": "2298fd06f80eea1e7e179f4cbfe325f801c3b2f73997adfc6e709a5b4e658007",
       "securityDefiner": true,
@@ -3673,6 +4082,17 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "storage_row_width_sql(regclass,text)": {
+      "sha256": "a449f9be8e7efca099d904dde108e900db6e19264c314d05e5bf70a0ad320b57",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
     "upsert_pull_request_monotonic(jsonb)": {
       "sha256": "82cac9df09cce9ef58ec0fc13e2f99dba4239bc50f906dfd85b863f7812123e1",
       "securityDefiner": true,
@@ -3795,6 +4215,19 @@
       "acl": "{postgres=X/postgres}",
       "relations": [
         "user_realtime_generations"
+      ],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "is_numo_background_conversation(uuid)": {
+      "sha256": "a1f1a6fc718ae8e36038caa94177d7778e8f2ee3a57d97166ba9b490d4673a45",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "numo_wakes"
       ],
       "protectedRelations": [],
       "functionReferences": []
@@ -4200,6 +4633,21 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "refresh_account_data_bytes(uuid,integer)": {
+      "sha256": "607ecb433edf47da2f6b136eadba22dede38a3f3df860406ed5f58c165cff223",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "account_data_usage"
+      ],
+      "protectedRelations": [],
+      "functionReferences": [
+        "account_data_bytes_measure"
+      ]
+    },
     "soft_delete_objective_guarded(uuid,uuid)": {
       "sha256": "65cb601efd22f500b30c9d7d351a00afd8c46ef4950837ef7c44b4c8c0a9a771",
       "securityDefiner": true,
@@ -4304,6 +4752,19 @@
       ],
       "functionReferences": []
     },
+    "claim_numo_urgent_note(uuid,uuid,integer)": {
+      "sha256": "7a2297916bf6ca7145a200ef4fb8be3023e4c384a7f56a802dcedea113eea300",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "numo_urgent_note_claims"
+      ],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
     "create_objective_guarded(uuid,uuid,jsonb)": {
       "sha256": "4097aa32b2192752a1ea24e511bde68c47050a9f8385fea37d267174dd1ee3d0",
       "securityDefiner": true,
@@ -4403,7 +4864,7 @@
       "functionReferences": []
     },
     "mfa_aal_ok_for_user(uuid,uuid,text,jsonb)": {
-      "sha256": "54abdb091a3020c6fa75391cf90cd2f3d0ae767b0dfa32eda5b0701582201651",
+      "sha256": "e28847b85cbc6bd15e1a7c49db6146826e139e3991a848b1f27773ef11236ee9",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -4481,7 +4942,7 @@
       ]
     },
     "update_numo_conversation(uuid,uuid,jsonb)": {
-      "sha256": "6de959bbebc16070b3b911a823e88da22507c77d4c3c94956e3e70006a3b9153",
+      "sha256": "9fab77332c989809bbfff246c273a856c68994ac0e6515c6a7e5874b9ed8a5a0",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -4514,6 +4975,22 @@
       "functionReferences": [
         "guard_project_actor"
       ]
+    },
+    "create_project_guarded(uuid,integer,jsonb)": {
+      "sha256": "70cde12b976194d56d745f38607794b652e97a2f9430c0935081e5dd9464580b",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "projects",
+        "project_members"
+      ],
+      "protectedRelations": [
+        "projects"
+      ],
+      "functionReferences": []
     },
     "enforce_github_installation_single_owner()": {
       "sha256": "53b374a30422e1f6cee933b6949536412a8112a7cb81c3aae6cc888776e81d33",
@@ -4607,6 +5084,23 @@
       ],
       "functionReferences": []
     },
+    "refresh_project_storage_data(uuid,integer)": {
+      "sha256": "3d848509b9784f3b103b6b4606f99a9cb6e666fd1b2b92b67c41000141a70262",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "projects"
+      ],
+      "protectedRelations": [
+        "projects"
+      ],
+      "functionReferences": [
+        "refresh_account_data_bytes"
+      ]
+    },
     "replace_issue_categories(uuid,uuid,uuid[])": {
       "sha256": "811fca9262539e570944654fd32e526227b7c464f1ad7235dc0d691aeeeae815",
       "securityDefiner": true,
@@ -4625,6 +5119,22 @@
         "issues",
         "projects",
         "categories"
+      ],
+      "functionReferences": []
+    },
+    "revoke_share_guest_guarded(uuid,uuid,uuid)": {
+      "sha256": "769dd92492d0d0467da536f596ba0c4214abce779095fe7175a9eae85be2e7c7",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "share_guests",
+        "project_permission_events"
+      ],
+      "protectedRelations": [
+        "share_guests"
       ],
       "functionReferences": []
     },
@@ -4827,6 +5337,27 @@
       ],
       "functionReferences": []
     },
+    "lock_live_page_writer_access(uuid,uuid,uuid)": {
+      "sha256": "3206309381ea9255cd38d98b18d0749cbb04779cc789a372e1f7100e082d4f9f",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "projects",
+        "view_shares",
+        "share_guests"
+      ],
+      "protectedRelations": [
+        "projects",
+        "view_shares",
+        "share_guests"
+      ],
+      "functionReferences": [
+        "lock_live_project_actor_access"
+      ]
+    },
     "mark_feedback_sso_attempt(uuid,text,boolean)": {
       "sha256": "faa6d8a80842d64d97f28d4988d6c75da7e453535581cbe595af8416f2a7d944",
       "securityDefiner": true,
@@ -5024,6 +5555,47 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "realtime_topics_changed_since(text[],integer)": {
+      "sha256": "df855f314a6b0f9fb072481d7945605d128e0de03bef1d16243c47f4b2ab90ec",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": [
+        "mfa_aal_ok",
+        "topic_uuid",
+        "can_access_project",
+        "auth_session_is_current",
+        "realtime_topic_is_current"
+      ]
+    },
+    "remove_project_member_guarded(uuid,uuid,uuid)": {
+      "sha256": "f235881655948492d45dcb2812792b6b4401f6d260b15b82965ad46a9a94d5dc",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "issues",
+        "projects",
+        "objectives",
+        "project_members",
+        "project_invitations",
+        "project_invite_links"
+      ],
+      "protectedRelations": [
+        "issues",
+        "projects",
+        "objectives",
+        "project_invitations",
+        "project_invite_links"
+      ],
+      "functionReferences": []
+    },
     "auth_authorization_state(uuid,uuid,text,jsonb)": {
       "sha256": "0aa93a7526d1344dcd55ac312d3aa8e8e90f264ab32b5dc0b0764397c3e20e0c",
       "securityDefiner": true,
@@ -5054,7 +5626,7 @@
       "functionReferences": []
     },
     "join_project_by_invite_link(text,uuid,integer)": {
-      "sha256": "9dd0b75ddbf101c7d09373a23fbcc93e0c72b66d0a98cf61f56b697a794ece4f",
+      "sha256": "6be8b11325af2ce13a47c13b4dea42e6fc9fc1a68c46e0a3b79779addb99b6de",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -5117,6 +5689,17 @@
       ],
       "functionReferences": []
     },
+    "only_clears_columns(jsonb,jsonb,text[],text[])": {
+      "sha256": "ef58dda47a672c99c20e7636036e18bcb501407a72ff2781d3c99a33abde90ed",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
     "record_invitation_email_rotation_attempt(uuid)": {
       "sha256": "2e4150b6895a849ee9011a1109e21fb291ed4df3e9dc9d1f8a6feefa99a89372",
       "securityDefiner": true,
@@ -5145,6 +5728,25 @@
       ],
       "protectedRelations": [
         "projects"
+      ],
+      "functionReferences": []
+    },
+    "smart_assign_backfill_candidates(uuid,integer)": {
+      "sha256": "ddaa0b2fcf69b0e431b8489d333b55c2d30c86dd7bccba52ecf9d099af5698d8",
+      "securityDefiner": false,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "issues",
+        "projects",
+        "issue_events"
+      ],
+      "protectedRelations": [
+        "issues",
+        "projects",
+        "issue_events"
       ],
       "functionReferences": []
     },
@@ -5280,6 +5882,21 @@
       ],
       "functionReferences": []
     },
+    "update_user_ai_key_preferences(uuid,uuid,jsonb)": {
+      "sha256": "2776022f551bc9e186173954838fc12f3675443823a6179e601eb0d0a3aa87d1",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "user_ai_keys"
+      ],
+      "protectedRelations": [
+        "user_ai_keys"
+      ],
+      "functionReferences": []
+    },
     "claim_forge_mention_protected(text,text,integer)": {
       "sha256": "9bb84dc14467b05172f444dce78545c5df205faae6db58f6cf98284692d1d552",
       "securityDefiner": true,
@@ -5334,6 +5951,25 @@
       ],
       "protectedRelations": [
         "attachments"
+      ],
+      "functionReferences": []
+    },
+    "record_share_guest_activity(uuid,uuid,text,uuid)": {
+      "sha256": "1eb0af6fbd9901c9331c5b7c78adad0c303ade3db99f9b68570dedeb607af1ea",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "comments",
+        "share_guests",
+        "share_daily_stats",
+        "share_visitor_days"
+      ],
+      "protectedRelations": [
+        "comments",
+        "share_guests"
       ],
       "functionReferences": []
     },
@@ -5543,7 +6179,7 @@
       "functionReferences": []
     },
     "transfer_project_ownership_guarded(uuid,uuid,uuid)": {
-      "sha256": "c20981a4cccfff6eb1d8b801fae916a3ebafe3c2a2b2beda4a6fd81ffb29ea59",
+      "sha256": "8af553c6b1066ddbb71b0ee5d46056af9c0d725bb05132ee13895c68ef1575bb",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -5563,41 +6199,6 @@
       ],
       "functionReferences": [
         "guard_project_actor"
-      ]
-    },
-    "update_page_database_guarded(uuid,uuid,uuid,jsonb)": {
-      "sha256": "c59692138afb829adf5f65e88c225c9944cc3556ec0795dd2d71dadc08b3d958",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "pages"
-      ],
-      "protectedRelations": [
-        "pages"
-      ],
-      "functionReferences": [
-        "lock_live_project_actor_access"
-      ]
-    },
-    "convert_page_database_guarded(uuid,uuid,uuid,jsonb)": {
-      "sha256": "fe82cd562a11fa1a2f6527c05735787ae53e71acf7b8ccc41cdc509c91b69b8d",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "pages"
-      ],
-      "protectedRelations": [
-        "pages"
-      ],
-      "functionReferences": [
-        "convert_database_cell",
-        "lock_live_project_actor_access"
       ]
     },
     "get_user_usage_since(uuid,timestamp with time zone)": {
@@ -5655,6 +6256,23 @@
       ],
       "functionReferences": []
     },
+    "realtime_topic_tables_changed_since(text[],integer)": {
+      "sha256": "230fd18a13d9d7e6c54931bc4fcb386f5651baecc203083517466be6f9024f7d",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "relations": [],
+      "protectedRelations": [],
+      "functionReferences": [
+        "mfa_aal_ok",
+        "topic_uuid",
+        "can_access_project",
+        "auth_session_is_current",
+        "realtime_topic_is_current"
+      ]
+    },
     "apply_forge_relay_link_sync(uuid,bigint,jsonb,jsonb)": {
       "sha256": "5ecd144bbf170a7d0d43f11a17ac27631dc083d5ead96830e229557c59acd855",
       "securityDefiner": true,
@@ -5668,6 +6286,21 @@
       ],
       "protectedRelations": [
         "forge_relay_instances"
+      ],
+      "functionReferences": []
+    },
+    "attribute_page_collaboration_guest(uuid,uuid[],uuid)": {
+      "sha256": "573e5af47ae8920eb221b49c4bbf5cfe627291b0b1dff488f1ff6632065b33cf",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "page_collaboration_batches"
+      ],
+      "protectedRelations": [
+        "page_collaboration_batches"
       ],
       "functionReferences": []
     },
@@ -5751,6 +6384,24 @@
         "billing_identity_version",
         "integration_content_version"
       ]
+    },
+    "journal_pull_request_signal(uuid,uuid,text,text,uuid)": {
+      "sha256": "08e5f70d99afde92fc34897c5b6ad6d8c009cae90d5ca5c2a93f47173bf3a435",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "issues",
+        "projects",
+        "routine_events"
+      ],
+      "protectedRelations": [
+        "issues",
+        "projects"
+      ],
+      "functionReferences": []
     },
     "page_search_cipher_fingerprints(uuid,integer,integer)": {
       "sha256": "f97661dd6d9c3bb5fa0f9c5792333767f63996a4391f872081ab3b2d8bd51c46",
@@ -5929,6 +6580,23 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "update_page_database_guarded(uuid,uuid,uuid,jsonb,uuid)": {
+      "sha256": "02e5adaa4592cc6955d7ed16ae7b72e73ab4b3bce58486f9cbc73b92bb40b003",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "pages"
+      ],
+      "protectedRelations": [
+        "pages"
+      ],
+      "functionReferences": [
+        "lock_live_page_writer_access"
+      ]
+    },
     "commit_page_collaboration(uuid,bigint,jsonb,jsonb,jsonb)": {
       "sha256": "7b7db22859da25d38d21f3260bee1f6f268a2cc5f687bc285bbf29a808bf3f1b",
       "securityDefiner": true,
@@ -5964,6 +6632,24 @@
       ],
       "functionReferences": []
     },
+    "convert_page_database_guarded(uuid,uuid,uuid,jsonb,uuid)": {
+      "sha256": "fd183033ca118821bbb9802ddaebe742465ac04350ea26aa59e5e2e0cdf2698d",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "pages"
+      ],
+      "protectedRelations": [
+        "pages"
+      ],
+      "functionReferences": [
+        "convert_database_cell",
+        "lock_live_page_writer_access"
+      ]
+    },
     "upsert_view_share_guarded(uuid,text,text,text,text,uuid)": {
       "sha256": "0d0511cce2fee5b74daae9833105aced5e6a0e1eb4296d9b07809521a29e63dd",
       "securityDefiner": true,
@@ -5976,25 +6662,6 @@
       ],
       "protectedRelations": [
         "view_shares"
-      ],
-      "functionReferences": []
-    },
-    "claim_numo_tool_operation(uuid,uuid,text,text,jsonb,text)": {
-      "sha256": "2bb857163074d5518a149e88b20b2e331cc54afa2219d857c53eb6d1126f4497",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "conversations",
-        "numo_assistant_turns",
-        "numo_tool_operations"
-      ],
-      "protectedRelations": [
-        "conversations",
-        "numo_assistant_turns",
-        "numo_tool_operations"
       ],
       "functionReferences": []
     },
@@ -6379,7 +7046,7 @@
       "functionReferences": []
     },
     "update_project_member_role_guarded(uuid,uuid,uuid,text,boolean)": {
-      "sha256": "d569c9f2cdf5c3c44ddccb2d1c96568e186729d0f38910a0254f1352382b6716",
+      "sha256": "cfaec785e372b1eafb8fb2882347e5985168fa55b3ac8287572da09a53979183",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
@@ -6389,11 +7056,15 @@
         "issues",
         "objectives",
         "project_members",
+        "project_invitations",
+        "project_invite_links",
         "project_permission_events"
       ],
       "protectedRelations": [
         "issues",
-        "objectives"
+        "objectives",
+        "project_invitations",
+        "project_invite_links"
       ],
       "functionReferences": [
         "guard_project_actor"
@@ -6488,6 +7159,25 @@
       ],
       "functionReferences": []
     },
+    "claim_numo_tool_operation(uuid,uuid,text,text,jsonb,text,boolean)": {
+      "sha256": "5fb02fe894b4afd5131de0f2693b508322bcf98389a679efb9b07e9ca81b81b4",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "conversations",
+        "numo_assistant_turns",
+        "numo_tool_operations"
+      ],
+      "protectedRelations": [
+        "conversations",
+        "numo_assistant_turns",
+        "numo_tool_operations"
+      ],
+      "functionReferences": []
+    },
     "rotate_forge_attachment_reference(uuid,text,text,integer,integer)": {
       "sha256": "a21013514991722703dafdd5d34a109a5687dc6c82f71b990dd99cb29f0bcb4a",
       "securityDefiner": true,
@@ -6516,6 +7206,28 @@
       ],
       "protectedRelations": [
         "categories"
+      ],
+      "functionReferences": []
+    },
+    "create_share_guest_guarded(uuid,uuid,bigint,text,text,uuid,integer)": {
+      "sha256": "3d74f7bdf3c21936d2a0a7ddb5619865e8d893b92653dbc48508b971180ac954",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "pages",
+        "projects",
+        "view_shares",
+        "share_guests",
+        "project_permission_events"
+      ],
+      "protectedRelations": [
+        "pages",
+        "projects",
+        "view_shares",
+        "share_guests"
       ],
       "functionReferences": []
     },
@@ -6666,23 +7378,6 @@
       ],
       "functionReferences": []
     },
-    "commit_page_content_batch(uuid,uuid,uuid,jsonb,jsonb,uuid[],text,uuid)": {
-      "sha256": "aa96487fb901d9d30c1a539028144f8393facc5095bfe4ea5e66531833755e90",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "pages"
-      ],
-      "protectedRelations": [
-        "pages"
-      ],
-      "functionReferences": [
-        "lock_live_project_actor_access"
-      ]
-    },
     "migrate_comment_ciphertext(text,uuid,uuid,bigint,integer,integer,text)": {
       "sha256": "0acd0569eeb4dd19cefc74fa4b5937a979d2a831949b9384d368485789ac7fb8",
       "securityDefiner": true,
@@ -6760,6 +7455,21 @@
       "protectedRelations": [],
       "functionReferences": []
     },
+    "update_user_ai_key_preferences_protected(uuid,uuid,bigint,text,integer)": {
+      "sha256": "c4eef393cb6074fd2452408cca104e7ea79de55aa93537624ae6af2bd16d7627",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "user_ai_keys"
+      ],
+      "protectedRelations": [
+        "user_ai_keys"
+      ],
+      "functionReferences": []
+    },
     "complete_numo_tool_operation(uuid,uuid,text,boolean,jsonb,jsonb,boolean)": {
       "sha256": "09507c81eebe2fbd663756805e28735a880bc99707501ef7dd08a5b62e3f38ca",
       "securityDefiner": true,
@@ -6825,18 +7535,22 @@
       ],
       "functionReferences": []
     },
-    "get_user_usage_by_tier(uuid,timestamp with time zone,timestamp with time zone)": {
-      "sha256": "cc34b612c2574251ac8c80768c2db74fe6943c03c069a20d4316384c374139d3",
+    "commit_page_content_batch(uuid,uuid,uuid,jsonb,jsonb,uuid[],text,uuid,uuid)": {
+      "sha256": "01f1a4eb9a1b953f2f1fccc9ab2b5c43a55b2433c35a4cb97187c1eec43a704e",
       "securityDefiner": true,
       "configuration": [
-        "search_path=public"
+        "search_path=\"\""
       ],
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
-        "ai_usage"
+        "pages"
       ],
-      "protectedRelations": [],
-      "functionReferences": []
+      "protectedRelations": [
+        "pages"
+      ],
+      "functionReferences": [
+        "lock_live_page_writer_access"
+      ]
     },
     "get_user_usage_daily(uuid,timestamp with time zone,timestamp with time zone)": {
       "sha256": "7fa309cd80f06d7d35cac8651c13a9c3febde7b4a011e360182acf917cbfb361",
@@ -6930,6 +7644,32 @@
       ],
       "functionReferences": []
     },
+    "get_ai_cost_breakdown(timestamp with time zone,timestamp with time zone,text)": {
+      "sha256": "0962a178406eb0b1a79f2f516a0906bbc07126915c4fcb0a94f24206cc42ff95",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "ai_usage"
+      ],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
+    "get_user_usage_by_tier(uuid,timestamp with time zone,timestamp with time zone)": {
+      "sha256": "cc34b612c2574251ac8c80768c2db74fe6943c03c069a20d4316384c374139d3",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=public"
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "ai_usage"
+      ],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
     "import_encrypted_page_database(uuid,uuid,uuid,uuid,integer,bigint,jsonb,jsonb)": {
       "sha256": "810b222b0a0504a4a53e2f1c3b4e5c780ebf1c213767d15eb619297e25d399fc",
       "securityDefiner": true,
@@ -6994,22 +7734,21 @@
       "protectedRelations": [],
       "functionReferences": []
     },
-    "claim_numo_tool_operation_protected(uuid,uuid,text,text,jsonb,integer,text,text)": {
-      "sha256": "437a3f6598d490908de0372c7dad8159c762cfe7675d108e54a22de588edeb09",
+    "upsert_page_share_guarded(uuid,uuid,text,text,text,text,text,text,boolean,uuid)": {
+      "sha256": "23c6988f4330a96e20578610ac14460b30d2186d495c5db6302c6acf430d50f1",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
       ],
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
-        "conversations",
-        "numo_assistant_turns",
-        "numo_tool_operations"
+        "pages",
+        "view_shares",
+        "project_permission_events"
       ],
       "protectedRelations": [
-        "conversations",
-        "numo_assistant_turns",
-        "numo_tool_operations"
+        "pages",
+        "view_shares"
       ],
       "functionReferences": []
     },
@@ -7049,21 +7788,23 @@
       ],
       "functionReferences": []
     },
-    "register_protected_push(uuid,text,text,text,text,text,text,text,text,text,boolean,text,text)": {
-      "sha256": "052fac19046cc4895ab9df795f989b284534177c678704bdcf4f65132af517f7",
+    "library_indexed_objects(uuid[],uuid,text[],timestamp with time zone,integer,integer)": {
+      "sha256": "f9831f7ac02c337ee53c96daf3cdffab4374a88d71578d910c99ace5707a03ca",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
       ],
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
       "relations": [
-        "push_subscriptions"
+        "attachments",
+        "file_references",
+        "attachment_object_encrypted"
       ],
       "protectedRelations": [
-        "push_subscriptions"
+        "attachments"
       ],
       "functionReferences": [
-        "push_content_version"
+        "storage_object_size_bytes"
       ]
     },
     "migrate_forge_repository_name(text,uuid,text,text,text,text[],text[],text,text,text)": {
@@ -7176,6 +7917,25 @@
       ],
       "functionReferences": []
     },
+    "claim_numo_tool_operation_protected(uuid,uuid,text,text,jsonb,integer,text,text,boolean)": {
+      "sha256": "fb158ef6c7e3a6bab0e7e44a57eeb4e6d79d7df2d73bbcc52d79f535ec9e00bc",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "conversations",
+        "numo_assistant_turns",
+        "numo_tool_operations"
+      ],
+      "protectedRelations": [
+        "conversations",
+        "numo_assistant_turns",
+        "numo_tool_operations"
+      ],
+      "functionReferences": []
+    },
     "consume_share_unlock_attempt(uuid,text,timestamp with time zone,integer,integer,integer)": {
       "sha256": "63f6ce5f98655aff87623fdcb07833554d41722f46492197b2dcdcae9af4b78e",
       "securityDefiner": true,
@@ -7188,6 +7948,23 @@
       ],
       "protectedRelations": [],
       "functionReferences": []
+    },
+    "register_protected_push(uuid,text,text,text,text,text,text,text,text,text,boolean,text,text)": {
+      "sha256": "052fac19046cc4895ab9df795f989b284534177c678704bdcf4f65132af517f7",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "push_subscriptions"
+      ],
+      "protectedRelations": [
+        "push_subscriptions"
+      ],
+      "functionReferences": [
+        "push_content_version"
+      ]
     },
     "upsert_gitlab_connection_atomic(uuid,text,text,text,text,text,timestamp with time zone,text)": {
       "sha256": "0cb227c3f3e04778c804c302e20b3a82093382695361a4887ef9aeeacb2176fc",
@@ -7418,318 +8195,6 @@
         "github_issue_comment_syncs"
       ],
       "functionReferences": []
-    },
-    "routine_event_actor(uuid)": {
-      "sha256": "b7b4ce216d763a27f2453cf471939622abc0afdddbd60c9aa907d94347f95058",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres}",
-      "relations": [],
-      "protectedRelations": [],
-      "functionReferences": []
-    },
-    "capture_numo_event()": {
-      "sha256": "b513b71e06645761b7e975d165b492ccf70e11d0bafc54bfbb56759e307928f4",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres}",
-      "relations": [
-        "pages",
-        "issues",
-        "projects",
-        "objectives",
-        "issue_events",
-        "notifications",
-        "page_comments",
-        "agent_routines",
-        "feedback_posts",
-        "numo_routine_occurrences",
-        "routine_events"
-      ],
-      "protectedRelations": [
-        "pages",
-        "issues",
-        "projects",
-        "objectives",
-        "issue_events",
-        "page_comments",
-        "agent_routines",
-        "feedback_posts",
-        "numo_routine_occurrences"
-      ],
-      "functionReferences": [
-        "routine_event_actor"
-      ]
-    },
-    "numo_event_recipients(uuid,uuid)": {
-      "sha256": "d6d154de16fb2ec8ad4accfb6d278377488e3ef1f64dfe7b13b065a87033b408",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\"",
-        "TimeZone=UTC"
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "projects",
-        "project_members"
-      ],
-      "protectedRelations": [
-        "projects"
-      ],
-      "functionReferences": []
-    },
-    "claim_numo_event_batches(integer)": {
-      "sha256": "ba101f2dcb9e69a9deaeb60865eafebae43e1c68d7a7a965506f1e0dd243ae26",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "numo_event_batches"
-      ],
-      "protectedRelations": [],
-      "functionReferences": []
-    },
-    "route_numo_event(bigint,boolean)": {
-      "sha256": "d5b81fe892fb53618cc1e80c03f241d369144f5fb6f5add14e814740cd837db7",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "routine_events",
-        "numo_event_batches"
-      ],
-      "protectedRelations": [],
-      "functionReferences": [
-        "numo_event_recipients"
-      ]
-    },
-    "journal_pull_request_signal(uuid,uuid,text,text,uuid)": {
-      "sha256": "08e5f70d99afde92fc34897c5b6ad6d8c009cae90d5ca5c2a93f47173bf3a435",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "issues",
-        "projects",
-        "routine_events"
-      ],
-      "protectedRelations": [
-        "issues",
-        "projects"
-      ],
-      "functionReferences": []
-    },
-    "smart_assign_backfill_candidates(uuid,integer)": {
-      "sha256": "ddaa0b2fcf69b0e431b8489d333b55c2d30c86dd7bccba52ecf9d099af5698d8",
-      "securityDefiner": false,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "issues",
-        "projects",
-        "issue_events"
-      ],
-      "protectedRelations": [
-        "issues",
-        "projects",
-        "issue_events"
-      ],
-      "functionReferences": []
-    },
-    "update_user_ai_key_preferences(uuid,uuid,jsonb)": {
-      "sha256": "2776022f551bc9e186173954838fc12f3675443823a6179e601eb0d0a3aa87d1",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "user_ai_keys"
-      ],
-      "protectedRelations": [
-        "user_ai_keys"
-      ],
-      "functionReferences": []
-    },
-    "update_user_ai_key_preferences_protected(uuid,uuid,bigint,text,integer)": {
-      "sha256": "c4eef393cb6074fd2452408cca104e7ea79de55aa93537624ae6af2bd16d7627",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "user_ai_keys"
-      ],
-      "protectedRelations": [
-        "user_ai_keys"
-      ],
-      "functionReferences": []
-    },
-    "attribute_page_collaboration_guest(uuid,uuid[],uuid)": {
-      "sha256": "573e5af47ae8920eb221b49c4bbf5cfe627291b0b1dff488f1ff6632065b33cf",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "page_collaboration_batches"
-      ],
-      "protectedRelations": [
-        "page_collaboration_batches"
-      ],
-      "functionReferences": []
-    },
-    "clear_stale_page_writer()": {
-      "sha256": "29ddf83a02ece563fe4c8d2a6786ea77046425590e9eda101169c3f76f421e54",
-      "securityDefiner": false,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
-      "relations": [],
-      "protectedRelations": [],
-      "functionReferences": []
-    },
-    "create_share_guest_guarded(uuid,uuid,bigint,text,text,uuid,integer)": {
-      "sha256": "3d74f7bdf3c21936d2a0a7ddb5619865e8d893b92653dbc48508b971180ac954",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "pages",
-        "projects",
-        "view_shares",
-        "share_guests",
-        "project_permission_events"
-      ],
-      "protectedRelations": [
-        "pages",
-        "projects",
-        "view_shares",
-        "share_guests"
-      ],
-      "functionReferences": []
-    },
-    "disable_share_guarded(uuid,uuid)": {
-      "sha256": "822fcc7d3e6afe0d8a691115dac04f227aa78e5d7ff68f03a872fdd6d265d13e",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "pages",
-        "views",
-        "view_shares",
-        "share_guests",
-        "project_permission_events"
-      ],
-      "protectedRelations": [
-        "pages",
-        "views",
-        "view_shares",
-        "share_guests"
-      ],
-      "functionReferences": []
-    },
-    "record_share_guest_activity(uuid,uuid,text,uuid)": {
-      "sha256": "1eb0af6fbd9901c9331c5b7c78adad0c303ade3db99f9b68570dedeb607af1ea",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "comments",
-        "share_guests",
-        "share_daily_stats",
-        "share_visitor_days"
-      ],
-      "protectedRelations": [
-        "comments",
-        "share_guests"
-      ],
-      "functionReferences": []
-    },
-    "record_share_visit(uuid,text)": {
-      "sha256": "87ce34b126c130591456e84f2901e7c051fe52999b9023aa8d5c71cea99c6a3b",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "views",
-        "view_shares",
-        "share_daily_stats",
-        "share_visitor_days"
-      ],
-      "protectedRelations": [
-        "views",
-        "view_shares"
-      ],
-      "functionReferences": []
-    },
-    "revoke_share_guest_guarded(uuid,uuid,uuid)": {
-      "sha256": "769dd92492d0d0467da536f596ba0c4214abce779095fe7175a9eae85be2e7c7",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "share_guests",
-        "project_permission_events"
-      ],
-      "protectedRelations": [
-        "share_guests"
-      ],
-      "functionReferences": []
-    },
-    "rotate_view_share_generation()": {
-      "sha256": "1f49fc4f9a28b868ec03dddd7c534af10958c4407420d82479d934d310aa5c8a",
-      "securityDefiner": false,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
-      "relations": [],
-      "protectedRelations": [],
-      "functionReferences": []
-    },
-    "upsert_page_share_guarded(uuid,uuid,text,text,text,text,text,text,boolean,uuid)": {
-      "sha256": "23c6988f4330a96e20578610ac14460b30d2186d495c5db6302c6acf430d50f1",
-      "securityDefiner": true,
-      "configuration": [
-        "search_path=\"\""
-      ],
-      "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "pages",
-        "view_shares",
-        "project_permission_events"
-      ],
-      "protectedRelations": [
-        "pages",
-        "view_shares"
-      ],
-      "functionReferences": []
     }
   },
   "triggers": {
@@ -7841,6 +8306,10 @@
       "function": "guard_issue_encryption()",
       "definition": "CREATE TRIGGER issues_encryption_guard BEFORE INSERT OR UPDATE ON issues FOR EACH ROW EXECUTE FUNCTION guard_issue_encryption()"
     },
+    "pages.pages_clear_stale_writer": {
+      "function": "clear_stale_page_writer()",
+      "definition": "CREATE TRIGGER pages_clear_stale_writer BEFORE UPDATE OF updated_by, updated_guest_id ON pages FOR EACH ROW EXECUTE FUNCTION clear_stale_page_writer()"
+    },
     "projects.project_content_guard": {
       "function": "guard_project_content()",
       "definition": "CREATE TRIGGER project_content_guard BEFORE INSERT OR UPDATE ON projects FOR EACH ROW EXECUTE FUNCTION guard_project_content()"
@@ -7861,6 +8330,10 @@
       "function": "enforce_issue_refs_same_project()",
       "definition": "CREATE TRIGGER issues_refs_same_project BEFORE INSERT OR UPDATE OF objective_id, duplicate_of_id ON issues FOR EACH ROW EXECUTE FUNCTION enforce_issue_refs_same_project()"
     },
+    "objectives.numo_objective_event": {
+      "function": "capture_numo_event()",
+      "definition": "CREATE TRIGGER numo_objective_event AFTER UPDATE OF status, target_date ON objectives FOR EACH ROW EXECUTE FUNCTION capture_numo_event()"
+    },
     "objectives.objectives_broadcast": {
       "function": "broadcast_objective_metadata()",
       "definition": "CREATE TRIGGER objectives_broadcast AFTER INSERT OR DELETE OR UPDATE ON objectives FOR EACH ROW EXECUTE FUNCTION broadcast_objective_metadata()"
@@ -7872,6 +8345,10 @@
     "comments.comments_set_updated_at": {
       "function": "set_comment_updated_at()",
       "definition": "CREATE TRIGGER comments_set_updated_at BEFORE UPDATE ON comments FOR EACH ROW EXECUTE FUNCTION set_comment_updated_at()"
+    },
+    "notifications.numo_mention_event": {
+      "function": "capture_numo_event()",
+      "definition": "CREATE TRIGGER numo_mention_event AFTER INSERT ON notifications FOR EACH ROW WHEN (new.type = ANY (ARRAY['mention'::text, 'page_mention'::text])) EXECUTE FUNCTION capture_numo_event()"
     },
     "projects.projects_guard_identity": {
       "function": "guard_project_identity()",
@@ -7929,6 +8406,10 @@
       "function": "register_numo_conversation()",
       "definition": "CREATE TRIGGER register_numo_identity AFTER INSERT ON conversations FOR EACH ROW EXECUTE FUNCTION register_numo_conversation()"
     },
+    "issue_events.numo_pull_request_event": {
+      "function": "capture_numo_event()",
+      "definition": "CREATE TRIGGER numo_pull_request_event AFTER INSERT ON issue_events FOR EACH ROW EXECUTE FUNCTION capture_numo_event()"
+    },
     "issues.a_reclassify_unverified_check": {
       "function": "reclassify_unverified_row_check()",
       "definition": "CREATE TRIGGER a_reclassify_unverified_check BEFORE UPDATE ON issues FOR EACH ROW EXECUTE FUNCTION reclassify_unverified_row_check('encryption_revision')"
@@ -7957,6 +8438,10 @@
       "function": "capture_routine_event()",
       "definition": "CREATE TRIGGER routine_feedback_event AFTER INSERT OR UPDATE ON feedback_posts FOR EACH ROW EXECUTE FUNCTION capture_routine_event()"
     },
+    "issue_commits.issue_commits_broadcast": {
+      "function": "broadcast_issue_code_work()",
+      "definition": "CREATE TRIGGER issue_commits_broadcast AFTER INSERT OR DELETE OR UPDATE OF on_default_branch, closes, pull_request_id ON issue_commits FOR EACH ROW EXECUTE FUNCTION broadcast_issue_code_work()"
+    },
     "notifications.notifications_broadcast": {
       "function": "broadcast_notifications_row()",
       "definition": "CREATE TRIGGER notifications_broadcast AFTER INSERT OR DELETE OR UPDATE ON notifications FOR EACH ROW EXECUTE FUNCTION broadcast_notifications_row()"
@@ -7964,6 +8449,10 @@
     "objectives.objectives_purge_relations": {
       "function": "purge_issue_relations()",
       "definition": "CREATE TRIGGER objectives_purge_relations AFTER DELETE ON objectives FOR EACH ROW EXECUTE FUNCTION purge_issue_relations()"
+    },
+    "page_comments.numo_page_comment_event": {
+      "function": "capture_numo_event()",
+      "definition": "CREATE TRIGGER numo_page_comment_event AFTER INSERT ON page_comments FOR EACH ROW EXECUTE FUNCTION capture_numo_event()"
     },
     "page_comments.page_comments_broadcast": {
       "function": "broadcast_comment_metadata()",
@@ -8057,6 +8546,10 @@
       "function": "broadcast_feedback_child()",
       "definition": "CREATE TRIGGER feedback_votes_broadcast AFTER INSERT OR DELETE OR UPDATE ON feedback_votes FOR EACH ROW EXECUTE FUNCTION broadcast_feedback_child()"
     },
+    "issue_branches.issue_branches_broadcast": {
+      "function": "broadcast_issue_code_work()",
+      "definition": "CREATE TRIGGER issue_branches_broadcast AFTER INSERT OR DELETE OR UPDATE OF head_sha ON issue_branches FOR EACH ROW EXECUTE FUNCTION broadcast_issue_code_work()"
+    },
     "issue_categories.routine_category_event": {
       "function": "capture_routine_event()",
       "definition": "CREATE TRIGGER routine_category_event AFTER INSERT OR DELETE ON issue_categories FOR EACH ROW EXECUTE FUNCTION capture_routine_event()"
@@ -8121,6 +8614,10 @@
       "function": "set_updated_at()",
       "definition": "CREATE TRIGGER user_ai_keys_set_updated_at BEFORE UPDATE ON user_ai_keys FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
     },
+    "issue_commits.issue_commits_content_guard": {
+      "function": "guard_issue_code_work_content()",
+      "definition": "CREATE TRIGGER issue_commits_content_guard BEFORE INSERT OR UPDATE ON issue_commits FOR EACH ROW EXECUTE FUNCTION guard_issue_code_work_content('title', 'author_name', 'co_authors')"
+    },
     "issue_relations.issue_relations_broadcast": {
       "function": "broadcast_project_scoped()",
       "definition": "CREATE TRIGGER issue_relations_broadcast AFTER INSERT OR DELETE OR UPDATE ON issue_relations FOR EACH ROW EXECUTE FUNCTION broadcast_project_scoped()"
@@ -8152,6 +8649,10 @@
     "user_scratchpad.user_scratchpad_broadcast": {
       "function": "broadcast_scratchpad_row()",
       "definition": "CREATE TRIGGER user_scratchpad_broadcast AFTER INSERT OR DELETE OR UPDATE ON user_scratchpad FOR EACH ROW EXECUTE FUNCTION broadcast_scratchpad_row()"
+    },
+    "view_shares.view_shares_rotate_generation": {
+      "function": "rotate_view_share_generation()",
+      "definition": "CREATE TRIGGER view_shares_rotate_generation BEFORE UPDATE ON view_shares FOR EACH ROW EXECUTE FUNCTION rotate_view_share_generation()"
     },
     "views.views_encryption_checked_at_attempt": {
       "function": "rotate_encryption_backfill_attempt()",
@@ -8245,6 +8746,10 @@
       "function": "stamp_numo_success_attempt()",
       "definition": "CREATE TRIGGER numo_title_attempt_on_success BEFORE UPDATE OF title_encryption_checked_at ON conversations FOR EACH ROW EXECUTE FUNCTION stamp_numo_success_attempt('title_encryption_checked_at', 'title_encryption_attempted_at')"
     },
+    "issue_branches.issue_branches_content_guard": {
+      "function": "guard_issue_code_work_content()",
+      "definition": "CREATE TRIGGER issue_branches_content_guard BEFORE INSERT OR UPDATE ON issue_branches FOR EACH ROW EXECUTE FUNCTION guard_issue_code_work_content('branch')"
+    },
     "issue_categories.issue_categories_broadcast": {
       "function": "broadcast_issue_scoped()",
       "definition": "CREATE TRIGGER issue_categories_broadcast AFTER INSERT OR DELETE OR UPDATE ON issue_categories FOR EACH ROW EXECUTE FUNCTION broadcast_issue_scoped()"
@@ -8252,6 +8757,10 @@
     "numo_assistant_turns.numo_turn_intent_guard": {
       "function": "guard_numo_turn_intent()",
       "definition": "CREATE TRIGGER numo_turn_intent_guard BEFORE INSERT OR UPDATE ON numo_assistant_turns FOR EACH ROW EXECUTE FUNCTION guard_numo_turn_intent()"
+    },
+    "numo_home_briefs.numo_home_briefs_broadcast": {
+      "function": "broadcast_numo_home_brief_row()",
+      "definition": "CREATE TRIGGER numo_home_briefs_broadcast AFTER INSERT ON numo_home_briefs FOR EACH ROW EXECUTE FUNCTION broadcast_numo_home_brief_row()"
     },
     "page_comments.a_reclassify_unverified_check": {
       "function": "reclassify_unverified_row_check()",
@@ -8489,6 +8998,10 @@
       "function": "guard_encryption_marker_change()",
       "definition": "CREATE TRIGGER a_min591_marker_change BEFORE INSERT OR DELETE OR UPDATE ON forge_oauth_token_scope FOR EACH ROW EXECUTE FUNCTION guard_encryption_marker_change()"
     },
+    "issue_categories.issue_categories_same_project": {
+      "function": "guard_issue_category_project()",
+      "definition": "CREATE TRIGGER issue_categories_same_project BEFORE INSERT OR UPDATE ON issue_categories FOR EACH ROW EXECUTE FUNCTION guard_issue_category_project()"
+    },
     "issue_encryption_scopes.a_min591_marker_change": {
       "function": "guard_encryption_marker_change()",
       "definition": "CREATE TRIGGER a_min591_marker_change BEFORE INSERT OR DELETE OR UPDATE ON issue_encryption_scopes FOR EACH ROW EXECUTE FUNCTION guard_encryption_marker_change()"
@@ -8609,6 +9122,10 @@
       "function": "guard_encryption_marker_change()",
       "definition": "CREATE TRIGGER a_min591_marker_change BEFORE INSERT OR DELETE OR UPDATE ON integration_content_scope FOR EACH ROW EXECUTE FUNCTION guard_encryption_marker_change()"
     },
+    "numo_assistant_turns.numo_routine_finished_event": {
+      "function": "capture_numo_event()",
+      "definition": "CREATE TRIGGER numo_routine_finished_event AFTER UPDATE OF status ON numo_assistant_turns FOR EACH ROW EXECUTE FUNCTION capture_numo_event()"
+    },
     "numo_turn_events.a_min591_fence_d8d95a9ab3db2741": {
       "function": "guard_encryption_snapshot_write()",
       "definition": "CREATE TRIGGER a_min591_fence_d8d95a9ab3db2741 BEFORE INSERT OR UPDATE ON numo_turn_events FOR EACH ROW EXECUTE FUNCTION guard_encryption_snapshot_write('agent_result_encryption_scopes', 'global')"
@@ -8664,6 +9181,10 @@
     "oauth_client_content_scope.a_min591_marker_change": {
       "function": "guard_encryption_marker_change()",
       "definition": "CREATE TRIGGER a_min591_marker_change BEFORE INSERT OR DELETE OR UPDATE ON oauth_client_content_scope FOR EACH ROW EXECUTE FUNCTION guard_encryption_marker_change()"
+    },
+    "page_database_views.page_database_views_broadcast": {
+      "function": "broadcast_page_database_view_row()",
+      "definition": "CREATE TRIGGER page_database_views_broadcast AFTER INSERT OR DELETE OR UPDATE ON page_database_views FOR EACH ROW EXECUTE FUNCTION broadcast_page_database_view_row()"
     },
     "project_git_links.a_min591_fence_1f39fedb4b27d9d7": {
       "function": "guard_encryption_snapshot_write()",
@@ -8961,6 +9482,10 @@
       "function": "rotate_encryption_backfill_attempt()",
       "definition": "CREATE TRIGGER pull_requests_repo_name_checked_at_attempt BEFORE UPDATE ON pull_requests FOR EACH ROW EXECUTE FUNCTION rotate_encryption_backfill_attempt('repo_name_checked_at', 'repo_name_attempted_at')"
     },
+    "user_ai_usage_routes.user_ai_usage_routes_set_updated_at": {
+      "function": "set_updated_at()",
+      "definition": "CREATE TRIGGER user_ai_usage_routes_set_updated_at BEFORE UPDATE ON user_ai_usage_routes FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
     "view_share_token_encryption_scope.a_min591_marker_change": {
       "function": "guard_encryption_marker_change()",
       "definition": "CREATE TRIGGER a_min591_marker_change BEFORE INSERT OR DELETE OR UPDATE ON view_share_token_encryption_scope FOR EACH ROW EXECUTE FUNCTION guard_encryption_marker_change()"
@@ -9228,34 +9753,6 @@
     "github_issue_sync_metadata.github_issue_sync_metadata_content_encryption_checked_at_attemp": {
       "function": "rotate_encryption_backfill_attempt()",
       "definition": "CREATE TRIGGER github_issue_sync_metadata_content_encryption_checked_at_attemp BEFORE UPDATE ON github_issue_sync_metadata FOR EACH ROW EXECUTE FUNCTION rotate_encryption_backfill_attempt('content_encryption_checked_at', 'content_encryption_attempted_at')"
-    },
-    "objectives.numo_objective_event": {
-      "function": "capture_numo_event()",
-      "definition": "CREATE TRIGGER numo_objective_event AFTER UPDATE OF status, target_date ON objectives FOR EACH ROW EXECUTE FUNCTION capture_numo_event()"
-    },
-    "issue_events.numo_pull_request_event": {
-      "function": "capture_numo_event()",
-      "definition": "CREATE TRIGGER numo_pull_request_event AFTER INSERT ON issue_events FOR EACH ROW EXECUTE FUNCTION capture_numo_event()"
-    },
-    "numo_assistant_turns.numo_routine_finished_event": {
-      "function": "capture_numo_event()",
-      "definition": "CREATE TRIGGER numo_routine_finished_event AFTER UPDATE OF status ON numo_assistant_turns FOR EACH ROW EXECUTE FUNCTION capture_numo_event()"
-    },
-    "page_comments.numo_page_comment_event": {
-      "function": "capture_numo_event()",
-      "definition": "CREATE TRIGGER numo_page_comment_event AFTER INSERT ON page_comments FOR EACH ROW EXECUTE FUNCTION capture_numo_event()"
-    },
-    "notifications.numo_mention_event": {
-      "function": "capture_numo_event()",
-      "definition": "CREATE TRIGGER numo_mention_event AFTER INSERT ON notifications FOR EACH ROW WHEN (new.type = ANY (ARRAY['mention'::text, 'page_mention'::text])) EXECUTE FUNCTION capture_numo_event()"
-    },
-    "pages.pages_clear_stale_writer": {
-      "function": "clear_stale_page_writer()",
-      "definition": "CREATE TRIGGER pages_clear_stale_writer BEFORE UPDATE OF updated_by, updated_guest_id ON pages FOR EACH ROW EXECUTE FUNCTION clear_stale_page_writer()"
-    },
-    "view_shares.view_shares_rotate_generation": {
-      "function": "rotate_view_share_generation()",
-      "definition": "CREATE TRIGGER view_shares_rotate_generation BEFORE UPDATE ON view_shares FOR EACH ROW EXECUTE FUNCTION rotate_view_share_generation()"
     }
   }
 }

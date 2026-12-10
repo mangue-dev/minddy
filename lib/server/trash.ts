@@ -13,6 +13,8 @@ import { getProjectAccess, writableProjectIds } from "@/lib/server/project-acces
 import { fetchAuthUsersById, toNamed } from "@/lib/server/auth-users";
 import { fetchAvatarSeeds } from "@/lib/server/avatar-seeds";
 import { removeStorageObjects } from "@/lib/server/attachments";
+import { ensureIssueLimit, ensureProjectLimit } from "@/lib/server/entitlements";
+import { isPlanLimitError, type PlanLimitError } from "@/lib/server/plan-limit-error";
 import {
   pageFilePathsForPages,
   pageFilePathsForProjects,
@@ -135,7 +137,7 @@ export function isBlankTrashPage(
 
 export type TrashResult =
   | { ok: true }
-  | { ok: false; status: number; errorKey: TrashErrorKey };
+  | { ok: false; status: number; errorKey: TrashErrorKey; planLimit?: PlanLimitError };
 
 type TrashErrorKey =
   | "issueNotFound"
@@ -149,6 +151,8 @@ type TrashErrorKey =
   | "ownerOnly"
   | "readOnlyProject"
   | "projectKeyAlreadyUsed"
+  | "projectLimitReached"
+  | "issueLimitReached"
   | "databaseError";
 
 const NOT_FOUND: Record<TrashType, TrashErrorKey> = {
@@ -663,6 +667,8 @@ export async function restoreItem(
   const refusal = await authorize(service, type, id, actorId, true);
   if (refusal) return refusal;
 
+  const overLimit = await restoreExceedsPlan(service, type, id, actorId);
+  if (overLimit) return overLimit;
 
   const { data, error } = await service
     .from(TABLE[type])
@@ -684,6 +690,41 @@ export async function restoreItem(
   }
   if (!data) return { ok: false, status: 404, errorKey: NOT_FOUND[type] };
   return { ok: true };
+}
+
+/**
+ * The plan counts live projects and issues only, so a restore must fit in it
+ * as a creation does (MIN-1106). Only the owner restores a project, so the
+ * actor's plan is the one to check.
+ */
+async function restoreExceedsPlan(
+  service: SupabaseClient,
+  type: TrashType,
+  id: string,
+  actorId: string,
+): Promise<TrashResult | null> {
+  try {
+    if (type === "project") {
+      await ensureProjectLimit(actorId);
+    } else if (type === "issue") {
+      const { data, error } = await service
+        .from("issues")
+        .select("project_id")
+        .eq("id", id)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (data?.project_id) await ensureIssueLimit(data.project_id as string);
+    }
+    return null;
+  } catch (error) {
+    if (!isPlanLimitError(error)) throw error;
+    return {
+      ok: false,
+      status: 403,
+      errorKey: error.code === "project_limit_reached" ? "projectLimitReached" : "issueLimitReached",
+      planLimit: error,
+    };
+  }
 }
 
 /* ─── Purge ────────────────────────────────────────────────────────────────── */

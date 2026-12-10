@@ -1,6 +1,7 @@
 import "server-only";
 
 import sharp from "sharp";
+import { IMAGE_INPUT_LIMITS } from "@/lib/server/image-input";
 import { downloadProjectIcon } from "@/lib/server/project-icon";
 import {
   ORB_IMAGE_CSS_RADIUS,
@@ -41,7 +42,7 @@ export async function loadInvitationProjectIcon(
     const mask = Buffer.from(
       `<svg xmlns="http://www.w3.org/2000/svg" width="${ORB_IMAGE_PX}" height="${ORB_IMAGE_PX}"><rect width="${ORB_IMAGE_PX}" height="${ORB_IMAGE_PX}" rx="${RADIUS_PX}" ry="${RADIUS_PX}" fill="#fff"/></svg>`,
     );
-    const content = await sharp(icon.bytes, { animated: false })
+    const content = await sharp(icon.bytes, IMAGE_INPUT_LIMITS)
       .resize(ORB_IMAGE_PX, ORB_IMAGE_PX, { fit: "cover" })
       .composite([{ input: mask, blend: "dest-in" }])
       .png()

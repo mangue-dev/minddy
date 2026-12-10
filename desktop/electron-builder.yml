@@ -42,6 +42,19 @@ extraResources:
   - from: ../app/fonts/inter-latin.woff2
     to: fonts/inter-latin.woff2
 
+# Electron fuses (MIN-1106). The defaults let any local process start the
+# signed binary as a plain Node interpreter or under an inspector, and run its
+# own code with minddy's signature, microphone grant and keychain access. The
+# shell never needs either: it starts no Node child from its own binary.
+# Cookie encryption is one-way: existing cookies are encrypted on write.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableCookieEncryption: true
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
 # It writes `CFBundleURLTypes`, which makes deep-link authentication testable
 # for the first time: `app.setAsDefaultProtocolClient`
 # just ANNOUNCES a schema that the bundle must already declare.
@@ -229,20 +242,20 @@ mac:
       issue, a note or a message to Numo. Nothing is recorded unless you start a
       dictation yourself.
     NSDocumentsFolderUsageDescription: >-
-      minddy needs this to open the project folder you attached, when you ask an
-      agent to work on this Mac rather than in the cloud.
+      minddy needs this to install and run your own minddy server in the folder
+      you chose.
     NSDesktopFolderUsageDescription: >-
-      minddy needs this to open the project folder you attached, when you ask an
-      agent to work on this Mac rather than in the cloud.
+      minddy needs this to install and run your own minddy server in the folder
+      you chose.
     NSDownloadsFolderUsageDescription: >-
-      minddy needs this to open the project folder you attached, when you ask an
-      agent to work on this Mac rather than in the cloud.
+      minddy needs this to install and run your own minddy server in the folder
+      you chose.
     NSRemovableVolumesUsageDescription: >-
-      minddy needs this to open a project folder you attached on an external
-      disk, when you ask an agent to work on this Mac rather than in the cloud.
+      minddy needs this to install and run your own minddy server in the folder
+      you chose.
     NSNetworkVolumesUsageDescription: >-
-      minddy needs this to open a project folder you attached on a network
-      share, when you ask an agent to work on this Mac rather than in the cloud.
+      minddy needs this to install and run your own minddy server in the folder
+      you chose.
   # Electron's `.lproj` are EMPTY folders: they are only used to
   # declare the bundle languages. Depositing a `InfoPlist.strings` there is
   # translate the sentence above for those who have set their Mac to French — the only one

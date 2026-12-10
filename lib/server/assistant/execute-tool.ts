@@ -43,7 +43,9 @@ import { COMMENT_NOT_ALLOWED_MESSAGE, READ_ONLY_PROJECT_MESSAGE } from "./tool-c
 import {
   REMINDER_TOOLS,
   REMINDER_WRITE_TOOLS,
+  ROUTINE_EXCLUDED_TOOLS,
   WAITS_FOR_USER_TOOLS,
+  numoToolCapability,
   numoToolPolicy,
   type ProjectScopedToolName,
   type SensitiveCategory,
@@ -217,12 +219,12 @@ import {
 } from "@/lib/server/issue-reads";
 import { resourceSummary } from "@/lib/server/resource-select";
 import {
-  isTrashType,
-  listTrash,
-  restoreItem,
-  softDeleteItem,
   TRASH_RETENTION_DAYS,
   TRASH_TYPES,
+  isTrashType,
+  listTrashForUser,
+  restoreItem,
+  softDeleteItem,
 } from "@/lib/server/trash";
 import { getProjectFeedbackPost } from "@/lib/server/feedback/team-guard";
 import {
@@ -344,6 +346,11 @@ export interface ToolContext {
    * names its own target in `project_id`.
    */
   projectId: string | null;
+  /**
+   * Set when the turn may read this project only (MIN-1106): every call must
+   * be a project read that targets it.
+   */
+  pinnedProjectId?: string | null;
   userId: string;
   /** Model of the current generation — Numo's PR comments carry it in their signature. */
   model?: string;
@@ -501,6 +508,10 @@ export interface ToolExecution {
   pause?: boolean;
 }
 
+/** Why a routine run cannot use an administrative or outward tool (MIN-1106). */
+const ROUTINE_EXCLUDED_REFUSAL =
+  "A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or call outside services. Leave it to the owner with notify_me.";
+
 /** Why a routine run cannot use a tool that waits for the user. */
 const UNATTENDED_REFUSAL =
   "This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.";
@@ -618,6 +629,8 @@ const SETTINGS_ERROR_MESSAGES: Record<string, string> = {
   alreadyMember: "That person is already a member of the project.",
   invitationAlreadyPending:
     "There is already a pending invitation for that email.",
+  invitationDailyLimit:
+    "This account has sent its invitations for today. Relay this meaning in the user's language: try again tomorrow.",
   memberLimitReached:
     "This project has reached the number of guests the owner's plan allows (members plus pending invitations). Relay this meaning in the user's language.",
   cannotRemoveOwner: "The project owner cannot be removed.",
@@ -1061,6 +1074,25 @@ async function executeWebSearch(
   });
 }
 
+const PINNED_PROJECT_REFUSAL =
+  "This review can only read the project it was asked in. Answer with what that project holds; do not retry.";
+
+/** The call's arguments, aimed at the pinned project, or null to refuse. */
+async function pinnedProjectArgs(
+  toolName: string,
+  args: Record<string, unknown>,
+  ctx: ToolContext,
+  projectId: string,
+): Promise<Record<string, unknown> | null> {
+  const policy = numoToolPolicy(toolName);
+  if (policy?.scope !== "project" || numoToolCapability(toolName) !== "read") return null;
+  if (args.project_id === undefined || args.project_id === null || args.project_id === "") {
+    return { ...args, project_id: projectId };
+  }
+  const target = await resolveAssistantProjectTarget(ctx, args.project_id);
+  return target.projectId === projectId ? { ...args, project_id: projectId } : null;
+}
+
 export async function executeTool(
   toolName: string,
   args: Record<string, unknown>,
@@ -1079,6 +1111,11 @@ export async function executeTool(
   // An issue names its project: a call that gives only the issue runs, and
   // is guarded, in that project (MIN-952).
   if (ISSUE_TARGETED_TOOLS.has(toolName)) args = await withIssueProject(ctx, args);
+  if (ctx.pinnedProjectId !== undefined && ctx.pinnedProjectId !== null) {
+    const pinned = await pinnedProjectArgs(toolName, args, ctx, ctx.pinnedProjectId);
+    if (!pinned) return toolError(PINNED_PROJECT_REFUSAL);
+    args = pinned;
+  }
   if (ctx.proactive) {
     const guard = await guardProactiveTool(toolName, args, ctx);
     if (!guard.ok) return toolError(guard.error);
@@ -1594,6 +1631,9 @@ async function dispatchTool(
   if (!policy) return toolError(`Unknown tool: ${toolName}`);
   if (policy.waitsForUser && (ctx.routineId || ctx.proactive)) {
     return toolError(UNATTENDED_REFUSAL);
+  }
+  if (ctx.routineId && ROUTINE_EXCLUDED_TOOLS.has(toolName)) {
+    return toolError(ROUTINE_EXCLUDED_REFUSAL);
   }
   // A personal reminder or note (MIN-982) names no project.
   if (policy.scope !== "project" &&
@@ -2719,7 +2759,9 @@ async function executeProjectTool(
         typeof args.limit === "number" && Number.isFinite(args.limit)
           ? args.limit
           : 20;
-      const runs = await routineRunSummaries(found.routine, limit);
+      const runs = (await routineRunSummaries(found.routine, limit))
+        // The owner's spend stays the owner's, as in the runs route (MIN-1106).
+        .map((run) => (found.isOwner ? run : { ...run, cost_usd: null }));
       return {
         result: {
           routine_id: routineId,
@@ -2758,6 +2800,7 @@ async function executeProjectTool(
         routine: found.routine,
         occurrence,
         readClient: ctx.supabase,
+        viewerId: ctx.userId,
       });
       return {
         result: {
@@ -2871,7 +2914,9 @@ async function executeProjectTool(
             ? "pull_request must be a pull request number (42, '#42', '!42') or its URL on the forge."
             : found.error === "no_repository"
               ? "This project has no linked repository."
-              : "No pull request with that number in the repository linked to this project.",
+              : found.error === "outside_repo"
+                ? "This pull request belongs to another repository than the one linked to this project."
+                : "No pull request with that number in the repository linked to this project.",
         );
       }
 
@@ -3139,6 +3184,7 @@ async function executeProjectTool(
       if (!access.isOwner) return settingsError("ownerOnly");
       const result = await configureFeedbackBoard({
         projectId,
+        actorId: ctx.userId,
         enabled: typeof args.enabled === "boolean" ? args.enabled : undefined,
         generateSso: args.generate_sso_secret === true,
         showCategories:
@@ -3752,6 +3798,10 @@ const TRASH_ERROR_MESSAGES: Record<string, string> = {
   readOnlyProject: READ_ONLY_PROJECT_MESSAGE,
   projectKeyAlreadyUsed:
     "Its key is now used by another project — restoring it would collide. Rename that other project's key first.",
+  projectLimitReached:
+    "Restoring it would exceed the projects the user's plan allows. Tell the user; they can upgrade or trash another project.",
+  issueLimitReached:
+    "Restoring it would exceed the issues this project's plan allows. Tell the user; the owner can upgrade.",
   databaseError: "A database error occurred.",
 };
 
@@ -3761,7 +3811,9 @@ async function executeTrashTool(
   ctx: ToolContext,
 ): Promise<ToolExecution> {
   if (toolName === "list_trash") {
-    const items = await listTrash(ctx.userId, ctx.supabase);
+    // Scoped by the user's own projects, not by the client: a background turn
+    // runs with the service client, which RLS does not narrow (MIN-1106).
+    const items = await listTrashForUser(ctx.userId);
     const type =
       typeof args.type === "string" && isTrashType(args.type)
         ? args.type

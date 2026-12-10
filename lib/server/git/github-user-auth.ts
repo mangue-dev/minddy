@@ -214,38 +214,78 @@ export interface GithubUserInstallationRepository {
 }
 
 /**
- * Returns one stable repository identity that the authorized user can access
- * through a specific installation. GitHub documents this user-scoped endpoint
- * as the setup-URL defense: a spoofed installation id cannot cross the user's
- * explicit installation access boundary.
+ * Whether the GitHub account behind `token` administers a repository of the
+ * App installation `installationId` (MIN-1106). GitHub documents the setup
+ * URL's `installation_id` as spoofable, so an installation is bound to a
+ * minddy account only after this check. Seeing the installation is not
+ * enough: a read collaborator would hand the App's write access to their own
+ * account. Whoever installs an App administers the repositories it covers,
+ * so the installer always passes. A refusal from GitHub is `false`; any
+ * other failure throws.
+ */
+export async function githubUserCanAccessInstallation(
+  token: string,
+  installationId: number,
+): Promise<boolean> {
+  requireCapability("github");
+  if (!Number.isSafeInteger(installationId) || installationId <= 0) return false;
+  const repository = await findAdministeredRepository(token, installationId, { refusalIsNull: true });
+  return repository !== null;
+}
+
+/**
+ * Returns one stable repository identity that the authorized user
+ * ADMINISTERS through a specific installation. GitHub documents this
+ * user-scoped endpoint as the setup-URL defense: a spoofed installation id
+ * cannot cross the user's explicit installation access boundary. It also
+ * lists repositories the user can only read, so a repository counts only
+ * with admin permission (MIN-1106): a read collaborator cannot hand an
+ * organization's installation to a relay instance.
  */
 export async function getGithubUserInstallationRepository(
   token: string,
   installationId: number,
 ): Promise<GithubUserInstallationRepository | null> {
   requireCapability("github");
-  const response = await fetch(
-    `${GITHUB_API_BASE}/user/installations/${encodeURIComponent(String(installationId))}/repositories?per_page=1`,
-    { headers: githubHeaders(token) },
-  );
-  const data = (await response.json().catch(() => ({}))) as {
-    repositories?: Array<{ id?: number; full_name?: string }>;
-    message?: string;
-  };
-  if (!response.ok) {
-    throw new Error(
-      data.message || `GitHub user installation lookup failed (${response.status})`,
+  return findAdministeredRepository(token, installationId, { refusalIsNull: false });
+}
+
+/** Pages read before giving up: 1,000 repositories. */
+const INSTALLATION_REPOSITORY_PAGES = 10;
+
+async function findAdministeredRepository(
+  token: string,
+  installationId: number,
+  options: { refusalIsNull: boolean },
+): Promise<GithubUserInstallationRepository | null> {
+  for (let page = 1; page <= INSTALLATION_REPOSITORY_PAGES; page += 1) {
+    const response = await fetch(
+      `${GITHUB_API_BASE}/user/installations/${encodeURIComponent(String(installationId))}/repositories?per_page=100&page=${page}`,
+      { headers: githubHeaders(token) },
     );
+    if (options.refusalIsNull && [401, 403, 404].includes(response.status)) return null;
+    const data = (await response.json().catch(() => ({}))) as {
+      repositories?: Array<{
+        id?: number;
+        full_name?: string;
+        permissions?: { admin?: boolean };
+      }>;
+      message?: string;
+    };
+    if (!response.ok) {
+      throw new Error(
+        data.message || `GitHub user installation lookup failed (${response.status})`,
+      );
+    }
+    const repositories = data.repositories ?? [];
+    const repository = repositories.find((candidate) =>
+      candidate.permissions?.admin === true &&
+      typeof candidate.id === "number" &&
+      Number.isSafeInteger(candidate.id) &&
+      typeof candidate.full_name === "string" &&
+      candidate.full_name !== "");
+    if (repository) return { id: repository.id as number, fullName: repository.full_name as string };
+    if (repositories.length < 100) return null;
   }
-  const repository = data.repositories?.[0];
-  if (
-    !repository ||
-    typeof repository.id !== "number" ||
-    !Number.isSafeInteger(repository.id) ||
-    typeof repository.full_name !== "string" ||
-    !repository.full_name
-  ) {
-    return null;
-  }
-  return { id: repository.id, fullName: repository.full_name };
+  return null;
 }

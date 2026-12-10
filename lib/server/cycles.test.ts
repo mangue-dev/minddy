@@ -242,3 +242,24 @@ describe("ensureCycles reports moved issues", () => {
     ]);
   });
 });
+
+describe("former members (MIN-1106)", () => {
+  it("leaves out the issues of a project the user no longer belongs to", async () => {
+    const { service } = database({
+      cycles: [cycle()],
+      projects: [{ id: "project", owner_id: "user" }, { id: "left", owner_id: "someone" }],
+      issues: [
+        issue("mine", { cycle_id: "cycle" }),
+        issue("left-in-cycle", { project_id: "left", cycle_id: "cycle" }),
+        issue("candidate"),
+        issue("left-candidate", { project_id: "left" }),
+      ],
+    });
+    const result = await getCycleOverview({
+      service, userId: "user", prefs: { ...resolveCyclePrefs(null), upcomingCount: 0 }, today: "2026-09-17",
+    });
+    if (!result.ok) throw new Error(result.error);
+    expect(result.overview.issues.map((row) => row.id)).toEqual(["mine"]);
+    expect(result.overview.candidates.map((row) => row.id)).toEqual(["candidate"]);
+  });
+});

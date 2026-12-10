@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { planLimitResponse } from "@/lib/server/plan-limit-error";
 import { getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { isTrashType, purgeItem, restoreItem } from "@/lib/server/trash";
@@ -41,6 +42,7 @@ async function run(
       : await purgeItem(type, id, auth.user.id);
 
   if (!result.ok) {
+    if (result.planLimit) return planLimitResponse(result.planLimit);
     return NextResponse.json(
       { error: t(result.errorKey) },
       { status: result.status }

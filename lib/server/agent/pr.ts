@@ -30,6 +30,7 @@ import type {
 } from "@/lib/pr-comment-mirror";
 import type { CommitAuthor } from "@/lib/commit-authors";
 import { reviewFallbackPrefix } from "./review-copy";
+import { FORGE_FILE_TIMEOUT_MS, MAX_FORGE_FILE_BYTES, readBoundedBytes } from "@/lib/server/bounded-response";
 import {
   mapGithubMergePolicy,
   type GithubBranchPolicyInput,
@@ -959,7 +960,10 @@ export async function getFileBytesAtRef(opts: {
 }): Promise<ArrayBuffer | null> {
   const { owner, repo } = splitRepo(opts.repoFullName);
   const url = `${GITHUB_API_BASE}/repos/${owner}/${repo}/contents/${encodePath(opts.path)}?ref=${encodeURIComponent(opts.ref)}`;
-  const res = await fetch(url, { headers: githubHeaders(opts.token, "application/vnd.github.raw") });
+  const res = await fetch(url, {
+    headers: githubHeaders(opts.token, "application/vnd.github.raw"),
+    signal: AbortSignal.timeout(FORGE_FILE_TIMEOUT_MS),
+  });
   if (res.status === 404) return null;
   if (!res.ok) {
     let message = `GitHub API error (${res.status})`;
@@ -970,7 +974,10 @@ export async function getFileBytesAtRef(opts: {
     }
     throw new GithubApiError(message, res.status);
   }
-  return res.arrayBuffer();
+  // Previews only: a larger file is refused without being held (MIN-1106).
+  const bytes = await readBoundedBytes(res, MAX_FORGE_FILE_BYTES);
+  if (!bytes) throw new GithubApiError("File too large to preview", 413);
+  return bytes;
 }
 
 export async function mergePullRequest(opts: {

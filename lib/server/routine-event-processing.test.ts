@@ -212,6 +212,15 @@ describe("durable routine orchestration", () => {
       expect(h.tables.routine_armings[0].state).toBe("consumed");
     });
 
+    it("does not arm a routine from a comment mirrored from the forge (MIN-1106)", async () => {
+      h.roles = { owner: "owner" };
+      commentEvent(1, "owner");
+      h.tables.github_issue_comment_syncs = [{ comment_id: comment, remote_comment_id: 7 }];
+      await processRoutineEvents();
+      expect(h.tables.routine_armings).toHaveLength(0);
+      expect(h.start).not.toHaveBeenCalled();
+    });
+
     it("cancels a delayed arming once its author has become a reader", async () => {
       h.roles = { member: "member" };
       commentEvent(1, "member");

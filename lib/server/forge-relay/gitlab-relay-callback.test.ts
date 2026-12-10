@@ -21,6 +21,15 @@ vi.mock("@/lib/server/forge-relay/client", () => ({
   relayRequest: async () => deliveryResult,
 }));
 
+let sessionUserId: string | null = "user-on-instance";
+vi.mock("@/lib/server/git/callback-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/server/git/callback-session")>()),
+  readForgeCallbackSession: async () => ({
+    userId: sessionUserId,
+    applyCookies: (response: Response) => response,
+  }),
+}));
+
 vi.mock("@/lib/server/app-origin", () => ({
   canonicalAppOrigin: () => "https://on-prem.example.com",
 }));
@@ -42,15 +51,18 @@ function delivered(): void {
   deliveryResult = {
     ok: true,
     status: 200,
+    // Cloud answers `consumeUserDelivery`'s result as is.
     data: {
       status: "delivered",
-      userId: "user-on-instance",
-      account: { id: 42, login: "octo", avatarUrl: null },
-      tokens: {
-        accessToken: "gitlab-access-token",
-        expiresAt: "2026-08-21T20:00:00Z",
-        refreshToken: "gitlab-refresh-token",
-        scope: "api",
+      delivery: {
+        userId: "user-on-instance",
+        account: { id: 42, login: "octo", avatarUrl: null },
+        tokens: {
+          accessToken: "gitlab-access-token",
+          expiresAt: "2026-08-21T20:00:00Z",
+          refreshToken: "gitlab-refresh-token",
+          scope: "api",
+        },
       },
     },
     error: null,
@@ -58,6 +70,7 @@ function delivered(): void {
 }
 
 beforeEach(() => {
+  sessionUserId = "user-on-instance";
   delivered();
   upsertGitlabConnection.mockReset().mockResolvedValue("conn-gitlab-1");
 });
@@ -119,6 +132,23 @@ describe("GET /api/git/gitlab/relay-callback", () => {
     const location = new URL(response.headers.get("location") as string);
     expect(location.pathname).toBe("/home");
     expect(location.searchParams.get("setup")).toBe("git");
+    expect(location.searchParams.get("git")).toBe("error");
+    expect(upsertGitlabConnection).not.toHaveBeenCalled();
+  });
+
+  // A forwarded authorize link must not store someone else's GitLab account
+  // under the sender's minddy account (MIN-1106).
+  it.each([
+    ["another account is signed in", "someone-else"],
+    ["nobody is signed in", null],
+  ])("stores nothing when %s", async (_label, session) => {
+    sessionUserId = session;
+    const response = await relayCallback(
+      request(
+        "https://on-prem.example.com/api/git/gitlab/relay-callback?delivery=0f0e0d0c-0b0a-4948-8272-6d6f64656c79",
+      ),
+    );
+    const location = new URL(response.headers.get("location") as string);
     expect(location.searchParams.get("git")).toBe("error");
     expect(upsertGitlabConnection).not.toHaveBeenCalled();
   });

@@ -341,7 +341,7 @@ Su macOS e Windows 11, la barra laterale, le schede e i bordi della finestra las
 
 Usa i controlli delle schede e la palette dei comandi per spostarti tra le attività. Segui le scorciatoie mostrate per la piattaforma: macOS usa Command dove Windows e Linux usano generalmente Control. Chiudere la finestra la nasconde e lascia l’app in esecuzione. Usa Esci per terminare l’applicazione; su macOS puoi anche usare Cmd+Q. Le notifiche in background dipendono dal pacchetto e dalle funzioni della piattaforma.
 
-macOS e le AppImage portatili offrono aggiornamenti nell’app. Windows li installa tramite Microsoft Store. Per `deb`/`rpm`, installa il nuovo pacchetto verificato. Nell’app desktop, **Impostazioni account** → **Preferenze** → **App desktop** mostra il server collegato e la versione dell’app, con un controllo degli aggiornamenti quando il pacchetto lo supporta. Sul web, lo stesso riquadro rimanda alla pagina di download. Dopo l’aggiornamento, controlla la versione desktop visualizzata e verifica che si apra ancora l’istanza desiderata.
+L’app per macOS offre aggiornamenti nell’app. Windows li installa tramite Microsoft Store. Su Linux, sia AppImage sia `deb`/`rpm`, installa la nuova versione verificata. Nell’app desktop, **Impostazioni account** → **Preferenze** → **App desktop** mostra il server collegato e la versione dell’app, con un controllo degli aggiornamenti quando il pacchetto lo supporta. Sul web, lo stesso riquadro rimanda alla pagina di download. Dopo l’aggiornamento, controlla la versione desktop visualizzata e verifica che si apra ancora l’istanza desiderata.
 
 ### Ripristinare una finestra dopo un arresto anomalo {#desktop-renderer-recovery}
 

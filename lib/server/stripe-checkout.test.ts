@@ -4,8 +4,10 @@ vi.mock("server-only", () => ({}));
 
 import {
   STRIPE_API_VERSION,
+  closeStripeCheckoutSession,
   createStripeCheckoutSession,
   fetchStripeSubscription,
+  listLiveStripeSubscriptionIds,
 } from "./stripe";
 
 /**
@@ -109,5 +111,39 @@ describe("stripeRequest", () => {
     await fetchStripeSubscription("sub_1");
 
     expect(lastRequest().headers["Stripe-Version"]).toBe(STRIPE_API_VERSION);
+  });
+});
+
+// MIN-1106: an earlier checkout stayed payable, and paying both left two
+// subscriptions the account could not follow.
+describe("closeStripeCheckoutSession", () => {
+  it("expires the earlier session", async () => {
+    expect(await closeStripeCheckoutSession("cs_old")).toBe("closed");
+    expect(lastRequest().url).toBe("https://api.stripe.com/v1/checkout/sessions/cs_old/expire");
+  });
+
+  it("reports a session that was already paid", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "not open" } }), { status: 400 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "cs_old", status: "complete" })));
+    expect(await closeStripeCheckoutSession("cs_old")).toBe("complete");
+  });
+
+  it("treats a session Stripe no longer knows as closed", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { message: "No such checkout session" } }), { status: 404 }));
+    expect(await closeStripeCheckoutSession("cs_gone")).toBe("closed");
+  });
+});
+
+describe("listLiveStripeSubscriptionIds", () => {
+  it("lists every subscription of the customer that still bills", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ data: [
+      { id: "sub_1", status: "active" },
+      { id: "sub_2", status: "canceled" },
+      { id: "sub_3", status: "past_due" },
+    ] })));
+    expect(await listLiveStripeSubscriptionIds("cus_1")).toEqual(["sub_1", "sub_3"]);
+    expect(lastRequest().url).toContain("customer=cus_1");
   });
 });

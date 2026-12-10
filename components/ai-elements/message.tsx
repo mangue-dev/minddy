@@ -6,6 +6,11 @@ import type { ComponentProps, HTMLAttributes } from "react";
 import { memo } from "react";
 import { Streamdown } from "streamdown";
 import { MARKDOWN_LINK_COMPONENTS } from "@/components/markdown-link";
+import { SafeMarkdownImg } from "@/components/safe-markdown-image";
+
+// Numo answers and public board posts can carry an image whose address sends
+// data to a third party on display: only minddy's own images load (MIN-1106).
+const RESPONSE_COMPONENTS = { ...MARKDOWN_LINK_COMPONENTS, img: SafeMarkdownImg };
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: "user" | "assistant" | "system" | "tool";
@@ -56,8 +61,8 @@ export const MessageResponse = memo(
       plugins={streamdownPlugins}
       components={
         components
-          ? { ...MARKDOWN_LINK_COMPONENTS, ...components }
-          : MARKDOWN_LINK_COMPONENTS
+          ? { ...RESPONSE_COMPONENTS, ...components }
+          : RESPONSE_COMPONENTS
       }
       {...props}
     />

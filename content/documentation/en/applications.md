@@ -341,7 +341,7 @@ On macOS and Windows 11, the sidebar, tabs and window edges show your desktop, b
 
 Use the desktop tab controls and command palette to move between work. Follow the displayed platform shortcuts; macOS uses Command where Windows/Linux commonly use Control. Closing the window hides it and keeps the app running. Use Quit to end the application; macOS offers Cmd+Q. Background notification behavior depends on the package and platform capabilities.
 
-macOS and portable AppImage builds offer updates in the app. Windows updates through Microsoft Store. For `deb`/`rpm`, install the next verified package. In the desktop app, **Account settings** → **Preferences** → **Desktop app** shows the connected server and the app version, with an update check where the package supports it. On the web, the same card links to the download page. Check the displayed desktop version after updating and confirm that the intended instance still opens.
+The macOS app offers updates in the app. Windows updates through Microsoft Store. On Linux, AppImage and `deb`/`rpm` alike, install the next verified release. In the desktop app, **Account settings** → **Preferences** → **Desktop app** shows the connected server and the app version, with an update check where the package supports it. On the web, the same card links to the download page. Check the displayed desktop version after updating and confirm that the intended instance still opens.
 
 ### Recover a stopped window {#desktop-renderer-recovery}
 

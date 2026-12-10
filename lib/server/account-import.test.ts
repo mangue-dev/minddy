@@ -53,6 +53,10 @@ function makeQuery(table: string) {
       filters.push((row) => values.includes(row[column]));
       return query;
     },
+    is: (column: string, value: unknown) => {
+      filters.push((row) => (row[column] ?? null) === value);
+      return query;
+    },
     upsert: (rows: Row | Row[]) => {
       writeRows = Array.isArray(rows) ? rows : [rows];
       return query;
@@ -76,11 +80,22 @@ function makeQuery(table: string) {
   return query;
 }
 
+const rpcCalls = vi.hoisted(() => [] as Array<{ fn: string; args: Record<string, unknown> }>);
+const uploads = vi.hoisted(() => [] as Array<{ path: string; options: Record<string, unknown> }>);
+
 const service = {
   from: (table: string) => makeQuery(table),
+  rpc: async (fn: string, args: Record<string, unknown>) => {
+    rpcCalls.push({ fn, args });
+    if (fn === "next_issue_numbers") return { data: 40, error: null };
+    return { data: true, error: null };
+  },
   storage: {
     from: () => ({
-      upload: async () => ({ error: null }),
+      upload: async (path: string, _bytes: unknown, options: Record<string, unknown>) => {
+        uploads.push({ path, options });
+        return { error: null };
+      },
       getPublicUrl: () => ({ data: { publicUrl: "https://example.test/icon" } }),
     }),
   },
@@ -145,6 +160,8 @@ function transfer(overrides: Partial<AccountTransferDocument> = {}): AccountTran
 beforeEach(() => {
   database.rows = {};
   database.writes.length = 0;
+  rpcCalls.length = 0;
+  uploads.length = 0;
   database.crypto = null;
   vi.stubEnv("MINDDY_CONTENT_ENCRYPTION_ENABLED", "false");
 });
@@ -437,4 +454,117 @@ it("preserves imported database schema and typed entry values for trigger review
   // The fake does not persist imported pages; a missing reference must leave the routine paused.
   expect(routine.enabled).toBe(false);
   expect(routine.next_run_at).toBeNull();
+});
+
+describe("account import rights and server-owned fields (MIN-1106)", () => {
+  const ATTACHMENT = "88888888-8888-4888-8888-888888888888";
+  const COMMENT = "99999999-9999-4999-8999-999999999999";
+  const sharedIssue = {
+    id: ISSUE,
+    project_id: OTHER_PROJECT,
+    number: 7,
+    title: "Imported issue",
+    created_by: SOURCE_USER,
+    created_at: "2020-01-01T00:00:00.000Z",
+    remote_provider: "github",
+    remote_number: 1,
+    remote_url: "https://example.test/forged",
+  };
+  const written = (table: string) =>
+    database.writes.filter((write) => write.table === table).flatMap((write) => write.rows);
+
+  function sharedProject(role: string) {
+    database.rows.projects = [{ id: OTHER_PROJECT, owner_id: OTHER_OWNER }];
+    database.rows.project_members = [
+      { project_id: OTHER_PROJECT, user_id: USER, role, can_comment: false },
+    ];
+  }
+
+  it("refuses issues written into a project where the importer is a reader", async () => {
+    sharedProject("reader");
+    await expect(
+      importAccountTransfer(transfer({ issues: [sharedIssue] }), USER),
+    ).rejects.toBeInstanceOf(AccountImportScopeError);
+    expect(database.writes).toEqual([]);
+  });
+
+  it("refuses routines in a project the importer does not own", async () => {
+    sharedProject("member");
+    await expect(
+      importAccountTransfer(transfer({ agent_routines: [{
+        id: COMMENT, project_id: OTHER_PROJECT, name: "Routine",
+      }] }), USER),
+    ).rejects.toBeInstanceOf(AccountImportScopeError);
+    expect(database.writes).toEqual([]);
+  });
+
+  it("numbers a member's issue in a shared project and drops forged provenance", async () => {
+    sharedProject("member");
+    await importAccountTransfer(transfer({
+      issues: [sharedIssue],
+      comments: [{ id: COMMENT, issue_id: ISSUE, body: "Hi", via_assistant: true, via_mcp: true }],
+    }), USER);
+
+    const [issue] = written("issues");
+    expect(issue).toMatchObject({ project_id: OTHER_PROJECT, number: 40 });
+    expect(issue.created_at).not.toBe(sharedIssue.created_at);
+    for (const field of ["remote_provider", "remote_number", "remote_url"]) {
+      expect(issue[field] ?? null).toBeNull();
+    }
+    expect(rpcCalls).toContainEqual({ fn: "next_issue_numbers",
+      args: { p_project_id: OTHER_PROJECT, p_count: 1 } });
+    const [comment] = written("comments");
+    expect(comment).not.toHaveProperty("via_assistant");
+    expect(comment).not.toHaveProperty("via_mcp");
+  });
+
+  it("stores imported files under a fresh path, never over an existing object", async () => {
+    await importAccountTransfer(transfer({
+      owned_projects: [{ id: OWNED_PROJECT, key: "OWN", name: "Owned" }],
+      issues: [{ id: ISSUE, project_id: OWNED_PROJECT, number: 1, title: "T", created_by: SOURCE_USER }],
+      attachments: [{
+        id: ATTACHMENT, project_id: OWNED_PROJECT, issue_id: ISSUE, kind: "file",
+        file_name: "a.txt", mime_type: "text/plain", size_bytes: 2,
+        storage_base64: Buffer.from("hi").toString("base64"),
+      }],
+    }), USER);
+
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0].path).not.toContain(ATTACHMENT);
+    expect(uploads[0].path).toMatch(new RegExp(`^projects/${OWNED_PROJECT}/[0-9a-f-]{36}$`));
+    expect(uploads[0].options.upsert).toBe(false);
+    expect(written("attachments")[0].storage_path).toBe(uploads[0].path);
+  });
+
+  it("checks the storage quota before writing anything", async () => {
+    vi.spyOn(service, "rpc").mockImplementation(async (fn: string) =>
+      ({ data: fn === "account_storage_quota_allows" ? false : true, error: null }));
+    const { AccountImportQuotaError } = await import("./account-import");
+    await expect(importAccountTransfer(transfer({
+      owned_projects: [{ id: OWNED_PROJECT, key: "OWN", name: "Owned" }],
+      issues: [{ id: ISSUE, project_id: OWNED_PROJECT, number: 1, title: "T", created_by: SOURCE_USER }],
+      attachments: [{
+        id: ATTACHMENT, project_id: OWNED_PROJECT, issue_id: ISSUE, kind: "file",
+        file_name: "a.txt", mime_type: "text/plain", size_bytes: 2,
+        storage_base64: Buffer.from("hi").toString("base64"),
+      }],
+    }), USER)).rejects.toBeInstanceOf(AccountImportQuotaError);
+    expect(database.writes).toEqual([]);
+  });
+
+  it("never imports the usage ledger", async () => {
+    await importAccountTransfer(transfer({
+      ai_usage: [{ feature: "numo", model: "m", total_tokens: 10, created_at: "2026-01-01T00:00:00Z" }],
+    }), USER);
+    expect(written("ai_usage")).toEqual([]);
+  });
+
+  it("keeps the key of a project the archive updates in place", async () => {
+    database.rows.projects = [{ id: OWNED_PROJECT, owner_id: USER, key: "MIN",
+      name: "Existing", automations: [], smart_assign_rules: {} }];
+    await importAccountTransfer(transfer({
+      owned_projects: [{ id: OWNED_PROJECT, key: "MIN", name: "Owned" }],
+    }), USER);
+    expect(written("projects")[0].key).toBe("MIN");
+  });
 });

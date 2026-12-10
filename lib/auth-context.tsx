@@ -753,8 +753,13 @@ export function AuthProvider({
   }, []);
 
   const needsMfaChallenge = useCallback(async () => {
-    const { data, error } =
-      await getSupabase().auth.mfa.getAuthenticatorAssuranceLevel();
+    const supabase = getSupabase();
+    // A factor counts only once activation set the flag (MIN-1106): the
+    // database ignores one verified without it, so asking for its code would
+    // stop the owner at a challenge nothing requires.
+    const { data: current } = await supabase.auth.getSession();
+    if (current.session?.user.app_metadata?.mfa_enabled !== true) return false;
+    const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (error || !data) return false;
     return data.currentLevel === "aal1" && data.nextLevel === "aal2";
   }, []);

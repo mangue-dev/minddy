@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const mocks = vi.hoisted(() => ({
-  readIssue: vi.fn(), rpc: vi.fn(), broadcast: vi.fn(), syncStatus: vi.fn(),
+  readIssue: vi.fn(), rpc: vi.fn(), broadcast: vi.fn(), syncStatus: vi.fn(), access: vi.fn(), link: vi.fn(),
 }));
 vi.mock("@/lib/server/issue-store", () => ({
   issueStore: () => {
@@ -13,23 +13,35 @@ vi.mock("@/lib/server/issue-store", () => ({
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({ rpc: mocks.rpc }) }));
 vi.mock("./pr-live", () => ({ broadcastPrChanged: mocks.broadcast }));
 vi.mock("./issue-status-sync", () => ({ syncIssueStatusFromPr: mocks.syncStatus }));
+vi.mock("@/lib/server/project-access", () => ({ getProjectAccess: mocks.access }));
+vi.mock("./pr-link", () => ({ linkPullRequestToIssue: mocks.link }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 
-import { prUnlinkIssueResponse } from "./pr-linking";
+import { prLinkIssueResponse, prUnlinkIssueResponse } from "./pr-linking";
 import { type PrScope } from "./pr-scope";
 
 const PR_ID = "62500000-0000-4000-8000-000000000030";
 const ISSUE_ID = "62500000-0000-4000-8000-000000000020";
 const scope = { pr: { id: PR_ID } } as PrScope;
 const supabase = {} as SupabaseClient;
-const unlink = (issueId: unknown = ISSUE_ID) => prUnlinkIssueResponse(scope, supabase, { issueId } as never);
+const unlink = (issueId: unknown = ISSUE_ID) => prUnlinkIssueResponse(scope, supabase, { issueId } as never, "user-1");
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.readIssue.mockResolvedValue({ data: { id: ISSUE_ID }, error: null });
+  mocks.readIssue.mockResolvedValue({ data: { id: ISSUE_ID, project_id: "project-1" }, error: null });
+  mocks.access.mockResolvedValue({ canWrite: true });
   mocks.rpc.mockResolvedValue({ data: "unlinked", error: null });
 });
 
 describe("prUnlinkIssueResponse", () => {
+  it("refuses a reader of the issue's project, whatever their access to the PR (MIN-1106)", async () => {
+    mocks.access.mockResolvedValue({ canWrite: false });
+    const response = await unlink();
+    expect(response.status).toBe(403);
+    expect(mocks.access).toHaveBeenCalledWith("user-1", "project-1");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
   it("removes only the authorized association and never changes issue status", async () => {
     const response = await unlink();
     expect(response.status).toBe(200);
@@ -61,5 +73,18 @@ describe("prUnlinkIssueResponse", () => {
     mocks.rpc.mockResolvedValue({ data: "pr_not_found", error: null });
     expect((await unlink()).status).toBe(404);
     expect(mocks.broadcast).not.toHaveBeenCalled();
+  });
+});
+
+describe("prLinkIssueResponse", () => {
+  it("refuses a reader of the issue's project, whatever their access to the PR (MIN-1106)", async () => {
+    mocks.readIssue.mockResolvedValue({
+      data: { id: ISSUE_ID, number: 4, title: "t", project_id: "project-1", deleted_at: null },
+      error: null,
+    });
+    mocks.access.mockResolvedValue({ canWrite: false });
+    const response = await prLinkIssueResponse(scope, supabase, { issueId: ISSUE_ID } as never, "user-1");
+    expect(response.status).toBe(403);
+    expect(mocks.link).not.toHaveBeenCalled();
   });
 });

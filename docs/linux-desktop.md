@@ -31,8 +31,9 @@ chmod +x minddy-*.AppImage
 
 If a distribution does not have FUSE available, run it once with
 `--appimage-extract-and-run`, or install the distribution's FUSE compatibility
-package. Keep the AppImage in a writable directory: its update replaces that
-file in place after confirmation.
+package. The AppImage does not update itself: electron-updater would check only
+the digest that the update feed itself announces, so updates go through the
+next GPG-verified release, like the DEB and RPM packages (MIN-1106).
 
 The DEB and RPM packages install a freedesktop launcher. The shared
 electron-builder configuration creates `minddy.desktop`, associates the
@@ -104,12 +105,12 @@ new fingerprints in advance.
 
 ## Updates and local runtime
 
-The x64 AppImage checks `latest-linux.yml` automatically; the ARM64 AppImage
-checks `latest-linux-arm64.yml`. Each manifest contains SHA-512 hashes that
-electron-updater verifies before replacing the file; its detached GPG signature
-is available for independent verification. The app never restarts during work.
-It offers installation after the download; the replacement applies after the
-user confirms it.
+`latest-linux.yml` (x64) and `latest-linux-arm64.yml` (ARM64) list the current
+packages and their SHA-512 hashes, with detached GPG signatures for independent
+verification. The AppImage does not read them to update itself: electron-updater
+checks only the hashes the manifest announces, not its GPG signature, so a
+writer to the feed store could ship code to every installation (MIN-1106). Linux
+users install the next verified release themselves, as for DEB and RPM.
 
 Desktop state follows the XDG base-directory specification:
 

@@ -154,4 +154,18 @@ describe("PostHog consent with the installed SDK", () => {
     expect(result?.properties.$referrer).toBe("https://example.test/");
     expect(result?.properties.utm_source).toBe("newsletter");
   });
+
+  // An invite link, a share or an invitation token grants access by itself (MIN-1106).
+  it("masks capability tokens in every URL and path property", async () => {
+    await start(null);
+    const result = client.capture("$pageview", {
+      $current_url: "https://minddy.app/join/secret-invite-token",
+      $pathname: "/share/secret-share-token",
+      $referrer: "https://minddy.app/invitations/secret-invitation-token?x=1",
+      $set_once: { $initial_pathname: "/join/secret-invite-token" },
+    });
+    expect(JSON.stringify(result?.properties)).not.toMatch(/secret-/);
+    expect(result?.properties.$current_url).toBe("https://minddy.app/join/[token]");
+    expect(result?.properties.$pathname).toBe("/share/[token]");
+  });
 });

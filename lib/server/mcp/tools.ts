@@ -1830,6 +1830,9 @@ export function registerMinddyTools(
             "This project has no linked repository.",
           );
         }
+        if (found.error === "outside_repo") {
+          return fail("pull_request_outside_repo", "This pull request belongs to another repository than the one linked to this project.");
+        }
         return fail(
           "pull_request_not_found",
           "No pull request with that number in the repository linked to this project.",
@@ -3326,11 +3329,16 @@ export function registerMinddyTools(
 
       if (args.comment_id) {
         const { data: comment } = await commentStore(getServiceClient(), "comments")
-          .select("id, issue_id")
+          .select("id, issue_id, author_id")
           .eq("id", args.comment_id)
           .maybeSingle();
         if (!comment || comment.issue_id !== ref.issue.id) {
           return fail("not_found", "Comment not found on this issue.");
+        }
+        // A comment's attachments show under its author: only they add one,
+        // as in the app and in Numo's add_resource (MIN-1106).
+        if (comment.author_id !== ref.userId) {
+          return fail("forbidden", "Only the comment's author can attach to it.");
         }
       }
 
@@ -5652,6 +5660,7 @@ export function registerMinddyTools(
       }
       const result = await configureFeedbackBoard({
         projectId: scope.access.project.id,
+        actorId: scope.userId,
         enabled: args.enabled,
         generateSso: args.generate_sso_secret === true,
         allowComments: args.allow_comments,

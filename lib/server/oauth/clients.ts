@@ -107,82 +107,14 @@ export async function getClient(clientId: unknown): Promise<OAuthClient | null> 
     redirect_uris: content.redirect_uris, created_at: data.created_at as string };
 }
 
-/** Grant scan page size — bounded by PostgREST anyway. */
-const GRANT_PAGE = 1000;
-
 /**
- * Selects, among candidate clients, those who have NO grants.
- *
- * The order of reasoning is the sensitive point. The original version read
- * `select("client_id")` on ALL `oauth_grants` * to make it the whole "to
- * keep": beyond the implicit limit of PostgREST, the list returns
- * truncated without saying so, and any unread grant becomes an "orphaned" client »
- * — therefore deleted, and the FK then took away the grants of all its
- * users. A “to keep” set constructed by a partial reading
- * cannot be used to decide on a deletion.
- *
- * Here the reading is limited to candidates only, paginated until exhaustion,
- * and the slightest error does not return anything: we only delete what we have
- * proof positive that it is empty.
+ * DCR hygiene: deletes clients registered more than 7 days ago that never got
+ * a grant (registration spam). The database picks them in one anti-join, so
+ * a client in use is never condemned on a partial read, and each run reaches
+ * the next orphans instead of rereading the same rows (MIN-1106). Callers run
+ * it through `afterOrNow`.
  */
-export async function selectClientsWithoutGrants(
-  candidateIds: string[],
-  readGrantPage: (
-    ids: string[],
-    from: number,
-    to: number
-  ) => Promise<{ clientIds: string[] } | { failed: true }>
-): Promise<string[]> {
-  if (candidateIds.length === 0) return [];
-  const used = new Set<string>();
-  for (let from = 0; ; from += GRANT_PAGE) {
-    const page = await readGrantPage(candidateIds, from, from + GRANT_PAGE - 1);
-    if ("failed" in page) return [];
-    for (const id of page.clientIds) used.add(id);
-    // Incomplete page = end of scanning. All candidates already covered =
-    // nothing more to learn.
-    if (page.clientIds.length < GRANT_PAGE) break;
-    if (used.size >= candidateIds.length) break;
-  }
-  return candidateIds.filter((id) => !used.has(id));
-}
-
-/** DCR Hygiene: opportunistic purge of clients older than 7 days without
- any grant (registration spam). Fire-and-forget. */
-export function cleanupOrphanClients(): void {
-  const service = getServiceClient();
-  void (async () => {
-    const cutoff = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
-    const { data: stale, error: staleError } = await service
-      .from("oauth_clients")
-      .select("client_id")
-      .lt("created_at", cutoff)
-      .limit(200);
-    if (staleError) {
-      console.error("[oauth/clients] cleanup scan:", staleError.message);
-      return;
-    }
-    const candidates = (stale ?? []).map((c) => c.client_id as string);
-
-    const doomed = await selectClientsWithoutGrants(candidates, async (ids, from, to) => {
-      const { data, error } = await service
-        .from("oauth_grants")
-        .select("client_id")
-        .in("client_id", ids)
-        .range(from, to);
-      if (error) {
-        console.error("[oauth/clients] cleanup grants:", error.message);
-        return { failed: true };
-      }
-      return { clientIds: (data ?? []).map((g) => g.client_id as string) };
-    });
-
-    if (doomed.length > 0) {
-      const { error } = await service
-        .from("oauth_clients")
-        .delete()
-        .in("client_id", doomed);
-      if (error) console.error("[oauth/clients] cleanup:", error.message);
-    }
-  })();
+export async function cleanupOrphanClients(): Promise<void> {
+  const { error } = await getServiceClient().rpc("delete_orphan_oauth_clients", { p_limit: 500 });
+  if (error) console.error("[oauth/clients] cleanup:", error.message);
 }

@@ -295,9 +295,10 @@ export async function POST(request: NextRequest) {
   } catch (e) {
     // OpenRouter's per-account cap held where the pre-flight did not (MIN-761).
     if (isPlanLimitError(e)) return planLimitResponse(e);
-    const message = e instanceof Error ? e.message : "Transcription failed";
-    console.error("[/api/transcribe]", message);
-    return Response.json({ error: message }, { status: 500 });
+    // The message can quote the provider's answer about minddy's own account:
+    // it stays in the log, the client gets a fixed error (MIN-1106).
+    console.error("[/api/transcribe]", e instanceof Error ? e.message : e);
+    return Response.json({ error: "Transcription failed" }, { status: 500 });
   } finally {
     if (leaseHeld) await releaseProviderOperation(lease);
   }

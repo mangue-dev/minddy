@@ -61,7 +61,7 @@ export async function findInvitationByToken(
   const lookup = (storedToken: string, encrypted: boolean) => {
     const query = service
       .from("project_invitations")
-      .select("id, project_id, invited_email, invited_email_ciphertext, invited_email_blind_index, encryption_version, invited_by, expires_at, projects(id, name, encrypted_content, encryption_version)")
+      .select("id, project_id, invited_email, invited_email_ciphertext, invited_email_blind_index, encryption_version, invited_by, expires_at, projects(id, name, encrypted_content, encryption_version, deleted_at)")
       .eq("token", storedToken)
       .eq("status", "pending");
     return encrypted
@@ -72,7 +72,7 @@ export async function findInvitationByToken(
   const legacyLookup = async () => {
     const legacy = await service
       .from("project_invitations")
-      .select("id, project_id, invited_email, invited_by, expires_at, projects(id, name, encrypted_content, encryption_version)")
+      .select("id, project_id, invited_email, invited_by, expires_at, projects(id, name, encrypted_content, encryption_version, deleted_at)")
       .eq("token", normalized)
       .eq("status", "pending")
       .maybeSingle();
@@ -103,13 +103,15 @@ export async function findInvitationByToken(
   // client sometimes gives it in a table — we accept both.
   const projectEmbed = data.projects as
     | { id?: string; name?: string | null; encrypted_content?: string | null;
-        encryption_version?: number }
+        encryption_version?: number; deleted_at?: string | null }
     | Array<{ id?: string; name?: string | null;
-        encrypted_content?: string | null; encryption_version?: number }>
+        encrypted_content?: string | null; encryption_version?: number;
+        deleted_at?: string | null }>
     | null;
   const project = Array.isArray(projectEmbed) ? projectEmbed[0] : projectEmbed;
-  // Without the project name, the banner would not say anything: we do not display one.
-  if (!project) return null;
+  // Without the project name, the banner would not say anything: we do not
+  // display one. A project in the trash cannot be joined (MIN-1106).
+  if (!project || project.deleted_at) return null;
   const projectName = await decodeProjectName(project);
 
   let invitedEmail: string;

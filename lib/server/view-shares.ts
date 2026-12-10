@@ -4,6 +4,7 @@ import { materializePendingPages } from "@/lib/server/pages";
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { getServiceClient } from "@/lib/supabase-service";
 import { getProjectAccess } from "@/lib/server/project-access";
+import { memberRoleFromRow, projectCapabilities } from "@/lib/project-roles";
 import { publicProjectIconRoute } from "@/lib/server/project-icon-content";
 import { decodeProjectName } from "@/lib/server/project-content";
 import { decodeView } from "@/lib/server/view-content";
@@ -434,6 +435,11 @@ export async function getPublicShareTarget(
   if (!view) return null;
   const project = await livePublicProject(view.project_id as string);
   if (!project) return null;
+  // A personal view's link speaks for its owner: it closes when that person
+  // leaves the project or can no longer write in it (MIN-1106). Nothing else
+  // disables it, and nobody else can see it to revoke it.
+  if (typeof view.user_id === "string" &&
+      !await canStillPublish(project, view.user_id)) return null;
   return { kind: "view", share,
     view: await decodeView(view, null) as unknown as View,
     project: { ...project, icon_url: publicProjectIconRoute(project.icon_url, token, "share") } };
@@ -454,6 +460,20 @@ export async function getPublicPageShareByToken(
 ): Promise<PublicPageShareContext | null> {
   const target = await getPublicShareTarget(token);
   return target?.kind === "page" ? target : null;
+}
+
+/** Whether a member may still publish a link of their own in the project. */
+async function canStillPublish(
+  project: { id: string; owner_id: string },
+  userId: string,
+): Promise<boolean> {
+  if (project.owner_id === userId) return true;
+  const { data, error } = await getServiceClient().from("project_members")
+    .select("role, can_comment").eq("project_id", project.id).eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return false;
+  return projectCapabilities(memberRoleFromRow(data.role), data.can_comment === true).canWrite;
 }
 
 export async function livePublicProject(

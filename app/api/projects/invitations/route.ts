@@ -56,7 +56,10 @@ export async function GET(request: NextRequest) {
   const [{ data: projects }, invitersById, seeds] = await Promise.all([
     service.from("projects")
       .select("id, name, key, orb_seed, icon_url, encrypted_content, encryption_version")
-      .in("id", projectIds),
+      .in("id", projectIds)
+      // A project in the trash cannot be joined: its invitations wait, hidden,
+      // until it is restored (MIN-1106).
+      .is("deleted_at", null),
     fetchAuthUsersById(service, inviterIds),
     // The inbox shows the portrait of who is inviting: a name alone does not say
     // much about someone we have not joined yet.
@@ -66,7 +69,7 @@ export async function GET(request: NextRequest) {
   const projectMap = new Map(await Promise.all((projects ?? []).map(async (p) =>
     [p.id as string, { ...p, name: await decodeProjectName(p, auth.user.id) }] as const)));
 
-  const result: MyInvitation[] = invites.map((i) => {
+  const result: MyInvitation[] = invites.filter((i) => projectMap.has(i.project_id as string)).map((i) => {
     const project = projectMap.get(i.project_id as string);
     const inviter = invitersById.get(i.invited_by as string);
     const named = toNamed(inviter);

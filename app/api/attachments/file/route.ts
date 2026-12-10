@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isSafeStoragePath } from "@/lib/storage-path";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { getProjectAccess } from "@/lib/server/project-access";
@@ -63,7 +64,7 @@ export async function GET(request: NextRequest) {
   const download = request.nextUrl.searchParams.get("download") === "1";
   const preview = !download && request.nextUrl.searchParams.get("preview") === "1";
   const segments = path.split("/");
-  if (segments.length < 3 || path.includes("..")) {
+  if (!isSafeStoragePath(path)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 

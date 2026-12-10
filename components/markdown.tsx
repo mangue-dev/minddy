@@ -10,6 +10,8 @@ import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import { cn } from "@/lib/utils";
 import { ReadOnlyCodeBlock } from "@/components/assistant/shared-code-renderer";
 import { MarkdownImage } from "@/components/markdown-image";
+import { SafeMarkdownImg } from "@/components/safe-markdown-image";
+import { isAutoloadImageSrc, isStoredImageSrc } from "@/lib/markdown-image-source";
 import { MarkdownLink, PlainMarkdownLink } from "@/components/markdown-link";
 import { extractCodeBlock } from "@/lib/markdown-code";
 import { MentionChip, NUMO_MENTION_ID } from "@/components/mention-chip";
@@ -346,10 +348,13 @@ function rehypeChain(
  * region needs a name. Its own component so only this rare branch reads the
  * translations (`Common` is in the public client feed too).
  */
-/** An image served by minddy's own routes: an attachment object or a page file. */
-function isStoredImageSrc(src: unknown): boolean {
-  return typeof src === "string" &&
-    (src.startsWith("/api/attachments/file?") || /^\/api\/projects\/[^/]+\/pages\/files\//.test(src));
+
+/**
+ * An image in text an outsider wrote: minddy's own images keep the viewer,
+ * any other address becomes a link (`SafeMarkdownImg`, MIN-1106).
+ */
+function OutsiderMarkdownImg(props: ComponentPropsWithoutRef<"img"> & { node?: unknown }) {
+  return isAutoloadImageSrc(props.src) ? <MarkdownImg {...props} /> : <SafeMarkdownImg {...props} />;
 }
 
 /**
@@ -403,6 +408,7 @@ function MarkdownRenderer({
   allowRawHtml = false,
   breaks = true,
   linkVariant = "app",
+  remoteImages = "load",
 }: {
   children: string;
   className?: string;
@@ -421,6 +427,11 @@ function MarkdownRenderer({
   breaks?: boolean;
   /** Forge-authored PR content keeps conventional links and image buttons intact. */
   linkVariant?: "app" | "plain";
+  /**
+   * `link` for text an outsider wrote (public board visitors): images from
+   * other servers become links instead of loading on display (MIN-1106).
+   */
+  remoteImages?: "load" | "link";
 }) {
   const inheritedMentionLinks = useMentionLinks();
   const links = mentionLinks ?? inheritedMentionLinks;
@@ -503,7 +514,7 @@ function MarkdownRenderer({
             "kbd",
             "rounded border border-border bg-muted px-1 font-mono text-[0.85em]",
           ),
-          img: MarkdownImg,
+          img: remoteImages === "link" ? OutsiderMarkdownImg : MarkdownImg,
           details: styled("details", "my-3"),
           summary: styled("summary", "font-medium"),
           /* GFM tables can be arbitrarily wide: keep them in their own scroll

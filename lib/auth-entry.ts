@@ -53,6 +53,27 @@ export function isValidEmail(value: string): boolean {
   return domain.includes(".") && !domain.startsWith(".") && !domain.endsWith(".");
 }
 
+/** The longest address SMTP carries (RFC 5321). */
+export const EMAIL_ADDRESS_MAX = 254;
+
+/**
+ * One plain mailbox, normalized, or null. Stricter than `isValidEmail`: the
+ * value goes to the mail provider as a recipient, so a display name, a list
+ * or quoting (`x <a@b.c>`, `a@b.c, d@e.f`) is refused rather than left to the
+ * provider's parser, and every spelling of one mailbox shares one rate-limit
+ * key (MIN-1106).
+ */
+export function normalizeEmailAddress(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  if (email.length > EMAIL_ADDRESS_MAX || !isValidEmail(email)) return null;
+  // Control characters and the specials of RFC 5322 that only appear in
+  // display names, groups, quoting and address lists.
+  // oxlint-disable-next-line no-control-regex -- control characters are exactly what this rejects
+  if (/[\u0000-\u001f\u007f<>()[\],;:"\\]/.test(email)) return null;
+  return email;
+}
+
 /**
  * The parameters that follow the person from one auth screen to another, and
  * only them: `redirect`, the destination the proxy sent them here from, and

@@ -6,17 +6,21 @@ import { buildAccountExport } from "@/lib/server/account-export";
 import { captureServerEvent } from "@/lib/server/posthog";
 
 /**
- * Right of access and portability (MIN-119, GDPR art. 15 and 20) — only one
- * JSON file, downloaded on demand.
+ * Right of access and portability (MIN-119, GDPR art. 15 and 20): one JSON
+ * file, downloaded on demand.
  *
- * No queue or email with a link: on this scale an account
- * fits in memory, and an asynchronous chain would only add storage
- * temporary one more to monitor — that is to say personal data
- * additional, for a right whose aim is to keep less.
+ * No queue and no emailed link: at this scale an account fits in memory, and
+ * an asynchronous chain would only add temporary storage to watch, that is
+ * more personal data, for a right meant to keep less.
  *
- * What the file contains is described in `lib/server/account-export.ts`;
- * he carries NO secrets.
+ * The file is streamed: with its attachments it outgrows the hosting
+ * platform's limit on a buffered response (MIN-1106).
+ *
+ * What the file contains is described in `lib/server/account-export.ts`; it
+ * carries NO secrets.
  */
+
+const CHUNK_CHARS = 256 * 1024;
 
 export const maxDuration = 60;
 
@@ -40,8 +44,9 @@ export async function GET(request: NextRequest) {
   let payload: Awaited<ReturnType<typeof buildAccountExport>>;
   try {
     payload = await buildAccountExport(auth.user.id);
-  } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+  } catch (error) {
+    console.error("[api/account/export] failed:", (error as Error).message);
+    return NextResponse.json({ error: "Export failed" }, { status: 500 });
   }
 
   captureServerEvent({
@@ -51,7 +56,20 @@ export async function GET(request: NextRequest) {
   });
 
   const day = payload.exported_at.slice(0, 10);
-  return new NextResponse(JSON.stringify(payload, null, 2), {
+  const document = JSON.stringify(payload, null, 2);
+  const encoder = new TextEncoder();
+  let offset = 0;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (offset >= document.length) {
+        controller.close();
+        return;
+      }
+      controller.enqueue(encoder.encode(document.slice(offset, offset + CHUNK_CHARS)));
+      offset += CHUNK_CHARS;
+    },
+  });
+  return new NextResponse(body, {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Content-Disposition": `attachment; filename="minddy-export-${day}.json"`,

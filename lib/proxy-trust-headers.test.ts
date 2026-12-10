@@ -453,3 +453,24 @@ describe("report-only script policy (MIN-999)", () => {
     expect(await nonceOf()).not.toBe(await nonceOf());
   });
 });
+
+// MIN-1106: a sign-in that went straight to the invitation page left the
+// remembered destination behind, and the next /home bounced back to it.
+describe("the remembered invitation destination", () => {
+  it("is spent when the signed-in person reaches the page it names", async () => {
+    session = { user: { id: "u1" }, access_token: accessToken() };
+    const response = await proxy(request("/invitations/token-1", {
+      cookie: "minddy_auth_return=%2Finvitations%2Ftoken-1",
+    }));
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.cookies.get("minddy_auth_return")?.value).toBe("");
+  });
+
+  it("stays for another page", async () => {
+    session = { user: { id: "u1" }, access_token: accessToken() };
+    const response = await proxy(request("/projects", {
+      cookie: "minddy_auth_return=%2Finvitations%2Ftoken-1",
+    }));
+    expect(response.cookies.get("minddy_auth_return")).toBeUndefined();
+  });
+});

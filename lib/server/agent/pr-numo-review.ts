@@ -32,6 +32,11 @@ export async function startNumoPrReview(input: {
   projectId?: string | null;
   sourceEventId: string;
   question: { author: string | null; body: string };
+  /**
+   * Asked from the forge for someone else (MIN-1106): the turn reads this
+   * project only and changes nothing.
+   */
+  readOnlyProject?: boolean;
 }): Promise<StartedNumoIntent | null> {
   const { scope, userId, supabase } = input;
   const service = getServiceClient();
@@ -108,6 +113,7 @@ export async function startNumoPrReview(input: {
       requestId: eventId,
       executeInBackground: false,
       triggerSource: "mention",
+      readOnlyProject: input.readOnlyProject === true,
     });
     await bindNumoSurfaceEvent({ service, eventId, turnId: started.turnId });
     afterOrNow(async () => {

@@ -976,7 +976,8 @@ async function runRemoteIssueBackfill(target: IssueSyncTarget): Promise<number> 
   if (!target.createdBy) return 0;
 
   // Only one quota check for the entire batch: the limit is a plan safeguard,
-  // not an exact counter (the CSV import follows the same policy).
+  // not an exact counter. A forge backfill may cross it by one batch; the CSV
+  // import, chosen by a person, checks its whole batch instead.
   try {
     await ensureIssueLimit(target.projectId);
   } catch (err) {

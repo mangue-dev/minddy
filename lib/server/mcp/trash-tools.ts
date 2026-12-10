@@ -60,6 +60,14 @@ const TRASH_ERRORS: Record<string, { code: string; message: string }> = {
     message: "This database entry's database is in the trash: restore the database first.",
   },
   pageStale: { code: "conflict", message: "The page changed meanwhile. Read it again and retry." },
+  projectLimitReached: {
+    code: "plan_limit_reached",
+    message: "Restoring it would exceed the projects the user's plan allows.",
+  },
+  issueLimitReached: {
+    code: "plan_limit_reached",
+    message: "Restoring it would exceed the issues this project's plan allows.",
+  },
   databaseError: { code: "database_error", message: "A database error occurred." },
 };
 

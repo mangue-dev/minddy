@@ -3,7 +3,8 @@ import { commentStore } from "@/lib/server/comment-store";
 import "server-only";
 
 import { getServiceClient } from "@/lib/supabase-service";
-import { cancelStripeSubscription, isStripeConfigured } from "@/lib/server/stripe";
+import { cancelStripeSubscription,
+  listLiveStripeSubscriptionIds, isStripeConfigured } from "@/lib/server/stripe";
 import { deleteUserAiKey } from "@/lib/server/managed-ai-key";
 import { pageFilePathsForProjects } from "@/lib/server/page-files";
 import { FORGE_ATTACHMENTS_BUCKET } from "@/lib/forge-image-assets";
@@ -166,16 +167,22 @@ export async function deleteAccount(userId: string): Promise<DeletionResult> {
   let subscriptionCanceled = false;
   const { data: billing } = await service
     .from("billing_accounts")
-    .select("stripe_subscription_id, stripe_subscription_status")
+    .select("stripe_customer_id, stripe_subscription_id, stripe_subscription_status")
     .eq("user_id", userId)
     .maybeSingle();
 
   const subscriptionId = billing?.stripe_subscription_id as string | undefined;
   const status = billing?.stripe_subscription_status as string | undefined;
-  if (subscriptionId && status !== "canceled" && isStripeConfigured()) {
+  const customerId = billing?.stripe_customer_id as string | undefined;
+  if (isStripeConfigured() && (customerId || (subscriptionId && status !== "canceled"))) {
     try {
-      await cancelStripeSubscription(subscriptionId);
-      subscriptionCanceled = true;
+      // Every subscription of the customer, not only the tracked one: a
+      // second paid checkout would otherwise keep billing a deleted account
+      // (MIN-1106).
+      const live = new Set(customerId ? await listLiveStripeSubscriptionIds(customerId) : []);
+      if (subscriptionId && status !== "canceled") live.add(subscriptionId);
+      for (const id of live) await cancelStripeSubscription(id);
+      subscriptionCanceled = live.size > 0;
     } catch (e) {
       // We continue: leaving a subscription pending is a problem of
       // billing to be paid by hand, not a reason to refuse a right.

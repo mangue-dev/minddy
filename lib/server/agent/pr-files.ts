@@ -6,6 +6,7 @@ import { isForgeAssetId, SIGNED_ASSET_HOST } from "@/lib/forge-image-assets";
 import type { PullRequestFile } from "@/lib/pull-request-contract";
 import { forgeErrorResponse } from "./pr-access";
 import type { PrScope } from "./pr-scope";
+import { FORGE_FILE_TIMEOUT_MS, readBoundedBytes } from "@/lib/server/bounded-response";
 
 /** Path that addresses the base version: the old name if the file has been renamed. */
 export function basePathOf(file: PullRequestFile): string {
@@ -218,11 +219,14 @@ export async function prCommentImageResponse(
 
     // No authorization header: the signed URL is the credential, and an
     // installation token would only leak.
-    const res = await fetch(parsed.toString());
+    const res = await fetch(parsed.toString(), { signal: AbortSignal.timeout(FORGE_FILE_TIMEOUT_MS) });
     if (!res.ok) {
       return NextResponse.json({ error: "Image unavailable" }, { status: 502 });
     }
-    return imageBytesResponse(await res.arrayBuffer(), contentType);
+    // Capped while reading, not after (MIN-1106).
+    const bytes = await readBoundedBytes(res, MAX_IMAGE_BYTES);
+    if (!bytes) return NextResponse.json({ error: "Image too large to preview" }, { status: 413 });
+    return imageBytesResponse(bytes, contentType);
   } catch (err) {
     return forgeErrorResponse(err);
   }

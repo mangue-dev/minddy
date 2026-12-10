@@ -91,6 +91,18 @@ describe("l'en-tête d'une page", () => {
     expect(bodyToMarkdown(back.content)).toBe("Some text");
   });
 
+  // MIN-1106: an exported file is rendered elsewhere, where a tag in a title
+  // would be live HTML.
+  it("escapes a title that would open an HTML tag, and reads it back", () => {
+    const markdown = pageToMarkdown({
+      title: "<img src=x onerror=alert(1)>",
+      icon: null,
+      content: bodyFromMarkdown("Some text"),
+    });
+    expect(markdown.split("\n")[0]).toBe("# &lt;img src=x onerror=alert(1)>");
+    expect(markdownToPage(markdown).title).toBe("<img src=x onerror=alert(1)>");
+  });
+
   it("se passe d'icône sans laisser d'espace en trop", () => {
     const markdown = pageToMarkdown({
       title: "Sans icône",

@@ -48,6 +48,7 @@ describe("isPrivateAddress — blocked", () => {
     ["::", "unspecified"],
     ["::1", "loopback IPv6"],
     ["fe80::1", "link-local"],
+    ["fec0::1", "deprecated site-local"],
     ["febf::1", "link-local range upper bound"],
     ["fc00::1", "ULA"],
     ["fd12:3456::1", "ULA"],
@@ -246,6 +247,43 @@ describe("safeFetch — redirects", () => {
     });
     expect(pinnedRequest.mock.calls[1]?.[1].headers).not.toHaveProperty("Authorization");
     expect(pinnedRequest.mock.calls[1]?.[1].headers).not.toHaveProperty("Cookie");
+  });
+
+  // MIN-1106: provider keys travel in headers of their own.
+  it("carries no provider key header to another origin", async () => {
+    pinnedRequest
+      .mockResolvedValueOnce(response(302, { location: "https://redirect.example/models" }))
+      .mockResolvedValueOnce(response(200));
+    await safeFetch("https://93.184.216.34/models", {
+      headers: { "x-api-key": "secret", "x-goog-api-key": "secret", Accept: "application/json" },
+      maxBytes: 1024,
+    });
+    expect(Object.keys(pinnedRequest.mock.calls[1]?.[1].headers).map((name) => name.toLowerCase()))
+      .toEqual(["accept-encoding", "accept"]);
+  });
+
+  // MIN-1106: the body was dropped after a redirect but its length was not.
+  it("follows a 303 after a POST as a GET without body or length", async () => {
+    pinnedRequest
+      .mockResolvedValueOnce(response(303, { location: "/done" }))
+      .mockResolvedValueOnce(response(200));
+    await safeFetch("https://93.184.216.34/submit", {
+      method: "POST", body: "a=1",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      maxBytes: 1024,
+    });
+    const second = pinnedRequest.mock.calls[1]?.[1];
+    expect(second).toMatchObject({ method: "GET", body: undefined });
+    expect(second.headers).not.toHaveProperty("content-length");
+    expect(second.headers).not.toHaveProperty("content-type");
+  });
+
+  it("refuses a 307 that would need the POST body again", async () => {
+    pinnedRequest.mockResolvedValueOnce(response(307, { location: "/again" }));
+    await expect(safeFetch("https://93.184.216.34/submit", {
+      method: "POST", body: "a=1", maxBytes: 1024,
+    })).rejects.toBeInstanceOf(SafeFetchError);
+    expect(pinnedRequest).toHaveBeenCalledTimes(1);
   });
 });
 

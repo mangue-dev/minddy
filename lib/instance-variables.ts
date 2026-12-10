@@ -48,29 +48,38 @@ export interface InstanceVariable {
   multiline?: true;
   /** Writing it needs a second factor presented within the last minutes. */
   sensitive?: true;
+  /**
+   * Shortest value accepted. Mirrors the startup secret check
+   * (lib/server/env-secrets.ts): a shorter override would work live, then
+   * stop the instance from starting again (MIN-1106).
+   */
+  minLength?: number;
 }
 
+// `sensitive` also covers values that send a user, a credential or analytics
+// to a third party (the GitHub App slug, the PostHog host, the email
+// provider): a hijacked session must not redirect them unchallenged (MIN-1106).
 export const INSTANCE_VARIABLES: InstanceVariable[] = [
   { key: "OPENROUTER_API_KEY", theme: "ai", kind: "secret", applies: "live", sensitive: true },
   { key: "ADMIN_EMAILS", theme: "administrators", kind: "emailList", applies: "live", sensitive: true },
-  { key: "EMAIL_PROVIDER", theme: "email", kind: "choice", choices: ["resend", "console"], applies: "live" },
+  { key: "EMAIL_PROVIDER", theme: "email", kind: "choice", choices: ["resend", "console"], applies: "live", sensitive: true },
   { key: "RESEND_API_KEY", theme: "email", kind: "secret", applies: "live", sensitive: true },
   { key: "INVITATION_EMAIL_FROM", theme: "email", kind: "text", applies: "live" },
   { key: "FEEDBACK_EMAIL_FROM", theme: "email", kind: "text", applies: "live" },
-  { key: "GITHUB_APP_ID", theme: "forges", kind: "text", applies: "restart" },
-  { key: "GITHUB_APP_SLUG", theme: "forges", kind: "text", applies: "restart" },
-  { key: "GITHUB_APP_CLIENT_ID", theme: "forges", kind: "text", applies: "live" },
+  { key: "GITHUB_APP_ID", theme: "forges", kind: "text", applies: "restart", sensitive: true },
+  { key: "GITHUB_APP_SLUG", theme: "forges", kind: "text", applies: "restart", sensitive: true },
+  { key: "GITHUB_APP_CLIENT_ID", theme: "forges", kind: "text", applies: "live", sensitive: true },
   { key: "GITHUB_APP_CLIENT_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true },
   { key: "GITHUB_APP_PRIVATE_KEY", theme: "forges", kind: "secret", multiline: true, applies: "live", sensitive: true },
-  { key: "GITHUB_WEBHOOK_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true },
-  { key: "GITLAB_OAUTH_CLIENT_ID", theme: "forges", kind: "text", applies: "live" },
+  { key: "GITHUB_WEBHOOK_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true, minLength: 32 },
+  { key: "GITLAB_OAUTH_CLIENT_ID", theme: "forges", kind: "text", applies: "live", sensitive: true },
   { key: "GITLAB_OAUTH_CLIENT_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true },
-  { key: "GITLAB_WEBHOOK_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true },
+  { key: "GITLAB_WEBHOOK_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true, minLength: 32 },
   { key: "MINDDY_FORGE_RELAY", theme: "forges", kind: "choice", choices: ["0"], applies: "live" },
   { key: "POSTHOG_API_KEY", theme: "analytics", kind: "secret", applies: "restart", sensitive: true },
-  { key: "POSTHOG_HOST", theme: "analytics", kind: "url", applies: "restart" },
-  { key: "MINDDY_PUBLIC_POSTHOG_KEY", theme: "analytics", kind: "text", applies: "restart" },
-  { key: "MINDDY_PUBLIC_POSTHOG_HOST", theme: "analytics", kind: "url", applies: "restart" },
+  { key: "POSTHOG_HOST", theme: "analytics", kind: "url", applies: "restart", sensitive: true },
+  { key: "MINDDY_PUBLIC_POSTHOG_KEY", theme: "analytics", kind: "text", applies: "restart", sensitive: true },
+  { key: "MINDDY_PUBLIC_POSTHOG_HOST", theme: "analytics", kind: "url", applies: "restart", sensitive: true },
   { key: "MINDDY_PUBLIC_SITE_NAME", theme: "site", kind: "text", applies: "restart" },
   { key: "MINDDY_PUBLIC_CONTACT_EMAIL", theme: "site", kind: "email", applies: "restart" },
   { key: "MINDDY_PUBLISH_MODEL_CONFIG", theme: "site", kind: "boolean", applies: "live" },
@@ -144,6 +153,7 @@ export function checkInstanceVariable(key: string, raw: unknown): InstanceVariab
   if (value.length > MAX_LENGTH || (!variable.multiline && /[\r\n]/.test(value))) {
     return { ok: false, reason: "invalid" };
   }
+  if (variable.minLength && value.length < variable.minLength) return { ok: false, reason: "too_short" };
   switch (variable.kind) {
     case "email":
       return EMAIL.test(value) ? { ok: true, value } : { ok: false, reason: "invalid_email" };

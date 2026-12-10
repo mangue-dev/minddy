@@ -47,6 +47,8 @@ const applyStripeBillingEvent = vi.fn(
   },
 );
 let syncThrows = false;
+/** The live subscription the account already tracks, if any. */
+let trackedSubscription: string | null = null;
 const fetchStripeSubscription = vi.fn(async (_subscriptionId: string) => ({
   status: "active",
 }));
@@ -85,6 +87,8 @@ vi.mock("@/lib/server/billing-accounts", () => ({
   applyStripeBillingEvent: (...args: Parameters<typeof applyStripeBillingEvent>) =>
     applyStripeBillingEvent(...args),
   findUserIdForStripeIdentifiers: async () => null,
+  tracksAnotherLiveSubscription: async (_userId: string, subscriptionId: string) =>
+    trackedSubscription !== null && trackedSubscription !== subscriptionId,
   syncSubscriptionToBillingAccount: async (
     subscription: Record<string, unknown>,
     stripeEvent: { id: string; created: number },
@@ -128,6 +132,7 @@ beforeEach(() => {
   rows = [];
   billingAccount = null;
   syncThrows = false;
+  trackedSubscription = null;
   applyStripeBillingEvent.mockClear();
   fetchStripeSubscription.mockClear();
   event = {
@@ -168,6 +173,15 @@ describe("POST /api/stripe/webhook", () => {
       "coalesce(billing_accounts.stripe_last_event_id, '') <= excluded.stripe_last_event_id",
     );
     expect(migration).toContain("to service_role;");
+  });
+
+  // MIN-1106: a second paid checkout used to overwrite the tracked
+  // subscription, so cancellation then acted on the wrong one.
+  it("keeps the tracked live subscription when a second checkout completes", async () => {
+    trackedSubscription = "sub_0";
+    expect((await POST(request())).status).toBe(200);
+    expect(applyStripeBillingEvent).not.toHaveBeenCalled();
+    expect(fetchStripeSubscription).not.toHaveBeenCalled();
   });
 
   it("marks the event processed after handling it", async () => {

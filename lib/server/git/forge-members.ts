@@ -97,6 +97,36 @@ export async function buildForgeAssigneeIndex(params: {
   return index;
 }
 
+/**
+ * Stable forge account id → member, for decisions that spend or act for
+ * someone (the forge `@numo`, MIN-1106). A login is a display name: the forge
+ * releases it after a rename and minddy refreshes it only now and then, so a
+ * newcomer could take over a member's old login. Demo connections never
+ * count: their logins and ids are predictable.
+ */
+export async function buildForgeAccountIdIndex(params: {
+  projectId: string;
+  provider: RepoProviderId;
+}): Promise<ForgeAssigneeIndex> {
+  const index: ForgeAssigneeIndex = new Map();
+  const userIds = await loadProjectUserIds(params.projectId);
+  if (userIds.length === 0) return index;
+  const table =
+    params.provider === "github" ? "git_user_identities" : "git_connections";
+  const { data, error } = await getServiceClient()
+    .from(table)
+    .select("user_id, provider_account_id, source")
+    .eq("provider", params.provider)
+    .in("user_id", userIds);
+  if (error) throw new Error("Forge identity lookup failed");
+  for (const row of data ?? []) {
+    if (row.source === "demo") continue;
+    const id = (row.provider_account_id as string | null)?.trim();
+    if (id && !index.has(id)) index.set(id, row.user_id as string);
+  }
+  return index;
+}
+
 /** The member that this login designates, or `null`. */
 export function matchForgeAssignee(
   logins: string[],

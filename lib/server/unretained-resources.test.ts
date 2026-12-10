@@ -9,6 +9,10 @@ describe("unretained comment resources", () => {
   it("removes each unreferenced file object exactly once and ignores non-files", async () => {
     const remove = vi.fn(async () => ({ error: null }));
     const client = {
+      rpc: async () => ({
+        data: [{ name: "projects/project-1/upload/reply.png", owner_id: "user-1" }],
+        error: null,
+      }),
       from: () => ({
         delete: () => ({ in: async () => ({ error: null }) }),
         select: () => ({
@@ -32,7 +36,7 @@ describe("unretained comment resources", () => {
       file,
       { kind: "link", url: "https://example.com", file_name: "Example" },
       { kind: "page", page_id: "page-1", file_name: "Page" },
-    ]);
+    ], "user-1");
 
     expect(remove).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledWith([file.storage_path]);

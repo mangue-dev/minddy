@@ -72,7 +72,8 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
       triggered_by: "routine",
       prompt: found.routine.prompt,
       title: found.routine.title,
-      cost_usd: spend.get(occurrence.conversation_id)?.totalUsd ?? 0,
+      // The owner's spend, like its percentage, is the owner's (MIN-1106).
+      cost_usd: found.isOwner ? spend.get(occurrence.conversation_id)?.totalUsd ?? 0 : null,
       outcome: turn ? await decodeNumoTurnOutcome(found.routine.owner_id,
         turn.id as string, turn.outcome as string | null, auth.user.id) : null,
       // An admission error a later turn superseded is history: the turn's

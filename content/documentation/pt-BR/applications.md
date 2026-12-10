@@ -341,7 +341,7 @@ No macOS e no Windows 11, a barra lateral, as abas e as bordas da janela mostram
 
 Use os controles de abas e a paleta de comandos para navegar entre seus trabalhos. Siga os atalhos exibidos para a plataforma: o macOS usa Command onde Windows e Linux normalmente usam Control. Fechar a janela a oculta e mantém o aplicativo em execução. Use Sair para encerrar o aplicativo; no macOS, você também pode usar Cmd+Q. As notificações em segundo plano dependem do pacote e das funções da plataforma.
 
-O macOS e as AppImage portáteis oferecem atualizações no aplicativo. O Windows as instala pela Microsoft Store. Para `deb`/`rpm`, instale o próximo pacote verificado. No aplicativo de desktop, **Configurações da conta** → **Preferências** → **Aplicativo de desktop** mostra o servidor conectado e a versão do aplicativo, com uma verificação de atualização quando o pacote oferece suporte a ela. Na web, o mesmo cartão leva à página de download. Após atualizar, confira a versão desktop exibida e confirme que a instância desejada continua abrindo.
+O aplicativo para macOS oferece atualizações no aplicativo. O Windows as instala pela Microsoft Store. No Linux, tanto AppImage quanto `deb`/`rpm`, instale a próxima versão verificada. No aplicativo de desktop, **Configurações da conta** → **Preferências** → **Aplicativo de desktop** mostra o servidor conectado e a versão do aplicativo, com uma verificação de atualização quando o pacote oferece suporte a ela. Na web, o mesmo cartão leva à página de download. Após atualizar, confira a versão desktop exibida e confirme que a instância desejada continua abrindo.
 
 ### Recuperar uma janela após uma falha {#desktop-renderer-recovery}
 

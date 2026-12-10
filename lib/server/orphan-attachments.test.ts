@@ -108,6 +108,16 @@ describe("sweepOrphanAttachments", () => {
     expect(service.removed).toEqual([]);
   });
 
+  // MIN-1106: staged parts have no opaque id, so they were kept forever and
+  // filled every night's batch.
+  it("removes the parts of an abandoned staged upload", async () => {
+    const part = `chat/${U}/uploads/44444444-4444-4444-8444-444444444444/0`;
+    const service = fake({ orphans: [part] });
+    expect(await sweepOrphanAttachments(service.client, BEFORE, 500,
+      { findCited: nothingCited })).toBe(1);
+    expect(service.removed).toEqual([[part]]);
+  });
+
   it("deletes nothing when a document cannot be read", async () => {
     const service = fake({ orphans: [object(1)] });
     await expect(sweepOrphanAttachments(service.client, BEFORE, 500, {

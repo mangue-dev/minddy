@@ -180,7 +180,9 @@ describe("useOnboarding", () => {
   });
 
 
-  it("sends onboarding_completed once per account, not once per load of the app", async () => {
+  // MIN-1106: an account complete before the stamp existed is stamped without
+  // an event, so the funnel gets no burst of historical completions.
+  it("stamps an account already complete on load without sending onboarding_completed", async () => {
     mocks.projects.loading = false;
     mocks.summary.loading = false;
     mocks.auth.user!.user_metadata = {
@@ -189,7 +191,7 @@ describe("useOnboarding", () => {
       onboarding_steps: ["project", "tickets", "invite", "numo", "mcp"],
     };
     renderHook();
-    expect(mocks.analytics.track.mock.calls.filter(([event]) => event === "onboarding_completed")).toHaveLength(1);
+    expect(mocks.analytics.track.mock.calls.some(([event]) => event === "onboarding_completed")).toBe(false);
     const stamp = mocks.auth.updateUserMetadata.mock.calls
       .map(([patch]) => patch as Record<string, unknown>)
       .find((patch) => "onboarding_completed_at" in patch);

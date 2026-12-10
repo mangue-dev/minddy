@@ -5,15 +5,19 @@ import { useTranslations } from "next-intl";
 import Link from "@/components/app-link";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
+import { respondInvitationApi } from "@/lib/invitations-api";
+import { projectPath } from "@/lib/app-urls";
 
 /**
- * What `/invitations/<token>` shows when it cannot open the project at once:
- * the invitation no longer exists, or it was sent to another address than
- * the signed-in account's.
+ * What `/invitations/<token>` shows: the invitation to join, or why it
+ * cannot be answered here (it no longer exists, or it was sent to another
+ * address than the signed-in account's).
  */
 export function InvitationLanding(props:
   | { state: "unavailable" }
+  | { state: "accept"; invitationId: string; projectName: string }
   | {
       state: "otherAccount";
       invitedEmail: string;
@@ -28,6 +32,7 @@ export function InvitationLanding(props:
   const tBoard = useTranslations("Board");
   const { signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
+  const [joining, setJoining] = useState(false);
 
   const home = (
     <Button asChild variant={props.state === "unavailable" ? "outline" : "ghost"}>
@@ -41,6 +46,33 @@ export function InvitationLanding(props:
         <h1 className="font-display text-xl font-semibold">{t("invitationUnavailableTitle")}</h1>
         <p className="max-w-md text-sm text-muted-foreground">{t("invitationUnavailableDescription")}</p>
         {home}
+      </div>
+    );
+  }
+
+  if (props.state === "accept") {
+    const join = async () => {
+      setJoining(true);
+      try {
+        const { acceptedProjectId } = await respondInvitationApi(props.invitationId, "accept");
+        window.location.assign(acceptedProjectId ? projectPath(acceptedProjectId) : "/home");
+      } catch (error) {
+        toast.error((error as Error).message);
+        setJoining(false);
+      }
+    };
+    return (
+      <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">
+        <h1 className="font-display text-xl font-semibold">
+          {t("inviteLinkTitle", { project: props.projectName })}
+        </h1>
+        <div className="flex items-center gap-2">
+          {home}
+          <Button disabled={joining} onClick={() => void join()}>
+            {joining && <Spinner />}
+            {t("join")}
+          </Button>
+        </div>
       </div>
     );
   }

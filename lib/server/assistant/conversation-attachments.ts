@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isSafeStoragePath } from "@/lib/storage-path";
 import type { ToolContext } from "./execute-tool";
 import type { ChatMessage } from "./loop";
 import { buildAttachmentParts, type PromptAttachment } from "./attachment-parts";
@@ -52,7 +53,7 @@ async function messageFiles(
       || value.size_bytes < 0 || value.size_bytes > MAX_ATTACHMENT_BYTES) continue;
     const file = value as PromptAttachment;
     const path = file.storage_path!;
-    if (path.includes("..")) continue;
+    if (!isSafeStoragePath(path)) continue;
     if (!path.startsWith(`chat/${ctx.userId}/`)) {
       const project = new RegExp(`^projects/(${UUID})/`).exec(path)?.[1];
       if (!project) continue;
@@ -248,7 +249,7 @@ export async function createGeneratedFile(ctx: ToolContext, args: Record<string,
   if (quota.error || quota.data !== true) throw new GeneratedFileError("The user's storage quota is exceeded.");
   const path = opaqueAttachmentPath(`chat/${ctx.userId}`);
   const mimeType = GENERATED_FILE_FORMATS[format];
-  await uploadPrivateAttachmentObject(ctx.service, path, bytes, mimeType);
+  await uploadPrivateAttachmentObject(ctx.service, path, bytes, mimeType, false, ctx.userId);
   const file: GeneratedFile = {
     attachment_id: `numo:${path.split("/").at(-1)}`,
     file_name: fileName,
@@ -273,7 +274,7 @@ export async function copyConversationAttachment(ctx: ToolContext, reference: un
   const path = opaqueAttachmentPath(`projects/${parent.projectId}`);
   const mime = resolveUploadedMimeType(file.mime_type, bytes);
   try {
-    await uploadPrivateAttachmentObject(ctx.service, path, bytes, mime);
+    await uploadPrivateAttachmentObject(ctx.service, path, bytes, mime, false, ctx.userId);
     const [row] = await insertAttachments(ctx.service, { ...parent,
       resources: [{ storage_path: path, file_name: file.file_name, mime_type: mime, size_bytes: bytes.byteLength }] });
     return row;

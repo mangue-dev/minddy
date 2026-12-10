@@ -321,9 +321,10 @@ describe("Numo routine run reads", () => {
 
     const { routineOccurrenceDetail } = await import("./routine-runs");
     const detail = await routineOccurrenceDetail({
-      routine: { id: ROUTINE_ID } as never,
+      routine: { id: ROUTINE_ID, owner_id: "owner" } as never,
       occurrence: occurrence(),
       readClient,
+      viewerId: "owner",
     });
 
     expect(detail.occurrence.status).toBe("completed");
@@ -348,12 +349,32 @@ describe("Numo routine run reads", () => {
 
     const { routineOccurrenceDetail } = await import("./routine-runs");
     const detail = await routineOccurrenceDetail({
-      routine: { id: ROUTINE_ID } as never,
+      routine: { id: ROUTINE_ID, owner_id: "owner" } as never,
       occurrence: occurrence(),
       readClient,
+      viewerId: "owner",
     });
 
     expect(detail.transcript).toBeNull();
     expect(detail.transcript_note).toMatch(/not readable/);
+  });
+
+  it("keeps the transcript from anyone but the owner, whatever the read client (MIN-1106)", async () => {
+    world.tables["numo_routine_occurrences"] = [occurrenceRow()];
+    world.tables["numo_assistant_turns"] = [
+      { id: TURN_A, conversation_id: CONVERSATION_A, status: "completed" },
+    ];
+
+    const { routineOccurrenceDetail } = await import("./routine-runs");
+    const detail = await routineOccurrenceDetail({
+      routine: { id: ROUTINE_ID, owner_id: "owner" } as never,
+      occurrence: occurrence(),
+      readClient,
+      viewerId: "member",
+    });
+
+    expect(detail.occurrence.status).toBe("completed");
+    expect(detail.transcript).toBeNull();
+    expect(detail.transcript_note).toMatch(/private to the routine's owner/);
   });
 });

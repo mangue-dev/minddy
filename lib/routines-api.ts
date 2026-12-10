@@ -110,7 +110,8 @@ export interface RoutineRunSummary {
   triggered_by: "routine";
   prompt: string | null;
   title?: string | null;
-  cost_usd: number;
+  /** The owner's spend; null for any other member. */
+  cost_usd: number | null;
   outcome: string | null;
   error_message: string | null;
   started_at?: string | null;

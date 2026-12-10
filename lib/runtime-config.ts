@@ -54,6 +54,41 @@ function optionalUrl(value: string | undefined, name: string): string | null {
   }
 }
 
+/** The `role` claim of a legacy Supabase JWT key, or null for any other shape. */
+function jwtRole(key: string): string | null {
+  const parts = key.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const payload: unknown = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return payload && typeof payload === "object" && "role" in payload && typeof payload.role === "string"
+      ? payload.role
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The public Supabase key is served to every visitor. Swapping it with the
+ * service key in the installer would publish a key that bypasses every
+ * policy (MIN-1106): refuse a secret key, a JWT for another role, or the
+ * service key itself.
+ */
+function publicSupabaseKey(env: RuntimeConfigEnvironment): string {
+  const key = required(env, "MINDDY_PUBLIC_SUPABASE_ANON_KEY");
+  const role = jwtRole(key);
+  if (
+    key.startsWith("sb_secret_") ||
+    (role !== null && role !== "anon") ||
+    key === env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+  ) {
+    throw new Error(
+      "Invalid MINDDY_PUBLIC_SUPABASE_ANON_KEY: expected the public anon key, not the service key",
+    );
+  }
+  return key;
+}
+
 /**
  * Validates operator-controlled settings at process start and exposes only the
  * browser-safe projection. No server secret is copied into this object.
@@ -64,7 +99,7 @@ export function resolveRuntimeConfig(env: RuntimeConfigEnvironment): RuntimeConf
     required(env, "MINDDY_PUBLIC_SUPABASE_URL"),
     "MINDDY_PUBLIC_SUPABASE_URL",
   );
-  const supabaseAnonKey = required(env, "MINDDY_PUBLIC_SUPABASE_ANON_KEY");
+  const supabaseAnonKey = publicSupabaseKey(env);
   const supabaseProjectRef = declaredSupabaseProjectRef(env.MINDDY_PUBLIC_SUPABASE_PROJECT_REF);
   const siteName = env.MINDDY_PUBLIC_SITE_NAME?.trim() || "minddy";
   const contactEmail = env.MINDDY_PUBLIC_CONTACT_EMAIL?.trim() || `contact@${new URL(appUrl).hostname}`;

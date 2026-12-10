@@ -39,6 +39,7 @@ import {
 } from "@/lib/server/encryption/invitation-email";
 import { createInvitationToken } from "@/lib/server/encryption/invitation-token-digest";
 import { resolveCollaborator } from "@/lib/server/collaborators";
+import { normalizeEmailAddress } from "@/lib/auth-entry";
 
 /**
  * Shared project-membership cores, used by /api/projects/[id]/members and the
@@ -60,6 +61,30 @@ import { resolveCollaborator } from "@/lib/server/collaborators";
  * the guest (PATCH /api/projects/invitations).
  */
 
+/** Invitations one account may send or resend in a day, across its projects. */
+export const INVITATIONS_PER_DAY = 50;
+
+/**
+ * Whether the account still has invitations left today: the rows it created,
+ * resent or cancelled in the last 24 hours, whatever became of them.
+ */
+async function withinInvitationBudget(service: SupabaseClient, actorId: string): Promise<boolean> {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { count, error } = await service
+    .from("project_invitations")
+    .select("id", { count: "exact", head: true })
+    .eq("invited_by", actorId)
+    // `updated_at` starts at the creation and moves on every resend or
+    // cancellation (`project_invitations_set_updated_at`).
+    .gte("updated_at", since);
+  if (error) {
+    // Fail closed: an unknown count must not send an unbounded email.
+    console.error("[members] invitation budget read failed:", error.message);
+    return false;
+  }
+  return (count ?? 0) < INVITATIONS_PER_DAY;
+}
+
 /**
  * Who may invite into a project (MIN-1105): the owner and members, the same
  * people who may write. A reader only reads, invitations included.
@@ -77,6 +102,7 @@ type InviteError =
   | "alreadyOwner"
   | "alreadyMember"
   | "invitationAlreadyPending"
+  | "invitationDailyLimit"
   | "memberLimitReached"
   | "databaseError";
 
@@ -141,13 +167,20 @@ export async function inviteMember({
     if (!collaborator) return { ok: false, status: 404, errorKey: "collaboratorNotFound" };
     normalized = collaborator.email;
   }
-  // 254 = maximum length of an address (RFC 5321) — beyond that, it is not
-  // an email, no need to query Supabase Auth with it.
-  if (!normalized || normalized.length > 254 || !normalized.includes("@")) {
-    return { ok: false, status: 400, errorKey: "invalidEmail" };
-  }
+  // One plain mailbox: it becomes the recipient of an email we send.
+  const mailbox = normalizeEmailAddress(normalized);
+  if (!mailbox) return { ok: false, status: 400, errorKey: "invalidEmail" };
+  normalized = mailbox;
 
   const service = getServiceClient();
+
+  // Each invitation may send an email to any address, under the inviter's
+  // project name and display name. Cancelling frees the address at once, so
+  // without a durable budget an invite and cancel loop relays email
+  // (MIN-1106). Cancelled rows are kept, so they count.
+  if (!(await withinInvitationBudget(service, actorId))) {
+    return { ok: false, status: 429, errorKey: "invitationDailyLimit" };
+  }
 
   // Resolve the email to an existing minddy account — live, via Supabase Auth.
   // `null` is no longer a rejection (MIN-197): the invitation goes out
@@ -432,7 +465,10 @@ function pushInvitation(inviteeId: string, inviterId: string, projectId: string)
 }
 
 /** Remove a member: the owner removes anyone, a member removes only themselves
-    (leave). The owner is not a `project_members` row and cannot be removed. */
+    (leave). The owner is not a `project_members` row and cannot be removed.
+    The guarded function also unassigns the person's open issues, clears
+    their objective leads and retires the invite link they could read
+    (MIN-1106), in the same transaction as the removal. */
 export async function removeMember({
   projectId,
   actorId,
@@ -461,13 +497,21 @@ export async function removeMember({
     return { ok: false, status: 403, errorKey: "ownerOnly" };
   }
 
-  const service = getServiceClient();
-  const { error } = await service
-    .from("project_members")
-    .delete()
-    .eq("project_id", projectId)
-    .eq("user_id", userId);
+  const { error } = await getServiceClient().rpc("remove_project_member_guarded", {
+    p_project_id: projectId,
+    p_actor_id: actorId,
+    p_user_id: userId,
+  });
   if (error) {
+    if (error.message.includes("project_not_found")) {
+      return { ok: false, status: 404, errorKey: "projectNotFound" };
+    }
+    if (error.message.includes("member_is_owner")) {
+      return { ok: false, status: 400, errorKey: "cannotRemoveOwner" };
+    }
+    if (error.message.includes("owner_only")) {
+      return { ok: false, status: 403, errorKey: "ownerOnly" };
+    }
     console.error("[members] remove failed:", error.message);
     return { ok: false, status: 500, errorKey: "databaseError" };
   }
@@ -599,7 +643,12 @@ export async function resendInvitation({
   | {
       ok: false;
       status: number;
-      errorKey: "projectNotFound" | "readerCannotInvite" | "invitationNotFound" | "databaseError";
+      errorKey:
+        | "projectNotFound"
+        | "readerCannotInvite"
+        | "invitationNotFound"
+        | "invitationDailyLimit"
+        | "databaseError";
     }
 > {
   const access = await getProjectAccess(actorId, projectId);
@@ -607,13 +656,20 @@ export async function resendInvitation({
   if (!canInvite(access)) return { ok: false, status: 403, errorKey: "readerCannotInvite" };
 
   const service = getServiceClient();
+  if (!(await withinInvitationBudget(service, actorId))) {
+    return { ok: false, status: 429, errorKey: "invitationDailyLimit" };
+  }
+  // An expired invitation no longer holds a guest slot: reviving it would
+  // go past the plan's limit, which is only counted at creation (MIN-1106).
+  const now = new Date().toISOString();
   const select = (columns: string) => {
     const query = service
       .from("project_invitations")
       .select(columns)
       .eq("id", invitationId)
       .eq("project_id", projectId)
-      .eq("status", "pending");
+      .eq("status", "pending")
+      .gt("expires_at", now);
     return (access.isOwner ? query : query.eq("invited_by", actorId)).maybeSingle();
   };
   const current = await select("id, project_id, invited_email, invited_email_ciphertext, invited_email_blind_index, encryption_version, invited_user_id");
@@ -654,6 +710,7 @@ export async function resendInvitation({
     })
     .eq("id", row.id)
     .eq("status", "pending")
+    .gt("expires_at", now)
     .select("id")
     .maybeSingle();
   if (error) {

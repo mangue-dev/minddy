@@ -185,6 +185,26 @@ describe("staged uploads", () => {
     expect(downloadAttachment).not.toHaveBeenCalled();
   });
 
+  // MIN-1106: refused parts used to stay on the uploader's quota.
+  it("drops the parts of a staged upload the target refuses", async () => {
+    const size = UPLOAD_PART_BYTES + 10;
+    await stage(size);
+    projectStorageAllowed.mockResolvedValue(false);
+    expect((await POST(stagedRequest(size))).status).toBe(507);
+    expect(objects.size).toBe(0);
+  });
+
+  // MIN-1106: an uppercase project id passed every check, then threw a 500.
+  it("accepts an uppercase project id in the prefix", async () => {
+    const form = new FormData();
+    form.set("prefix", `projects/${project.toUpperCase()}`);
+    form.set("file", new File([new Uint8Array(10)], "a.pdf", { type: "application/pdf" }));
+    const response = await POST(new Request("https://minddy.test/api/attachments/upload",
+      { method: "POST", body: form }) as NextRequest);
+    expect(response.status).toBe(200);
+    expect((await response.json()).storage_path).toMatch(new RegExp(`^projects/${project}/`));
+  });
+
   it("refuses a staged file over the limit", async () => {
     expect((await POST(stagedRequest(MAX_ATTACHMENT_UPLOAD_BYTES + 1))).status).toBe(400);
   });
@@ -203,5 +223,16 @@ describe("staged uploads", () => {
     rpc.mockResolvedValue({ data: false, error: null });
     expect((await POST_PART(partRequest(0, new Uint8Array(1)))).status).toBe(507);
     expect(uploadPrivateAttachmentObject).not.toHaveBeenCalled();
+  });
+});
+
+describe("attachment upload rate", () => {
+  // MIN-1106: each call may reassemble and store 20 MB.
+  it("refuses a burst from one user", async () => {
+    getAuthedUser.mockResolvedValue({ ok: true, user: { id: "55555555-5555-4555-8555-555555555555" } });
+    const statuses: number[] = [];
+    for (let i = 0; i < 21; i++) statuses.push((await POST(request(10))).status);
+    expect(statuses.slice(0, 20).every((status) => status !== 429)).toBe(true);
+    expect(statuses[20]).toBe(429);
   });
 });

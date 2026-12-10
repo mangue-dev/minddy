@@ -10,12 +10,12 @@ describe("supportsAutomaticDesktopUpdates", () => {
     expect(supportsAutomaticDesktopUpdates({ platform: "darwin" })).toBe(true);
   });
 
-  it("enables Linux updates only for a real AppImage launch", () => {
+  // The Linux updater checks only the feed's own digest (MIN-1106).
+  it("leaves every Linux update, AppImage included, to the verified release", () => {
     expect(
       supportsAutomaticDesktopUpdates({ platform: "linux", appImagePath: "/opt/minddy.AppImage" })
-    ).toBe(true);
+    ).toBe(false);
     expect(supportsAutomaticDesktopUpdates({ platform: "linux" })).toBe(false);
-    expect(supportsAutomaticDesktopUpdates({ platform: "linux", appImagePath: "   " })).toBe(false);
   });
 
   it("leaves every Windows update to Microsoft Store", () => {

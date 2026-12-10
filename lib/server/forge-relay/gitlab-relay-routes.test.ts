@@ -71,14 +71,18 @@ const { signRelayGitlabState, signCloudGitlabState } = await import(
   "@/lib/server/forge-relay/gitlab-broker"
 );
 const { signRelayRequest } = await import("@/lib/server/forge-relay/protocol");
-const { GET: cloudAuthorize } = await import("@/app/api/relay/gitlab/authorize/route");
+const { GET: cloudAuthorize, POST: cloudAuthorizeConfirm } =
+  await import("@/app/api/relay/gitlab/authorize/route");
+const { NextRequest } = await import("next/server");
+const { consentHash } = await import("@/lib/server/forge-relay/broker-consent");
+const NONCE = "d".repeat(64);
 const { GET: cloudCallback } = await import("@/app/api/relay/gitlab/callback/route");
 const { POST: cloudDelivery } = await import("@/app/api/relay/gitlab/delivery/route");
 const { POST: hookSecret } = await import("@/app/api/relay/gitlab/hook-secret/route");
 const { POST: relayWebhook } = await import("@/app/api/relay/gitlab/webhook/route");
 
-function getRequest(url: string): never {
-  return { nextUrl: new URL(url) } as never;
+function getRequest(url: string, cookie?: string): never {
+  return new NextRequest(url, cookie ? { headers: { cookie } } : undefined) as never;
 }
 
 beforeEach(() => {
@@ -87,7 +91,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/relay/gitlab/authorize", () => {
-  it("redirects to GitLab with the Cloud callback URI after verifying the signature", async () => {
+  it("asks for confirmation first, naming where the tokens go (MIN-1106)", async () => {
     const state = signRelayGitlabState({
       userId: "user-on-instance",
       callbackOrigin: "https://on-prem.example.com",
@@ -96,7 +100,28 @@ describe("GET /api/relay/gitlab/authorize", () => {
     const response = await cloudAuthorize(
       getRequest(`https://cloud.example.com/api/relay/gitlab/authorize?instance=${INSTANCE_ID}&state=${encodeURIComponent(state)}`),
     );
-    expect(response.status).toBe(307);
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("https://on-prem.example.com");
+  });
+
+  it("redirects to GitLab with the Cloud callback URI once this browser confirms", async () => {
+    const state = signRelayGitlabState({
+      userId: "user-on-instance",
+      callbackOrigin: "https://on-prem.example.com",
+      privateKey: privateKeyPem,
+    });
+    const response = await cloudAuthorizeConfirm(new NextRequest(
+      "https://cloud.example.com/api/relay/gitlab/authorize",
+      {
+        method: "POST",
+        body: new URLSearchParams({ instance: INSTANCE_ID, state, nonce: NONCE }),
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          cookie: `minddy_relay_broker=${NONCE}`,
+        },
+      },
+    ) as never);
+    expect(response.status).toBe(303);
     const location = new URL(response.headers.get("location") as string);
     expect(location.origin + location.pathname).toBe("https://gitlab.com/oauth/authorize");
     expect(location.searchParams.get("redirect_uri")).toBe(
@@ -118,10 +143,13 @@ describe("GET /api/relay/gitlab/callback", () => {
       instanceId: INSTANCE_ID,
       userId: "user-on-instance",
       callbackOrigin: "https://on-prem.example.com",
+      consent: consentHash(NONCE),
     });
-    const response = await cloudCallback(
-      getRequest(`https://cloud.example.com/api/relay/gitlab/callback?code=oauth-code&state=${encodeURIComponent(state)}`),
-    );
+    const url = `https://cloud.example.com/api/relay/gitlab/callback?code=oauth-code&state=${encodeURIComponent(state)}`;
+    // A browser that did not confirm gets nothing (MIN-1106).
+    expect((await cloudCallback(getRequest(url))).status).toBe(403);
+    expect(fakeTables["forge_relay_user_deliveries"] ?? []).toHaveLength(0);
+    const response = await cloudCallback(getRequest(url, `minddy_relay_broker=${NONCE}`));
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toContain(
       "https://on-prem.example.com/api/git/gitlab/relay-callback?delivery=",

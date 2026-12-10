@@ -123,4 +123,19 @@ describe("resolveRuntimeConfig", () => {
       }).public.posthog.errorTracking,
     ).toBe(true);
   });
+
+  // The public key reaches every visitor (MIN-1106).
+  it("refuses a service key in place of the public anon key", () => {
+    const jwt = (role: string) =>
+      `h.${btoa(JSON.stringify({ role })).replace(/=+$/, "")}.s`;
+    for (const key of ["sb_secret_abc", jwt("service_role")]) {
+      expect(() => resolveRuntimeConfig({ ...baseEnvironment, MINDDY_PUBLIC_SUPABASE_ANON_KEY: key }))
+        .toThrow(/not the service key/);
+    }
+    expect(() => resolveRuntimeConfig({
+      ...baseEnvironment, MINDDY_PUBLIC_SUPABASE_ANON_KEY: "same", SUPABASE_SERVICE_ROLE_KEY: "same",
+    })).toThrow(/not the service key/);
+    expect(resolveRuntimeConfig({ ...baseEnvironment, MINDDY_PUBLIC_SUPABASE_ANON_KEY: jwt("anon") })
+      .public.supabaseAnonKey).toBe(jwt("anon"));
+  });
 });

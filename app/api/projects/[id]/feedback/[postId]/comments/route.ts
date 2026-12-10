@@ -18,6 +18,7 @@ import {
   type CommentVisibility,
 } from "@/lib/feedback/types";
 import { aiBlockedForAppRequest } from "@/lib/server/ai-consent";
+import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 
 // @Numo replies run in after() once the response is sent — same window as the
 // issue/objective comment routes so the agent loop isn't cut mid-flight.
@@ -68,6 +69,9 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
   const { id, postId } = await params;
   const guard = await requireProjectMember(request, id, "comment");
   if (!guard.ok) return guard.response;
+  // Metered like the issue, objective and page comment routes (MIN-1106).
+  const limited = rateLimitRefusal(guard.userId, "feedback-comment-create");
+  if (limited) return limited;
   const t = await getTranslations("ApiErrors");
 
   // The post must belong to the route's project (feedback stays deny-all).

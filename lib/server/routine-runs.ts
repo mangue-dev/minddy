@@ -253,19 +253,27 @@ function clampContent(content: unknown): string {
   return `${text.slice(0, MAX_MESSAGE_CHARS)}… [truncated]`;
 }
 
+const PRIVATE_TRANSCRIPT_NOTE =
+  "The conversation of this occurrence is private to the routine's owner; only the run state is shown.";
+
 /**
- * One occurrence in full. `transcript` comes from the caller's RLS client, so
- * it is present only when the routine's owner asks — for anyone else the tool
- * still exposes the run state and outcome.
+ * One occurrence in full. `transcript` is present only when the routine's
+ * owner asks — for anyone else the tool still exposes the run state and
+ * outcome. The check is on `viewerId` (MIN-1106): many Numo turns read with
+ * the service client, which RLS does not restrict.
  */
 export async function routineOccurrenceDetail(input: {
   routine: Routine;
   occurrence: NumoRoutineOccurrence;
   readClient: SupabaseClient;
+  viewerId: string;
 }): Promise<RoutineOccurrenceDetail> {
   const context = await occurrenceContext(getServiceClient(), [input.occurrence],
     input.routine.owner_id);
   const occurrence = runSummary(input.occurrence, context);
+  if (input.viewerId !== input.routine.owner_id) {
+    return { occurrence, transcript: null, transcript_note: PRIVATE_TRANSCRIPT_NOTE };
+  }
 
   const { data: identity } = await input.readClient
     .from("numo_conversation_ids")
@@ -325,6 +333,6 @@ export async function routineOccurrenceDetail(input: {
       ? truncated
         ? "Oldest entries were dropped; the conversation continues further back."
         : null
-      : "The conversation of this occurrence is private to the routine's owner; only the run state is shown.",
+      : PRIVATE_TRANSCRIPT_NOTE,
   };
 }

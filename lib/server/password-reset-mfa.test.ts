@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const updateUser = vi.fn();
+const signOut = vi.fn();
 const liveMfaAbortSignal = vi.fn();
 let claims: Record<string, unknown> = {};
 
@@ -10,6 +11,7 @@ vi.mock("@supabase/ssr", () => ({
     auth: {
       getClaims: async () => ({ data: { claims }, error: null }),
       updateUser: (...args: unknown[]) => updateUser(...args),
+      signOut: (...args: unknown[]) => signOut(...args),
     },
   }),
 }));
@@ -47,8 +49,11 @@ beforeEach(() => {
     session_id: "22222222-2222-4222-8222-222222222222",
     email: "jane@example.com",
     aal: "aal1",
+    amr: [{ method: "recovery", timestamp: Math.floor(Date.now() / 1000) - 60 }],
     app_metadata: { mfa_enabled: true },
   };
+  signOut.mockReset();
+  signOut.mockResolvedValue({ error: null });
   updateUser.mockReset();
   updateUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
   liveMfaAbortSignal.mockReset();
@@ -87,6 +92,7 @@ describe("POST /api/account/password/reset", () => {
   it("completes the reset with a verified AAL2 session", async () => {
     claims.aal = "aal2";
     claims.amr = [
+      { method: "recovery", timestamp: Math.floor(Date.now() / 1000) - 60 },
       { method: "totp", timestamp: Math.floor(Date.now() / 1000) - 30 },
     ];
 
@@ -100,6 +106,7 @@ describe("POST /api/account/password/reset", () => {
   it("rejects a stale AAL2 session before changing the password", async () => {
     claims.aal = "aal2";
     claims.amr = [
+      { method: "recovery", timestamp: Math.floor(Date.now() / 1000) - 60 },
       { method: "totp", timestamp: Math.floor(Date.now() / 1000) - 7200 },
     ];
 
@@ -117,5 +124,28 @@ describe("POST /api/account/password/reset", () => {
 
     expect(response.status).toBe(200);
     expect(updateUser).toHaveBeenCalledOnce();
+    expect(signOut).toHaveBeenCalledWith({ scope: "others" });
+  });
+
+  it("refuses a session that is neither a recent recovery nor a recent sign-in (MIN-1106)", async () => {
+    claims.app_metadata = {};
+    const now = Math.floor(Date.now() / 1000);
+    for (const amr of [
+      [],
+      [{ method: "password", timestamp: now - 7200 }],
+      [{ method: "recovery", timestamp: now - 7200 }],
+    ]) {
+      claims.amr = amr;
+      const response = await call({ password: VALID_PASSWORD });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ code: "reauth_required" });
+    }
+    expect(updateUser).not.toHaveBeenCalled();
+  });
+
+  it("accepts a password change right after signing in", async () => {
+    claims.app_metadata = {};
+    claims.amr = [{ method: "password", timestamp: Math.floor(Date.now() / 1000) - 60 }];
+    expect((await call({ password: VALID_PASSWORD })).status).toBe(200);
   });
 });
