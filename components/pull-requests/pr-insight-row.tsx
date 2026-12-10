@@ -1,14 +1,31 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { PropertyRow } from "@/components/issue-property-fields";
 import { cn } from "@/lib/utils";
-import { PropertyRow, TRIGGER } from "@/components/issue-property-fields";
 
 export type PrInsightTone = "danger" | "progress" | "success" | "neutral";
+
+/** A property value is a pill that reads as a control at rest: the same
+    place and shape whatever the state, so it never jumps as the PR moves.
+    A verdict tints it: green when it passed, red when it needs a fix.
+    The left inset equals the vertical one ((28 − 16) / 2 = 6 px), so the
+    16 px icon or avatar sits concentric with the pill's rounded end. */
+const PR_PROPERTY_PILL =
+  "flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-full pr-2.5 pl-1.5 text-sm whitespace-nowrap outline-none transition-colors disabled:cursor-default disabled:opacity-60";
+
+const PILL_TONE: Record<PrInsightTone, string> = {
+  success: "bg-success/10 text-success hover:bg-success/15 focus-visible:bg-success/15 data-[state=open]:bg-success/15",
+  danger: "bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:bg-destructive/15 data-[state=open]:bg-destructive/15",
+  progress: "bg-muted/60 text-foreground hover:bg-muted focus-visible:bg-muted data-[state=open]:bg-muted",
+  neutral: "bg-muted/60 text-foreground hover:bg-muted focus-visible:bg-muted data-[state=open]:bg-muted",
+};
+
+function prPropertyPill(tone: PrInsightTone = "neutral") {
+  return cn(PR_PROPERTY_PILL, PILL_TONE[tone]);
+}
 
 const PopoverActionContext = createContext<{
   close: () => void;
@@ -113,7 +130,6 @@ export function PrInsightRow({
   testId,
   detailsTestId,
   ariaLabel,
-  showChevron = true,
   showTitle = true,
   open,
   onOpenChange,
@@ -131,7 +147,6 @@ export function PrInsightRow({
   testId: string;
   detailsTestId?: string;
   ariaLabel?: string;
-  showChevron?: boolean;
   showTitle?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -139,35 +154,27 @@ export function PrInsightRow({
   if (onSelect || menuActions) {
     const trigger = (
       <button type="button" aria-label={ariaLabel ?? label} data-testid={testId}
-        disabled={disabled} onClick={onSelect} className={cn(TRIGGER, "mr-0 min-w-0")}>
+        disabled={disabled} onClick={onSelect} className={prPropertyPill(tone)}>
         {summary}
-        {menuActions && showChevron ? <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden className="size-3.5 shrink-0 text-muted-foreground" /> : null}
       </button>
     );
     return (
-      <PropertyRow label={label} labelClassName={tone === "danger" ? "text-destructive" : undefined}>
+      <PropertyRow label={label}>
         {menuActions ? <PrInsightActionMenu trigger={trigger} actions={menuActions} testId={detailsTestId} /> : trigger}
       </PropertyRow>
     );
   }
   return (
-    <PropertyRow label={label} labelClassName={tone === "danger" ? "text-destructive" : undefined}>
+    <PropertyRow label={label}>
       <PrInsightPopover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>
           <button
             type="button"
             aria-label={ariaLabel ?? label}
             data-testid={testId}
-            className={cn(TRIGGER, "mr-0 min-w-0")}
+            className={prPropertyPill(tone)}
           >
             {summary}
-            {showChevron ? (
-              <HugeiconsIcon
-                icon={ArrowDown01Icon}
-                aria-hidden
-                className="size-3.5 shrink-0 text-muted-foreground"
-              />
-            ) : null}
           </button>
         </PopoverTrigger>
         <PrInsightPopoverContent

@@ -15,7 +15,7 @@ import {
   useCommentSurface,
 } from "@/lib/comment-focus";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
-import { usePromptActionLabel } from "@/components/prompt-action";
+import { PromptActionIcon, usePromptActionLabel } from "@/components/prompt-action";
 import { useFormatter, useTranslations } from "next-intl";
 import { ExactTime } from "@/components/exact-time";
 import { Button } from "@/components/ui/button";
@@ -1335,7 +1335,21 @@ export function PrDetail({
     };
   }, [prFailing, fixPrompt, promptDelivery, announcePrompt, sendLabel, t]);
 
+  // On a desktop the fix gesture is the right half of the merge-state split
+  // button; where that button is absent (a phone, a draft) it lives here.
+  const mergeControlShown = !isDraft && !isTerminal && !!effectiveReadiness
+    && !isTerminalPrState(effectiveReadiness.state);
   const mobileStatusActions = <>
+    {fixCard ? (
+      <>
+        <DropdownMenuSeparator className={cn(mergeControlShown && "app-desktop:hidden")} />
+        <DropdownMenuItem data-testid="pr-action-fix" className={cn(mergeControlShown && "app-desktop:hidden")}
+          onSelect={() => void fixCard.onCopy()}>
+          <PromptActionIcon />
+          {t("cardFix")}
+        </DropdownMenuItem>
+      </>
+    ) : null}
     <DropdownMenuSeparator className="app-desktop:hidden" />
     <PrStateControl inMenu state={badgeState} canChange={!!canWrite}
       disabled={!!acting || readState !== "fresh"}
@@ -1584,8 +1598,7 @@ export function PrDetail({
             </div>
             {/* A merged or closed pull request has nothing left to act on:
                 its readiness is a plain badge, never the merge popover. */}
-            {!isDraft && !isTerminal && effectiveReadiness
-              && !isTerminalPrState(effectiveReadiness.state) ? (
+            {mergeControlShown && effectiveReadiness ? (
               <PrReadinessControl
                 open={readinessOpen}
                 onOpenChange={(open) => {
@@ -1612,6 +1625,7 @@ export function PrDetail({
                 onToggleAutoMerge={(enable) => void toggleAutoMerge(enable)}
                 checks={checks}
                 onOpenChecks={() => setChecksDetailsOpen(true)}
+                fix={fixCard}
               />
             ) : (
               <PrReadinessBadge readiness={effectiveReadiness} unavailable={readState === "error"}

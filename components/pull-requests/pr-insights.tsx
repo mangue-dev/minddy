@@ -2,8 +2,8 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { AlertCircleIcon, ArrowDown01Icon, Copy01Icon, LinkSquare01Icon, ArrowUpRight01Icon, BubbleChatIcon, GitBranchIcon, GitMergeIcon, GitPullRequestDraftIcon, Shield01Icon, CheckIcon, UserRoundCheckIcon as UserRoundCheck, ViewIcon, Wrench01Icon } from "@hugeicons/core-free-icons";
-import { useEffect, useState } from "react";
+import { AlertCircleIcon, ArrowReloadHorizontalIcon, Copy01Icon, LinkSquare01Icon, ArrowUpRight01Icon, BubbleChatIcon, GitBranchIcon, GitMergeIcon, GitPullRequestDraftIcon, Shield01Icon, CheckIcon, UserCircleIcon, UserRoundCheckIcon as UserRoundCheck, ViewIcon } from "@hugeicons/core-free-icons";
+import { useEffect, useState, type ReactNode } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useLiveNow } from "@/lib/use-live-now";
 import { Button } from "@/components/ui/button";
@@ -13,10 +13,11 @@ import { PrReviewsDetails, type PrReviewerDetails } from "@/components/pull-requ
 import { reviewerReviewGroups, reviewCardTone } from "@/lib/pr-review-request";
 import type { PrTimelineEvent } from "@/lib/pr-timeline";
 import { AppTooltip } from "@/components/ui/app-tooltip";
-import { PromptActionIcon } from "@/components/prompt-action";
-import { PrInsightRow, PrInsightActionMenu, type PrInsightMenuAction, type PrInsightTone } from "@/components/pull-requests/pr-insight-row";
+import { PrInsightRow, type PrInsightMenuAction, type PrInsightTone } from "@/components/pull-requests/pr-insight-row";
 import { CheckLogo } from "@/components/pull-requests/pr-check-logo";
 import { NumoIcon } from "@/components/numo-icon";
+import { PromptActionIcon } from "@/components/prompt-action";
+import type { PrFixGesture } from "@/components/pull-requests/pr-readiness";
 import { ForgeUserAvatar } from "@/components/git/forge-user-avatar";
 import type {
   CheckState,
@@ -86,6 +87,9 @@ interface PrInsight {
   id: string;
   tone: PrInsightTone;
   title: string;
+  /** The short state the property pill shows (“Passed”, “Out of date”).
+      Defaults to `title`, which the popover and the accessible name keep. */
+  badge?: string;
   /** Final duration, frozen. `null` = the insight carries no time. */
   durationMs: number | null;
   /** Live timer — the duration recomputes on every tick until it settles. */
@@ -117,6 +121,9 @@ interface PrInsightAction {
   onClick: () => void;
   testId?: string;
   feedback?: PrActionFeedback;
+  disabled?: boolean;
+  /** Replaces the default copy / open glyph in the menu. */
+  icon?: ReactNode;
 }
 
 /** The actions of an insight, in display order. */
@@ -158,16 +165,20 @@ interface PrInsightsProps {
   /** The merge-state control can also open the checks popover. */
   checksOpen: boolean;
   onChecksOpenChange: (open: boolean) => void;
-  /** The fix gesture of a failing PR (MIN-548 review): copy the prompt.
-      `null` = nothing is failing. */
-  fix: {
-    onCopy: () => void;
-    /** Names the gesture when it sends the prompt to an agent app instead. */
-    label?: string;
-  } | null;
+  /** The fix gesture of a pull request that needs a hand; the branch pill
+      offers it when the branch conflicts. `null` = nothing to fix. */
+  fix?: PrFixGesture | null;
 }
 
-/** Keep a fixed order within the blocking and non-blocking property groups. */
+/** Tone of the pill's icon: the value itself stays neutral, the icon says the state. */
+const TONE_ICON: Record<PrInsightTone, string> = {
+  success: "text-success",
+  progress: "text-warning-strong",
+  danger: "text-destructive",
+  neutral: "text-muted-foreground",
+};
+
+/** The pull request's properties: one pill per property, in a fixed order. */
 export function PrInsights(props: PrInsightsProps) {
   const t = useTranslations("PullRequests");
   const initialNow = useLiveNow();
@@ -180,7 +191,6 @@ export function PrInsights(props: PrInsightsProps) {
     return () => clearInterval(interval);
   }, []);
   const insights = buildInsights(t, props);
-  const fixInsight = insights.find(({ insight }) => insight.id === "fix")?.insight;
   const checksInsight = insights.find((entry) => entry.isChecks)!.insight;
   const reviews = insights.filter(({ insight }) =>
     insight.id !== "reviews" && (insight.id.startsWith("ai-review-") ||
@@ -220,8 +230,18 @@ export function PrInsights(props: PrInsightsProps) {
           ? t("approvals", { count: latest.filter((review) => review.reviewState === "approved").length })
           : count > 0 ? t("cardReviews", { count }) : t("noReviews")
   );
-  const other = insights.filter((entry) => !entry.isChecks && entry.insight.id !== "fix" && entry.insight.id !== "reviews" && !reviews.includes(entry));
-  const rest = [...other.filter(({ insight }) => insight.id === "conversations"), ...other.filter(({ insight }) => insight.id !== "conversations")];
+  // The pill says the verdict in a word or two; the avatars say who.
+  const reviewBadge = reviewTone === "danger"
+    ? (humanTone === "danger" ? t("readinessChangesRequested") : reviewSummary)
+    : reviewTone === "progress"
+      ? (props.requestedReviewers.length > 0 ? t("pendingReviewRequests") : t("badgeInProgress"))
+      : reviewTone === "success"
+        ? t("badgeApproved")
+        : count > 0 ? t("cardReviews", { count }) : t("noReviews");
+  const other = insights.filter((entry) => !entry.isChecks && entry.insight.id !== "reviews" && !reviews.includes(entry));
+  // A fixed order, whatever the state: the rows never trade places as the PR moves.
+  const order = (id: string) => id === "branch" ? 0 : id === "conversations" ? 1 : 2;
+  const rest = [...other].sort((a, b) => order(a.insight.id) - order(b.insight.id));
 
   const rows = [
     {
@@ -235,10 +255,9 @@ export function PrInsights(props: PrInsightsProps) {
           detailsTestId="pr-checks-popover"
           showTitle={false}
           ariaLabel={`${t("viewChecks")}: ${checksInsight.title}`}
-          showChevron={false}
           open={props.checksOpen}
           onOpenChange={props.onChecksOpenChange}
-          summary={<StatusSummary insight={checksInsight} now={now} compact />}
+          summary={<StatusSummary insight={checksInsight} now={now} />}
         >
           <ChecksDetails checks={props.checks} provider={props.provider} now={now} />
         </PrInsightRow>
@@ -254,7 +273,6 @@ export function PrInsights(props: PrInsightsProps) {
           testId="pr-status-card-reviews"
           detailsTestId="pr-reviews-popover"
           ariaLabel={`${t("viewReviews")}: ${reviewSummary}`}
-          showChevron={false}
           summary={
             <>
               {reviewerAvatars.length > 0 ? <AvatarCascade users={reviewerAvatars} /> : null}
@@ -263,7 +281,8 @@ export function PrInsights(props: PrInsightsProps) {
                   <StatusIcon insight={reviews.find(({ insight }) => insight.id === `ai-review-${review.provider.id}`)!.insight} />
                 </span>
               ))}
-              {reviewerAvatars.length === 0 && externalReviews.length === 0 ? <AppIcon icon={UserRoundCheck} className="size-4 shrink-0" /> : null}
+              {reviewerAvatars.length === 0 && externalReviews.length === 0 ? <HugeiconsIcon icon={UserCircleIcon} aria-hidden className="size-4 shrink-0 text-muted-foreground" /> : null}
+              <span className="min-w-0 truncate">{reviewBadge}</span>
             </>
           }
         >
@@ -292,39 +311,9 @@ export function PrInsights(props: PrInsightsProps) {
       content: <PrInsightView insight={insight} now={now} />,
     })),
   ];
-  const blocked = rows.filter((row) => row.tone === "danger");
-
   return (
-    <div data-testid="pr-insights" className="flex w-full min-w-0 flex-col gap-2">
-      {blocked.length > 0 || fixInsight ? (
-        <section aria-label={t("insightBlockers")} data-testid="pr-insight-blockers">
-          <div data-testid="pr-insight-blockers-header" className="flex min-w-0 items-center gap-2">
-            <h3 className="flex min-w-0 flex-1 items-center gap-2 py-1 text-sm font-medium text-destructive">
-              <span className="shrink-0">{t("insightBlockers")}</span>
-              {blocked.length > 0 ? <span className="text-xs tabular-nums">{blocked.length}</span> : null}
-            </h3>
-            {fixInsight ? (
-              <PrInsightActionMenu
-                testId="pr-fix-menu"
-                actions={insightMenuActions(fixInsight, t)}
-                trigger={
-                  <Button variant="ghost" size="sm" data-testid="pr-fix-action" className="min-w-0">
-                    <HugeiconsIcon icon={Wrench01Icon} className="size-4 shrink-0" />
-                    <span className="min-w-0 truncate">{t("cardFix")}</span>
-                    <HugeiconsIcon icon={ArrowDown01Icon} aria-hidden className="size-3.5 shrink-0" />
-                  </Button>
-                }
-              />
-            ) : null}
-          </div>
-          <div className="flex min-w-0 flex-col pt-2">
-            {blocked.map((row) => <div key={row.id}>{row.content}</div>)}
-          </div>
-        </section>
-      ) : null}
-      <div className="flex min-w-0 flex-col">
-        {rows.filter((row) => row.tone !== "danger").map((row) => <div key={row.id}>{row.content}</div>)}
-      </div>
+    <div data-testid="pr-insights" className="flex w-full min-w-0 flex-col">
+      {rows.map((row) => <div key={row.id} data-tone={row.tone}>{row.content}</div>)}
     </div>
   );
 }
@@ -349,27 +338,6 @@ function buildInsights(
     props.onAction(blocker);
   };
   const busy = props.acting !== null;
-
-  // A correction prompt is one copy away.
-  if (props.fix) {
-    push({
-      id: "fix",
-      tone: "danger",
-      title: t("cardFix"),
-      durationMs: null,
-      startedAt: null,
-      donutParts: null,
-      iconKind: "checks",
-      actions: {
-        top: {
-          label: props.fix.label ?? t("cardFixCopyPrompt"),
-          onClick: props.fix.onCopy,
-          testId: "pr-card-fix-copy",
-          feedback: "copied",
-        },
-      },
-    });
-  }
 
   // Failure wins over progress; the timer runs until all checks settle.
   if (checks && checks.total > 0) {
@@ -397,6 +365,15 @@ function buildInsights(
           : states.every((state) => state === "neutral")
             ? t("checkStateNeutral")
             : t("cardChecksPassed", { count: passed }),
+      badge: failed > 0
+        ? t("checkStateFailure")
+        : running > 0
+          ? t("badgeInProgress")
+          : queued > 0
+            ? t("checkStateQueued")
+            : states.every((state) => state === "neutral")
+              ? t("checkStateNeutral")
+              : t("checkStateSuccess"),
       donutParts: states,
       startedAt: running > 0 ? checks.startedAt : null,
       durationMs: pending > 0 ? null : durationMs,
@@ -407,6 +384,7 @@ function buildInsights(
       id: "checks",
       tone: "neutral",
       title: checks ? t("insightNoChecks") : t("readinessUnavailable"),
+      badge: checks ? t("insightNoChecks") : t("badgeUnknown"),
       durationMs: null,
       startedAt: null,
       donutParts: null,
@@ -437,6 +415,7 @@ function buildInsights(
       id: "deployment",
       tone: "progress",
       title: t("cardDeploymentRunning"),
+      badge: t("badgeInProgress"),
       durationMs: null,
       startedAt: deployment.startedAt,
       donutParts: null,
@@ -448,6 +427,7 @@ function buildInsights(
       id: "deployment",
       tone: "success",
       title: t("cardDeploymentPassed"),
+      badge: t("badgeDeployed"),
       durationMs: deployment.durationMs,
       startedAt: null,
       donutParts: null,
@@ -478,6 +458,7 @@ function buildInsights(
       id: "numo-merge",
       tone: "progress",
       title: t("cardNumoMerging"),
+      badge: t("badgeInProgress"),
       durationMs: null,
       startedAt: props.numoMerge.startedAt,
       donutParts: null,
@@ -494,23 +475,9 @@ function buildInsights(
     const available = props.canAct(blocker);
     switch (blocker.kind) {
       case "draft":
-        push({
-          id: blocker.id,
-          tone,
-          title: t("readinessDraft"),
-          durationMs: null,
-          startedAt: null,
-          donutParts: null,
-          iconKind: blocker.kind,
-          action: available
-            ? {
-                label: t("blockerActionMarkReady"),
-                onClick: blockerAction(blocker),
-                disabled: busy,
-                testId: "pr-card-mark-ready",
-              }
-            : undefined,
-        });
+      case "mergeability":
+        // The header's state button already says "Draft", and the branch
+        // row says when the forge has not answered: no row of their own.
         break;
       case "review_requested":
         push({
@@ -562,40 +529,15 @@ function buildInsights(
       case "conversations":
         break;
       case "branch":
-        push({
-          id: blocker.id,
-          tone,
-          title: t("readinessBranchOutOfDate"),
-          durationMs: null,
-          startedAt: null,
-          donutParts: null,
-          iconKind: blocker.kind,
-          action: available
-            ? {
-                label: t("blockerActionUpdateBranch"),
-                onClick: blockerAction(blocker),
-                disabled: busy,
-                testId: "pr-card-update-branch",
-              }
-            : undefined,
-        });
-        break;
       case "conflicts":
-        push({
-          id: blocker.id,
-          tone,
-          title: t("readinessConflicts"),
-          durationMs: null,
-          startedAt: null,
-          donutParts: null,
-          iconKind: blocker.kind,
-        });
+        // The branch row below tells both, and is there whatever the state.
         break;
       case "policy":
         push({
           id: blocker.id,
           tone,
           title: t("readinessPolicyBlocked"),
+          badge: t("badgeBlocked"),
           durationMs: null,
           startedAt: null,
           donutParts: null,
@@ -611,17 +553,61 @@ function buildInsights(
               : undefined,
         });
         break;
-      case "mergeability":
-        push({
-          id: blocker.id,
-          tone,
-          title: t("readinessUnavailable"),
-          durationMs: null,
-          startedAt: null,
-          donutParts: null,
-          iconKind: blocker.kind,
-        });
-        break;
+    }
+  }
+
+  // ── Branch ──────────────────────────────────────────────────────────────
+  // Always shown once the forge has answered: up to date, out of date, or in
+  // conflict. A forge that blocks the merge for another reason does not say
+  // whether the branch is behind (GitHub's `blocked`), so the row says so
+  // rather than claiming the branch is current.
+  if (readiness) {
+    const outOfDate = blockers.find((blocker) => blocker.kind === "branch");
+    const conflicts = blockers.find((blocker) => blocker.kind === "conflicts");
+    const upToDate = readiness.passed.some((condition) => condition.kind === "mergeability" || condition.kind === "branch");
+    const base = { id: "branch", durationMs: null, startedAt: null, donutParts: null, iconKind: "branch" as const };
+    // Each problem opens a menu with its way out: conflicts hand the fix
+    // prompt over, an out-of-date branch is one update away.
+    if (conflicts) {
+      push({
+        ...base,
+        tone: "danger",
+        title: t("readinessConflicts"),
+        iconKind: "conflicts",
+        actions: props.fix
+          ? {
+              top: {
+                label: props.fix.label ?? t("cardFixCopyPrompt"),
+                onClick: props.fix.onCopy,
+                testId: "pr-branch-fix-copy",
+                feedback: props.fix.label ? undefined : "copied",
+                icon: <PromptActionIcon />,
+              },
+            }
+          : undefined,
+      });
+    } else if (outOfDate) {
+      push({
+        ...base,
+        tone: outOfDate.status === "pending" ? "progress" : "danger",
+        title: t("readinessBranchOutOfDate"),
+        badge: t("badgeOutOfDate"),
+        actions: props.canAct(outOfDate)
+          ? {
+              top: {
+                label: t("blockerActionUpdateBranch"),
+                onClick: blockerAction(outOfDate),
+                disabled: busy,
+                testId: "pr-card-update-branch",
+                icon: <HugeiconsIcon icon={ArrowReloadHorizontalIcon} className="size-4" />,
+              },
+            }
+          : undefined,
+      });
+    } else if (upToDate) {
+      push({ ...base, tone: "success", title: t("badgeUpToDate") });
+    } else {
+      push({ ...base, tone: "neutral", title: t("badgeUnknown") });
     }
   }
 
@@ -687,19 +673,17 @@ function blockerIcon(kind: ReadinessBlocker["kind"]) {  switch (kind) {
 
 function StatusIcon({ insight }: { insight: PrInsight }) {
   return (
-    <span aria-hidden className="flex shrink-0 items-center [&_svg]:size-4">
+    <span aria-hidden className={cn("flex shrink-0 items-center [&_svg]:size-4", TONE_ICON[insight.tone])}>
       {insight.logo ? (
         <span className={cn("inline-block size-4 bg-current [mask-repeat:no-repeat] [mask-position:center] [mask-size:contain]", insight.id.startsWith("ai-review-") && insight.tone === "progress" && "review-logo-shimmer")} style={{ maskImage: `url(${insight.logo})`, WebkitMaskImage: `url(${insight.logo})` }} />
       ) : insight.donutParts || insight.id === "checks" ? (
         <ChecksDonut parts={insight.donutParts ?? []} />
-      ) : insight.id === "conversations" && insight.tone === "success" ? (
+      ) : (insight.id === "conversations" || insight.id === "branch") && insight.tone === "success" ? (
         <HugeiconsIcon icon={CheckIcon} />
       ) : insight.id === "deployment" ? (
         <HugeiconsIcon icon={ArrowUpRight01Icon} />
       ) : insight.id.startsWith("numo-") ? (
         <NumoIcon animated={false} />
-      ) : insight.id === "fix" ? (
-        <HugeiconsIcon icon={Wrench01Icon} />
       ) : (
         blockerIcon(insight.iconKind)
       )}
@@ -707,16 +691,19 @@ function StatusIcon({ insight }: { insight: PrInsight }) {
   );
 }
 
-function StatusSummary({ insight, now, compact = false }: { insight: PrInsight; now: Date; compact?: boolean }) {
+/** `badge`: the pill — the short state, and a clock only while it runs.
+    `detail`: the popover — the full sentence and the final duration. */
+function StatusSummary({ insight, now, variant = "badge" }: { insight: PrInsight; now: Date; variant?: "badge" | "detail" }) {
   const t = useTranslations("PullRequests");
   const duration = insight.startedAt
     ? formatRunDuration(t, Math.max(now.getTime() - Date.parse(insight.startedAt), 0))
-    : formatRunDuration(t, insight.durationMs);
+    : variant === "detail" ? formatRunDuration(t, insight.durationMs) : null;
+  const text = variant === "badge" ? insight.badge ?? insight.title : insight.title;
   return (
     <>
       <StatusIcon insight={insight} />
-      {!compact ? <AppTooltip label={insight.title}><span className="min-w-0 truncate">{insight.title}</span></AppTooltip> : null}
-      {duration ? <span className="shrink-0 font-mono text-xs tabular-nums">{duration}</span> : null}
+      <AppTooltip label={insight.title}><span className="min-w-0 truncate">{text}</span></AppTooltip>
+      {duration ? <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{duration}</span> : null}
     </>
   );
 }
@@ -726,8 +713,7 @@ function insightMenuActions(insight: PrInsight, t: ReturnType<typeof useTranslat
     ...action,
     keepOpen: action.feedback === "copied",
     feedbackLabel: action.feedback ? t(FEEDBACK_KEYS[action.feedback]) : undefined,
-    // The fix prompt goes where prompts go: the agent's logo when it opens in an agent app.
-    icon: insight.id === "fix" ? <PromptActionIcon /> : <HugeiconsIcon icon={which === "top" ? Copy01Icon : LinkSquare01Icon} className="size-4" />,
+    icon: action.icon ?? <HugeiconsIcon icon={which === "top" ? Copy01Icon : LinkSquare01Icon} className="size-4" />,
   }));
 }
 
@@ -735,17 +721,15 @@ function PrInsightView({ insight, now }: { insight: PrInsight; now: Date }) {
   const t = useTranslations("PullRequests");
   const label = insight.id === "conversations" ? t("conversationsTitle")
     : insight.id === "deployment" ? t("insightDeployment")
-      : insight.id === "fix" ? t("insightFix")
-        : insight.id === "numo-merge" ? t("insightMerge")
-          : insight.iconKind === "branch" ? t("insightBranch")
-            : insight.iconKind === "policy" ? t("insightPolicy")
-              : t("insightMergeability");
+      : insight.id === "numo-merge" ? t("insightMerge")
+          : insight.id === "branch" ? t("insightBranch")
+            : t("insightPolicy");
   const onSelect = insight.actions ? undefined : insight.action?.onClick ?? insight.onSelect;
   const actionLabel = insight.action?.label ?? insight.openLabel;
   return (
     <PrInsightRow
       label={label}
-      ariaLabel={onSelect && actionLabel ? `${insight.title}: ${actionLabel}` : undefined}
+      ariaLabel={onSelect && actionLabel ? `${insight.title}: ${actionLabel}` : insight.actions ? `${label}: ${insight.title}` : undefined}
       tone={insight.tone}
       testId={`pr-status-card-${insight.id}`}
       showTitle={insight.id !== "deployment"}
@@ -795,7 +779,7 @@ function StatusDetails({ insight, now }: { insight: PrInsight; now: Date }) {
   return (
     <section data-testid={`pr-insight-detail-${insight.id}`} className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm">
-        <StatusSummary insight={insight} now={now} />
+        <StatusSummary insight={insight} now={now} variant="detail" />
       </div>
       {insight.updatedAt ? (
         <time dateTime={insight.updatedAt} className="text-xs text-muted-foreground">
@@ -815,7 +799,6 @@ function StatusDetails({ insight, now }: { insight: PrInsight; now: Date }) {
                 onClick={() => { setPressed(which); action.onClick(); }}
               >
                 {insight.id === "deployment" ? <HugeiconsIcon icon={which === "top" ? Copy01Icon : LinkSquare01Icon} aria-hidden className="size-4" /> : null}
-                {insight.id === "fix" ? <PromptActionIcon /> : null}
                 {pressed === which && action.feedback ? t(FEEDBACK_KEYS[action.feedback]) : action.label}
               </Button>
             );
