@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -120,4 +120,17 @@ test("a demo seed may read a sealed table by column, never a sealed column", () 
 test("a reviewed seed that reads sealed columns stays allowed", () => {
   const seed = "captures/world/seed/002-projet-aurora.mjs";
   assert.deepEqual(run({ [seed]: 'await sb.from("issues").select("id, title");' }).violations, []);
+});
+
+test("runs the check when the script is reached through a symlinked path", () => {
+  const directory = mkdtempSync(join(tmpdir(), "minddy-encrypted-link-"));
+  try {
+    const link = join(directory, "repo");
+    symlinkSync(root, link);
+    const result = spawnSync(process.execPath, [join(link, "scripts/check-encrypted-column-access.mjs")],
+      { cwd: link, encoding: "utf8" });
+    assert.match(result.stdout + result.stderr, /Encrypted column access check passed\.|limited to the reviewed server paths/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });

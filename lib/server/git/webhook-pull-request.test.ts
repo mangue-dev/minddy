@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * notification shows up in review.
  */
 
-process.env.GIT_TOKEN_ENCRYPTION_SECRET = "test-secret-for-forge-envelopes-32ch";
+process.env.GIT_TOKEN_ENCRYPTION_SECRET = "x".repeat(36);
 
 interface Row extends Record<string, unknown> {}
 let linkRows: Row[] = [];

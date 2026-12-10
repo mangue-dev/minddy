@@ -293,7 +293,9 @@ in [the closure matrix](closure-matrix.md).
   backfill and readiness workers, are limited to the files `consumers.json`
   records, so a new reader shows up as an inventory change in review. Demo
   seeds under `captures/world/seed/` are checked by column: a seed that selects
-  no sealed column passes, and the seeds that do are listed by table.
+  no sealed column passes, and the seeds that do are listed by table. The
+  check reads the `select` of the same statement, so a seed that builds its
+  query across statements or passes the columns in a variable needs review.
 
 The dated checkpoint sections below record the state when each tranche landed;
 later checkpoints supersede their remaining-work statements.
