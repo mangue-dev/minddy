@@ -4,11 +4,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 vi.mock("server-only", () => ({}));
 
 const h = vi.hoisted(() => ({
-  beginNumoTurn: vi.fn(),
+  admitNumoTurn: vi.fn(),
   resolveConfiguration: vi.fn(),
 }));
 
-vi.mock("./turns", () => ({ beginNumoTurn: h.beginNumoTurn, executeNumoTurn: vi.fn() }));
+vi.mock("./turns", async (original) => ({
+  ...await original<typeof import("./turns")>(),
+  admitNumoTurn: h.admitNumoTurn,
+  executeNumoTurn: vi.fn(),
+}));
 vi.mock("@/lib/server/assistant/conversation-config", () => ({
   isNumoConversationConfigError: () => false,
   resolveNumoTurnConfiguration: h.resolveConfiguration,
@@ -45,7 +49,7 @@ const input = (supabase: SupabaseClient, extra: Record<string, unknown> = {}) =>
 }) as never;
 
 beforeEach(() => {
-  h.beginNumoTurn.mockReset().mockResolvedValue({ id: "turn" });
+  h.admitNumoTurn.mockReset().mockResolvedValue({ id: "turn" });
   h.resolveConfiguration.mockReset().mockResolvedValue({
     model: "model", reasoningLevel: null, runtime: {}, routing: null, persistedProvider: null,
   });
@@ -58,14 +62,12 @@ describe("startNumoIntent", () => {
     });
     await startNumoIntent(input(client({ id: "conversation", provider: "anthropic", model: null, reasoning_level: null }),
       { conversationId: "conversation" }));
-    expect(h.beginNumoTurn).toHaveBeenCalledWith(expect.objectContaining({
-      intent: expect.objectContaining({ provider: "anthropic" }),
-    }));
+    expect(h.admitNumoTurn.mock.calls[0][0].turn.intent).toMatchObject({ provider: "anthropic" });
   });
 
   it("leaves the intent without a provider when the conversation follows the default", async () => {
     await startNumoIntent(input(client(null)));
-    expect(h.beginNumoTurn.mock.calls[0][0].intent).not.toHaveProperty("provider");
+    expect(h.admitNumoTurn.mock.calls[0][0].turn.intent).not.toHaveProperty("provider");
   });
 });
 

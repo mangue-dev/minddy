@@ -5,7 +5,7 @@ import "server-only";
  * module only re-exports the public names, so callers import from one place.
  *
  * - `turn-types`: the turn row, intent and checkpoint types, and shared errors.
- * - `turn-admission`: `beginNumoTurn`, which admits a request as a turn.
+ * - `turn-admission`: `admitNumoTurn`, the one path that admits a request as a turn.
  * - `turn-store`: reads and writes of the turn row and the final message.
  * - `turn-journal`: the durable emitter that journals replay-safe activity.
  * - `turn-input`: the system prompt and history a turn runs on.
@@ -18,7 +18,14 @@ import "server-only";
  * Content protection for everything these modules store or read lives in
  * `conversation-content`.
  */
-export { beginNumoTurn } from "./turn-admission";
+export {
+  ConversationBusyError,
+  admitNumoTurn,
+  baseTurnIntent,
+  beginNumoTurn,
+  isConversationBusyError,
+  storedConversationTitle,
+} from "./turn-admission";
 export { createDurableNumoEmitter } from "./turn-journal";
 export {
   NUMO_TURN_ATTEMPTS_SPENT_MESSAGE,

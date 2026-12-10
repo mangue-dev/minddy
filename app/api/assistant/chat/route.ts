@@ -21,12 +21,8 @@ import { MAX_CHAT_ATTACHMENTS, pastedTextStamp } from "@/lib/numo-message-limits
 import { fallbackShortTitle, generateShortTitle } from "@/lib/server/short-title";
 import { mentionPlainText } from "@/lib/mention-link";
 import { markdownForReader } from "@/lib/server/mention-access";
-import { encodeConversationTitle, shouldProtectConversationTitle } from
-  "@/lib/server/numo/conversation-title-content";
 import { newRunId } from "@/lib/server/ai-usage";
 import { parseResourcesInput } from "@/lib/server/attachments";
-import { resolveNumoDefaultStatus } from "@/lib/numo-default-status";
-import { resolveNumoMemoryEnabled } from "@/lib/numo-memory";
 import {
   ManagedAiUnavailableError,
 } from "@/lib/server/ai-runtime";
@@ -42,7 +38,13 @@ import { validateMessageContext } from "@/lib/server/assistant/message-context";
 import { MAX_SELECTED_SKILL_BYTES } from "@/lib/repository-skills";
 import type { RepositorySkill } from "@/lib/repository-skills";
 import { NUMO_UUID } from "@/lib/server/numo/conversations";
-import { beginNumoTurn, executeNumoTurn } from "@/lib/server/numo/turns";
+import {
+  admitNumoTurn,
+  baseTurnIntent,
+  executeNumoTurn,
+  isConversationBusyError,
+  storedConversationTitle,
+} from "@/lib/server/numo/turns";
 import { numoJobDeadline } from "@/lib/server/numo/job-deadline";
 import { openConversationWithHomeBrief } from "@/lib/server/numo/home-brief-opening";
 import { routineContinuationForConversation } from "@/lib/server/routine-occurrences";
@@ -272,10 +274,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Where Numo-created issues land without an explicit status: the user's
-  // Account → Preferences choice (triage by default).
-  const numoDefaultStatus = resolveNumoDefaultStatus(user.user_metadata);
-
   // Instance administration (MIN-829): an administrator's chat turn records
   // the session it was admitted from; the turn re-verifies it before offering
   // the admin tools. Public help and routine continuations never carry it.
@@ -369,18 +367,14 @@ export async function POST(request: NextRequest) {
   const titleController = new AbortController();
   // A title is read as text: each typed mention (MIN-872) as the name its
   // user sees, never the raw link.
-  const [readerMessage, protectTitle] = await Promise.all([
-    markdownForReader(user.id, sanitizedUserMessage),
-    convId ? false : shouldProtectConversationTitle(service),
-  ]);
-  const titleText = mentionPlainText(readerMessage);
+  const titleText = mentionPlainText(await markdownForReader(user.id, sanitizedUserMessage));
   let pendingTitle: { conversationId: string; fallback: string } | null = null;
   if (!convId) {
     const reservedConversationId = newConversationId ?? randomUUID();
     const title = fallbackShortTitle(titleText);
-    const storedTitle = protectTitle
-      ? await encodeConversationTitle(user.id, reservedConversationId, title)
-      : title;
+    const storedTitle = await storedConversationTitle(service, {
+      userId: user.id, conversationId: reservedConversationId, title,
+    });
     let created;
     try {
       ({ created } = await ensureNumoRequestConversation({
@@ -416,56 +410,58 @@ export async function POST(request: NextRequest) {
   const runId = newRunId();
   let turn;
   try {
-    turn = await beginNumoTurn({
-      conversationId: finalConvId,
-      userId: user.id,
-      requestId,
-      runId,
-      intent: {
-        projectId: effectiveProjectId ?? null,
-        locale,
-        timezone,
-        numoDefaultStatus,
-        webSearchEnabled: true,
-        memoryEnabled: resolveNumoMemoryEnabled(user.user_metadata),
-        ...(adminSession ? { adminSession } : {}),
-        ...(configuration.persistedProvider ? { provider: configuration.persistedProvider } : {}),
-        ...(configuration.routing ? { routing: configuration.routing } : {}),
-        ...(pageContext?.documentation ? { documentation: { articleId: pageContext.documentation.articleId,
-          ...(pageContext.documentation.selfHosting ? { selfHosting: pageContext.documentation.selfHosting } : {}) } } : {}),
-        ...(routineContinuation
-          ? {
-              routineId: routineContinuation.routine.id,
-              routineOrigin: routineContinuation.occurrence.origin,
-              routineProvenance: routineContinuation.occurrence.subject_id && routineContinuation.occurrence.subject_type && routineContinuation.occurrence.event_id ? { eventId: String(routineContinuation.occurrence.event_id), subjectId: routineContinuation.occurrence.subject_id, subjectType: routineContinuation.occurrence.subject_type, causeRoutineIds: routineContinuation.causeRoutineIds } : null,
-              routineScheduledFor: routineContinuation.occurrence.scheduled_for,
-              operationBudgetUsd: routineContinuation.remainingBudgetUsd,
-              operationBudgetPercent:
-                routineContinuation.routine.max_spend_percent,
-            }
-          : {}),
-      },
-      model: configuration.model,
-      reasoningLevel: configuration.reasoningLevel,
-      content: sanitizedUserMessage,
-      context: pageContext,
-      metadata: {
-        ...(attachments.length > 0 ? { attachments } : {}),
-        ...(mentions.length > 0 ? { mentions } : {}),
-        ...(selectedSkills.length > 0 ? { skills: selectedSkills } : {}),
-        ...(numoIntent ? { intent: numoIntent } : {}),
+    turn = await admitNumoTurn({
+      origin: "chat",
+      turn: {
+        conversationId: finalConvId,
+        userId: user.id,
+        requestId,
+        runId,
+        intent: {
+          ...baseTurnIntent({
+            projectId: effectiveProjectId ?? null,
+            locale,
+            timezone,
+            userMetadata: user.user_metadata,
+            provider: configuration.persistedProvider,
+            routing: configuration.routing,
+          }),
+          ...(adminSession ? { adminSession } : {}),
+          ...(pageContext?.documentation ? { documentation: { articleId: pageContext.documentation.articleId,
+            ...(pageContext.documentation.selfHosting ? { selfHosting: pageContext.documentation.selfHosting } : {}) } } : {}),
+          ...(routineContinuation
+            ? {
+                routineId: routineContinuation.routine.id,
+                routineOrigin: routineContinuation.occurrence.origin,
+                routineProvenance: routineContinuation.occurrence.subject_id && routineContinuation.occurrence.subject_type && routineContinuation.occurrence.event_id ? { eventId: String(routineContinuation.occurrence.event_id), subjectId: routineContinuation.occurrence.subject_id, subjectType: routineContinuation.occurrence.subject_type, causeRoutineIds: routineContinuation.causeRoutineIds } : null,
+                routineScheduledFor: routineContinuation.occurrence.scheduled_for,
+                operationBudgetUsd: routineContinuation.remainingBudgetUsd,
+                operationBudgetPercent:
+                  routineContinuation.routine.max_spend_percent,
+              }
+            : {}),
+        },
+        model: configuration.model,
+        reasoningLevel: configuration.reasoningLevel,
+        content: sanitizedUserMessage,
+        context: pageContext,
+        metadata: {
+          ...(attachments.length > 0 ? { attachments } : {}),
+          ...(mentions.length > 0 ? { mentions } : {}),
+          ...(selectedSkills.length > 0 ? { skills: selectedSkills } : {}),
+          ...(numoIntent ? { intent: numoIntent } : {}),
+        },
       },
     });
     timing("admitted");
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.includes("conversation_busy")) {
+    if (isConversationBusyError(error)) {
       return Response.json(
         { error: "Conversation is still processing", code: "already_generating" },
         { status: 409 },
       );
     }
-    console.error("Failed to begin Numo turn:", message);
+    console.error("Failed to begin Numo turn:", error instanceof Error ? error.message : "");
     return Response.json({ error: tApi("messageSaveFailed") }, { status: 500 });
   }
 
@@ -487,9 +483,9 @@ export async function POST(request: NextRequest) {
     })
       .then(async (generated) => {
         if (titleController.signal.aborted || !generated || generated === fallback) return;
-        const title = await shouldProtectConversationTitle(service)
-          ? await encodeConversationTitle(user.id, titleConversationId, generated)
-          : generated;
+        const title = await storedConversationTitle(service, {
+          userId: user.id, conversationId: titleConversationId, title: generated,
+        });
         await service
           .from("conversations")
           .update({ title })

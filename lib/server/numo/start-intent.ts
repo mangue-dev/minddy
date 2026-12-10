@@ -14,8 +14,6 @@ import type {
 } from "@/lib/assistant-types";
 import type { AttachmentInput } from "@/lib/types";
 import type { PromptAttachment } from "@/lib/server/assistant/attachment-parts";
-import { resolveNumoDefaultStatus } from "@/lib/numo-default-status";
-import { resolveNumoMemoryEnabled } from "@/lib/numo-memory";
 import { newRunId } from "@/lib/server/ai-usage";
 import {
   isNumoConversationConfigError,
@@ -26,15 +24,13 @@ import { sanitizeAssistantMessageContent } from "@/lib/server/assistant/sanitize
 import { fallbackShortTitle } from "@/lib/server/short-title";
 import { ensureUsageBudget } from "@/lib/server/usage";
 import { getServiceClient } from "@/lib/supabase-service";
-import { encodeConversationTitle, shouldProtectConversationTitle } from
-  "./conversation-title-content";
 import { ManagedAiUnavailableError } from "@/lib/server/ai-runtime";
 import { numoConversationConfigErrorResponse } from "@/lib/server/assistant/conversation-config-response";
 import {
   isPlanLimitError,
   planLimitResponse,
 } from "@/lib/server/plan-limit-error";
-import { beginNumoTurn, executeNumoTurn } from "./turns";
+import { admitNumoTurn, baseTurnIntent, executeNumoTurn, storedConversationTitle } from "./turns";
 import type { NumoReminderIntent } from "./watch-prompt";
 
 export class NumoIntentStartError extends Error {
@@ -191,9 +187,7 @@ export async function startNumoIntent(
     const conversationId = randomUUID();
     // A title is read as text: each typed mention as the name its user sees.
     const title = fallbackShortTitle(mentionPlainText(await markdownForReader(input.userId, prompt)));
-    const storedTitle = await shouldProtectConversationTitle(service)
-      ? await encodeConversationTitle(input.userId, conversationId, title)
-      : title;
+    const storedTitle = await storedConversationTitle(service, { userId: input.userId, conversationId, title });
     const { data, error } = await input.supabase
       .from("conversations")
       .insert({
@@ -213,21 +207,23 @@ export async function startNumoIntent(
 
   const requestId = input.requestId ?? randomUUID();
   const runId = newRunId();
-  let turn;
-  try {
-    turn = await beginNumoTurn({
+  const turn = await admitNumoTurn({
+    origin: "intent",
+    discardOnFailure: createdConversation,
+    turn: {
       conversationId: conversation.id,
       userId: input.userId,
       requestId,
       runId,
       intent: {
-        projectId,
-        locale: input.locale,
-        timezone: input.timezone ?? "",
-        numoDefaultStatus: resolveNumoDefaultStatus(input.userMetadata),
-        webSearchEnabled: true,
-        memoryEnabled: resolveNumoMemoryEnabled(input.userMetadata),
-        ...(configuration.persistedProvider ? { provider: configuration.persistedProvider } : {}),
+        ...baseTurnIntent({
+          projectId,
+          locale: input.locale,
+          timezone: input.timezone ?? "",
+          userMetadata: input.userMetadata,
+          provider: configuration.persistedProvider,
+          routing: configuration.routing,
+        }),
         triggerSource: input.triggerSource ?? "chat",
         ...(input.readOnlyProject ? { readOnlyProject: true } : {}),
         ...(input.routine
@@ -242,7 +238,6 @@ export async function startNumoIntent(
           : {}),
         ...(input.wake ? { wake: { batchId: input.wake.batchId } } : {}),
         ...(input.reminder ? { reminder: input.reminder } : {}),
-        ...(configuration.routing ? { routing: configuration.routing } : {}),
       },
       model: configuration.model,
       reasoningLevel: configuration.reasoningLevel,
@@ -257,17 +252,8 @@ export async function startNumoIntent(
           ? { attachments: input.attachments }
           : {}),
       },
-    });
-  } catch (error) {
-    if (createdConversation) {
-      await service
-        .from("conversations")
-        .delete()
-        .eq("id", conversation.id)
-        .eq("user_id", input.userId);
-    }
-    throw error;
-  }
+    },
+  });
 
   if (input.executeInBackground !== false) {
     after(async () => {

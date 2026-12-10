@@ -21,7 +21,7 @@ import { getProjectAccess } from "@/lib/server/project-access";
 import { getServiceClient } from "@/lib/supabase-service";
 import { sealConversationTitle } from "./conversation-content";
 import { NumoIntentStartError, startNumoIntent } from "./start-intent";
-import type { NumoTurn } from "./turns";
+import { isConversationBusyError, type NumoTurn } from "./turns";
 import {
   advanceRecurringNumoWatch,
   cancelClockWatches,
@@ -312,7 +312,7 @@ async function startWatchTurn(service: SupabaseClient, watch: NumoWatchItem, inp
       return watch.conversation_id;
     } catch (error) {
       // The conversation was deleted, or holds a turn right now: a new one.
-      const busy = (error as Error | null)?.message === "conversation_busy";
+      const busy = isConversationBusyError(error);
       const gone = error instanceof NumoIntentStartError && error.code === "context_unavailable";
       if (!busy && !gone) throw error;
     }
