@@ -242,6 +242,12 @@ export function prFileRawUrl(
   return `${endpoint}/file/raw?path=${encodeURIComponent(path)}&side=${side}`;
 }
 
+const PR_STATE_ACTION_EVENTS: Partial<Record<PrStateAction, "pr_merged" | "pr_closed" | "pr_reopened">> = {
+  merge: "pr_merged",
+  close: "pr_closed",
+  reopen: "pr_reopened",
+};
+
 export async function actOnPullRequestApi(
   prId: string,
   action: PrStateAction,
@@ -251,7 +257,8 @@ export async function actOnPullRequestApi(
     commitMessage?: string;
   } = {},
 ): Promise<{ ok: true; pr_state: PullRequestState }> {
-  trackEvent("pr_review_submitted", { verdict: action });
+  const stateEvent = PR_STATE_ACTION_EVENTS[action];
+  if (stateEvent) trackEvent(stateEvent);
   return parseJson(
     await fetch(prEndpoint(prId), {
       method: "POST",

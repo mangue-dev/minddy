@@ -601,7 +601,7 @@ describe("durable Numo execution", () => {
     expect(context).toMatchObject({
       operationBudgetUsd: 1.5,
       operationBudgetPercent: 15,
-      routineId: "routine-1",
+      mode: { kind: "routine", routineId: "routine-1" },
     });
     // A routine runs unattended: no tool that waits for the user (MIN-924).
     const offered = poolNames(h.processChat.mock.calls[0][1], h.processChat.mock.calls[0][3]);

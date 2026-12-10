@@ -1844,3 +1844,135 @@ update_watch | hidden | update_watch is not available here: reminders are set, l
 view_image | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 web_search | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 also offered: search_tools
+
+## conversation held by a project Reader
+sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
+catalog sha256: 8d54f94e745a589678238de8dd04c60fdc2172ebe1e437cfb23822b09085a7ff
+add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+add_issues_to_cycle | offered | Tool execution failed
+add_objective_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+add_page_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+add_resource | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+add_scratchpad_tasks | offered | tasks must be a list of 1 to 50 tasks.
+admin_find_account | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_account | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_import_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_set_account_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+ask_user | offered | This routine runs unattended: nobody can answer or review. Make the reasonable choice and state it in your result, or leave the decision to the owner with notify_me.
+call_mcp_tool | offered | Tool execution failed
+cancel_invitation | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+cancel_watch | offered | No reminder with this id. Take ids from list_watches.
+configure_feedback_board | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+configure_mcp_connection | offered | Tool execution failed
+create_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_file | offered | Tool execution failed
+create_integration | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+create_view | offered | Specify project_id, or null for a personal cross-project view.
+create_watch | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+delete_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+edit_issue_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+edit_own_pull_request_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+edit_page_text | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+edit_scratchpad_text | offered | Tool execution failed
+embed_image | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+fill_cycle | offered | Tool execution failed
+forget | offered | No memory with this id. Take ids from your memory list.
+get_account_settings | offered | Tool execution failed
+get_cycle | offered | Tool execution failed
+get_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+get_feedback_board | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+get_help | offered | No knowledge article found for "".
+get_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+get_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+get_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+get_plan_usage | offered | Tool execution failed
+get_project_stats | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+get_scratchpad | offered | Tool execution failed
+get_user_stats | offered | database touched
+invite_member | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+journal_close | offered | No open journal entry with this id. Take ids from your journal list.
+journal_write | offered | A journal entry is one non-empty sentence of 500 characters at most.
+link_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_feedback_to_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+link_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_conversation_attachments | offered | Tool execution failed
+list_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_global_filter_options | offered | Unable to read the user's hidden projects.
+list_inbox | offered | Tool execution failed
+list_integrations | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_mcp_presets | offered | Tool execution failed
+list_mcp_tools | offered | Tool execution failed
+list_members | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_objectives | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_page_database_views | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_projects | offered | Unable to read the user's hidden projects.
+list_pull_requests | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_routine_runs | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_routines | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+list_trash | offered | Tool execution failed
+list_views | offered | Specify project_id, or null for a personal cross-project view.
+list_watches | offered | Tool execution failed
+merge_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+move_issues | offered | Tool execution failed
+move_to_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+notify_me | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+post_pull_request_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+promote_feedback_to_issue | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+propose_backlog | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+read_conversation | offered | conversation_id must be an id from search_conversations.
+read_conversation_attachment | offered | Tool execution failed
+read_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+read_routine_occurrence | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+remember | offered | A memory is one non-empty statement of 1,000 characters at most.
+remove_issues_from_cycle | offered | Tool execution failed
+remove_member | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+reorder_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+resolve_page_thread | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+resolve_pull_request_threads | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+respond_to_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+restore_from_trash | offered | Pass both type (issue, project, objective, feedback, routine, page) and the item's id.
+revoke_integration | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+search_conversations | offered | Tool execution failed
+search_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+search_pages | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+set_issue_categories | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+set_scratchpad | offered | content must be a string — the FULL new notebook markdown (call get_scratchpad first and keep what you are not changing).
+triage_decision | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_commit | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+unlink_feedback | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_account_settings | offered | Tool execution failed
+update_category | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_integration_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_integration_webhook | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_issues | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_member_role | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_objective | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_page_database | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_page_database_views | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_plan_tasks | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_project | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_pull_request | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_routine | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
+update_scratchpad_tasks | offered | tasks must be a list of 1 to 50 task-state changes.
+update_view | offered | Specify project_id, or null for a personal cross-project view.
+update_watch | offered | No reminder with this id. Take ids from list_watches.
+view_image | offered | Tool execution failed
+web_search | offered | query is required
+also offered: search_tools

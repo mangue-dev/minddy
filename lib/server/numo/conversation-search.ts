@@ -237,10 +237,7 @@ export function conversationTexts(rows: readonly MessageRow[]): ConversationText
     if (row.role !== "user" && row.role !== "assistant") continue;
     if (row.role === "assistant" && Array.isArray(row.tool_calls) && row.tool_calls.length > 0) continue;
     const metadata = (row.metadata ?? {}) as Record<string, unknown>;
-    // The rows of a context compaction step and the hidden inputs of the
-    // background worker are not part of what was said.
-    if (metadata.context_compaction === true || Object.hasOwn(metadata, "worker_input") ||
-        Object.hasOwn(metadata, "worker_steering")) continue;
+    if (metadata.context_compaction === true) continue;
     if (typeof row.content !== "string" || !row.content.trim()) continue;
     texts.push({ role: row.role, text: row.content, created_at: row.created_at });
   }

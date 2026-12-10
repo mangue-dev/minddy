@@ -216,7 +216,13 @@ export async function resolveByokFeatureDefaultModel(
 async function accountLlmModel(userId: string, provider: AgentProviderId, tier: AiTaskTier): Promise<string | null> {
   // Loaded on demand: the preferences module reads this one.
   const { getNumoDefaultModel } = await import("@/lib/server/assistant/model-preferences");
-  return (await getNumoDefaultModel(userId, provider, tier).catch(() => null))?.trim() || null;
+  // A failed read keeps the provider default, so a database error never blocks
+  // the call; the log makes the ignored choice visible.
+  const chosen = await getNumoDefaultModel(userId, provider, tier).catch((err: unknown) => {
+    console.error("[ai-runtime] account model preference read failed, using the provider default:", (err as Error).message);
+    return null;
+  });
+  return chosen?.trim() || null;
 }
 
 /**

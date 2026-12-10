@@ -198,6 +198,9 @@ const KINDS: Kind[] = [
   { name: "background wake", intent: { wake: { batchId: "batch-1" } } },
   { name: "forge review of a read-only project", intent: { triggerSource: "mention", readOnlyProject: true,
     projectId: PROJECT }, access: access("member") },
+  // A chat stays cross-project, unlike a mention: the Reader's role is enforced per call.
+  { name: "conversation held by a project Reader", intent: { projectId: PROJECT },
+    access: access("reader", false) },
 ];
 
 function extraParameters(tool: Def): string {

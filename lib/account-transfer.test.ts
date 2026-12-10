@@ -134,4 +134,23 @@ describe("account transfer compatibility", () => {
       field: "issues",
     });
   });
+
+  it.each([2, 3, CURRENT_ACCOUNT_EXPORT_VERSION])(
+    "accepts hidden projects as optional and defaults them to none (format v%s)",
+    (version) => {
+      const old = validateAccountTransfer({ ...emptyDocument, format_version: version });
+      expect(old).toMatchObject({ ok: true, document: { hidden_projects: [] } });
+
+      const rows = [{ project_id: "p1", hidden_at: "2026-08-01T00:00:00Z" }];
+      expect(validateAccountTransfer({ ...emptyDocument, format_version: version, hidden_projects: rows }))
+        .toMatchObject({ ok: true, document: { hidden_projects: rows } });
+    },
+  );
+
+  it("rejects malformed hidden projects", () => {
+    expect(validateAccountTransfer({ ...emptyDocument, hidden_projects: "p1" }))
+      .toMatchObject({ ok: false, error: "invalidField", field: "hidden_projects" });
+    expect(validateAccountTransfer({ ...emptyDocument, hidden_projects: ["p1"] }))
+      .toMatchObject({ ok: false, error: "invalidField", field: "hidden_projects" });
+  });
 });

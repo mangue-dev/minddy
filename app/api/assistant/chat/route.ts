@@ -543,7 +543,9 @@ export async function POST(request: NextRequest) {
         }
       } catch (err) {
         titleController.abort();
-        const errorMessage = err instanceof Error ? err.message : tApi("unexpected");
+        // Never relay an unknown error's text: it can carry database or RPC details.
+        console.error("[numo-chat] turn_failed", err instanceof Error ? err.name : typeof err);
+        const errorMessage = tApi("unexpected");
         await titleDone;
         const { data: currentTurn } = await service
           .from("numo_assistant_turns")

@@ -1,51 +1,56 @@
 import "server-only";
-import { locales } from "@/i18n/config";
-import { NUMO_DEFAULT_STATUS_OPTIONS } from "@/lib/numo-default-status";
-import { DARK_THEME_PRESETS, LIGHT_THEME_PRESETS, THEME_PRESET_META_KEYS, THEME_TRANSPARENCY_META_KEY } from "@/lib/theme-presets";
-import { ONBOARDING_CURRENT_VERSION, ONBOARDING_STEPS, ONBOARDING_VERSION_META_KEY } from "@/lib/onboarding";
+import { sanitizeVocabulary } from "@/lib/dictation-vocabulary";
+import { NUMO_BACKGROUND_META_KEY } from "@/lib/numo-background";
+import { resolveNumoMemoryEnabled } from "@/lib/numo-memory";
+import { IMPORTABLE_ACCOUNT_SETTINGS, type ImportableSetting } from "./account-importable-settings";
 
-const BOOLEAN_KEYS = [
-  "auto_assign_created", "auto_assign_on_start", "prompt_copy_auto_start", "smart_fill",
-  "cycles_enabled", "cycle_auto_capture_started", "cycle_auto_capture_completed",
-  "notif_assigned", "notif_mention", "notif_comment", "notif_agent", "notif_routine",
-  "notif_pull_request", "notif_feedback", "notif_page", "notif_numo", "onboarding_started",
-  "onboarding_dismissed", "desktop_prompt_dismissed", "smart_fill_created", "smart_fill_triage",
-  "smart_fill_reevaluate", "smart_fill_title", "numo_memory",
-  THEME_TRANSPARENCY_META_KEY,
-] as const;
-const ENUMS: Record<string, readonly string[]> = {
-  theme: ["light", "dark", "system"], locale: locales,
-  // Mode-specific palettes (MIN-696): a dark id is not a valid light palette.
-  [THEME_PRESET_META_KEYS.light]: LIGHT_THEME_PRESETS, [THEME_PRESET_META_KEYS.dark]: DARK_THEME_PRESETS,
-  analytics_consent: ["accepted", "declined"], cycle_intensity: ["light", "medium", "heavy"],
-  send_shortcut: ["enter", "mod-enter"], numo_default_status: NUMO_DEFAULT_STATUS_OPTIONS,
-};
-const NUMBERS: Record<string, readonly [number, number]> = {
-  cycle_duration_weeks: [1, 2], cycle_start_dow: [1, 7], cycle_upcoming_count: [1, 4],
-  [ONBOARDING_VERSION_META_KEY]: [1, ONBOARDING_CURRENT_VERSION],
-};
+const MAX_NAME_LENGTH = 200;
+
+function restoredValue(setting: ImportableSetting, value: unknown): { value: unknown } | null {
+  switch (setting.kind) {
+    case "boolean":
+      return typeof value === "boolean" ? { value } : null;
+    case "enum":
+      return typeof value === "string" && setting.values.includes(value) ? { value } : null;
+    case "integer":
+      return typeof value === "number" && Number.isInteger(value) && value >= setting.min && value <= setting.max
+        ? { value } : null;
+    case "name":
+      return typeof value === "string" && value.trim() && value.length <= MAX_NAME_LENGTH ? { value } : null;
+    case "vocabulary":
+      return Array.isArray(value) ? { value: sanitizeVocabulary(value) } : null;
+    case "steps":
+      return Array.isArray(value)
+        ? { value: [...new Set(value.filter((step) => setting.values.includes(step)))] }
+        : null;
+  }
+}
 
 /** Auth contains public identity and bounded product preferences, never arbitrary imported content. */
 export function selectImportedAccountMetadata(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const source = value as Record<string, unknown>;
   const result: Record<string, unknown> = {};
-  for (const key of BOOLEAN_KEYS) if (typeof source[key] === "boolean") result[key] = source[key];
-  for (const [key, allowed] of Object.entries(ENUMS)) {
-    if (typeof source[key] === "string" && allowed.includes(source[key])) result[key] = source[key];
-  }
-  for (const [key, [min, max]] of Object.entries(NUMBERS)) {
-    const number = source[key];
-    if (typeof number === "number" && Number.isInteger(number) && number >= min && number <= max) result[key] = number;
-  }
-  for (const key of ["display_name", "full_name", "name"]) {
-    if (typeof source[key] === "string" && source[key].trim() && source[key].length <= 200) result[key] = source[key];
-  }
-  if (Array.isArray(source.onboarding_steps)) {
-    // Retired step ids travel too: they are part of what the account had,
-    // and the onboarding reader ignores or translates them.
-    const allowed: readonly string[] = [...ONBOARDING_STEPS, "key", "issue", "import", "cycles"];
-    result.onboarding_steps = [...new Set(source.onboarding_steps.filter((step) => allowed.includes(step)))];
+  for (const setting of IMPORTABLE_ACCOUNT_SETTINGS) {
+    const restored = restoredValue(setting, source[setting.key]);
+    if (restored) result[setting.key] = restored.value;
   }
   return result;
+}
+
+/**
+ * The metadata the destination account ends up with: its current metadata
+ * overlaid with the imported settings. Background Numo reads its standing
+ * instructions from the memory, so it only comes back switched on while the
+ * memory is on after the merge.
+ */
+export function mergeImportedAccountMetadata(
+  current: Record<string, unknown>,
+  imported: unknown,
+): Record<string, unknown> {
+  const merged = { ...current, ...selectImportedAccountMetadata(imported) };
+  if (merged[NUMO_BACKGROUND_META_KEY] === true && !resolveNumoMemoryEnabled(merged)) {
+    merged[NUMO_BACKGROUND_META_KEY] = false;
+  }
+  return merged;
 }

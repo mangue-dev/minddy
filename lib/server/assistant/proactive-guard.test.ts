@@ -73,6 +73,7 @@ vi.mock("@/lib/server/members", () => ({
     db.tables.project_invitations.filter((row) => row.project_id === projectId && row.status === "pending").length,
 }));
 
+import { turnToolMode, turnToolRefusal } from "@/lib/server/numo/turn-tool-access";
 import { guardProactiveTool, proactiveToolSet } from "./proactive-guard";
 import type { AssistantToolDef } from "./tools";
 
@@ -124,6 +125,8 @@ beforeEach(() => {
   };
 });
 
+const RECURRING = { watchId: "w", projectId: null, targetType: "date" as const, targetId: null, recurring: { firedAt: "2026-12-01T00:00:00Z", grants: [] } };
+
 const ok = async (tool: string, args: Row) => (await guardProactiveTool(tool, args, ctx)).ok;
 
 describe("guardProactiveTool: sensitive actions", () => {
@@ -156,9 +159,15 @@ describe("guardProactiveTool: sensitive actions", () => {
     expect(await ok("call_mcp_tool", { server: "exa", authorized_by: SOLO_MEMORY })).toBe(true);
   });
 
-  it("guards administration and refuses the tools that wait for an answer", async () => {
+  it("guards administration", async () => {
     expect(await ok("invite_member", { project_id: SOLO, email: "a@b.c" })).toBe(false);
-    expect(await ok("ask_user", { question: "?" })).toBe(false);
+  });
+
+  it("leaves the tools that wait for an answer to the turn's refusal, in both background kinds", () => {
+    for (const mode of [turnToolMode({ wake: { batchId: "batch" } }),
+      turnToolMode({ reminder: RECURRING })]) {
+      expect(turnToolRefusal(mode, "ask_user")).toMatch(/not available in the background/);
+    }
   });
 });
 
@@ -364,9 +373,9 @@ describe("an occurrence of a recurring reminder (MIN-953)", () => {
   });
 
   it("never sets, changes or cancels a reminder, whatever it was granted", async () => {
-    const all = withGrants("notification", "outside_scope", "administration", "account");
+    const mode = turnToolMode({ reminder: RECURRING });
     for (const tool of ["create_watch", "update_watch", "cancel_watch", "ask_user"]) {
-      expect((await guardProactiveTool(tool, {}, all)).ok, tool).toBe(false);
+      expect(turnToolRefusal(mode, tool), tool).toMatch(/not available/);
     }
   });
 

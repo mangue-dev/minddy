@@ -634,9 +634,6 @@ export const AssistantShell = forwardRef<
         // Arguments the model got wrong: no card.
       }
       const questions = parseAskUserQuestions(args);
-      // A question a retired code worker asked (MIN-721) has no one left to
-      // answer it: it stays in the thread, inert.
-      if (args._worker_input) return null;
       return questions.length > 0 ? { messageId: m.id, questions } : null;
     }
     return null;

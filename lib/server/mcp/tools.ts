@@ -322,7 +322,7 @@ const CORE_MESSAGES: Partial<
 
 interface CoreFailure {
   status: number;
-  errorKey?: string;
+  errorKey?: ApiErrorKey;
   rawMessage?: string;
   /** ICU values of the message (e.g. `limit` for `issueLimitReached`). */
   params?: Record<string, string | number>;
@@ -331,7 +331,7 @@ interface CoreFailure {
 /** The message `coreFail` sends, also used by tools that report failures per
  * issue in a `failed` array. */
 function coreMessage(r: CoreFailure, fallback = "Request failed"): string {
-  const known = r.errorKey ? CORE_MESSAGES[r.errorKey as ApiErrorKey] : undefined;
+  const known = r.errorKey ? CORE_MESSAGES[r.errorKey] : undefined;
   return known ? known(r.params) : (r.rawMessage ?? r.errorKey ?? fallback);
 }
 
@@ -536,7 +536,11 @@ const ROUTINE_FAILURES: Record<RoutineErrorKey, { code: string; message: string 
       "The cadence does not hold together: 'weekly' takes at least one day in weekdays (0=Sunday…6=Saturday) and no days_of_month; 'monthly' takes at least one day in days_of_month (1–31) and no weekdays.",
   },
   noFieldsToUpdate: { code: "invalid_params", message: "Pass at least one field to change." },
-  invalidTrigger: { code: "database_error", message: "Could not save the routine." },
+  invalidTrigger: {
+    code: "invalid_params",
+    message:
+      "The trigger is not valid: check its type, its event or database, its conditions and its delay. Retrying the same call will fail.",
+  },
   databaseError: { code: "database_error", message: "Could not save the routine." },
 };
 

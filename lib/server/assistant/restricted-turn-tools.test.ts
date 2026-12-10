@@ -62,8 +62,7 @@ describe("a turn pinned to one project", () => {
 });
 
 describe("a routine occurrence (MIN-1106)", () => {
-  const routine = (): ToolContext => ({ ...context(), mode: turnToolMode({ routineId: "routine-1", projectId: PINNED }),
-    routineId: "routine-1" });
+  const routine = (): ToolContext => ({ ...context(), mode: turnToolMode({ routineId: "routine-1", projectId: PINNED }) });
 
   it("never administers, acts on the forge, replies publicly or calls outside", async () => {
     for (const [tool, args] of [

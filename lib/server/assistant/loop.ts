@@ -1136,8 +1136,9 @@ export async function processChat(
       const hasAskUser = askUserPauses && [...toolCallAccumulators.values()].some(
         (acc) => acc.name === "ask_user"
       );
-      // A tool can hand over too (propose_backlog, MIN-173): what it puts
-      // in front of the user waits for their gesture.
+      // Every tool that waits for the user suspends the turn as ask_user does
+      // (propose_backlog, MIN-173): what it puts in front of the user waits
+      // for their gesture.
       let pausedByTool = false;
 
       // Execute each tool and save results to DB. A stop requested while a
@@ -1273,7 +1274,10 @@ export async function processChat(
         if (await context.shouldStop()) observeStop();
         if (stopObserved && (cancellableRead || ledgerClaim.action === "reuse")) break;
         const { result, success, modelResult, pause, secrets } = execution;
-        if (pause) pausedByTool = true;
+        if (pause || (success && numoToolPolicy(acc.name)?.waitsForUser === true)) {
+          pausedByTool = true;
+          suspension = { kind: "input" };
+        }
 
         // Apply redaction before persistence and before sending data back to
         // the model. Reuse the agent's recursive redactor because a live

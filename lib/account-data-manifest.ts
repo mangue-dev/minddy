@@ -81,11 +81,11 @@ export const ACCOUNT_TABLE_DISPOSITIONS: Readonly<Record<string, AccountTableDis
   conversations: exported("assistant_conversations"),
   stat_events: exported("statistics"),
   views: exported("views"),
+  hidden_projects: exported("hidden_projects"),
 
   numo_journal_entries: exportOnly("numo_journal_entries", "Numo's working state at the time it was written; import does not bring it back"),
   numo_watches: exportOnly("numo_watches", "a reminder belongs to the moment and the records it watched; import does not bring it back"),
   numo_home_briefs: exportOnly("numo_home_briefs", "summarizes the journal; import does not bring it back"),
-  hidden_projects: exportOnly("hidden_projects", "the account import has no code for it"),
   push_subscriptions: exportOnly("push_devices", "only the transport, label and dates; the endpoint and keys are secrets"),
   api_keys: exportOnly("api_keys", "only the name and displayed prefix; the key hash never leaves"),
   oauth_grants: exportOnly("connected_apps", "the account import has no code for it"),

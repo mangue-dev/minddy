@@ -697,7 +697,8 @@ async function buildExecutionInput(input: {
   if (mode.journal) {
     // An unreadable journal degrades the turn rather than failing it.
     const journal = await loadNumoJournalPrompt({
-      service, userId: turn.user_id, scope: mode.journal.scope ?? undefined, projectId: intent.projectId,
+      service, userId: turn.user_id, projectId: intent.projectId,
+      scope: mode.journal.scoped ? { projectId: intent.projectId ?? null } : undefined,
     }).catch(() => {
       console.error("[numo-journal] prompt_load_failed");
       return null;
@@ -706,14 +707,14 @@ async function buildExecutionInput(input: {
   }
   // Background Numo (MIN-929): the rules of a turn nobody watches. Its writes
   // go through the background guard, set on the tool context below.
-  if (intent.wake) turnPrompt += NUMO_WAKE_PROMPT_BLOCK;
-  if (intent.reminder) turnPrompt += buildNumoReminderPromptBlock(intent.reminder);
-  if (intent.routineId) {
+  if (mode.kind === "wake") turnPrompt += NUMO_WAKE_PROMPT_BLOCK;
+  if (mode.reminder) turnPrompt += buildNumoReminderPromptBlock(mode.reminder);
+  if (mode.routineId) {
     const timing = intent.routineOrigin === "scheduled"
       ? `scheduled for ${intent.routineScheduledFor ?? "an unspecified time"}`
       : intent.routineProvenance ? `triggered by ${intent.routineProvenance.subjectType} ${intent.routineProvenance.subjectId} (event ${intent.routineProvenance.eventId})` : "started manually";
     turnPrompt += `\n## Routine occurrence
-- This is one occurrence of routine ${intent.routineId}, ${timing}. The owner is not assumed to be watching the first response.
+- This is one occurrence of routine ${mode.routineId}, ${timing}. The owner is not assumed to be watching the first response.
 - Complete the routine instruction as a Numo conversation, using Minddy tools directly for triage, cycle, reporting, wiki, project, or other product work. You cannot change a repository; when the instruction asks for code work, say so in the occurrence result.
 - ${ROUTINE_ADMIN_LIMIT_PROMPT_LINE}
 - This occurrence runs unattended: nobody can answer a question, so never ask one. When a choice is yours to make, take the reasonable one and state it in your result. When it is not (anything a tool says needs the user's confirmation first, such as trashing or merging, or a fact you cannot find), do not act: leave it to the owner in a note.
@@ -724,7 +725,7 @@ async function buildExecutionInput(input: {
     // than failing it.
     const { routineHistoryForPrompt } = await import("@/lib/server/routine-runs");
     const earlier = await routineHistoryForPrompt({
-      routineId: intent.routineId,
+      routineId: mode.routineId,
       ownerId: turn.user_id,
       currentConversationId: turn.conversation_id,
     }).catch(() => {
@@ -1195,20 +1196,13 @@ async function executeClaimedNumoTurn(input: {
   const emitter = createDurableNumoEmitter(service, claimed.id, input.liveEmitter,
     claimed.user_id);
   emitter.emit("conversation_id", { conversationId: claimed.conversation_id, turnId: claimed.id });
-  const firstFinal = await service.from("assistant_messages")
+  const { data: savedFinal, error: savedFinalError } = await service.from("assistant_messages")
     .select("id,content,context,metadata,tool_call_id,tool_name,final_payload_version")
     .eq("turn_id", claimed.id)
     .eq("role", "assistant")
     .is("tool_calls", null)
     .eq("tool_payload_version", 0)
     .maybeSingle();
-  const { data: savedFinal, error: savedFinalError } = firstFinal.error &&
-      ["42703", "PGRST204"].includes(firstFinal.error.code)
-    ? await service.from("assistant_messages")
-        .select("id,content,context,metadata,tool_call_id,tool_name")
-        .eq("turn_id", claimed.id).eq("role", "assistant")
-        .is("tool_calls", null).maybeSingle()
-    : firstFinal;
   if (savedFinalError) throw new Error("Unable to read saved Numo answer");
   if (savedFinal?.id) {
     const readableFinal = await decodeNumoFinalMessage(claimed.user_id,
@@ -1298,13 +1292,10 @@ async function executeClaimedNumoTurn(input: {
       aiRuntime: runtime,
       conversationId: claimed.conversation_id,
       reasoningLevel: claimed.reasoning_level ?? undefined,
-      webSearch: execution.mode.webSearch
-        ? { runId: claimed.run_id, used: 0 }
-        : undefined,
+      webSearch: { runId: claimed.run_id, used: 0 },
       turnId: claimed.id,
       operationBudgetUsd: claimed.intent.operationBudgetUsd ?? null,
       operationBudgetPercent: claimed.intent.operationBudgetPercent ?? null,
-      routineId: claimed.intent.routineId ?? null,
       resumeCheckpoint: claimed.checkpoint?.phase === "model" || claimed.checkpoint?.phase === "tools"
         ? claimed.checkpoint
         : null,
@@ -1943,7 +1934,7 @@ export async function drainNumoTurns(options?: { limit?: number; deadlineAt?: nu
   if (recoveryError) throw new Error(recoveryError.message);
   // The recovery returns the turns it ended without a job (a stale stop, a
   // question nobody will answer): they get the hooks a job would have run.
-  for (const row of recoveredTurnRows(recovered)) {
+  for (const row of (recovered ?? []) as NumoTurn[]) {
     try {
       await settleNumoTurn(service, await hydrateNumoTurn(row));
     } catch (settleError) {
@@ -1970,11 +1961,6 @@ export async function drainNumoTurns(options?: { limit?: number; deadlineAt?: nu
     if (await runQueuedNumoTurn(service, row, wakes.has(row.id), options?.deadlineAt)) claimed++;
   }
   return { claimed };
-}
-
-function recoveredTurnRows(data: unknown): NumoTurn[] {
-  // The previous database release answered a count.
-  return Array.isArray(data) ? data as NumoTurn[] : [];
 }
 
 /**

@@ -308,6 +308,53 @@ function copySwitches(
   return null;
 }
 
+/**
+ * Every account metadata key updateAccountSettings accepts. The account import
+ * checks its own list of restored settings against it
+ * (lib/server/account-importable-settings.test.ts).
+ */
+export const CHANGEABLE_ACCOUNT_SETTINGS: readonly string[] = [
+  "display_name",
+  "locale",
+  "theme",
+  THEME_PRESET_META_KEYS.light,
+  THEME_PRESET_META_KEYS.dark,
+  THEME_TRANSPARENCY_META_KEY,
+  "numo_default_status",
+  NUMO_MEMORY_META_KEY,
+  NUMO_BACKGROUND_META_KEY,
+  "send_shortcut",
+  WEEK_START_META_KEY,
+  "auto_assign_created",
+  "auto_assign_on_start",
+  "prompt_copy_auto_start",
+  SMART_FILL_META_KEY,
+  SMART_FILL_CREATED_META_KEY,
+  SMART_FILL_TRIAGE_META_KEY,
+  SMART_FILL_REEVALUATE_META_KEY,
+  SMART_FILL_TITLE_META_KEY,
+  SMART_FILL_RELATIONS_META_KEY,
+  ISSUE_INDEXING_META_KEY,
+  SMART_FILL_OBJECTIVES_META_KEY,
+  SMART_FILL_OBJECTIVE_NAME_META_KEY,
+  DICTATION_CLEANUP_META_KEY,
+  DICTATION_VOCABULARY_META_KEY,
+  HAPTICS_META_KEY,
+  PROMPT_SEND_META_KEY,
+  PROMPT_SEND_AGENT_META_KEY,
+  // Without it, a call carrying ONLY the preset came out here as “nothing to
+  // change” — even though the block that wrote it had just placed it.
+  ANALYTICS_CONSENT_META_KEY,
+  ...NOTIFICATION_CATEGORIES.map((c) => NOTIFICATION_CATEGORY_META_KEYS[c]),
+  CYCLES_ENABLED_META_KEY,
+  CYCLE_DURATION_WEEKS_META_KEY,
+  CYCLE_START_DOW_META_KEY,
+  CYCLE_INTENSITY_META_KEY,
+  CYCLE_UPCOMING_COUNT_META_KEY,
+  CYCLE_AUTO_CAPTURE_STARTED_META_KEY,
+  CYCLE_AUTO_CAPTURE_COMPLETED_META_KEY,
+];
+
 export async function updateAccountSettings({
   userId,
   input,
@@ -532,48 +579,7 @@ export async function updateAccountSettings({
   }
 
   // Nothing recognised to change.
-  const CHANGEABLE = [
-    "display_name",
-    "locale",
-    "theme",
-    THEME_PRESET_META_KEYS.light,
-    THEME_PRESET_META_KEYS.dark,
-    THEME_TRANSPARENCY_META_KEY,
-    "numo_default_status",
-    NUMO_MEMORY_META_KEY,
-    NUMO_BACKGROUND_META_KEY,
-    "send_shortcut",
-    WEEK_START_META_KEY,
-    "auto_assign_created",
-    "auto_assign_on_start",
-    "prompt_copy_auto_start",
-    SMART_FILL_META_KEY,
-    SMART_FILL_CREATED_META_KEY,
-    SMART_FILL_TRIAGE_META_KEY,
-    SMART_FILL_REEVALUATE_META_KEY,
-    SMART_FILL_TITLE_META_KEY,
-    SMART_FILL_RELATIONS_META_KEY,
-    ISSUE_INDEXING_META_KEY,
-    SMART_FILL_OBJECTIVES_META_KEY,
-    SMART_FILL_OBJECTIVE_NAME_META_KEY,
-    DICTATION_CLEANUP_META_KEY,
-    DICTATION_VOCABULARY_META_KEY,
-    HAPTICS_META_KEY,
-    PROMPT_SEND_META_KEY,
-    PROMPT_SEND_AGENT_META_KEY,
-    // Without it, a call carrying ONLY the preset came out here as “nothing to
-    // change” — even though the block that wrote it had just placed it.
-    ANALYTICS_CONSENT_META_KEY,
-    ...NOTIFICATION_CATEGORIES.map((c) => NOTIFICATION_CATEGORY_META_KEYS[c]),
-    CYCLES_ENABLED_META_KEY,
-    CYCLE_DURATION_WEEKS_META_KEY,
-    CYCLE_START_DOW_META_KEY,
-    CYCLE_INTENSITY_META_KEY,
-    CYCLE_UPCOMING_COUNT_META_KEY,
-    CYCLE_AUTO_CAPTURE_STARTED_META_KEY,
-    CYCLE_AUTO_CAPTURE_COMPLETED_META_KEY,
-  ];
-  const metaChanged = CHANGEABLE.some((k) => k in input);
+  const metaChanged = CHANGEABLE_ACCOUNT_SETTINGS.some((k) => k in input);
   if (!metaChanged && hide.length === 0 && show.length === 0) {
     return { ok: false, error: "No account settings to update." };
   }

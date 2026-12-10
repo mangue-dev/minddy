@@ -99,10 +99,7 @@ export async function hydrateNumoUserMessages<T extends Record<string, unknown>>
     conversation: { user_id: string } | { user_id: string }[] };
   const ids = [...new Set(rows.filter((row) => row.source !== "agent" &&
     row.role === "user" && typeof row.id === "string" &&
-    typeof row.content === "string" && row.content.startsWith('{"format":3,') &&
-    !(row.metadata && typeof row.metadata === "object" &&
-      (Object.hasOwn(row.metadata, "worker_input") ||
-        Object.hasOwn(row.metadata, "worker_steering"))))
+    typeof row.content === "string" && row.content.startsWith('{"format":3,'))
     .map((row) => row.id as string))];
   if (!ids.length) return rows;
   const stored = new Map<string, StoredMessage>();
@@ -110,7 +107,6 @@ export async function hydrateNumoUserMessages<T extends Record<string, unknown>>
     const { data, error } = await client.from("assistant_messages")
       .select("id,content,context,metadata,tool_calls,tool_call_id,tool_name,user_payload_version,conversation:conversations!inner(user_id)")
       .in("id", ids.slice(offset, offset + 100));
-    if (error && ["42703", "PGRST204", "PGRST205"].includes(error.code)) return rows;
     if (error) throw new Error("Unable to read protected Numo user messages");
     for (const row of data ?? []) stored.set(row.id, row as StoredMessage);
   }

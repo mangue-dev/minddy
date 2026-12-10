@@ -114,9 +114,10 @@ export async function numoIntentErrorResponse(
   if (isNumoConversationConfigError(error)) {
     return numoConversationConfigErrorResponse(error);
   }
+  console.error("[numo-intent] start_failed", error instanceof Error ? error.name : typeof error);
   return NextResponse.json(
     {
-      error: error instanceof Error ? error.message : "Numo unavailable",
+      error: "Numo unavailable",
       code: "numo_unavailable",
     },
     { status: 500 },
@@ -226,6 +227,7 @@ export async function startNumoIntent(
         numoDefaultStatus: resolveNumoDefaultStatus(input.userMetadata),
         webSearchEnabled: true,
         memoryEnabled: resolveNumoMemoryEnabled(input.userMetadata),
+        ...(configuration.persistedProvider ? { provider: configuration.persistedProvider } : {}),
         triggerSource: input.triggerSource ?? "chat",
         ...(input.readOnlyProject ? { readOnlyProject: true } : {}),
         ...(input.routine

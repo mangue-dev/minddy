@@ -38,7 +38,24 @@ describe("turnToolMode", () => {
 
   it("scopes the journal of a routine and a mention to their project", () => {
     expect(turnToolMode({ routineId: "routine", projectId: PROJECT }).journal)
-      .toEqual({ source: "routine", scope: { projectId: PROJECT } });
-    expect(turnToolMode({}).journal).toEqual({ source: "conversation", scope: null });
+      .toEqual({ source: "routine", scoped: true });
+    expect(turnToolMode({ triggerSource: "mention", projectId: PROJECT }).journal)
+      .toEqual({ source: "mention", scoped: true });
+    expect(turnToolMode({}).journal).toEqual({ source: "conversation", scoped: false });
+  });
+
+  it("offers web search to every turn except one that switched it off", () => {
+    // An intent stored before the field existed has web search, like every turn since.
+    expect(turnToolMode({}).webSearch).toBe(true);
+    expect(turnToolMode({ webSearchEnabled: true }).webSearch).toBe(true);
+    expect(turnToolMode({ webSearchEnabled: false }).webSearch).toBe(false);
+  });
+
+  it("carries the routine and the reminder only on the turn kind that runs them", () => {
+    const reminder = { watchId: "watch", projectId: null, targetType: "date" as const, targetId: null };
+    expect(turnToolMode({ routineId: "routine" })).toMatchObject({ kind: "routine", routineId: "routine", reminder: null });
+    expect(turnToolMode({ reminder })).toMatchObject({ kind: "reminder", routineId: null, reminder });
+    expect(turnToolMode({ documentation: { articleId: null }, routineId: "routine" }).routineId).toBeNull();
+    expect(turnToolMode({})).toMatchObject({ routineId: null, reminder: null });
   });
 });

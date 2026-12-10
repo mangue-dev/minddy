@@ -129,7 +129,9 @@ export function roleModelKey(key: string, tier?: AiTaskTier | null): string {
  * OpenRouter routing shortcuts (MIN-263): `:nitro`, `:floor` and `:exacto`
  * order the providers of one model. The dashboard no longer sets them
  * (MIN-954), but a model id may still carry one: a refused call is replayed
- * on the bare id (`stripModelSuffix`).
+ * on the bare id (`stripModelSuffix`). The replay path stays until the stored
+ * model ids (app_config rows, account preferences, conversations) are checked
+ * and none still carries one of these suffixes.
  */
 const MODEL_SUFFIXES = ["nitro", "floor", "exacto"] as const;
 

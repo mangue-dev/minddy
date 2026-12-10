@@ -294,6 +294,9 @@ export interface AnalyticsEventProps {
   pr_diff_file_opened: NoProps;
   pr_review_comment_added: { length_bucket: string };
   pr_review_submitted: { verdict: string };
+  pr_merged: NoProps;
+  pr_closed: NoProps;
+  pr_reopened: NoProps;
   /** “Have it checked by Numo” (MIN-141) — the review triggered by hand. */
   pr_ai_review_requested: NoProps;
   /**
@@ -684,6 +687,9 @@ const EVENT_NAMES = [
   "pr_diff_file_opened",
   "pr_review_comment_added",
   "pr_review_submitted",
+  "pr_merged",
+  "pr_closed",
+  "pr_reopened",
   "pr_ai_review_requested",
   "pr_issue_linked",
   "pr_external_link_clicked",

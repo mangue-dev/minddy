@@ -19,8 +19,9 @@ import {
 } from "@/lib/server/assistant/tool-policy";
 import { CONVERSATION_ASSISTANT_TOOLS, type AssistantToolDef } from "@/lib/server/assistant/tools";
 import { withoutWebSearch } from "@/lib/server/web-search";
-import type { JournalScope, NumoJournalSource } from "./journal-content";
+import type { NumoJournalSource } from "./journal-content";
 import type { NumoTurnIntent } from "./turns";
+import type { NumoReminderIntent } from "./watch-prompt";
 
 /**
  * Who a Numo turn acts for and who is watching, which decides the tools it is
@@ -56,13 +57,17 @@ export interface TurnToolMode {
   /**
    * Numo's journal (MIN-927), with the source its entries record. A mention
    * and a routine run on other people's words: they see and close only the
-   * entries of their project and those about no project (`scope`).
+   * entries of the turn's project and those about no project (`scoped`).
    */
-  journal: { source: NumoJournalSource; scope: JournalScope | null } | null;
+  journal: { source: NumoJournalSource; scoped: boolean } | null;
+  /** The reminder a `reminder` or `recurring_reminder` turn carries out. */
+  reminder: NumoReminderIntent | null;
   /** The categories the user granted a recurring reminder, in place of memories. */
   reminderGrants: readonly SensitiveCategory[] | null;
+  /** The routine a `routine` turn is an occurrence of; it carries the turn's usage. */
+  routineId: string | null;
   /** A turn that reads its own project and nothing else (a forge review, MIN-1106). */
-  readOnly: { projectId: string | null } | null;
+  readOnly: boolean;
   webSearch: boolean;
 }
 
@@ -102,11 +107,13 @@ export function turnToolMode(intent: TurnModeIntent): TurnToolMode {
     memory: !memoryOn ? "off" : kind === "conversation" ? "write" : "read",
     journal: journalSource && {
       source: journalSource,
-      scope: kind === "routine" || kind === "mention" ? { projectId: intent.projectId ?? null } : null,
+      scoped: kind === "routine" || kind === "mention",
     },
+    reminder: kind === "reminder" || kind === "recurring_reminder" ? intent.reminder ?? null : null,
     reminderGrants: intent.reminder?.recurring?.grants ?? null,
-    readOnly: intent.readOnlyProject ? { projectId: intent.projectId ?? null } : null,
-    webSearch: intent.webSearchEnabled === true,
+    routineId: kind === "routine" ? intent.routineId ?? null : null,
+    readOnly: intent.readOnlyProject === true,
+    webSearch: intent.webSearchEnabled !== false,
   };
 }
 

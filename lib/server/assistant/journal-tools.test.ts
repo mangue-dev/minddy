@@ -121,7 +121,7 @@ describe("Numo journal tools (MIN-927)", () => {
 
   it("closes within the turn's scope on a shared surface", async () => {
     await executeTool("journal_close", { entry_id: ENTRY, reason: "Reviewed" },
-      context({ mode: MENTION }));
+      context({ mode: MENTION, projectId: PROJECT }));
     expect(H.closeJournalEntry).toHaveBeenCalledWith(expect.anything(), "user-1", ENTRY, "Reviewed",
       { scope: { projectId: PROJECT } });
   });

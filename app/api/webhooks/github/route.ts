@@ -29,7 +29,7 @@ import {
   syncGithubIssueDependency,
   syncRemoteIssueEvent,
 } from "@/lib/server/git/issue-sync";
-import { isReplayedForgeDelivery } from "@/lib/server/git/webhook-dedup";
+import { isReplayedForgeDelivery, releaseForgeDelivery } from "@/lib/server/git/webhook-dedup";
 import { reconcileRepoRename } from "@/lib/server/git/repo-rename";
 import { ingestPush, reconcilePullRequestCommits } from "@/lib/server/git/commit-ingest";
 import { normalizeGithubPush } from "@/lib/server/git/push-core";
@@ -221,6 +221,9 @@ const INGESTED_PR_ACTIONS = new Set([
   "synchronize",
   "converted_to_draft",
   "ready_for_review",
+  // Ingested for its snapshot date, so a stale or replayed review request is
+  // told apart from a current one before it is journaled.
+  "review_requested",
 ]);
 
 /**
@@ -369,6 +372,11 @@ async function handlePullRequest(payload: PullRequestEvent): Promise<void> {
     });
   }
 
+  // Dated, replay-safe snapshots preserve history even when a newer PR won.
+  // An older or replayed delivery must not drive runs, issue status,
+  // notifications, or activity after the PR row refused its stale snapshot.
+  if (ingestion && !ingestion.applied) return;
+
   // Background Numo (MIN-926): a review request is addressed to someone.
   // The App bot asking is Numo's own gesture, which never wakes Numo.
   if (action === "review_requested" && !isBot(payload.sender)) {
@@ -382,11 +390,6 @@ async function handlePullRequest(payload: PullRequestEvent): Promise<void> {
       });
     }
   }
-
-  // Dated, replay-safe snapshots preserve history even when a newer PR won.
-  // An older or replayed delivery must not drive runs, issue status,
-  // notifications, or activity after the PR row refused its stale snapshot.
-  if (ingestion && !ingestion.applied) return;
 
   // Inbox: The project learns that a pull request is waiting for eyes. Here, right
   // after ingestion, and not lower with the other notifications: these
@@ -1086,10 +1089,11 @@ export async function POST(request: NextRequest) {
       await handlePush(JSON.parse(rawBody), repositoryIdentity?.id ?? null);
     }
   } catch (err) {
-    // Best effort: we still answer 200, since the delivery is already marked
-    // and a re-delivery would be absorbed as a replay. The log names the
-    // event and the delivery id, never the payload, so a lost update can be
-    // traced back to the delivery in the App's settings (MIN-817).
+    // Best effort: we still answer 200. The delivery mark is released so a
+    // re-delivery from the App's settings is processed, not absorbed as a
+    // replay. The log names the event and the delivery id, never the payload,
+    // so a lost update can be traced back to the delivery (MIN-817).
+    await releaseForgeDelivery("github", request.headers.get("x-github-delivery"));
     console.error(
       "[webhooks/github] handling_failed",
       JSON.stringify({

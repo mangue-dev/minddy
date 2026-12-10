@@ -3,6 +3,7 @@ import "server-only";
 import { getServiceClient } from "@/lib/supabase-service";
 import { displayName } from "@/lib/display-name";
 import { getUserUsage } from "@/lib/server/usage";
+import { isManagedAiEnabled } from "@/lib/managed-services";
 import {
   activeAdminOverride,
   getBillingAccountForUser,
@@ -96,7 +97,8 @@ export async function fetchAdminUserDetails(userId: string): Promise<AdminUserRo
       budgetUsd,
       spentUsd: usage.usedUsd,
       spentMonthUsd: Number(month.data?.total_cost) || 0,
-      blocked: usage.usedUsd >= budgetUsd,
+      // Enforced only where managed AI is on; elsewhere no budget blocks anything.
+      blocked: isManagedAiEnabled() && usage.usedUsd >= budgetUsd,
     },
   };
 }

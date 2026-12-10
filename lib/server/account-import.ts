@@ -10,7 +10,7 @@ import { importComment } from "./comment-store";
 import { encodeObjective } from "./objective-store";
 import { encodeCategory } from "./category-store";
 import "server-only";
-import { selectImportedAccountMetadata } from "./account-metadata-import";
+import { mergeImportedAccountMetadata } from "./account-metadata-import";
 import { encodeIssue } from "@/lib/server/issue-store";
 
 import { isKnownAgentProvider } from "@/lib/agent-providers";
@@ -1306,11 +1306,26 @@ async function importAccountTransferCore(
     result.membershipsRestored += 1;
   }
 
+  // Hidden projects (MIN-692) come back only for projects the importer can
+  // read at the destination; unknown or inaccessible ids are dropped.
+  const hiddenProjectIds = new Set<string>();
+  for (const hidden of document.hidden_projects ?? []) {
+    const projectId = mapId(hidden.project_id, projects.projectIds);
+    if (projectId && (scope.ownedProjectIds.has(projectId) || scope.memberProjectIds.has(projectId))) {
+      hiddenProjectIds.add(projectId);
+    }
+  }
+  if (hiddenProjectIds.size > 0) {
+    await upsertRows(service, "hidden_projects",
+      [...hiddenProjectIds].map((projectId) => ({ user_id: userId, project_id: projectId })), "user_id,project_id");
+    result.personalData += hiddenProjectIds.size;
+  }
+
   if (sourceUserId && document.account.user_metadata && typeof document.account.user_metadata === "object") {
     const { data: current } = await service.auth.admin.getUserById(userId);
     const currentMetadata = current?.user?.user_metadata ?? {};
     await service.auth.admin.updateUserById(userId, {
-      user_metadata: { ...currentMetadata, ...selectImportedAccountMetadata(document.account.user_metadata) },
+      user_metadata: mergeImportedAccountMetadata(currentMetadata, document.account.user_metadata),
     });
     result.personalData += 1;
   }

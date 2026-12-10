@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 /**
  * The two forge webhook receivers, trained at the gate (MIN-333).
@@ -58,6 +58,20 @@ function deliveriesTable() {
       }
       deliveries.push(key);
       return { error: null };
+    },
+    delete: () => {
+      const filters: Record<string, unknown> = {};
+      const query: Record<string, unknown> = {
+        eq: (column: string, value: unknown) => {
+          filters[column] = value;
+          if (filters.provider !== undefined && filters.delivery_id !== undefined) {
+            deliveries = deliveries.filter((key) => key !== `${filters.provider}:${filters.delivery_id}`);
+            return Promise.resolve({ error: null });
+          }
+          return query;
+        },
+      };
+      return query;
     },
   };
 }
@@ -834,6 +848,8 @@ describe("forge signals for background Numo (MIN-926)", () => {
 
   it("journals a review a person requested on GitHub, not one the App bot requested", async () => {
     findPullRequestByNumber.mockResolvedValue(pr);
+    upsertPullRequestWithOutcome.mockResolvedValue({ row: pr, applied: true });
+    onTestFinished(() => { upsertPullRequestWithOutcome.mockResolvedValue({ row: null, applied: false }); });
     const body = (sender: Record<string, unknown>) => ({
       action: "review_requested", number: 7, repository,
       pull_request: { number: 7, state: "open" },
@@ -846,6 +862,17 @@ describe("forge signals for background Numo (MIN-926)", () => {
     })));
     journalPullRequestSignal.mockClear();
     await githubPOST(githubRequest({ event: "pull_request", body: body({ login: "minddy[bot]", type: "Bot" }) }));
+    expect(journalPullRequestSignal).not.toHaveBeenCalled();
+  });
+
+  it("does not journal a GitHub review request from a stale or replayed delivery", async () => {
+    findPullRequestByNumber.mockResolvedValue(pr);
+    upsertPullRequestWithOutcome.mockResolvedValueOnce({ row: pr, applied: false });
+    await githubPOST(githubRequest({ event: "pull_request", body: {
+      action: "review_requested", number: 7, repository,
+      pull_request: { number: 7, state: "open" },
+      requested_reviewer: { login: "reviewer" }, sender: { login: "octocat" },
+    } }));
     expect(journalPullRequestSignal).not.toHaveBeenCalled();
   });
 
@@ -899,5 +926,34 @@ describe("forge signals for background Numo (MIN-926)", () => {
     await vi.waitFor(() => expect(journalPullRequestSignal).toHaveBeenCalledWith(expect.objectContaining({
       provider: "gitlab", type: "pr_review_requested", reviewerLogins: ["asked"],
     })));
+  });
+});
+
+describe("a delivery whose handler throws", () => {
+  it("releases its mark on GitHub so a redelivery is processed, while a successful one stays deduplicated", async () => {
+    const deliveryId = "gh-failing-1";
+    syncRemoteIssueEvent.mockRejectedValueOnce(new Error("transient"));
+    const first = await githubPOST(githubRequest({ deliveryId }));
+    expect(first.status).toBe(200);
+    expect(deliveries).not.toContain(`github:${deliveryId}`);
+
+    const retry = await githubPOST(githubRequest({ deliveryId }));
+    expect(await retry.json()).toEqual({ ok: true });
+    expect(syncRemoteIssueEvent).toHaveBeenCalledTimes(2);
+    expect(deliveries).toContain(`github:${deliveryId}`);
+
+    const replay = await githubPOST(githubRequest({ deliveryId }));
+    expect(await replay.json()).toEqual({ ok: true, duplicate: true });
+    expect(syncRemoteIssueEvent).toHaveBeenCalledTimes(2);
+  });
+
+  it("releases its mark on GitLab too", async () => {
+    const secret = await ensureRepoWebhookSecret({ provider: "gitlab", externalRepoId: "1001" });
+    const deliveryId = "gl-failing-1";
+    syncRemoteIssueEvent.mockRejectedValueOnce(new Error("transient"));
+    await gitlabPOST(gitlabRequest(secret, { deliveryId }));
+    expect(deliveries).not.toContain(`gitlab:${deliveryId}`);
+    await gitlabPOST(gitlabRequest(secret, { deliveryId }));
+    expect(syncRemoteIssueEvent).toHaveBeenCalledTimes(2);
   });
 });

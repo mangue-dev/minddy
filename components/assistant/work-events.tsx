@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
 import { groupWorkEvents, workEventsRevealKey, type WorkEvent } from "@/lib/work-event-groups";
 import { AppIcon } from "@/components/icon";
 import {
-  summarizeToolCalls,
+  runningToolCall,
   TOOL_ICON_CLASS,
   TOOL_LINE_CLASS,
   toolCallIcon,
-  toolCallLabel,
+  toolGroupLabel,
 } from "@/components/assistant/tool-call-display";
 import { GroupedActionsProvider } from "./grouped-actions-context";
 
@@ -27,20 +27,16 @@ function ActionGroup({
   const t = useTranslations("ToolCall");
   const revealKey = workEventsRevealKey(group.events);
   const toolCalls = group.events.flatMap((event) => event.toolCalls ?? []);
-  const runningTool = [...toolCalls]
-    .reverse()
-    .find((call) => call.status === "running");
+  const runningTool = runningToolCall(toolCalls);
   // A thinking event IS an action while it runs: it takes the group heading,
   // shimmering, exactly like a running tool call would. Once it ends, it
   // leaves: the summary counts only what the tools did.
   const active = Boolean(runningTool) || group.active;
-  const label = runningTool
-    ? toolCallLabel(runningTool, t)
-    : group.active
-      ? t("thinking")
-      : toolCalls.length > 0
-        ? summarizeToolCalls(toolCalls, t)
-        : t("toolCallSummary", { count: group.count });
+  const label = !runningTool && group.active
+    ? t("thinking")
+    : toolCalls.length > 0
+      ? toolGroupLabel(toolCalls, t)
+      : t("toolCallSummary", { count: group.count });
   const headingIcon = runningTool
     ? toolCallIcon(runningTool.name)
     : group.active

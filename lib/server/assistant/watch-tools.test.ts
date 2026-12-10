@@ -50,8 +50,7 @@ vi.mock("@/lib/server/numo/watches", async (original) => ({
 
 import { executeTool, type ToolContext } from "./execute-tool";
 import { CONVERSATION_ASSISTANT_TOOLS } from "./tools";
-import { guardProactiveTool } from "./proactive-guard";
-import { offeredTools, turnToolMode } from "@/lib/server/numo/turn-tool-access";
+import { offeredTools, turnToolMode, turnToolRefusal } from "@/lib/server/numo/turn-tool-access";
 import { NumoWatchError } from "@/lib/server/numo/watches";
 import type { NumoWatchGrant } from "@/lib/numo-watches";
 
@@ -217,9 +216,11 @@ describe("Numo reminder tools (MIN-923)", () => {
     expect(names).not.toContain("cancel_watch");
     expect(names).not.toContain("update_watch");
     expect(names).toContain("list_watches");
-    const refused = await guardProactiveTool("create_watch", issueDone,
-      { userId: "user-1", service: {} as SupabaseClient });
-    expect(refused.ok).toBe(false);
+    expect(turnToolRefusal(turnToolMode({ wake: { batchId: "batch-1" } }), "create_watch"))
+      .toMatch(/not available/);
+    const result = await executeTool("create_watch", issueDone,
+      context({ mode: turnToolMode({ wake: { batchId: "batch-1" } }) }));
+    expect(result.success).toBe(false);
   });
 });
 

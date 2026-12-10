@@ -201,26 +201,43 @@ export function segmentizeUsage(
 }
 
 /**
+ * The one answer of every budget check to a failed read: let the call through
+ * and log a single line. A database outage must not shut down AI features or
+ * background jobs; the per-account provider key cap (`managed-ai-key.ts`)
+ * still bounds spending.
+ */
+function budgetReadFailedOpen<T>(check: string, err: unknown, open: T): T {
+  console.error(`[usage] ${check} budget check failed, allowing the call:`, (err as Error).message);
+  return open;
+}
+
+/**
  * Pre-flight check: remaining budget → current usage; exhausted → 403
- * `usage_budget_exceeded`. Returns usage to avoid a second fetch.
+ * `usage_budget_exceeded`. Returns usage to avoid a second fetch, or `null`
+ * when the budget could not be read (the check fails open).
  */
 export async function ensureUsageBudget(
   userId: string,
   surface?: AiSurface,
   modelKeys?: ByokModelKey | readonly ByokModelKey[],
-): Promise<UserUsage> {
+): Promise<UserUsage | null> {
   const managed = isManagedAiEnabled();
-  const [usageRead, byokRead] = await Promise.allSettled([
-    getUserUsage(userId),
-    managed && surface && modelKeys
-      ? usesByokForSurface(userId, surface, modelKeys)
-      : Promise.resolve(false),
-  ]);
-  // Preserve usage-read error precedence while overlapping independent reads.
-  if (usageRead.status === "rejected") throw usageRead.reason;
-  if (byokRead.status === "rejected") throw byokRead.reason;
-  const usage = usageRead.value;
-  if (!managed || byokRead.value) return usage;
+  let usage: UserUsage;
+  try {
+    const [usageRead, byokRead] = await Promise.allSettled([
+      getUserUsage(userId),
+      managed && surface && modelKeys
+        ? usesByokForSurface(userId, surface, modelKeys)
+        : Promise.resolve(false),
+    ]);
+    // Preserve usage-read error precedence while overlapping independent reads.
+    if (usageRead.status === "rejected") throw usageRead.reason;
+    if (byokRead.status === "rejected") throw byokRead.reason;
+    usage = usageRead.value;
+    if (!managed || byokRead.value) return usage;
+  } catch (err) {
+    return budgetReadFailedOpen("pre-flight", err, null);
+  }
   const included = usage.billing.plan.includedUsageUsd;
   if (usage.usedUsd >= included) {
     throw new PlanLimitError("usage_budget_exceeded", {
@@ -243,16 +260,14 @@ export async function hasUsageBudget(
     const usage = await getUserUsage(userId);
     return usage.usedUsd < usage.billing.plan.includedUsageUsd;
   } catch (err) {
-    // Best-effort: a read failure should not shut down background jobs.
-    console.error("[usage] budget check failed:", (err as Error).message);
-    return true;
+    return budgetReadFailedOpen("background", err, true);
   }
 }
 
 /**
  * Budget of the OWNER of a project, for the feedback board AI (cron, public
- * posts): the owner pays, not the visitor. Best effort (true if the project is
- * not found): never break a public flow on a doubt.
+ * posts): the owner pays, not the visitor. An unknown project or a failed read
+ * lets the call through: never break a public flow on a doubt.
  */
 export async function ownerHasUsageBudget(
   projectId: string,
@@ -261,16 +276,16 @@ export async function ownerHasUsageBudget(
 ): Promise<boolean> {
   try {
     const service = getServiceClient();
-    const { data } = await service
+    const { data, error } = await service
       .from("projects")
       .select("owner_id")
       .eq("id", projectId)
       .maybeSingle();
+    if (error) throw new Error(error.message);
     const ownerId = (data as { owner_id?: string } | null)?.owner_id;
     if (!ownerId) return true;
     return await hasUsageBudget(ownerId, surface, modelKeys);
   } catch (err) {
-    console.error("[usage] owner budget check failed:", (err as Error).message);
-    return true;
+    return budgetReadFailedOpen("project owner", err, true);
   }
 }

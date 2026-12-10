@@ -202,7 +202,7 @@ describe("Numo chat loop resilience", () => {
     });
     const complete = vi.fn();
 
-    await processChat(
+    const result = await processChat(
       [{ role: "user", content: "Propose a backlog" }],
       [],
       loopEmitter(),
@@ -220,6 +220,31 @@ describe("Numo chat loop resilience", () => {
     expect(fetchOpenRouter).toHaveBeenCalledOnce();
     expect(executeTool).not.toHaveBeenCalled();
     expect(complete).not.toHaveBeenCalled();
+    expect(result.suspension).toEqual({ kind: "input" });
+  });
+
+  it("suspends the turn for input after a successful propose_backlog, as ask_user does", async () => {
+    fetchOpenRouter.mockResolvedValue({
+      model: "model",
+      response: stream({
+        tool_calls: [{
+          index: 0,
+          id: "call-proposal",
+          function: { name: "propose_backlog", arguments: "{}" },
+        }],
+      }),
+    });
+    executeTool.mockResolvedValue({ result: { status: "awaiting_user_review" }, success: true });
+
+    const result = await processChat(
+      [{ role: "user", content: "Propose a backlog" }],
+      [],
+      loopEmitter(),
+      loopContext(),
+    );
+
+    expect(fetchOpenRouter).toHaveBeenCalledOnce();
+    expect(result.suspension).toEqual({ kind: "input" });
   });
 
   it("checkpoints an ask_user result before suspending for input", async () => {
@@ -279,7 +304,6 @@ describe("Numo chat loop resilience", () => {
       [],
       loopEmitter(),
       loopContext({
-        routineId: "routine",
         mode: turnToolMode({ routineId: "routine" }),
       }),
     );

@@ -137,7 +137,7 @@ describe("tools that wait for the user", () => {
 
   it("are refused to an unattended routine before any project is resolved", async () => {
     for (const name of WAITS_FOR_USER_TOOLS) {
-      const execution = await executeTool(name, { questions: [] }, { ...ctx, routineId: "routine-1", mode: turnToolMode({ routineId: "routine-1" }) });
+      const execution = await executeTool(name, { questions: [] }, { ...ctx, mode: turnToolMode({ routineId: "routine-1" }) });
       expect(execution.success, name).toBe(false);
       expect(JSON.stringify(execution.result), name).toMatch(/runs unattended/);
     }

@@ -72,10 +72,7 @@ export async function GET(
     : { data: [] };
   let readableActivity;
   try {
-    // Events of the retired code worker (MIN-721) are left out: nothing renders
-    // them anymore.
     readableActivity = await Promise.all((activity ?? [])
-      .filter((event) => !String(event.type).startsWith("worker_"))
       .map(async (event) => ({
         ...event,
         payload: await decodeNumoTurnEvent(event.payload, {

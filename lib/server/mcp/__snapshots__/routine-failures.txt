@@ -1,0 +1,9 @@
+ownerOnly | {"error":{"code":"forbidden","message":"Only the project's OWNER can create or change a routine — it is their AI usage budget that runs on every occurrence. There is no way around it."}}
+projectNotFound | {"error":{"code":"not_found","message":"Project not found or not accessible."}}
+routineNotFound | {"error":{"code":"not_found","message":"No routine with that id in this project."}}
+promptRequired | {"error":{"code":"invalid_params","message":"prompt is required — it is the instruction each run receives."}}
+unknownTimezone | {"error":{"code":"invalid_params","message":"timezone must be a valid IANA name (e.g. 'Europe/Paris'). Pass the user's own timezone; never guess and never fall back to UTC."}}
+invalidSchedule | {"error":{"code":"invalid_params","message":"The cadence does not hold together: 'weekly' takes at least one day in weekdays (0=Sunday…6=Saturday) and no days_of_month; 'monthly' takes at least one day in days_of_month (1–31) and no weekdays."}}
+noFieldsToUpdate | {"error":{"code":"invalid_params","message":"Pass at least one field to change."}}
+invalidTrigger | {"error":{"code":"invalid_params","message":"The trigger is not valid: check its type, its event or database, its conditions and its delay. Retrying the same call will fail."}}
+databaseError | {"error":{"code":"database_error","message":"Could not save the routine."}}

@@ -40,8 +40,16 @@ webhookInvalidConfig | {"result":{"error":"The webhook events or scope are inval
 projectAutomationsRetired | {"result":{"error":"Project automations were replaced by routines. Configure a routine instead."},"success":false}
 smartAssignNotAllowed | {"result":{"error":"Smart Assign is not included in the owner's plan, so it cannot be turned on. Relay this meaning in the user's language."},"success":false}
 webhookIssuesOnly | {"result":{"error":"That is a 'feedback' key: it creates no issue, so it has no webhook. Only an 'issues' key can have one."},"success":false}
+invalidRequest | {"result":{"error":"The request is not valid for this project. Check the arguments and the current state before trying again."},"success":false}
+objectiveNotFound | {"result":{"error":"Objective not found in this project."},"success":false}
+invalidSmartAssignFromStatus | {"result":{"error":"Unknown start status for Smart Assign: pass backlog or todo."},"success":false}
+invalidSmartTriageMode | {"result":{"error":"Unknown Smart triage mode: the only mode is 'rules'."},"success":false}
+collaboratorNotFound | {"result":{"error":"No collaborator matches that person. Use the email address instead, and do not guess whether the account exists."},"success":false}
+transferTargetNotMember | {"result":{"error":"The new owner must already be a member of the project."},"success":false}
+transferKeyConflict | {"result":{"error":"The new owner already has a project with the same key, so ownership cannot move. Rename one of the keys first."},"success":false}
+transferStorageQuota | {"result":{"error":"The new owner's storage plan cannot hold this project's files."},"success":false}
+readOnlyProject | {"result":{"error":"The user is a Reader in this project: it is read-only for them, so this action is not available. Tell the user plainly; do not retry and do not look for a workaround. The project owner can change their role."},"success":false}
 databaseError | {"result":{"error":"A database error occurred."},"success":false}
-aKeyWithoutSentence | {"result":{"error":"aKeyWithoutSentence"},"success":false}
 
 ## move_to_trash
 issueNotFound | {"result":{"error":"Issue not found, or not in a project you can access."},"success":false}
@@ -49,9 +57,9 @@ projectNotFound | {"result":{"error":"Project not found, or not accessible."},"s
 objectiveNotFound | {"result":{"error":"Objective not found, or not in a project you can access."},"success":false}
 feedbackNotFound | {"result":{"error":"Feedback post not found, or not in a project you can access."},"success":false}
 routineNotFound | {"result":{"error":"Routine not found, or not in a project you can access."},"success":false}
-pageNotFound | {"result":{"error":"pageNotFound"},"success":false}
-pageDatabaseRestoreParent | {"result":{"error":"pageDatabaseRestoreParent"},"success":false}
-pageStale | {"result":{"error":"pageStale"},"success":false}
+pageNotFound | {"result":{"error":"Page not found, or not in a project you can access."},"success":false}
+pageDatabaseRestoreParent | {"result":{"error":"Restore the parent database before restoring this entry."},"success":false}
+pageStale | {"result":{"error":"The page changed since you read it. Read it again, then retry."},"success":false}
 ownerOnly | {"result":{"error":"Only the project's owner can trash or restore a project or a routine."},"success":false}
 readOnlyProject | {"result":{"error":"The user is a Reader in this project: it is read-only for them, so this action is not available. Tell the user plainly; do not retry and do not look for a workaround. The project owner can change their role."},"success":false}
 projectKeyAlreadyUsed | {"result":{"error":"Its key is now used by another project — restoring it would collide. Rename that other project's key first."},"success":false}

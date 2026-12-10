@@ -148,7 +148,6 @@ export async function hydrateNumoToolMessages<T extends Record<string, unknown>>
     const { data, error } = await client.from("assistant_messages")
       .select("id,role,content,tool_calls,context,metadata,tool_call_id,tool_name,tool_payload_version,conversation:conversations!inner(user_id)")
       .in("id", ids.slice(offset, offset + 100));
-    if (error && ["42703", "PGRST204", "PGRST205"].includes(error.code)) return rows;
     if (error) throw new Error("Unable to read protected Numo tool messages");
     for (const row of data ?? []) stored.set(row.id, row as Source);
   }

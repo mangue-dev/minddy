@@ -14,11 +14,11 @@ import { WatchProposalCard, watchProposalOf } from "./watch-proposal-card";
 import { liveSecretOf, SecretCallout } from "./secret-callout";
 import { useGroupedActions } from "./grouped-actions-context";
 import type { MessageKey } from "@/lib/i18n-keys";
-import type { NumoToolName } from "@/lib/server/assistant/tool-policy";
+import { numoToolPolicy, type NumoToolName } from "@/lib/server/assistant/tool-policy";
 import type { SeedProposal } from "@/lib/seed/types";
 import { WAITS_FOR_USER_TOOL_NAMES, type ToolCallItem } from "@/lib/tool-call-view";
 import { ROUTINE_ICON } from "@/components/feature-icons";
-import { issueHref, objectiveHref, pagePath } from "@/lib/app-urls";
+import { issueHref, objectiveHref, pagePath, projectHref, pullRequestHref, recordRef, routineHref, withQuery } from "@/lib/app-urls";
 import { McpServiceLogo } from "@/components/mcp-service-logo";
 import { useAuthOptional } from "@/lib/auth-context";
 import { mcpServiceForUrl } from "@/lib/mcp-catalog";
@@ -74,6 +74,10 @@ type ToolCallKey = MessageKey<"ToolCall">;
 /** A line whose label reads the call's arguments or result. */
 interface ToolLabelFn {
   icon: AppIcon;
+  /** The label reads a count or a field of the result: a call that completed
+   *  with no result (a journal reader whose result was cut) shows the generic
+   *  done label instead of an invented zero (MIN-1109). */
+  needsResult?: true;
   getLabel: (
     args: Record<string, unknown>,
     result: Record<string, unknown> | undefined,
@@ -167,9 +171,11 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   list_issues: { icon: ListIcon, running: "loadingIssues", success: "foundIssues", count: { list: "issues" } },
   search_issues: {
     icon: Search01Icon,
-    getLabel: (args, result, _success, status, t) => {
+    needsResult: true,
+    getLabel: (args, result, success, status, t) => {
       if (status === "running")
         return t("searchingIssues", { query: queryLabel(args) });
+      if (!success) return t("readFailed");
       return t("foundIssues", { count: resultCount(result, "issues") });
     },
   },
@@ -190,9 +196,11 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   get_project_stats: { icon: Activity01Icon, running: "loadingProjectStats", success: "projectStatsLoaded", failure: "loadProjectStatsFailed" },
   get_objective: {
     icon: Target01Icon,
+    needsResult: true,
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("loadingObjectives");
-      return t("foundObjectives", { count: success && result?.objective ? 1 : 0 });
+      if (!success) return t("readFailed");
+      return t("foundObjectives", { count: result?.objective ? 1 : 0 });
     },
   },
   list_objectives: { icon: Target01Icon, running: "loadingObjectives", success: "foundObjectives", count: { list: "objectives" } },
@@ -216,6 +224,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   // remains once the conversation moves on.
   propose_backlog: {
     icon: SparklesIcon,
+    needsResult: true,
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("proposingBacklog");
       if (!success) return t("proposeBacklogFailed");
@@ -277,10 +286,12 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   list_pages: { icon: BookOpen01Icon, running: "loadingPages", success: "foundPages", count: { list: "pages" } },
   search_pages: {
     icon: BookOpen01Icon,
-    getLabel: (args, result, _success, status, t) => {
+    needsResult: true,
+    getLabel: (args, result, success, status, t) => {
       const query = typeof args.query === "string" ? args.query.trim() : "";
       if (status === "running")
         return query ? t("searchingPagesFor", { query }) : t("searchingPages");
+      if (!success) return t("readFailed");
       return t("pagesFound", { count: resultCount(result, "pages") });
     },
   },
@@ -343,6 +354,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   // Numo's search in earlier conversations (MIN-956).
   search_conversations: {
     icon: MessageMultiple01Icon,
+    needsResult: true,
     getLabel: (args, result, success, status, t) => {
       const query = typeof args.query === "string" ? args.query.trim() : "";
       if (status === "running")
@@ -582,6 +594,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   edit_own_pull_request_comment: { icon: MessageMultiple01Icon, running: "editingPrComment", success: "prCommentEdited", failure: "editPrCommentFailed" },
   resolve_pull_request_threads: {
     icon: CheckIcon,
+    needsResult: true,
     getLabel: (_args, result, success, status, t) => {
       if (status === "running") return t("resolvingPrConversations");
       if (!success) return t("resolvePrConversationsFailed");
@@ -699,6 +712,7 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   },
   web_search: {
     icon: GlobeIcon,
+    needsResult: true,
     getLabel: (args, result, success, status, t) => {
       const query = queryLabel(args);
       if (status === "running") return t("searchingWeb", { query });
@@ -744,11 +758,20 @@ export function toolRunningLabel(name: string, t: TranslateFn): string {
 
 export function toolCallLabel(item: ToolCallItem, t: TranslateFn): string {
   const meta = TOOL_META[item.name];
-  const parsedArgs = safeParseArgs(item.arguments);
+  if (!meta) return getDefaultLabel(item.status, t);
+  const success = item.success ?? true;
+  if (item.status === "complete") {
+    if (success && item.result == null && labelReadsResult(meta)) return t("done");
+    if (!success && !("getLabel" in meta) && !meta.failure && isReadTool(item.name)) {
+      return t("readFailed");
+    }
+  }
   const resultObj = item.result as Record<string, unknown> | undefined;
-  return meta
-    ? metaLabel(meta, parsedArgs, resultObj, item.success ?? true, item.status, t)
-    : getDefaultLabel(item.status, t);
+  return metaLabel(meta, safeParseArgs(item.arguments), resultObj, success, item.status, t);
+}
+
+function labelReadsResult(meta: ToolMeta): boolean {
+  return "getLabel" in meta ? meta.needsResult === true : meta.count !== undefined;
 }
 
 export function toolCallIcon(name: string): AppIcon {
@@ -788,7 +811,7 @@ function ToolCallFigure({ item }: { item: ToolCallItem }) {
 }
 
 const toolSet = (...names: NumoToolName[]): ReadonlySet<string> => new Set(names);
-const ISSUE_TOOLS = toolSet("create_issue", "get_issue");
+const ISSUE_TOOLS = toolSet("create_issue", "get_issue", "promote_feedback_to_issue");
 const PAGE_TOOLS = toolSet(
   "create_page",
   "create_page_database",
@@ -807,7 +830,8 @@ const stringField = (record: Record<string, unknown> | undefined, key: string) =
 
 /**
  * Where the object a completed action touched lives, so its line opens it:
- * the ticket it created or read, the page it wrote, the objective it set.
+ * the ticket it created, read or promoted, the page it wrote, the objective
+ * it set, the routine, the view or the pull request it produced.
  * Built with `lib/app-urls.ts` (short codes, never titles). `null` when the
  * action has no single object, failed, or its result lacks the ids.
  */
@@ -836,6 +860,22 @@ export function toolCallTarget(item: ToolCallItem): string | null {
     const projectId = stringField(objective, "project_id") ?? argProject;
     return objectiveId && projectId ? objectiveHref(projectId, objectiveId) : null;
   }
+  if (item.name === "create_routine") {
+    const routineId = stringField(result?.routine as Record<string, unknown> | undefined, "id");
+    return routineId ? routineHref(routineId, argProject) : null;
+  }
+  if (item.name === "read_pull_request") {
+    const pullRequestId = stringField(result, "id");
+    return pullRequestId ? pullRequestHref(pullRequestId) : null;
+  }
+  if (item.name === "create_view") {
+    const viewId = stringField(result?.view as Record<string, unknown> | undefined, "id");
+    if (!viewId) return null;
+    // A personal view lives on the cross-project board.
+    return argProject
+      ? projectHref(argProject, undefined, { view: recordRef(viewId) })
+      : withQuery("/all", { view: recordRef(viewId) });
+  }
   return null;
 }
 
@@ -858,9 +898,7 @@ const SUMMARY_KEYS: Record<ActionKind, MessageKey<"ToolCall">> = {
   other: "summaryOther",
 };
 
-/** The tools whose family their name does not give. For the others,
- * `actionKind` reads the name: a minddy tool that reads is called `list_`,
- * `get_`, `read_` or `search_`, and the rest write. */
+/** The tools whose family the policy does not give. */
 const ACTION_KIND: Record<string, ActionKind> = {
   call_mcp_tool: "other",
   web_search: "search",
@@ -868,15 +906,61 @@ const ACTION_KIND: Record<string, ActionKind> = {
   search_tools: "other",
 };
 
+/** The instance administration reads, equal to `ADMIN_READ_TOOLS`
+ * (`admin-tools.ts` is server-only; `tool-call-display.test.ts` keeps the
+ * two in step). */
+const ADMIN_READ_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "admin_get_instance_models",
+  "admin_get_costs",
+  "admin_find_account",
+  "admin_get_account",
+]);
+
+/** Reads the policy does not mark: no ledger replay and no project `read`
+ * capability, because they are personal. */
+const PERSONAL_READ_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "list_mcp_tools",
+  "list_mcp_presets",
+  "list_watches",
+  "search_conversations",
+  "read_conversation",
+]);
+
+/** A tool that only reads, by its policy: the durable ledger replays it, or
+ * it needs the project's `read` capability. */
+function isReadTool(name: string): boolean {
+  const policy = numoToolPolicy(name);
+  if (!policy) return ADMIN_READ_TOOL_NAMES.has(name);
+  return policy.replay === "retry" ||
+    (policy.scope === "project" && policy.capability === "read") ||
+    PERSONAL_READ_TOOL_NAMES.has(name);
+}
+
 function actionKind(name: string): ActionKind {
   const known = ACTION_KIND[name];
   if (known) return known;
   // A question or a seed proposal writes nothing: it waits for the user.
   if (WAITS_FOR_USER_TOOL_NAMES.has(name)) return "other";
-  if (/^(list|get|read|search)_/.test(name)) return "lookup";
+  if (isReadTool(name)) return "lookup";
   // A tool the thread does not know (since removed) is counted without
   // claiming what it did.
   return name in TOOL_META ? "update" : "other";
+}
+
+/** The action a group of calls is doing right now: the latest one still running. */
+export function runningToolCall(items: readonly ToolCallItem[]): ToolCallItem | undefined {
+  return items.findLast((item) => item.status === "running");
+}
+
+/**
+ * The heading of a group of two or more actions, folded or open: the running
+ * action's own line while the group works, the summary of what it did once it
+ * is done. The heading never turns red; the summary counts the failures and
+ * the failed lines show red once the group opens.
+ */
+export function toolGroupLabel(items: ToolCallItem[], t: TranslateFn): string {
+  const running = runningToolCall(items);
+  return running ? toolCallLabel(running, t) : summarizeToolCalls(items, t);
 }
 
 /** "4 lookups, 2 updates, 1 failure". */
@@ -1052,26 +1136,8 @@ export function ToolCallList({
     // A single action is its own line, shimmering while it runs.
     if (rowItems.length === 1) return <ToolCallRow item={rowItems[0]} t={t} />;
 
-    const anyRunning = rowItems.some((i) => i.status === "running");
-    const lastItem = rowItems[rowItems.length - 1];
-    const lastError =
-      lastItem.status === "complete" && lastItem.success === false;
-
-    // A finished group's heading says what the whole group did, folded or
-    // unfolded alike: the click only opens the detail.
-    //
-    // A running group has nothing to summarize yet, since a count would be
-    // stale by the next line. Folded, the heading shows the latest action;
-    // unfolded, the count so far; both shimmer while the group runs.
-    const summary = anyRunning ? null : summarizeToolCalls(rowItems, t);
-    const label =
-      summary ??
-      (expanded
-        ? t("toolCallSummary", { count: rowItems.length })
-        : toolCallLabel(lastItem, t));
-    // Only the "latest action" heading turns red. A summary stays neutral (it
-    // counts its failures), and the failed lines show red once unfolded.
-    const headerError = !summary && !expanded && lastError;
+    const running = runningToolCall(rowItems);
+    const label = toolGroupLabel(rowItems, t);
 
     return (
       <div className="flex flex-col">
@@ -1082,14 +1148,11 @@ export function ToolCallList({
           onClick={() => setExpanded((o) => !o)}
           className={cn(
             TOOL_LINE_CLASS,
-            "group h-auto w-fit max-w-full justify-start bg-transparent px-0 text-left font-normal hover:bg-transparent",
-            headerError
-              ? "text-destructive"
-              : "text-muted-foreground hover:text-foreground",
+            "group h-auto w-fit max-w-full justify-start bg-transparent px-0 text-left font-normal text-muted-foreground hover:bg-transparent hover:text-foreground",
           )}
         >
-          <ToolCallFigure item={lastItem} />
-          <span className={cn("min-w-0 truncate", anyRunning && "text-shimmer")}>
+          <ToolCallFigure item={running ?? rowItems[rowItems.length - 1]} />
+          <span className={cn("min-w-0 truncate", running && "text-shimmer")}>
             {label}
           </span>
           <HugeiconsIcon icon={ArrowRight01Icon} className={cn(

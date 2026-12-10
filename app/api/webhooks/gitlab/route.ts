@@ -22,7 +22,7 @@ import {
   loadWebhookSecrets,
   verifyWebhookToken,
 } from "@/lib/server/git/webhook-secret";
-import { isReplayedForgeDelivery } from "@/lib/server/git/webhook-dedup";
+import { isReplayedForgeDelivery, releaseForgeDelivery } from "@/lib/server/git/webhook-dedup";
 import { ingestPush, reconcilePullRequestCommits } from "@/lib/server/git/commit-ingest";
 import { normalizeGitlabPush } from "@/lib/server/git/push-core";
 import { isForgeTokenCryptoConfigured } from "@/lib/server/git/token-crypto";
@@ -723,8 +723,10 @@ export async function POST(request: NextRequest) {
       await handlePush(payload, repoId, repoFullName);
     }
   } catch (err) {
-    // Handler failures remain best-effort to preserve the existing webhook
-    // contract. The log names the event and the delivery, never the payload.
+    // Handler failures remain best-effort (still a 200), but the delivery mark
+    // is released so a redelivery is processed. The log names the event and
+    // the delivery, never the payload.
+    await releaseForgeDelivery("gitlab", request.headers.get("x-gitlab-event-uuid"));
     console.error(
       "[webhooks/gitlab] handling_failed",
       JSON.stringify({

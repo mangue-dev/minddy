@@ -46,6 +46,8 @@ export interface AccountTransferDocument {
   numo_memories?: TransferRow[];
   owned_projects: TransferRow[];
   memberships: TransferRow[];
+  /** Projects hidden from the sidebar (MIN-692). Optional in older exports. */
+  hidden_projects?: TransferRow[];
   issues: TransferRow[];
   comments: TransferRow[];
   attachments: TransferRow[];
@@ -159,7 +161,7 @@ export function validateAccountTransfer(input: unknown): TransferValidationResul
     }
   }
 
-  for (const field of ["categories", "issue_categories", "agent_routines", "numo_preferences", "decision_preferences", "numo_memories"] as const) {
+  for (const field of ["categories", "issue_categories", "agent_routines", "numo_preferences", "decision_preferences", "numo_memories", "hidden_projects"] as const) {
     if (input[field] !== undefined &&
       (!Array.isArray(input[field]) || !input[field].every(isRecord))) {
       return { ok: false, error: "invalidField", field };
@@ -189,6 +191,7 @@ export function validateAccountTransfer(input: unknown): TransferValidationResul
       numo_memories: (input.numo_memories as TransferRow[] | undefined) ?? [],
       owned_projects: input.owned_projects as TransferRow[],
       memberships: input.memberships as TransferRow[],
+      hidden_projects: (input.hidden_projects as TransferRow[] | undefined) ?? [],
       issues: input.issues as TransferRow[],
       comments: input.comments as TransferRow[],
       attachments: input.attachments as TransferRow[],

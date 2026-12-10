@@ -58,6 +58,17 @@ describe("buildAccountExport", () => {
     );
   });
 
+  it("explains every section of the file in its readme, in English (MIN-1124)", async () => {
+    const { readme } = await buildAccountExport(USER);
+    const missing = Object.keys(ACCOUNT_EXPORT_SECTIONS).filter((section) => !readme[section]);
+    expect(missing).toEqual([]);
+    expect(Object.keys(readme).filter((key) =>
+      !(key in ACCOUNT_EXPORT_SECTIONS) && !["about", "secrets", "contact"].includes(key))).toEqual([]);
+    for (const [key, text] of Object.entries(readme)) {
+      expect(text, key).not.toMatch(/[àâçéèêëîïôûùüœ]|\b(vous|votre|les|des|une)\b/i);
+    }
+  });
+
   it("reports a missing account with an error the route logs and never shows", async () => {
     await expect(buildAccountExport("missing")).rejects.toThrow("Account not found");
   });

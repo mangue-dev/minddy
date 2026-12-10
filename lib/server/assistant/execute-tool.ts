@@ -362,9 +362,9 @@ export interface ToolContext {
       the user's Account → Preferences choice. Defaults to 'triage'. */
   numoDefaultStatus?: IssueStatusValue;
   /**
-   * Web search for this turn: the ledger run its `web_search` lines attach
-   * to, and the counter (mutated) that caps the searches of the turn.
-   * Absent where the surface offers no web search.
+   * The ledger run the `web_search` lines of this turn attach to, and the
+   * counter (mutated) that caps its searches. Whether the turn offers web
+   * search at all is `mode.webSearch`.
    */
   webSearch?: WebSearchTurn;
   /** Conversation for the turn (ledger drill-down). Null outside chat. */
@@ -375,7 +375,6 @@ export interface ToolContext {
   /** Shared ceiling and routine identity of the durable Numo operation. */
   operationBudgetUsd?: number | null;
   operationBudgetPercent?: number | null;
-  routineId?: string | null;
   /**
    * The administrator session this turn was admitted from (MIN-829), or the
    * background grant of an admin account's background turn (MIN-944). Every
@@ -599,24 +598,26 @@ const SETTINGS_ERROR_MESSAGES = {
     "Smart Assign is not included in the owner's plan, so it cannot be turned on. Relay this meaning in the user's language.",
   webhookIssuesOnly:
     "That is a 'feedback' key: it creates no issue, so it has no webhook. Only an 'issues' key can have one.",
-  // No sentence: the key itself is relayed.
-  invalidRequest: null,
-  objectiveNotFound: null,
-  invalidSmartAssignFromStatus: null,
-  invalidSmartTriageMode: null,
-  collaboratorNotFound: null,
-  transferTargetNotMember: null,
-  transferKeyConflict: null,
-  transferStorageQuota: null,
-  readOnlyProject: null,
+  invalidRequest: "The request is not valid for this project. Check the arguments and the current state before trying again.",
+  objectiveNotFound: "Objective not found in this project.",
+  invalidSmartAssignFromStatus:
+    "Unknown start status for Smart Assign: pass backlog or todo.",
+  invalidSmartTriageMode: "Unknown Smart triage mode: the only mode is 'rules'.",
+  collaboratorNotFound:
+    "No collaborator matches that person. Use the email address instead, and do not guess whether the account exists.",
+  transferTargetNotMember: "The new owner must already be a member of the project.",
+  transferKeyConflict:
+    "The new owner already has a project with the same key, so ownership cannot move. Rename one of the keys first.",
+  transferStorageQuota: "The new owner's storage plan cannot hold this project's files.",
+  readOnlyProject: READ_ONLY_PROJECT_MESSAGE,
   databaseError: "A database error occurred.",
-} satisfies Record<string, string | null>;
+} satisfies Record<string, string>;
 
 /** A settings core that returns a key missing from the table fails the type check. */
 function settingsError(
   errorKey: keyof typeof SETTINGS_ERROR_MESSAGES,
 ): ToolExecution {
-  return toolError(SETTINGS_ERROR_MESSAGES[errorKey] ?? errorKey);
+  return toolError(SETTINGS_ERROR_MESSAGES[errorKey]);
 }
 
 /** Read context for the shared lib/server/issue-reads.ts helpers — Numo reads
@@ -1003,7 +1004,7 @@ async function executeWebSearch(
   if (!query) return toolError("query is required");
 
   const turn = ctx.webSearch;
-  if (!turn) {
+  if (!ctx.mode.webSearch || !turn) {
     return toolError("Web search is not available here.");
   }
   if (turn.used >= MAX_WEB_SEARCHES_PER_TURN) {
@@ -1024,7 +1025,7 @@ async function executeWebSearch(
     projectId: ctx.projectId,
     conversationId: ctx.conversationId ?? null,
     numoTurnId: ctx.turnId ?? null,
-    routineId: ctx.routineId ?? null,
+    routineId: ctx.mode.routineId,
   });
 }
 
@@ -1057,7 +1058,7 @@ export async function executeTool(
   // An issue names its project: a call that gives only the issue runs, and
   // is guarded, in that project (MIN-952).
   if (ISSUE_TARGETED_TOOLS.has(toolName)) args = await withIssueProject(ctx, args);
-  const pinnedProjectId = ctx.mode.readOnly?.projectId;
+  const pinnedProjectId = ctx.mode.readOnly ? ctx.projectId : null;
   if (pinnedProjectId) {
     const pinned = await pinnedProjectArgs(toolName, args, ctx, pinnedProjectId);
     if (!pinned) return toolError(PINNED_PROJECT_REFUSAL);
@@ -1197,7 +1198,7 @@ async function executeJournalTool(
       const entryId = uuidArg(args.entry_id);
       if (!entryId) return toolError("No open journal entry with this id. Take ids from your journal list.");
       const entry = await closeJournalEntry(ctx.service, ctx.userId, entryId, args.reason,
-        { scope: journal.scope ?? undefined });
+        { scope: journal.scoped ? { projectId: ctx.projectId } : undefined });
       ctx.onJournalChange?.();
       return { result: { closed: { id: entry.id, reason: entry.closed_reason } }, success: true };
     }
@@ -3730,10 +3731,9 @@ function parseIssueIds(args: Record<string, unknown>): string[] | null {
 // Numo does stays reversible.
 
 /** Readable message for Numo — cores render i18n keys, not sentences. */
-/** `null`: no sentence, the key itself is relayed. */
 const TRASH_ERROR_MESSAGES: Record<
   Extract<TrashResult, { ok: false }>["errorKey"],
-  string | null
+  string
 > = {
   issueNotFound: "Issue not found, or not in a project you can access.",
   objectiveNotFound: "Objective not found, or not in a project you can access.",
@@ -3750,9 +3750,10 @@ const TRASH_ERROR_MESSAGES: Record<
     "Restoring it would exceed the projects the user's plan allows. Tell the user; they can upgrade or trash another project.",
   issueLimitReached:
     "Restoring it would exceed the issues this project's plan allows. Tell the user; the owner can upgrade.",
-  pageNotFound: null,
-  pageDatabaseRestoreParent: null,
-  pageStale: null,
+  pageNotFound: "Page not found, or not in a project you can access.",
+  pageDatabaseRestoreParent:
+    "Restore the parent database before restoring this entry.",
+  pageStale: "The page changed since you read it. Read it again, then retry.",
   databaseError: "A database error occurred.",
 };
 
@@ -3809,7 +3810,7 @@ async function executeTrashTool(
       ? await softDeleteItem(type, id, ctx.userId, "agent")
       : await restoreItem(type, id, ctx.userId, "agent");
   if (!result.ok) {
-    return toolError(TRASH_ERROR_MESSAGES[result.errorKey] ?? result.errorKey);
+    return toolError(TRASH_ERROR_MESSAGES[result.errorKey]);
   }
   return {
     result:

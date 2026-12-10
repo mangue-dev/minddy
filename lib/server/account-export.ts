@@ -148,6 +148,109 @@ const ISSUE_COLUMNS =
   "recurrence_series_id, remote_provider, remote_repo_id, remote_number, remote_url, " +
   "automation_override";
 
+/**
+ * What the reader of the file needs to know, one entry per section of the file
+ * (`lib/account-data-manifest.ts` lists them; `account-export.test.ts` fails
+ * when one is missing). The file is part of the export, so the text is
+ * written for the person who opens it.
+ */
+export const ACCOUNT_EXPORT_README: Record<string, string> = {
+  about:
+    "Export of the personal data tied to this minddy account, provided under articles 15 and 20 " +
+    "of the GDPR. Sections marked \"restored by import\" come back when you import this file into " +
+    "a minddy account; the others are there to read and keep, and an import ignores them.",
+  secrets:
+    "No key, token or password is in this file. Where a section lists a credential, it only " +
+    "carries what the settings screens already display, such as a name or a prefix.",
+  contact: CONTACT_EMAIL,
+  account:
+    "Your login identity (id, email, providers, dates) and the settings saved on the account. " +
+    "Restored by import: your preferences (language, appearance, notifications, Smart Fill, cycles, " +
+    "Numo and keyboard settings, onboarding progress, dictation vocabulary). The id, email and sign-in " +
+    "details stay with the destination account.",
+  numo_preferences:
+    "Your Numo defaults: model, reasoning level and the choice per task tier. Restored by import.",
+  decision_preferences:
+    "How Numo handles decisions on your behalf, with its provider and model. Restored by import.",
+  numo_memories:
+    "What Numo remembers about you and your projects. Restored by import.",
+  numo_journal_entries:
+    "Numo's working journal: notes it kept about what it did and noticed, with their source and " +
+    "dates. Export only: it describes a moment, so an import does not bring it back.",
+  numo_watches:
+    "Reminders and watches Numo set for you on records. Export only: a watch belongs to the " +
+    "moment and the records it followed, so an import does not bring it back.",
+  numo_home_briefs:
+    "The briefs Numo wrote for your home screen, with their suggestions. Export only: they " +
+    "summarize the journal, so an import does not bring them back.",
+  owned_projects:
+    "Full content of the projects you own, including their AI instructions and icon. Deleting your " +
+    "account deletes these projects, their issues and their members. Restored by import.",
+  memberships:
+    "Your role in each project you belong to. An import checks it to decide what you may write, but " +
+    "does not create it: the project owner grants access at the destination.",
+  hidden_projects:
+    "Projects you hid from your sidebar and lists. Restored by import for the projects that exist at " +
+    "the destination and that you can access; the other ids are dropped.",
+  issues:
+    "Issues you created or that are assigned to you, plus all the issues of the projects you own. " +
+    "Restored by import.",
+  comments:
+    "Comments on those issues. Restored by import.",
+  attachments:
+    "Resources you added: files with their content so they can be transferred, links with their " +
+    "URL, and project pages referenced by id. Restored by import.",
+  page_files:
+    "Files and images you placed inside the body of a page, content included so they can be " +
+    "transferred. They are listed apart from attachments: they are part of the document, not " +
+    "attached to an issue. Restored by import.",
+  pages:
+    "The wiki pages of the projects you own, body included. The document is stored as JSON, the " +
+    "same as the editor holds. A page can also be exported as Markdown from its menu in the " +
+    "app. Restored by import.",
+  objectives:
+    "The objectives of your projects. Restored by import.",
+  categories:
+    "The categories of your projects. Restored by import.",
+  issue_categories:
+    "Which categories each issue carries. Restored by import.",
+  views:
+    "Your saved views, with their filters. Restored by import.",
+  agent_routines:
+    "The routines of your projects: their trigger, instructions and schedule. Restored by import.",
+  cycles:
+    "Your cycles and what they contain. Restored by import.",
+  scratchpad:
+    "Your personal scratchpad. Restored by import.",
+  assistant_conversations:
+    "Your Numo conversations with all their messages. Restored by import.",
+  notifications:
+    "Your inbox notifications. Restored by import.",
+  push_devices:
+    "The devices registered for push notifications: transport, label, state and dates. The " +
+    "endpoints and keys are secrets and are not included. Export only.",
+  statistics:
+    "The activity events that feed your statistics. Restored by import.",
+  billing:
+    "Your subscription state, without payment or Stripe identifiers. Export only: billing is not " +
+    "transferred between accounts.",
+  ai_usage:
+    "The ledger of AI calls made for the account. Export only: it is minddy's usage record, so an " +
+    "import never writes it.",
+  api_keys:
+    "Your API keys: name, displayed prefix and dates. The key itself is never exported. Export only.",
+  connected_apps:
+    "The apps you authorized to access your account. Export only: authorize them again at the " +
+    "destination.",
+  git_connections:
+    "The Git accounts linked to your projects, by account name. Tokens never leave. Export only.",
+  git_user_identities:
+    "Your linked Git identities, by account name. Tokens never leave. Export only.",
+  model_keys:
+    "The AI provider keys you added: provider, displayed prefix, base URL and dates. The key itself " +
+    "is never exported. Export only.",
+};
+
 export interface AccountExport {
   transfer_format: typeof ACCOUNT_TRANSFER_FORMAT;
   transfer_version: number;
@@ -479,36 +582,7 @@ export async function buildAccountExport(userId: string): Promise<AccountExport>
     transfer_version: ACCOUNT_TRANSFER_VERSION,
     format_version: CURRENT_ACCOUNT_EXPORT_VERSION,
     exported_at: new Date().toISOString(),
-    readme: {
-      about:
-        "Export des données personnelles associées à ce compte minddy, au titre " +
-        "des articles 15 et 20 du RGPD.",
-      owned_projects:
-        "Contenu intégral des projets dont vous êtes propriétaire. Supprimer " +
-        "votre compte supprime ces projets, leurs tickets et leurs membres.",
-      issues:
-        "Tickets que vous avez créés ou qui vous sont assignés, plus tous ceux " +
-        "des projets que vous possédez.",
-      attachments:
-        "Ressources que vous avez ajoutées : fichiers et leur contenu pour " +
-        "permettre le transfert, liens, " +
-        "dont l'URL figure ici, et pages du " +
-        "projet, désignées par leur identifiant.",
-      page_files:
-        "Fichiers et images que vous avez déposés DANS le corps d'une page " +
-        "(contenu inclus pour permettre le transfert). Ils sont listés à part des " +
-        "ressources : ce ne sont pas des pièces jointes d'un ticket, mais des " +
-        "morceaux du document lui-même.",
-      pages:
-        "Les pages du wiki des projets que vous possédez, corps compris — le " +
-        "document est stocké en JSON (le même que celui de l'éditeur). Une " +
-        "page se réexporte aussi en markdown, page par page ou branche " +
-        "entière, depuis son menu dans l'application.",
-      secrets:
-        "Aucune clé ni aucun jeton ne figure dans ce fichier : seuls les " +
-        "préfixes déjà affichés dans les réglages y apparaissent.",
-      contact: CONTACT_EMAIL,
-    },
+    readme: ACCOUNT_EXPORT_README,
     account: {
       id: user.id,
       email: user.email ?? null,

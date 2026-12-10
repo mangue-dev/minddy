@@ -21,7 +21,9 @@
     "numo_wake",
     "numo_home_brief",
     "merge_message",
-    "ai_routing"
+    "ai_routing",
+    "import_map",
+    "brief_split"
   ],
   "usageSegments": [
     {
@@ -72,7 +74,9 @@
         "issue_embedding",
         "issue_relation",
         "issue_search",
-        "merge_message"
+        "merge_message",
+        "import_map",
+        "brief_split"
       ],
       "barClass": "bg-fuchsia-500"
     }
@@ -238,6 +242,7 @@
     "sandbox_compute",
     "smart_assign",
     "smart_fill",
+    "smart_triage",
     "transcription",
     "web_search"
   ],
@@ -260,7 +265,7 @@
     },
     {
       "id": "automations",
-      "usd": 125
+      "usd": 425
     }
   ]
 }

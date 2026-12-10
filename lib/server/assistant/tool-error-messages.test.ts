@@ -67,7 +67,10 @@ const SETTINGS_KEYS = [
   "memberNotFound", "invitationNotFound", "invalidColor", "categoryNotFound",
   "integrationNameRequired", "integrationNotFound", "boardNotFound", "webhookInvalidUrl",
   "webhookHumanOnly", "webhookInvalidConfig", "projectAutomationsRetired",
-  "smartAssignNotAllowed", "webhookIssuesOnly", "databaseError", "aKeyWithoutSentence",
+  "smartAssignNotAllowed", "webhookIssuesOnly", "invalidRequest", "objectiveNotFound",
+  "invalidSmartAssignFromStatus", "invalidSmartTriageMode", "collaboratorNotFound",
+  "transferTargetNotMember", "transferKeyConflict", "transferStorageQuota", "readOnlyProject",
+  "databaseError",
 ];
 const TRASH_KEYS = [
   "issueNotFound", "projectNotFound", "objectiveNotFound", "feedbackNotFound",

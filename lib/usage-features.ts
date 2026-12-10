@@ -1,9 +1,7 @@
 import {
   BILLABLE_FEATURES,
   FEATURE_LABEL_KEYS as REGISTRY_LABEL_KEYS,
-  USER_BILLED_INTERNAL_FEATURES,
   type BillableFeature,
-  type UserBilledInternalFeature,
 } from "@/lib/ai-features";
 import type { MessageKey } from "@/lib/i18n-keys";
 
@@ -16,20 +14,12 @@ import type { MessageKey } from "@/lib/i18n-keys";
  * Smart Assign and Smart Fill share a segment, so the segment keeps the icon
  * and colour and the label names the exact feature.
  *
- * `import_map` and `brief_split` are part of it although they are absent from
- * `BILLABLE_FEATURES`: they are charged to a user (`billTo: userId`), so they
- * appear in their history, and without a label they would fall back to
- * "Numo". They stay out of the bar, which `BILLABLE_FEATURES` fills.
- *
  * `landing_demo` is not here: it is billed to the platform, so no account has a
  * line for it.
  */
-export const USAGE_HISTORY_FEATURES = [
-  ...BILLABLE_FEATURES,
-  ...USER_BILLED_INTERNAL_FEATURES,
-] as const;
+export const USAGE_HISTORY_FEATURES = BILLABLE_FEATURES;
 
-export type UsageHistoryFeature = BillableFeature | UserBilledInternalFeature;
+export type UsageHistoryFeature = BillableFeature;
 
 /**
  * Label of each feature, USER side: the vocabulary of the product, not that of

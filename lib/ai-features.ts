@@ -19,11 +19,10 @@ export type UsageSegmentId = "routines" | "numo" | "dictation" | "feedback" | "a
 
 /**
  * - `billable`: counted in the usage bar, listed in a segment.
- * - `user`: charged to a user and shown in their history, but outside the bar.
  * - `platform`: paid by the platform for visitors without an account.
  * - `retired`: no code writes it any more; old rows and the SQL constraint remain.
  */
-type FeatureKind = "billable" | "user" | "platform" | "retired";
+type FeatureKind = "billable" | "platform" | "retired";
 
 interface AiFeatureSpecBase {
   id: string;
@@ -33,19 +32,15 @@ interface AiFeatureSpecBase {
   callKey?: LlmCallKey;
   /** Admin cost group of a feature that belongs to no segment. */
   adminGroup?: "automations" | "site";
-  /** `false` when the admin Costs tab has no row label for it. */
-  adminCosts?: false;
 }
 
 /**
- * A `billable` feature must name its usage-bar segment and its history label,
- * and a `user` feature its label: without them it would silently drop out of
- * the bar or show a fallback label.
+ * A `billable` feature must name its usage-bar segment and its history label:
+ * without them it would silently drop out of the bar or show a fallback label.
  */
 type AiFeatureSpec =
   | (AiFeatureSpecBase & { kind: "billable"; segment: UsageSegmentId; label: MessageKey<"Billing"> })
-  | (AiFeatureSpecBase & { kind: "user"; label: MessageKey<"Billing"> })
-  | (AiFeatureSpecBase & { kind: Exclude<FeatureKind, "billable" | "user"> });
+  | (AiFeatureSpecBase & { kind: Exclude<FeatureKind, "billable"> });
 
 export const AI_FEATURE_SPECS = [
   { id: "numo_chat", kind: "billable", segment: "numo", label: "historyFeatureNumoChat" },
@@ -78,7 +73,7 @@ export const AI_FEATURE_SPECS = [
   // The decision model's calls (MIN-561, MIN-694); the id is historical.
   { id: "jev_decision", kind: "billable", segment: "automations", label: "historyFeatureJevDecision" },
   // Smart Triage (MIN-566): the LLM scoring pass of a column reorder.
-  { id: "smart_triage", kind: "billable", segment: "automations", label: "historyFeatureSmartTriage", tier: "light", adminCosts: false },
+  { id: "smart_triage", kind: "billable", segment: "automations", label: "historyFeatureSmartTriage", tier: "light" },
   // The shadow replay of a sampled decision (MIN-567), kept apart so the sampling cost stays readable.
   { id: "jev_shadow", kind: "billable", segment: "automations", label: "historyFeatureJevShadow" },
   // Smart Fill relations (MIN-717): issue indexing and the relation decision's LLM fallback.
@@ -106,15 +101,15 @@ export const AI_FEATURE_SPECS = [
   },
   // The Auto router's classification of a Numo request (MIN-1097).
   { id: "ai_routing", kind: "billable", segment: "numo", label: "historyFeatureAiRouting" },
-  // CSV import column mapping (MIN-98), charged to the importer.
+  // CSV import column mapping (MIN-98), charged to the importer; counted in the bar with the automations.
   {
-    id: "import_map", kind: "user", label: "historyFeatureImportMap",
-    tier: "standard", callKey: "import_map_model", adminGroup: "automations",
+    id: "import_map", kind: "billable", segment: "automations", label: "historyFeatureImportMap",
+    tier: "standard", callKey: "import_map_model",
   },
   // Breaking a brief into objectives and tickets (MIN-172).
   {
-    id: "brief_split", kind: "user", label: "historyFeatureBriefSplit",
-    tier: "complex", callKey: "brief_model", adminGroup: "automations",
+    id: "brief_split", kind: "billable", segment: "automations", label: "historyFeatureBriefSplit",
+    tier: "complex", callKey: "brief_model",
   },
   // Landing dictation demo (MIN-150): its three calls share one run id.
   { id: "landing_demo", kind: "platform", adminGroup: "site" },
@@ -132,7 +127,6 @@ type SpecOfKind<K extends FeatureKind> = Extract<Spec, { kind: K }>;
 /** The types of AI calls tracked: every feature code writes. */
 export type AiFeature = Exclude<Spec, { kind: "retired" }>["id"];
 export type BillableFeature = SpecOfKind<"billable">["id"];
-export type UserBilledInternalFeature = SpecOfKind<"user">["id"];
 
 function idsOfKind<K extends FeatureKind>(kind: K): SpecOfKind<K>["id"][] {
   return AI_FEATURE_SPECS.filter((spec) => spec.kind === kind).map((spec) => spec.id) as SpecOfKind<K>["id"][];
@@ -148,16 +142,13 @@ export function featuresOfSegment(segment: UsageSegmentId): BillableFeature[] {
   ).map((spec) => spec.id);
 }
 
-/** Charged to a user and shown in their history, outside the usage bar. */
-export const USER_BILLED_INTERNAL_FEATURES: UserBilledInternalFeature[] = idsOfKind("user");
-
 /** Every feature id a ledger row may hold, retired ones included: the SQL constraint's list. */
 export const LEDGER_FEATURE_IDS: string[] = AI_FEATURE_SPECS.map((spec) => spec.id);
 
 /** Label keys of the features the user history names. */
 export const FEATURE_LABEL_KEYS = Object.fromEntries(
   AI_FEATURE_SPECS.flatMap((spec) => ("label" in spec ? [[spec.id, spec.label]] : [])),
-) as Record<BillableFeature | UserBilledInternalFeature, MessageKey<"Billing">>;
+) as Record<BillableFeature, MessageKey<"Billing">>;
 
 /** The fixed task tier of a feature whose text calls all share one. */
 export const FEATURE_TIER_BY_ID: Readonly<Record<string, AiTaskTier>> = Object.fromEntries(
@@ -175,7 +166,5 @@ export const ADMIN_EXTRA_COST_GROUPS: Readonly<Record<string, "automations" | "s
   AI_FEATURE_SPECS.flatMap((spec) => ("adminGroup" in spec ? [[spec.id, spec.adminGroup]] : [])),
 );
 
-/** Features with a row label in the admin Costs tab. */
-export const ADMIN_COST_FEATURES: string[] = AI_FEATURE_SPECS.filter(
-  (spec) => !("adminCosts" in spec),
-).map((spec) => spec.id);
+/** Features with a row label in the admin Costs tab: every ledger feature. */
+export const ADMIN_COST_FEATURES: string[] = AI_FEATURE_SPECS.map((spec) => spec.id);

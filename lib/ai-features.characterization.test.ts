@@ -52,7 +52,7 @@ describe("AI feature taxonomy", () => {
       historyFeatureOf: Object.fromEntries(PROBED_FEATURES.map((f) => [f, toUsageHistoryFeature(f)])),
       costGroupOf: Object.fromEntries(PROBED_FEATURES.map((f) => [f, costGroupOf(f)])),
       adminCostsDashboardFeatures: [...ADMIN_COST_FEATURES].sort(),
-      // import_map and brief_split are charged to the user but belong to no segment.
+      // import_map and brief_split count in the automations segment.
       segmentizeUsage: segmentizeUsage({
         ...byFeature,
         import_map: 100,

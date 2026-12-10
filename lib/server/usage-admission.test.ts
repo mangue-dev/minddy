@@ -111,20 +111,26 @@ describe("usage admission independent reads", () => {
     expect(h.byok).not.toHaveBeenCalled();
   });
 
-  it("retains ledger failure precedence when the independent BYOK read fails earlier", async () => {
+  it("fails open and logs once when the ledger cannot be read, even if the BYOK read failed earlier", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const ledger = deferred<{ data: null; error: { message: string } }>();
     h.rpc.mockReturnValue(ledger.promise);
     h.byok.mockRejectedValue(new Error("BYOK unavailable"));
     const admission = ensureUsageBudget("user-1", "assistant", "assistant_model");
-    const outcome = expect(admission).rejects.toThrow("Ledger unavailable");
+    const outcome = expect(admission).resolves.toBeNull();
     await vi.waitFor(() => expect(h.rpc).toHaveBeenCalledTimes(1));
     ledger.resolve({ data: null, error: { message: "Ledger unavailable" } });
     await outcome;
+    expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("pre-flight budget check failed"), "Ledger unavailable");
+    log.mockRestore();
   });
 
-  it("propagates a BYOK lookup failure when usage was read successfully", async () => {
+  it("fails open when the BYOK lookup fails although usage was read", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     h.byok.mockRejectedValue(new Error("BYOK unavailable"));
-    await expect(ensureUsageBudget("user-1", "assistant", "assistant_model")).rejects.toThrow("BYOK unavailable");
+    await expect(ensureUsageBudget("user-1", "assistant", "assistant_model")).resolves.toBeNull();
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 
   it.each([

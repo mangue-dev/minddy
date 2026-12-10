@@ -192,6 +192,32 @@ describe("account import tenant isolation", () => {
 
     expect(write).toHaveBeenCalledExactlyOnceWith(USER, { user_metadata: metadata });
   });
+  it("restores hidden projects for projects the importer can read and drops the rest (MIN-1124)", async () => {
+    database.rows.projects = [{ id: OWNED_PROJECT, owner_id: USER, key: "OLD", name: "Existing",
+      automations: [], smart_assign_rules: {} }];
+    const unknown = "88888888-8888-4888-8888-888888888888";
+
+    const result = await importAccountTransfer(transfer({
+      owned_projects: [{ id: OWNED_PROJECT, key: "NEW", name: "Owned" }],
+      hidden_projects: [
+        { project_id: OWNED_PROJECT, hidden_at: "2026-08-01T00:00:00Z" },
+        { project_id: OTHER_PROJECT },
+        { project_id: unknown },
+        { project_id: 7 },
+      ],
+    }), USER);
+
+    const written = database.writes.filter((write) => write.table === "hidden_projects");
+    expect(written).toHaveLength(1);
+    expect(written[0]?.rows).toEqual([{ user_id: USER, project_id: OWNED_PROJECT }]);
+    expect(result.personalData).toBeGreaterThanOrEqual(1);
+  });
+
+  it("writes no hidden project when an older export has none", async () => {
+    await importAccountTransfer(transfer(), USER);
+    expect(database.writes.some((write) => write.table === "hidden_projects")).toBe(false);
+  });
+
   it("rejects a membership that references another tenant's project", async () => {
     database.rows.projects = [{ id: OTHER_PROJECT, owner_id: OTHER_OWNER }];
 

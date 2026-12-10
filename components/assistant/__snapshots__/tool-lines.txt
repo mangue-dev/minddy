@@ -10,11 +10,15 @@ add_feedback_comment — icon MessageMultiple01Icon — summary "1 update"
 
 add_issues_to_cycle — icon AiAutoRotateIcon — summary "1 update"
   running: Adding to cycle…
-  success: 0 issues added to the cycle
+  success: Done
   success args=none result=r1: 2 issues added to the cycle
+  success args=none result=r2: 0 issues added to the cycle
   success args=a result=r1: 2 issues added to the cycle
+  success args=a result=r2: 0 issues added to the cycle
   success args=b result=r1: 2 issues added to the cycle
+  success args=b result=r2: 0 issues added to the cycle
   success args=c result=r1: 2 issues added to the cycle
+  success args=c result=r2: 0 issues added to the cycle
   failure: Couldn't add to the cycle
 
 add_objective_comment — icon Message01Icon — summary "1 update"
@@ -50,22 +54,22 @@ add_scratchpad_tasks — icon Notebook01Icon — summary "1 update"
   success args=c result=r1: 2 tasks added to the notebook
   failure: Couldn't add to the task notebook
 
-admin_find_account — icon Search01Icon — summary "1 update"
+admin_find_account — icon Search01Icon — summary "1 lookup"
   running: Looking up the account…
   success: Account lookup done
   failure: Couldn’t look up the account
 
-admin_get_account — icon UserIcon — summary "1 update"
+admin_get_account — icon UserIcon — summary "1 lookup"
   running: Reading the account’s plan and usage…
   success: Account’s plan and usage read
   failure: Couldn’t read the account
 
-admin_get_costs — icon DashboardSpeed01Icon — summary "1 update"
+admin_get_costs — icon DashboardSpeed01Icon — summary "1 lookup"
   running: Reading the instance costs…
   success: Instance costs read
   failure: Couldn’t read the instance costs
 
-admin_get_instance_models — icon BotIcon — summary "1 update"
+admin_get_instance_models — icon BotIcon — summary "1 lookup"
   running: Reading the instance models…
   success: Instance models read
   failure: Couldn’t read the instance models
@@ -288,6 +292,10 @@ create_routine — icon BubbleChatDelayIcon — summary "1 update"
   success args=b result=r1: Routine created: Weekly digest
   success args=c result=r1: Routine created: Weekly digest
   failure: Could not create the routine
+  target args=none result=r1: /routines?routine=66666666
+  target args=a result=r1: /projects/11111111/routines?routine=66666666
+  target args=b result=r1: /projects/11111111/routines?routine=66666666
+  target args=c result=r1: /routines?routine=66666666
 
 create_view — icon SlidersHorizontalIcon — summary "1 update"
   running: Creating view…
@@ -297,6 +305,10 @@ create_view — icon SlidersHorizontalIcon — summary "1 update"
   success args=b result=r1: Created view “Open bugs”
   success args=c result=r1: Created view “Open bugs”
   failure: Couldn't create the view
+  target args=none result=r1: /all?view=55555555
+  target args=a result=r1: /projects/11111111?view=55555555
+  target args=b result=r1: /projects/11111111?view=55555555
+  target args=c result=r1: /all?view=55555555
 
 create_watch — icon CalendarClockIcon — summary "1 update"
   running: Setting a reminder…
@@ -352,11 +364,15 @@ embed_image — icon Image01Icon — summary "1 update"
 
 fill_cycle — icon AiAutoRotateIcon — summary "1 update"
   running: Filling cycle…
-  success: No issues to add
+  success: Done
   success args=none result=r1: 2 issues added to the cycle
+  success args=none result=r2: No issues to add
   success args=a result=r1: 2 issues added to the cycle
+  success args=a result=r2: No issues to add
   success args=b result=r1: 2 issues added to the cycle
+  success args=b result=r2: No issues to add
   success args=c result=r1: 2 issues added to the cycle
+  success args=c result=r2: No issues to add
   failure: Couldn't fill the cycle
 
 forget — icon AiBrain01Icon — summary "1 update"
@@ -367,7 +383,7 @@ forget — icon AiBrain01Icon — summary "1 update"
 get_account_settings — icon UserIcon — summary "1 lookup"
   running: Reading your account settings…
   success: Account settings read
-  failure: Account settings read
+  failure: Couldn't load the data
 
 get_cycle — icon AiAutoRotateIcon — summary "1 lookup"
   running: Loading cycle…
@@ -382,7 +398,7 @@ get_feedback — icon MessageMultiple01Icon — summary "1 lookup"
 get_feedback_board — icon GlobeIcon — summary "1 lookup"
   running: Reading the feedback board setup…
   success: Feedback board setup read
-  failure: Feedback board setup read
+  failure: Couldn't load the data
 
 get_help — icon MessageCircleQuestionMarkIcon — summary "1 lookup"
   running: Reading product guidance…
@@ -406,7 +422,7 @@ get_issue — icon FileSearchIcon — summary "1 lookup"
 
 get_objective — icon Target01Icon — summary "1 lookup"
   running: Loading objectives…
-  success: Found 0 objectives
+  success: Done
   success args=none result=r1: Found 1 objective
   success args=none result=r2: Found 1 objective
   success args=a result=r1: Found 1 objective
@@ -415,7 +431,7 @@ get_objective — icon Target01Icon — summary "1 lookup"
   success args=b result=r2: Found 1 objective
   success args=c result=r1: Found 1 objective
   success args=c result=r2: Found 1 objective
-  failure: Found 0 objectives
+  failure: Couldn't load the data
   target args=none result=r1: /projects/11111111/objectives?open=44444444
   target args=a result=r1: /projects/11111111/objectives?open=44444444
   target args=b result=none: /projects/11111111/objectives?open=44444444
@@ -511,16 +527,16 @@ link_pull_request — icon GitPullRequestIcon — summary "1 update"
 
 list_categories — icon TagsIcon — summary "1 lookup"
   running: Loading categories…
-  success: Found 0 categories
+  success: Done
   success args=none result=r1: Found 3 categories
+  success args=none result=r2: Found 0 categories
   success args=a result=r1: Found 3 categories
+  success args=a result=r2: Found 0 categories
   success args=b result=r1: Found 3 categories
+  success args=b result=r2: Found 0 categories
   success args=c result=r1: Found 3 categories
-  failure: Found 0 categories
-  failure args=none result=r1: Found 3 categories
-  failure args=a result=r1: Found 3 categories
-  failure args=b result=r1: Found 3 categories
-  failure args=c result=r1: Found 3 categories
+  success args=c result=r2: Found 0 categories
+  failure: Couldn't load the data
 
 list_conversation_attachments — icon FileStackIcon — summary "1 lookup"
   running: Finding conversation files…
@@ -529,60 +545,60 @@ list_conversation_attachments — icon FileStackIcon — summary "1 lookup"
 
 list_feedback — icon MessageMultiple01Icon — summary "1 lookup"
   running: Loading feedback…
-  success: Found 0 feedback posts
+  success: Done
   success args=none result=r1: Found 3 feedback posts
+  success args=none result=r2: Found 0 feedback posts
   success args=a result=r1: Found 3 feedback posts
+  success args=a result=r2: Found 0 feedback posts
   success args=b result=r1: Found 3 feedback posts
+  success args=b result=r2: Found 0 feedback posts
   success args=c result=r1: Found 3 feedback posts
-  failure: Found 0 feedback posts
-  failure args=none result=r1: Found 3 feedback posts
-  failure args=a result=r1: Found 3 feedback posts
-  failure args=b result=r1: Found 3 feedback posts
-  failure args=c result=r1: Found 3 feedback posts
+  success args=c result=r2: Found 0 feedback posts
+  failure: Couldn't load the data
 
 list_global_filter_options — icon SlidersHorizontalIcon — summary "1 lookup"
   running: Loading the filter options…
   success: Filter options loaded
-  failure: Filter options loaded
+  failure: Couldn't load the data
 
 list_inbox — icon InboxIcon — summary "1 lookup"
   running: Reading the inbox…
-  success: Found 0 notifications
+  success: Done
   success args=none result=r1: Found 3 notifications
+  success args=none result=r2: Found 0 notifications
   success args=a result=r1: Found 3 notifications
+  success args=a result=r2: Found 0 notifications
   success args=b result=r1: Found 3 notifications
+  success args=b result=r2: Found 0 notifications
   success args=c result=r1: Found 3 notifications
-  failure: Found 0 notifications
-  failure args=none result=r1: Found 3 notifications
-  failure args=a result=r1: Found 3 notifications
-  failure args=b result=r1: Found 3 notifications
-  failure args=c result=r1: Found 3 notifications
+  success args=c result=r2: Found 0 notifications
+  failure: Couldn't load the data
 
 list_integrations — icon Plug01Icon — summary "1 lookup"
   running: Loading integrations…
-  success: Found 0 integrations
+  success: Done
   success args=none result=r1: Found 3 integrations
+  success args=none result=r2: Found 0 integrations
   success args=a result=r1: Found 3 integrations
+  success args=a result=r2: Found 0 integrations
   success args=b result=r1: Found 3 integrations
+  success args=b result=r2: Found 0 integrations
   success args=c result=r1: Found 3 integrations
-  failure: Found 0 integrations
-  failure args=none result=r1: Found 3 integrations
-  failure args=a result=r1: Found 3 integrations
-  failure args=b result=r1: Found 3 integrations
-  failure args=c result=r1: Found 3 integrations
+  success args=c result=r2: Found 0 integrations
+  failure: Couldn't load the data
 
 list_issues — icon ListIcon — summary "1 lookup"
   running: Loading issues…
-  success: Found 0 issues
+  success: Done
   success args=none result=r1: Found 3 issues
+  success args=none result=r2: Found 0 issues
   success args=a result=r1: Found 3 issues
+  success args=a result=r2: Found 0 issues
   success args=b result=r1: Found 3 issues
+  success args=b result=r2: Found 0 issues
   success args=c result=r1: Found 3 issues
-  failure: Found 0 issues
-  failure args=none result=r1: Found 3 issues
-  failure args=a result=r1: Found 3 issues
-  failure args=b result=r1: Found 3 issues
-  failure args=c result=r1: Found 3 issues
+  success args=c result=r2: Found 0 issues
+  failure: Couldn't load the data
 
 list_mcp_presets — icon Plug01Icon — summary "1 lookup"
   running: Listing MCP services…
@@ -596,29 +612,29 @@ list_mcp_tools — icon Plug01Icon — summary "1 lookup"
 
 list_members — icon UserGroupIcon — summary "1 lookup"
   running: Loading members…
-  success: Found 0 members
+  success: Done
   success args=none result=r1: Found 3 members
+  success args=none result=r2: Found 0 members
   success args=a result=r1: Found 3 members
+  success args=a result=r2: Found 0 members
   success args=b result=r1: Found 3 members
+  success args=b result=r2: Found 0 members
   success args=c result=r1: Found 3 members
-  failure: Found 0 members
-  failure args=none result=r1: Found 3 members
-  failure args=a result=r1: Found 3 members
-  failure args=b result=r1: Found 3 members
-  failure args=c result=r1: Found 3 members
+  success args=c result=r2: Found 0 members
+  failure: Couldn't load the data
 
 list_objectives — icon Target01Icon — summary "1 lookup"
   running: Loading objectives…
-  success: Found 0 objectives
+  success: Done
   success args=none result=r1: Found 3 objectives
+  success args=none result=r2: Found 0 objectives
   success args=a result=r1: Found 3 objectives
+  success args=a result=r2: Found 0 objectives
   success args=b result=r1: Found 3 objectives
+  success args=b result=r2: Found 0 objectives
   success args=c result=r1: Found 3 objectives
-  failure: Found 0 objectives
-  failure args=none result=r1: Found 3 objectives
-  failure args=a result=r1: Found 3 objectives
-  failure args=b result=r1: Found 3 objectives
-  failure args=c result=r1: Found 3 objectives
+  success args=c result=r2: Found 0 objectives
+  failure: Couldn't load the data
 
 list_page_database_views — icon Book02Icon — summary "1 lookup"
   running: Opening the page…
@@ -631,90 +647,94 @@ list_page_database_views — icon Book02Icon — summary "1 lookup"
 
 list_pages — icon BookOpen01Icon — summary "1 lookup"
   running: Reading the pages…
-  success: No pages
+  success: Done
   success args=none result=r1: 3 pages
+  success args=none result=r2: No pages
   success args=a result=r1: 3 pages
+  success args=a result=r2: No pages
   success args=b result=r1: 3 pages
+  success args=b result=r2: No pages
   success args=c result=r1: 3 pages
-  failure: No pages
-  failure args=none result=r1: 3 pages
-  failure args=a result=r1: 3 pages
-  failure args=b result=r1: 3 pages
-  failure args=c result=r1: 3 pages
+  success args=c result=r2: No pages
+  failure: Couldn't load the data
 
 list_projects — icon LayoutGridIcon — summary "1 lookup"
   running: Loading projects…
-  success: Found 0 projects
+  success: Done
   success args=none result=r1: Found 3 projects
+  success args=none result=r2: Found 0 projects
   success args=a result=r1: Found 3 projects
+  success args=a result=r2: Found 0 projects
   success args=b result=r1: Found 3 projects
+  success args=b result=r2: Found 0 projects
   success args=c result=r1: Found 3 projects
-  failure: Found 0 projects
-  failure args=none result=r1: Found 3 projects
-  failure args=a result=r1: Found 3 projects
-  failure args=b result=r1: Found 3 projects
-  failure args=c result=r1: Found 3 projects
+  success args=c result=r2: Found 0 projects
+  failure: Couldn't load the data
 
 list_pull_requests — icon GitPullRequestIcon — summary "1 lookup"
   running: Looking for pull requests…
-  success: No pull requests found
+  success: Done
   success args=none result=r1: 3 pull requests found
+  success args=none result=r2: No pull requests found
   success args=a result=r1: 3 pull requests found
+  success args=a result=r2: No pull requests found
   success args=b result=r1: 3 pull requests found
+  success args=b result=r2: No pull requests found
   success args=c result=r1: 3 pull requests found
+  success args=c result=r2: No pull requests found
   failure: Couldn't list the pull requests
 
 list_routine_runs — icon BubbleChatDelayIcon — summary "1 lookup"
   running: Reading the routine's runs…
-  success: 0 runs found
+  success: Done
   success args=none result=r1: 3 runs found
+  success args=none result=r2: 0 runs found
   success args=a result=r1: 3 runs found
+  success args=a result=r2: 0 runs found
   success args=b result=r1: 3 runs found
+  success args=b result=r2: 0 runs found
   success args=c result=r1: 3 runs found
-  failure: 0 runs found
-  failure args=none result=r1: 3 runs found
-  failure args=a result=r1: 3 runs found
-  failure args=b result=r1: 3 runs found
-  failure args=c result=r1: 3 runs found
+  success args=c result=r2: 0 runs found
+  failure: Couldn't load the data
 
 list_routines — icon BubbleChatDelayIcon — summary "1 lookup"
   running: Loading the routines…
-  success: Found 0 routines
+  success: Done
   success args=none result=r1: Found 3 routines
+  success args=none result=r2: Found 0 routines
   success args=a result=r1: Found 3 routines
+  success args=a result=r2: Found 0 routines
   success args=b result=r1: Found 3 routines
+  success args=b result=r2: Found 0 routines
   success args=c result=r1: Found 3 routines
-  failure: Found 0 routines
-  failure args=none result=r1: Found 3 routines
-  failure args=a result=r1: Found 3 routines
-  failure args=b result=r1: Found 3 routines
-  failure args=c result=r1: Found 3 routines
+  success args=c result=r2: Found 0 routines
+  failure: Couldn't load the data
 
 list_trash — icon Delete02Icon — summary "1 lookup"
   running: Loading the trash…
-  success: 0 items in the trash
+  success: Done
   success args=none result=r1: 3 items in the trash
+  success args=none result=r2: 0 items in the trash
   success args=a result=r1: 3 items in the trash
+  success args=a result=r2: 0 items in the trash
   success args=b result=r1: 3 items in the trash
+  success args=b result=r2: 0 items in the trash
   success args=c result=r1: 3 items in the trash
-  failure: 0 items in the trash
-  failure args=none result=r1: 3 items in the trash
-  failure args=a result=r1: 3 items in the trash
-  failure args=b result=r1: 3 items in the trash
-  failure args=c result=r1: 3 items in the trash
+  success args=c result=r2: 0 items in the trash
+  failure: Couldn't load the data
 
 list_views — icon SlidersHorizontalIcon — summary "1 lookup"
   running: Loading views…
-  success: Found 0 views
+  success: Done
   success args=none result=r1: Found 3 views
+  success args=none result=r2: Found 0 views
   success args=a result=r1: Found 3 views
+  success args=a result=r2: Found 0 views
   success args=b result=r1: Found 3 views
+  success args=b result=r2: Found 0 views
   success args=c result=r1: Found 3 views
-  failure: Found 0 views
-  failure args=none result=r1: Found 3 views
-  failure args=a result=r1: Found 3 views
-  failure args=b result=r1: Found 3 views
-  failure args=c result=r1: Found 3 views
+  success args=c result=r2: Found 0 views
+  failure: Couldn't load the data
 
 list_watches — icon CalendarClockIcon — summary "1 lookup"
   running: Reading reminders…
@@ -732,11 +752,15 @@ merge_pull_request — icon GitMergeIcon — summary "1 update"
 
 move_issues — icon AiAutoRotateIcon — summary "1 update"
   running: Moving between cycles…
-  success: No issues moved
+  success: Done
   success args=none result=r1: 3 issues moved
+  success args=none result=r2: No issues moved
   success args=a result=r1: 3 issues moved
+  success args=a result=r2: No issues moved
   success args=b result=r1: 3 issues moved
+  success args=b result=r2: No issues moved
   success args=c result=r1: 3 issues moved
+  success args=c result=r2: No issues moved
   failure: Couldn't move the issues
 
 move_to_trash — icon Delete02Icon — summary "1 update"
@@ -770,13 +794,23 @@ promote_feedback_to_issue — icon FileAddIcon — summary "1 update"
   success args=b result=r1: Feedback turned into MIN-42
   success args=c result=r1: Feedback turned into MIN-42
   failure: Could not turn the feedback into an issue
+  target args=none result=r1: /projects/11111111?issue=22222222
+  target args=a result=r1: /projects/11111111?issue=22222222
+  target args=a result=r2: /projects/11111111?issue=22222222
+  target args=b result=r1: /projects/11111111?issue=22222222
+  target args=b result=r2: /projects/11111111?issue=22222222
+  target args=c result=r1: /projects/11111111?issue=22222222
 
 propose_backlog — icon SparklesIcon — summary "1 action"
   running: Breaking the project down…
-  success: 0 issues proposed
+  success: Done
+  success args=none result=r1: 0 issues proposed
   success args=none result=r2: 7 issues proposed
+  success args=a result=r1: 0 issues proposed
   success args=a result=r2: 7 issues proposed
+  success args=b result=r1: 0 issues proposed
   success args=b result=r2: 7 issues proposed
+  success args=c result=r1: 0 issues proposed
   success args=c result=r2: 7 issues proposed
   failure: Couldn't break the project down
 
@@ -802,6 +836,10 @@ read_pull_request — icon GitPullRequestIcon — summary "1 lookup"
   success args=c result=r1: Pull request #17 read
   success args=c result=r2: Pull request #0 read
   failure: No pull request found for this issue
+  target args=none result=r1: /pull-requests?pr=77777777
+  target args=a result=r1: /pull-requests?pr=77777777
+  target args=b result=r1: /pull-requests?pr=77777777
+  target args=c result=r1: /pull-requests?pr=77777777
 
 read_routine_occurrence — icon BubbleChatDelayIcon — summary "1 lookup"
   running: Reading the run…
@@ -818,11 +856,15 @@ remember — icon AiBrain01Icon — summary "1 update"
 
 remove_issues_from_cycle — icon AiAutoRotateIcon — summary "1 update"
   running: Removing from cycle…
-  success: 0 issues removed from the cycle
+  success: Done
   success args=none result=r1: 4 issues removed from the cycle
+  success args=none result=r2: 0 issues removed from the cycle
   success args=a result=r1: 4 issues removed from the cycle
+  success args=a result=r2: 0 issues removed from the cycle
   success args=b result=r1: 4 issues removed from the cycle
+  success args=b result=r2: 0 issues removed from the cycle
   success args=c result=r1: 4 issues removed from the cycle
+  success args=c result=r2: 0 issues removed from the cycle
   failure: Couldn't remove from the cycle
 
 remove_member — icon UserMinus01Icon — summary "1 update"
@@ -853,7 +895,7 @@ resolve_page_thread — icon CheckIcon — summary "1 update"
 
 resolve_pull_request_threads — icon CheckIcon — summary "1 update"
   running: Resolving the conversations…
-  success: Could not resolve the conversations
+  success: Done
   success args=none result=r1: 2 conversations resolved, 1 failed
   success args=none result=r2: 2 conversations were already resolved
   success args=a result=r1: 2 conversations resolved, 1 failed
@@ -887,50 +929,58 @@ search_conversations — icon MessageMultiple01Icon — summary "1 lookup"
   running: Reading recent conversations…
   running args=a result=none: Searching past conversations for “login bug”…
   running args=b result=none: Searching past conversations for “a search query that is clearly longer than forty characters”…
-  success: No past conversation found
+  success: Done
   success args=none result=r1: 3 past conversations found
+  success args=none result=r2: No past conversation found
   success args=a result=r1: 3 past conversations found
+  success args=a result=r2: No past conversation found
   success args=b result=r1: 3 past conversations found
+  success args=b result=r2: No past conversation found
   success args=c result=r1: 3 past conversations found
+  success args=c result=r2: No past conversation found
   failure: Couldn't search past conversations
 
 search_issues — icon Search01Icon — summary "1 lookup"
   running: Searching “…”…
   running args=a result=none: Searching “login bug”…
   running args=b result=none: Searching “a search query that is clearly longer th…”…
-  success: Found 0 issues
+  success: Done
   success args=none result=r1: Found 3 issues
+  success args=none result=r2: Found 0 issues
   success args=a result=r1: Found 3 issues
+  success args=a result=r2: Found 0 issues
   success args=b result=r1: Found 3 issues
+  success args=b result=r2: Found 0 issues
   success args=c result=r1: Found 3 issues
-  failure: Found 0 issues
-  failure args=none result=r1: Found 3 issues
-  failure args=a result=r1: Found 3 issues
-  failure args=b result=r1: Found 3 issues
-  failure args=c result=r1: Found 3 issues
+  success args=c result=r2: Found 0 issues
+  failure: Couldn't load the data
 
 search_pages — icon BookOpen01Icon — summary "1 lookup"
   running: Searching the pages…
   running args=a result=none: Searching the pages for “login bug”…
   running args=b result=none: Searching the pages for “a search query that is clearly longer than forty characters”…
-  success: No page found
+  success: Done
   success args=none result=r1: 3 pages found
+  success args=none result=r2: No page found
   success args=a result=r1: 3 pages found
+  success args=a result=r2: No page found
   success args=b result=r1: 3 pages found
+  success args=b result=r2: No page found
   success args=c result=r1: 3 pages found
-  failure: No page found
-  failure args=none result=r1: 3 pages found
-  failure args=a result=r1: 3 pages found
-  failure args=b result=r1: 3 pages found
-  failure args=c result=r1: 3 pages found
+  success args=c result=r2: No page found
+  failure: Couldn't load the data
 
 search_tools — icon FileStackIcon — summary "1 action"
   running: Loading tools…
-  success: Loaded 0 tools
+  success: Done
   success args=none result=r1: Loaded 3 tools
+  success args=none result=r2: Loaded 0 tools
   success args=a result=r1: Loaded 3 tools
+  success args=a result=r2: Loaded 0 tools
   success args=b result=r1: Loaded 3 tools
+  success args=b result=r2: Loaded 0 tools
   success args=c result=r1: Loaded 3 tools
+  success args=c result=r2: Loaded 0 tools
   failure: Couldn't load tools
 
 set_issue_categories — icon TagsIcon — summary "1 update"
@@ -1097,7 +1147,7 @@ update_watch — icon CalendarClockIcon — summary "1 update"
   success: Reminder updated
   failure: Couldn't update the reminder
 
-view_image — icon Image01Icon — summary "1 update"
+view_image — icon Image01Icon — summary "1 lookup"
   running: Viewing image…
   success: Image viewed
   failure: Couldn't view the image
@@ -1106,15 +1156,15 @@ web_search — icon GlobeIcon — summary "1 search"
   running: Searching the web for “…”…
   running args=a result=none: Searching the web for “login bug”…
   running args=b result=none: Searching the web for “a search query that is clearly longer th…”…
-  success: No result for “…”
+  success: Done
   success args=none result=r1: 3 sources found for “…”
-  success args=a result=none: No result for “login bug”
+  success args=none result=r2: No result for “…”
   success args=a result=r1: 3 sources found for “login bug”
   success args=a result=r2: No result for “login bug”
-  success args=b result=none: No result for “a search query that is clearly longer th…”
   success args=b result=r1: 3 sources found for “a search query that is clearly longer th…”
   success args=b result=r2: No result for “a search query that is clearly longer th…”
   success args=c result=r1: 3 sources found for “…”
+  success args=c result=r2: No result for “…”
   failure: Web search failed
 
 no_such_tool — icon LayoutGridIcon — summary "1 action"

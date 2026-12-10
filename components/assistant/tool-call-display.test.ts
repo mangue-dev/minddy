@@ -12,7 +12,8 @@ import {
 import type { ToolCallItem } from "@/lib/tool-call-view";
 import { ADMIN_TOOL_NAMES } from "@/lib/server/assistant/admin-tools";
 import { NUMO_TOOL_NAMES } from "@/lib/server/assistant/tool-policy";
-import messages from "@/messages/en.json";
+import { ADMIN_READ_TOOLS } from "@/lib/server/assistant/admin-tools";
+import enMessages from "@/messages/en.json";
 
 /**
  * Freezes what the thread shows for every tool line, with the real English
@@ -23,7 +24,7 @@ import messages from "@/messages/en.json";
  */
 
 type Translate = Parameters<typeof toolCallLabel>[1];
-const t: Translate = createTranslator({ locale: "en", messages, namespace: "ToolCall" });
+const t: Translate = createTranslator({ locale: "en", messages: enMessages, namespace: "ToolCall" });
 
 // Every name the thread has a line for: the Numo tools, the instance
 // administration tools and the two steps the loop shows as tool calls.
@@ -33,6 +34,9 @@ const PROJECT = "11111111-1111-4111-8111-111111111111";
 const ISSUE = "22222222-2222-4222-8222-222222222222";
 const PAGE = "33333333-3333-4333-8333-333333333333";
 const OBJECTIVE = "44444444-4444-4444-8444-444444444444";
+const VIEW = "55555555-5555-4555-8555-555555555555";
+const ROUTINE = "66666666-6666-4666-8666-666666666666";
+const PULL_REQUEST = "77777777-7777-4777-8777-777777777777";
 
 const ARGS: Record<string, Record<string, unknown>> = {
   none: {},
@@ -102,10 +106,11 @@ const RESULTS: Record<string, unknown> = {
     moved: 3,
     removed: 4,
     file_name: "report.csv",
-    view: { name: "Open bugs" },
+    view: { id: VIEW, name: "Open bugs" },
     objective: { id: OBJECTIVE, project_id: PROJECT, name: "Q1 launch" },
     category: { name: "Backend" },
-    routine: { title: "Weekly digest" },
+    routine: { id: ROUTINE, title: "Weekly digest" },
+    id: PULL_REQUEST,
     number: 17,
     note: "already merged",
     changed: rows(2),
@@ -208,5 +213,59 @@ describe("tool lines in the thread", () => {
       expect(toolCallTarget(item(name, "complete", false, "a", "r1")), name).toBeNull();
       expect(toolCallTarget(item(name, "running", true, "a", "r1")), name).toBeNull();
     }
+  });
+});
+
+describe("action lines after a MIN-1109 / MIN-1110 decision", () => {
+  const call = (
+    name: string,
+    over: Partial<ToolCallItem> = {},
+  ): ToolCallItem => ({ id: "c", name, arguments: "{}", status: "complete", success: true, ...over });
+
+  it("shows the generic done label, never a count, for a complete call without a result", () => {
+    for (const name of ["list_issues", "search_issues", "get_objective", "search_pages", "web_search", "fill_cycle"]) {
+      expect(toolCallLabel(call(name), t), name).toBe("Done");
+    }
+    expect(toolCallLabel(call("list_issues", { result: { issues: [] } }), t)).toBe("Found 0 issues");
+  });
+
+  it("uses one failure label for every read that has no failure line of its own", () => {
+    const labels = ["list_issues", "search_issues", "get_objective", "search_pages", "list_projects", "get_account_settings"]
+      .map((name) => toolCallLabel(call(name, { success: false }), t));
+    expect(new Set(labels)).toEqual(new Set(["Couldn't load the data"]));
+    // A read with its own failure line keeps it.
+    expect(toolCallLabel(call("get_issue", { success: false }), t)).toBe("Issue not found");
+    expect(toolCallLabel(call("get_cycle", { success: false }), t)).toBe("Couldn't load the cycle");
+  });
+
+  it("derives the summary family from the policy and the admin read list", () => {
+    const family = (name: string) => summarizeToolCalls([call(name)], t);
+    expect(family("view_image")).toBe("1 lookup");
+    expect(family("get_objective")).toBe("1 lookup");
+    expect(family("list_page_database_views")).toBe("1 lookup");
+    expect(family("list_watches")).toBe("1 lookup");
+    expect(family("create_watch")).toBe("1 update");
+    expect(family("notify_me")).toBe("1 update");
+    expect(family("web_search")).toBe("1 search");
+    expect(family("ask_user")).toBe("1 action");
+    expect(family("no_such_tool")).toBe("1 action");
+    for (const name of ADMIN_READ_TOOLS) expect(family(name), name).toBe("1 lookup");
+    for (const name of ADMIN_TOOL_NAMES) {
+      if (!ADMIN_READ_TOOLS.has(name)) expect(family(name), name).toBe("1 update");
+    }
+  });
+
+  it("links the objects a completed promote, routine, pull request or view action produced", () => {
+    const done = (name: string, args: Record<string, unknown>, result: Record<string, unknown>) =>
+      toolCallTarget(call(name, { arguments: JSON.stringify(args), result }));
+    expect(done("promote_feedback_to_issue", { project_id: PROJECT }, { issue: { id: ISSUE, number: 7, project_id: PROJECT } }))
+      .toBe(`/projects/11111111?issue=22222222`);
+    expect(done("create_routine", { project_id: PROJECT }, { routine: { id: OBJECTIVE } }))
+      .toBe("/projects/11111111/routines?routine=44444444");
+    expect(done("create_routine", {}, { routine: { id: OBJECTIVE } })).toBe("/routines?routine=44444444");
+    expect(done("read_pull_request", { project_id: PROJECT }, { id: PAGE, number: 3 })).toBe("/pull-requests?pr=33333333");
+    expect(done("read_pull_request", {}, { number: 3 })).toBeNull();
+    expect(done("create_view", { project_id: PROJECT }, { view: { id: PAGE } })).toBe("/projects/11111111?view=33333333");
+    expect(done("create_view", {}, { view: { id: PAGE } })).toBe("/all?view=33333333");
   });
 });
