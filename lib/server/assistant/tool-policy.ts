@@ -78,6 +78,12 @@ interface PolicyTraits {
   replay?: "retry";
   /** Characters of the serialized result the model reads. */
   resultLimit?: number | ((args: Args) => number);
+  /**
+   * A read the durable ledger does not replay and no project `read`
+   * capability marks, because it is personal. The thread display counts it as
+   * a lookup next to the tools `isNumoReadTool` already derives.
+   */
+  reads?: true;
   /** A read whose text can show images: its result lists them for view_image (MIN-728). */
   readsDocument?: true;
   /** A read whose database transport a stopped turn cancels. */
@@ -132,11 +138,11 @@ type NumoToolPolicy = PolicyTraits & (
 
 export const NUMO_TOOL_POLICY = {
   // ── The user's own data and the outside world ───────────────────────
-  list_mcp_tools: { scope: "personal", capability: "personal", resultLimit: MCP_MAX_RESULT_BYTES },
+  list_mcp_tools: { scope: "personal", capability: "personal", reads: true, resultLimit: MCP_MAX_RESULT_BYTES },
   call_mcp_tool: {
     scope: "personal", capability: "personal_write", sensitive: "external", resultLimit: MCP_MAX_RESULT_BYTES,
   },
-  list_mcp_presets: { scope: "personal", capability: "personal" },
+  list_mcp_presets: { scope: "personal", capability: "personal", reads: true },
   configure_mcp_connection: { scope: "personal", capability: "personal_write", sensitive: "external" },
   list_projects: { scope: "personal", capability: "personal", replay: "retry", cancellableRead: true },
   list_global_filter_options: { scope: "personal", capability: "personal", replay: "retry" },
@@ -192,10 +198,10 @@ export const NUMO_TOOL_POLICY = {
   forget: { scope: "personal", capability: "personal", surface: "memory" },
   // The search in earlier conversations (MIN-956) reads only the user's own
   // Numo history, and goes with the memory.
-  search_conversations: { scope: "personal", capability: "personal", surface: "memory" },
+  search_conversations: { scope: "personal", capability: "personal", surface: "memory", reads: true },
   // A page of a past conversation: read_conversation bounds the page itself
   // and says where the next one starts, so the cut never applies.
-  read_conversation: { scope: "personal", capability: "personal", surface: "memory", resultLimit: 32_000 },
+  read_conversation: { scope: "personal", capability: "personal", surface: "memory", reads: true, resultLimit: 32_000 },
   // Numo's journal (MIN-927) is the user's own as well: an entry may name a
   // project the user can open, but it changes nothing in it.
   journal_write: { scope: "personal", capability: "personal", surface: "journal", background: "own" },
@@ -203,7 +209,7 @@ export const NUMO_TOOL_POLICY = {
   // Numo's reminders (MIN-923) are the user's own too. Listing, changing and
   // cancelling change no project; setting one reads its target, so it needs
   // read access to that project, unless it is personal (MIN-982).
-  list_watches: { scope: "personal", capability: "personal", surface: "reminder" },
+  list_watches: { scope: "personal", capability: "personal", surface: "reminder", reads: true },
   cancel_watch: { scope: "personal", capability: "personal", surface: "reminder_write" },
   update_watch: { scope: "personal", capability: "personal", surface: "reminder_write" },
   create_watch: { scope: "project_or_personal", capability: "read", surface: "reminder_write" },
@@ -432,3 +438,31 @@ export const JOURNAL_TOOLS = numoToolsWhere((policy) => policy.surface === "jour
 export const REMINDER_WRITE_TOOLS = numoToolsWhere((policy) => policy.surface === "reminder_write");
 export const REMINDER_TOOLS = numoToolsWhere((policy) =>
   policy.surface === "reminder" || policy.surface === "reminder_write");
+
+/**
+ * The instance administration reads. The administration tools are a separate
+ * registry (`admin-tools.ts`, server-only) with no policy row, so the thread
+ * display reads their names from here.
+ */
+export const ADMIN_READ_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "admin_get_instance_models",
+  "admin_get_costs",
+  "admin_find_account",
+  "admin_get_account",
+]);
+
+/** The personal reads the policy marks with `reads`. */
+export const PERSONAL_READ_TOOL_NAMES = numoToolsWhere((policy) => policy.reads === true);
+
+/**
+ * A tool that only reads: the durable ledger replays it, it needs the
+ * project's `read` capability, it is a marked personal read, or it is an
+ * administration read.
+ */
+export function isNumoReadTool(name: string): boolean {
+  const policy = numoToolPolicy(name);
+  if (!policy) return ADMIN_READ_TOOL_NAMES.has(name);
+  return policy.replay === "retry" ||
+    (policy.scope === "project" && policy.capability === "read") ||
+    policy.reads === true;
+}

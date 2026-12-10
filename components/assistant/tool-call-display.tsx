@@ -14,7 +14,7 @@ import { WatchProposalCard, watchProposalOf } from "./watch-proposal-card";
 import { liveSecretOf, SecretCallout } from "./secret-callout";
 import { useGroupedActions } from "./grouped-actions-context";
 import type { MessageKey } from "@/lib/i18n-keys";
-import { numoToolPolicy, type NumoToolName } from "@/lib/server/assistant/tool-policy";
+import { isNumoReadTool, type NumoToolName } from "@/lib/server/assistant/tool-policy";
 import type { SeedProposal } from "@/lib/seed/types";
 import { WAITS_FOR_USER_TOOL_NAMES, type ToolCallItem } from "@/lib/tool-call-view";
 import { ROUTINE_ICON } from "@/components/feature-icons";
@@ -763,7 +763,7 @@ export function toolCallLabel(item: ToolCallItem, t: TranslateFn): string {
   const success = item.success ?? true;
   if (item.status === "complete") {
     if (success && item.result == null && labelReadsResult(meta)) return t("done");
-    if (!success && !("getLabel" in meta) && !meta.failure && isReadTool(item.name)) {
+    if (!success && !("getLabel" in meta) && !meta.failure && isNumoReadTool(item.name)) {
       return t("readFailed");
     }
   }
@@ -907,42 +907,12 @@ const ACTION_KIND: Record<string, ActionKind> = {
   search_tools: "other",
 };
 
-/** The instance administration reads, equal to `ADMIN_READ_TOOLS`
- * (`admin-tools.ts` is server-only; `tool-call-display.test.ts` keeps the
- * two in step). */
-const ADMIN_READ_TOOL_NAMES: ReadonlySet<string> = new Set([
-  "admin_get_instance_models",
-  "admin_get_costs",
-  "admin_find_account",
-  "admin_get_account",
-]);
-
-/** Reads the policy does not mark: no ledger replay and no project `read`
- * capability, because they are personal. */
-const PERSONAL_READ_TOOL_NAMES: ReadonlySet<string> = new Set([
-  "list_mcp_tools",
-  "list_mcp_presets",
-  "list_watches",
-  "search_conversations",
-  "read_conversation",
-]);
-
-/** A tool that only reads, by its policy: the durable ledger replays it, or
- * it needs the project's `read` capability. */
-function isReadTool(name: string): boolean {
-  const policy = numoToolPolicy(name);
-  if (!policy) return ADMIN_READ_TOOL_NAMES.has(name);
-  return policy.replay === "retry" ||
-    (policy.scope === "project" && policy.capability === "read") ||
-    PERSONAL_READ_TOOL_NAMES.has(name);
-}
-
 function actionKind(name: string): ActionKind {
   const known = ACTION_KIND[name];
   if (known) return known;
   // A question or a seed proposal writes nothing: it waits for the user.
   if (WAITS_FOR_USER_TOOL_NAMES.has(name)) return "other";
-  if (isReadTool(name)) return "lookup";
+  if (isNumoReadTool(name)) return "lookup";
   // A tool the thread does not know (since removed) is counted without
   // claiming what it did.
   return name in TOOL_META ? "update" : "other";
