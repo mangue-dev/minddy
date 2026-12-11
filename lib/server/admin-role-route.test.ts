@@ -91,7 +91,7 @@ describe("POST /api/admin/users/role", () => {
   });
 
   it("does not count an address of ADMIN_EMAILS that no confirmed account holds", async () => {
-    process.env.ADMIN_EMAILS = "ops@typo.example, pending@example.test";
+    process.env.ADMIN_EMAILS = "nobody@example.test, pending@example.test";
     mocks.rpc.mockImplementation(async (name: string, args?: { p_email?: string }) => {
       if (name !== "get_admin_account") return { data: [{ user_id: TARGET }], error: null };
       return args?.p_email === "pending@example.test"
@@ -114,6 +114,37 @@ describe("POST /api/admin/users/role", () => {
     // Its own address in ADMIN_EMAILS does not count as somebody else.
     process.env.ADMIN_EMAILS = "member@example.test";
     expect((await post({ userId: TARGET, admin: false })).status).toBe(409);
+  });
+
+  it("never leaves the instance without an administrator when two remove each other at once", async () => {
+    // One account store for both requests: every call yields, so the two
+    // removals interleave as concurrent requests would.
+    const roles = new Map([[TARGET, "admin"], [OTHER, "admin"]]);
+    mocks.getUserById.mockImplementation(async (id: string) =>
+      ({ data: { user: { id, email: `${id}@example.test`, app_metadata: { role: roles.get(id) ?? null } } }, error: null }));
+    mocks.rpc.mockImplementation(async (name: string) => name === "get_role_admin_accounts"
+      ? { data: [...roles].filter(([, role]) => role === "admin").map(([user_id]) => ({ user_id })), error: null }
+      : { data: [], error: null });
+    mocks.updateUserById.mockImplementation(async (id: string, { app_metadata }: { app_metadata: { role: string | null } }) => {
+      roles.set(id, app_metadata.role ?? "");
+      return { error: null };
+    });
+
+    const responses = await Promise.all([post({ userId: TARGET, admin: false }), post({ userId: OTHER, admin: false })]);
+
+    expect([...roles.values()].filter((role) => role === "admin").length).toBeGreaterThan(0);
+    expect(responses.some((response) => response.status === 409)).toBe(true);
+  });
+
+  it("gives the role back when another administrator left while it was being removed", async () => {
+    mocks.getUserById.mockResolvedValue(target("admin"));
+    mocks.rpc
+      .mockResolvedValueOnce({ data: [{ user_id: TARGET }, { user_id: OTHER }], error: null })
+      .mockResolvedValueOnce({ data: [], error: null });
+    const response = await post({ userId: TARGET, admin: false });
+    expect(response.status).toBe(409);
+    expect(mocks.updateUserById).toHaveBeenNthCalledWith(1, TARGET, { app_metadata: { role: null } });
+    expect(mocks.updateUserById).toHaveBeenNthCalledWith(2, TARGET, { app_metadata: { role: "admin" } });
   });
 
   it("writes nothing when the role is already as asked", async () => {
