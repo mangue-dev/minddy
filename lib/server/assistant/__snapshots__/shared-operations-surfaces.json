@@ -1,0 +1,1195 @@
+{
+  "add_objective_comment: core refusal": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "bodyRequired"
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "invalid_params",
+          "message": "bodyRequired"
+        }
+      }
+    }
+  },
+  "add_objective_comment: other project's objective": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "Objective not found in this project."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "not_found",
+          "message": "Objective not found in this project."
+        }
+      }
+    }
+  },
+  "add_objective_comment: reader without comment access": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "The user is a Reader in this project and is not allowed to comment. Tell the user plainly; do not retry. The project owner can allow comments."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "forbidden",
+          "message": "Your role in this project is read-only: you cannot comment. Ask the project owner for comment access."
+        }
+      }
+    }
+  },
+  "add_objective_comment: success": {
+    "numo": {
+      "success": true,
+      "result": {
+        "comment": {
+          "id": "comment-9",
+          "body": "Hello"
+        }
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "comment": {
+          "id": "comment-9",
+          "body": "Hello"
+        }
+      }
+    }
+  },
+  "add_resource: comment of someone else": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "Comment not found on this parent or not authored by you."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "not_found",
+          "message": "Comment not found on this issue."
+        }
+      }
+    }
+  },
+  "add_resource: insert fails": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "insert failed"
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "database_error",
+          "message": "insert failed"
+        }
+      }
+    }
+  },
+  "add_resource: link on an issue comment": {
+    "numo": {
+      "success": true,
+      "result": {
+        "resource": {
+          "id": "resource-1",
+          "kind": "link",
+          "url": "https://example.com/a",
+          "title": "Example"
+        }
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "resource": {
+          "id": "resource-1",
+          "kind": "link",
+          "url": "https://example.com/a",
+          "title": "Example",
+          "comment_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+        }
+      }
+    }
+  },
+  "add_resource: objective parent (Numo only)": {
+    "numo": {
+      "success": true,
+      "result": {
+        "resource": {
+          "id": "resource-1",
+          "kind": "page",
+          "page_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          "title": "Roadmap page"
+        }
+      }
+    }
+  },
+  "add_resource: page on an issue": {
+    "numo": {
+      "success": true,
+      "result": {
+        "resource": {
+          "id": "resource-1",
+          "kind": "page",
+          "page_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          "title": "Roadmap page"
+        }
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "resource": {
+          "id": "resource-1",
+          "kind": "page",
+          "page_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          "title": "Roadmap page",
+          "comment_id": null
+        }
+      }
+    }
+  },
+  "add_resource: unknown page": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "Page not found in this project."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "not_found",
+          "message": "Page not found in this project."
+        }
+      }
+    }
+  },
+  "add_resource: unreachable link": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "That url can't be reached — it must be a public http(s) address."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "invalid_params",
+          "message": "That url can't be reached: it must be a public http(s) address."
+        }
+      }
+    }
+  },
+  "add_scratchpad_tasks: end of the note": {
+    "numo": {
+      "success": true,
+      "result": {
+        "added": 2,
+        "rev": 4,
+        "progress": {
+          "done": 1,
+          "total": 4
+        },
+        "tasks": [
+          {
+            "index": 0,
+            "text": "first",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "index": 1,
+            "text": "second",
+            "state": "completed",
+            "depth": 0
+          },
+          {
+            "index": 2,
+            "text": "third",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "index": 3,
+            "text": "child",
+            "state": "in_progress",
+            "depth": 1
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "content": "## Today\n- [ ] first\n- [x] second\n- [ ] third\n  - [~] child\n",
+        "rev": 4,
+        "progress": {
+          "done": 1,
+          "total": 4
+        },
+        "tasks": [
+          {
+            "index": 0,
+            "text": "first",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "index": 1,
+            "text": "second",
+            "state": "completed",
+            "depth": 0
+          },
+          {
+            "index": 2,
+            "text": "third",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "index": 3,
+            "text": "child",
+            "state": "in_progress",
+            "depth": 1
+          }
+        ]
+      }
+    }
+  },
+  "add_scratchpad_tasks: under a section": {
+    "numo": {
+      "success": true,
+      "result": {
+        "added": 1,
+        "rev": 4,
+        "progress": {
+          "done": 1,
+          "total": 3
+        },
+        "tasks": [
+          {
+            "index": 0,
+            "text": "first",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "index": 1,
+            "text": "second",
+            "state": "completed",
+            "depth": 0
+          },
+          {
+            "index": 2,
+            "text": "under today",
+            "state": "pending",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "content": "## Today\n- [ ] first\n- [x] second\n- [ ] under today\n",
+        "rev": 4,
+        "progress": {
+          "done": 1,
+          "total": 3
+        },
+        "tasks": [
+          {
+            "index": 0,
+            "text": "first",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "index": 1,
+            "text": "second",
+            "state": "completed",
+            "depth": 0
+          },
+          {
+            "index": 2,
+            "text": "under today",
+            "state": "pending",
+            "depth": 0
+          }
+        ]
+      }
+    }
+  },
+  "add_scratchpad_tasks: unknown section": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "Section \"Nowhere\" was not found. Existing sections: Today. Omit \"section\" to add at the end, or create the heading with set_scratchpad first."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "invalid_params",
+          "message": "Section \"Nowhere\" was not found. Omit \"section\" to add at the end, or create the heading first with minddy_set_scratchpad."
+        }
+      }
+    }
+  },
+  "create_routine: databaseError": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "Could not save the routine."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "database_error",
+          "message": "Could not save the routine."
+        }
+      }
+    }
+  },
+  "create_routine: invalidSchedule": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "The cadence does not hold together: 'weekly' needs at least one weekday in `weekdays` (0=Sunday…6=Saturday) and no days_of_month; 'monthly' needs at least one day in `days_of_month` (1–31) and no weekdays; hour is 0–23 and minute 0–59."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "invalid_params",
+          "message": "The cadence does not hold together: 'weekly' needs at least one weekday in `weekdays` (0=Sunday…6=Saturday) and no days_of_month; 'monthly' needs at least one day in `days_of_month` (1–31) and no weekdays; hour is 0–23 and minute 0–59."
+        }
+      }
+    }
+  },
+  "create_routine: ownerOnly": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "Only the project's OWNER can create or change a routine — it is their usage budget that runs every time. Tell the user plainly; there is no way around it, do not retry and do not offer one."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "forbidden",
+          "message": "Only the project's OWNER can create or change a routine — it is their usage budget that runs every time. Tell the user plainly; there is no way around it, do not retry and do not offer one."
+        }
+      }
+    }
+  },
+  "create_routine: routineNotFound": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "No routine with that id in this project. List the routines to find the right id."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "not_found",
+          "message": "No routine with that id in this project. List the routines to find the right id."
+        }
+      }
+    }
+  },
+  "create_routine: success": {
+    "numo": {
+      "success": true,
+      "result": {
+        "routine": {
+          "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+          "title": "Review",
+          "trigger": {
+            "type": "schedule"
+          },
+          "waiting_count": 0,
+          "trigger_error": null,
+          "legacy_proposal": false,
+          "prompt": "Review the board",
+          "max_spend_percent": 15,
+          "frequency": "daily",
+          "hour": 8,
+          "minute": 0,
+          "weekdays": [],
+          "days_of_month": [],
+          "timezone": "Europe/Paris",
+          "enabled": true,
+          "next_run_at": "2026-01-02T07:00:00Z",
+          "last_run_at": null,
+          "last_error": null
+        }
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "routine": {
+          "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+          "title": "Review",
+          "prompt": "Review the board",
+          "trigger": {
+            "type": "schedule"
+          },
+          "max_spend_percent": 15,
+          "frequency": "daily",
+          "hour": 8,
+          "minute": 0,
+          "weekdays": [],
+          "days_of_month": [],
+          "timezone": "Europe/Paris",
+          "enabled": true,
+          "next_run_at": "2026-01-02T07:00:00Z",
+          "last_run_at": null,
+          "last_error": null
+        }
+      }
+    }
+  },
+  "create_routine: unknownTimezone": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "That timezone is not a valid IANA name. Pass the user's timezone exactly as it appears in your context (e.g. 'Europe/Paris'), never a guess and never an abbreviation."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "invalid_params",
+          "message": "That timezone is not a valid IANA name. Pass the user's timezone exactly as it appears in your context (e.g. 'Europe/Paris'), never a guess and never an abbreviation."
+        }
+      }
+    }
+  },
+  "delete_comment: databaseError": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "The comment could not be deleted. Try again."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "database_error",
+          "message": "The comment could not be deleted. Try again."
+        }
+      }
+    }
+  },
+  "delete_comment: notAllowed": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "The user is a Reader in this project and is not allowed to comment. Tell the user plainly; do not retry. The project owner can allow comments."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "forbidden",
+          "message": "The user is a Reader in this project and is not allowed to comment. Tell the user plainly; do not retry. The project owner can allow comments."
+        }
+      }
+    }
+  },
+  "delete_comment: notAuthor": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "Only the comment's author can delete it, and this one was written by someone else."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "forbidden",
+          "message": "Only the comment's author can delete it, and this one was written by someone else."
+        }
+      }
+    }
+  },
+  "delete_comment: notFound": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "No comment with this id on this issue: it may already be deleted."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "not_found",
+          "message": "No comment with this id on this issue: it may already be deleted."
+        }
+      }
+    }
+  },
+  "delete_comment: notIssueComment": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "This comment is not on an issue; only issue comments can be deleted here."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "invalid_params",
+          "message": "This comment is not on an issue; only issue comments can be deleted here."
+        }
+      }
+    }
+  },
+  "delete_comment: success": {
+    "numo": {
+      "success": true,
+      "result": {
+        "deleted": true,
+        "comment_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        "was_thread_root": true
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "deleted": true,
+        "comment_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        "was_thread_root": true
+      }
+    }
+  },
+  "delete_routine: not found (MCP only)": {
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "not_found",
+          "message": "No routine with that id in this project. List the routines to find the right id."
+        }
+      }
+    }
+  },
+  "delete_routine: success (MCP only)": {
+    "mcp": {
+      "isError": false,
+      "body": {
+        "deleted": true,
+        "routine_id": "ffffffff-ffff-4fff-8fff-ffffffffffff"
+      }
+    }
+  },
+  "edit_scratchpad_text: no match": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "Could not find old_string in the scratchpad. It must match the stored text exactly, whitespace included — read it again with get_scratchpad and copy the passage verbatim (it may also have changed since you last read it, which is exactly what this refusal protects)."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "text_not_found",
+          "message": "Could not find old_string in the scratchpad. It must match the stored text exactly, whitespace included — read it again with minddy_get_scratchpad and copy the passage verbatim (it may also have changed since you last read it, which is exactly what this refusal protects)."
+        }
+      }
+    }
+  },
+  "edit_scratchpad_text: reword": {
+    "numo": {
+      "success": true,
+      "result": {
+        "rev": 4,
+        "progress": {
+          "done": 1,
+          "total": 2
+        },
+        "additions": 1,
+        "deletions": 1,
+        "diff": "Index: scratchpad.md\n===================================================================\n--- scratchpad.md\n+++ scratchpad.md\n@@ -1,3 +1,3 @@\n ## Today\n-- [ ] first\n+- [ ] primary\n - [x] second\n",
+        "tasks": [
+          {
+            "index": 0,
+            "text": "primary",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "index": 1,
+            "text": "second",
+            "state": "completed",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "rev": 4,
+        "progress": {
+          "done": 1,
+          "total": 2
+        },
+        "additions": 1,
+        "deletions": 1,
+        "diff": "Index: scratchpad.md\n===================================================================\n--- scratchpad.md\n+++ scratchpad.md\n@@ -1,3 +1,3 @@\n ## Today\n-- [ ] first\n+- [ ] primary\n - [x] second\n",
+        "tasks": [
+          {
+            "index": 0,
+            "text": "primary",
+            "state": "pending",
+            "depth": 0
+          },
+          {
+            "index": 1,
+            "text": "second",
+            "state": "completed",
+            "depth": 0
+          }
+        ]
+      }
+    }
+  },
+  "list_integrations: owner": {
+    "numo": {
+      "success": true,
+      "result": {
+        "integrations": [
+          {
+            "id": "integration-1",
+            "name": "App",
+            "kind": "issues",
+            "objective_id": null,
+            "revoked_at": null,
+            "webhook": {
+              "url": "https://example.com/hook",
+              "events": [
+                "issue.created"
+              ],
+              "scope": "all",
+              "last_status": "ok",
+              "last_at": "2026-01-02"
+            }
+          },
+          {
+            "id": "integration-0",
+            "name": "Plain",
+            "kind": "feedback",
+            "objective_id": null,
+            "revoked_at": "2026-01-04",
+            "webhook": null
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "integrations": [
+          {
+            "id": "integration-1",
+            "name": "App",
+            "kind": "issues",
+            "objective_id": null,
+            "key_prefix": "mk_abc",
+            "created_at": "2026-01-01",
+            "last_used_at": null,
+            "revoked": false,
+            "webhook": {
+              "url": "https://example.com/hook",
+              "events": [
+                "issue.created"
+              ],
+              "scope": "all",
+              "last_status": "ok",
+              "last_at": "2026-01-02"
+            }
+          },
+          {
+            "id": "integration-0",
+            "name": "Plain",
+            "kind": "feedback",
+            "objective_id": null,
+            "key_prefix": "mk_def",
+            "created_at": "2026-01-03",
+            "last_used_at": null,
+            "revoked": true,
+            "webhook": null
+          }
+        ]
+      }
+    }
+  },
+  "list_integrations: reader": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "The user is a Reader in this project: it is read-only for them, so this action is not available. Tell the user plainly; do not retry and do not look for a workaround. The project owner can change their role."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "forbidden",
+          "message": "Your role in this project is read-only (Reader): this tool needs Member access. Ask the project owner to change your role."
+        }
+      }
+    }
+  },
+  "list_objectives: with resources": {
+    "numo": {
+      "success": true,
+      "result": {
+        "objectives": [
+          {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "name": "Release",
+            "status": "planned",
+            "lead_user_id": null,
+            "target_date": null,
+            "resources": [
+              {
+                "id": "att-1",
+                "kind": "link",
+                "url": "https://example.com",
+                "title": "Spec"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "objectives": [
+          {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "name": "Release",
+            "description": "Ship it",
+            "status": "planned",
+            "lead_user_id": null,
+            "target_date": null,
+            "color": "blue",
+            "lead_name": null,
+            "progress": {
+              "done": 0,
+              "total": 0,
+              "percent": 0
+            },
+            "resources": [
+              {
+                "id": "att-1",
+                "kind": "link",
+                "url": "https://example.com",
+                "title": "Spec"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "list_routines": {
+    "numo": {
+      "success": true,
+      "result": {
+        "routines": [
+          {
+            "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+            "title": "Review",
+            "trigger": {
+              "type": "schedule"
+            },
+            "waiting_count": 0,
+            "trigger_error": null,
+            "legacy_proposal": false,
+            "max_spend_percent": 15,
+            "frequency": "daily",
+            "hour": 8,
+            "minute": 0,
+            "weekdays": [],
+            "days_of_month": [],
+            "timezone": "Europe/Paris",
+            "enabled": true,
+            "next_run_at": "2026-01-02T07:00:00Z",
+            "last_run_at": null,
+            "last_error": null
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "routines": [
+          {
+            "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+            "title": "Review",
+            "prompt": "Review the board",
+            "trigger": {
+              "type": "schedule"
+            },
+            "max_spend_percent": 15,
+            "frequency": "daily",
+            "hour": 8,
+            "minute": 0,
+            "weekdays": [],
+            "days_of_month": [],
+            "timezone": "Europe/Paris",
+            "enabled": true,
+            "next_run_at": "2026-01-02T07:00:00Z",
+            "last_run_at": null,
+            "last_error": null
+          }
+        ]
+      }
+    }
+  },
+  "set_scratchpad: stale expected_rev": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "The notebook changed since rev 1 (it is now at rev 3) — the user edited it meanwhile. Call get_scratchpad again, reapply your change onto the fresh content, then retry."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "conflict",
+          "message": "The scratchpad changed since rev 1 (it is now at rev 3). The user likely edited it in the app. Call minddy_get_scratchpad again, reapply your change onto the fresh content, and set it with the new rev."
+        }
+      }
+    }
+  },
+  "set_scratchpad: unconditional": {
+    "numo": {
+      "success": true,
+      "result": {
+        "rev": 4,
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
+        "tasks": [
+          {
+            "index": 0,
+            "text": "only",
+            "state": "pending",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "content": "- [ ] only\n",
+        "updated_at": "2026-01-01T00:00:00Z",
+        "rev": 4,
+        "progress": {
+          "done": 0,
+          "total": 1
+        }
+      }
+    }
+  },
+  "set_scratchpad: with expected_rev": {
+    "numo": {
+      "success": true,
+      "result": {
+        "rev": 4,
+        "progress": {
+          "done": 0,
+          "total": 1
+        },
+        "tasks": [
+          {
+            "index": 0,
+            "text": "one",
+            "state": "pending",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "content": "## New\n- [ ] one\n",
+        "updated_at": "2026-01-01T00:00:00Z",
+        "rev": 4,
+        "progress": {
+          "done": 0,
+          "total": 1
+        }
+      }
+    }
+  },
+  "update_routine: databaseError": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "Could not save the routine."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "database_error",
+          "message": "Could not save the routine."
+        }
+      }
+    }
+  },
+  "update_routine: invalidSchedule": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "The cadence does not hold together: 'weekly' needs at least one weekday in `weekdays` (0=Sunday…6=Saturday) and no days_of_month; 'monthly' needs at least one day in `days_of_month` (1–31) and no weekdays; hour is 0–23 and minute 0–59."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "invalid_params",
+          "message": "The cadence does not hold together: 'weekly' needs at least one weekday in `weekdays` (0=Sunday…6=Saturday) and no days_of_month; 'monthly' needs at least one day in `days_of_month` (1–31) and no weekdays; hour is 0–23 and minute 0–59."
+        }
+      }
+    }
+  },
+  "update_routine: ownerOnly": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "Only the project's OWNER can create or change a routine — it is their usage budget that runs every time. Tell the user plainly; there is no way around it, do not retry and do not offer one."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "forbidden",
+          "message": "Only the project's OWNER can create or change a routine — it is their usage budget that runs every time. Tell the user plainly; there is no way around it, do not retry and do not offer one."
+        }
+      }
+    }
+  },
+  "update_routine: routineNotFound": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "No routine with that id in this project. List the routines to find the right id."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "not_found",
+          "message": "No routine with that id in this project. List the routines to find the right id."
+        }
+      }
+    }
+  },
+  "update_routine: success": {
+    "numo": {
+      "success": true,
+      "result": {
+        "routine": {
+          "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+          "title": "Review",
+          "trigger": {
+            "type": "schedule"
+          },
+          "waiting_count": 0,
+          "trigger_error": null,
+          "legacy_proposal": false,
+          "prompt": "Review the board",
+          "max_spend_percent": 15,
+          "frequency": "daily",
+          "hour": 8,
+          "minute": 0,
+          "weekdays": [],
+          "days_of_month": [],
+          "timezone": "Europe/Paris",
+          "enabled": true,
+          "next_run_at": "2026-01-02T07:00:00Z",
+          "last_run_at": null,
+          "last_error": null
+        }
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "routine": {
+          "id": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+          "title": "Review",
+          "prompt": "Review the board",
+          "trigger": {
+            "type": "schedule"
+          },
+          "max_spend_percent": 15,
+          "frequency": "daily",
+          "hour": 8,
+          "minute": 0,
+          "weekdays": [],
+          "days_of_month": [],
+          "timezone": "Europe/Paris",
+          "enabled": true,
+          "next_run_at": "2026-01-02T07:00:00Z",
+          "last_run_at": null,
+          "last_error": null
+        }
+      }
+    }
+  },
+  "update_routine: unknownTimezone": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "That timezone is not a valid IANA name. Pass the user's timezone exactly as it appears in your context (e.g. 'Europe/Paris'), never a guess and never an abbreviation."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "invalid_params",
+          "message": "That timezone is not a valid IANA name. Pass the user's timezone exactly as it appears in your context (e.g. 'Europe/Paris'), never a guess and never an abbreviation."
+        }
+      }
+    }
+  },
+  "update_scratchpad_tasks: flip states": {
+    "numo": {
+      "success": true,
+      "result": {
+        "updated": 1,
+        "rev": 4,
+        "progress": {
+          "done": 2,
+          "total": 2
+        },
+        "tasks": [
+          {
+            "index": 0,
+            "text": "first",
+            "state": "completed",
+            "depth": 0
+          },
+          {
+            "index": 1,
+            "text": "second",
+            "state": "completed",
+            "depth": 0
+          }
+        ]
+      }
+    },
+    "mcp": {
+      "isError": false,
+      "body": {
+        "content": "## Today\n- [x] first\n- [x] second\n",
+        "rev": 4,
+        "progress": {
+          "done": 2,
+          "total": 2
+        },
+        "tasks": [
+          {
+            "index": 0,
+            "text": "first",
+            "state": "completed"
+          },
+          {
+            "index": 1,
+            "text": "second",
+            "state": "completed"
+          }
+        ]
+      }
+    }
+  },
+  "update_scratchpad_tasks: out of range": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "task_index 9 is out of range — the notebook has 2 task(s) (valid indices 0..1)."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "invalid_params",
+          "message": "task_index 9 is out of range: the scratchpad has 2 task(s) (valid indices 0..1)."
+        }
+      }
+    }
+  },
+  "update_scratchpad_tasks: stale rev": {
+    "numo": {
+      "success": false,
+      "result": {
+        "error": "The notebook changed since rev 1 (it is now at rev 3) — the user edited it meanwhile. Call get_scratchpad again for fresh task indices, then retry."
+      }
+    },
+    "mcp": {
+      "isError": true,
+      "body": {
+        "error": {
+          "code": "conflict",
+          "message": "The scratchpad changed since rev 1 (it is now at rev 3), so your task indices may no longer match. Call minddy_get_scratchpad again for fresh indices and retry."
+        }
+      }
+    }
+  }
+}

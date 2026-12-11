@@ -15,7 +15,7 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
 vi.mock("@/components/numo-icon", () => ({ NumoIcon: () => null }));
 vi.mock("@/lib/assistant-panel-context", () => ({ useAssistantPanelActions: () => ({ openIntent: state.openIntent }) }));
-vi.mock("@/lib/agent-api", () => ({ actOnPullRequestApi: state.act, prEndpoint: (id: string) => `/api/pull-requests/${id}` }));
+vi.mock("@/lib/agent-api", () => ({ postPrAction: state.act, prEndpoint: (id: string) => `/api/pull-requests/${id}` }));
 vi.mock("@/lib/pull-request-query", () => ({ pullRequestQueryOptions: (id: string) => ({ queryKey: ["pull-request", id], queryFn: () => state.detail() }) }));
 vi.mock("@/lib/pr-activity-query", () => ({ prReviewCommentsQueryOptions: (endpoint: string | null) => ({ queryKey: ["pr-review-comments", endpoint], queryFn: () => state.reviews() }) }));
 // Stubs for the UI primitives the component under test renders.
@@ -176,7 +176,7 @@ describe("usePrContextActions", () => {
     expect(state.act).not.toHaveBeenCalled();
     await act(async () => host.querySelector<HTMLButtonElement>("[data-confirm]")!.click());
     expect(optimistic).toHaveBeenCalledWith("pr-1", "closed");
-    expect(state.act).toHaveBeenCalledWith("pr-1", "close");
+    expect(state.act).toHaveBeenCalledWith("pr-1", { action: "close" });
     expect(rollback).toHaveBeenCalledOnce();
     expect(confirmed).not.toHaveBeenCalled();
     expect(state.toast.error).toHaveBeenCalledWith("Branch protected");

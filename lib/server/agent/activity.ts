@@ -1,5 +1,7 @@
 // Pure derivation without database or server-only imports, testable in Node/Vitest.
 
+import type { PullRequestState } from "@/lib/pull-request-contract";
+
 /**
  * Builds the issue → pull request map used by the project and global board
  * endpoints. Pull requests come from their own rows, in every state.
@@ -56,7 +58,7 @@ export interface IssuePrRef {
   /** Minddy ID used by the `?pr=` deep link regardless of PR state. */
   prId: string;
   prNumber: number;
-  state: "draft" | "open" | "merged" | "closed";
+  state: PullRequestState;
 }
 
 const LIVE_STATES = new Set(["draft", "open"]);

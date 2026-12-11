@@ -4,9 +4,9 @@ import { pullRequestStateFromRef, pullRequestStateToPropagate } from "./pr-state
 
 /**
  * `pullRequestStateFromRef` — what the forge GET says → the four minddy
- * words. Client twin of `prStateFromRef` (lib/server/agent/pull-requests.ts):
- * it feeds the live propagation of the open panel into the sidebar list, so
- * the two must never diverge or a merge confirmed on the server would be
+ * words. It is `prStateFromRef` from lib/pull-request-contract.ts, the same
+ * function the server uses: it feeds the live propagation of the open panel
+ * into the sidebar list, and a merge confirmed on the server must never be
  * repainted "open" by the panel a second later.
  *
  * ORDER is all it asserts, in two sentences: merged trumps closed, and a

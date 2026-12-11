@@ -25,3 +25,6 @@ d87efeb967cbe47a8ab6dcfb0ccc238f6bee2a4c:components/app-sidebar.tsx:generic-api-
 # MIN-1064: a one-letter sample address on a reserved test domain in the
 # retry test, replaced by a non-address value in the next commit.
 86a38e8e6f1021809465a58aaabaef996872cb55:lib/backend-availability.test.ts:minddy-personal-email-marker:80
+# MIN-1128: a synthetic forge-envelope test secret, replaced by "x".repeat(36)
+# in the next commit; the same value is allowlisted in webhook-routes.test.ts.
+832e1951f615782427268df8eec04a706dd09664:lib/server/git/webhook-pull-request.test.ts:generic-api-key:14

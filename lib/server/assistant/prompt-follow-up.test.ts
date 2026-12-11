@@ -8,13 +8,13 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const { buildGlobalSystemPrompt, buildSharedRules, buildSystemPrompt } = await import("./prompt");
-const { NUMO_TOOL_NAMES } = await import("./tool-policy");
-const { CORE_TOOL_NAMES, TOOL_FAMILIES } = await import("./tool-loading");
+const { NUMO_TOOL_NAMES, REMINDER_TOOLS } = await import("./tool-policy");
+const { CORE_TOOL_NAMES } = await import("./tool-loading");
+const { TOOL_FAMILIES } = await import("./tool-families");
 
 const RULE = "- **Following something over time**";
 const ALL_TOOLS: ReadonlySet<string> = new Set(NUMO_TOOL_NAMES);
 const CORE: ReadonlySet<string> = new Set(CORE_TOOL_NAMES);
-const REMINDER_TOOLS = ["create_watch", "list_watches", "update_watch", "cancel_watch"];
 
 const project = {
   id: "p1",
@@ -42,7 +42,7 @@ describe("following something over time (MIN-1019)", () => {
   });
 
   it("is left out where reminders are hidden (routines, mentions, a reminder's turn)", () => {
-    const pool = new Set([...ALL_TOOLS].filter((name) => !REMINDER_TOOLS.includes(name)));
+    const pool = new Set([...ALL_TOOLS].filter((name) => !REMINDER_TOOLS.has(name)));
     expect(buildSharedRules("en", CORE, undefined, pool)).not.toContain(RULE);
   });
 
@@ -57,9 +57,9 @@ describe("following something over time (MIN-1019)", () => {
   });
 
   it("describes in the catalog what a reminder watches", () => {
-    const reminders = TOOL_FAMILIES.find((family) => family.name === "Reminders");
-    expect(reminders?.summary).toMatch(/issue reaching a status/);
-    expect(reminders?.summary).toMatch(/new comment on an issue/);
-    expect(reminders?.summary).toMatch(/objective reaching a status/);
+    const { summary } = TOOL_FAMILIES.reminders.catalog;
+    expect(summary).toMatch(/issue reaching a status/);
+    expect(summary).toMatch(/new comment on an issue/);
+    expect(summary).toMatch(/objective reaching a status/);
   });
 });

@@ -41,3 +41,28 @@ export async function isReplayedForgeDelivery(
   console.error("[webhook-dedup] delivery_insert_failed", error.code);
   return false;
 }
+
+/**
+ * Releases the mark of a delivery whose handler threw, so a redelivery of the
+ * same id is processed instead of being absorbed as a replay. Successful
+ * deliveries keep their mark. A failed release only logs: the receiver still
+ * answers 200 and the event stays recoverable by a manual redelivery after the
+ * mark is cleared.
+ */
+export async function releaseForgeDelivery(
+  provider: RepoProviderId,
+  deliveryId: string | null | undefined,
+): Promise<void> {
+  const id = deliveryId?.trim();
+  if (!id) return;
+  try {
+    const { error } = await getServiceClient()
+      .from("forge_webhook_deliveries")
+      .delete()
+      .eq("provider", provider)
+      .eq("delivery_id", id);
+    if (error) console.error("[webhook-dedup] delivery_release_failed", error.code);
+  } catch (err) {
+    console.error("[webhook-dedup] delivery_release_failed", (err as Error).message);
+  }
+}

@@ -16,24 +16,25 @@ import {
 import { resolveUsageWindow } from "@/lib/billing-cycle";
 import { PlanLimitError } from "@/lib/server/plan-limit-error";
 import type { AiSurface, ByokModelKey } from "@/lib/ai-surfaces";
-import { usesByokForSurface } from "@/lib/server/ai-runtime";
+import { usesByokForSurface } from "@/lib/server/byok-usage";
+import { isBudgetExhausted, roundUsd } from "@/lib/usage-math";
 import { isManagedAiEnabled } from "@/lib/managed-services";
 
 /**
- * Usage budget (MIN-72) — the amount spent by a user in the current window,
- * aggregated from the ledger `ai_usage` (gross cost USD, broken down by feature).
+ * Usage budget (MIN-72): the amount a user spent in the current window,
+ * aggregated from the `ai_usage` ledger (gross cost in USD, by feature).
  *
- * Window: the Stripe billing cycle for subscribers (annual → subcycle
- * MONTHLY, usage resets each month even in annual payment), otherwise
- * the calendar month UTC; bounded by the watermark `agent_quota_resets` (reset
- * to zero admin — applies to the entire budget, not just agents). This
- * watermark is a REGISTER: several resets can coexist over the same period, and it is the MOST RECENT one which limits the window.
+ * Window: the Stripe billing cycle for subscribers (an annual plan resets
+ * monthly), otherwise the UTC calendar month. It is bounded by the
+ * `agent_quota_resets` watermark (an admin reset to zero, which applies to the
+ * whole budget, not just agents). That watermark is a REGISTER: several resets
+ * can coexist over one period, and the MOST RECENT one starts the window.
  *
- * Enforcement: `ensureUsageBudget` in PRE-FLIGHT before each costing action ;
- * the recording remains post-hoc best-effort (`recordAiUsage` never throw
- *) — a slight overrun on the last action is assumed, as in
- * Claude/ChatGPT. No 5 h/week window in v1 (session rate limits
- * remain anti-burst guard).
+ * Enforcement: `ensureUsageBudget` runs as a PRE-FLIGHT check before each
+ * costly action. Recording stays post hoc and best effort (`recordAiUsage`
+ * never throws), so a slight overrun on the last action is accepted, as in
+ * Claude and ChatGPT. There is no 5 h or weekly window in v1; session rate
+ * limits remain the anti-burst guard.
  */
 
 export interface UsagePeriod {
@@ -55,16 +56,14 @@ function monthWindow(now = new Date()): UsagePeriod {
 }
 
 /**
- * The BILLING PERIOD of this user, before any watermark - it is this which
- * limits the register of resets ("how many have we already offered on
- * this period?"), where `getUsagePeriod` responds to "since when have we counted
- *really? ".
+ * The BILLING PERIOD of this user, before any watermark. It bounds the reset
+ * register ("how many resets were already granted in this period?"), where
+ * `getUsagePeriod` answers "since when do we count?".
  *
- * Stripe cycle as soon as an ACTIVE subscription has its dates, independently of the
- * source of the effective plan: an admin override can coexist with a real
- * subscription, and it is then the cycle (not the calendar month) which limits
- * usage. Annual → MONTHLY subcycle: usage resets each month
- * even when payment is annual.
+ * It is the Stripe cycle as soon as an ACTIVE subscription has its dates,
+ * whatever the source of the effective plan: an admin override can coexist with
+ * a real subscription, and the cycle (not the calendar month) then bounds usage.
+ * An annual plan uses a MONTHLY subcycle, so usage resets monthly.
  */
 export function getBillingWindow(billing: ResolvedBilling): UsagePeriod {
   const account = billing.account;
@@ -85,9 +84,9 @@ export function getBillingWindow(billing: ResolvedBilling): UsagePeriod {
 /**
  * The last watermark placed on this account.
  *
- * `agent_quota_resets` is a REGISTER: an admin can place several on
- * the same period, and it is the MOST RECENT reset which sets the start
- * of the window counted — the previous ones are already behind it, they can no longer release anything.
+ * `agent_quota_resets` is a REGISTER: an admin can place several in one period,
+ * and the MOST RECENT reset sets the start of the counted window; earlier ones
+ * are already behind it and release nothing more.
  */
 export async function latestQuotaResetAt(userId: string): Promise<string | null> {
   const service = getServiceClient();
@@ -123,10 +122,6 @@ interface UsageRpcRow {
   cost: number | string;
   calls: number;
   runs: number;
-}
-
-function roundUsd(value: number): number {
-  return Math.round(value * 1e6) / 1e6;
 }
 
 /**
@@ -203,28 +198,49 @@ export function segmentizeUsage(
 }
 
 /**
+ * The one answer of every budget check to a failed read: let the call through
+ * and log a single line. A database outage must not shut down AI features or
+ * background jobs; the per-account provider key cap (`managed-ai-key.ts`)
+ * still bounds spending.
+ */
+export function budgetReadFailedOpen<T>(check: string, err: unknown, open: T): T {
+  console.error(`[usage] ${check} budget check failed, allowing the call:`, (err as Error).message);
+  return open;
+}
+
+/**
  * Pre-flight check: remaining budget → current usage; exhausted → 403
- * `usage_budget_exceeded`. Returns usage to avoid a second fetch.
+ * `usage_budget_exceeded`. Returns usage to avoid a second fetch, or `null`
+ * when the budget could not be read (the check fails open).
  */
 export async function ensureUsageBudget(
   userId: string,
   surface?: AiSurface,
   modelKeys?: ByokModelKey | readonly ByokModelKey[],
-): Promise<UserUsage> {
+): Promise<UserUsage | null> {
   const managed = isManagedAiEnabled();
-  const [usageRead, byokRead] = await Promise.allSettled([
-    getUserUsage(userId),
-    managed && surface && modelKeys
-      ? usesByokForSurface(userId, surface, modelKeys)
-      : Promise.resolve(false),
-  ]);
-  // Preserve usage-read error precedence while overlapping independent reads.
-  if (usageRead.status === "rejected") throw usageRead.reason;
-  if (byokRead.status === "rejected") throw byokRead.reason;
-  const usage = usageRead.value;
-  if (!managed || byokRead.value) return usage;
+  let usage: UserUsage;
+  try {
+    const [usageRead, byokRead] = await Promise.allSettled([
+      getUserUsage(userId),
+      managed && surface && modelKeys
+        ? usesByokForSurface(userId, surface, modelKeys)
+        : Promise.resolve(false),
+    ]);
+    // Only a failed usage read fails open. A failed BYOK lookup counts as
+    // "not BYOK", so it cannot lift a budget the usage read shows as spent.
+    if (usageRead.status === "rejected") throw usageRead.reason;
+    if (byokRead.status === "rejected") {
+      console.error("[usage] BYOK lookup failed; enforcing the managed budget",
+        byokRead.reason instanceof Error ? byokRead.reason.name : "unknown");
+    }
+    usage = usageRead.value;
+    if (!managed || (byokRead.status === "fulfilled" && byokRead.value)) return usage;
+  } catch (err) {
+    return budgetReadFailedOpen("pre-flight", err, null);
+  }
   const included = usage.billing.plan.includedUsageUsd;
-  if (usage.usedUsd >= included) {
+  if (isBudgetExhausted(usage.usedUsd, included)) {
     throw new PlanLimitError("usage_budget_exceeded", {
       used: roundUsd(usage.usedUsd),
       included,
@@ -239,22 +255,35 @@ export async function hasUsageBudget(
   surface?: AiSurface,
   modelKeys?: ByokModelKey | readonly ByokModelKey[],
 ): Promise<boolean> {
+  if (!isManagedAiEnabled()) return true;
+  if (surface && modelKeys && (await byokLookupOrManaged(userId, surface, modelKeys))) return true;
   try {
-    if (!isManagedAiEnabled()) return true;
-    if (surface && modelKeys && (await usesByokForSurface(userId, surface, modelKeys))) return true;
     const usage = await getUserUsage(userId);
-    return usage.usedUsd < usage.billing.plan.includedUsageUsd;
+    return !isBudgetExhausted(usage.usedUsd, usage.billing.plan.includedUsageUsd);
   } catch (err) {
-    // Best-effort: a read failure should not shut down background jobs.
-    console.error("[usage] budget check failed:", (err as Error).message);
-    return true;
+    return budgetReadFailedOpen("background", err, true);
+  }
+}
+
+/** A failed BYOK lookup counts as "not BYOK", as in `ensureUsageBudget`. */
+async function byokLookupOrManaged(
+  userId: string,
+  surface: AiSurface,
+  modelKeys: ByokModelKey | readonly ByokModelKey[],
+): Promise<boolean> {
+  try {
+    return await usesByokForSurface(userId, surface, modelKeys);
+  } catch (err) {
+    console.error("[usage] BYOK lookup failed; enforcing the managed budget",
+      err instanceof Error ? err.name : "unknown");
+    return false;
   }
 }
 
 /**
- * Budget of the OWNER of a project — for the feedback board AI (cron, posts
- * public): it is the owner who pays, not the visitor. Best-effort (true if
- * the project is not found): never break a public flow on a doubt.
+ * Budget of the OWNER of a project, for the feedback board AI (cron, public
+ * posts): the owner pays, not the visitor. An unknown project or a failed read
+ * lets the call through: never break a public flow on a doubt.
  */
 export async function ownerHasUsageBudget(
   projectId: string,
@@ -263,16 +292,16 @@ export async function ownerHasUsageBudget(
 ): Promise<boolean> {
   try {
     const service = getServiceClient();
-    const { data } = await service
+    const { data, error } = await service
       .from("projects")
       .select("owner_id")
       .eq("id", projectId)
       .maybeSingle();
+    if (error) throw new Error(error.message);
     const ownerId = (data as { owner_id?: string } | null)?.owner_id;
     if (!ownerId) return true;
     return await hasUsageBudget(ownerId, surface, modelKeys);
   } catch (err) {
-    console.error("[usage] owner budget check failed:", (err as Error).message);
-    return true;
+    return budgetReadFailedOpen("project owner", err, true);
   }
 }

@@ -2,21 +2,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AssistantMention } from "@/lib/assistant-types";
 
 /**
- * The FACTORY of routines (MIN-185) — what the four gates do not revalidate
- *. What is tested here is exactly what, forgotten in one of the doors,
- * would only be seen once the routine has left on its own: the owner guard, the
- * consistency of the cadence, the plan model ceiling, the linked deposit, and the
- * rearmament which recalculates the deadline instead of leaving it expired.
+ * The routine core (MIN-185): what the four entry points do not check again.
+ * Each case here, if one entry point forgot it, would only show once the
+ * routine ran on its own: the owner check, a consistent cadence, the plan's
+ * model ceiling, the linked repository, and re-arming that recomputes the
+ * next run instead of leaving it in the past.
  *
- * The fake Supabase carries the three core tables (`agent_routines`,
- * `projects`, `project_members`) and REALLY applies the filters: without that, the
- * compare-and-set of the claim would say nothing about the race it is supposed to lose.
+ * The fake Supabase holds the three core tables (`agent_routines`,
+ * `projects`, `project_members`) and really applies the filters: otherwise the
+ * claim's compare-and-set would prove nothing about the race it must lose.
  */
 
 const PROJECT_ID = "11111111-1111-4111-8111-111111111111";
 const OWNER_ID = "22222222-2222-4222-8222-222222222222";
 const MEMBER_ID = "33333333-3333-4333-8333-333333333333";
 const ROUTINE_ID = "44444444-4444-4444-8444-444444444444";
+const OTHER_PROJECT_ID = "55555555-5555-4555-8555-555555555555";
 
 interface RoutineRow extends Record<string, unknown> {
   id: string;
@@ -59,8 +60,8 @@ function makeRoutine(over: Partial<RoutineRow> = {}): RoutineRow {
     id: ROUTINE_ID,
     project_id: PROJECT_ID,
     owner_id: OWNER_ID,
-    title: "Analyse de sécurité",
-    prompt: "Relis le code à la recherche de failles.",
+    title: "Security review",
+    prompt: "Review the code for vulnerabilities.",
     prompt_mentions: [],
     model: null,
     reasoning_level: "medium",
@@ -191,14 +192,13 @@ vi.mock("@/lib/managed-services", async (importOriginal) => ({
   isManagedAiEnabled: () => true,
 }));
 
-// The little model that NAMES the routine: we don't really call it, but
-// we count its passages - the title must be redone when the instruction changes,
-// and only there.
+// The small model that names the routine is not called, but its calls are
+// counted: the title is rewritten when the instruction changes, and only then.
 const titleCalls: string[] = [];
 vi.mock("@/lib/server/short-title", () => ({
   generateShortTitle: async ({ text }: { text: string }) => {
     titleCalls.push(text);
-    return `Titre de « ${text.slice(0, 12)} »`;
+    return `Title of "${text.slice(0, 12)}"`;
   },
 }));
 
@@ -231,7 +231,7 @@ beforeEach(() => {
 const validInput = (over: Record<string, unknown> = {}) => ({
   projectId: PROJECT_ID,
   actorId: OWNER_ID,
-  prompt: "Relis le code à la recherche de failles et corrige-les.",
+  prompt: "Review the code for vulnerabilities and fix them.",
   frequency: "weekly",
   hour: 9,
   minute: 0,
@@ -241,20 +241,20 @@ const validInput = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("createRoutine", () => {
-  it("crée pour le propriétaire, avec une échéance armée", async () => {
+  it("creates for the owner, with the next run armed", async () => {
     const result = await createRoutine(validInput() as never);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.routine.owner_id).toBe(OWNER_ID);
-    // Title is WRITTEN from statement, never requested.
+    // The title is written from the instruction, never asked for.
     expect(titleCalls).toHaveLength(1);
-    expect(result.routine.title).toContain("Titre de");
+    expect(result.routine.title).toContain("Title of");
     expect(result.routine.next_run_at).toBeTruthy();
-    // The deadline is ahead: a routine is never born late.
+    // The next run is ahead: a routine is never created late.
     expect(new Date(result.routine.next_run_at as string).getTime()).toBeGreaterThan(Date.now());
   });
 
-  it("REFUSE un membre non-propriétaire — c'est le budget du owner qui part", async () => {
+  it("refuses a non-owner member: the owner's budget pays for it", async () => {
     const result = await createRoutine(validInput({ actorId: MEMBER_ID }) as never);
     expect(result).toMatchObject({ ok: false, status: 403, errorKey: "ownerOnly" });
   });
@@ -265,35 +265,35 @@ describe("createRoutine", () => {
   });
 
   it("does not pay for a title when another validation rejects the routine", async () => {
-    // Naming is a model call: doing it before refusals would amount to
-    // pay for a routine that will never exist.
+    // Naming is a model call: making it before the refusals would pay for a
+    // routine that never exists.
     await createRoutine(validInput({ actorId: MEMBER_ID }) as never);
     await createRoutine(validInput({ timezone: "Nowhere/Here" }) as never);
     expect(titleCalls).toHaveLength(0);
   });
 
-  it("accepte plusieurs jours de semaine", async () => {
+  it("accepts several weekdays", async () => {
     const result = await createRoutine(validInput({ weekdays: [4, 1, 1] }) as never);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    // Deduplicated and sorted upon entry.
+    // Deduplicated and sorted on input.
     expect(result.routine.weekdays).toEqual([1, 4]);
   });
 
-  it("refuse un weekday sur une cadence mensuelle", async () => {
+  it("refuses a weekday on a monthly cadence", async () => {
     const result = await createRoutine(
       validInput({ frequency: "monthly", weekdays: [1], daysOfMonth: [] }) as never,
     );
-    // The monthly cadence requires one day of the month: without it, it is incomplete.
+    // A monthly cadence needs a day of the month: without one it is incomplete.
     expect(result).toMatchObject({ ok: false, errorKey: "invalidSchedule" });
   });
 
-  it("refuse un fuseau inconnu au lieu de partir en UTC", async () => {
+  it("refuses an unknown time zone instead of falling back to UTC", async () => {
     const result = await createRoutine(validInput({ timezone: "Europe/Pariss" }) as never);
     expect(result).toMatchObject({ ok: false, errorKey: "unknownTimezone" });
   });
 
-  it("n'arme pas d'échéance sur une routine créée désactivée", async () => {
+  it("arms no next run on a routine created disabled", async () => {
     const result = await createRoutine(validInput({ enabled: false }) as never);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -318,13 +318,25 @@ describe("updateRoutine", () => {
     world.routines = [makeRoutine()];
   });
 
-  it("REFUSE un membre non-propriétaire", async () => {
+  it("refuses a non-owner member", async () => {
     const result = await updateRoutine({
       routineId: ROUTINE_ID,
       actorId: MEMBER_ID,
       prompt: "Une autre instruction.",
     });
     expect(result).toMatchObject({ ok: false, status: 403, errorKey: "ownerOnly" });
+  });
+
+  it("does not find a routine of another project than the one the call was authorized in", async () => {
+    const elsewhere = await updateRoutine({
+      routineId: ROUTINE_ID, actorId: OWNER_ID, projectId: OTHER_PROJECT_ID, hour: 7,
+    });
+    expect(elsewhere).toEqual({ ok: false, status: 404, errorKey: "routineNotFound" });
+    expect(world.routines[0].hour).toBe(9);
+
+    const here = await updateRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID, projectId: PROJECT_ID, hour: 7 });
+    expect(here.ok).toBe(true);
+    expect(world.routines[0].hour).toBe(7);
   });
 
   it("updates resolved prompt mentions with the instruction", async () => {
@@ -355,7 +367,7 @@ describe("updateRoutine", () => {
     expect(world.routines[0].prompt_mentions).toEqual([]);
   });
 
-  it("REFAIT le titre quand l'instruction change, et seulement là", async () => {
+  it("rewrites the title when the instruction changes, and only then", async () => {
     await updateRoutine({
       routineId: ROUTINE_ID,
       actorId: OWNER_ID,
@@ -363,7 +375,7 @@ describe("updateRoutine", () => {
     });
     expect(titleCalls).toHaveLength(1);
 
-    // Rewriting THE IDENTICAL does not recall the model: nothing has changed.
+    // Saving the same instruction does not call the model again: nothing changed.
     titleCalls.length = 0;
     await updateRoutine({
       routineId: ROUTINE_ID,
@@ -372,7 +384,7 @@ describe("updateRoutine", () => {
     });
     expect(titleCalls).toHaveLength(0);
 
-    // Move the time either — the title describes the job, not the schedule.
+    // Nor does moving the time: the title describes the job, not the schedule.
     await updateRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID, hour: 7 });
     expect(titleCalls).toHaveLength(0);
   });
@@ -400,10 +412,10 @@ describe("updateRoutine", () => {
 
     await updateRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID, refreshTitle: true });
     expect(titleCalls).toEqual(["Typed live."]);
-    expect(world.routines[0].title).toBe("Titre de « Typed live. »");
+    expect(world.routines[0].title).toBe("Title of \"Typed live.\"");
   });
 
-  it("recalcule l'échéance dès qu'on touche à la cadence", async () => {
+  it("recomputes the next run as soon as the cadence changes", async () => {
     const before = world.routines[0].next_run_at;
     const result = await updateRoutine({
       routineId: ROUTINE_ID,
@@ -416,9 +428,9 @@ describe("updateRoutine", () => {
     expect(new Date(result.routine.next_run_at as string).getTime()).toBeGreaterThan(Date.now());
   });
 
-  it("réarme une routine réactivée sur une échéance FUTURE", async () => {
-    // Without recalculation, reactivating would restart the routine immediately: its
-    // Original `next_run_at` is in the past.
+  it("re-arms a re-enabled routine on a future run", async () => {
+    // Without recomputing, re-enabling would run the routine at once: its
+    // original `next_run_at` is in the past.
     world.routines = [makeRoutine({ enabled: false, next_run_at: null })];
     const result = await updateRoutine({
       routineId: ROUTINE_ID,
@@ -430,7 +442,7 @@ describe("updateRoutine", () => {
     expect(new Date(result.routine.next_run_at as string).getTime()).toBeGreaterThan(Date.now());
   });
 
-  it("désarme l'échéance quand on désactive", async () => {
+  it("disarms the next run when disabled", async () => {
     const result = await updateRoutine({
       routineId: ROUTINE_ID,
       actorId: OWNER_ID,
@@ -441,9 +453,9 @@ describe("updateRoutine", () => {
     expect(result.routine.next_run_at).toBeNull();
   });
 
-  it("valide la cadence ENTIÈRE, pas seulement le champ qui bouge", async () => {
+  it("validates the whole cadence, not only the field that changes", async () => {
     // Switching a weekly routine to monthly without a day of the month is
-    // incoherent — and can only be seen by rereading the two fields together.
+    // inconsistent, which only shows when both fields are read together.
     const result = await updateRoutine({
       routineId: ROUTINE_ID,
       actorId: OWNER_ID,
@@ -454,31 +466,39 @@ describe("updateRoutine", () => {
 });
 
 /**
- * The TRASH of routines (MIN-201) — what deletion no longer destroys.
+ * The routine trash (MIN-201): what deleting no longer destroys.
  *
- * It was a dry `delete`: the line left, and its occurrences with it
- * (`numo_routine_occurrences.routine_id` cascade). What is being tested here is exactly what
- * makes the return possible: the line REMAINS, marked, with whatever it
- * carried, and it still comes out of the list AND the cron scan — a trashed
- * routine that restarts on Monday morning would spend the budget of
- * anyone who believes it deleted.
+ * It used to be a hard `delete`: the row went, and its occurrences with it
+ * (`numo_routine_occurrences.routine_id` cascade). These cases cover what
+ * makes restoring possible: the row stays, marked, with everything it
+ * carried, and still leaves the list and the cron scan. A trashed routine
+ * that ran again on Monday morning would spend the budget of someone who
+ * believes it deleted.
  */
 describe("deleteRoutine", () => {
   beforeEach(() => {
     world.routines = [makeRoutine()];
   });
 
-  it("REFUSE un membre non-propriétaire", async () => {
+  it("refuses a non-owner member", async () => {
     const result = await deleteRoutine({ routineId: ROUTINE_ID, actorId: MEMBER_ID });
     expect(result).toMatchObject({ ok: false, status: 403, errorKey: "ownerOnly" });
     expect(world.routines[0].deleted_at).toBeNull();
   });
 
-  it("ENVOIE À LA CORBEILLE au lieu de détruire", async () => {
+  it("does not find a routine of another project than the one the call was authorized in", async () => {
+    const result = await deleteRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID, projectId: OTHER_PROJECT_ID });
+    expect(result).toEqual({ ok: false, status: 404, errorKey: "routineNotFound" });
+    expect(world.routines[0].deleted_at).toBeNull();
+    expect(await deleteRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID, projectId: PROJECT_ID }))
+      .toEqual({ ok: true });
+  });
+
+  it("moves to the trash instead of destroying", async () => {
     const result = await deleteRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID });
     expect(result).toEqual({ ok: true });
-    // The line is there, marked: nothing that the routine carried has moved,
-    // and its occurrences therefore did not cascade.
+    // The row is there, marked: nothing the routine carried moved, so its
+    // occurrences did not cascade.
     expect(world.routines).toHaveLength(1);
     expect(world.routines[0].deleted_at).toBeTruthy();
     expect(world.routines[0].deleted_by).toBe(OWNER_ID);
@@ -486,17 +506,17 @@ describe("deleteRoutine", () => {
     expect(world.routines[0].next_run_at).toBe(makeRoutine().next_run_at);
   });
 
-  it("la fait disparaître de la liste, du détail et du balayage du cron", async () => {
+  it("removes it from the list, the detail and the cron scan", async () => {
     await deleteRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID });
     expect(await listRoutinesForUser(OWNER_ID)).toEqual([]);
     expect(await getRoutineForUser(ROUTINE_ID, OWNER_ID)).toBeNull();
-    // The deadline remains set so that the restoration returns it as it is:
-    // it is the `dueRoutines` filter, and it alone, which prevents it from leaving.
+    // The next run stays set so that restoring brings it back as it was: the
+    // `dueRoutines` filter alone keeps it from running.
     expect(world.routines[0].next_run_at).toBeTruthy();
     expect(await dueRoutines()).toEqual([]);
   });
 
-  it("refuse de modifier une routine corbeillée — on la restaure d'abord", async () => {
+  it("refuses to change a trashed routine: restore it first", async () => {
     await deleteRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID });
     const result = await updateRoutine({
       routineId: ROUTINE_ID,
@@ -506,21 +526,21 @@ describe("deleteRoutine", () => {
     expect(result).toMatchObject({ ok: false, status: 404, errorKey: "routineNotFound" });
   });
 
-  it("se restaure À L'IDENTIQUE depuis la corbeille", async () => {
+  it("restores unchanged from the trash", async () => {
     const before = { ...world.routines[0] };
     await deleteRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID });
     const restored = await restoreItem("routine", ROUTINE_ID, OWNER_ID);
     expect(restored).toEqual({ ok: true });
-    // Cadence, instruction, model, deadline: the restoration only restores the
-    // two markers, there is nothing else to rebuild.
+    // Cadence, instruction, model, next run: restoring only clears the two
+    // markers, there is nothing else to rebuild.
     expect(world.routines[0]).toEqual({ ...before, deleted_at: null, deleted_by: null });
     expect((await listRoutinesForUser(OWNER_ID)).map((r) => r.id)).toEqual([ROUTINE_ID]);
     expect((await dueRoutines()).map((r) => r.id)).toEqual([ROUTINE_ID]);
   });
 
-  it("REFUSE à un membre de restaurer la routine d'un autre", async () => {
-    // Same guard as for deletion: the trash must not offer a path
-    // aside to restart an expense that is not yours.
+  it("refuses a member restoring someone else's routine", async () => {
+    // The same check as for deleting: the trash must not offer a side path
+    // to restart spending that is not yours.
     await deleteRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID });
     const result = await restoreItem("routine", ROUTINE_ID, MEMBER_ID);
     expect(result).toMatchObject({ ok: false, status: 403, errorKey: "ownerOnly" });
@@ -529,23 +549,23 @@ describe("deleteRoutine", () => {
 });
 
 /**
- * The SPENDING LIMIT of a pass — the safeguard that was missing: a routine
- * was limited only by the account quota, so a single pass could take
- * the whole month. On a $5 usage plan, there was nothing left.
+ * The per-run spending cap, the missing safeguard: a routine was limited only
+ * by the account quota, so a single run could use the whole month. On a $5
+ * usage plan, nothing was left.
  */
-describe("plafond de dépense", () => {
-  it("pose 15 % par défaut, sans que personne ne le demande", async () => {
-    // The default protects the MONTH, not just the worst passage: a routine
-    // weekly must hold its four passages and leave the essential to
-    // hand work.
+describe("spending cap", () => {
+  it("sets 15% by default, without anyone asking", async () => {
+    // The default protects the month, not only the worst run: a weekly
+    // routine must fit its four runs and leave most of the budget to the
+    // user's own work.
     const result = await createRoutine(validInput());
     expect(result).toMatchObject({ ok: true });
     expect(world.routines[0].max_spend_percent).toBe(15);
   });
 
-  it("RAMÈNE un plafond absurde dans ses bornes plutôt que de refuser", async () => {
-    // The CHECK of the base would not forgive — and a routine should not
-    // not refuse a percentage poorly written by one of the four doors.
+  it("clamps an out-of-range cap instead of refusing", async () => {
+    // The database CHECK would reject it, and a routine should not be refused
+    // for a badly written percentage from one of the four entry points.
     await createRoutine(validInput({ maxSpendPercent: 400 }));
     expect(world.routines[0].max_spend_percent).toBe(100);
     world.routines = [];
@@ -553,7 +573,7 @@ describe("plafond de dépense", () => {
     expect(world.routines[0].max_spend_percent).toBe(1);
   });
 
-  it("se change après coup, sans toucher au reste", async () => {
+  it("changes afterwards without touching the rest", async () => {
     world.routines = [makeRoutine()];
     const result = await updateRoutine({
       routineId: ROUTINE_ID,
@@ -562,15 +582,14 @@ describe("plafond de dépense", () => {
     });
     expect(result).toMatchObject({ ok: true });
     expect(world.routines[0].max_spend_percent).toBe(25);
-    // The title has not been repaid: only the instruction does it again.
+    // No new title was paid for: only the instruction rewrites it.
     expect(titleCalls).toHaveLength(0);
   });
 
   it("is a share of the PLAN budget, not of what remains this month", async () => {
-    // A ceiling that would melt with consumption would make routine work
-    // less and less far as the month progresses, without its setting
-    // moved. What limits the remainder is the quota — the other half of the
-    // `min()` of the loop.
+    // A cap that shrank with usage would let the routine do less and less as
+    // the month goes on, with no setting changed. The quota limits what
+    // remains: the other half of the loop's `min()`.
     const budget = await routineRunBudgetUsd(makeRoutine({ max_spend_percent: 50 }));
     expect(budget).toBeCloseTo(2.5, 6);
     expect(world.byokSurfaces).toEqual(["assistant"]);
@@ -578,18 +597,18 @@ describe("plafond de dépense", () => {
 
   it("sets NO cap at 100% or on a BYOK key", async () => {
     expect(await routineRunBudgetUsd(makeRoutine({ max_spend_percent: 100 }))).toBeNull();
-    // In BYOK the user pays for his tokens: the budget of the plan is no longer limited
-    // nothing, and a percentage of this budget would put a ceiling on it that it does not have
-    // request. Same doctrine as the model cap.
+    // With BYOK the user pays for their tokens: the plan budget no longer
+    // limits anything, and a share of it would set a cap nobody asked for.
+    // The same rule as the model cap.
     world.byok = true;
     expect(await routineRunBudgetUsd(makeRoutine({ max_spend_percent: 50 }))).toBeNull();
   });
 });
 
 describe("listRoutinesForUser", () => {
-  it("LAISSE LIRE un membre non-propriétaire", async () => {
-    // Reading is open: a member must see what is running on the repository
-    // that he shares, even if he can neither put it down nor stop it.
+  it("lets a non-owner member read", async () => {
+    // Reading is open: a member must see what runs on a repository they
+    // share, even if they can neither create nor stop it.
     world.routines = [makeRoutine()];
     const rows = await listRoutinesForUser(MEMBER_ID);
     expect(rows.map((r) => r.id)).toEqual([ROUTINE_ID]);
@@ -597,12 +616,11 @@ describe("listRoutinesForUser", () => {
 });
 
 describe("stampRoutineLaunched", () => {
-  it("note le passage à la main SANS déplacer l'échéance", async () => {
-    // “Launch now” does not go through the cron claim: without this
-    // writing, `last_run_at` remained on the passage before, and both
-    // `list_routines` (cat, MCP) announced the wrong date. The deadline, in
-    // on the other hand, belongs to the cadence — trying your routine on a Tuesday should not
-    // not blow up the following Monday.
+  it("records a manual run without moving the next run", async () => {
+    // "Run now" does not go through the cron claim: without this write,
+    // `last_run_at` stayed on the previous run, and both `list_routines`
+    // (chat, MCP) reported the wrong date. The next run belongs to the
+    // cadence: trying a routine on a Tuesday must not skip the next Monday.
     world.routines = [makeRoutine({ next_run_at: "2030-01-07T08:00:00.000Z", last_error: "quota" })];
     await stampRoutineLaunched(ROUTINE_ID);
     expect(world.routines[0].last_run_at).toBeTruthy();
@@ -612,7 +630,7 @@ describe("stampRoutineLaunched", () => {
 });
 
 describe("claimRoutine", () => {
-  it("réserve l'échéance et avance à la suivante", async () => {
+  it("claims the due run and moves to the next one", async () => {
     world.routines = [makeRoutine()];
     const result = await claimRoutine(world.routines[0]);
     expect(result.claimed).toBe(true);
@@ -620,19 +638,19 @@ describe("claimRoutine", () => {
     expect(world.routines[0].last_run_at).toBeTruthy();
   });
 
-  it("perd la course quand l'échéance a déjà bougé (compare-and-set)", async () => {
+  it("loses the race when the next run already moved (compare-and-set)", async () => {
     const stale = makeRoutine({ next_run_at: "2020-01-06T08:00:00.000Z" });
-    // Another cron has passed in the meantime: the line no longer has the deadline
-    // qu'on avait lue.
+    // Another cron ran in the meantime: the row no longer has the next run
+    // that was read.
     world.routines = [makeRoutine({ next_run_at: "2030-01-07T08:00:00.000Z" })];
     const result = await claimRoutine(stale);
     expect(result.claimed).toBe(false);
     expect(world.routines[0].next_run_at).toBe("2030-01-07T08:00:00.000Z");
   });
 
-  it("ne RATTRAPE pas les passages manqués", async () => {
-    // Three days without a budget: the routine starts again on the next occurrence
-    // real, it doesn't play three times.
+  it("does not catch up missed runs", async () => {
+    // Three days without budget: the routine resumes at the next real
+    // occurrence, it does not run three times.
     world.routines = [makeRoutine({ frequency: "daily", weekdays: [] })];
     const result = await claimRoutine(world.routines[0]);
     expect(result.claimed).toBe(true);

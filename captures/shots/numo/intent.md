@@ -51,7 +51,7 @@ RIGHT). It is therefore no longer him that we regulate, **it is the window**: se
 
 The summary is designated by its **duration**: the only part of the wording which comes
 timestamps and not a translation, therefore the only one that is valid in both
-LANGUAGES. Same process as `shots/agent`.
+languages.
 
 > Previous state, kept because it explains the instructions in the catalog: the
 > tool calls went **online**, non-interactive, and the instructions

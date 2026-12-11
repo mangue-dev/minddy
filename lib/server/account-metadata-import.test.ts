@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ONBOARDING_CURRENT_VERSION, resolveOnboardingState } from "@/lib/onboarding";
-import { selectImportedAccountMetadata } from "./account-metadata-import";
+import { mergeImportedAccountMetadata, selectImportedAccountMetadata } from "./account-metadata-import";
 
 const signals = { projectCount: 0, issueCount: 0 };
 
@@ -65,5 +65,81 @@ describe("imported appearance metadata (MIN-696)", () => {
   it("drops unknown or opposite-mode palettes", () => {
     expect(selectImportedAccountMetadata({ theme_light: "nord-dark", theme_dark: "neon", theme_transparency: "off" }))
       .toEqual({});
+  });
+});
+
+describe("imported metadata, behavior frozen before MIN-1124", () => {
+  const everyRestoredKey = {
+    auto_assign_created: true, auto_assign_on_start: false, prompt_copy_auto_start: true, smart_fill: true,
+    cycles_enabled: true, cycle_auto_capture_started: true, cycle_auto_capture_completed: false,
+    notif_assigned: false, notif_mention: true, notif_comment: false, notif_agent: true, notif_routine: false,
+    notif_pull_request: true, notif_feedback: false, notif_page: true, notif_numo: false,
+    onboarding_started: true, onboarding_dismissed: true, desktop_prompt_dismissed: true,
+    smart_fill_created: true, smart_fill_triage: false, smart_fill_reevaluate: true, smart_fill_title: false,
+    numo_memory: true, theme_transparency: true,
+    theme: "system", locale: "fr", theme_light: "catppuccin-latte", theme_dark: "high-contrast-dark",
+    analytics_consent: "declined", cycle_intensity: "heavy", send_shortcut: "enter", numo_default_status: "todo",
+    cycle_duration_weeks: 2, cycle_start_dow: 7, cycle_upcoming_count: 4, onboarding_version: 1,
+    display_name: "Ada", full_name: "Ada L.", name: "Ada",
+    onboarding_steps: ["numo", "key"],
+  };
+
+  it("restores exactly the keys it restored before, with identical values", () => {
+    expect(selectImportedAccountMetadata(everyRestoredKey)).toEqual(everyRestoredKey);
+  });
+
+  it("drops out-of-range numbers, bad enums, blank or oversized names and wrong types", () => {
+    expect(selectImportedAccountMetadata({
+      cycle_duration_weeks: 3, cycle_start_dow: 0, cycle_upcoming_count: 5,
+      locale: "xx", send_shortcut: "space", numo_default_status: "done", analytics_consent: "maybe",
+      display_name: "   ", full_name: "x".repeat(201), name: 4, smart_fill: "yes",
+    })).toEqual({});
+  });
+
+  it("returns nothing for a non-object", () => {
+    for (const value of [null, undefined, "x", 3, []]) expect(selectImportedAccountMetadata(value)).toEqual({});
+  });
+});
+
+describe("imported settings beyond the first allow list (MIN-1124)", () => {
+  const settings = {
+    numo_background: true, dictation_cleanup: false, haptics: false, prompt_send_to_agent: true,
+    smart_fill_relations: false, smart_fill_objectives: true, smart_fill_objective_name: false,
+    issue_indexing: false, week_start: "saturday", prompt_send_agent: "claude",
+    dictation_vocabulary: [{ term: "Minddy", heardAs: "mindy" }],
+  };
+
+  it("restores the remaining account settings", () => {
+    expect(selectImportedAccountMetadata(settings)).toEqual(settings);
+  });
+
+  it("validates the new keys", () => {
+    expect(selectImportedAccountMetadata({
+      week_start: "tuesday", prompt_send_agent: "unknown-agent", haptics: "yes", dictation_vocabulary: "x",
+    })).toEqual({});
+  });
+
+  it("normalizes an imported vocabulary like the settings screen", () => {
+    expect(selectImportedAccountMetadata({
+      dictation_vocabulary: [{ term: " Minddy " }, { term: "minddy" }, { nope: 1 }, null],
+    })).toEqual({ dictation_vocabulary: [{ term: "Minddy" }] });
+  });
+
+  it("keeps account-bound and unknown keys out", () => {
+    expect(selectImportedAccountMetadata({ email: "a@example.test", avatar_url: "https://x.test/a.png", sub: "1" }))
+      .toEqual({});
+  });
+
+  it("restores background Numo only while the memory is on", () => {
+    expect(mergeImportedAccountMetadata({}, { numo_background: true }).numo_background).toBe(true);
+    expect(mergeImportedAccountMetadata({ numo_memory: false }, { numo_background: true }).numo_background)
+      .toBe(false);
+    expect(mergeImportedAccountMetadata({}, { numo_memory: false, numo_background: true }))
+      .toMatchObject({ numo_memory: false, numo_background: false });
+  });
+
+  it("leaves the destination's other metadata untouched", () => {
+    expect(mergeImportedAccountMetadata({ avatar_url: "keep", theme: "light" }, { theme: "dark" }))
+      .toEqual({ avatar_url: "keep", theme: "dark" });
   });
 });

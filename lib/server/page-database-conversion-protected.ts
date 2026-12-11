@@ -129,6 +129,10 @@ export async function convertProtectedPageDatabase({
       entry.property_values?.[propertyId] ?? null, entry.created_at,
       ...(source.type === "updated_at" ? [entry.updated_at] : [])])]);
   const scope = { kind: "project" as const, id: projectId };
+  // current() creates the project's first index key when none exists yet;
+  // byVersion(1) only reads it.
+  const initial = await getBlindIndexKeys().current(scope);
+  initial.bytes.fill(0);
   const key = await getBlindIndexKeys().byVersion(scope, 1);
   let token: string;
   try {

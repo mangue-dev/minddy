@@ -23,7 +23,7 @@ vi.mock("./turn-intent-content", () => ({
   decodeNumoTurnIntent: async () => ({}),
 }));
 
-const { beginNumoTurn } = await import("./turns");
+const { ConversationBusyError, beginNumoTurn } = await import("./turns");
 const input: BeginNumoTurnInput = {
   conversationId: "conversation", userId: "user", requestId: "request", runId: "run",
   content: "List projects", context: null, metadata: {}, model: "z-ai/glm-5.3-flash", reasoningLevel: "low",
@@ -68,5 +68,18 @@ describe("Numo admission preparation", () => {
     h.encodeIntent.mockRejectedValueOnce(new Error("Intent protection unavailable"));
     await expect(beginNumoTurn(input)).rejects.toThrow("Intent protection unavailable");
     expect(h.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the typed SQLSTATE", { code: "NM001", message: "conversation_busy" }],
+    ["the former function's SQLSTATE and message", { code: "55000", message: "conversation_busy" }],
+  ])("raises ConversationBusyError for %s", async (_label, error) => {
+    h.rpc.mockResolvedValueOnce({ data: null, error });
+    await expect(beginNumoTurn(input)).rejects.toBeInstanceOf(ConversationBusyError);
+  });
+
+  it("keeps the message of any other database error", async () => {
+    h.rpc.mockResolvedValueOnce({ data: null, error: { code: "P0002", message: "conversation_not_found" } });
+    await expect(beginNumoTurn(input)).rejects.toThrow("conversation_not_found");
   });
 });

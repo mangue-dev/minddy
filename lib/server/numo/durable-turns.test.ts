@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   failActivity: false,
   managedAi: false,
   operationSpent: 0,
+  usageReadError: null as Error | null,
   userUsage: {
     usedUsd: 0,
     period: { start: "2026-09-01T00:00:00.000Z", end: "2026-10-01T00:00:00.000Z" },
@@ -34,6 +35,12 @@ const h = vi.hoisted(() => ({
   stuckTurns: [] as Array<Record<string, unknown>>,
   notifyRoutine: vi.fn(),
   capture: vi.fn(),
+  /** Ordered record of the turn's writes and live events, for the end-of-turn paths. */
+  order: [] as string[],
+  savedFinal: null as Record<string, unknown> | null,
+  claimReadError: false,
+  /** Runs instead of a `checkpoint_numo_turn` write that loses the claim. */
+  checkpointLost: null as (() => void) | null,
 }));
 
 function queryFor(table: string) {
@@ -53,7 +60,10 @@ function queryFor(table: string) {
     },
     insert: (row: Record<string, unknown>) => {
       inserted = row;
-      if (table === "assistant_messages") h.messages.push(row);
+      if (table === "assistant_messages") {
+        h.messages.push(row);
+        h.order.push("insert final message");
+      }
       return query;
     },
     eq: (column: string, value: unknown) => {
@@ -75,8 +85,10 @@ function queryFor(table: string) {
       error: null,
     }),
     maybeSingle: async () => ({
-      data: table === "numo_assistant_turns" ? h.turn : table === "conversations" ? h.conversation : null,
-      error: null,
+      data: table === "numo_assistant_turns" ? h.turn
+        : table === "conversations" ? h.conversation
+          : table === "assistant_messages" ? h.savedFinal : null,
+      error: table === "numo_assistant_turns" && h.claimReadError ? { message: "read failed" } : null,
     }),
     then: (resolve: (value: unknown) => unknown) => Promise.resolve({
       data: table === "assistant_messages"
@@ -105,6 +117,13 @@ const service = {
       return { data: [h.turn], error: null };
     }
     if (name === "checkpoint_numo_turn") {
+      if (h.checkpointLost) {
+        h.order.push("write lost");
+        h.checkpointLost();
+        return { data: [], error: null };
+      }
+      h.order.push(`write ${args.p_status} ${JSON.stringify(args.p_checkpoint)} outcome=${
+        JSON.stringify(args.p_outcome)} error=${JSON.stringify(args.p_error_message)} cost=${args.p_cost_usd}`);
       if (h.turn?.status === "stopping" && args.p_status !== "stopped") return { data: [], error: null };
       h.checkpoints.push(args);
       h.turn = {
@@ -140,6 +159,7 @@ const service = {
     if (name === "append_numo_turn_event") {
       if (h.failActivity) return { data: null, error: { message: "journal unavailable" } };
       h.events.push(args);
+      h.order.push(`journal ${args.p_type}`);
       return { data: {}, error: null };
     }
     if (name === "complete_numo_tool_operation") {
@@ -148,6 +168,7 @@ const service = {
     }
     if (name === "recover_stale_numo_turns") return { data: h.recovered, error: null };
     if (name === "hand_off_numo_turn") {
+      h.order.push("hand off");
       h.onHandoff?.();
       if (h.turn?.claim_token !== args.p_claim_token || h.turn?.status !== "running") {
         return { data: [], error: null };
@@ -197,7 +218,6 @@ vi.mock("@/lib/server/assistant/attachment-parts", () => ({ buildAttachmentParts
 vi.mock("@/lib/server/assistant/tools", () => ({
   CONVERSATION_ASSISTANT_TOOLS: [{ function: { name: "get_issue" } }, { function: { name: "get_help" } }, { function: { name: "ask_user" } },
     { function: { name: "create_watch" } }, { function: { name: "list_watches" } }, { function: { name: "remember" } }],
-  ROUTINE_UNATTENDED_EXCLUDED_TOOLS: new Set(["ask_user", "propose_backlog"]),
 }));
 vi.mock("@/lib/server/web-search", () => ({ withoutWebSearch: (tools: unknown) => tools }));
 vi.mock("@/lib/server/assistant/sanitize", () => ({ sanitizeAssistantMessageContent: (value: unknown) => String(value ?? "") }));
@@ -206,7 +226,11 @@ vi.mock("@/lib/server/ai-usage", () => ({
   spentFromNumoOperation: vi.fn(async () => h.operationSpent),
 }));
 vi.mock("@/lib/server/usage", () => ({
-  getUserUsage: vi.fn(async () => h.userUsage),
+  getUserUsage: vi.fn(async () => {
+    if (h.usageReadError) throw h.usageReadError;
+    return h.userUsage;
+  }),
+  budgetReadFailedOpen: (_check: string, _err: unknown, open: unknown) => open,
 }));
 vi.mock("@/lib/managed-services", () => ({
   isManagedAiEnabled: () => h.managedAi,
@@ -227,6 +251,16 @@ vi.mock("@/lib/server/mention-access", async () => {
   };
 });
 vi.mock("@/lib/server/ai-runtime", () => ({ resolveAiRuntime: vi.fn() }));
+const contentKey = Buffer.alloc(32, 120);
+vi.mock("@/lib/server/encryption/registry", async () => {
+  const { EncryptedStore } = await import("@/lib/server/encryption/store");
+  return {
+    getEncryptedStore: () => new EncryptedStore({
+      current: async () => ({ version: 2, bytes: Buffer.from(contentKey) }),
+      byVersion: async (_scope: unknown, version: number) => ({ version, bytes: Buffer.from(contentKey) }),
+    }),
+  };
+});
 const adminGate = vi.hoisted(() => ({ live: vi.fn() }));
 vi.mock("@/lib/server/assistant/admin-tools", () => ({
   ADMIN_ASSISTANT_TOOLS: [{ function: { name: "admin_get_instance_models" } }],
@@ -298,6 +332,10 @@ beforeEach(() => {
   h.notifyRoutine.mockReset();
   h.capture.mockReset();
   h.claims.length = 0;
+  h.order.length = 0;
+  h.savedFinal = null;
+  h.claimReadError = false;
+  h.checkpointLost = null;
   h.turnUpdates.length = 0;
   h.conversation = null;
   h.conversationUpdates.length = 0;
@@ -305,6 +343,7 @@ beforeEach(() => {
   h.failActivity = false;
   h.managedAi = false;
   h.operationSpent = 0;
+  h.usageReadError = null;
   h.userUsage = {
     usedUsd: 0,
     period: { start: "2026-09-01T00:00:00.000Z", end: "2026-10-01T00:00:00.000Z" },
@@ -332,7 +371,6 @@ beforeEach(() => {
   h.processChat.mockResolvedValue({
     fullContent: "Done without code.",
     finalReasoning: null,
-    allToolCalls: [],
     generations: [],
     suspension: null,
   });
@@ -384,7 +422,7 @@ describe("durable Numo execution", () => {
     expect(messages[0].content).toContain("https://minddy.app/fr/documentation/numo");
     expect(messages[0].content).toContain("Use idiomatic French");
     expect(tools.map((tool: { function: { name: string } }) => tool.function.name)).toEqual(["get_help"]);
-    expect(context).toMatchObject({ documentationHelp: true, userId: h.turn.user_id });
+    expect(context).toMatchObject({ mode: expect.objectContaining({ kind: "documentation" }), userId: h.turn.user_id });
     expect(resolveAiRuntime).toHaveBeenCalledWith(expect.objectContaining({ managedOnly: true }));
   });
   it("names a message's typed mentions for its user in what the model reads (MIN-872)", async () => {
@@ -458,7 +496,7 @@ describe("durable Numo execution", () => {
     expect(names).toContain("admin_get_instance_models");
     expect(names).not.toContain("ask_user");
     expect(messages[0].content).toContain("## Instance administration (background)");
-    expect(context).toMatchObject({ adminGrant: { background: true }, proactive: true });
+    expect(context).toMatchObject({ adminGrant: { background: true }, mode: expect.objectContaining({ kind: "wake" }) });
 
     h.processChat.mockClear();
     adminGate.live.mockResolvedValue(false);
@@ -487,7 +525,7 @@ describe("durable Numo execution", () => {
     h.processChat.mockImplementationOnce(async (_messages, _tools, emitter) => {
       emitter.emit("content_delta", { delta: "Immediate answer" });
       return { fullContent: "Immediate answer", finalReasoning: null,
-        allToolCalls: [], generations: [], suspension: null };
+        generations: [], suspension: null };
     });
     const execution = executeNumoTurn({
       turnId: h.turn!.id as string,
@@ -515,7 +553,7 @@ describe("durable Numo execution", () => {
     try {
       h.processChat.mockImplementationOnce(async () => {
         await supabaseServerFetch("https://project.supabase.co/rest/v1/issues?id=eq.1", { method: "PATCH" });
-        return { fullContent: "Done.", finalReasoning: null, allToolCalls: [], generations: [], suspension: null };
+        return { fullContent: "Done.", finalReasoning: null, generations: [], suspension: null };
       });
       await executeNumoTurn({ turnId: h.turn!.id as string, readClient: service });
       const headers = new Headers(transport.mock.calls[0]?.[1]?.headers);
@@ -523,6 +561,32 @@ describe("durable Numo execution", () => {
       expect(headers.get("x-minddy-actor-id")).toBe(h.turn!.user_id);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("stores the final answer and the outcome sealed when content protection is on", async () => {
+    vi.stubEnv("MINDDY_CONTENT_ENCRYPTION_ENABLED", "true");
+    try {
+      h.processChat.mockResolvedValueOnce({ fullContent: "Private answer", finalReasoning: { text: "Private thought" },
+        generations: [], suspension: null });
+      await executeNumoTurn({ turnId: h.turn!.id as string, readClient: service });
+      const row = h.messages.at(-1)!;
+      expect(Object.keys(row).sort()).toEqual([
+        "content", "conversation_id", "final_payload_version", "id", "metadata", "role", "turn_id"]);
+      expect(row).toMatchObject({ role: "assistant", metadata: {}, final_payload_version: 2,
+        turn_id: h.turn!.id, conversation_id: h.turn!.conversation_id });
+      expect(String(row.content).startsWith('{"format":3,')).toBe(true);
+      const { decodeNumoFinalMessage } = await import("./final-content");
+      expect(await decodeNumoFinalMessage(h.turn!.user_id as string, {
+        ...row, context: null, tool_call_id: null, tool_name: null } as never)).toMatchObject({
+        content: "Private answer", context: null, tool_call_id: null, tool_name: null,
+        metadata: { reasoning: { text: "Private thought" } },
+      });
+      const last = h.checkpoints.at(-1)!;
+      expect(last).toMatchObject({ p_status: "completed", p_checkpoint: { phase: "done" } });
+      expect(String(last.p_outcome)).toMatch(/^mdyf3:2:[A-Za-z0-9_-]+$/);
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 
@@ -603,7 +667,7 @@ describe("durable Numo execution", () => {
     expect(context).toMatchObject({
       operationBudgetUsd: 1.5,
       operationBudgetPercent: 15,
-      routineId: "routine-1",
+      mode: { kind: "routine", routineId: "routine-1" },
     });
     // A routine runs unattended: no tool that waits for the user (MIN-924).
     const offered = poolNames(h.processChat.mock.calls[0][1], h.processChat.mock.calls[0][3]);
@@ -625,7 +689,8 @@ describe("durable Numo execution", () => {
     expect(offered).not.toContain("ask_user");
     expect(offered).not.toContain("create_watch");
     expect(offered).not.toContain("remember");
-    expect(h.processChat.mock.calls[0][3]).toMatchObject({ reminder: true, memoryWritable: false, proactive: false });
+    expect(h.processChat.mock.calls[0][3]).toMatchObject({
+      mode: expect.objectContaining({ kind: "reminder", memory: "read" }) });
     expect(String((h.processChat.mock.calls[0][0] as Array<{ content: unknown }>)[0].content))
       .toContain("## Reminder turn");
   });
@@ -680,7 +745,8 @@ describe("durable Numo execution", () => {
     expect(plain.prompt).toContain("## Recurring reminder turn");
     expect(plain.prompt).not.toContain("Instance administration");
     expect(plain.context).toMatchObject({
-      reminder: true, proactive: true, reminderGrants: ["notification"], memoryWritable: false, adminGrant: null,
+      mode: expect.objectContaining({ kind: "recurring_reminder", memory: "read", reminderGrants: ["notification"] }),
+      adminGrant: null,
     });
 
     // With it, an account that is an admin NOW gets the admin tools.
@@ -689,7 +755,8 @@ describe("durable Numo execution", () => {
     expect(adminGate.live).toHaveBeenCalledWith(h.turn.user_id, { background: true });
     expect(admin.names).toContain("admin_get_instance_models");
     expect(admin.prompt).toContain("## Instance administration (reminder)");
-    expect(admin.context).toMatchObject({ adminGrant: { background: true }, reminderGrants: ["administration"] });
+    expect(admin.context).toMatchObject({ adminGrant: { background: true },
+      mode: expect.objectContaining({ reminderGrants: ["administration"] }) });
 
     // The same reminder, once the account is no longer an admin: nothing.
     adminGate.live.mockResolvedValue(false);
@@ -697,7 +764,8 @@ describe("durable Numo execution", () => {
     const lost = await run();
     expect(lost.names).not.toContain("admin_get_instance_models");
     expect(lost.prompt).not.toContain("Instance administration");
-    expect(lost.context).toMatchObject({ adminGrant: null, reminderGrants: ["administration"] });
+    expect(lost.context).toMatchObject({ adminGrant: null,
+      mode: expect.objectContaining({ reminderGrants: ["administration"] }) });
   });
 
   it("finishes with unified account exhaustion details before another generation", async () => {
@@ -754,6 +822,19 @@ describe("durable Numo execution", () => {
     expect(generated).toBe(true);
   });
 
+  it("lets a managed turn run when the usage ledger cannot be read", async () => {
+    h.managedAi = true;
+    h.usageReadError = new Error("usage unavailable");
+    let generated = false;
+    h.processChat.mockImplementation(async (...args: unknown[]) => {
+      await (args[3] as { beforeGeneration: () => Promise<void> }).beforeGeneration();
+      generated = true;
+      return { generations: [], fullContent: "Done" };
+    });
+    await executeNumoTurn({ turnId: h.turn?.id as string, readClient: service, aiRuntime: runtime });
+    expect(generated).toBe(true);
+  });
+
   it("reports one routine cap across the parent operation on BYOK", async () => {
     h.managedAi = true;
     h.operationSpent = 0.25;
@@ -791,22 +872,10 @@ describe("durable Numo execution", () => {
     }));
   });
 
-  it("moves interrupted initial work to retryable instead of leaving it running", async () => {
-    h.turn = turn({ phase: "model" });
-    const result = await executeNumoTurn({ turnId: h.turn.id as string, aiRuntime: runtime });
-
-    expect(result.status).toBe("retryable");
-    expect(h.processChat).not.toHaveBeenCalled();
-    expect(h.checkpoints.at(-1)).toMatchObject({ p_status: "retryable" });
-  });
-
   it("actually resumes a queued turn whose request died before dispatch", async () => {
     h.queuedTurns.push({ id: h.turn!.id, checkpoint: {} });
 
     await expect(drainNumoTurns({ limit: 1 })).resolves.toEqual({ claimed: 1 });
-    // The drain executes the turn with the service read client: claiming it
-    // without one would flip it straight back to `retryable` without ever
-    // running it, and the cron would churn the lease every minute.
     expect(h.processChat).toHaveBeenCalled();
   });
 
@@ -905,7 +974,7 @@ describe("durable Numo execution", () => {
         expect(context.shouldHandOff("generation")).toBe(true);
         expect(context.shouldHandOff("tool")).toBe(true);
         await context.persistCheckpoint(toolsCheckpoint);
-        return { fullContent: "", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "", finalReasoning: null, generations: [],
           suspension: { kind: "handoff" } };
       });
 
@@ -940,7 +1009,7 @@ describe("durable Numo execution", () => {
       h.processChat.mockImplementationOnce(async (...args: unknown[]) => {
         const context = args[3] as { resumeCheckpoint: unknown };
         expect(context.resumeCheckpoint).toEqual(toolsCheckpoint);
-        return { fullContent: "All done.", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "All done.", finalReasoning: null, generations: [],
           suspension: null };
       });
       h.queuedTurns.push({ ...h.turn });
@@ -953,7 +1022,7 @@ describe("durable Numo execution", () => {
         const context = args[3] as { shouldHandOff: (step: "generation" | "tool") => boolean };
         expect(context.shouldHandOff("generation")).toBe(false);
         expect(context.shouldHandOff("tool")).toBe(false);
-        return { fullContent: "Answer.", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "Answer.", finalReasoning: null, generations: [],
           suspension: null };
       });
 
@@ -969,7 +1038,7 @@ describe("durable Numo execution", () => {
       vi.stubEnv("VERCEL", "");
       h.processChat.mockImplementationOnce(async (...args: unknown[]) => {
         expect((args[3] as { shouldHandOff?: unknown }).shouldHandOff).toBeUndefined();
-        return { fullContent: "Answer.", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "Answer.", finalReasoning: null, generations: [],
           suspension: null };
       });
 
@@ -981,7 +1050,7 @@ describe("durable Numo execution", () => {
     });
 
     it("leaves a turn stopped when the stop lands between the stop check and the handoff", async () => {
-      h.processChat.mockResolvedValueOnce({ fullContent: "", finalReasoning: null, allToolCalls: [],
+      h.processChat.mockResolvedValueOnce({ fullContent: "", finalReasoning: null,
         generations: [], suspension: { kind: "handoff" } });
       // Stop retires the turn and its claim (`requestNumoRequestStop`).
       h.onHandoff = () => { h.turn = { ...h.turn, status: "stopped", claim_token: null }; };
@@ -1000,7 +1069,7 @@ describe("durable Numo execution", () => {
       h.processChat.mockImplementationOnce(async (...args: unknown[]) => {
         const context = args[3] as { shouldHandOff: (step: "generation" | "tool") => boolean };
         expect(context.shouldHandOff("generation")).toBe(true);
-        return { fullContent: "All done.", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "All done.", finalReasoning: null, generations: [],
           suspension: null };
       });
 
@@ -1032,7 +1101,7 @@ describe("durable Numo execution", () => {
         h.turn = { ...turn(), intent: { ...turn().intent, ...intent } };
         h.processChat.mockImplementationOnce(async () => {
           await aiDeclinedInBackground(userId);
-          return { fullContent: "Done.", finalReasoning: null, allToolCalls: [], generations: [],
+          return { fullContent: "Done.", finalReasoning: null, generations: [],
             suspension: null };
         });
         h.getUserById.mockClear();
@@ -1050,7 +1119,7 @@ describe("durable Numo execution", () => {
     it("stops a turn whose stop landed during the handoff instead of re-queuing it", async () => {
       h.processChat.mockImplementationOnce(async () => {
         h.turn = { ...h.turn, status: "stopping" };
-        return { fullContent: "", finalReasoning: null, allToolCalls: [], generations: [],
+        return { fullContent: "", finalReasoning: null, generations: [],
           suspension: { kind: "handoff" } };
       });
 
@@ -1387,7 +1456,7 @@ describe("durable Numo execution", () => {
     const emitter = createDurableNumoEmitter(service, h.turn!.id as string, live);
     emitter.emit("content_delta", { delta: "Hello " });
     emitter.emit("content_delta", { delta: "world" });
-    emitter.emit("tool_result", { result: { key: "secret" } });
+    emitter.emit("tool_result", { id: "call", name: "create_integration", result: { key: "secret" }, success: true });
     emitter.emit("done", { status: "completed" });
     await emitter.flush();
 
@@ -1532,7 +1601,7 @@ describe("durable Numo execution", () => {
       try {
         emitter.emit("content_delta", { delta: "Pending" });
         if (boundary === "close") emitter.close();
-        else if (boundary !== "flush") emitter.emit(boundary, {});
+        else if (boundary !== "flush") emitter.emit(boundary, { status: "completed", message: "stop" });
         await emitter.flush();
         expect(vi.getTimerCount()).toBe(0);
         expect(h.events.filter(event => event.p_type === "content_delta"))
@@ -1563,3 +1632,305 @@ describe("durable Numo execution", () => {
     log.mockRestore();
   });
 });
+
+/**
+ * What every way of ending a turn writes and emits, in order (MIN-1119): the
+ * database write, the journal events, the live events and the stream close.
+ */
+describe("end of a turn", () => {
+  const live = {
+    emit: (event: string, data: unknown) => { h.order.push(`live ${event} ${JSON.stringify(data)}`); },
+    close: () => { h.order.push("live close"); },
+    isClosed: false,
+  };
+  const run = async () => {
+    const result = await executeNumoTurn({
+      turnId: h.turn!.id as string, readClient: service, aiRuntime: runtime, liveEmitter: live,
+    });
+    // The first two events are the conversation id the turn opens with.
+    return { result, order: h.order.slice(h.order.findIndex((entry) => entry.startsWith("live conversation_id")) + 2) };
+  };
+  const quiet = () => vi.spyOn(console, "error").mockImplementation(() => {});
+
+  it("completes a turn whose answer was already saved without running the model", async () => {
+    h.savedFinal = { id: "final-1", content: "Saved answer", context: null, metadata: {},
+      tool_call_id: null, tool_name: null };
+    const { result, order } = await run();
+    expect(result.status).toBe("completed");
+    expect(h.processChat).not.toHaveBeenCalled();
+    expect(order).toEqual(EXPECTED.savedFinal);
+  });
+
+  it("fails a turn whose attempts are spent", async () => {
+    h.turn = { ...h.turn, attempts: 3 };
+    const log = quiet();
+    const { result, order } = await run();
+    log.mockRestore();
+    expect(result.status).toBe("failed");
+    expect(h.processChat).not.toHaveBeenCalled();
+    expect(order).toEqual(EXPECTED.attemptsSpent);
+  });
+
+  it("completes with the answer, the cost and the done event", async () => {
+    h.operationSpent = 0.25;
+    h.processChat.mockResolvedValueOnce({ fullContent: "Answer.", finalReasoning: null,
+      generations: [], suspension: null });
+    const { result, order } = await run();
+    expect(result.status).toBe("completed");
+    expect(order).toEqual(EXPECTED.completed);
+  });
+
+  it("waits for the user when the turn asks a question", async () => {
+    h.processChat.mockResolvedValueOnce({ fullContent: "Which one?", finalReasoning: null,
+      generations: [{ cost: 0.5 }], suspension: { kind: "input" } });
+    h.operationSpent = null as never;
+    const { result, order } = await run();
+    expect(result.status).toBe("waiting_input");
+    expect(order).toEqual(EXPECTED.waitingInput);
+  });
+
+  it("stops a turn whose stop was requested while the model ran", async () => {
+    h.processChat.mockImplementationOnce(async () => {
+      h.turn = { ...h.turn, status: "stopping" };
+      return { fullContent: "Partial", finalReasoning: null, generations: [], suspension: null };
+    });
+    const { result, order } = await run();
+    expect(result.status).toBe("stopped");
+    expect(order).toEqual(EXPECTED.stopped);
+  });
+
+  it("hands the turn to a new job without a terminal journal event", async () => {
+    h.processChat.mockResolvedValueOnce({ fullContent: "", finalReasoning: null, generations: [],
+      suspension: { kind: "handoff" } });
+    const { result, order } = await run();
+    expect(result.status).toBe("queued");
+    expect(order).toEqual(EXPECTED.handoff);
+  });
+
+  it("completes with the usage-exhausted message and flags the result", async () => {
+    const { NumoUsageExhaustedError } = await import("./turn-types");
+    h.operationSpent = 0.75;
+    h.processChat.mockRejectedValueOnce(new NumoUsageExhaustedError({
+      cause: "account", percent: 100, resetsAt: "2026-10-01T00:00:00.000Z", byok: false } as never));
+    const { result, order } = await run();
+    expect(result.status).toBe("completed");
+    expect(result.status === "completed" && "usageExhausted" in result && result.usageExhausted).toBe(true);
+    expect(order).toEqual(EXPECTED.usageExhausted);
+  });
+
+  it("parks the turn as reconciling when a tool may have completed unrecorded", async () => {
+    const { AmbiguousToolExecutionError } = await import("@/lib/server/assistant/loop");
+    h.processChat.mockRejectedValueOnce(new AmbiguousToolExecutionError("update_issues", "call-1"));
+    const { result, order } = await run();
+    expect(result.status).toBe("reconciling");
+    expect(order).toEqual(EXPECTED.reconciling);
+  });
+
+  it("closes without an event when the turn row is gone after a lost claim", async () => {
+    const { NumoClaimLostError } = await import("./turn-types");
+    h.processChat.mockImplementationOnce(async () => {
+      h.turn = null;
+      throw new NumoClaimLostError();
+    });
+    const { result, order } = await run();
+    expect(result.status).toBe("not_claimed");
+    expect(order).toEqual(EXPECTED.claimLostGone);
+  });
+
+  it("finishes a stop that arrived with the claim lost", async () => {
+    const { NumoClaimLostError } = await import("./turn-types");
+    h.processChat.mockImplementationOnce(async () => {
+      h.turn = { ...h.turn, status: "stopping" };
+      throw new NumoClaimLostError();
+    });
+    const { result, order } = await run();
+    expect(result.status).toBe("stopped");
+    expect(order).toEqual(EXPECTED.claimLostStopping);
+  });
+
+  it("reports the current state of a turn another job took over", async () => {
+    const { NumoClaimLostError } = await import("./turn-types");
+    h.processChat.mockImplementationOnce(async () => {
+      h.turn = { ...h.turn, status: "completed", claim_token: null };
+      throw new NumoClaimLostError();
+    });
+    const { result, order } = await run();
+    expect(result.status).toBe("completed");
+    expect(order).toEqual(EXPECTED.claimLostTaken);
+  });
+
+  it("retries a failure while attempts remain", async () => {
+    h.processChat.mockRejectedValueOnce(new Error("boom"));
+    const log = quiet();
+    const { result, order } = await run();
+    log.mockRestore();
+    expect(result.status).toBe("retryable");
+    expect(order).toEqual(EXPECTED.retryable);
+  });
+
+  it("fails a turn on its last attempt", async () => {
+    h.turn = { ...h.turn, attempts: 2 };
+    h.processChat.mockRejectedValueOnce(new Error("boom"));
+    const log = quiet();
+    const { result, order } = await run();
+    log.mockRestore();
+    expect(result.status).toBe("failed");
+    expect(order).toEqual(EXPECTED.failed);
+  });
+
+  it("emits the error as running and rethrows when the claim cannot be read", async () => {
+    h.processChat.mockImplementationOnce(async () => {
+      h.claimReadError = true;
+      throw new Error("boom");
+    });
+    const log = quiet();
+    await expect(run()).rejects.toThrow("boom");
+    log.mockRestore();
+    const order = h.order.slice(h.order.findIndex((entry) => entry.startsWith("live conversation_id")) + 2);
+    expect(order).toEqual(EXPECTED.claimUnreadable);
+  });
+
+  it("closes without an event when the claim is lost while recording a failure and the row is gone", async () => {
+    h.processChat.mockRejectedValueOnce(new Error("boom"));
+    h.checkpointLost = () => { h.turn = null; };
+    const log = quiet();
+    const { result, order } = await run();
+    log.mockRestore();
+    expect(result.status).toBe("not_claimed");
+    expect(order).toEqual(EXPECTED.failureClaimLostGone);
+  });
+
+  it("finishes a stop that arrived while a failure was recorded", async () => {
+    h.processChat.mockRejectedValueOnce(new Error("boom"));
+    h.checkpointLost = () => {
+      h.checkpointLost = null;
+      h.turn = { ...h.turn, status: "stopping" };
+    };
+    const log = quiet();
+    const { result, order } = await run();
+    log.mockRestore();
+    expect(result.status).toBe("stopped");
+    expect(order).toEqual(EXPECTED.failureStopping);
+  });
+
+  it("reports the failure when the claim was lost but no stop is pending", async () => {
+    h.processChat.mockRejectedValueOnce(new Error("boom"));
+    h.checkpointLost = () => {
+      h.checkpointLost = null;
+      h.turn = { ...h.turn, status: "retryable", claim_token: null, error_message: "Numo turn failed" };
+    };
+    const log = quiet();
+    const { result, order } = await run();
+    log.mockRestore();
+    expect(result.status).toBe("retryable");
+    expect(order).toEqual(EXPECTED.failureClaimLostTaken);
+  });
+});
+
+const EXPECTED: Record<string, string[]> = {
+  savedFinal: [
+    "write completed {\"phase\":\"done\"} outcome=\"Saved answer\" error=null cost=null",
+    "live message_complete {\"message_id\":\"final-1\"}",
+    "live done {\"status\":\"completed\"}",
+    "journal message_complete",
+    "journal done",
+    "live close",
+  ],
+  attemptsSpent: [
+    "write failed {} outcome=null error=\"Numo was interrupted several times while answering and stopped. Send your request again.\" cost=null",
+    "live error {\"message\":\"Numo was interrupted several times while answering and stopped. Send your request again.\",\"status\":\"failed\"}",
+    "journal error",
+    "live close",
+  ],
+  completed: [
+    "insert final message",
+    "live message_complete {\"message_id\":\"saved-message\"}",
+    "journal message_complete",
+    "write completed {\"phase\":\"done\"} outcome=\"Answer.\" error=null cost=0.25",
+    "live done {\"status\":\"completed\"}",
+    "journal done",
+    "live close",
+  ],
+  waitingInput: [
+    "insert final message",
+    "live message_complete {\"message_id\":\"saved-message\"}",
+    "journal message_complete",
+    "write waiting_input {\"phase\":\"user_wait\"} outcome=\"Which one?\" error=null cost=0.5",
+    "live done {\"status\":\"waiting_input\"}",
+    "journal done",
+    "live close",
+  ],
+  stopped: [
+    "write stopped {} outcome=null error=null cost=null",
+    "live done {\"status\":\"stopped\"}",
+    "journal done",
+    "live close",
+  ],
+  handoff: [
+    "hand off",
+    "live done {\"status\":\"queued\",\"after\":7}",
+    "live close",
+  ],
+  usageExhausted: [
+    "insert final message",
+    "write completed {\"phase\":\"done\"} outcome=null error=null cost=0.75",
+    "live message_complete {\"message_id\":\"saved-message\"}",
+    "live done {\"status\":\"completed\"}",
+    "journal message_complete",
+    "journal done",
+    "live close",
+  ],
+  reconciling: [
+    "live error {\"message\":\"A tool may have completed before its result was recorded. Review the external state before retrying.\",\"code\":\"tool_reconciliation_required\",\"status\":\"reconciling\"}",
+    "journal error",
+    "live close",
+  ],
+  claimLostGone: [
+    "live close",
+  ],
+  claimLostStopping: [
+    "write stopped {} outcome=null error=null cost=null",
+    "live done {\"status\":\"stopped\"}",
+    "journal done",
+    "live close",
+  ],
+  claimLostTaken: [
+    "live done {\"status\":\"completed\"}",
+    "journal done",
+    "live close",
+  ],
+  retryable: [
+    "write retryable {} outcome=null error=\"Numo turn failed\" cost=null",
+    "live error {\"message\":\"Numo turn failed\",\"status\":\"retryable\"}",
+    "journal error",
+    "live close",
+  ],
+  failed: [
+    "write failed {} outcome=null error=\"Numo turn failed\" cost=null",
+    "live error {\"message\":\"Numo turn failed\",\"status\":\"failed\"}",
+    "journal error",
+    "live close",
+  ],
+  claimUnreadable: [
+    "live error {\"message\":\"Numo turn failed\",\"status\":\"running\"}",
+    "journal error",
+    "live close",
+  ],
+  failureClaimLostGone: [
+    "write lost",
+    "live close",
+  ],
+  failureStopping: [
+    "write lost",
+    "write stopped {} outcome=null error=null cost=null",
+    "live done {\"status\":\"stopped\"}",
+    "journal done",
+    "live close",
+  ],
+  failureClaimLostTaken: [
+    "write lost",
+    "live error {\"message\":\"Numo turn failed\",\"status\":\"retryable\"}",
+    "journal error",
+    "live close",
+  ],
+};

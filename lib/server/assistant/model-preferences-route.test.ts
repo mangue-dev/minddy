@@ -43,8 +43,10 @@ vi.mock("@/lib/server/ai-routes", () => ({
   setAiRoute: async (user: string, _surface: string, provider: string) => { h.routes.set(user, provider); },
   AiRouteError: class extends Error {},
 }));
-vi.mock("@/lib/server/ai-runtime", () => ({
+vi.mock("@/lib/server/model-defaults", () => ({
   resolveByokFeatureDefaultModel: async (provider: string) => provider === "generic" ? null : "app-model",
+}));
+vi.mock("@/lib/server/ai-runtime", () => ({
   resolveAiRuntime: async ({ modelOverride, provider }: { modelOverride?: string | null; provider?: string | null }) => {
     const chosen = provider ?? h.provider;
     return { provider: chosen === "minddy" ? "openrouter" : chosen,

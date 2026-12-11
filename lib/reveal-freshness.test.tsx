@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openRealtimeCoverage, type RealtimeCoverageScope } from "./realtime-coverage";
 import { REVEAL_FRESHNESS_MS } from "./reveal-freshness";
 import { useRoutineRunsQuery, useRoutinesQuery } from "./use-routines-query";
-import { useIssuePullRequestQuery } from "./use-agent-runs";
+import { useIssuePullRequestQuery } from "./use-pull-request-queries";
 
 const api = vi.hoisted(() => ({
   routines: vi.fn(async () => ({ routines: [] })),

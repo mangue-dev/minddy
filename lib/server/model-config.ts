@@ -67,18 +67,6 @@ export function modelConfigKeys(key: string, tier?: AiTaskTier | null): string[]
 }
 
 /**
- * A `fetch` to OpenRouter that REPLAYS once on the bare model when the
- * request is refused and the model carried a routing shortcut.
- *
- * `request(model)` rebuilds the request object: this is the only place where the
- * model changes between the two tests, and this avoids having to copy a request body
- * for the second attempt.
- *
- * We ALSO return the model which was used, so that the loops with several rounds
- * (the dictations) stick to the model which worked instead of re-attempt the suffix
- * — and therefore pay two requests each turn.
- */
-/**
  * A refusal of the key itself (invalid key, no credit, key limit reached) does
  * not depend on the model: replaying it on the bare model only costs a second
  * refused request.
@@ -89,6 +77,15 @@ async function refusesTheKey(response: Response): Promise<boolean> {
   return /key limit/i.test(await response.clone().text().catch(() => ""));
 }
 
+/**
+ * A `fetch` to OpenRouter that REPLAYS once on the bare model when the
+ * request is refused and the model carried a routing shortcut.
+ *
+ * `request(model)` rebuilds the request for each attempt, so the caller never
+ * copies a request body. The model that was used is returned too, so multi-round
+ * loops (dictation) keep the model that worked instead of retrying the suffix and
+ * paying two requests every turn.
+ */
 export async function fetchOpenRouterWithSuffixFallback(
   url: string,
   model: string,

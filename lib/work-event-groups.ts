@@ -1,3 +1,5 @@
+import type { ToolCallItem } from "./tool-call-view";
+
 export type WorkEvent<T> = {
   key: string;
   kind: "text" | "action";
@@ -5,14 +7,7 @@ export type WorkEvent<T> = {
   count?: number;
   active?: boolean;
   /** Tool calls represented by this event, used for an accurate group heading. */
-  toolCalls?: Array<{
-    id: string;
-    name: string;
-    arguments?: string;
-    status: "running" | "complete";
-    result?: unknown;
-    success?: boolean;
-  }>;
+  toolCalls?: ToolCallItem[];
   /** Changes when a new one-time credential needs to be shown. Contains call IDs only. */
   revealKey?: string;
 };

@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
+import { loopContext, loopEmitter } from "./loop-test-context";
+import type { AssistantToolDef } from "./tools";
+
+/** A conversation turn offers ask_user; that is what makes its call pause. */
+const ASK_USER_TOOL: AssistantToolDef = {
+  type: "function",
+  function: { name: "ask_user", description: "Ask the user.", parameters: { type: "object", properties: {} } },
+};
 
 vi.mock("server-only", () => ({}));
 
@@ -15,7 +23,7 @@ vi.mock("@/lib/server/model-config", () => ({
   fetchOpenRouterWithSuffixFallback: (...args: unknown[]) => fetchOpenRouter(...args),
 }));
 
-const { processChat, toolReplayPolicy } = await import("./loop");
+const { processChat } = await import("./loop");
 
 function stream(delta: Record<string, unknown>): Response {
   const body = new ReadableStream<Uint8Array>({
@@ -33,24 +41,9 @@ function stream(delta: Record<string, unknown>): Response {
   return new Response(body, { status: 200 });
 }
 
-function fakeService(): SupabaseClient {
-  return {
-    from: (table: string) => table === "numo_tool_content_scope" ? {
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({
-        data: null, error: null,
-      }) }) }),
-    } : ({
-      insert: () => ({
-        select: () => ({ single: async () => ({ data: { id: "message" } }) }),
-      }),
-    }),
-  } as unknown as SupabaseClient;
-}
-
 describe("Numo chat loop resilience", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.OPENROUTER_API_KEY = "test-key";
     executeTool.mockResolvedValue({ result: { ok: true }, success: true });
   });
 
@@ -75,8 +68,6 @@ describe("Numo chat loop resilience", () => {
             : stream({ content: "Work completed." }),
       };
     });
-
-    const service = fakeService();
     const result = await processChat(
       [{ role: "user", content: "Complete a complex task" }],
       [
@@ -89,16 +80,8 @@ describe("Numo chat loop resilience", () => {
           },
         },
       ],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: service,
-        service,
-        locale: "en",
-      },
+      loopEmitter(),
+      loopContext(),
     );
 
     expect(fetchOpenRouter).toHaveBeenCalledTimes(31);
@@ -127,25 +110,17 @@ describe("Numo chat loop resilience", () => {
         }],
       }),
     });
-    const service = fakeService();
 
     await expect(processChat(
       [{ role: "user", content: "Create it" }],
       [],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: service,
-        service,
-        locale: "en",
+      loopEmitter(),
+      loopContext({
         toolLedger: {
           claim: async () => ({ action: "reconcile" }),
           complete: async () => {},
         },
-      },
+      }),
     )).rejects.toThrow("may have completed");
     expect(executeTool).not.toHaveBeenCalled();
   });
@@ -164,17 +139,14 @@ describe("Numo chat loop resilience", () => {
       }));
     }
     async function resume() {
-      const service = fakeService();
       const complete = vi.fn();
       const result = await processChat(
         [{ role: "user", content: "Do it" }],
         [],
-        { emit: vi.fn() } as never,
-        {
-          model: "model", conversationId: "conversation", projectId: "project",
-          userId: "user", supabase: service, service, locale: "en",
+        loopEmitter(),
+        loopContext({
           toolLedger: { claim: async () => ({ action: "resolve" }), complete },
-        },
+        }),
       );
       return { result, complete };
     }
@@ -228,21 +200,13 @@ describe("Numo chat loop resilience", () => {
         }],
       }),
     });
-    const service = fakeService();
     const complete = vi.fn();
 
-    await processChat(
+    const result = await processChat(
       [{ role: "user", content: "Propose a backlog" }],
       [],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: service,
-        service,
-        locale: "en",
+      loopEmitter(),
+      loopContext({
         toolLedger: {
           claim: async () => ({
             action: "reuse",
@@ -250,12 +214,37 @@ describe("Numo chat loop resilience", () => {
           }),
           complete,
         },
-      },
+      }),
     );
 
     expect(fetchOpenRouter).toHaveBeenCalledOnce();
     expect(executeTool).not.toHaveBeenCalled();
     expect(complete).not.toHaveBeenCalled();
+    expect(result.suspension).toEqual({ kind: "input" });
+  });
+
+  it("suspends the turn for input after a successful propose_backlog, as ask_user does", async () => {
+    fetchOpenRouter.mockResolvedValue({
+      model: "model",
+      response: stream({
+        tool_calls: [{
+          index: 0,
+          id: "call-proposal",
+          function: { name: "propose_backlog", arguments: "{}" },
+        }],
+      }),
+    });
+    executeTool.mockResolvedValue({ result: { status: "awaiting_user_review" }, success: true });
+
+    const result = await processChat(
+      [{ role: "user", content: "Propose a backlog" }],
+      [],
+      loopEmitter(),
+      loopContext(),
+    );
+
+    expect(fetchOpenRouter).toHaveBeenCalledOnce();
+    expect(result.suspension).toEqual({ kind: "input" });
   });
 
   it("checkpoints an ask_user result before suspending for input", async () => {
@@ -278,18 +267,11 @@ describe("Numo chat loop resilience", () => {
 
     const result = await processChat(
       [{ role: "user", content: "Help me decide" }],
-      [],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: fakeService(),
-        service: fakeService(),
-        locale: "en",
+      [ASK_USER_TOOL],
+      loopEmitter(),
+      loopContext({
         persistCheckpoint,
-      },
+      }),
     );
 
     expect(result.suspension).toEqual({ kind: "input" });
@@ -320,17 +302,10 @@ describe("Numo chat loop resilience", () => {
     const result = await processChat(
       [{ role: "user", content: "Run the routine" }],
       [],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: fakeService(),
-        service: fakeService(),
-        locale: "en",
-        routineId: "routine",
-      },
+      loopEmitter(),
+      loopContext({
+        mode: turnToolMode({ routineId: "routine" }),
+      }),
     );
 
     expect(result.suspension).toBeNull();
@@ -356,19 +331,12 @@ describe("Numo chat loop resilience", () => {
     await processChat(
       [{ role: "user", content: "Create it" }],
       [],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: fakeService(),
-        service: fakeService(),
-        locale: "en",
+      loopEmitter(),
+      loopContext({
         turnId: "turn",
         persistToolRound,
         persistCheckpoint: vi.fn(),
-      },
+      }),
     );
 
     expect(persistToolRound).toHaveBeenCalledWith(expect.objectContaining({
@@ -379,11 +347,21 @@ describe("Numo chat loop resilience", () => {
       .toBeLessThan(executeTool.mock.invocationCallOrder[0]);
   });
 
-  it("retries read-only tools and reconciles mutations", () => {
-    expect(toolReplayPolicy("web_search")).toBe("retry");
-    expect(toolReplayPolicy("propose_backlog")).toBe("retry");
-    expect(toolReplayPolicy("get_issue")).toBe("retry");
-    expect(toolReplayPolicy("create_issue")).toBe("reconcile");
+  it("lets the ledger replay a read after a crash, never a write", async () => {
+    const names = ["get_issue", "admin_get_costs", "create_issue", "update_issues"];
+    fetchOpenRouter
+      .mockResolvedValueOnce({ model: "model", response: stream({
+        tool_calls: names.map((name, index) => ({ index, id: `call-${name}`, function: { name, arguments: "{}" } })),
+      }) })
+      .mockResolvedValueOnce({ model: "model", response: stream({ content: "Done." }) });
+    const claim = vi.fn(async (_input: { toolName: string; replayPolicy: string }) => ({ action: "execute" as const }));
+
+    await processChat([{ role: "user", content: "Read, then write" }], [], loopEmitter(),
+      loopContext({ toolLedger: { claim, complete: vi.fn(async () => {}) } }));
+
+    expect(Object.fromEntries(claim.mock.calls.map(([input]) => [input.toolName, input.replayPolicy]))).toEqual({
+      get_issue: "retry", admin_get_costs: "retry", create_issue: "reconcile", update_issues: "reconcile",
+    });
   });
 
   it("aborts a provider stream that carries nothing for the idle ceiling", async () => {
@@ -402,16 +380,8 @@ describe("Numo chat loop resilience", () => {
       const assertion = expect(processChat(
         [{ role: "user", content: "Think forever" }],
         [],
-        { emit: vi.fn() } as never,
-        {
-          model: "model",
-          conversationId: "conversation",
-          projectId: "project",
-          userId: "user",
-          supabase: fakeService(),
-          service: fakeService(),
-          locale: "en",
-        },
+        loopEmitter(),
+        loopContext(),
       )).rejects.toThrow("stayed idle");
       await vi.advanceTimersByTimeAsync(90_000);
       await assertion;
@@ -448,17 +418,10 @@ describe("Numo chat loop resilience", () => {
     const result = await processChat(
       [{ role: "user", content: "Start answering, then get stopped" }],
       [],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: fakeService(),
-        service: fakeService(),
-        locale: "en",
+      loopEmitter(),
+      loopContext({
         shouldStop,
-      },
+      }),
     );
 
     expect(answered).toBe(true);
@@ -492,12 +455,10 @@ describe("Numo chat loop resilience", () => {
     });
     try {
       const result = processChat([{ role: "user", content: "Wait silently" }], [],
-        { emit: vi.fn() } as never, {
-          model: "model", conversationId: "conversation", projectId: "project", userId: "user",
-          supabase: fakeService(), service: fakeService(), locale: "en",
+        loopEmitter(), loopContext({
           shouldStop: async () => stopped,
           // No local notification: the stop landed in another server process.
-        });
+        }));
       await started;
       await vi.advanceTimersByTimeAsync(0);
       stopped = true;
@@ -516,12 +477,10 @@ describe("Numo chat loop resilience", () => {
     const preparing = new Promise<void>(resolve => { started = resolve; });
     try {
       const result = processChat([{ role: "user", content: "Answer" }], [],
-        { emit: vi.fn() } as never, {
-          model: "model", conversationId: "conversation", projectId: "project", userId: "user",
-          supabase: fakeService(), service: fakeService(), locale: "en",
+        loopEmitter(), loopContext({
           shouldStop: async () => stopped,
           beforeGeneration: async () => { started(); await new Promise(() => {}); },
-        });
+        }));
       await preparing;
       stopped = true;
       await vi.advanceTimersByTimeAsync(1000);
@@ -550,17 +509,10 @@ describe("Numo chat loop resilience", () => {
     const result = await processChat(
       [{ role: "user", content: "Run two tools, then get stopped" }],
       [],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: fakeService(),
-        service: fakeService(),
-        locale: "en",
+      loopEmitter(),
+      loopContext({
         shouldStop,
-      },
+      }),
     );
 
     // The second tool never executed: the stop was checked between them.
@@ -588,11 +540,10 @@ describe("Numo chat loop resilience", () => {
     const emit = vi.fn();
     let settled = false;
     const pending = processChat([{ role: "user", content: "List projects and their issues" }], [],
-      { emit } as never, { model: "model", conversationId: "conversation", projectId: "project",
-        userId: "user", supabase: fakeService(), service: fakeService(), locale: "en",
+      { ...loopEmitter(), emit }, loopContext({
         shouldStop: async () => stopped,
         onStopSignal: (notify) => { notifyStop = notify; return () => { notifyStop = undefined; }; },
-      });
+      }));
     void pending.then(() => { settled = true; });
     try {
       await vi.advanceTimersByTimeAsync(0);
@@ -625,12 +576,11 @@ describe("Numo chat loop resilience", () => {
     const complete = vi.fn(async () => {});
     const emit = vi.fn();
     let settled = false;
-    const pending = processChat([{ role: "user", content: "Update the issue" }], [], { emit } as never,
-      { model: "model", conversationId: "conversation", projectId: "project", userId: "user",
-        supabase: fakeService(), service: fakeService(), locale: "en", shouldStop: async () => false,
+    const pending = processChat([{ role: "user", content: "Update the issue" }], [], { ...loopEmitter(), emit },
+      loopContext({ shouldStop: async () => false,
         onStopSignal: (notify) => { notifyStop = notify; return () => { notifyStop = undefined; }; },
         toolLedger: { claim: async () => ({ action: "execute" }), complete },
-      });
+      }));
     void pending.then(() => { settled = true; });
     await vi.waitFor(() => expect(executeTool).toHaveBeenCalledTimes(1));
     notifyStop?.();
@@ -671,18 +621,11 @@ describe("Numo chat loop resilience", () => {
     const assertion = expect(processChat(
       [{ role: "user", content: "Connect, then get stopped before answering" }],
       [],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: fakeService(),
-        service: fakeService(),
-        locale: "en",
+      loopEmitter(),
+      loopContext({
         shouldStop,
         onStopSignal,
-      },
+      }),
     )).resolves.toMatchObject({ fullContent: "", suspension: null });
 
     // The listener must be installed before the provider request is sent.
@@ -729,18 +672,11 @@ describe("Numo chat loop resilience", () => {
     const assertion = expect(processChat(
       [{ role: "user", content: "Answer, then get stopped mid-stream" }],
       [],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: fakeService(),
-        service: fakeService(),
-        locale: "en",
+      loopEmitter(),
+      loopContext({
         shouldStop,
         onStopSignal,
-      },
+      }),
     )).resolves.toMatchObject({ fullContent: "", suspension: null });
 
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -780,16 +716,8 @@ describe("Numo chat loop resilience", () => {
     await expect(processChat(
       [{ role: "user", content: "Say something" }],
       [],
-      { emit: vi.fn() } as never,
-      {
-        model: "model",
-        conversationId: "conversation",
-        projectId: "project",
-        userId: "user",
-        supabase: fakeService(),
-        service: fakeService(),
-        locale: "en",
-      },
+      loopEmitter(),
+      loopContext(),
     )).rejects.toMatchObject({
       name: "ProviderRequestError",
       status: null,

@@ -15,7 +15,7 @@ import type { RepoProviderId } from "./repo-providers";
  * records the forge adapters produce, the routes serialize and the browser
  * reads. Server and client import these types from here, so a field added on
  * one side is visible to the other. Pure on purpose: no `server-only`, no
- * runtime import.
+ * runtime import, only types and the small state helpers both sides share.
  *
  * "PR" is the neutral vocabulary; a GitLab merge request uses the same types
  * (`number` is its `iid`).
@@ -26,6 +26,27 @@ export type PullRequestState = "draft" | "open" | "merged" | "closed";
 
 export const PULL_REQUEST_STATES = ["draft", "open", "merged", "closed"] as const satisfies
   readonly PullRequestState[];
+
+/**
+ * Minddy state of a pull request from what a forge GET returned. Both forges
+ * speak `state` plus booleans; the ORDER is the whole rule: merged wins over
+ * closed (a merge closes the PR), and a draft is only a draft while open.
+ * Server ingestion and the client panel share this one function.
+ */
+export function prStateFromRef(ref: {
+  state: string;
+  draft?: boolean | null;
+  merged?: boolean | null;
+}): PullRequestState {
+  if (ref.merged) return "merged";
+  if (ref.state === "closed") return "closed";
+  return ref.draft ? "draft" : "open";
+}
+
+/** Forge states after which a PR is finished: it can no longer be merged or reopened by the panel's merge flow. */
+export function isTerminalPrState(state: string): boolean {
+  return state === "merged" || state === "closed";
+}
 
 export function isPullRequestState(value: unknown): value is PullRequestState {
   return (PULL_REQUEST_STATES as readonly unknown[]).includes(value);

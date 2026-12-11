@@ -33,6 +33,7 @@ import { resolveThemeAppearance } from "@/lib/theme-presets";
 import { applyDocumentAppearance } from "@/lib/theme-appearance";
 
 import type { AssistantPinnedContext } from "@/lib/assistant-types";
+import { settingsEcho } from "@/lib/numo-tool-results";
 
 type AssistantChatApi = ReturnType<typeof useAssistantChat>;
 
@@ -53,9 +54,9 @@ const AssistantChatContext = createContext<AssistantChatContextValue | null>(
   null,
 );
 
-/** The keys of the old localStorage pointer, one per scope. Purged at the
- * first restart: the pointer lives in the base from now on, and leaving them lying around
- * would one day make one believe in a source of truth which is no longer one. */
+/** The keys of the old localStorage pointer, one per scope. Purged on the
+ * first restore: the pointer now lives in the database, and stale keys would
+ * one day pass for a source of truth they no longer are. */
 const LEGACY_STORAGE_PREFIX = "assistant-active-conv-";
 
 function purgeLegacyStorage(): void {
@@ -105,20 +106,18 @@ export function AssistantChatProvider({
       void refreshUser();
       // Hidden projects (MIN-692) are a table, not the account metadata.
       void queryClient?.invalidateQueries({ queryKey: HIDDEN_PROJECTS_KEY });
-      const nextLocale = (result as { settings?: { locale?: string } })
-        ?.settings?.locale;
+      const settings = settingsEcho(result);
+      const nextLocale = typeof settings?.locale === "string" ? settings.locale : undefined;
       if (nextLocale && nextLocale !== currentLocale) {
         void setLocaleCookie(nextLocale).then(() => router.refresh());
       }
       // The theme is saved on the account: adopt it immediately (the provider
       // write also refreshes the localStorage cache the pre-paint script and
       // the ThemeProvider read back).
-      const nextTheme = (result as { settings?: { theme?: unknown } })
-        ?.settings?.theme;
+      const nextTheme = settings?.theme;
       if (isAccountTheme(nextTheme)) setTheme(nextTheme);
       // Palettes and glass (MIN-696): the settings echo the saved values, so
       // the screen follows without waiting for the next document.
-      const settings = (result as { settings?: Record<string, unknown> })?.settings;
       if (settings && "theme_light" in settings) {
         applyDocumentAppearance(document.documentElement, resolveThemeAppearance(settings));
       }
@@ -139,16 +138,15 @@ export function AssistantChatProvider({
   } = useAssistantChat({ onToolResult: handleToolResult });
 
   /**
- * Has the user ALREADY chosen the conversation they want to see?
- *
- * An INTENTION, not a state reached — and that's the difference. Resume
- * reads this flag to not overwrite a choice made while its GET
- * was still flying. `state.conversationId` cannot play this role: it is worth
- * `null` both when nothing has happened and just after a “new
- * conversation”, and it remains `null` throughout the `loadConversation` of a
- * selection (the dispatch only arrives after reading the messages). In the
- * three cases the recovery believed the field was clear.
- */
+   * Whether the user already chose the conversation they want to see.
+   *
+   * An intention, not a state reached. The restore reads this flag so it does
+   * not overwrite a choice made while its GET was in flight.
+   * `state.conversationId` cannot serve: it is `null` both before anything
+   * happens and right after “New conversation”, and it stays `null` while
+   * `loadConversation` reads a selected conversation's messages. In all
+   * three cases the restore took the field for free.
+   */
   const userPickedRef = useRef(false);
   const [pinned, setPinned] = useState<AssistantPinnedContext[]>([]);
 
@@ -240,11 +238,11 @@ export function AssistantChatProvider({
     if (!standalone) setRestoreRequested(true);
   }, [standalone]);
   /**
-  * What the server carries, as far as we know. `undefined` = we don't know
- * yet. It is HE who avoids the two parasitic writes of the recovery:
- * re-write the pointer that we have just read, and above all DELETE the pointer at
- * first rendering, when `conversationId` is still `null`.
- */
+   * The server's pointer as far as we know; `undefined` until read. It avoids
+   * the restore's two stray writes: writing back the pointer just read, and
+   * above all clearing it on the first render, while `conversationId` is
+   * still `null`.
+   */
   const serverPointerRef = useRef<string | null | undefined>(undefined);
   // Read at lookup completion too: a contextual opening can arrive while the
   // pointer GET is flying. Its prompt, draft or conversation owns the next
@@ -268,12 +266,12 @@ export function AssistantChatProvider({
       try {
         const { conversationId, projectId } = await fetchActiveConversation();
         serverPointerRef.current = conversationId;
-        // The user was able to choose while this GET was flying — selection in
-        // history, “new conversation”, immediate sending. His choice
-        // wins: we never recover it. `loadConversationRaw`, otherwise the
-        // resume would declare itself as a choice. A pending prompt or draft
-        // does NOT supersede: it continues the remembered thread, so the
-        // resume loads it first and the panel dispatches once restored.
+        // The user may have chosen while this GET was in flight (a history
+        // pick, “New conversation”, an immediate send): their choice wins and
+        // is never replaced. `loadConversationRaw`, so the restore does not
+        // count as a choice itself. A pending prompt or draft does not
+        // supersede: it continues the remembered thread, so the restore loads
+        // it first and the panel dispatches once restored.
         const pending = pendingOptionsRef.current;
         if (!cancelled && conversationId && !userPickedRef.current) {
           if (pending?.conversationId) {
@@ -286,8 +284,8 @@ export function AssistantChatProvider({
           }
         }
       } catch {
-        // Unreadable pointer (network): we start with an empty screen, the thread remains
-        // reachable via history. The pointer will rewrite itself on the next send.
+        // Unreadable pointer (network): start on an empty screen; the thread
+        // stays reachable from the history, and the next send rewrites the pointer.
         serverPointerRef.current = null;
       }
       if (!cancelled) {
@@ -301,9 +299,9 @@ export function AssistantChatProvider({
     };
   }, [restoreRequested]);
 
-  // Mirror the pointer to the server: open a conversation in writing,
-  // starting a new one erases it. `restored` is in the dependencies so that
-  // the mirror catches up with an open conversation DURING the restart.
+  // Mirror the pointer to the server: opening a conversation writes it,
+  // starting a new one clears it. `restored` is a dependency so the mirror
+  // catches up with a conversation opened during the restore.
   useEffect(() => {
     if (!restored) return;
     const conversationId = state.routineOccurrence
@@ -315,13 +313,12 @@ export function AssistantChatProvider({
   }, [restored, state.conversationId, state.routineOccurrence]);
 
   /**
- * The pointer read again WITHOUT opening the panel, for surfaces which must
- * know if there is a thread left to resume — the reception, which only displays its FAB
- * under this condition. The recovery above cannot tell them: it
- * only triggers on the first opening, and on the reception there was
- * none. One reading per session, on demand: who does not ask the question
- * does not pay for the request.
- */
+   * The pointer read without opening the panel, for surfaces that need to
+   * know whether a thread is left to resume: Home shows its FAB only then.
+   * The restore above cannot tell them, since it runs on the panel's first
+   * opening and Home has none. One read per session, on demand: a surface
+   * that does not ask pays for no request.
+   */
   const [probedConversationId, setProbedConversationId] = useState<
     string | null
   >(null);
@@ -332,8 +329,8 @@ export function AssistantChatProvider({
     void fetchActiveConversation()
       .then(({ conversationId }) => setProbedConversationId(conversationId))
       .catch(() => {
-        // Unreadable pointer (network): we stick to the live state, like the
-        // reprise. Au pire un FAB en moins, jamais un fil perdu.
+        // Unreadable pointer (network): keep the live state, as the restore
+        // does. At worst a missing FAB, never a lost thread.
       });
   }, []);
 
@@ -406,15 +403,15 @@ export function AssistantChatProvider({
 }
 
 /**
- * “Is Numo working?” ", and nothing else (MIN-323).
+ * “Is Numo working?”, and nothing else (MIN-323).
  *
- * A separate context because its only consumer is the FAB, which only needs
- * ONLY this boolean: subscribed to the complete context, it goes back to each
- * SSE token — `state` changes with each fragment of answer, so the value too.
- * A boolean only changes twice per turn.
+ * A separate context because its only consumer, the FAB, needs only this
+ * boolean: subscribed to the full context it would re-render on every SSE
+ * token, since `state` changes with each fragment of the answer. The boolean
+ * changes twice per turn.
  *
- * It only bites CLOSED panel: open panel, the FAB returns `null`. This is
- * precisely the case where the user is looking at something else.
+ * It matters only while the panel is closed (an open panel's FAB renders
+ * `null`), which is when the user is looking at something else.
  */
 const AssistantBusyContext = createContext(false);
 
@@ -439,12 +436,13 @@ export function useAssistantUnreadAwaitsAnswer(): boolean {
 }
 
 /**
- * “Is there a thread left to pick up?” ", and nothing else — a separate context for
- * the same reason as the previous one: its consumer only needs the boolean,
- * which only changes on both ends of a conversation, not on each token.
+ * “Is there a thread left to pick up?”, and nothing else: a separate context
+ * for the same reason as the one above. Its consumer needs only the boolean,
+ * which changes at the two ends of a conversation, not on each token.
  *
- * `probe` requests reading of the server pointer, once per session. It lives
- * here rather than at the caller so that the two surfaces that would ask the question make only one request, and the answer arrives at the same place as the living state with which it combines
+ * `probe` asks for the server pointer, once per session. It lives here
+ * rather than in the caller so that the surfaces asking share one request,
+ * and the answer lands next to the live state it combines with
  * ([assistant-resumable.ts](assistant-resumable.ts)).
  */
 interface AssistantResumeValue {
@@ -458,8 +456,9 @@ const AssistantResumeContext = createContext<AssistantResumeValue>({
 });
 
 /**
- * Is there a Numo conversation to reopen? Calling this hook DECLARE the need:
- * it triggers reading of the pointer on mount, and returns `false` as long as we don't know — the home prefers a FAB that appears to a FAB that goes out.
+ * Whether there is a Numo conversation to reopen. Calling this hook declares
+ * the need: it reads the pointer on mount and returns `false` until it knows,
+ * because Home would rather show a FAB late than hide one it showed.
  */
 export function useResumableConversation(): boolean {
   const { hasConversation, probe } = useContext(AssistantResumeContext);

@@ -10,9 +10,11 @@
  * `fallback` is the value used at runtime when the row is unset — the literal
  * written in code, mirrored by the migration `insert` for the keys that have one
  * (the newer keys have no seeded row at all). It is surfaced in the UI as the
- * placeholder so an admin sees what "empty" resolves to. **This is the ONLY
- * place a model id is written in code**: every caller reads its own from here
- * via `aiModelFallback` instead of redeclaring the constant on its side.
+ * placeholder so an admin sees what "empty" resolves to. **Model ids are
+ * written in two places only**: this file for the platform models, and
+ * `AGENT_PROVIDERS` (`lib/agent-providers.ts`) for the native ids of each
+ * provider, which the registry below reads. Every caller reads its own through
+ * `aiModelFallback` instead of redeclaring the constant on its side.
  */
 import { AGENT_PROVIDERS } from "@/lib/agent-providers";
 import {
@@ -22,6 +24,8 @@ import {
 } from "@/lib/numo-background";
 import {
   ROLE_USAGE_KEYS,
+  type AiModelRole,
+  type ByokModelKey,
   byokFeatureDefaultModelKey,
   isByokModelKey,
   roleUsageKey,
@@ -129,7 +133,9 @@ export function roleModelKey(key: string, tier?: AiTaskTier | null): string {
  * OpenRouter routing shortcuts (MIN-263): `:nitro`, `:floor` and `:exacto`
  * order the providers of one model. The dashboard no longer sets them
  * (MIN-954), but a model id may still carry one: a refused call is replayed
- * on the bare id (`stripModelSuffix`).
+ * on the bare id (`stripModelSuffix`). The replay path stays until the stored
+ * model ids (app_config rows, account preferences, conversations) are checked
+ * and none still carries one of these suffixes.
  */
 const MODEL_SUFFIXES = ["nitro", "floor", "exacto"] as const;
 
@@ -245,23 +251,25 @@ export const AI_MODEL_CONFIG_FIELDS: AiConfigField[] = [
 ];
 
 /**
- * Provider × role matrix. OpenRouter is absent: its default is, by
- * definition, the platform setting of the same type. Empty fields of a generic
- * provider force the account to choose an id of its endpoint. The language
- * model takes one default per task tier (MIN-1097), each reading the
- * provider's former single default until it is saved.
+ * Provider × role matrix, read from `AgentProviderDef.defaultModels`.
+ * OpenRouter is absent: its default is, by definition, the platform setting of
+ * the same type. Empty fields of a generic provider force the account to
+ * choose an id of its endpoint. The language model takes one default per task
+ * tier (MIN-1097), each reading the provider's former single default until it
+ * is saved.
  */
 for (const provider of AGENT_PROVIDERS.filter((entry) => entry.id !== "openrouter")) {
-  for (const modelKey of Object.values(ROLE_USAGE_KEYS)) {
+  for (const [role, modelKey] of Object.entries(ROLE_USAGE_KEYS) as Array<[AiModelRole, ByokModelKey]>) {
     if (!providerSupportsModelKey(provider.id, modelKey)) continue;
-    if (modelKey === ROLE_USAGE_KEYS.llm) {
+    const fallback = provider.defaultModels?.[role] ?? "";
+    if (role === "llm") {
       for (const tier of AI_TASK_TIERS) {
         const key = byokTierModelKey(provider.id, tier);
         LEGACY_KEYS[key] = [byokFeatureDefaultModelKey(provider.id, modelKey)];
         AI_MODEL_CONFIG_FIELDS.push({
           key,
           kind: "modelId",
-          fallback: provider.defaultModel ?? "",
+          fallback,
           group: "byok",
           catalogCapability: modelCatalogCapabilityForKey(modelKey),
           adminLabel: `${provider.label} · ${AI_TIER_MODEL_KEYS[tier]}`,
@@ -279,22 +287,6 @@ for (const provider of AGENT_PROVIDERS.filter((entry) => entry.id !== "openroute
         });
       }
       continue;
-    }
-    let fallback = provider.defaultModel ?? "";
-    if (modelKey === "transcription_model") {
-      // `gpt-4o-mini-transcribe` is deprecated since 2026-08-26 (shutdown
-      // 2027-02-26); the OpenAI changelog names `gpt-transcribe` as its
-      // replacement on the same /audio/transcriptions endpoint.
-      fallback = provider.id === "openai"
-        ? "gpt-transcribe"
-        : provider.id === "google" ? "gemini-3.5-transcribe" : "";
-    } else if (modelKey === "issue_embedding_model") {
-      fallback =
-        provider.id === "openai"
-          ? "text-embedding-3-small"
-          : provider.id === "google"
-            ? "gemini-embedding-001"
-            : "";
     }
     AI_MODEL_CONFIG_FIELDS.push({
       key: byokFeatureDefaultModelKey(provider.id, modelKey),
@@ -345,9 +337,9 @@ export function getAiConfigField(key: string): AiConfigField | undefined {
 /**
  * Default of a setting, to be used when the `app_config` line is absent or empty.
  *
- * Throws on an unknown key: this is a programming fault, not a case of
- * production — better to break on the first call than route silently du
- * traffic to `undefined`.
+ * Throws on an unknown key: that is a programming error, not a production
+ * case, and failing on the first call beats silently routing traffic to
+ * `undefined`.
  */
 export function aiModelFallback(key: string, tier?: AiTaskTier | null): string {
   const field = getAiConfigField(roleModelKey(key, tier));

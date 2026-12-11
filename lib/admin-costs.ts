@@ -4,6 +4,7 @@
  * ledger aggregates of `/api/admin/finance` (`AdminCostRow`). Pure functions,
  * tested; the screen only draws them.
  */
+import { ADMIN_EXTRA_COST_GROUPS } from "@/lib/ai-features";
 import { USAGE_SEGMENTS } from "@/lib/billing-plans";
 import { csvCell } from "@/lib/export/issues-csv";
 import type { AdminCostRow } from "@/lib/types";
@@ -32,18 +33,9 @@ export const ADMIN_COST_GROUPS: AdminCostGroupId[] = [
   "other",
 ];
 
-const EXTRA_GROUPS: Record<string, AdminCostGroupId> = {
-  // Billed to the person who imports or pastes, like the automations.
-  import_map: "automations",
-  brief_split: "automations",
-  // Anonymous visitors: the instance pays.
-  landing_demo: "site",
-  faq_ask: "site",
-};
-
 export function costGroupOf(feature: string): AdminCostGroupId {
   const segment = USAGE_SEGMENTS.find((entry) => (entry.features as readonly string[]).includes(feature));
-  return segment?.id ?? EXTRA_GROUPS[feature] ?? "other";
+  return segment?.id ?? ADMIN_EXTRA_COST_GROUPS[feature] ?? "other";
 }
 
 export interface CostFilters {

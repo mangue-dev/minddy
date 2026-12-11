@@ -5,13 +5,13 @@ import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PrMergeDialog, type MergeCommitChoice } from "@/components/pull-requests/pr-merge-dialog";
-import { actOnPullRequestApi, mergeWithNumoApi } from "@/lib/agent-api";
+import { postPrAction } from "@/lib/agent-api";
 import { defaultMergeCommitMessage } from "@/lib/pr-merge-message";
 import { releasePullRequestMerge, usePrMergeIntentStore } from "@/lib/pr-merge-intent";
 import { writeNumoMergeMarker } from "@/lib/pr-numo-merge-marker";
 import { blockReadinessForRequestedReview } from "@/lib/pr-readiness";
 import { viewerReviewIsRequested } from "@/lib/pr-review-request";
-import { usePrCommitsQuery, usePullRequestQuery } from "@/lib/use-agent-runs";
+import { usePrCommitsQuery, usePullRequestQuery } from "@/lib/use-pull-request-queries";
 
 /**
  * Merges a pull request from a board card without leaving the page: the
@@ -72,7 +72,7 @@ function CardMerge({ prId }: { prId: string }) {
     if (merging || !allowed) return;
     setMerging(true);
     try {
-      await actOnPullRequestApi(prId, "merge", { method, ...commit });
+      await postPrAction(prId, { action: "merge", method, ...commit });
       toast.success(t("mergedToast"));
       releasePullRequestMerge();
     } catch (error) {
@@ -90,7 +90,7 @@ function CardMerge({ prId }: { prId: string }) {
     setNumoStarting(true);
     writeNumoMergeMarker({ prId, startedAt: Date.now() });
     try {
-      await mergeWithNumoApi(prId, method ?? null);
+      await postPrAction(prId, { action: "merge_with_numo", method: method ?? null });
       toast.success(t("numoMergeStarted"));
       releasePullRequestMerge();
     } catch (error) {

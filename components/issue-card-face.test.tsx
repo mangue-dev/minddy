@@ -183,6 +183,11 @@ const FORBIDDEN_IMPORTS = [
 // the orb to avoid it would let the two drift apart.
 const ALLOWED_FILES = new Set(["components/project-orb.tsx", "lib/use-project-icon.ts"]);
 
+// The pull request chip paints its state icon from the one table every surface
+// shares. That module is plain data (icons and class names), unlike the rest of
+// `components/pull-requests/`.
+const ALLOWED_SPECIFIERS = new Set(["@/components/pull-requests/pr-state-styles"]);
+
 function resolveImport(specifier: string, from: string): string | null {
   const base = specifier.startsWith("@/")
     ? path.join(REPO_ROOT, specifier.slice(2))
@@ -209,6 +214,7 @@ function faceImportGraph() {
       const specifier = match[1];
       if (
         !ALLOWED_FILES.has(path.relative(REPO_ROOT, file)) &&
+        !ALLOWED_SPECIFIERS.has(specifier) &&
         FORBIDDEN_IMPORTS.some((entry) => specifier.includes(entry))
       ) {
         forbidden.add(`${path.relative(REPO_ROOT, file)} → ${specifier}`);

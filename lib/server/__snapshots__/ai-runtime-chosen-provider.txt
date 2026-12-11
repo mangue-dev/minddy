@@ -1,0 +1,16 @@
+openrouter missing => throws ChosenProviderUnavailableError
+openrouter stored => byok/openrouter/deepseek/deepseek-v4-pro@standard
+openai missing => throws ChosenProviderUnavailableError
+openai stored => byok/openai/gpt-5.6-sol@standard
+anthropic missing => throws ChosenProviderUnavailableError
+anthropic stored => byok/anthropic/claude-sonnet-5@standard
+google missing => throws ChosenProviderUnavailableError
+google stored => byok/google/gemini-3.6-flash@standard
+opencode-go missing => throws ChosenProviderUnavailableError
+opencode-go stored => byok/opencode-go/glm-5.3-flash@standard
+opencode-zen missing => throws ChosenProviderUnavailableError
+opencode-zen stored => byok/opencode-zen/glm-5.3-flash@standard
+generic missing => throws ChosenProviderUnavailableError
+generic stored => platform/openrouter/deepseek/deepseek-v4-pro@standard
+minddy missing => platform/openrouter/deepseek/deepseek-v4-pro@standard
+minddy stored => platform/openrouter/deepseek/deepseek-v4-pro@standard

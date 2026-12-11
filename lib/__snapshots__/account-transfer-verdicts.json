@@ -1,0 +1,311 @@
+{
+  "owned_projects:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "owned_projects"
+  },
+  "owned_projects:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "owned_projects"
+  },
+  "memberships:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "memberships"
+  },
+  "memberships:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "memberships"
+  },
+  "issues:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "issues"
+  },
+  "issues:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "issues"
+  },
+  "comments:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "comments"
+  },
+  "comments:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "comments"
+  },
+  "attachments:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "attachments"
+  },
+  "attachments:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "attachments"
+  },
+  "page_files:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "page_files"
+  },
+  "page_files:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "page_files"
+  },
+  "pages:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "pages"
+  },
+  "pages:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "pages"
+  },
+  "objectives:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "objectives"
+  },
+  "objectives:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "objectives"
+  },
+  "views:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "views"
+  },
+  "views:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "views"
+  },
+  "cycles:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "cycles"
+  },
+  "cycles:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "cycles"
+  },
+  "assistant_conversations:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "assistant_conversations"
+  },
+  "assistant_conversations:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "assistant_conversations"
+  },
+  "notifications:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "notifications"
+  },
+  "notifications:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "notifications"
+  },
+  "push_devices:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "push_devices"
+  },
+  "push_devices:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "push_devices"
+  },
+  "statistics:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "statistics"
+  },
+  "statistics:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "statistics"
+  },
+  "ai_usage:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "ai_usage"
+  },
+  "ai_usage:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "ai_usage"
+  },
+  "api_keys:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "api_keys"
+  },
+  "api_keys:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "api_keys"
+  },
+  "connected_apps:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "connected_apps"
+  },
+  "connected_apps:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "connected_apps"
+  },
+  "git_connections:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "git_connections"
+  },
+  "git_connections:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "git_connections"
+  },
+  "git_user_identities:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "git_user_identities"
+  },
+  "git_user_identities:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "git_user_identities"
+  },
+  "model_keys:missing": {
+    "ok": false,
+    "error": "missingField",
+    "field": "model_keys"
+  },
+  "model_keys:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "model_keys"
+  },
+  "categories:string": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "categories"
+  },
+  "categories:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "categories"
+  },
+  "issue_categories:string": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "issue_categories"
+  },
+  "issue_categories:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "issue_categories"
+  },
+  "agent_routines:string": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "agent_routines"
+  },
+  "agent_routines:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "agent_routines"
+  },
+  "numo_preferences:string": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "numo_preferences"
+  },
+  "numo_preferences:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "numo_preferences"
+  },
+  "decision_preferences:string": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "decision_preferences"
+  },
+  "decision_preferences:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "decision_preferences"
+  },
+  "numo_memories:string": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "numo_memories"
+  },
+  "numo_memories:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "numo_memories"
+  },
+  "hidden_projects:string": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "hidden_projects"
+  },
+  "hidden_projects:rows": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "hidden_projects"
+  },
+  "scratchpad:array": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "scratchpad"
+  },
+  "billing:array": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "billing"
+  },
+  "readme": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "readme"
+  },
+  "account": {
+    "ok": false,
+    "error": "missingField",
+    "field": "account"
+  },
+  "exported_at": {
+    "ok": false,
+    "error": "missingField",
+    "field": "exported_at"
+  },
+  "transfer_format": {
+    "ok": false,
+    "error": "invalidField",
+    "field": "transfer_format"
+  },
+  "transfer_version": {
+    "ok": false,
+    "error": "unsupportedVersion",
+    "field": "transfer_version"
+  },
+  "not_object": {
+    "ok": false,
+    "error": "notObject"
+  }
+}

@@ -86,8 +86,13 @@ function isProjectWrite(toolName: string): boolean {
   return capability === "write" || capability === "comment" || capability === "admin";
 }
 
-/** Tools a background turn never runs: those that wait for an answer, and the reminder writes. */
-function proactiveExclusion(toolName: string): string | null {
+/**
+ * Tools a background turn never runs: those that wait for an answer, and the
+ * reminder writes. `turnToolRefusal` refuses them at execution and
+ * `proactiveToolSet` leaves them out of the catalog; the guard below only
+ * sees calls that passed the first.
+ */
+export function proactiveExclusion(toolName: string): string | null {
   if (WAITS_FOR_USER_TOOLS.has(toolName)) {
     return `${toolName} is not available in the background: nobody is there to answer. Write a journal entry instead.`;
   }
@@ -328,8 +333,6 @@ async function claimUrgentNote(ctx: ProactiveGuardContext): Promise<boolean> {
 export async function guardProactiveTool(toolName: string, rawArgs: Record<string, unknown>,
   ctx: ProactiveGuardContext): Promise<ProactiveGuardResult> {
   const { authorized_by: rawAuthorizedBy, urgent, urgency_reason: urgencyReason, ...args } = rawArgs;
-  const excluded = proactiveExclusion(toolName);
-  if (excluded) return { ok: false, error: excluded };
   // Anything but a memory id ("none", null, "") counts as no authorization.
   const authorizedBy = typeof rawAuthorizedBy === "string" && UUID_RE.test(rawAuthorizedBy.trim())
     ? rawAuthorizedBy.trim()

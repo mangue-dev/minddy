@@ -126,7 +126,7 @@ describe("parseDecisionAnswers", () => {
     });
     expect(parsed).toEqual({
       answers: {
-        priority: { value: "high", probability: 0.9, confidence: 0.87 },
+        priority: { value: "high", probability: 0.9, confidence: 0.87, optionProbabilities: { high: 0.9, low: 0.1 } },
         // cat-c (0.81) selected, cat-b (0.05) not; the weakest verdict —
         // a confident no at 0.95 — does not win, the 0.81 yes does.
         category_ids: {

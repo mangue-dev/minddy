@@ -15,6 +15,7 @@ import { MobilePwaGuideSteps } from "@/components/marketing/mobile-pwa-install-g
 import { standaloneMobileInstallGuideCopy } from "@/components/marketing/mobile-install-guide-copy";
 import { DownloadPlatformStructuredData } from "@/components/marketing/structured-data";
 import { signupHref } from "@/lib/env";
+import { AppStoreBadge } from "@/components/marketing/app-store-badge";
 
 export function generateStaticParams() {
   return [{ platform: "mobile-pwa" }];
@@ -49,6 +50,17 @@ export default async function DownloadPlatformPage({ params }: { params: Promise
         </div>
       </section>
 
+      <section id="ios-install" className="scroll-mt-24 px-4 pb-4 sm:px-6">
+        <div className="mx-auto max-w-6xl">
+          <div className={`flex flex-col gap-6 rounded-2xl p-6 sm:p-8 md:flex-row md:items-center md:justify-between ${CARD_TONES.rose}`}>
+            <div className="max-w-2xl">
+              <h2 className="text-3xl font-medium tracking-[-0.035em] text-balance sm:text-4xl">{td("iosGuideEyebrow")}</h2>
+              <p className="mt-4 leading-relaxed text-pretty opacity-80">{t("iosBody")}</p>
+            </div>
+            <AppStoreBadge locale={locale} alt={td("appStoreBadge")} />
+          </div>
+        </div>
+      </section>
       <section className="px-4 pb-6 sm:px-6">
         <div className={`mx-auto flex max-w-6xl flex-col gap-6 rounded-2xl p-6 sm:p-8 md:flex-row md:items-center md:justify-between ${CARD_TONES.sage}`}>
           <div className="max-w-2xl">
@@ -59,9 +71,8 @@ export default async function DownloadPlatformPage({ params }: { params: Promise
         </div>
       </section>
 
-      <MobilePwaGuideSteps platform="ios" copy={copy} locale={locale} id="ios-install" />
       <div className="bg-[#f4f6f9] dark:bg-[#12171d]">
-        <MobilePwaGuideSteps platform="android" copy={copy} locale={locale} id="android-install" manualAndroid />
+        <MobilePwaGuideSteps copy={copy} locale={locale} id="android-install" manualAndroid />
       </div>
 
       <section className="px-4 py-12 sm:px-6 sm:py-16">

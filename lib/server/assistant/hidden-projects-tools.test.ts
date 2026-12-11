@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MyNotification } from "@/lib/types";
 
@@ -58,7 +59,7 @@ function service(): SupabaseClient {
 
 function context(): ToolContext {
   const client = service();
-  return { projectId: null, userId: USER_ID, supabase: client, service: client, locale: "en" };
+  return { mode: turnToolMode({}), projectId: null, userId: USER_ID, supabase: client, service: client, locale: "en" };
 }
 
 function notification(id: string, projectId: string, projectKey: string): MyNotification {

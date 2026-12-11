@@ -1,8 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProcessChatContext } from "./loop";
+import { fakeLoopService, loopContext, loopEmitter } from "./loop-test-context";
 
-const h = vi.hoisted(() => ({ fetchModel: vi.fn(), executeTool: vi.fn(), inserts: [] as Record<string, unknown>[] }));
+const h = vi.hoisted(() => ({ fetchModel: vi.fn(), executeTool: vi.fn() }));
 vi.mock("./execute-tool", () => ({ executeTool: h.executeTool }));
 vi.mock("@/lib/server/ai-runtime", () => ({ fetchAiChat: h.fetchModel }));
 vi.mock("@/lib/server/agent/openrouter-index", () => ({
@@ -41,19 +41,13 @@ const callOf = (name: string, args: Record<string, unknown>) => stream({
   finish_reason: "tool_calls",
 });
 
+let inserts: Array<Record<string, unknown>> = [];
+
 function context(): ProcessChatContext {
-  const client = { from: (table: string) => table === "numo_tool_content_scope" ? {
-    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
-  } : {
-    insert: (row: Record<string, unknown>) => {
-      h.inserts.push(row);
-      return { select: () => ({ single: async () => ({ data: { id: "row" }, error: null }) }) };
-    },
-  } } as unknown as SupabaseClient;
-  return { model: "model", conversationId: "conversation", projectId: "project", userId: "user",
-    locale: "en", supabase: client, service: client, persistCheckpoint: vi.fn(),
-    persistToolRound: vi.fn(async () => "tool-round"), onGeneration: vi.fn(), beforeGeneration: vi.fn(),
-    deferredTools: [tool("create_routine"), tool("update_routine")] };
+  const service = fakeLoopService();
+  inserts = service.inserted;
+  return loopContext({ supabase: service.client, service: service.client,
+    deferredTools: [tool("create_routine"), tool("update_routine")] });
 }
 
 const sentTools = (call: number) =>
@@ -62,8 +56,6 @@ const sentTools = (call: number) =>
 describe("tools loaded on demand", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    h.inserts.length = 0;
-    process.env.OPENROUTER_API_KEY = "test-key";
     h.executeTool.mockResolvedValue({ success: true, result: { ok: true } });
   });
 
@@ -73,7 +65,7 @@ describe("tools loaded on demand", () => {
       .mockResolvedValueOnce({ model: "model", response: callOf("create_routine", { prompt: "p" }) })
       .mockResolvedValueOnce({ model: "model", response: stream({ delta: { content: "Done." }, finish_reason: "stop" }) });
     const result = await processChat([{ role: "user", content: "Every Monday, triage." }],
-      [tool("create_issue"), searchToolsDefinition()], { emit: vi.fn() } as never, context());
+      [tool("create_issue"), searchToolsDefinition()], loopEmitter(), context());
     expect(result.fullContent).toBe("Done.");
     expect(sentTools(0)).toEqual(["create_issue", "search_tools"]);
     expect(sentTools(1)).toEqual(["create_issue", "search_tools", "create_routine"]);
@@ -81,7 +73,7 @@ describe("tools loaded on demand", () => {
     expect(h.executeTool).toHaveBeenCalledTimes(1);
     expect(h.executeTool.mock.calls[0][0]).toBe("create_routine");
     // A later turn reloads it from the stored row.
-    expect(h.inserts.find((row) => row.tool_name === "search_tools")?.metadata)
+    expect(inserts.find((row) => row.tool_name === "search_tools")?.metadata)
       .toMatchObject({ success: true, loaded: ["create_routine"] });
   });
 
@@ -90,8 +82,8 @@ describe("tools loaded on demand", () => {
       .mockResolvedValueOnce({ model: "model", response: callOf("search_tools", { query: "create_issue" }) })
       .mockResolvedValueOnce({ model: "model", response: stream({ delta: { content: "Done." }, finish_reason: "stop" }) });
     await processChat([{ role: "user", content: "Create an issue." }],
-      [tool("create_issue"), searchToolsDefinition()], { emit: vi.fn() } as never, context());
-    const row = h.inserts.find((r) => r.tool_name === "search_tools");
+      [tool("create_issue"), searchToolsDefinition()], loopEmitter(), context());
+    const row = inserts.find((r) => r.tool_name === "search_tools");
     expect(row?.metadata).toMatchObject({ success: true, loaded: [] });
     expect(String(row?.content)).toContain("already_available");
     expect(sentTools(1)).toEqual(["create_issue", "search_tools"]);
@@ -101,9 +93,9 @@ describe("tools loaded on demand", () => {
     h.fetchModel
       .mockResolvedValueOnce({ model: "model", response: callOf("admin_get_costs", {}) })
       .mockResolvedValueOnce({ model: "model", response: stream({ delta: { content: "I can't." }, finish_reason: "stop" }) });
-    await processChat([{ role: "user", content: "Costs?" }], [tool("create_issue")], { emit: vi.fn() } as never, context());
+    await processChat([{ role: "user", content: "Costs?" }], [tool("create_issue")], loopEmitter(), context());
     expect(h.executeTool).not.toHaveBeenCalled();
-    expect(String(h.inserts.find((row) => row.tool_name === "admin_get_costs")?.content))
+    expect(String(inserts.find((row) => row.tool_name === "admin_get_costs")?.content))
       .toContain("not available in this turn");
   });
 });

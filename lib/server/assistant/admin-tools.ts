@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ADMIN_READ_TOOL_NAMES } from "./tool-policy";
 import type { User } from "@supabase/supabase-js";
 
 import { hasAdminRole, isAdminAccountLive, isAdminEmail, isAdminUser } from "@/lib/server/admin";
@@ -118,12 +119,7 @@ export function adminGrantIsLive(userId: string, grant: AdminGrant | null | unde
 }
 
 /** Read tools (safe to replay) and write tools, which the prompt makes Numo confirm. */
-export const ADMIN_READ_TOOLS = new Set([
-  "admin_get_instance_models",
-  "admin_get_costs",
-  "admin_find_account",
-  "admin_get_account",
-]);
+export const ADMIN_READ_TOOLS: ReadonlySet<string> = ADMIN_READ_TOOL_NAMES;
 
 const MODEL_KEYS_HINT =
   "Keys come from admin_get_instance_models: a task tier model (llm_model_light, llm_model_standard, " +

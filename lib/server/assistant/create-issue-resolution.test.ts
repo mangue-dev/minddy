@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { executeTool, type ToolContext } from "./execute-tool";
 
@@ -41,6 +42,7 @@ function service(projects: Array<Row> = [PROJECT_ROW]): SupabaseClient {
 
 function context(client: SupabaseClient = service()): ToolContext {
   return {
+    mode: turnToolMode({}),
     projectId: null,
     userId: USER_ID,
     supabase: client,

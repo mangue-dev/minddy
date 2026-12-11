@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChatMessage, NumoCompactionContext, ProcessChatContext } from "./loop";
+import type { ChatMessage, NumoCompactionContext } from "./loop";
+import { loopContext, loopEmitter } from "./loop-test-context";
 
 const h = vi.hoisted(() => ({ fetchModel: vi.fn(), modelInfo: vi.fn(), executeTool: vi.fn() }));
 vi.mock("./execute-tool", () => ({ executeTool: h.executeTool }));
@@ -159,12 +160,11 @@ describe("compaction in the Numo loop", () => {
       persist: vi.fn(async () => {}),
       recordUsage: vi.fn(async () => {}),
     };
-    const ctx: ProcessChatContext = { model: "model", conversationId: "conversation", projectId: null,
-      userId: "user", locale: "en", supabase: client, service: client,
-      persistCheckpoint: vi.fn(), onGeneration: vi.fn(), beforeGeneration: vi.fn(), compaction };
+    const ctx = loopContext({ projectId: null, supabase: client, service: client,
+      beforeGeneration: vi.fn(), compaction });
     h.fetchModel.mockImplementation(async (_runtime: unknown, model: string, requestFor: (m: string) => { stream?: boolean }) =>
       ({ model, response: requestFor(model).stream ? streamed("Done.") : summaryResponse(summary) }));
-    return { ctx, compaction, emitter: { emit: vi.fn() } };
+    return { ctx, compaction, emitter: loopEmitter() };
   }
 
   it("summarizes the start, keeps the latest request, and stores the step and the summary", async () => {
@@ -173,7 +173,7 @@ describe("compaction in the Numo loop", () => {
     const messages = [system, ...history, request];
     const { ctx, compaction, emitter } = setup([...history, request]);
 
-    const result = await processChat(messages, [], emitter as never, ctx);
+    const result = await processChat(messages, [], emitter, ctx);
     expect(result.fullContent).toBe("Done.");
 
     // One summary call, on the instance's small model, then the turn's call.
@@ -211,7 +211,7 @@ describe("compaction in the Numo loop", () => {
   it("starts from the stored summary and leaves a small history alone", async () => {
     const { ctx, emitter } = setup([]);
     ctx.compaction!.summary = "Stored notes.";
-    await processChat([system, { role: "user", content: "Hello" }], [], emitter as never, ctx);
+    await processChat([system, { role: "user", content: "Hello" }], [], emitter, ctx);
     expect(h.fetchModel).toHaveBeenCalledTimes(1);
     const sent = h.fetchModel.mock.calls[0]![2]("model").messages as ChatMessage[];
     expect(sent[0]!.content).toContain("Stored notes.");
@@ -221,7 +221,7 @@ describe("compaction in the Numo loop", () => {
   it("goes on uncompacted when the summary fails", async () => {
     const history = Array.from({ length: 10 }, (_, i) => exchange(i)).flat();
     const { ctx, compaction, emitter } = setup(history, null);
-    const result = await processChat([system, ...history, { role: "user", content: "Next." }], [], emitter as never, ctx);
+    const result = await processChat([system, ...history, { role: "user", content: "Next." }], [], emitter, ctx);
     expect(result.fullContent).toBe("Done.");
     expect(compaction.persist).not.toHaveBeenCalled();
     expect(emitter.emit).toHaveBeenCalledWith("tool_result", expect.objectContaining({ name: "compact_context", success: false }));
@@ -232,7 +232,7 @@ describe("compaction in the Numo loop", () => {
   it("compacts at most once before a model call", async () => {
     const history = Array.from({ length: 10 }, (_, i) => exchange(i, 30_000)).flat();
     const { ctx, emitter } = setup(history);
-    await processChat([system, ...history, { role: "user", content: "Next." }], [], emitter as never, ctx);
+    await processChat([system, ...history, { role: "user", content: "Next." }], [], emitter, ctx);
     const starts = emitter.emit.mock.calls.filter(([event]) => event === "tool_call_start");
     expect(starts).toHaveLength(1);
   });

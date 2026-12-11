@@ -41,7 +41,7 @@ import { useProjects } from "@/lib/projects-context";
 import { appTabRoute } from "@/lib/app-tab-location";
 import { DEFAULT_ADMIN_TAB, resolveAdminTab } from "@/lib/admin-tabs";
 import { APP_TAB_MAX_NAME, type AppTab } from "@/lib/app-tabs";
-import { useOpenPullRequestCountQuery } from "@/lib/use-agent-runs";
+import { useOpenPullRequestCountQuery } from "@/lib/use-pull-request-queries";
 import { usePlanGates } from "@/lib/use-billing-query";
 import { useAppTabMetadata } from "@/lib/use-app-tab-metadata";
 import { appTabIndicator, type AppTabIndicator } from "@/lib/app-tab-indicators";

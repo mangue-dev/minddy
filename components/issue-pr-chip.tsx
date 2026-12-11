@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { isPrWorthShowing, type IssuePr } from "@/lib/agent-api";
 import type { IssuePrReadiness } from "@/lib/issue-pr-store";
-import { usePullRequestReadinessBatchQuery } from "@/lib/use-agent-runs";
+import { usePullRequestReadinessBatchQuery } from "@/lib/use-pull-request-queries";
 import { IssueCardPullRequestContent, pullRequestChip } from "@/components/issue-card-face";
 import { PullRequestHoverCard } from "@/components/pull-requests/pr-hover-card";
 import { PrReadinessIcon } from "@/components/pull-requests/pr-readiness";

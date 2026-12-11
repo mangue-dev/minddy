@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { loopContext, loopEmitter } from "./loop-test-context";
 
 vi.mock("server-only", () => ({}));
 
@@ -14,7 +14,6 @@ vi.mock("@/lib/server/model-config", () => ({
 }));
 
 const { processChat } = await import("./loop");
-type ChatContext = Parameters<typeof processChat>[3];
 
 function stream(delta: Record<string, unknown>): Response {
   const body = new ReadableStream<Uint8Array>({
@@ -30,46 +29,13 @@ function stream(delta: Record<string, unknown>): Response {
   return new Response(body, { status: 200 });
 }
 
-function fakeService(): SupabaseClient {
-  return {
-    from: (table: string) => table === "numo_tool_content_scope" ? {
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
-    } : ({
-      insert: () => ({ select: () => ({ single: async () => ({ data: { id: "message" } }) }) }),
-    }),
-  } as unknown as SupabaseClient;
-}
-
 const toolCalls = (...ids: string[]) => ({
   tool_calls: ids.map((id, index) => ({ index, id, function: { name: "noop", arguments: "{}" } })),
 });
 
-/** A durable turn's context, as `executeNumoTurn` wires it. */
-function durableContext(overrides: Partial<ChatContext>): ChatContext {
-  const service = fakeService();
-  return {
-    model: "model",
-    conversationId: "conversation",
-    projectId: "project",
-    userId: "user",
-    supabase: service,
-    service,
-    locale: "en",
-    turnId: "turn",
-    persistCheckpoint: vi.fn(),
-    persistToolRound: vi.fn().mockResolvedValue("assistant-round"),
-    toolLedger: {
-      claim: async () => ({ action: "execute" as const }),
-      complete: vi.fn(),
-    },
-    ...overrides,
-  } as ChatContext;
-}
-
 describe("Numo loop handoff at the job deadline (MIN-1010)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.OPENROUTER_API_KEY = "test-key";
     executeTool.mockResolvedValue({ result: { ok: true }, success: true });
   });
 
@@ -79,7 +45,7 @@ describe("Numo loop handoff at the job deadline (MIN-1010)", () => {
     const shouldHandOff = vi.fn((step: "generation" | "tool") => step === "generation");
 
     const result = await processChat([{ role: "user", content: "Analyse the week" }], [],
-      { emit: vi.fn() } as never, durableContext({ persistCheckpoint, shouldHandOff }));
+      loopEmitter(), loopContext({ persistCheckpoint, shouldHandOff }));
 
     expect(result.suspension).toEqual({ kind: "handoff" });
     expect(result.fullContent).toBe("");
@@ -101,7 +67,7 @@ describe("Numo loop handoff at the job deadline (MIN-1010)", () => {
     const shouldHandOff = vi.fn(() => executeTool.mock.calls.length >= 1);
 
     const result = await processChat([{ role: "user", content: "Run three tools" }], [],
-      { emit: vi.fn() } as never, durableContext({
+      loopEmitter(), loopContext({
         persistCheckpoint, shouldHandOff, toolLedger: { claim, complete: vi.fn() },
       }));
 
@@ -131,7 +97,7 @@ describe("Numo loop handoff at the job deadline (MIN-1010)", () => {
       : { action: "execute" as const });
 
     const result = await processChat([{ role: "user", content: "Run three tools" }], [],
-      { emit: vi.fn() } as never, durableContext({
+      loopEmitter(), loopContext({
         shouldHandOff,
         persistCheckpoint,
         toolLedger: { claim, complete: vi.fn() },
@@ -159,7 +125,7 @@ describe("Numo loop handoff at the job deadline (MIN-1010)", () => {
     const persistToolRound = vi.fn().mockResolvedValue("assistant-round");
 
     const result = await processChat([{ role: "user", content: "Run a tool" }], [],
-      { emit: vi.fn() } as never, durableContext({
+      loopEmitter(), loopContext({
         persistCheckpoint, persistToolRound, shouldHandOff: (step) => step === "tool",
       }));
 
@@ -175,7 +141,7 @@ describe("Numo loop handoff at the job deadline (MIN-1010)", () => {
     const persistCheckpoint = vi.fn();
 
     const result = await processChat([{ role: "user", content: "Answer" }], [],
-      { emit: vi.fn() } as never, durableContext({
+      loopEmitter(), loopContext({
         persistCheckpoint, shouldHandOff: (step) => step === "generation",
       }));
 
@@ -196,9 +162,10 @@ describe("Numo loop handoff at the job deadline (MIN-1010)", () => {
     const journal: Array<[string, unknown]> = [];
 
     await processChat([{ role: "user", content: "Create a key" }], [], {
+      ...loopEmitter(),
       emit: (event: string, data: unknown) => live.push([event, data]),
       journal: (event: string, data: unknown) => journal.push([event, data]),
-    } as never, durableContext({}));
+    }, loopContext());
 
     // The screen shows the fresh key once; the journal never holds it.
     expect(JSON.stringify(live.find(([event]) => event === "tool_result"))).toContain(key);
@@ -211,7 +178,7 @@ describe("Numo loop handoff at the job deadline (MIN-1010)", () => {
     fetchOpenRouter.mockResolvedValue({ model: "model", response: stream({ content: "Done." }) });
 
     const result = await processChat([{ role: "user", content: "Answer" }], [],
-      { emit: vi.fn() } as never, durableContext({ shouldHandOff: () => true }));
+      loopEmitter(), loopContext({ shouldHandOff: () => true }));
 
     expect(result.suspension).toBeNull();
     expect(result.fullContent).toBe("Done.");

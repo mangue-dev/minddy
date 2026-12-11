@@ -21,12 +21,11 @@ import {
 } from "@/lib/server/issue-reads";
 
 /**
- * Common MCP tools toolkit: ok/fail results (JSON in block
- * text, stable error codes in English — no i18n, like public API
- *), user resolution from AuthInfo, rate limit, and
- * project/ticket guard. Any resulting request is pinned
- * `.eq("project_id")` — the equivalent of assertIssueInProject on the Numo side,
- * since there is no RLS session here.
+ * Shared helpers of the MCP tools: ok/fail results (JSON in a text block,
+ * stable English error codes with no i18n, like the public API), the user
+ * from AuthInfo, the rate limit, and the project and issue guards. Every
+ * query that follows is pinned with `.eq("project_id")`, the equivalent of
+ * Numo's assertIssueInProject, since there is no RLS session here.
  */
 
 export interface ToolResult {
@@ -81,7 +80,7 @@ export function fail(code: string, message: string): ToolResult {
   };
 }
 
-/** Context passed through the SDK to tool callbacks — only authInfo is useful to us. */
+/** Context the SDK passes to tool callbacks; only authInfo is read. */
 export interface ToolExtra {
   http?: { authInfo?: AuthInfo };
 }
@@ -93,9 +92,9 @@ export function getUserId(extra: ToolExtra): string | null {
 
 const RATE_LIMIT = { limit: 120, windowMs: 60_000 };
 
-/** Combined auth + rate limit guard, to be called at the top of each tool.
- keyId = the API key that is acting — writes record it as actor
- (the timeline shows "key name (mcp)", not the user). */
+/** Auth and rate limit, called at the top of each tool. keyId is the acting
+ API key: writes record it as the actor (the timeline shows "key name (mcp)",
+ not the user). */
 export function requireUser(
   extra: ToolExtra
 ): { userId: string; keyId: string | null } | { error: ToolResult } {
@@ -161,10 +160,8 @@ export async function resolveProject(
   return { access };
 }
 
-/** Combined auth + rate limit + project access to project scoped tools.
- Shared by the two tool modules (the tickets and company in
- tools.ts, the pages in page-tools.ts): a tool which would otherwise be kept
- would be a tool for which the rate limit would have been forgotten. */
+/** Auth, rate limit and project access for project-scoped tools, shared by
+ every tool module so that none can forget the rate limit. */
 export async function requireProject(
   extra: ToolExtra,
   projectId: unknown,
@@ -189,18 +186,16 @@ export const WRITE = {
 } as const;
 export const WRITE_IDEMPOTENT = { ...WRITE, idempotentHint: true } as const;
 
-export type ResolvedIssue = ResolvedIssueRef;
-
 /**
- * Resolves a ticket reference — UUID, identifier "MIND-42" or number
- * bare — to its id, pinned to the project. Thin wrapper of the shared resolver
- * (`lib/server/issue-reads.ts`, also used by the tools ticket of
- * the code agent): it only renders the error codes of the MCP.
+ * Resolves an issue reference (UUID, identifier "MIND-42" or bare number) to
+ * its id, pinned to the project. The shared resolver
+ * (`lib/server/issue-reads.ts`, also used by Numo) does the work; this only
+ * renders its errors as MCP codes.
  */
 export async function resolveIssueRef(
   access: ProjectAccess,
   ref: unknown
-): Promise<{ issue: ResolvedIssue } | { error: ToolResult }> {
+): Promise<{ issue: ResolvedIssueRef } | { error: ToolResult }> {
   const project = access.project;
   const resolved = await resolveIssueRefCore(
     getServiceClient(),
@@ -257,7 +252,7 @@ export async function requireIssueScope(
   args: { project_id?: unknown; issue: unknown },
   capability: ProjectCapability = declaredProjectCapability(),
 ): Promise<
-  | { userId: string; keyId: string | null; access: ProjectAccess; issue: ResolvedIssue }
+  | { userId: string; keyId: string | null; access: ProjectAccess; issue: ResolvedIssueRef }
   | { error: ToolResult }
 > {
   const scope = await requireProjectForIssues(extra, args.project_id, [args.issue], capability);
@@ -277,7 +272,7 @@ export async function resolveIssueAnywhere(
   projectId: unknown,
   ref: unknown,
   capability: ProjectCapability = declaredProjectCapability(),
-): Promise<{ access: ProjectAccess; issue: ResolvedIssue } | { error: ToolResult }> {
+): Promise<{ access: ProjectAccess; issue: ResolvedIssueRef } | { error: ToolResult }> {
   let id = typeof projectId === "string" && projectId ? projectId : null;
   if (!id) {
     const located = await locateIssuesProject(userId, [ref]);
@@ -327,7 +322,7 @@ export function failWith(code: string, message: string, details: Record<string, 
   };
 }
 
-export interface ResolvedObjective {
+interface ResolvedObjective {
   id: string;
   name: string;
   status: string;

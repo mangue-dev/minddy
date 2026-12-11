@@ -6,7 +6,9 @@
 // name in its color, a pull request's number, a page's icon.
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { File02Icon, GitMergeIcon, GitPullRequestDraftIcon, GitPullRequestIcon } from "@hugeicons/core-free-icons";
+import { File02Icon } from "@hugeicons/core-free-icons";
+import { AppIcon } from "@/components/icon";
+import { PR_STATE_ICONS } from "@/components/pull-requests/pr-state-styles";
 import { useMemo, useRef, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ObjectiveStatusIndicator, StatusIndicator } from "@/components/issue-indicators";
@@ -68,11 +70,11 @@ export function objectivePickerRow(objective: Objective, category: string, pick:
 
 export function pullRequestPickerRow(pr: PullRequestListItem, category: string, pick: Pick): PaletteItem {
   const number = `#${pr.pr_number}`;
-  const icon = pr.pr_state === "merged" ? GitMergeIcon : pr.pr_state === "draft" ? GitPullRequestDraftIcon : GitPullRequestIcon;
+  const icon = PR_STATE_ICONS[pr.pr_state];
   return {
     id: `pull-request-${pr.prId}`,
     title: pr.title || pr.head_branch || number,
-    icon: <HugeiconsIcon icon={icon} className="size-4" />,
+    icon: <AppIcon icon={icon} className="size-4" />,
     contextLabel: number,
     keywords: [number, String(pr.pr_number), pr.head_branch ?? ""].filter(Boolean),
     exactKeywords: [number, String(pr.pr_number)],

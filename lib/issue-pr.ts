@@ -1,3 +1,5 @@
+import type { PullRequestState } from "@/lib/pull-request-contract";
+
 /**
  * The pull request for a ticket, as the cards and sign read it.
  *
@@ -12,7 +14,7 @@ export interface IssuePr {
   /** Id minddy — `?pr=` opens the PR whatever its state (the page pins it). */
   prId: string;
   prNumber: number;
-  state: "draft" | "open" | "merged" | "closed";
+  state: PullRequestState;
 }
 
 /** A PR still alive or delivered: everything but refused. */

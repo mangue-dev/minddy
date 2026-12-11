@@ -1,0 +1,86 @@
+{
+  "live": [
+    {
+      "event": "tool_call_start",
+      "data": {
+        "id": "call-s",
+        "name": "search_tools"
+      }
+    },
+    {
+      "event": "tool_call_args_delta",
+      "data": {
+        "id": "call-s",
+        "delta": "{\"query\":\"create_routine\"}"
+      }
+    },
+    {
+      "event": "tool_call_complete",
+      "data": {
+        "id": "call-s",
+        "name": "search_tools",
+        "arguments": "{\"query\":\"create_routine\"}"
+      }
+    },
+    {
+      "event": "message_complete",
+      "data": {
+        "message_id": "assistant-round"
+      }
+    },
+    {
+      "event": "tool_result",
+      "data": {
+        "id": "call-s",
+        "name": "search_tools",
+        "result": {
+          "loaded": [
+            "create_routine"
+          ],
+          "rules": "- **Routines (create_routine, list_routines, update_routine, list_routine_runs, read_routine_occurrence)** —\n  resolve referenced IDs in the selected project. Use typed AND/OR filters; conditions can wait for later edits.\n  Reach for a routine when the user asks for recurring or event-driven work that belongs to the\n  PROJECT: every member sees a routine and its runs, and it runs on the project owner's usage. A\n  personal habit on a schedule (\"every evening, prepare my day\") is a recurring reminder instead\n  (create_watch with repeat), and a ticket that comes back is an issue with a recurrence: three\n  different things, do not mix them up. ASK which project when several are available, and nothing\n  else you can decide: for a requested schedule without a cadence take a sensible one and ANNOUNCE\n  it (\"every Monday at 9am; tell me if you prefer another time\"). Ask in one bundled round, never\n  as a questionnaire. Say what a routine is when you create the first one: each occurrence is a\n  Numo conversation that runs unattended and never asks questions, so never write an instruction\n  that waits for the owner's answer (ask for a note instead), and its executions are read in the\n  project's Routines tab. When the tool refuses because the user is not the owner, say so and stop. To tell\n  the user what their routine HAS BEEN DOING, use\n  list_routine_runs (history: state, outcome, errors) and read_routine_occurrence\n  (one run in full, including its conversation) — when you are running inside an occurrence, say\n  which one and read the others the same way.",
+          "next": "Call them from your next step."
+        },
+        "success": true
+      }
+    },
+    {
+      "event": "content_delta",
+      "data": {
+        "delta": "Loaded."
+      }
+    }
+  ],
+  "journal": [
+    {
+      "event": "tool_result",
+      "data": {
+        "id": "call-s",
+        "name": "search_tools",
+        "result": {
+          "loaded": [
+            "create_routine"
+          ],
+          "rules": "- **Routines (create_routine, list_routines, update_routine, list_routine_runs, read_routine_occurrence)** —\n  resolve referenced IDs in the selected project. Use typed AND/OR filters; conditions can wait for later edits.\n  Reach for a routine when the user asks for recurring or event-driven work that belongs to the\n  PROJECT: every member sees a routine and its runs, and it runs on the project owner's usage. A\n  personal habit on a schedule (\"every evening, prepare my day\") is a recurring reminder instead\n  (create_watch with repeat), and a ticket that comes back is an issue with a recurrence: three\n  different things, do not mix them up. ASK which project when several are available, and nothing\n  else you can decide: for a requested schedule without a cadence take a sensible one and ANNOUNCE\n  it (\"every Monday at 9am; tell me if you prefer another time\"). Ask in one bundled round, never\n  as a questionnaire. Say what a routine is when you create the first one: each occurrence is a\n  Numo conversation that runs unattended and never asks questions, so never write an instruction\n  that waits for the owner's answer (ask for a note instead), and its executions are read in the\n  project's Routines tab. When the tool refuses because the user is not the owner, say so and stop. To tell\n  the user what their routine HAS BEEN DOING, use\n  list_routine_runs (history: state, outcome, errors) and read_routine_occurrence\n  (one run in full, including its conversation) — when you are running inside an occurrence, say\n  which one and read the others the same way.",
+          "next": "Call them from your next step."
+        },
+        "success": true
+      }
+    }
+  ],
+  "rows": [
+    {
+      "conversation_id": "conversation",
+      "turn_id": "turn",
+      "role": "tool",
+      "content": "{\"loaded\":[\"create_routine\"],\"rules\":\"- **Routines (create_routine, list_routines, update_routine, list_routine_runs, read_routine_occurrence)** —\\n  resolve referenced IDs in the selected project. Use typed AND/OR filters; conditions can wait for later edits.\\n  Reach for a routine when the user asks for recurring or event-driven work that belongs to the\\n  PROJECT: every member sees a routine and its runs, and it runs on the project owner's usage. A\\n  personal habit on a schedule (\\\"every evening, prepare my day\\\") is a recurring reminder instead\\n  (create_watch with repeat), and a ticket that comes back is an issue with a recurrence: three\\n  different things, do not mix them up. ASK which project when several are available, and nothing\\n  else you can decide: for a requested schedule without a cadence take a sensible one and ANNOUNCE\\n  it (\\\"every Monday at 9am; tell me if you prefer another time\\\"). Ask in one bundled round, never\\n  as a questionnaire. Say what a routine is when you create the first one: each occurrence is a\\n  Numo conversation that runs unattended and never asks questions, so never write an instruction\\n  that waits for the owner's answer (ask for a note instead), and its executions are read in the\\n  project's Routines tab. When the tool refuses because the user is not the owner, say so and stop. To tell\\n  the user what their routine HAS BEEN DOING, use\\n  list_routine_runs (history: state, outcome, errors) and read_routine_occurrence\\n  (one run in full, including its conversation) — when you are running inside an occurrence, say\\n  which one and read the others the same way.\",\"next\":\"Call them from your next step.\"}",
+      "tool_call_id": "call-s",
+      "tool_name": "search_tools",
+      "metadata": {
+        "success": true,
+        "loaded": [
+          "create_routine"
+        ]
+      }
+    }
+  ]
+}

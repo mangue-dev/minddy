@@ -34,7 +34,7 @@ describe("OpenCode BYOK providers (MIN-544)", () => {
   });
 
   it("defaults both gateways to the cheapest strong coder they share", () => {
-    expect(getAgentProvider("opencode-go")?.defaultModel).toBe("glm-5.3-flash");
-    expect(getAgentProvider("opencode-zen")?.defaultModel).toBe("glm-5.3-flash");
+    expect(getAgentProvider("opencode-go")?.defaultModels).toEqual({ llm: "glm-5.3-flash" });
+    expect(getAgentProvider("opencode-zen")?.defaultModels).toEqual({ llm: "glm-5.3-flash" });
   });
 });

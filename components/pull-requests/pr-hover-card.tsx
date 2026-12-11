@@ -8,7 +8,7 @@ import type { IssuePr } from "@/lib/agent-api";
 import type { IssuePrReadiness } from "@/lib/issue-pr-store";
 import type { PullRequestPreview as PullRequestMentionPreview } from "@/lib/mention-preview";
 import { prPreviewChecks } from "@/lib/pr-preview-checks";
-import { usePullRequestReadinessBatchQuery } from "@/lib/use-agent-runs";
+import { usePullRequestReadinessBatchQuery } from "@/lib/use-pull-request-queries";
 import { mentionPreviewQuery, useMentionPreview } from "@/lib/use-mention-preview";
 
 /** As for a mention (components/mention-hover-card.tsx): the card is read

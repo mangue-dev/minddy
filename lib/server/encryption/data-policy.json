@@ -154,6 +154,7 @@
         "cost",
         "estimated",
         "prompt_tokens",
+        "routing_answer",
         "seq",
         "total_tokens"
       ],

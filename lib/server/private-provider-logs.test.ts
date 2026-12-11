@@ -37,6 +37,7 @@ vi.mock("@/lib/server/git/repository-name-content", () => ({
 
 import { sendOtpEmail } from "./feedback/otp-email";
 import { executeTool } from "./assistant/execute-tool";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import { ensureRelayWebhookRegistration } from "./forge-relay/webhook-registration";
 import { pushGitlabHookSecret } from "./forge-relay/gitlab-hook-sync";
 
@@ -72,7 +73,7 @@ describe("private provider failure logs in production", () => {
   it("does not copy assistant tool exceptions", async () => {
     mocks.createIssue.mockRejectedValue(new Error(SENTINEL));
     const result = await executeTool("create_issue", { title: SENTINEL }, {
-      projectId: "project", userId: "user", supabase: {} as never,
+      mode: turnToolMode({}), projectId: "project", userId: "user", supabase: {} as never,
       service: {} as never, locale: "en",
     });
     expect(result.success).toBe(false);

@@ -8,15 +8,18 @@ import {
   heuristicTier,
   isAiTaskTier,
   isLlmCallKey,
+  routeFromClassifier,
   tierOfModelKey,
+  type AiTierAnswer,
 } from "@/lib/ai-router";
 import { AI_MODEL_CONFIG_FIELDS } from "@/lib/ai-model-config";
 import { BYOK_MODEL_KEYS } from "@/lib/ai-surfaces";
 
 /**
  * The Auto router's catalog and fallback (MIN-1097): every text call type is
- * filed under a tier upfront, only Numo's turns are classified, and the
- * rule-based fallback keeps replies light and long plans complex.
+ * filed under a tier upfront, only Numo's turns are classified, the
+ * classifier's hesitation is settled from its own probabilities (MIN-1131),
+ * and the rule-based fallback keeps replies light and long plans complex.
  */
 
 describe("action catalog", () => {
@@ -71,5 +74,51 @@ describe("heuristicTier", () => {
     const brief = `Plan the migration of our billing to the new provider.\n${"We need invoices, refunds and taxes covered. ".repeat(30)}`;
     expect(heuristicTier({ text: brief, surface: "chat" })).toBe("complex");
     expect(heuristicTier({ text: "Audit the open issues and plan next week", surface: "routine", skills: 1 })).toBe("complex");
+  });
+
+
+  it("keeps a background wake standard, however long its event list (MIN-1131)", () => {
+    const events = Array.from({ length: 40 }, (_, i) => `- issue.status_changed on MIN-${i}: plan, audit, analysis`).join("\n");
+    expect(heuristicTier({ text: `[Background wake]\n${events}`, surface: "background", skills: 1 })).toBe("standard");
+    expect(heuristicTier({ text: "ok", surface: "background" })).toBe("standard");
+  });
+});
+
+describe("routeFromClassifier", () => {
+  const route = (tier: AiTierAnswer["tier"], probabilities: AiTierAnswer["probabilities"], confidence: number | null) =>
+    routeFromClassifier({ tier, probabilities, confidence }, { floor: 0.5 }).tier;
+
+  it("runs a confident pick as it is", () => {
+    expect(route("light", { light: 0.98, standard: 0.02, complex: 0 }, 0.97)).toBe("light");
+    expect(route("complex", { light: 0, standard: 0.19, complex: 0.81 }, 0.72)).toBe("complex");
+    expect(routeFromClassifier({ tier: "light", probabilities: null, confidence: 0.9 }).routedBy).toBe("model");
+  });
+
+  it("settles a hesitation on the higher of the two most probable tiers", () => {
+    expect(route("light", { light: 0.63, standard: 0.37, complex: 0 }, 0.44)).toBe("standard");
+    expect(route("standard", { light: 0.03, standard: 0.49, complex: 0.48 }, 0.31)).toBe("complex");
+    // The third tier is not a candidate, however close.
+    expect(route("light", { light: 0.5, standard: 0.26, complex: 0.24 }, 0.3)).toBe("standard");
+  });
+
+  it("never runs the complex tier under its minimum probability", () => {
+    expect(route("standard", { light: 0.07, standard: 0.62, complex: 0.31 }, 0.43)).toBe("standard");
+    expect(route("light", { light: 0.37, standard: 0.33, complex: 0.3 }, 0.06)).toBe("standard");
+    expect(route("light", { light: 0.36, standard: 0.31, complex: 0.33 }, 0.1)).toBe("standard");
+  });
+
+  it("runs a background turn on the complex tier only when the pick is confident", () => {
+    const wake = (probabilities: AiTierAnswer["probabilities"], confidence: number) =>
+      routeFromClassifier({ tier: "standard", probabilities, confidence }, { background: true }).tier;
+    expect(wake({ light: 0.29, standard: 0.38, complex: 0.36 }, 0.07)).toBe("standard");
+    expect(routeFromClassifier({ tier: "complex", probabilities: { light: 0, standard: 0.1, complex: 0.9 }, confidence: 0.85 }, { background: true }).tier)
+      .toBe("complex");
+  });
+
+  it("works without a distribution, from the pick and its confidence", () => {
+    expect(route("light", null, 0.4)).toBe("light");
+    expect(route("complex", null, 0.3)).toBe("standard");
+    expect(route("complex", null, 0.9)).toBe("complex");
+    expect(route("standard", null, null)).toBe("standard");
   });
 });

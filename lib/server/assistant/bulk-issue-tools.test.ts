@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { executeTool, type ToolContext } from "./execute-tool";
 import { ASSISTANT_TOOLS } from "./tools";
 
+const { isDoneByCodeWork } = vi.hoisted(() => ({ isDoneByCodeWork: vi.fn() }));
+vi.mock("@/lib/server/agent/issue-status-sync", () => ({ isDoneByCodeWork }));
 const { getProjectAccess, updateIssueFields, assertIssueInProject, addIssueRelation, findIssueRelation, removeIssueRelation,
   createPageForAgent, editPageTextForAgent } =
   vi.hoisted(() => ({
@@ -34,6 +37,7 @@ vi.mock("@/lib/server/issue-relations", async (original) => ({
 
 function context(): ToolContext {
   return {
+    mode: turnToolMode({}),
     projectId: "project-1",
     userId: "user-1",
     supabase: {} as SupabaseClient,
@@ -58,7 +62,7 @@ beforeEach(() => {
 describe("Numo update_issues", () => {
   it("keeps the shared shape required and adds per-issue updates", () => {
     const parameters = tool("update_issues").function.parameters;
-    expect(Object.keys(parameters.properties)).toEqual(["issue_ids", "fields", "updates"]);
+    expect(Object.keys(parameters.properties)).toEqual(["issue_ids", "fields", "updates", "reopen"]);
     expect(parameters.required).toEqual(["issue_ids", "fields"]);
   });
 
@@ -108,6 +112,41 @@ describe("Numo update_issues", () => {
   it("keeps the shared shape and deduplicates ids", async () => {
     const result = await executeTool("update_issues", { project_id: "project-1", issue_ids: ["a", "b", "a"], fields: { status: "done" } }, context());
     expect(result).toEqual({ success: true, result: { updated: 2, failed: [] } });
+  });
+
+  // MIN-1067, MIN-1114: the rule is shared with the MCP, with the same reopen flag.
+  it("keeps done an issue that code work completed, and writes its other fields", async () => {
+    isDoneByCodeWork.mockImplementation(async (id: string) => id === "a");
+    const result = await executeTool("update_issues", {
+      project_id: "project-1",
+      issue_ids: ["a", "b"],
+      fields: { status: "in_review", priority: "high" },
+    }, context());
+    expect(result.success).toBe(true);
+    expect(result.result).toMatchObject({
+      updated: 2,
+      failed: [],
+      status_kept: [{ issue_id: "a", status: "done", reason: expect.stringMatching(/reopen: true/) }],
+    });
+    expect(updateIssueFields).toHaveBeenCalledWith(expect.objectContaining({ issueId: "a", input: { priority: "high" } }));
+    expect(updateIssueFields).toHaveBeenCalledWith(
+      expect.objectContaining({ issueId: "b", input: { status: "in_review", priority: "high" } }),
+    );
+  });
+
+  it("writes nothing for an entry whose only field was the kept status, and reopens when asked", async () => {
+    isDoneByCodeWork.mockResolvedValue(true);
+    const kept = await executeTool("update_issues", {
+      project_id: "project-1", issue_ids: ["a"], fields: { status: "in_review" },
+    }, context());
+    expect(kept.result).toMatchObject({ failed: [], status_kept: [expect.objectContaining({ issue_id: "a" })] });
+    expect(updateIssueFields).not.toHaveBeenCalled();
+
+    const reopened = await executeTool("update_issues", {
+      project_id: "project-1", issue_ids: ["a"], fields: { status: "in_review" }, reopen: true,
+    }, context());
+    expect(reopened.result).toEqual({ updated: 1, failed: [] });
+    expect(updateIssueFields).toHaveBeenCalledWith(expect.objectContaining({ issueId: "a", input: { status: "in_review" } }));
   });
 
   it("refuses shared issues without fields", async () => {

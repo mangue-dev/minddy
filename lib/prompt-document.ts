@@ -52,7 +52,7 @@ export function promptToMarkdown(
  * The stored form of the document editor's Markdown (MIN-872): the Markdown
  * itself, every typed mention a link without a label, as in any other text
  * of the app. Numo reads it named for the routine's owner when it runs
- * (lib/server/numo/turns.ts). No identities travel beside it any more.
+ * (lib/server/numo/turn-input.ts). No identities travel beside it any more.
  */
 export function promptFromMarkdown(markdown: string): { text: string; mentions: AssistantMention[] } {
   return { text: withoutMentionLabels(markdown), mentions: [] };

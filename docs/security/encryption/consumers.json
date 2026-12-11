@@ -192,21 +192,21 @@
     "file": "app/api/admin/agent-quota/route.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 38,
+    "line": 40,
     "storage": false
   },
   {
     "file": "app/api/admin/agent-quota/route.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 101,
+    "line": 103,
     "storage": false
   },
   {
     "file": "app/api/admin/agent-quota/route.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 135,
+    "line": 137,
     "storage": false
   },
   {
@@ -248,91 +248,91 @@
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 423,
+    "line": 174,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 431,
+    "line": 182,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 540,
+    "line": 286,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 561,
+    "line": 307,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 745,
+    "line": 489,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 785,
+    "line": 529,
     "storage": false
   },
   {
     "file": "app/api/assistant/chat/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 800,
+    "line": 546,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/messages/route.ts",
     "operation": "from",
     "resource": "numo_conversation_history",
-    "line": 25,
+    "line": 23,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/messages/route.ts",
     "operation": "from",
     "resource": "numo_messages",
-    "line": 30,
+    "line": 28,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/status/route.ts",
     "operation": "from",
     "resource": "numo_conversation_history",
-    "line": 29,
+    "line": 28,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/status/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 34,
+    "line": 33,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/status/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 45,
+    "line": 44,
     "storage": false
   },
   {
     "file": "app/api/assistant/conversations/[id]/status/route.ts",
     "operation": "from",
     "resource": "numo_turn_events",
-    "line": 65,
+    "line": 64,
     "storage": false
   },
   {
@@ -1025,14 +1025,14 @@
     "file": "app/api/webhooks/github/route.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 1037,
+    "line": 948,
     "storage": false
   },
   {
     "file": "app/api/webhooks/gitlab/route.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 243,
+    "line": 236,
     "storage": false
   },
   {
@@ -1557,287 +1557,287 @@
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 234,
+    "line": 199,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 257,
+    "line": 222,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "hidden_projects",
-    "line": 263,
+    "line": 228,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "user_numo_preferences",
-    "line": 300,
+    "line": 265,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "user_ai_decision_preferences",
-    "line": 301,
+    "line": 266,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 318,
+    "line": 283,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "page_files",
-    "line": 329,
+    "line": 293,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 341,
+    "line": 303,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "views",
-    "line": 356,
+    "line": 318,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 358,
+    "line": 320,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "cycles",
-    "line": 360,
+    "line": 322,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 362,
+    "line": 324,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "notifications",
-    "line": 367,
+    "line": 329,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "push_subscriptions",
-    "line": 379,
+    "line": 340,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "billing_accounts",
-    "line": 385,
+    "line": 346,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "ai_usage",
-    "line": 397,
+    "line": 357,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 405,
+    "line": 365,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 410,
+    "line": 370,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 415,
+    "line": 375,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "git_user_identities",
-    "line": 422,
+    "line": 382,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 427,
+    "line": 387,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 441,
+    "line": 401,
     "storage": false
   },
   {
     "file": "lib/server/account-export.ts",
     "operation": "from",
     "resource": "issue_categories",
-    "line": 471,
+    "line": 431,
     "storage": false
   },
   {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": null,
-    "line": 137,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "rpc",
-    "resource": "account_storage_quota_allows",
-    "line": 466,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": null,
-    "line": 480,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "issues",
-    "line": 490,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 492,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
+    "file": "lib/server/account-import/issues.ts",
     "operation": "rpc",
     "resource": "next_issue_numbers",
-    "line": 497,
+    "line": 61,
     "storage": false
   },
   {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 515,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 531,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 558,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "objectives",
-    "line": 688,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "objectives",
-    "line": 696,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "objectives",
-    "line": 698,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "categories",
-    "line": 704,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "categories",
-    "line": 711,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "from",
-    "resource": "categories",
-    "line": 713,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
-    "operation": "rpc",
-    "resource": "next_issue_numbers",
-    "line": 824,
-    "storage": false
-  },
-  {
-    "file": "lib/server/account-import.ts",
+    "file": "lib/server/account-import/personal.ts",
     "operation": "from",
     "resource": "user_numo_preferences",
-    "line": 1044,
+    "line": 49,
     "storage": false
   },
   {
-    "file": "lib/server/account-import.ts",
+    "file": "lib/server/account-import/personal.ts",
     "operation": "from",
     "resource": "user_ai_decision_preferences",
-    "line": 1071,
+    "line": 80,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 32,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 48,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 75,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "objectives",
+    "line": 218,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "objectives",
+    "line": 226,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "objectives",
+    "line": 228,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "categories",
+    "line": 240,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "categories",
+    "line": 247,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/projects.ts",
+    "operation": "from",
+    "resource": "categories",
+    "line": 249,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/scope.ts",
+    "operation": "rpc",
+    "resource": "account_storage_quota_allows",
+    "line": 327,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/shared.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 104,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/shared.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 136,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/shared.ts",
+    "operation": "from",
+    "resource": "issues",
+    "line": 147,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/shared.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 149,
+    "storage": false
+  },
+  {
+    "file": "lib/server/account-import/shared.ts",
+    "operation": "rpc",
+    "resource": "next_issue_numbers",
+    "line": 154,
     "storage": false
   },
   {
@@ -1851,14 +1851,14 @@
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_admin_account",
-    "line": 40,
+    "line": 42,
     "storage": false
   },
   {
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_user_usage_since",
-    "line": 78,
+    "line": 80,
     "storage": false
   },
   {
@@ -1921,14 +1921,14 @@
     "file": "lib/server/agent/issue-pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 10,
+    "line": 11,
     "storage": false
   },
   {
     "file": "lib/server/agent/issue-pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 44,
+    "line": 45,
     "storage": false
   },
   {
@@ -1950,6 +1950,13 @@
     "operation": "from",
     "resource": "user_ai_keys",
     "line": 125,
+    "storage": false
+  },
+  {
+    "file": "lib/server/agent/objective-operations.ts",
+    "operation": "from",
+    "resource": "attachments",
+    "line": 127,
     "storage": false
   },
   {
@@ -2117,161 +2124,161 @@
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 185,
+    "line": 174,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "rpc",
     "resource": "upsert_pull_request_monotonic",
-    "line": 201,
+    "line": 190,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 232,
+    "line": 221,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 250,
+    "line": 239,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 257,
+    "line": 246,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 281,
+    "line": 270,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 299,
+    "line": 288,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 326,
+    "line": 315,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 361,
+    "line": 350,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "rpc",
     "resource": "link_pull_request_to_issue_atomic",
-    "line": 381,
+    "line": 370,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 410,
+    "line": 399,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 435,
+    "line": 424,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 463,
+    "line": 452,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 499,
+    "line": 488,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 633,
+    "line": 622,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 676,
+    "line": 665,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 733,
+    "line": 722,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_syncs",
-    "line": 893,
+    "line": 882,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 952,
+    "line": 941,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 999,
+    "line": 988,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_request_issues",
-    "line": 1025,
+    "line": 1014,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 1054,
+    "line": 1043,
     "storage": false
   },
   {
     "file": "lib/server/agent/pull-requests.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 1106,
+    "line": 1095,
     "storage": false
   },
   {
@@ -2293,6 +2300,13 @@
     "operation": "from",
     "resource": "project_git_links",
     "line": 185,
+    "storage": false
+  },
+  {
+    "file": "lib/server/agent/resource-operations.ts",
+    "operation": "from",
+    "resource": "pages",
+    "line": 73,
     "storage": false
   },
   {
@@ -2614,105 +2628,35 @@
     "file": "lib/server/assistant/conversation-attachments.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 35,
+    "line": 34,
     "storage": false
   },
   {
     "file": "lib/server/assistant/conversation-attachments.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 91,
+    "line": 90,
     "storage": false
   },
   {
     "file": "lib/server/assistant/conversation-attachments.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 133,
+    "line": 132,
     "storage": false
   },
   {
     "file": "lib/server/assistant/conversation-attachments.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 164,
+    "line": 163,
     "storage": false
   },
   {
     "file": "lib/server/assistant/conversation-attachments.ts",
     "operation": "rpc",
     "resource": "account_storage_quota_allows",
-    "line": 246,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "views",
-    "line": 871,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "views",
-    "line": 894,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 947,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "project_members",
-    "line": 952,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "projects",
-    "line": 970,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "integrations",
-    "line": 1010,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "attachments",
-    "line": 2056,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "integrations",
-    "line": 2105,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "pages",
-    "line": 2611,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/execute-tool.ts",
-    "operation": "from",
-    "resource": "numo_routine_occurrences",
-    "line": 2785,
+    "line": 245,
     "storage": false
   },
   {
@@ -2720,27 +2664,6 @@
     "operation": "rpc",
     "resource": "account_storage_quota_allows",
     "line": 46,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/loop.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 446,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/loop.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 489,
-    "storage": false
-  },
-  {
-    "file": "lib/server/assistant/loop.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 1143,
     "storage": false
   },
   {
@@ -2810,49 +2733,49 @@
     "file": "lib/server/assistant/proactive-guard.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 193,
+    "line": 198,
     "storage": false
   },
   {
     "file": "lib/server/assistant/proactive-guard.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 208,
+    "line": 213,
     "storage": false
   },
   {
     "file": "lib/server/assistant/proactive-guard.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 258,
+    "line": 263,
     "storage": false
   },
   {
     "file": "lib/server/assistant/proactive-guard.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 292,
+    "line": 297,
     "storage": false
   },
   {
     "file": "lib/server/assistant/proactive-guard.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 293,
+    "line": 298,
     "storage": false
   },
   {
     "file": "lib/server/assistant/proactive-guard.ts",
     "operation": "rpc",
     "resource": "claim_numo_urgent_note",
-    "line": 314,
+    "line": 319,
     "storage": false
   },
   {
     "file": "lib/server/assistant/proactive-guard.ts",
     "operation": "from",
     "resource": "views",
-    "line": 416,
+    "line": 419,
     "storage": false
   },
   {
@@ -2895,6 +2818,62 @@
     "operation": "from",
     "resource": "projects",
     "line": 119,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/helpers.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 174,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/helpers.ts",
+    "operation": "from",
+    "resource": "project_members",
+    "line": 179,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/helpers.ts",
+    "operation": "from",
+    "resource": "projects",
+    "line": 197,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/integrations.ts",
+    "operation": "from",
+    "resource": "integrations",
+    "line": 28,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/routines.ts",
+    "operation": "from",
+    "resource": "numo_routine_occurrences",
+    "line": 222,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/saved-views.ts",
+    "operation": "from",
+    "resource": "views",
+    "line": 98,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/saved-views.ts",
+    "operation": "from",
+    "resource": "views",
+    "line": 121,
+    "storage": false
+  },
+  {
+    "file": "lib/server/assistant/tools/saved-views.ts",
+    "operation": "from",
+    "resource": "integrations",
+    "line": 167,
     "storage": false
   },
   {
@@ -2957,105 +2936,105 @@
     "file": "lib/server/attachments.ts",
     "operation": "rpc",
     "resource": "attachment_object_owners",
-    "line": 598,
+    "line": 603,
     "storage": false
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 627,
+    "line": 632,
     "storage": false
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 656,
+    "line": 661,
     "storage": false
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 714,
+    "line": 719,
     "storage": false
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 730,
+    "line": 735,
     "storage": true
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 777,
+    "line": 782,
     "storage": true
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 791,
+    "line": 796,
     "storage": true
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachment_object_encrypted",
-    "line": 797,
+    "line": 802,
     "storage": false
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": null,
-    "line": 832,
+    "line": 837,
     "storage": false
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachment_object_aliases",
-    "line": 860,
+    "line": 865,
     "storage": false
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachment_object_encrypted",
-    "line": 863,
-    "storage": false
-  },
-  {
-    "file": "lib/server/attachments.ts",
-    "operation": "from",
-    "resource": "file_references",
     "line": 868,
     "storage": false
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
-    "resource": "attachments",
-    "line": 902,
-    "storage": true
-  },
-  {
-    "file": "lib/server/attachments.ts",
-    "operation": "rpc",
-    "resource": "orphan_attachment_objects",
-    "line": 988,
+    "resource": "file_references",
+    "line": 873,
     "storage": false
   },
   {
     "file": "lib/server/attachments.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 1023,
+    "line": 907,
+    "storage": true
+  },
+  {
+    "file": "lib/server/attachments.ts",
+    "operation": "rpc",
+    "resource": "orphan_attachment_objects",
+    "line": 993,
+    "storage": false
+  },
+  {
+    "file": "lib/server/attachments.ts",
+    "operation": "from",
+    "resource": "attachments",
+    "line": 1028,
     "storage": true
   },
   {
@@ -6233,84 +6212,84 @@
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "from",
     "resource": "forge_relay_claims",
-    "line": 234,
+    "line": 241,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "from",
     "resource": "forge_relay_claims",
-    "line": 259,
+    "line": 266,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "from",
     "resource": "forge_relay_instances",
-    "line": 283,
-    "storage": false
-  },
-  {
-    "file": "lib/server/forge-relay/claims.ts",
-    "operation": "from",
-    "resource": "forge_relay_claims",
     "line": 290,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "from",
+    "resource": "forge_relay_claims",
+    "line": 297,
+    "storage": false
+  },
+  {
+    "file": "lib/server/forge-relay/claims.ts",
+    "operation": "from",
     "resource": "forge_relay_instances",
-    "line": 332,
+    "line": 339,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "from",
     "resource": "forge_relay_claims",
-    "line": 344,
+    "line": 351,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "from",
     "resource": "forge_relay_installations",
-    "line": 357,
+    "line": 364,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "from",
     "resource": "git_connections",
-    "line": 371,
+    "line": 378,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "rpc",
     "resource": "complete_forge_relay_claim",
-    "line": 418,
+    "line": 425,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "from",
     "resource": "forge_relay_claims",
-    "line": 460,
+    "line": 467,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "from",
     "resource": "forge_relay_claims",
-    "line": 495,
+    "line": 502,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/claims.ts",
     "operation": "from",
     "resource": "forge_relay_claims",
-    "line": 499,
+    "line": 506,
     "storage": false
   },
   {
@@ -7336,6 +7315,13 @@
     "storage": false
   },
   {
+    "file": "lib/server/git/webhook-dedup.ts",
+    "operation": "from",
+    "resource": "forge_webhook_deliveries",
+    "line": 59,
+    "storage": false
+  },
+  {
     "file": "lib/server/git/webhook-secret-content.ts",
     "operation": "from",
     "resource": "project_git_webhook_secret_scope",
@@ -8102,56 +8088,56 @@
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 167,
+    "line": 164,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 177,
+    "line": 174,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 187,
+    "line": 184,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 219,
+    "line": 216,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 309,
+    "line": 306,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 338,
+    "line": 335,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 407,
+    "line": 404,
     "storage": false
   },
   {
     "file": "lib/server/managed-ai-key.ts",
     "operation": "from",
     "resource": "managed_ai_keys",
-    "line": 494,
+    "line": 491,
     "storage": false
   },
   {
@@ -8249,56 +8235,42 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 886,
+    "line": 837,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1390,
+    "line": 1296,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1400,
+    "line": 1306,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "rpc",
     "resource": "objective_issue_tally",
-    "line": 2118,
+    "line": 2024,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 2121,
-    "storage": false
-  },
-  {
-    "file": "lib/server/mcp/tools.ts",
-    "operation": "from",
-    "resource": "pages",
-    "line": 3350,
-    "storage": false
-  },
-  {
-    "file": "lib/server/mcp/tools.ts",
-    "operation": "from",
-    "resource": "attachments",
-    "line": 3589,
+    "line": 3431,
     "storage": false
   },
   {
     "file": "lib/server/mcp/trash-tools.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 105,
+    "line": 96,
     "storage": false
   },
   {
@@ -8722,38 +8694,52 @@
     "storage": false
   },
   {
-    "file": "lib/server/numo/conversation-search.ts",
+    "file": "lib/server/numo/conversation-content.ts",
     "operation": "from",
-    "resource": "numo_user_conversation_history",
-    "line": 219,
+    "resource": "numo_assistant_turns",
+    "line": 168,
     "storage": false
   },
   {
-    "file": "lib/server/numo/conversation-search.ts",
+    "file": "lib/server/numo/conversation-content.ts",
     "operation": "from",
-    "resource": "assistant_messages",
-    "line": 266,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/conversation-search.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 288,
+    "resource": "numo_assistant_turns",
+    "line": 329,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversation-search.ts",
     "operation": "from",
     "resource": "numo_user_conversation_history",
-    "line": 377,
+    "line": 217,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversation-search.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 388,
+    "line": 258,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/conversation-search.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 280,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/conversation-search.ts",
+    "operation": "from",
+    "resource": "numo_user_conversation_history",
+    "line": 369,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/conversation-search.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 380,
     "storage": false
   },
   {
@@ -8767,35 +8753,35 @@
     "file": "lib/server/numo/conversations.ts",
     "operation": "from",
     "resource": "numo_user_conversation_history",
-    "line": 36,
+    "line": 32,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversations.ts",
     "operation": "from",
     "resource": "numo_conversation_history",
-    "line": 48,
+    "line": 44,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversations.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 62,
+    "line": 58,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversations.ts",
     "operation": "from",
     "resource": null,
-    "line": 78,
+    "line": 74,
     "storage": false
   },
   {
     "file": "lib/server/numo/conversations.ts",
     "operation": "from",
     "resource": "numo_routine_occurrences",
-    "line": 96,
+    "line": 92,
     "storage": false
   },
   {
@@ -8830,14 +8816,14 @@
     "file": "lib/server/numo/event-batches.ts",
     "operation": "from",
     "resource": "numo_event_batches",
-    "line": 131,
+    "line": 125,
     "storage": false
   },
   {
     "file": "lib/server/numo/final-content.ts",
     "operation": "from",
     "resource": "numo_final_content_scope",
-    "line": 36,
+    "line": 37,
     "storage": false
   },
   {
@@ -8921,7 +8907,7 @@
     "file": "lib/server/numo/home-brief-opening.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 38,
+    "line": 36,
     "storage": false
   },
   {
@@ -9096,21 +9082,14 @@
     "file": "lib/server/numo/start-intent.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 159,
+    "line": 155,
     "storage": false
   },
   {
     "file": "lib/server/numo/start-intent.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 197,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/start-intent.ts",
-    "operation": "from",
-    "resource": "conversations",
-    "line": 262,
+    "line": 191,
     "storage": false
   },
   {
@@ -9229,7 +9208,7 @@
     "file": "lib/server/numo/tool-content.ts",
     "operation": "from",
     "resource": "numo_tool_content_scope",
-    "line": 36,
+    "line": 37,
     "storage": false
   },
   {
@@ -9240,10 +9219,87 @@
     "storage": false
   },
   {
+    "file": "lib/server/numo/turn-admission.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 95,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-admission.ts",
+    "operation": "rpc",
+    "resource": "begin_numo_turn",
+    "line": 141,
+    "storage": false
+  },
+  {
     "file": "lib/server/numo/turn-event-content.ts",
     "operation": "from",
     "resource": "numo_event_content_scope",
     "line": 33,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "rpc",
+    "resource": "claim_numo_turn",
+    "line": 53,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 141,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 145,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "rpc",
+    "resource": "checkpoint_numo_tool_round_protected",
+    "line": 262,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "rpc",
+    "resource": "checkpoint_numo_tool_round",
+    "line": 268,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 329,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-execution.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 523,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-input.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 92,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-input.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 147,
     "storage": false
   },
   {
@@ -9254,304 +9310,206 @@
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "begin_numo_turn",
-    "line": 331,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 408,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-journal.ts",
     "operation": "rpc",
     "resource": "append_numo_turn_event",
-    "line": 417,
+    "line": 58,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "conversations",
-    "line": 567,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-message-store.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 715,
+    "line": 46,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "claim_numo_tool_operation_protected",
-    "line": 973,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "claim_numo_tool_operation",
-    "line": 982,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "complete_numo_tool_operation_protected",
-    "line": 1027,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "complete_numo_tool_operation",
-    "line": 1036,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1063,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "checkpoint_numo_turn",
-    "line": 1077,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1084,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1118,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-message-store.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 1134,
+    "line": 79,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 1145,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 1158,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "claim_numo_turn",
-    "line": 1242,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 1303,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "assistant_messages",
-    "line": 1312,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "checkpoint_numo_tool_round_protected",
-    "line": 1468,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "checkpoint_numo_tool_round",
-    "line": 1474,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "conversations",
-    "line": 1532,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1700,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1706,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1756,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1790,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "rpc",
-    "resource": "hand_off_numo_turn",
-    "line": 1845,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1946,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1956,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "conversations",
-    "line": 1975,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1979,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 1997,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 2007,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 2018,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "numo_assistant_turns",
-    "line": 2031,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
-    "operation": "from",
-    "resource": "conversations",
-    "line": 2039,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-queue.ts",
     "operation": "rpc",
     "resource": "retry_numo_turn",
-    "line": 2054,
+    "line": 13,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-queue.ts",
     "operation": "rpc",
     "resource": "recover_stale_numo_turns",
-    "line": 2069,
+    "line": 28,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-queue.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 2084,
+    "line": 43,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-queue.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 2116,
+    "line": 70,
     "storage": false
   },
   {
-    "file": "lib/server/numo/turns.ts",
+    "file": "lib/server/numo/turn-queue.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 2194,
+    "line": 143,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 26,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 36,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 55,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 59,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 77,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 86,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 97,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 110,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-stop.ts",
+    "operation": "from",
+    "resource": "conversations",
+    "line": 118,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "rpc",
+    "resource": "checkpoint_numo_turn",
+    "line": 40,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 59,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 75,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 86,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "from",
+    "resource": "assistant_messages",
+    "line": 94,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-store.ts",
+    "operation": "rpc",
+    "resource": "hand_off_numo_turn",
+    "line": 118,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-tool-ledger.ts",
+    "operation": "rpc",
+    "resource": "claim_numo_tool_operation_protected",
+    "line": 21,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-tool-ledger.ts",
+    "operation": "rpc",
+    "resource": "claim_numo_tool_operation",
+    "line": 30,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-tool-ledger.ts",
+    "operation": "rpc",
+    "resource": "complete_numo_tool_operation_protected",
+    "line": 74,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/turn-tool-ledger.ts",
+    "operation": "rpc",
+    "resource": "complete_numo_tool_operation",
+    "line": 83,
     "storage": false
   },
   {
     "file": "lib/server/numo/user-message-content.ts",
     "operation": "from",
     "resource": "numo_user_message_scope",
-    "line": 27,
+    "line": 28,
     "storage": false
   },
   {
     "file": "lib/server/numo/user-message-content.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 110,
+    "line": 108,
     "storage": false
   },
   {
@@ -9614,70 +9572,70 @@
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 96,
+    "line": 94,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "routine_events",
-    "line": 106,
+    "line": 104,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 128,
+    "line": 126,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 129,
+    "line": 127,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 142,
+    "line": 140,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 159,
+    "line": 157,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 191,
+    "line": 189,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 202,
+    "line": 200,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 209,
+    "line": 207,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 237,
+    "line": 235,
     "storage": false
   },
   {
@@ -9691,28 +9649,28 @@
     "file": "lib/server/numo/watch-clock.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 254,
+    "line": 252,
     "storage": false
   },
   {
     "file": "lib/server/numo/watch-clock.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 283,
+    "line": 281,
     "storage": false
   },
   {
     "file": "lib/server/numo/watch-clock.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 327,
+    "line": 325,
     "storage": false
   },
   {
     "file": "lib/server/numo/watch-clock.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 581,
+    "line": 579,
     "storage": false
   },
   {
@@ -11798,84 +11756,91 @@
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 299,
+    "line": 298,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 349,
+    "line": 353,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 449,
+    "line": 456,
+    "storage": false
+  },
+  {
+    "file": "lib/server/routines.ts",
+    "operation": "from",
+    "resource": "agent_routines",
+    "line": 507,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "routine_armings",
-    "line": 516,
+    "line": 529,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 540,
+    "line": 553,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 574,
+    "line": 587,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 579,
+    "line": 592,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 590,
+    "line": 603,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 642,
+    "line": 655,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 685,
+    "line": 698,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 713,
+    "line": 726,
     "storage": false
   },
   {
     "file": "lib/server/routines.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 729,
+    "line": 742,
     "storage": false
   },
   {
@@ -12617,21 +12582,21 @@
     "file": "lib/server/usage.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 94,
+    "line": 93,
     "storage": false
   },
   {
     "file": "lib/server/usage.ts",
     "operation": "rpc",
     "resource": "get_user_usage_since",
-    "line": 170,
+    "line": 165,
     "storage": false
   },
   {
     "file": "lib/server/usage.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 266,
+    "line": 295,
     "storage": false
   },
   {

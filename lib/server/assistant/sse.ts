@@ -1,6 +1,6 @@
 import "server-only";
 
-// ── SSE helpers (ported from AutoKap's assistant) ──────────────────────
+import type { NumoStreamEventType, NumoStreamPayloads } from "@/lib/numo-stream-events";
 
 export function sseEncode(event: string, data: unknown): string {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -8,14 +8,18 @@ export function sseEncode(event: string, data: unknown): string {
 
 /** Safe emitter that continues processing even if the client disconnects. */
 export interface SafeEmitter {
-  emit(event: string, data: unknown): void;
-  /**
-   * Records an event for readers that follow the turn's journal, without
-   * sending it on the live stream. Only a durable turn's emitter has one.
-   */
-  journal?(event: string, data: unknown): void;
+  emit<E extends NumoStreamEventType>(event: E, data: NumoStreamPayloads[E]): void;
   close(): void;
   readonly isClosed: boolean;
+}
+
+/** The emitter a durable turn hands to the loop. */
+export interface TurnEmitter extends SafeEmitter {
+  /**
+   * Records an event for readers that follow the turn's journal, without
+   * sending it on the live stream.
+   */
+  journal<E extends NumoStreamEventType>(event: E, data: NumoStreamPayloads[E]): void;
 }
 
 export function createSafeEmitter(
@@ -24,7 +28,7 @@ export function createSafeEmitter(
 ): SafeEmitter {
   let closed = false;
   return {
-    emit(event: string, data: unknown) {
+    emit(event, data) {
       if (closed) return;
       try {
         controller.enqueue(encoder.encode(sseEncode(event, data)));

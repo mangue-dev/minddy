@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { linkIssueCommitApi } from "@/lib/agent-api";
 import { parseCommitRef } from "@/lib/commit-ref";
 import { shortSha } from "@/lib/issue-code-work";
-import { issueCodeWorkQueryKey } from "@/lib/use-agent-runs";
+import { issueCodeWorkQueryKey } from "@/lib/use-pull-request-queries";
 
 /**
  * Links a commit to an issue by hand (MIN-1069): the commit form of "Link to

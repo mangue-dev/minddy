@@ -20,6 +20,7 @@ vi.mock("@/lib/server/routine-hooks", async importOriginal => ({
 
 import { registerPageTools } from "./mcp/page-tools";
 import { executeTool, type ToolContext } from "./assistant/execute-tool";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 import { CONVERSATION_ASSISTANT_TOOLS } from "./assistant/tools";
 import { DATABASE_TOOL_SCHEMA, DATABASE_TOOL_PARAMETERS } from "./database-tool-schema";
 
@@ -48,7 +49,7 @@ async function call(surface: typeof surfaces[number], args: Record<string, unkno
     });
     return { success: !result.isError, result: JSON.parse(result.content[0].text) };
   }
-  return executeTool("update_page_database", { project_id: PROJECT, ...args }, { projectId: PROJECT, userId: ACTOR, locale: "en" } as ToolContext);
+  return executeTool("update_page_database", { project_id: PROJECT, ...args }, { mode: turnToolMode({}), projectId: PROJECT, userId: ACTOR, locale: "en" } as ToolContext);
 }
 
 beforeEach(() => {

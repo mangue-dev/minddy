@@ -1,0 +1,828 @@
+{
+  "opened by a person": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "jdoe",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 11:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04 11:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04 11:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04 11:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        {
+          "actor": {
+            "accountId": "3",
+            "login": "jdoe"
+          }
+        }
+      ]
+    ],
+    "ticketSync": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": "pr_opened",
+        "accountId": "3",
+        "login": "jdoe",
+        "occurredAt": "2026-10-04 10:00:00 UTC"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "opened by the service account": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "authorLogin": "minddy-service",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 11:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04 11:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04 11:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": null,
+        "accountId": "900",
+        "login": "minddy-service",
+        "occurredAt": "2026-10-04 10:00:00 UTC"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "closed": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "closed",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 12:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "closed",
+          "updated_at": "2026-10-04 12:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "closed",
+        "updated_at": "2026-10-04 12:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": "pr_rejected",
+        "accountId": "3",
+        "login": "jdoe",
+        "occurredAt": "2026-10-04 12:00:00 UTC"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "merged by a person": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 12:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04 12:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        [
+          "sha-merge",
+          "sha-squash"
+        ]
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "updated_at": "2026-10-04 12:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": "pr_accepted",
+        "accountId": "3",
+        "login": "jdoe",
+        "occurredAt": "2026-10-04 12:00:00 UTC"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "merged by the service account": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 12:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "merged",
+          "updated_at": "2026-10-04 12:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        [
+          "sha-merge"
+        ]
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "updated_at": "2026-10-04 12:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": null,
+        "accountId": "900",
+        "login": "minddy-service",
+        "occurredAt": "2026-10-04 12:00:00 UTC"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "reopened": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 13:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04 13:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04 13:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": "pr_reopened",
+        "accountId": "3",
+        "login": "jdoe",
+        "occurredAt": "2026-10-04 13:00:00 UTC"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "updated by a push (oldrev)": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head-2",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 14:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04 14:00:00 UTC",
+          "head_sha": "sha-head-2"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04 14:00:00 UTC",
+        "head_sha": "sha-head-2"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": null,
+        "actionType": "pr_committed",
+        "accountId": "3",
+        "login": "jdoe",
+        "occurredAt": "2026-10-04 14:00:00 UTC"
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation",
+          "commits"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "updated to a draft": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "draft",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Draft: Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 15:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "draft",
+          "updated_at": "2026-10-04 15:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "draft",
+        "updated_at": "2026-10-04 15:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": "open",
+        "actionType": null,
+        "accountId": "3",
+        "login": "jdoe",
+        "occurredAt": null
+      }
+    ],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "updated with a new reviewer by a person": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 16:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04 16:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04 16:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [
+      {
+        "provider": "gitlab",
+        "pullRequest": {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04 16:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        "type": "pr_review_requested",
+        "reviewerLogins": [
+          "asked"
+        ]
+      }
+    ],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "updated with a new reviewer by the service account": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 16:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [
+      [
+        {
+          "id": "pr-7",
+          "provider": "gitlab",
+          "repo_full_name": "acme/app",
+          "number": 7,
+          "state": "open",
+          "updated_at": "2026-10-04 16:00:00 UTC",
+          "head_sha": "sha-head"
+        },
+        []
+      ]
+    ],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04 16:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [
+      [
+        "pr-7",
+        [
+          "pr",
+          "conversation"
+        ]
+      ]
+    ],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "approved": {
+    "upserts": [],
+    "reconciles": [],
+    "backfills": [],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "prNumber": 7,
+        "prState": null,
+        "actionType": "pr_approved",
+        "accountId": "3",
+        "login": "jdoe",
+        "occurredAt": null
+      }
+    ],
+    "liveById": [],
+    "liveByNumber": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "parts": [
+          "pr",
+          "conversation"
+        ]
+      }
+    ],
+    "commentEdits": []
+  },
+  "an action that is not ingested (unapproved)": {
+    "upserts": [],
+    "reconciles": [],
+    "backfills": [],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [],
+    "liveByNumber": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "parts": [
+          "pr",
+          "conversation"
+        ]
+      }
+    ],
+    "commentEdits": []
+  },
+  "stale merged delivery": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 09:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "merged",
+        "updated_at": "2026-10-04 09:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [],
+    "liveByNumber": [],
+    "commentEdits": []
+  },
+  "stale review request": {
+    "upserts": [
+      {
+        "provider": "gitlab",
+        "repoFullName": "acme/app",
+        "number": 7,
+        "state": "open",
+        "url": "https://gitlab.com/acme/app/-/merge_requests/7",
+        "title": "Add search (MIN-5)",
+        "headBranch": "min-5-search",
+        "baseBranch": "main",
+        "headSha": "sha-head",
+        "openedAt": "2026-10-04 10:00:00 UTC",
+        "updatedAt": "2026-10-04 09:00:00 UTC",
+        "issueId": "issue-1"
+      }
+    ],
+    "reconciles": [],
+    "backfills": [
+      {
+        "id": "pr-7",
+        "provider": "gitlab",
+        "repo_full_name": "acme/app",
+        "number": 7,
+        "state": "open",
+        "updated_at": "2026-10-04 09:00:00 UTC",
+        "head_sha": "sha-head"
+      }
+    ],
+    "journal": [],
+    "opened": [],
+    "ticketSync": [],
+    "liveById": [],
+    "liveByNumber": [],
+    "commentEdits": []
+  }
+}

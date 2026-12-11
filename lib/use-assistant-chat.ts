@@ -25,6 +25,9 @@ import { trackEvent } from "./analytics";
 import { durationBucket, errorReason, lengthBucket } from "./analytics-sanitize";
 import type { AssistantReasoning } from "./assistant-reasoning";
 import { createAssistantEventStream } from "./assistant-event-stream";
+import { parseNumoStreamEvent } from "./numo-stream-events";
+import { storedToolResult, storedToolSuccess } from "./numo-tool-messages";
+import { WAITS_FOR_USER_TOOL_NAMES, type ToolCallItem, type ToolCallResult } from "./tool-call-view";
 
 const ACTIVE_NUMO_TURN_STATUSES = new Set([
   "queued", "running", "waiting_input", "stopping", "retryable", "reconciling",
@@ -41,24 +44,12 @@ export type AssistantStatus =
   | "generating_server"
   | "error";
 
-interface ActiveToolCall {
-  id: string;
-  name: string;
-  arguments: string;
-  status: "running" | "complete";
-  result?: unknown;
-  success?: boolean;
-}
+/** A streamed call: its arguments grow as deltas arrive. */
+type ActiveToolCall = ToolCallItem & { arguments: string };
 
 export interface StreamingAssistantReasoning extends AssistantReasoning {
   active: boolean;
 }
-
-type ToolCallResult = {
-  status: "running" | "complete";
-  result?: unknown;
-  success?: boolean;
-};
 
 function buildToolCallResultsFromMessages(messages: AssistantMessage[]): Map<string, ToolCallResult> {
   const toolCallResults = new Map<string, ToolCallResult>();
@@ -74,19 +65,16 @@ function buildToolCallResultsFromMessages(messages: AssistantMessage[]): Map<str
         result = message.content;
       }
     }
-    // A result too big for the travel model on the metadata: `content`
-    // then only carries the summary which it rereads, and the screen needs the whole (the
-    // primer proposal and its forty titles, MIN-173).
-    const stored = (message.metadata as { result?: unknown } | null)?.result;
-    if (stored !== undefined) result = stored;
+    // A result too big for the model travels in the metadata: `content` then
+    // holds only the summary the model reads, while the screen needs the full
+    // result (the seed proposal and its forty titles, MIN-173).
+    const stored = storedToolResult(message.metadata);
+    if (stored) result = stored.value;
 
     toolCallResults.set(message.tool_call_id, {
       status: "complete",
       result,
-      success:
-        typeof message.metadata?.success === "boolean"
-          ? (message.metadata.success as boolean)
-          : true,
+      success: storedToolSuccess(message.metadata),
     });
   }
 
@@ -95,7 +83,6 @@ function buildToolCallResultsFromMessages(messages: AssistantMessage[]): Map<str
 
 export interface AssistantChatState {
   status: AssistantStatus;
-  /** Last successfully completed answer, independent of working/idle transitions. */
   /** The last ready answer; `awaitsAnswer` when it waits on the user (an
       `ask_user` question or a `propose_backlog` proposal), which the
       launchers mark apart from a plain reply. */
@@ -436,7 +423,7 @@ function reducer(
         : null;
       const hasAnswer = answer?.role === "assistant" && (
         (!answer.tool_calls?.length && !!answer.content?.trim()) ||
-        answer.tool_calls?.some((call) => ["ask_user", "propose_backlog"].includes(call.function.name))
+        answer.tool_calls?.some((call) => WAITS_FOR_USER_TOOL_NAMES.has(call.function.name))
       );
       return {
         ...state,
@@ -445,7 +432,7 @@ function reducer(
           ? {
               conversationId: state.conversationId,
               messageId: answer.id,
-              // Both interactions end the turn on `waiting_input`.
+              // A call that waits for the user ends the turn on `waiting_input`.
               ...(answer.tool_calls?.length ? { awaitsAnswer: true as const } : {}),
             }
           : state.completedResponse,
@@ -655,11 +642,11 @@ export function useAssistantChat(options?: UseAssistantChatOptions) {
   // current one without re-creating sendMessage on every render.
   const onToolResultRef = useRef(options?.onToolResult);
   onToolResultRef.current = options?.onToolResult;
-  // The lively conversation, readable WITHOUT waiting for a rendering. The recovery path
-  // (flow cut in flight) executes in the send closure: it read there
-  // `state.conversationId`, therefore `null` for a conversation that just happened
-  // just being born — the turn then started in error instead of switching to the
-  // followed server side, and the thread seemed lost.
+  // The current conversation, readable without waiting for a render. The
+  // recovery path (stream cut mid-flight) runs in the send closure, where
+  // `state.conversationId` is still `null` for a conversation created by that
+  // send: the turn then failed instead of switching to server-side polling,
+  // and the thread looked lost.
   const liveConvRef = useRef<{ id: string | null; projectId: string | null }>({
     id: null,
     projectId: null,
@@ -897,8 +884,8 @@ export function useAssistantChat(options?: UseAssistantChatOptions) {
       if (!message.trim()) return;
       lostSendRef.current = null;
 
-      // Analytics (MIN-78): the message is NOT sent — only its
-      // slice length, and enough to measure the real use of Numo.
+      // Analytics (MIN-78): never the message itself, only its length bucket,
+      // which is enough to measure how Numo is used.
       trackEvent("assistant_message_sent", {
         has_page_context: !!options?.pageContext,
         length_bucket: lengthBucket(message),
@@ -910,10 +897,10 @@ export function useAssistantChat(options?: UseAssistantChatOptions) {
       const startedAt = performance.now();
       let toolCalls = 0;
 
-      // The shell only takes FILES: its sendings live under the prefix
-      // `chat/{uid}`, outside the project, and a cat piece has no base line
-      // where to put the url of a link. Composer therefore never produces any (addLink
-      // refuse this prefix) — the filter is the type terminal that says so.
+      // The chat only takes files: its uploads live under `chat/{uid}`,
+      // outside any project, and a chat attachment has no row to hold a link's
+      // URL. The composer never produces links (addLink refuses that prefix);
+      // this filter is the type guard that says so.
       const files = (options?.attachments ?? []).filter(
         (a): a is FileResourceInput => a.kind !== "link"
       );
@@ -963,8 +950,8 @@ export function useAssistantChat(options?: UseAssistantChatOptions) {
             : {}),
           ...(options?.intent ? { intent: options.intent } : {}),
           ...(options?.homeBriefId && !requestConversationId ? { homeBriefId: options.homeBriefId } : {}),
-          // The browser's time zone travels with each message: Numo has it
-          // need to set a routine at the time we tell him (MIN-185).
+          // The browser's time zone goes with each message: Numo needs it to
+          // set a routine at the time the user says (MIN-185).
           ...(browserTimezone() ? { timezone: browserTimezone() } : {}),
         };
 
@@ -1084,8 +1071,8 @@ export function useAssistantChat(options?: UseAssistantChatOptions) {
           }
         }
 
-        // The flow has gone to the end: it is the only reliable measurement of the time of
-        // response from Numo and its real use of tools.
+        // The stream reached its end: the only reliable measure of Numo's
+        // response time and of the tools it actually used.
         trackEvent("assistant_response_received", {
           had_tool_calls: toolCalls > 0,
           tool_count: toolCalls,
@@ -1095,9 +1082,9 @@ export function useAssistantChat(options?: UseAssistantChatOptions) {
         if (sending.frozen || activeSendRef.current !== sending) return;
         if ((err as Error).name === "AbortError") return;
 
-        // Connection lost - check if server is still processing. The ref, not
-        // `state`: a conversation born during THIS sending does not yet exist
-        // in the closure, and this is precisely the one we would lose.
+        // Connection lost: check whether the server is still working. The ref,
+        // not `state`: a conversation created by this send does not exist in
+        // the closure yet, and it is the one that would be lost.
         const reconciled = await reconcileAfterConnectionLost(
           controller.signal, () => !sending.frozen && activeSendRef.current === sending,
         );
@@ -1499,107 +1486,92 @@ interface SSEContext {
 
 function handleSSEEvent(
   eventType: string,
-  data: Record<string, unknown>,
+  data: unknown,
   dispatch: React.Dispatch<Action>,
   ctx: SSEContext
 ) {
   const { projectId, onConversationId, onToolResult } = ctx;
-  switch (eventType) {
+  const event = parseNumoStreamEvent(eventType, data);
+  if (!event) return;
+  switch (event.type) {
     case "conversation_id":
       dispatch({
         type: "SET_CONVERSATION_ID",
-        conversationId: data.conversationId as string,
+        conversationId: event.payload.conversationId,
         projectId,
       });
-      onConversationId?.(data.conversationId as string,
-        typeof data.turnId === "string" ? data.turnId : undefined);
+      onConversationId?.(event.payload.conversationId, event.payload.turnId);
       break;
     case "content_delta":
-      dispatch({ type: "CONTENT_DELTA", delta: data.delta as string });
+      dispatch({ type: "CONTENT_DELTA", delta: event.payload.delta });
       break;
     case "reasoning_start":
       dispatch({ type: "REASONING_START" });
       break;
     case "reasoning_tick":
-      dispatch({
-        type: "REASONING_TICK",
-        durationMs: data.duration_ms as number,
-      });
+      dispatch({ type: "REASONING_TICK", durationMs: event.payload.duration_ms });
       break;
     case "reasoning_delta":
-      dispatch({ type: "REASONING_DELTA", text: data.text as string });
+      dispatch({ type: "REASONING_DELTA", text: event.payload.text });
       break;
     case "reasoning_end":
       dispatch({
         type: "REASONING_END",
-        durationMs: data.duration_ms as number,
-        text: data.text as string,
+        durationMs: event.payload.duration_ms,
+        text: event.payload.text,
       });
       break;
     case "tool_call_start":
-      dispatch({
-        type: "TOOL_CALL_START",
-        id: data.id as string,
-        name: data.name as string,
-      });
+      dispatch({ type: "TOOL_CALL_START", id: event.payload.id, name: event.payload.name });
       break;
     case "tool_call_args_delta":
-      dispatch({
-        type: "TOOL_CALL_ARGS_DELTA",
-        id: data.id as string,
-        delta: data.delta as string,
-      });
+      dispatch({ type: "TOOL_CALL_ARGS_DELTA", id: event.payload.id, delta: event.payload.delta });
       break;
     case "tool_call_complete":
       dispatch({
         type: "TOOL_CALL_COMPLETE",
-        id: data.id as string,
-        name: data.name as string,
-        arguments: data.arguments as string,
+        id: event.payload.id,
+        name: event.payload.name,
+        arguments: event.payload.arguments,
       });
       break;
     case "tool_result":
       dispatch({
         type: "TOOL_RESULT",
-        id: data.id as string,
-        name: data.name as string,
-        result: data.result,
-        success: data.success as boolean,
+        id: event.payload.id,
+        name: event.payload.name,
+        result: event.payload.result,
+        success: event.payload.success,
       });
-      onToolResult?.(
-        data.name as string,
-        data.success as boolean,
-        data.result
-      );
+      onToolResult?.(event.payload.name, event.payload.success, event.payload.result);
       break;
     case "message_complete":
-      dispatch({
-        type: "MESSAGE_COMPLETE",
-        messageId: data.message_id as string,
-      });
+      dispatch({ type: "MESSAGE_COMPLETE", messageId: event.payload.message_id });
       break;
-    case "done":
-      if (data.status === "queued" || data.status === "running") {
+    case "done": {
+      const { status } = event.payload;
+      if (status === "queued" || status === "running") {
         dispatch({ type: "GENERATING_SERVER" });
       } else {
         dispatch({
           type: "DONE",
-          responseReady: data.status === "completed" || data.status === "idle" || data.status === "waiting_input",
+          responseReady: status === "completed" || status === "idle" || status === "waiting_input",
         });
       }
       break;
+    }
     case "error":
       // A transient in-request failure is NOT terminal: the server
       // checkpoints the turn as retryable and the drain re-queues it within
       // about a minute. The post-stream branch keeps polling from there —
       // an error card here would freeze the thread exactly where the
       // poll-loop comment forbids it.
-      if (data.status !== "retryable") {
+      if (event.payload.status !== "retryable") {
         dispatch({
           type: "ERROR",
-          message: data.message as string,
-          ...(typeof data.status === "string"
-            ? { turnStatus: data.status as NumoTurnStatus }
+          message: event.payload.message,
+          ...(event.payload.status !== undefined
+            ? { turnStatus: event.payload.status as NumoTurnStatus }
             : {}),
         });
       }

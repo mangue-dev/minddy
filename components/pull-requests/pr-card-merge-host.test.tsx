@@ -9,15 +9,14 @@ import { PrCardMergeHost } from "./pr-card-merge-host";
 const state = vi.hoisted(() => ({
   read: {} as Record<string, unknown>,
   act: vi.fn(() => Promise.resolve({ pr_state: "merged" })),
-  numo: vi.fn(() => Promise.resolve({ ok: true })),
   toast: { error: vi.fn(), success: vi.fn() },
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
 vi.mock("@/components/numo-icon", () => ({ NumoIcon: () => null }));
 vi.mock("sonner", () => ({ toast: state.toast }));
-vi.mock("@/lib/agent-api", () => ({ actOnPullRequestApi: state.act, mergeWithNumoApi: state.numo }));
-vi.mock("@/lib/use-agent-runs", () => ({
+vi.mock("@/lib/agent-api", () => ({ postPrAction: state.act }));
+vi.mock("@/lib/use-pull-request-queries", () => ({
   usePullRequestQuery: () => state.read,
   usePrCommitsQuery: () => ({ commits: [] }),
 }));
@@ -61,7 +60,7 @@ describe("merging from a board card", () => {
     expect(document.body.textContent).toContain("confirmMergeTitle");
     await act(async () => button("mergeGenerateThenMerge")?.click());
     // The read's preferred method, and the marker the PR page restores its wait from.
-    expect(state.numo).toHaveBeenCalledWith("pr-1", "squash");
+    expect(state.act).toHaveBeenCalledWith("pr-1", { action: "merge_with_numo", method: "squash" });
     expect(JSON.parse(sessionStorage.getItem("minddy:numo-merge-pending") ?? "{}").prId).toBe("pr-1");
     expect(state.toast.success).toHaveBeenCalledWith("numoMergeStarted");
     expect(usePrMergeIntentStore.getState().prId).toBeNull();

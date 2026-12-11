@@ -19,6 +19,7 @@ import {
   numoWatchesQueryKey,
 } from "@/lib/numo-watches-api";
 import { useNumoWatchWording } from "@/lib/use-numo-watch-wording";
+import type { ToolCallItem } from "@/lib/tool-call-view";
 
 /**
  * A recurring reminder that asks for permissions (MIN-953), in Numo's thread.
@@ -38,24 +39,12 @@ export function watchProposalOf(result: unknown): NumoWatchProposal | null {
   return r?.confirmation_required === true ? parseNumoWatchProposal(r.proposal) : null;
 }
 
-/**
- * The proposals a turn's `create_watch` calls are waiting on, once each, in
- * call order: persisted calls read their result from `results`, live calls
- * carry it themselves.
- */
-export function watchProposalsOf(
-  calls: { id: string; function: { name: string } }[],
-  results: ReadonlyMap<string, { status: string; result?: unknown; success?: boolean }>,
-  liveCalls: { name: string; status: string; result?: unknown; success?: boolean }[] = [],
-): NumoWatchProposal[] {
-  const entries = [
-    ...calls.map((call) => ({ name: call.function.name, ...results.get(call.id) })),
-    ...liveCalls,
-  ];
+/** The proposals a turn's `create_watch` calls are waiting on, once each, in call order. */
+export function watchProposalsOf(calls: readonly ToolCallItem[]): NumoWatchProposal[] {
   const proposals = new Map<string, NumoWatchProposal>();
-  for (const entry of entries) {
-    if (entry.name !== "create_watch" || entry.status !== "complete" || entry.success === false) continue;
-    const proposal = watchProposalOf(entry.result);
+  for (const call of calls) {
+    if (call.name !== "create_watch" || call.status !== "complete" || call.success === false) continue;
+    const proposal = watchProposalOf(call.result);
     if (proposal && !proposals.has(proposal.id)) proposals.set(proposal.id, proposal);
   }
   return [...proposals.values()];

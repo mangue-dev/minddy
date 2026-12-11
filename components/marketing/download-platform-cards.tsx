@@ -5,6 +5,8 @@ import { AppIcon } from "@/components/icon";
 import { ArrowUpRight01Icon, Download04Icon as ArrowDownToLine } from "@hugeicons/core-free-icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { resolveInstallPlatform, WINDOWS_STORE_DEEP_LINK, type InstallPlatform } from "@/lib/desktop/install-prompt";
+import type { Locale } from "@/i18n/config";
+import { AppStoreBadge } from "./app-store-badge";
 import { showMobileInstallGuide } from "@/lib/mobile-install-guide";
 import { TrackedDownloadLink } from "./tracked-download-link";
 import { usePwaInstall } from "./use-pwa-install";
@@ -25,6 +27,8 @@ export interface DownloadPlatformCardsProps {
     windowsUpdates: string;
     linuxBody: string;
     iosBody: string;
+    iosRequirement: string;
+    appStoreBadge: string;
     androidBody: string;
     iosTitle: string;
     androidInstall: string;
@@ -32,6 +36,7 @@ export interface DownloadPlatformCardsProps {
   macRelease: Record<Arch, string>;
   linuxRelease: Record<Arch, string>;
   mobileGuideHref: string;
+  locale: Locale;
 }
 
 const ACTION = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-foreground px-4 py-3 text-sm font-medium text-background transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current";
@@ -83,7 +88,7 @@ function Architecture({ platform, label, value, onChange }: {
 }
 
 /** Every platform stays visible; choosing an architecture only changes its package links. */
-export function DownloadPlatformCards({ copy, macRelease, linuxRelease, mobileGuideHref }: DownloadPlatformCardsProps) {
+export function DownloadPlatformCards({ copy, macRelease, linuxRelease, mobileGuideHref, locale }: DownloadPlatformCardsProps) {
   const [macArch, setMacArch] = useState<Arch>("arm64");
   const [linuxArch, setLinuxArch] = useState<Arch>("x64");
   const [platform, setPlatform] = useState<InstallPlatform>("unsupported");
@@ -134,10 +139,13 @@ export function DownloadPlatformCards({ copy, macRelease, linuxRelease, mobileGu
               ))}
             </span>
           </div>
-          </> : card.platform === "android" && platform === "android" && canPrompt ? (
+          </> : card.platform === "ios" ? <>
+          <AppStoreBadge locale={locale} alt={copy.appStoreBadge} />
+          <p className="mt-3 text-xs opacity-70">{copy.iosRequirement}</p>
+          </> : platform === "android" && canPrompt ? (
             <button type="button" className={ACTION} onClick={() => void promptInstall()}>{copy.androidInstall}<AppIcon icon={ArrowDownToLine} className="size-4" aria-hidden /></button>
           ) : (
-            <a href={mobileGuideHref} className={TEXT_LINK} onClick={event => { event.preventDefault(); showMobileInstallGuide(card.platform as "ios" | "android"); }}>
+            <a href={mobileGuideHref} className={TEXT_LINK} onClick={event => { event.preventDefault(); showMobileInstallGuide(); }}>
               {copy.guide}<HugeiconsIcon icon={ArrowUpRight01Icon} className="size-4" aria-hidden />
             </a>
           )}

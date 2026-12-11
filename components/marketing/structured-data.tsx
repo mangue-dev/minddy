@@ -1,3 +1,4 @@
+import { APP_STORE_URL } from "@/lib/desktop/install-prompt";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BILLING_PLANS } from "@/lib/billing-plans";
 import { CONTACT_EMAIL, MCP_ENDPOINT, SITE_URL } from "@/lib/site";
@@ -154,10 +155,11 @@ export async function StructuredData({
     url: `${SITE_URL}${publicPathForLocale(routeByKey("home"), locale)}`,
     description: t("metaDescription"),
     applicationCategory: "DeveloperApplication",
-    operatingSystem: "Web, macOS, Windows, Linux",
+    operatingSystem: "Web, macOS, Windows, Linux, iOS, iPadOS",
     softwareRequirements:
-      "Current web browser; installable progressive web app on iOS, iPadOS, and Android",
+      "Current web browser; iOS 16 or later for the App Store app; installable progressive web app on Android",
     downloadUrl,
+    sameAs: [APP_STORE_URL],
     codeRepository: MINDDY_REPOSITORY_URL,
     license: MINDDY_LICENSE_URL,
     isAccessibleForFree: true,
@@ -275,11 +277,13 @@ export async function StructuredData({
 const DOWNLOAD_PLATFORM_SCHEMA = {
   downloadMobile: {
     operatingSystem: "iOS, iPadOS, Android",
-    applicationSubCategory: "Progressive Web App",
+    applicationSubCategory: "Mobile app",
+    sameAs: [APP_STORE_URL],
   },
 } as const satisfies Partial<Record<PublicRouteKey, {
   operatingSystem: string;
   applicationSubCategory: string;
+  sameAs: readonly string[];
 }>>;
 
 type DownloadPlatformRouteKey = keyof typeof DOWNLOAD_PLATFORM_SCHEMA;
@@ -324,6 +328,7 @@ export async function DownloadPlatformStructuredData({
       applicationCategory: "DeveloperApplication",
       applicationSubCategory: platform.applicationSubCategory,
       operatingSystem: platform.operatingSystem,
+      sameAs: platform.sameAs,
       codeRepository: MINDDY_REPOSITORY_URL,
       license: MINDDY_LICENSE_URL,
       isAccessibleForFree: true,
@@ -396,7 +401,7 @@ export async function PageStructuredData({
             url: `${SITE_URL}${publicPathForLocale(routeByKey("home"), locale)}`,
             description: tl("metaDescription"),
             applicationCategory: "DeveloperApplication",
-            operatingSystem: "Web, macOS, Windows, Linux",
+            operatingSystem: "Web, macOS, Windows, Linux, iOS, iPadOS",
             codeRepository: MINDDY_REPOSITORY_URL,
             license: MINDDY_LICENSE_URL,
             isAccessibleForFree: true,

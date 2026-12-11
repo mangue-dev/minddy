@@ -119,14 +119,6 @@ describe("draining due batches", () => {
     expect(h.rpc).toHaveBeenCalledWith("claim_numo_event_batches", { p_limit: 5 });
   });
 
-  it("closes without waking anyone until the decision model exists", async () => {
-    const claimed = batch();
-    h.batches = [claimed];
-    h.rpc.mockResolvedValueOnce({ data: [claimed], error: null }).mockResolvedValue({ data: [], error: null });
-    await drainNumoEventBatches(10);
-    expect(claimed).toMatchObject({ status: "done", error_code: null });
-  });
-
   it("leaves a failed triage to a later tick, then gives up after three attempts", async () => {
     const retried = batch({ attempts: 1 });
     const exhausted = batch({ attempts: 3 });

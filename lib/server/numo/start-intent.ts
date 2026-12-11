@@ -12,10 +12,9 @@ import type {
   NumoIntentAction,
   NumoIntentSource,
 } from "@/lib/assistant-types";
+import type { AiBackgroundSignals } from "@/lib/ai-router";
 import type { AttachmentInput } from "@/lib/types";
 import type { PromptAttachment } from "@/lib/server/assistant/attachment-parts";
-import { resolveNumoDefaultStatus } from "@/lib/numo-default-status";
-import { resolveNumoMemoryEnabled } from "@/lib/numo-memory";
 import { newRunId } from "@/lib/server/ai-usage";
 import {
   isNumoConversationConfigError,
@@ -26,15 +25,13 @@ import { sanitizeAssistantMessageContent } from "@/lib/server/assistant/sanitize
 import { fallbackShortTitle } from "@/lib/server/short-title";
 import { ensureUsageBudget } from "@/lib/server/usage";
 import { getServiceClient } from "@/lib/supabase-service";
-import { encodeConversationTitle, shouldProtectConversationTitle } from
-  "./conversation-title-content";
 import { ManagedAiUnavailableError } from "@/lib/server/ai-runtime";
 import { numoConversationConfigErrorResponse } from "@/lib/server/assistant/conversation-config-response";
 import {
   isPlanLimitError,
   planLimitResponse,
 } from "@/lib/server/plan-limit-error";
-import { beginNumoTurn, executeNumoTurn } from "./turns";
+import { admitNumoTurn, baseTurnIntent, executeNumoTurn, storedConversationTitle } from "./turns";
 import type { NumoReminderIntent } from "./watch-prompt";
 
 export class NumoIntentStartError extends Error {
@@ -75,7 +72,6 @@ export interface StartNumoIntentInput {
    * change anything nor read beyond that project.
    */
   readOnlyProject?: boolean;
-  /** Server-owned chain identity carried into the canonical turn. */
   /** Server-owned routine occurrence and its shared parent/worker budget. */
   routine?: {
     id: string;
@@ -85,8 +81,11 @@ export interface StartNumoIntentInput {
     budgetUsd: number | null;
     budgetPercent: number;
   };
-  /** Server-owned background wake (MIN-929): the batch that woke Numo. */
-  wake?: { batchId: string };
+  /**
+   * Server-owned background wake (MIN-929): the batch that woke Numo, and
+   * what it asks for the Auto router (MIN-1131).
+   */
+  wake?: { batchId: string; signals?: AiBackgroundSignals };
   /** Server-owned reminder (MIN-923) whose `act` turn this is. */
   reminder?: NumoReminderIntent;
 }
@@ -115,9 +114,10 @@ export async function numoIntentErrorResponse(
   if (isNumoConversationConfigError(error)) {
     return numoConversationConfigErrorResponse(error);
   }
+  console.error("[numo-intent] start_failed", error instanceof Error ? error.name : typeof error);
   return NextResponse.json(
     {
-      error: error instanceof Error ? error.message : "Numo unavailable",
+      error: "Numo unavailable",
       code: "numo_unavailable",
     },
     { status: 500 },
@@ -181,6 +181,7 @@ export async function startNumoIntent(
             ? "background"
             : input.triggerSource === "mention" ? "comment" : "chat",
         attachments: validated.mentions.length + (input.attachments?.length ?? 0),
+        ...(input.wake?.signals ? { background: input.wake.signals } : {}),
       },
       projectId,
     },
@@ -191,9 +192,7 @@ export async function startNumoIntent(
     const conversationId = randomUUID();
     // A title is read as text: each typed mention as the name its user sees.
     const title = fallbackShortTitle(mentionPlainText(await markdownForReader(input.userId, prompt)));
-    const storedTitle = await shouldProtectConversationTitle(service)
-      ? await encodeConversationTitle(input.userId, conversationId, title)
-      : title;
+    const storedTitle = await storedConversationTitle(service, { userId: input.userId, conversationId, title });
     const { data, error } = await input.supabase
       .from("conversations")
       .insert({
@@ -213,20 +212,23 @@ export async function startNumoIntent(
 
   const requestId = input.requestId ?? randomUUID();
   const runId = newRunId();
-  let turn;
-  try {
-    turn = await beginNumoTurn({
+  const turn = await admitNumoTurn({
+    origin: "intent",
+    discardOnFailure: createdConversation,
+    turn: {
       conversationId: conversation.id,
       userId: input.userId,
       requestId,
       runId,
       intent: {
-        projectId,
-        locale: input.locale,
-        timezone: input.timezone ?? "",
-        numoDefaultStatus: resolveNumoDefaultStatus(input.userMetadata),
-        webSearchEnabled: true,
-        memoryEnabled: resolveNumoMemoryEnabled(input.userMetadata),
+        ...baseTurnIntent({
+          projectId,
+          locale: input.locale,
+          timezone: input.timezone ?? "",
+          userMetadata: input.userMetadata,
+          provider: configuration.persistedProvider,
+          routing: configuration.routing,
+        }),
         triggerSource: input.triggerSource ?? "chat",
         ...(input.readOnlyProject ? { readOnlyProject: true } : {}),
         ...(input.routine
@@ -241,7 +243,6 @@ export async function startNumoIntent(
           : {}),
         ...(input.wake ? { wake: { batchId: input.wake.batchId } } : {}),
         ...(input.reminder ? { reminder: input.reminder } : {}),
-        ...(configuration.routing ? { routing: configuration.routing } : {}),
       },
       model: configuration.model,
       reasoningLevel: configuration.reasoningLevel,
@@ -256,17 +257,8 @@ export async function startNumoIntent(
           ? { attachments: input.attachments }
           : {}),
       },
-    });
-  } catch (error) {
-    if (createdConversation) {
-      await service
-        .from("conversations")
-        .delete()
-        .eq("id", conversation.id)
-        .eq("user_id", input.userId);
-    }
-    throw error;
-  }
+    },
+  });
 
   if (input.executeInBackground !== false) {
     after(async () => {

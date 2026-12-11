@@ -137,7 +137,7 @@ export const PUBLIC_ROUTES = [
     lastModified: "2026-11-17",
     priority: 0.5,
   },
-  // Platform hub for the native desktop apps and installable mobile PWA.
+  // Platform hub: desktop apps, the iOS App Store app and the Android web app.
   {
     key: "download",
     en: "/download",
@@ -149,7 +149,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/descargar",
     },
     namespace: "Download",
-    lastModified: "2026-11-17",
+    lastModified: "2026-12-10",
     priority: 0.9,
   },
   {
@@ -163,7 +163,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/descargar/pwa-movil",
     },
     namespace: "DownloadMobile",
-    lastModified: "2026-10-22",
+    lastModified: "2026-12-10",
     priority: 0.8,
   },
   // Only page whose `lastModified` is NOT hand-held: here,

@@ -16,7 +16,7 @@ vi.mock("@/components/project-orb", () => ({ ProjectOrb: () => null }));
 vi.mock("@/components/issue-card", () => ({ IssueCardBody: () => null }));
 // A pull request's CI comes from its readiness, read for this PR alone.
 const readinessCalls: string[][] = [];
-vi.mock("@/lib/use-agent-runs", () => ({
+vi.mock("@/lib/use-pull-request-queries", () => ({
   usePullRequestReadinessBatchQuery: (ids: string[]) => {
     readinessCalls.push(ids);
     return {

@@ -23,7 +23,8 @@ import { FIGURE_CATEGORIES, FIGURE_MEMBERS, FIGURE_PROJECT_KEY, figureIssue, use
  * server's and stay untranslated.
  */
 
-const PR_NUMBER = 128;
+/** The pull request the agent opens, in every figure that tells its story. */
+export const PR_NUMBER = 128;
 
 /** The issue's "Copy as prompt" menu: one prompt per stage of the work. */
 export function PromptMenu() {

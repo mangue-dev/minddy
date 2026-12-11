@@ -21,8 +21,10 @@ const recovery = latestDefinition("recover_stale_numo_turns");
 const claim = latestDefinition("claim_numo_turn");
 const toolClaim = latestDefinition("claim_numo_tool_operation");
 const protectedToolClaim = latestDefinition("claim_numo_tool_operation_protected");
-const turnsSource = readFileSync(join(process.cwd(), "lib/server/numo/turns.ts"), "utf8");
-const drain = turnsSource.slice(turnsSource.indexOf("export async function drainNumoTurns"));
+const source = (file: string) => readFileSync(join(process.cwd(), "lib/server/numo", file), "utf8");
+const queueSource = source("turn-queue.ts");
+const drain = queueSource.slice(queueSource.indexOf("export async function drainNumoTurns"));
+const ledgerSource = source("turn-tool-ledger.ts");
 
 describe("Numo turn lifecycle contract (MIN-1011)", () => {
   it("gives every non-terminal status an automatic exit or a reason to stay open", () => {
@@ -70,7 +72,7 @@ describe("Numo turn lifecycle contract (MIN-1011)", () => {
       expect(resolved).toMatch(/'action', ?'resolve'/);
       expect(resolved).not.toContain("reconciling");
     }
-    expect(turnsSource.match(/p_resolve_ambiguous: true/g)).toHaveLength(2);
+    expect(ledgerSource.match(/p_resolve_ambiguous: true/g)).toHaveLength(2);
   });
 
   it("alerts on the statuses that have a deadline, and only those", () => {

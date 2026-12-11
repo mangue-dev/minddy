@@ -5,6 +5,7 @@ import {
   parseOpenRouterUsage,
   recordAiUsage,
   type AiFeature,
+  type AiRoutingAnswerRecord,
   type AiUsageBillTo,
   type OpenRouterUsage,
 } from "@/lib/server/ai-usage";
@@ -14,8 +15,9 @@ import {
   handleManagedKeyRejection,
   resolvePlatformApiKey,
 } from "@/lib/server/ai-runtime";
+import { DECISION_MODEL_CONFIG_KEY } from "@/lib/ai-model-config";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
-import { clamp01, type DecisionAnswers, type DecisionSpec } from "@/lib/server/decisions/types";
+import { clamp01, type DecisionAnswer, type DecisionAnswers, type DecisionSpec } from "@/lib/server/decisions/types";
 import { aiDeclinedInBackground } from "@/lib/server/ai-consent";
 import {
   billedUserIdOf,
@@ -83,6 +85,11 @@ export interface DecisionCallContext {
    * resolved from `billTo` otherwise.
    */
   route?: DecisionRoute;
+  /**
+   * What the ledger row keeps of valid answers, for calibration: the Auto
+   * router's tier probabilities (MIN-1131). Numbers only, never the state.
+   */
+  routingAnswer?: (answers: DecisionAnswers) => AiRoutingAnswerRecord | null;
 }
 
 /**
@@ -289,12 +296,13 @@ export function parseDecisionAnswers(
 function parseChoiceAnswer(
   raw: unknown,
   allowed: string[]
-): { value: string; probability: number | null; confidence: number | null } | null {
+): DecisionAnswer | null {
   // Tolerant on the envelope: `{ choice, probabilities, confidence }` as
   // observed live (MIN-561), or the bare value.
   let value: unknown = raw;
   let probability: number | null = null;
   let confidence: number | null = null;
+  let optionProbabilities: Record<string, number> | undefined;
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
     const record = raw as Record<string, unknown>;
     value = record.choice;
@@ -302,11 +310,18 @@ function parseChoiceAnswer(
       const probabilities = record.probabilities as Record<string, unknown>;
       const p = clamp01(probabilities[String(value)]);
       if (p !== null) probability = p;
+      // The whole distribution, over the options asked only: the Auto
+      // router reads where the model hesitates (MIN-1131).
+      const known = allowed.flatMap((option) => {
+        const optionP = clamp01(probabilities[option]);
+        return optionP === null ? [] : [[option, optionP] as const];
+      });
+      if (known.length > 0) optionProbabilities = Object.fromEntries(known);
     }
     confidence = clamp01(record.confidence);
   }
   if (typeof value !== "string" || !allowed.includes(value)) return null;
-  return { value, probability, confidence: confidence ?? 0 };
+  return { value, probability, confidence: confidence ?? 0, ...(optionProbabilities ? { optionProbabilities } : {}) };
 }
 
 function parseNoulAnswer(raw: unknown): number | null {
@@ -454,7 +469,7 @@ export async function callDecisionModel(
 ): Promise<DecisionModelCall> {
   const key = await resolveDecisionApiKey(ctx.billTo, ctx.route);
   if (!key) return { ok: false, reason: "no_key" };
-  const model = options.model ?? key.model ?? (await resolveConfiguredModel("jev_model")).model;
+  const model = options.model ?? key.model ?? (await resolveConfiguredModel(DECISION_MODEL_CONFIG_KEY)).model;
   try {
     const response = await fetchAiProvider("openrouter", decisionsUrl(key.baseUrl), {
       method: "POST",
@@ -490,6 +505,7 @@ export async function callDecisionModel(
     };
     const answeredBy = typeof data.model === "string" && data.model ? data.model : model;
     const u = parseOpenRouterUsage(data.usage);
+    const parsed = parseDecisionAnswers(spec, data);
     await recordAiUsage({
       runId: ctx.runId,
       seq: ctx.seq ?? 0,
@@ -509,8 +525,8 @@ export async function callDecisionModel(
       cacheWriteTokens: u.cacheWriteTokens,
       billTo: ctx.billTo,
       projectId: ctx.projectId ?? null,
+      routingAnswer: "answers" in parsed ? ctx.routingAnswer?.(parsed.answers) ?? null : null,
     });
-    const parsed = parseDecisionAnswers(spec, data);
     if ("error" in parsed) {
       console.error("[decisions-model] %s invalid response: %s", answeredBy, parsed.error);
       return { ok: false, reason: "invalid_response" };

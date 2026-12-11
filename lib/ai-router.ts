@@ -9,12 +9,14 @@
  *   its difficulty is known in advance (a conversation title is always
  *   light), or as `auto`, when it is not (a Numo turn can be a greeting or a
  *   week of planning). An `auto` call is classified per request by the
- *   decision model, with `heuristicTier` as the fallback.
+ *   decision model (`routeFromClassifier` reads its answer), with
+ *   `heuristicTier` as the fallback when it gives none.
  *
  * Pure module: shared by the admin dashboard, the member's usage page and the
  * server. Model ids are NOT written here: the tier fields of
  * `lib/ai-model-config.ts` hold them.
  */
+import { FEATURE_TIER_BY_ID } from "@/lib/ai-features";
 import type { ByokModelKey } from "@/lib/ai-surfaces";
 
 export const AI_TASK_TIERS = ["light", "standard", "complex"] as const;
@@ -161,21 +163,23 @@ export function defaultTierOfCallKey(key: LlmCallKey): AiTaskTier {
  * calls (dictation, voice feedback, the landing demo) are absent: their
  * callers write the tier on each text row.
  */
-export const FEATURE_TIERS: Readonly<Record<string, AiTaskTier>> = {
-  web_search: "standard",
-  smart_assign: "light",
-  smart_fill: "light",
-  smart_triage: "light",
-  feedback_classify: "standard",
-  feedback_analyze: "standard",
-  import_map: "standard",
-  brief_split: "complex",
-  faq_ask: "standard",
-  issue_relation: "light",
-  numo_wake: "light",
-  numo_home_brief: "light",
-  merge_message: "light",
-};
+export const FEATURE_TIERS: Readonly<Record<string, AiTaskTier>> = FEATURE_TIER_BY_ID;
+
+/**
+ * What a background wake asks of Numo (MIN-1131). Its first message is a
+ * generated list of events, whose length says how many events arrived, not
+ * how hard the work is: the router reads these counts instead.
+ */
+export interface AiBackgroundSignals {
+  /** Events the wake kept. */
+  events: number;
+  /** Distinct kinds among them (`issue.status_changed`, `mention.received`…). */
+  eventTypes: number;
+  /** Why the wake triage woke Numo (`concerns_user`, `memory_instruction`…). */
+  reason: string;
+  /** The user's memories Numo reads with the events: standing instructions. */
+  instructions: number;
+}
 
 /** What the router knows about an `auto` request. Counts, never content. */
 export interface AiRoutingSignals {
@@ -189,6 +193,8 @@ export interface AiRoutingSignals {
   attachments?: number;
   /** Repository skills selected for the request. */
   skills?: number;
+  /** A background wake's own signals, in place of its generated text. */
+  background?: AiBackgroundSignals;
 }
 
 const COMPLEX_WORDS =
@@ -199,11 +205,16 @@ const LIGHT_REPLY =
 
 /**
  * The rule-based fallback of the classifier: cheap, deterministic, and wrong
- * on the edges, which is why it only decides when the decision model cannot.
- * Long or multi-part requests, planning words, attachments and skills push
- * up; acknowledgements and one-liners stay light.
+ * on the edges, which is why it only decides when the decision model gives no
+ * answer at all. Long or multi-part requests, planning words, attachments and
+ * skills push up; acknowledgements and one-liners stay light.
+ *
+ * A background turn stays standard: its text is a generated event list whose
+ * length the rules would read as a long request (MIN-1131), and it works
+ * within fixed rules. Only a confident classifier sends it elsewhere.
  */
 export function heuristicTier(signals: AiRoutingSignals): AiTaskTier {
+  if (signals.surface === "background") return "standard";
   const text = signals.text.trim();
   if (LIGHT_REPLY.test(text)) return "light";
   const words = text ? text.split(/\s+/).length : 0;
@@ -221,4 +232,69 @@ export function heuristicTier(signals: AiRoutingSignals): AiTaskTier {
   if (score >= 3) return "complex";
   if (score >= 1) return "standard";
   return words <= 12 && attachments === 0 ? "light" : "standard";
+}
+
+/** The classifier's answer to "which tier?" (MIN-1131). */
+export interface AiTierAnswer {
+  /** The tier it picked: its most probable one. */
+  tier: AiTaskTier;
+  /** P(tier) of each tier, when the classifier gives them. */
+  probabilities: Partial<Record<AiTaskTier, number>> | null;
+  /** How sure it is of `tier`, 0–1; null when it says nothing. */
+  confidence: number | null;
+}
+
+/**
+ * Under this confidence the classifier hesitates, and the tier comes from its
+ * two most probable tiers rather than from its pick alone. Calibrated on
+ * MIN-1131's request set: a three-way answer sits lower than a yes/no one, so
+ * this is below the floor of the other decisions (`jev_confidence_floor`).
+ * `ai_routing_confidence_floor` in `app_config` overrides it.
+ */
+export const DEFAULT_ROUTING_CONFIDENCE_FLOOR = 0.5;
+
+/**
+ * The complex tier runs only when the classifier gives it at least this
+ * probability, whatever else decides: it costs several times the others.
+ */
+export const COMPLEX_MIN_PROBABILITY = 0.35;
+
+const TIER_RANK: Record<AiTaskTier, number> = { light: 0, standard: 1, complex: 2 };
+
+/** P(tier) in `answer`; without a distribution, its confidence in its own pick. */
+export function tierProbability(answer: AiTierAnswer, tier: AiTaskTier): number {
+  if (answer.probabilities) return answer.probabilities[tier] ?? 0;
+  return tier === answer.tier ? answer.confidence ?? 0 : 0;
+}
+
+/**
+ * The tier of a request the classifier answered (MIN-1131). Confident, its
+ * pick runs. Hesitant, the higher of its two most probable tiers runs: it
+ * mostly hesitates between two neighbours, and a tier too low fails the
+ * request where one too high only costs more. In every case the complex tier
+ * needs `COMPLEX_MIN_PROBABILITY`, standard otherwise, so nothing escalates a
+ * request the classifier itself does not see as complex. A background turn
+ * needs a confident complex pick: it works within fixed rules, nobody waits
+ * on it, and a hesitation over a long event list is not a hard task. Pure.
+ */
+export function routeFromClassifier(
+  answer: AiTierAnswer,
+  options: { floor?: number; background?: boolean } = {},
+): AiRouting {
+  const floor = options.floor ?? DEFAULT_ROUTING_CONFIDENCE_FLOOR;
+  const confident = (answer.confidence ?? 0) >= floor;
+  const ranked = [...AI_TASK_TIERS]
+    .filter((tier) => tierProbability(answer, tier) > 0 || tier === answer.tier)
+    .sort((a, b) => tierProbability(answer, b) - tierProbability(answer, a)
+      || Number(b === answer.tier) - Number(a === answer.tier));
+  let tier = answer.tier;
+  if (!confident && ranked.length >= 2) {
+    const [first, second] = ranked as [AiTaskTier, AiTaskTier];
+    tier = TIER_RANK[first] >= TIER_RANK[second] ? first : second;
+  }
+  // Refused, the complex tier steps down one tier: the classifier still saw
+  // more than a simple request.
+  const refused = tierProbability(answer, "complex") < COMPLEX_MIN_PROBABILITY || (options.background && !confident);
+  if (tier === "complex" && refused) tier = "standard";
+  return { tier, routedBy: "model" };
 }

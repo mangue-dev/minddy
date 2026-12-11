@@ -39,7 +39,7 @@ import { MobileOpenPathListener } from "@/components/mobile/open-path-listener";
 import { openInbox, openInboxAtNotification } from "@/lib/inbox-launcher";
 import { buildWorkspaceGroups } from "@/lib/palette-workspace-groups";
 import { useRoutinesQuery } from "@/lib/use-routines-query";
-import { allPullRequestsQueryOptions } from "@/lib/use-agent-runs";
+import { allPullRequestsQueryOptions } from "@/lib/use-pull-request-queries";
 import { fetchViewsApi } from "@/lib/views-api";
 import { useNotificationPlainText } from "@/lib/use-notification-text";
 import { useAuth } from "@/lib/auth-context";
@@ -56,7 +56,7 @@ import { usePagesQuery } from "@/lib/use-pages-query";
 import { usePaletteDataGroups, useWikiPageNavigation } from "@/lib/use-palette-data-groups";
 import {
   useOpenPullRequestCountQuery,
-} from "@/lib/use-agent-runs";
+} from "@/lib/use-pull-request-queries";
 import { useSmartAssignWarningsQuery } from "@/lib/use-smart-assign-warnings-query";
 import { useTriageCountsQuery, triageCountTotal, triageCountTotalAcross } from "@/lib/use-triage-counts-query";
 import { issueIdentifier } from "@/lib/issue-constants";

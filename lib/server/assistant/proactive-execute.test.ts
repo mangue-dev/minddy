@@ -12,7 +12,10 @@ const H = vi.hoisted(() => ({
   sendNumoNote: vi.fn(),
   getProjectAccess: vi.fn(),
 }));
-vi.mock("./proactive-guard", () => ({ guardProactiveTool: H.guard }));
+vi.mock("./proactive-guard", async (original) => ({
+  ...await original<typeof import("./proactive-guard")>(),
+  guardProactiveTool: H.guard,
+}));
 vi.mock("@/lib/server/numo-notes", async (original) => ({
   ...await original<typeof import("@/lib/server/numo-notes")>(),
   sendNumoNote: H.sendNumoNote,
@@ -23,8 +26,10 @@ vi.mock("@/lib/server/project-access", async (original) => ({
 }));
 
 import { executeTool, type ToolContext } from "./execute-tool";
+import { turnToolMode } from "@/lib/server/numo/turn-tool-access";
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
+const WAKE = turnToolMode({ wake: { batchId: "batch-1" } });
 
 function context(overrides: Partial<ToolContext> = {}): ToolContext {
   return {
@@ -33,6 +38,7 @@ function context(overrides: Partial<ToolContext> = {}): ToolContext {
     supabase: {} as SupabaseClient,
     service: {} as SupabaseClient,
     locale: "en",
+    mode: turnToolMode({}),
     ...overrides,
   };
 }
@@ -49,14 +55,14 @@ beforeEach(() => {
 describe("executeTool in a background turn", () => {
   it("returns the guard's refusal without running the tool", async () => {
     H.guard.mockResolvedValue({ ok: false, error: "move_to_trash refused" });
-    const result = await executeTool("move_to_trash", { type: "issue", id: "x" }, context({ proactive: true }));
+    const result = await executeTool("move_to_trash", { type: "issue", id: "x" }, context({ mode: WAKE }));
     expect(result).toEqual({ result: { error: "move_to_trash refused" }, success: false });
   });
 
   it("runs the tool with the arguments the guard returned", async () => {
     H.guard.mockResolvedValue({ ok: true, args: { project_id: PROJECT, title: "Down", body: "Prod is down.", urgent: true } });
     await executeTool("notify_me", { project_id: PROJECT, title: "Down", body: "Prod is down.", urgent: true,
-      urgency_reason: "Production is down since 9am.", authorized_by: null }, context({ proactive: true }));
+      urgency_reason: "Production is down since 9am.", authorized_by: null }, context({ mode: WAKE }));
     expect(H.sendNumoNote).toHaveBeenCalledWith(expect.objectContaining({ urgent: true, title: "Down" }));
   });
 

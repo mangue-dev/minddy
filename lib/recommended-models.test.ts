@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_RECOMMENDED_MODELS } from "@/lib/recommended-models";
 import { aiModelFallback } from "@/lib/ai-model-config";
+import { AI_TIER_MODEL_KEYS } from "@/lib/ai-router";
 import { providerFromModel } from "@/lib/model-display";
 import { hasProviderLogo } from "@/components/model-logo";
 
@@ -59,4 +60,15 @@ describe("the product list", () => {
     expect(DEFAULT_RECOMMENDED_MODELS).toContain(aiModelFallback("assistant_model"));
   });
 
+  it("keeps the visible list while deriving the tier models from their fallbacks", () => {
+    expect([...DEFAULT_RECOMMENDED_MODELS].sort()).toEqual([
+      "anthropic/claude-haiku-4.5", "anthropic/claude-sonnet-5", "deepseek/deepseek-v4-flash",
+      "deepseek/deepseek-v4-pro", "google/gemini-3.1-flash-lite", "google/gemini-3.5-flash-lite",
+      "minimax/minimax-m3", "moonshotai/kimi-k2.7-code", "openai/gpt-5.1-codex-mini",
+      "qwen/qwen3.7-flash", "qwen/qwen3.7-plus", "x-ai/grok-4.5", "z-ai/glm-4.7-flash", "z-ai/glm-5.2",
+    ]);
+    for (const tier of ["light", "standard", "complex"] as const) {
+      expect(DEFAULT_RECOMMENDED_MODELS).toContain(aiModelFallback(AI_TIER_MODEL_KEYS[tier]));
+    }
+  });
 });

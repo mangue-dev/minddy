@@ -4,7 +4,7 @@ import { markFirstContent } from "./first-content";
 import { createPrTabPreparation } from "./pr-tab-preparation";
 import { createPrActivityPreparation } from "./pr-activity-preparation";
 import { navigationPreparationHasRead, navigationPreparationOwnsRead, navigationPreparationPending, navigationPreparationPriority } from "./navigation-preparation-priority";
-import { allPullRequestsQueryOptions } from "./use-agent-runs";
+import { allPullRequestsQueryOptions } from "./use-pull-request-queries";
 
 vi.mock("./app-tab-surfaces", () => ({ prepareAppTabSurface: vi.fn(async () => {}), isAppTabSurfaceReady: () => true }));
 vi.mock("./supabase", () => ({ getSupabase: () => ({ auth: {

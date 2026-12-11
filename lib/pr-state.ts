@@ -1,32 +1,6 @@
-import type { PullRequestListItem } from "./agent-api";
+import { prStateFromRef, type PullRequestState } from "./pull-request-contract";
 
-/**
- * The four minddy words for the state of a pull request — the type of
- * `PullRequestListItem["pr_state"]`, spelled out once for the modules that
- * normalize a forge observation without needing the whole list item.
- */
-export type PullRequestItemState = PullRequestListItem["pr_state"];
-
-/**
- * Minddy state of a pull request, read from what the forge GET returned —
- * the client twin of `prStateFromRef` (`lib/server/agent/pull-requests.ts`),
- * which serves the same rule on the ingestion side. Both MUST keep saying the
- * same thing: this one feeds the live propagation of the open panel into the
- * sidebar list (`components/pull-requests/pr-detail.tsx`), the other writes
- * `pull_requests.state`.
- *
- * ORDER is the whole rule: merged wins over closed (both forges close a PR
- * when they merge it), and a draft is only a draft as long as it is open.
- */
-export function pullRequestStateFromRef(ref: {
-  state: string;
-  draft?: boolean | null;
-  merged?: boolean | null;
-}): PullRequestItemState {
-  if (ref.merged) return "merged";
-  if (ref.state === "closed") return "closed";
-  return ref.draft ? "draft" : "open";
-}
+export { prStateFromRef as pullRequestStateFromRef };
 
 /**
  * The state the OPEN panel may push into the sidebar list, when the forge GET
@@ -52,10 +26,10 @@ export function pullRequestStateToPropagate(
     merged?: boolean | null;
     updatedAt?: string;
   },
-  item: { pr_state: PullRequestItemState; updated_at: string },
+  item: { pr_state: PullRequestState; updated_at: string },
   opts: { fetchedAt?: number; notBefore?: number } = {},
-): PullRequestItemState | null {
-  const state = pullRequestStateFromRef(ref);
+): PullRequestState | null {
+  const state = prStateFromRef(ref);
   if (state === item.pr_state) return null;
   if ((opts.fetchedAt ?? 0) < (opts.notBefore ?? 0)) return null;
   if (!ref.updatedAt) return null;

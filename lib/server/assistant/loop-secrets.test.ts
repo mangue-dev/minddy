@@ -1,25 +1,22 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { fakeLoopService, loopContext, loopEmitter } from "./loop-test-context";
 
 vi.mock("server-only", () => ({}));
 
 /**
- * MIN-343 — A LIVE IDENTIFIER DOES NOT WRITE ANYWHERE.
+ * MIN-343: a live credential is shown once and stored nowhere.
  *
- * A freshly created `mdy_` key and the SSO secret of a board are the two
- * only values ​​that a Numo tool returns and which opens something. They
- * were written as is in `assistant_messages.content`: replayed to the
- * provider on each subsequent turn, rereadable in base, and distributed again in
- * account export.
+ * A freshly created `mdy_` key and a board's SSO secret are the only values a
+ * Numo tool returns that open something. They used to be written as they were
+ * in `assistant_messages.content`: replayed to the provider on every later
+ * turn, readable in the database, and included again in the account export.
  *
- * What this test pinpoints is the border, not the substitution (this has its
- * test in `agent/redact.test.ts`): the COMPLETE result goes to the browser,
- * live, once — and everything that remains after it is substituted.
+ * This suite pins the boundary, not the substitution (that has its own test
+ * in `agent/redact.test.ts`): the complete result reaches the browser live,
+ * once, and everything kept after it is redacted. Which tools declare their
+ * secrets is covered by `tool-secrets.test.ts`.
  *
- * We only mock what COMES OUT of the process: the supplier and the base.
+ * Only what leaves the process is mocked: the provider and the database.
  */
 
 const KEY = "mdy_QXBpS2V5U2VjcmV0MTIzNDU2Nzg5MA";
@@ -77,53 +74,13 @@ const TEXT_ROUND = [
   {
     id: "gen-2",
     model: "m",
-    choices: [{ delta: { content: "La clé est affichée ci-dessus." } }],
+    choices: [{ delta: { content: "The key is shown above." } }],
   },
 ];
 
-function fakeService() {
-  const inserted: Record<string, unknown>[] = [];
-  const client = {
-    from: (table: string) => table === "numo_tool_content_scope" ? {
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({
-        data: null, error: null,
-      }) }) }),
-    } : ({
-      insert: (row: Record<string, unknown>) => {
-        inserted.push(row);
-        return {
-          select: () => ({ single: async () => ({ data: { id: "msg-1" } }) }),
-        };
-      },
-    }),
-  } as unknown as SupabaseClient;
-  // `insert` is sometimes called with `.select().single()`, sometimes alone (await
-  // direct): the form above is thenable-compatible via the rendered object.
-  return { client, inserted };
-}
-
-/**
- * The net is only valid if the tool DECLARE what it renders alive. Lexical, like
- * `redaction-invariant.test.ts`: the two paths require a supplier, a base and a project, and what we want to pin fits in a source line.
- */
-describe("les tools qui rendent un identifiant le déclarent", () => {
-  const source = readFileSync(join(__dirname, "execute-tool.ts"), "utf8");
-
-  it("la clé d'intégration", () => {
-    expect(source).toContain("secrets: [result.key]");
-  });
-
-  it("le secret SSO du board", () => {
-    expect(source).toContain(
-      "secrets: result.sso_secret ? [result.sso_secret] : undefined"
-    );
-  });
-});
-
-describe("la clé fraîche ne survit qu'à l'écran", () => {
+describe("a fresh key survives only on the screen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    process.env.OPENROUTER_API_KEY = "test-key";
     executeTool.mockResolvedValue({
       result: {
         integration: { id: "int-1", name: "App", kind: "issues" },
@@ -138,63 +95,47 @@ describe("la clé fraîche ne survit qu'à l'écran", () => {
       .mockResolvedValueOnce({ response: stream(TEXT_ROUND), model: "m" });
   });
 
-  it("part au navigateur en clair, et nulle part ailleurs", async () => {
+  it("reaches the browser in clear text, and nowhere else", async () => {
     const events: { type: string; payload: unknown }[] = [];
-    const service = fakeService();
-    const messages: ChatMessage[] = [{ role: "user", content: "crée une clé" }];
+    const service = fakeLoopService();
+    const messages: ChatMessage[] = [{ role: "user", content: "Create a key" }];
+    const emitter = { ...loopEmitter(), emit: (type: string, payload: unknown) => events.push({ type, payload }) };
+    const context = loopContext({ supabase: service.client, service: service.client });
 
-    await processChat(
-      messages,
-      [],
-      { emit: (type: string, payload: unknown) => events.push({ type, payload }) } as never,
-      {
-        model: "m",
-        conversationId: "conv-1",
-        projectId: "p1",
-        userId: "u1",
-        supabase: service.client,
-        service: service.client,
-        locale: "fr",
-      }
-    );
+    await processChat(messages, [], emitter, context);
 
-    // 1. THE SCREEN: the complete result, the key readable, once.
+    // 1. The screen: the complete result, the key readable, once.
     const toolResult = events.find((e) => e.type === "tool_result");
     expect(JSON.stringify(toolResult?.payload)).toContain(KEY);
 
-    // 2. THE BASIS: nothing. Neither in the content of the message, nor in its metadata.
+    // 2. The database: nothing, in neither the message content nor its
+    // metadata, the tool ledger or the turn's journal.
     const persisted = JSON.stringify(service.inserted);
     expect(persisted).not.toContain(KEY);
     expect(persisted).toContain("[redacted]");
+    const ledger = JSON.stringify(vi.mocked(context.toolLedger.complete).mock.calls);
+    expect(ledger).not.toContain(KEY);
+    expect(ledger).toContain("[redacted]");
+    expect(JSON.stringify(emitter.journal.mock.calls)).not.toContain(KEY);
 
-    // 3. THE MODEL: nothing either — this is what prevents replay each time
-    // next round, and copying the key into a response.
+    // 3. The model: nothing either, so no later round replays the key or
+    // copies it into an answer.
     expect(JSON.stringify(messages)).not.toContain(KEY);
     expect(JSON.stringify(messages)).toContain("[redacted]");
   });
 
-  it("substitue partout dans le résultat, pas seulement au premier niveau", async () => {
-    const events: { type: string; payload: unknown }[] = [];
-    const service = fakeService();
-    const messages: ChatMessage[] = [{ role: "user", content: "crée une clé" }];
+  it("redacts every occurrence in the result, not only the top level", async () => {
+    const service = fakeLoopService();
 
     await processChat(
-      messages,
+      [{ role: "user", content: "Create a key" }],
       [],
-      { emit: (type: string, payload: unknown) => events.push({ type, payload }) } as never,
-      {
-        model: "m",
-        conversationId: "conv-1",
-        projectId: "p1",
-        userId: "u1",
-        supabase: service.client,
-        service: service.client,
-        locale: "fr",
-      }
+      loopEmitter(),
+      loopContext({ supabase: service.client, service: service.client }),
     );
 
-    // The key appeared TWICE in the result: bare, and in the middle of
-    // the example header that the integration contract carries.
+    // The key appears twice in the result: bare, and inside the example
+    // header the integration contract carries.
     const toolMessage = service.inserted.find((r) => r.role === "tool");
     expect(String(toolMessage?.content)).toContain(
       "Authorization: Bearer [redacted]"

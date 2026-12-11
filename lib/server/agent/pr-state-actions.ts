@@ -6,14 +6,14 @@ import { getAppConfigValues } from "@/lib/server/app-config";
 import { forcedToolCall } from "@/lib/server/feedback/forced-tool-call";
 import { modelConfigKeys, resolveFromValues } from "@/lib/server/model-config";
 import { hasUsageBudget } from "@/lib/server/usage";
-import { usesByokForSurface } from "@/lib/server/ai-runtime";
+import { usesByokForSurface } from "@/lib/server/byok-usage";
 import {
   reducePullRequestReadiness,
   unavailableMergePolicy,
   type MergeMethod,
   type RepositoryMergePolicy,
 } from "@/lib/pr-readiness";
-import type { PrStateAction } from "@/lib/pull-request-contract";
+import { prStateFromRef, type PrStateAction } from "@/lib/pull-request-contract";
 import { isForgeApiError } from "./forge";
 import { prOperationErrorResponse, requireActor } from "./pr-access";
 import type { PrActionBody } from "./pr-actions";
@@ -22,7 +22,6 @@ import { broadcastPrChanged } from "./pr-live";
 import { withPrOperation } from "./pr-operation-lock";
 import { readPullRequestReadiness } from "./pr-readiness-read";
 import { actorCall, lockTarget, type PrScope } from "./pr-scope";
-import { prStateFromRef } from "./pull-requests";
 
 export async function prStateActionResponse(
   scope: PrScope,
