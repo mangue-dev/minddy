@@ -35,6 +35,16 @@ function isAbove(popper: Element, overlay: Element): boolean {
   return !!(overlay.compareDocumentPosition(popper) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
+/**
+ * Presses (their `pointerdown`) that started outside an open popover which the
+ * topmost overlay owns: `listenOutsideClick` closes that popover on the
+ * following `click`. Radix passes the same `pointerdown` to the overlay's
+ * `onInteractOutside`, but it may do so after the popover has already closed:
+ * it defers the dismissal of an untrusted click to a microtask. The overlay
+ * then checks the press, not what is still open when Radix calls it.
+ */
+const pressesDismissingPopper = new WeakSet<Event>();
+
 /** Open poppers the topmost open overlay owns. Outside any overlay: all of them. */
 function hasOpenPopperAboveTopOverlay(): boolean {
   const poppers = visibleMatches(OPEN_POPPER);
@@ -59,7 +69,9 @@ export function keepOverlayOpenForPopper(event: {
 }) {
   const target = event.detail.originalEvent.target;
   const onPopper = target instanceof Element && !!target.closest(POPPER_CONTENT);
-  if (onPopper || hasOpenPopperAboveTopOverlay()) event.preventDefault();
+  if (onPopper || hasOpenPopperAboveTopOverlay() || pressesDismissingPopper.has(event.detail.originalEvent)) {
+    event.preventDefault();
+  }
 }
 
 /**
@@ -141,6 +153,8 @@ export function listenOutsideClick(content: HTMLElement, onOutside: (event: Mous
       popper !== content && !popper.contains(content) && isAbove(popper, content));
   const onPointerDown = (event: Event) => {
     pressedOutside = !within(event.target) && !hasOpenLayerAbove();
+    const overlay = visibleMatches(OPEN_MODAL_OVERLAY).at(-1);
+    if (pressedOutside && overlay && isAbove(content, overlay)) pressesDismissingPopper.add(event);
   };
   const onClick = (event: MouseEvent) => {
     if (!pressedOutside) return;
