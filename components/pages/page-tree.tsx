@@ -32,7 +32,7 @@ import { MIN_HIT_AREA } from "@/components/ui/touch-target";
 import type { PageSummary } from "@/lib/pages-api";
 import type { PageTreeNode } from "@/lib/pages";
 import { revealedAncestorsOf, splitFavoritePageTree } from "@/lib/pages";
-import { favoriteDropEffect, type PageDropMode } from "@/lib/pages-move";
+import { favoriteDropEffect, favoritePlacement, type PageDropMode } from "@/lib/pages-move";
 import { usePageTreeDrag } from "@/components/pages/page-tree-drag";
 import { matchesFilter } from "@/components/sidebar-filter-field";
 import { isPlainNavigationClick } from "@/components/editor-node-link";
@@ -133,6 +133,9 @@ export interface PageTreeProps {
   onTrash: (page: PageMenuTarget) => void;
   /** Pin/unpin. The favorite is SHARED by the project (lib/pages.ts). */
   onToggleFavorite: (page: PageMenuTarget) => void;
+  /** Pins `pageId` where it was dropped among the favorites, or reorders
+   *  them: the favorite keys to write (`favoritePlacement`). */
+  onPlaceFavorite: (pageId: string, keys: { id: string; favorite_position: string }[]) => void;
   /** Whether a page is taken in the multi-selection (MIN-873). */
   isPicked?: (pageId: string) => boolean;
   /** ⇧-click on a row: adds the page to the selection or takes it out. */
@@ -152,6 +155,7 @@ export function PageTree({
   onMove,
   onTrash,
   onToggleFavorite,
+  onPlaceFavorite,
   isPicked,
   onTogglePicked,
 }: PageTreeProps) {
@@ -241,19 +245,23 @@ export function PageTree({
       const dragged = pages.find((page) => page.id === dragId);
       if (!dragged) return false;
       const effect = favoriteDropEffect({
+        draggedId: dragId,
         draggedFavorite: dragged.favorite,
         targetId,
         mode,
         favoriteRootIds: favoriteSection.roots,
         favoriteSectionIds: favoriteSection.all,
       });
-      if (effect === "pin") {
-        onToggleFavorite(dragged);
+      if (effect === "pin" || effect === "reorder") {
+        // `favoriteDropEffect` only answers these beside a root, never inside.
+        const keys = favoritePlacement(favorites, dragId, targetId, mode as "before" | "after");
+        if (!keys) return false;
+        onPlaceFavorite(dragId, keys);
         return true;
       }
       return onMove(dragId, targetId, mode, effect === "unpin-and-move" ? { unpin: true } : undefined);
     },
-    [pages, favoriteSection, onMove, onToggleFavorite]
+    [pages, favorites, favoriteSection, onMove, onPlaceFavorite]
   );
   const { dragId, drop, onPointerDown: dragFrom } = usePageTreeDrag({ enabled: canWrite, onMove: dropPage });
 

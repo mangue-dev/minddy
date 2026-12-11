@@ -17,10 +17,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 25,
-  "sourceRevision": 25,
+  "revision": 26,
+  "sourceRevision": 26,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-08",
+  "updatedAt": "2026-12-11",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -76,10 +76,10 @@
     ]
   },
   "review": {
-    "revision": 25,
-    "fact": "agent:claude-code (MIN-1088: recurring dates with a step of several units through Custom, the typed date field linked to the issues article, and agents writing such a step, checked against lib/page-databases.ts, components/pages/page-database-properties.tsx, components/date-time-picker.tsx, lib/server/database-tool-schema.ts, lib/server/mcp/page-tools.ts and messages/en.json; figure database-date-time-preview (database-date-time.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1065 second follow-up: corrects the earlier statement that a guest always reads a database; a guest on a Can edit link editing values, entries and columns, the guest named as last editor, the read-only table kept for Can read and Can comment links and for Readers, and no bulk selection for guests, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/en.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share… label checked against messages/en.json; a guest always reading a database and the strict read-only table for anyone without write access (cells that do not open, no New button, no column settings, sort, filter and search kept, entries opened in the side panel first) written from the ticket's change description and the canWrite guards of components/pages/page-database-view.tsx; not exercised in a browser for this review; no figure affected); agent:claude-code (MIN-1065: a published database always shares its entries and stays read-only for a guest with edit access, checked against components/pages/page-publish-dialog.tsx, components/pages/page-database-view.tsx, lib/server/view-shares.ts and docs/security/project-roles.md section 8; labels checked against messages/en.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no figure shows a published database, existing figures kept; no screenshot recaptured); agent:claude-code (MIN-990: number calculations and formats, read-only Last edited, Created by and Last edited by columns, recurring dates, option reordering by handle, entry handle menu, sort direction labels, author filters, undo and redo checked against lib/page-database-number.ts, lib/page-databases.ts, lib/page-database-filters.ts, lib/use-page-database.ts, lib/undo/undo-context.tsx and components/pages/page-database-view.tsx, and exercised in the running app against the preview database; agent review, not human acceptance); agent:claude-code (MIN-1012: Numo and MCP view changes, calculations under Number columns and saving the default view checked against lib/server/database-view-tools.ts, lib/server/assistant/execute-tool.ts and lib/server/mcp/page-tools.ts; the former claim that MCP clients cannot manage views corrected; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (view list replaced by a dropdown when it no longer fits its row, checked against components/pages/database-view-strip.tsx and its test; no figure affected; not exercised in the running app; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en MIN-1088 recurrence step and typed date passages, self-written in English with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 second follow-up passages on guests editing a database and the mention menu, self-written in English, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 follow-up passages on the sharing labels and guests, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 paragraph on publishing a database and guests, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1012 views paragraph; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-673 summary; self-reviewed; agent review, not human acceptance); agent:claude-code (en sentence on the view dropdown; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-08"
+    "revision": 26,
+    "fact": "agent:claude-code (relative date filters: is within and is not within with This week, This month or This year on Date, Created at and Last edited, the week following the First day of the week preference, checked against lib/page-database-filters.ts, components/pages/database-filter-editor.tsx, components/pages/page-database-view.tsx, lib/server/database-view-tools.ts and messages/*.json; covered by unit tests, not walked through in a browser; no figure shows the filter editor, existing figures kept); agent:claude-code (MIN-1088: recurring dates with a step of several units through Custom, the typed date field linked to the issues article, and agents writing such a step, checked against lib/page-databases.ts, components/pages/page-database-properties.tsx, components/date-time-picker.tsx, lib/server/database-tool-schema.ts, lib/server/mcp/page-tools.ts and messages/en.json; figure database-date-time-preview (database-date-time.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1065 second follow-up: corrects the earlier statement that a guest always reads a database; a guest on a Can edit link editing values, entries and columns, the guest named as last editor, the read-only table kept for Can read and Can comment links and for Readers, and no bulk selection for guests, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/en.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share… label checked against messages/en.json; a guest always reading a database and the strict read-only table for anyone without write access (cells that do not open, no New button, no column settings, sort, filter and search kept, entries opened in the side panel first) written from the ticket's change description and the canWrite guards of components/pages/page-database-view.tsx; not exercised in a browser for this review; no figure affected); agent:claude-code (MIN-1065: a published database always shares its entries and stays read-only for a guest with edit access, checked against components/pages/page-publish-dialog.tsx, components/pages/page-database-view.tsx, lib/server/view-shares.ts and docs/security/project-roles.md section 8; labels checked against messages/en.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no figure shows a published database, existing figures kept; no screenshot recaptured); agent:claude-code (MIN-990: number calculations and formats, read-only Last edited, Created by and Last edited by columns, recurring dates, option reordering by handle, entry handle menu, sort direction labels, author filters, undo and redo checked against lib/page-database-number.ts, lib/page-databases.ts, lib/page-database-filters.ts, lib/use-page-database.ts, lib/undo/undo-context.tsx and components/pages/page-database-view.tsx, and exercised in the running app against the preview database; agent review, not human acceptance); agent:claude-code (MIN-1012: Numo and MCP view changes, calculations under Number columns and saving the default view checked against lib/server/database-view-tools.ts, lib/server/assistant/execute-tool.ts and lib/server/mcp/page-tools.ts; the former claim that MCP clients cannot manage views corrected; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (view list replaced by a dropdown when it no longer fits its row, checked against components/pages/database-view-strip.tsx and its test; no figure affected; not exercised in the running app; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (en relative date filter passage, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1088 recurrence step and typed date passages, self-written in English with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 second follow-up passages on guests editing a database and the mention menu, self-written in English, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 follow-up passages on the sharing labels and guests, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1065 paragraph on publishing a database and guests, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1012 views paragraph; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-673 summary; self-reviewed; agent review, not human acceptance); agent:claude-code (en sentence on the view dropdown; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-11"
   },
   "related": [
     "pages"
@@ -103,7 +103,7 @@
       "src": "/documentation/en/database-setup-cards.webp",
       "alt": "Component preview of the new-database cards for Numo setup and importing an existing database.",
       "caption": "New-database suggestions, shown with demonstration data. Choose Numo setup or import, or dismiss the cards to continue manually.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-10-11",
       "viewport": [
@@ -120,7 +120,7 @@
       "src": "/documentation/en/database-property-types.webp",
       "alt": "Database column type picker with a search field, then text, number, selections, date, people, checkbox and the four read-only types.",
       "caption": "Choose a column type that matches the values to store.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-11-14",
       "viewport": [
@@ -137,7 +137,7 @@
       "src": "/documentation/en/database-entry.webp",
       "alt": "Demonstration entry with a text description, duration 2.5, a checked checkbox and an empty selection.",
       "caption": "Open an entry to read its complete text and edit typed values.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -153,7 +153,7 @@
       "src": "/documentation/en/database-conversion-warning.webp",
       "alt": "Conversion warning: changing Text to Number clears one incompatible cell, with Cancel and confirmation buttons.",
       "caption": "Review the real incompatible-cell count before confirming a type change. Cancel preserves the current values.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -169,7 +169,7 @@
       "src": "/documentation/en/database-import-review.webp",
       "alt": "Import review for a local CSV: two entry pages and two property columns, with the Import database button.",
       "caption": "Review the parsed entries and column count before importing into the empty database.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -185,7 +185,7 @@
       "src": "/documentation/en/database-options.webp",
       "alt": "Component preview of Edit options with localized status options, drag handles, trash buttons and the deletion explanation.",
       "caption": "Edit option names, colors and order together. Drag a handle to reorder; the trash button removes an option from the draft; Save applies the changes. Shown with demonstration data.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-11-14",
       "viewport": [
@@ -202,7 +202,7 @@
       "src": "/documentation/en/database-date-time.webp",
       "alt": "Component preview of the date picker, with the field to type a date above July 24, 2026 selected, Add a time enabled and Time set to 02:00 AM.",
       "caption": "Turn on Add a time to enter an hour. This component preview uses demonstration data and the device time zone.",
-      "revision": 25,
+      "revision": 26,
       "reviewed": true,
       "capturedAt": "2026-12-08",
       "viewport": [
@@ -297,7 +297,7 @@ Open **Sort by** to choose a column, then a direction worded for what the column
 
 Drag the right edge of a column header to set the column's width; double-click that edge to return to the default width. Under a Number column, hover the bottom of the table and choose **Calculate** to show the **Sum**, **Average**, **Minimum**, **Maximum** or **Count** of the entries the view keeps. Widths and calculations are saved with the view, like its sort and filters.
 
-Open **Filter** to build a list of conditions with **Add a filter**; **Remove this filter** deletes one. Each condition picks a column, a condition and a value, and the conditions depend on the column type. Text offers contains, does not contain, is, is not, is empty and is not empty. Number offers is, is not, greater than, less than, is empty and is not empty. Select offers is, is not, is empty and is not empty. Multi-select and People offer contains, does not contain, is empty and is not empty. Date, Created at and Last edited offer is on, is after, is before, is empty and is not empty. Created by and Last edited by offer is and is not, with a project member. Checkbox matches **Checked** or **Unchecked**. A condition without a value does not filter yet. With two or more conditions, choose **All filters** to keep the entries that match every condition, or **Any filter** for those that match at least one. A view holds up to 10 conditions; a view saved earlier with a single filter keeps it.
+Open **Filter** to build a list of conditions with **Add a filter**; **Remove this filter** deletes one. Each condition picks a column, a condition and a value, and the conditions depend on the column type. Text offers contains, does not contain, is, is not, is empty and is not empty. Number offers is, is not, greater than, less than, is empty and is not empty. Select offers is, is not, is empty and is not empty. Multi-select and People offer contains, does not contain, is empty and is not empty. Date, Created at and Last edited offer is on, is within, is not within, is after, is before, is empty and is not empty. With is within or is not within, choose This week, This month or This year: the view follows the calendar, and the week starts on the day set under **First day of the week** in your [account preferences](/docs/accounts#preferences). Is not within also keeps entries without a date. Created by and Last edited by offer is and is not, with a project member. Checkbox matches **Checked** or **Unchecked**. A condition without a value does not filter yet. With two or more conditions, choose **All filters** to keep the entries that match every condition, or **Any filter** for those that match at least one. A view holds up to 10 conditions; a view saved earlier with a single filter keeps it.
 
 Views update live: a view that a teammate or Numo creates or changes appears without reloading the page. Before a database has a saved view, right-click its default view to choose **Rename view**: renaming saves it as a named view with the current settings, and **Delete view** stays unavailable.
 

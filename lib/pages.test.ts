@@ -314,6 +314,19 @@ describe("splitFavoritePageTree", () => {
     expect(favorites.map((node) => node.children[0].depth)).toEqual([1, 1]);
   });
 
+  it("orders placed favorites by their key, then the others in tree order", () => {
+    const placed = doc().map((item) =>
+      item.id === "b" ? { ...item, favorite_position: "1" } : item
+    );
+    expect(splitFavoritePageTree(buildPageTree(placed)).favorites.map((node) => node.id))
+      .toEqual(["b", "a1"]);
+    const both = placed.map((item) =>
+      item.id === "a1" ? { ...item, favorite_position: "2" } : item
+    );
+    expect(splitFavoritePageTree(buildPageTree(both)).favorites.map((node) => node.id))
+      .toEqual(["b", "a1"]);
+  });
+
   it("removes favorite subtrees from their original locations", () => {
     const { favorites, regular } = splitFavoritePageTree(buildPageTree(doc()));
 

@@ -202,7 +202,7 @@ const UUID_RE =
  * page by page, when opened.
  */
 const LIST_COLUMNS =
-  "id, project_id, parent_id, title, icon, version, position, favorite, created_by, created_guest_id, updated_by, updated_guest_id, updated_kind, updated_api_key_id, created_at, updated_at, deleted_at, deleted_by, deleted_root_id, parent_block_removed, database_schema, database_revision, database_title_name, property_values, encrypted_content, encryption_version, content_revision, page_is_database, page_has_values, page_is_blank";
+  "id, project_id, parent_id, title, icon, version, position, favorite, favorite_position, created_by, created_guest_id, updated_by, updated_guest_id, updated_kind, updated_api_key_id, created_at, updated_at, deleted_at, deleted_by, deleted_root_id, parent_block_removed, database_schema, database_revision, database_title_name, property_values, encrypted_content, encryption_version, content_revision, page_is_database, page_has_values, page_is_blank";
 
 const FULL_COLUMNS = `${LIST_COLUMNS}, content`;
 
@@ -2570,7 +2570,9 @@ export async function updatePage({
   // project's favorites are not a guest's to set.
   const guest = currentPageGuest(actorId);
   if (guest) {
-    if (typeof input.favorite === "boolean") return guestGestureRefusal(actorId, "favorite")!;
+    if (typeof input.favorite === "boolean" || "favorite_position" in input) {
+      return guestGestureRefusal(actorId, "favorite")!;
+    }
     const moves = "parent_id" in input || "position" in input;
     if (moves && page.id === guest.rootPageId) {
       return { ok: false, status: 403, errorKey: "shareForbidden" };
@@ -2588,9 +2590,15 @@ export async function updatePage({
 
   if ("icon" in input) patch.icon = readIcon(input.icon);
 
-  // The favorite is a NU boolean: shared by the project, it has neither order nor
-  // owner to write next to it (see the `pages_favorite` migration).
+  // The favorite is shared by the project and has no owner (see the
+  // `pages_favorite` migration). Its place among the favorites is a fractional
+  // key of its own, apart from the tree (`page_favorite_position`); unpinning
+  // forgets it.
   if (typeof input.favorite === "boolean") patch.favorite = input.favorite;
+  if (input.favorite_position === null || isPosition(input.favorite_position)) {
+    patch.favorite_position = input.favorite_position;
+  }
+  if (input.favorite === false) patch.favorite_position = null;
 
   const content = readPageContent(input.content);
   if (content === "too-deep") {

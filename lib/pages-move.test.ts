@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildPageTree, type PageRow } from "./pages";
-import { computePageMove, dropModeAt, favoriteDropEffect, type PageDropMode } from "./pages-move";
+import { computePageMove, dropModeAt, favoriteDropEffect, favoritePlacement, type PageDropMode } from "./pages-move";
 
 /**
  * MIN-270 — drag and drop of the tree.
@@ -123,10 +123,10 @@ describe("computePageMove", () => {
 });
 
 describe("favoriteDropEffect", () => {
-  const favoriteRootIds = new Set(["fav"]);
-  const favoriteSectionIds = new Set(["fav", "fav-child"]);
-  const effect = (draggedFavorite: boolean, targetId: string, mode: PageDropMode) =>
-    favoriteDropEffect({ draggedFavorite, targetId, mode, favoriteRootIds, favoriteSectionIds });
+  const favoriteRootIds = new Set(["fav", "fav-2"]);
+  const favoriteSectionIds = new Set(["fav", "fav-child", "fav-2"]);
+  const effect = (draggedFavorite: boolean, targetId: string, mode: PageDropMode, draggedId = "dragged") =>
+    favoriteDropEffect({ draggedId, draggedFavorite, targetId, mode, favoriteRootIds, favoriteSectionIds });
 
   it("pins a regular page dropped beside a favorite root", () => {
     expect(effect(false, "fav", "before")).toBe("pin");
@@ -148,5 +148,50 @@ describe("favoriteDropEffect", () => {
 
   it("keeps a favorite pinned when it moves within the favorites section", () => {
     expect(effect(true, "fav-child", "inside")).toBe("move");
+  });
+
+  it("reorders the favorites when a favorite root is dropped beside another", () => {
+    expect(effect(true, "fav-2", "before", "fav")).toBe("reorder");
+    expect(effect(true, "fav-2", "inside", "fav")).toBe("move");
+    // A favorite nested under another one still moves in the tree.
+    expect(effect(true, "fav-2", "before", "fav-child")).toBe("move");
+  });
+});
+
+describe("favoritePlacement", () => {
+  const placed = [
+    { id: "a", favorite_position: "1" },
+    { id: "b", favorite_position: "2" },
+    { id: "c", favorite_position: "3" },
+  ];
+
+  it("writes only the dropped page between placed neighbors", () => {
+    const keys = favoritePlacement(placed, "new", "b", "before")!;
+    expect(keys).toHaveLength(1);
+    expect(keys[0].id).toBe("new");
+    expect(keys[0].favorite_position > "1" && keys[0].favorite_position < "2").toBe(true);
+    const last = favoritePlacement(placed, "new", "c", "after")!;
+    expect(last[0].favorite_position > "3").toBe(true);
+  });
+
+  it("moves a favorite within the list", () => {
+    const keys = favoritePlacement(placed, "c", "a", "before")!;
+    expect(keys).toEqual([{ id: "c", favorite_position: expect.any(String) }]);
+    expect(keys[0].favorite_position < "1").toBe(true);
+  });
+
+  it("writes nothing when the page already stands there", () => {
+    expect(favoritePlacement(placed, "b", "a", "after")).toBeNull();
+    expect(favoritePlacement(placed, "b", "c", "before")).toBeNull();
+    expect(favoritePlacement(placed, "b", "b", "after")).toBeNull();
+  });
+
+  it("numbers every root once when some favorite has no place yet", () => {
+    const mixed = [{ id: "a", favorite_position: "1" }, { id: "b" }, { id: "c", favorite_position: null }];
+    const keys = favoritePlacement(mixed, "new", "b", "after")!;
+    expect(keys.map((key) => key.id)).toEqual(["a", "b", "new", "c"]);
+    const positions = keys.map((key) => key.favorite_position);
+    expect([...positions].sort()).toEqual(positions);
+    expect(new Set(positions).size).toBe(4);
   });
 });

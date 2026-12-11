@@ -344,6 +344,9 @@ export interface PullRequestListResponse {
    * “open” filter does not say the same thing as an account that does not have any
    * never had — only the second deserves a home screen. */
   anyPr: boolean;
+  /** A forge review queue was still being read: `reviewRequestedForMe` may be
+   * missing for new PRs, and the list asks again shortly. */
+  reviewPending?: boolean;
 }
 
 /**

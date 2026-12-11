@@ -90,6 +90,12 @@ export interface Page {
  * under its parent would make it seem like a reparent.
  */
   favorite: boolean;
+  /**
+   * The favorite's place among the favorites, a fractional key like
+   * `position` but apart from the tree. Null: listed after the placed ones,
+   * in tree order (pinned from a menu, by an agent or by an older client).
+   */
+  favorite_position?: string | null;
 }
 
 /**
@@ -252,7 +258,7 @@ export interface SplitFavoritePageTree<T extends PageRow> {
  * subtree instead of becoming a second root, so every page is returned exactly once.
  */
 export function splitFavoritePageTree<
-  T extends PageRow & { favorite: boolean },
+  T extends PageRow & { favorite: boolean; favorite_position?: string | null },
 >(tree: readonly PageTreeNode<T>[]): SplitFavoritePageTree<T> {
   const favorites: PageTreeNode<T>[] = [];
 
@@ -284,7 +290,16 @@ export function splitFavoritePageTree<
     return regular;
   };
 
-  return { favorites, regular: extract(tree, 0) };
+  const regular = extract(tree, 0);
+  // Placed favorites by their key, then the others in tree order (the sort
+  // is stable, and `favorites` was filled in tree order).
+  favorites.sort((a, b) => {
+    const left = a.favorite_position ?? null;
+    const right = b.favorite_position ?? null;
+    if (left === null || right === null) return Number(left === null) - Number(right === null);
+    return left < right ? -1 : left > right ? 1 : 0;
+  });
+  return { favorites, regular };
 }
 
 /**

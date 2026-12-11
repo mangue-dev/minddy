@@ -1244,7 +1244,7 @@ function CommentCard({
   const canReply = threadIsPublic ? permissions.canModerate : permissions.canComment;
   return (
     <li
-      data-comment-surface
+      data-comment-shade
       className={cn(
         // The comment field's gray: what was written sits on the surface it
         // was written in.

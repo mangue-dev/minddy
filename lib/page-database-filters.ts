@@ -1,6 +1,7 @@
 import {
   databaseDateDay,
   databasePropertyValue,
+  isDatabaseDateType,
   isPlainDatabaseDate,
   parseDatabaseNumber,
   type DatabaseEntryFields,
@@ -9,6 +10,7 @@ import {
   type DatabaseValue,
   type DatabaseView,
 } from "./page-databases";
+import { weekdayRank, type WeekStartDay } from "./week-start";
 
 /**
  * The filters of a saved database view: several conditions joined by AND or
@@ -30,10 +32,34 @@ export const DATABASE_FILTER_OPERATORS = [
   "neq",
   "gt",
   "lt",
+  "within",
+  "not_within",
   "empty",
   "not_empty",
 ] as const;
 export type DatabaseFilterOperator = (typeof DATABASE_FILTER_OPERATORS)[number];
+
+/**
+ * The periods a date condition can name instead of a day (`within`, `not_within`). They are
+ * read on the viewer's own calendar when entries are matched: "this week"
+ * starts on the account's chosen first day of the week.
+ */
+export const DATABASE_RELATIVE_DATES = ["this_week", "this_month", "this_year"] as const;
+export type DatabaseRelativeDate = (typeof DATABASE_RELATIVE_DATES)[number];
+
+export const isDatabaseRelativeDate = (value: unknown): value is DatabaseRelativeDate =>
+  typeof value === "string" && (DATABASE_RELATIVE_DATES as readonly string[]).includes(value);
+
+/** Whether the operator compares a date with a relative period rather than a day. */
+export const isDatabasePeriodOperator = (operator: DatabaseFilterOperator | undefined): boolean =>
+  operator === "within" || operator === "not_within";
+
+/** What matching needs to read relative dates: the current moment and the week start. */
+export interface DatabaseFilterContext {
+  now?: Date;
+  /** First day of the week, JavaScript numbering; Monday when unknown. */
+  weekStart?: WeekStartDay;
+}
 
 export interface DatabaseFilterCondition {
   /** Stable within the view, so an editor can key its rows. */
@@ -66,9 +92,9 @@ const OPERATORS: Record<DatabasePropertyType, readonly DatabaseFilterOperator[]>
   select: ["eq", "neq", "empty", "not_empty"],
   multi_select: ["contains", "not_contains", "empty", "not_empty"],
   people: ["contains", "not_contains", "empty", "not_empty"],
-  date: ["eq", "gt", "lt", "empty", "not_empty"],
-  created_at: ["eq", "gt", "lt", "empty", "not_empty"],
-  updated_at: ["eq", "gt", "lt", "empty", "not_empty"],
+  date: ["eq", "within", "not_within", "gt", "lt", "empty", "not_empty"],
+  created_at: ["eq", "within", "not_within", "gt", "lt", "empty", "not_empty"],
+  updated_at: ["eq", "within", "not_within", "gt", "lt", "empty", "not_empty"],
   created_by: ["eq", "neq"],
   updated_by: ["eq", "neq"],
   checkbox: ["eq"],
@@ -89,11 +115,17 @@ export function databaseFilterNeedsValue(operator: DatabaseFilterOperator): bool
 /**
  * Whether `value` is something the property can be compared with: a decimal
  * for a number, an option id of the property for a select, a user id for
- * people, a `YYYY-MM-DD` day for a date, `true`/`false` for a checkbox.
+ * people, a `YYYY-MM-DD` day for a date (a relative period with `within` and `not_within`),
+ * `true`/`false` for a checkbox.
  */
-export function isDatabaseFilterValue(property: DatabaseProperty, value: unknown): value is string {
+export function isDatabaseFilterValue(
+  property: DatabaseProperty,
+  value: unknown,
+  operator?: DatabaseFilterOperator,
+): value is string {
   if (typeof value !== "string" || !value.trim() || value.length > MAX_DATABASE_FILTER_VALUE)
     return false;
+  if (isDatabasePeriodOperator(operator)) return isDatabaseDateType(property.type) && isDatabaseRelativeDate(value);
   switch (property.type) {
     case "text":
       return true;
@@ -122,15 +154,37 @@ function usable(condition: DatabaseFilterCondition, schema: readonly DatabasePro
   if (!property || !databaseFilterOperators(property.type).includes(condition.operator))
     return null;
   if (databaseFilterNeedsValue(condition.operator) &&
-      !isDatabaseFilterValue(property, condition.value)) return null;
+      !isDatabaseFilterValue(property, condition.value, condition.operator)) return null;
   return property;
 }
 
 const isEmpty = (value: DatabaseValue | undefined) =>
   value == null || value === "" || (Array.isArray(value) && !value.length);
 
+const pad = (n: number) => String(n).padStart(2, "0");
+const dayKey = (date: Date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+/** The first and last local days (`YYYY-MM-DD`) of a relative period. */
+export function databaseRelativeDateRange(
+  period: DatabaseRelativeDate,
+  context: DatabaseFilterContext = {},
+): { start: string; end: string } {
+  const now = context.now ?? new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  if (period === "this_year") return { start: `${year}-01-01`, end: `${year}-12-31` };
+  if (period === "this_month") {
+    return { start: dayKey(new Date(year, month, 1)), end: dayKey(new Date(year, month + 1, 0)) };
+  }
+  const offset = weekdayRank(now.getDay(), context.weekStart ?? 1);
+  const first = new Date(year, month, now.getDate() - offset);
+  const last = new Date(first.getFullYear(), first.getMonth(), first.getDate() + 6);
+  return { start: dayKey(first), end: dayKey(last) };
+}
+
 function matchesCondition(value: DatabaseValue | undefined, property: DatabaseProperty,
-  operator: DatabaseFilterOperator, target: string): boolean {
+  operator: DatabaseFilterOperator, target: string, context: DatabaseFilterContext): boolean {
   if (operator === "empty") return isEmpty(value);
   if (operator === "not_empty") return !isEmpty(value);
   switch (property.type) {
@@ -164,8 +218,14 @@ function matchesCondition(value: DatabaseValue | undefined, property: DatabasePr
     case "updated_at": {
       // A recurring date is compared through its next occurrence.
       const day = databaseDateDay(value);
-      if (day === null) return false;
+      // An entry without a date is outside every period, as "is not" keeps empty values.
+      if (day === null) return operator === "not_within";
       // Same-length ISO days compare in calendar order.
+      if (isDatabasePeriodOperator(operator)) {
+        const { start, end } = databaseRelativeDateRange(target as DatabaseRelativeDate, context);
+        const inside = day >= start && day <= end;
+        return operator === "within" ? inside : !inside;
+      }
       return operator === "eq" ? day === target : operator === "gt" ? day > target : day < target;
     }
     case "checkbox":
@@ -175,12 +235,14 @@ function matchesCondition(value: DatabaseValue | undefined, property: DatabasePr
 
 /**
  * Whether an entry meets the view's filter. Conditions the schema cannot
- * evaluate are left out; with none left, every entry matches.
+ * evaluate are left out; with none left, every entry matches. `context`
+ * places relative periods ("this week") on the viewer's calendar.
  */
 export function matchesDatabaseFilter(
   entry: DatabaseEntryFields,
   schema: readonly DatabaseProperty[],
   filter: DatabaseViewFilter,
+  context: DatabaseFilterContext = {},
 ): boolean {
   const active = filter.conditions.flatMap((condition) => {
     const property = usable(condition, schema);
@@ -189,7 +251,7 @@ export function matchesDatabaseFilter(
   if (!active.length) return true;
   const test = ({ condition, property }: (typeof active)[number]) =>
     matchesCondition(databasePropertyValue(entry, property), property,
-      condition.operator, condition.value ?? "");
+      condition.operator, condition.value ?? "", context);
   return filter.match === "or" ? active.some(test) : active.every(test);
 }
 
@@ -233,7 +295,7 @@ export function normalizeDatabaseViewFilter(
     if (schema) {
       const property = schema.find((candidate) => candidate.id === propertyId);
       if (!property || !databaseFilterOperators(property.type).includes(op) ||
-          (kept !== undefined && !isDatabaseFilterValue(property, kept))) continue;
+          (kept !== undefined && !isDatabaseFilterValue(property, kept, op))) continue;
     }
     const conditionId = typeof id === "string" && CONDITION_ID.test(id) && !ids.has(id)
       ? id : newConditionId();

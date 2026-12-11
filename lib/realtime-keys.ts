@@ -411,7 +411,7 @@ export function keysForProjectEvent(
           typeof record.body_revision === "number" &&
           record.body_revision !== old.body_revision &&
           record.title_revision === old.title_revision &&
-          ["parent_id", "position", "favorite", "deleted_at", "deleted_root_id",
+          ["parent_id", "position", "favorite", "favorite_position", "deleted_at", "deleted_root_id",
             "parent_block_removed", "database_revision", "page_is_database"]
             .every((field) => (record[field] ?? null) === (old[field] ?? null));
         if (bodyOnly) return openPage;

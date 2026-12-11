@@ -166,6 +166,8 @@ export interface UpdatePageInput {
   content?: unknown;
   /** Pinned to the top of the secondary bar — shared by the project. */
   favorite?: boolean;
+  /** Its place among the favorites (`positionBetween` keys); null forgets it. */
+  favorite_position?: string | null;
   /**
  * The version this body is based on (MIN-271). Sent WITH a
  * `content`, it makes it a conditional write: the server responds

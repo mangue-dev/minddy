@@ -39,7 +39,7 @@ export async function importPages(context: ImportContext): Promise<void> {
     const targetId = sourceId ? pageIds.get(sourceId) : null;
     if (!sourceId || !projectId || !targetId) return [];
     return [{
-      ...pick(source, ["title", "icon", "content", "position", "favorite", "version", "database_revision", "created_at", "updated_at", "deleted_at", "deleted_by"]),
+      ...pick(source, ["title", "icon", "content", "position", "favorite", "favorite_position", "version", "database_revision", "created_at", "updated_at", "deleted_at", "deleted_by"]),
       icon: source.icon ?? null, database_schema: source.database_schema == null ? null : isDatabaseSchema(source.database_schema) ? source.database_schema : scopeError(),
       database_title_name: source.database_title_name ?? null,
       property_values: (source.property_values && typeof source.property_values === "object" && !Array.isArray(source.property_values) ? { ...source.property_values as DatabaseValues } : {}),

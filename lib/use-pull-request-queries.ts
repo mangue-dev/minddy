@@ -224,6 +224,9 @@ export function allPullRequestsQueryOptions(state: PullRequestStateFilter = "ope
   };
 }
 
+/** Retry delay while the server still reads a forge review queue. */
+const REVIEW_PENDING_RETRY_MS = 2_000;
+
 /** One reference for "no linked project": the page memoizes on it. */
 const EMPTY_PROJECT_IDS: string[] = [];
 
@@ -263,7 +266,12 @@ export function useAllPullRequestsQuery(
     ...allPullRequestsQueryOptions(state, limit, pin),
     placeholderData: (previous) => previous ?? cachedPullRequestListForPin(client, state, limit, pin),
     refetchOnMount: "always",
-    refetchInterval: PULL_REQUEST_SETTLED_POLL_MS,
+    // The server answered without a review queue it was still reading: ask
+    // again soon so a new PR moves into "review requested" without waiting a
+    // whole backstop minute.
+    refetchInterval: (query) => query.state.data?.reviewPending
+      ? REVIEW_PENDING_RETRY_MS
+      : PULL_REQUEST_SETTLED_POLL_MS,
   });
   if (!isPending && !isPlaceholderData) settledPage.current = { state, limit };
   return {

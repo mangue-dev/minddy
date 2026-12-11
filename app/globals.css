@@ -260,11 +260,14 @@ html[data-desktop-app] .sidebar-nav-hotzone {
 /* A posted comment sits on the comment field's `--control` gray, the surface
    it was written in. Like a floating surface, what it holds (a reply field, a
    reaction chip, a hovered row) takes the next shade down, and its secondary
-   text keeps its contrast on the gray. */
-[data-comment-surface] {
+   text keeps its contrast on the gray. The card carries its own marker,
+   `data-comment-shade`, because `data-comment-surface` also wraps whole panels
+   for Shift+C (lib/comment-focus.ts): styling that one shaded every card and
+   comment field inside a panel a step darker than the Numo composer. */
+[data-comment-shade] {
   --muted-foreground: var(--floating-muted-foreground);
 }
-[data-comment-surface] > * {
+[data-comment-shade] > * {
   --control: var(--floating-control);
   --control-hover: var(--floating-control-hover);
   --accent: var(--floating-control);

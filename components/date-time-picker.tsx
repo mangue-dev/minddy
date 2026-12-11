@@ -59,9 +59,12 @@ import {
 import type { Locale } from "@/i18n/config";
 import { DATE_ICON } from "@/components/feature-icons";
 import { haptic } from "@/lib/mobile/haptics";
+import { isImeComposing } from "@/lib/keyboard/ime";
 
 /** Default time applied when the time toggle is switched on. */
 const DEFAULT_HOUR = 9;
+/** How long typing in the time field pauses before the time is saved. */
+const TIME_SAVE_DELAY_MS = 600;
 
 // Deferred: react-day-picker (+ date-fns) loads when a picker first opens,
 // not with every route that renders a date field. The fallback holds the
@@ -402,14 +405,50 @@ export function DateTimePicker({
     commit(next);
   };
 
-  const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!/^\d{2}:\d{2}$/.test(e.target.value)) return;
-    const [h, m] = e.target.value.split(":").map(Number);
+  // The time as typed. A native time field emits a whole time at each
+  // keystroke ("01:30", then "14:30"): saving each one sent overlapping writes,
+  // and a late answer put an older time back under the user's fingers. The
+  // field keeps its own draft while it has focus and saves once typing pauses,
+  // when it loses focus or when the picker closes.
+  const [timeDraft, setTimeDraftState] = React.useState<string | null>(null);
+  const timeDraftRef = React.useRef<string | null>(null);
+  const timeSaveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setTimeDraft = (draft: string | null) => {
+    timeDraftRef.current = draft;
+    setTimeDraftState(draft);
+  };
+  const saveTime = React.useRef<(typed: string) => void>(() => {});
+  saveTime.current = (typed) => {
+    if (!/^\d{2}:\d{2}$/.test(typed)) return;
+    const [h, m] = typed.split(":").map(Number);
     if (Number.isNaN(h) || Number.isNaN(m)) return;
+    if (selected && valueHasTime && selected.getHours() === h && selected.getMinutes() === m) return;
     const next = new Date(selected ?? new Date());
     next.setHours(h, m, 0, 0);
     commit(next, true);
   };
+  const flushTime = React.useCallback(() => {
+    if (timeSaveTimer.current) clearTimeout(timeSaveTimer.current);
+    timeSaveTimer.current = null;
+    if (timeDraftRef.current !== null) saveTime.current(timeDraftRef.current);
+  }, []);
+  const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setTimeDraft(e.target.value);
+    if (timeSaveTimer.current) clearTimeout(timeSaveTimer.current);
+    timeSaveTimer.current = setTimeout(flushTime, TIME_SAVE_DELAY_MS);
+  };
+  const endTimeEdit = () => {
+    flushTime();
+    setTimeDraft(null);
+  };
+  // Closing the picker or leaving the screen still saves the last time typed.
+  React.useEffect(() => {
+    if (open) return;
+    flushTime();
+    timeDraftRef.current = null;
+    setTimeDraftState(null);
+  }, [open, flushTime]);
+  React.useEffect(() => flushTime, [flushTime]);
 
   const toggleTime = (enabled: boolean) => {
     setTimeEnabled(enabled);
@@ -732,8 +771,12 @@ export function DateTimePicker({
               <input
                 id={timeId}
                 type="time"
-                value={`${pad(selected.getHours())}:${pad(selected.getMinutes())}`}
+                value={timeDraft ?? `${pad(selected.getHours())}:${pad(selected.getMinutes())}`}
                 onChange={handleTimeChange}
+                onBlur={endTimeEdit}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !isImeComposing(event)) flushTime();
+                }}
                 className="rounded-md bg-control px-2 py-1 text-sm tabular-nums outline-none transition-colors focus-visible:bg-control-hover app-mobile:min-h-10 app-mobile:rounded-full app-mobile:px-4 app-mobile:text-base [&::-webkit-calendar-picker-indicator]:opacity-60"
               />
             </div>

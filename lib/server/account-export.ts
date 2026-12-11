@@ -138,7 +138,7 @@ async function includeProjectIcons(
 // rows were awaiting purge. The page body (`content`) is included, since a
 // page is its document.
 const PAGE_COLUMNS =
-  "id, project_id, parent_id, title, icon, content, position, favorite, version, " +
+  "id, project_id, parent_id, title, icon, content, position, favorite, favorite_position, version, " +
   "created_by, updated_by, created_at, updated_at, deleted_at, deleted_by, " +
   "database_schema, database_revision, database_title_name, property_values, " +
   "encrypted_content, encryption_version";
