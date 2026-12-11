@@ -48,8 +48,21 @@ test("local bootstrap and desktop reruns preserve the selected flag and root", (
   }
 });
 
+test("a file written before the first bootstrap still gets encryption by default", () => {
+  // The desktop installer records the administrator before the bootstrap runs (MIN-1141).
+  const prepared = { ADMIN_EMAILS: "owner@local.minddy.app", MINDDY_CONFIG_OVERRIDES: "1" };
+  const values = encryptionEnvironment(prepared);
+  assert.equal(values.MINDDY_CONTENT_ENCRYPTION_ENABLED, "true");
+  assert.match(values.MINDDY_DATA_ROOT_KEY, /^[a-f0-9]{64}$/);
+});
+
 test("legacy configuration is not silently enabled and missing protected keys stop reruns", () => {
-  assert.equal(encryptionEnvironment({ MINDDY_EDITION: "self-hosted" }).MINDDY_CONTENT_ENCRYPTION_ENABLED, "false");
+  for (const legacy of [
+    { MINDDY_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", ADMIN_EMAILS: "ops@example.test" },
+    { SUPABASE_SERVICE_ROLE_KEY: "service" },
+  ]) {
+    assert.equal(encryptionEnvironment(legacy).MINDDY_CONTENT_ENCRYPTION_ENABLED, "false");
+  }
   assert.throws(() => encryptionEnvironment({ MINDDY_CONTENT_ENCRYPTION_ENABLED: "true" }), /Recover the original root key/);
   assert.throws(() => encryptionEnvironment({ MINDDY_CONTENT_ENCRYPTION_ENABLED: "false" }), /Recover the original root key/);
   assert.throws(() => encryptionEnvironment({ MINDDY_DATA_ROOT_KEY: "placeholder" }), /64 hexadecimal/);

@@ -10,6 +10,7 @@ import {
 import { createLocalRuntimeLifecycle } from "@/lib/desktop/local-runtime-lifecycle";
 import { toolchainPathPrefix } from "./local-toolchain";
 import { LOCAL_INSTANCE_ORIGIN } from "@/lib/desktop/local-account";
+import { prepareLocalEncryption, startEncryptionCatchUp, stopEncryptionCatchUp } from "./local-encryption";
 
 export const LOCAL_SELF_HOST_ORIGIN = LOCAL_INSTANCE_ORIGIN;
 const LOCAL_RUNTIME_FILE = "local-runtime.json";
@@ -59,9 +60,16 @@ async function isHealthy(signal: AbortSignal): Promise<boolean> {
   }
 }
 
-/** Starts Supabase and minddy together, then resolves when the app is ready. */
-export function startLocalRuntime(root: string): Promise<void> {
-  return lifecycle.start(root);
+/**
+ * Starts Supabase and minddy together, then resolves when the app is ready.
+ * An instance the app installed starts encrypted, and the content it still
+ * holds in clear is encrypted in the background (MIN-1141).
+ */
+export async function startLocalRuntime(root: string): Promise<void> {
+  const validatedRoot = validateLocalRuntimeRoot(root);
+  const secret = await prepareLocalEncryption(validatedRoot);
+  await lifecycle.start(root);
+  if (secret) startEncryptionCatchUp(validatedRoot, secret);
 }
 
 function stopProcess(runtime: ChildProcess): void {
@@ -102,5 +110,6 @@ export function ownsLocalRuntime(root: string): boolean {
 
 /** Lets the launcher stop both the web process and its local Supabase backend. */
 export function stopLocalRuntime(): void {
+  stopEncryptionCatchUp();
   lifecycle.stop();
 }

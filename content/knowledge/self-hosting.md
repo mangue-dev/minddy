@@ -166,8 +166,17 @@ For a new server installation, pass `--encryption enabled` (the default) or
 independent `MINDDY_DATA_ROOT_KEY` in the mode-0600 deployment environment.
 The same choice applies to both managed and full Supabase profiles.
 
-The desktop app's built-in local installer keeps the default. For a clone you
-prepare yourself, record the choice before opening the clone in the desktop app:
+The desktop app's built-in local installer writes
+`MINDDY_CONTENT_ENCRYPTION_ENABLED=true` and the root key into the clone's
+`.env.local` itself, and keeps a copy of the root key in the system keychain; a
+reinstall over kept Supabase data reuses it. An instance installed by app
+releases up to 0.50 may have started with encryption off: the app turns it on
+at the next start, keeps the saved root key, and encrypts the existing content
+in bounded maintenance passes while the instance stays usable. A notification
+reports the end of that catch-up.
+
+For a clone you prepare yourself, record the choice before opening the clone in
+the desktop app:
 
 ```sh
 pnpm bootstrap:supabase -- --minimal --app-url http://localhost:6463 --encryption enabled
@@ -184,9 +193,10 @@ readiness and recovery checks on existing data.
 
 Reruns preserve the saved flag and root key. A conflicting explicit CLI choice
 fails with instructions to review the environment instead of silently replacing
-it. An existing configuration without the flag stays disabled until deliberately
-configured; a missing root on an enabled instance blocks installation and must be
-recovered. For a deliberate mode change, preserve the root, update the flag in
+it. An existing installation without the flag (an environment that already
+holds the Supabase URL or service key) stays disabled until deliberately
+configured; a file with other values only counts as a new installation. A missing
+root on an enabled instance blocks installation and must be recovered. For a deliberate mode change, preserve the root, update the flag in
 the protected environment and restart the application. Turning encryption off
 never decrypts or permits plaintext writes to already protected data. Replacing
 a root requires the guarded offline rewrap procedure in

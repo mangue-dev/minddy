@@ -63,6 +63,9 @@ const SHELL_FILES: Record<string, string> = {
   "local-installer.ts":
     "runs the local installation's commands and folder dialog; probes, steps and parsing live in " +
     "@/lib/desktop/local-installer",
+  "local-encryption.ts":
+    "writes the instance's encryption settings, keeps the root key copy in safeStorage and drives the maintenance " +
+    "passes; parsing and the catch-up loop live in @/lib/desktop/local-encryption",
   "local-runtime.ts":
     "starts the local self-host launcher and waits for health; its lifecycle lives in " +
     "@/lib/desktop/local-runtime-lifecycle and @/lib/desktop/local-runtime-platform",

@@ -571,9 +571,23 @@ For a new server installation, pass `--encryption enabled` (the default) or
 independent `MINDDY_DATA_ROOT_KEY` in the mode-0600 deployment environment.
 The same choice applies to both managed and full Supabase profiles.
 
-The desktop app's built-in local installer (**Install on this computer**) keeps
-the default. For a clone you prepare yourself, record the choice before opening
-the clone in the desktop app:
+The desktop app's built-in local installer (**Install on this computer**) writes
+`MINDDY_CONTENT_ENCRYPTION_ENABLED=true` and the root key into the clone's
+`.env.local` itself, before the bootstrap runs, and keeps a copy of the root key
+in the system keychain (`safeStorage`). A reinstall that starts from an empty
+`.env.local` reuses that copy, because the local Supabase volumes outlive the
+installation folder. Releases up to 0.50 left app-installed instances with
+encryption off: their bootstrap took the file the installer had already written
+for an earlier installation. At the next start of an instance it installed
+(`.git/minddy-desktop-install`), the app turns encryption on, keeps the saved
+root key, adds a `CRON_SECRET`, and calls `/api/cron/encryption-maintenance`
+in bounded passes until one finds nothing left. A local instance has no
+scheduler, so the app runs these passes at every start; the window stays
+usable meanwhile, a notification reports the end of the first catch-up, and
+the outcome is kept in `local-encryption.json` in the app's data folder.
+
+For a clone you prepare yourself, record the choice before opening the clone in
+the desktop app:
 
 ```sh
 pnpm bootstrap:supabase -- --minimal --app-url http://localhost:6463 --encryption enabled
@@ -590,8 +604,11 @@ readiness and recovery checks on existing data.
 
 Reruns preserve the saved flag and root key. A conflicting explicit CLI choice
 fails with instructions to review the environment instead of silently replacing
-it. An existing configuration without the flag stays disabled until deliberately
-configured; a missing root on an enabled instance blocks installation and must be
+it. An existing installation without the flag (an environment that already
+holds `MINDDY_PUBLIC_SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY`) stays disabled
+until deliberately configured; a file with other values only, such as the
+administrator written before the first bootstrap, counts as a new installation.
+A missing root on an enabled instance blocks installation and must be
 recovered. For a deliberate mode change, preserve the root, update the flag in
 the protected environment and restart the application. Turning encryption off
 never decrypts or permits plaintext writes to already protected data. Replacing

@@ -3,6 +3,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { parseEnvFile } from "./local-account";
+
 /**
  * `desktop/src/local-installer.ts` with its processes, runtime and account
  * mocked: what it runs, in which order, and how it adapts to the release it
@@ -15,7 +17,16 @@ const mocks = vi.hoisted(() => ({
   ensureLocalAccount: vi.fn(),
   home: "",
 }));
-vi.mock("../../desktop/node_modules/electron", () => ({ app: { getPath: () => mocks.home }, dialog: {} }));
+vi.mock("../../desktop/node_modules/electron", () => ({
+  app: { getPath: () => mocks.home },
+  dialog: {},
+  // A keychain that seals visibly, so the stored root key copy can be read back.
+  safeStorage: {
+    isAsyncEncryptionAvailable: async () => true,
+    encryptStringAsync: async (value: string) => Buffer.from(`sealed:${value}`),
+    decryptStringAsync: async (sealed: Buffer) => ({ result: sealed.toString().slice(7), shouldReEncrypt: false }),
+  },
+}));
 vi.mock("../../desktop/src/local-toolchain", async () => {
   const actual = await vi.importActual<typeof import("../../desktop/src/local-toolchain")>("../../desktop/src/local-toolchain");
   return {
@@ -89,6 +100,20 @@ describe("local installer flow", () => {
     expect(commands).toContain("pnpm self-host:local -- --no-open --prepare-only");
     expect(readFileSync(path.join(folder, ".env.local"), "utf8")).toContain("ADMIN_EMAILS=owner@local.minddy.app");
     expect(mocks.stopLocalRuntime).toHaveBeenCalled();
+  });
+
+  it("writes encryption on before the bootstrap and reuses the root key on a reinstall (MIN-1141)", async () => {
+    clone({ managed: true, prepareOnly: true, accountPage: true });
+    await install();
+    const first = parseEnvFile(readFileSync(path.join(folder, ".env.local"), "utf8"));
+    expect(first.MINDDY_CONTENT_ENCRYPTION_ENABLED).toBe("true");
+    expect(first.MINDDY_DATA_ROOT_KEY).toMatch(/^[a-f0-9]{64}$/);
+
+    // The Supabase volumes outlive the folder: a fresh file must get the same key.
+    rmSync(path.join(folder, ".env.local"));
+    await install();
+    const second = parseEnvFile(readFileSync(path.join(folder, ".env.local"), "utf8"));
+    expect(second.MINDDY_DATA_ROOT_KEY).toBe(first.MINDDY_DATA_ROOT_KEY);
   });
 
   it("skips the steps a release predates and keeps its usual sign-up", async () => {

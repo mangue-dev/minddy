@@ -30,6 +30,7 @@ import { toolchainPlan } from "@/lib/desktop/local-toolchain";
 import { startLocalRuntime, stopLocalRuntime, validateLocalRuntimeRoot } from "./local-runtime";
 import { InstallFailure, installToolchain, macGitStubOnly, runTool } from "./local-toolchain";
 import { ensureLocalAccount } from "./local-account";
+import { writeLocalEncryption } from "./local-encryption";
 import { LOCAL_ACCOUNT_EMAIL } from "@/lib/desktop/local-account";
 
 /** Injected by `scripts/build-desktop.mjs` from the compatibility table. */
@@ -192,6 +193,10 @@ export async function runLocalInstall(
       const envFile = path.join(root, ".env.local");
       const env = existsSync(envFile) ? readFileSync(envFile, "utf8") : "";
       writeFileSync(envFile, withConfigOverrides(withAdminEmail(env, LOCAL_ACCOUNT_EMAIL)), { encoding: "utf8", mode: 0o600 });
+      // The choice is written, not left to the bootstrap's default: a release
+      // whose bootstrap takes this file for an earlier installation would turn
+      // encryption off (MIN-1141).
+      await writeLocalEncryption(root);
     }
     report({ step: "configure", state: "done" });
 

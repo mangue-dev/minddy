@@ -207,7 +207,7 @@ export function withAdminEmail(envText: string, email: string): string {
 }
 
 /** Sets one `KEY=value` line, in place when the key is already there. */
-function withEnvValue(envText: string, key: string, value: string): string {
+export function withEnvValue(envText: string, key: string, value: string): string {
   const line = `${key}=${value}`;
   const lines = envText.length > 0 ? envText.replace(/\n$/, "").split("\n") : [];
   const index = lines.findIndex((entry) => new RegExp(`^\\s*${key}\\s*=`).test(entry));
