@@ -226,9 +226,9 @@ d'image à installer.
   avant la prise, sinon il se retrouve sur toutes les captures.
 - **Une capture verte peut être vide.** C'est le mode d'échec le plus courant et
   le plus coûteux. Regarde les images.
-- **Le cycle ne suit pas l'horloge figée.** Elle ne vaut que pour le navigateur ;
-  la quinzaine affichée est calculée côté serveur, à l'heure réelle. Si l'écran
-  du cycle sort vide, c'est que la fenêtre a basculé — voir `world.md`.
+- **The cycle ignores the frozen clock.** The clock is frozen only in the
+  browser; the fortnight shown is computed on the server at the real time. If
+  the cycle screen comes out empty, the window has rolled over.
 - **Ne jamais assigner un ticket de démo à un vrai utilisateur** : les garde-fous
   refusent, mais l'intention n'a pas lieu d'être.
 
