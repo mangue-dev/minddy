@@ -22,18 +22,26 @@ vi.mock("server-only", () => ({}));
 vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 // `getAuthedAdmin` is `getAuthedUser` followed by `isAdminUser`; its single
 // authorization lookup is covered by admin.test.ts.
-vi.mock("@/lib/server/admin", () => ({
-  getAuthedAdmin: async (request: unknown) => {
-    const auth = await h.auth(request);
-    if (!auth.ok) return auth;
-    if (!(await h.admin(auth.user, auth.claims))) {
-      const { NextResponse } = await import("next/server");
-      return { ok: false, response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
-    }
-    return auth;
-  },
-  secondFactorWaived: () => h.waived(),
-}));
+vi.mock("@/lib/server/admin", async () => {
+  const { hasFreshAal2Verification, hasFreshPrimaryAuthentication } =
+    await vi.importActual<typeof import("@/lib/server/reauth")>("@/lib/server/reauth");
+  const { hasMfaEnabled } = await vi.importActual<typeof import("@/lib/mfa")>("@/lib/mfa");
+  return {
+    getAuthedAdmin: async (request: unknown) => {
+      const auth = await h.auth(request);
+      if (!auth.ok) return auth;
+      if (!(await h.admin(auth.user, auth.claims))) {
+        const { NextResponse } = await import("next/server");
+        return { ok: false, response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+      }
+      return auth;
+    },
+    // The rule of lib/server/admin.ts, with the waiver this suite controls.
+    hasFreshAdminFactor: (claims: Record<string, unknown>) =>
+      hasFreshAal2Verification(claims) ||
+      (h.waived() && !hasMfaEnabled(claims.app_metadata) && hasFreshPrimaryAuthentication(claims)),
+  };
+});
 vi.mock("@/lib/server/instance-variables", () => ({
   setInstanceVariable: h.set,
   clearInstanceVariable: h.clear,

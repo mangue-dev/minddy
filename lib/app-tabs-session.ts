@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/create-uuid";
 import { createHomeTab, moveAppTabBefore, reconcileAppTabs, selectTabAfterClose, sortAppTabs, type AppTab, type AppTabPatch } from "./app-tabs";
 import { appTabDestinationKey, normalizeAppTabLocation, sameAppTabDestination } from "./app-tab-location";
 import { AppTabRequestError } from "./app-tabs-api";
@@ -190,7 +191,7 @@ export class AppTabsSession {
     this.startup = { href, restored, keepCurrentRoute };
     return this.run(async () => {
       if (this.snapshot.activeId) return;
-      if (!this.snapshot.tabs.length) this.adopt(await this.transport.create(true, crypto.randomUUID()));
+      if (!this.snapshot.tabs.length) this.adopt(await this.transport.create(true, createUuid()));
       const normalized = normalizeAppTabLocation(href) ?? "/home";
       const explicit = keepCurrentRoute || href !== "/home";
       // The load destination claims the row that CONVENTIONALLY ALREADY shows
@@ -247,7 +248,7 @@ export class AppTabsSession {
         // is already there, so nothing navigates — the row joins the account
         // like a newly created tab, and every other row keeps its location.
         const position = this.snapshot.tabs.reduce((maximum, row) => Math.max(maximum, row.position), -1) + 1;
-        const claimed: AppTab = { ...createHomeTab(this.owner, crypto.randomUUID(), position), href: normalized };
+        const claimed: AppTab = { ...createHomeTab(this.owner, createUuid(), position), href: normalized };
         this.creating.add(claimed.id);
         this.locations.set(claimed.id, normalized);
         this.merge(claimed);
@@ -433,7 +434,7 @@ export class AppTabsSession {
     if (this.disposed) return Promise.resolve();
     const destination = normalizeAppTabLocation(href) ?? "/home";
     const position = this.snapshot.tabs.reduce((maximum, row) => Math.max(maximum, row.position), -1) + 1;
-    const tab = { ...createHomeTab(this.owner, crypto.randomUUID(), position), href: destination };
+    const tab = { ...createHomeTab(this.owner, createUuid(), position), href: destination };
     this.creating.add(tab.id);
     if (destination !== "/home") this.locations.set(tab.id, destination);
     this.merge(tab);
@@ -527,7 +528,7 @@ export class AppTabsSession {
     if (!this.snapshot.recovering || !(await this.saveEditors())) return;
     const oldId = this.snapshot.activeId;
     let next = this.snapshot.tabs.find((row) => row.id !== oldId);
-    if (!next) { next = await this.transport.create(true, crypto.randomUUID()); this.adopt(next); }
+    if (!next) { next = await this.transport.create(true, createUuid()); this.adopt(next); }
     if (oldId) this.forget(oldId);
     this.emit({ tabs: this.snapshot.tabs.filter((row) => row.id !== oldId) });
     this.select(next);

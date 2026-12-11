@@ -5235,6 +5235,7 @@
       "roleGrantDescription": "Das Konto kann dann im Administrationsbereich Konten verwalten und die Einstellungen dieser Instanz ändern.",
       "roleRemoveTitle": "{name} die Administratorrolle entziehen?",
       "roleRemoveDescription": "Das Konto verliert sofort den Zugang zum Administrationsbereich. Konto und Inhalte bleiben erhalten.",
+      "roleReauthDescription": "Gib den Code aus deiner Authenticator-App ein, um diese Rolle zu ändern.",
       "roleGranted": "Administratorrolle vergeben",
       "roleRemoved": "Administratorrolle entzogen",
       "roleFailed": "Die Rolle konnte nicht geändert werden. Versuch es noch einmal.",

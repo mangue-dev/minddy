@@ -1864,15 +1864,22 @@
   {
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
+    "resource": "get_admin_account",
+    "line": 196,
+    "storage": false
+  },
+  {
+    "file": "lib/server/admin-users.ts",
+    "operation": "rpc",
     "resource": "get_role_admin_accounts",
-    "line": 199,
+    "line": 221,
     "storage": false
   },
   {
     "file": "lib/server/admin.ts",
     "operation": "rpc",
     "resource": "auth_authorization_state",
-    "line": 134,
+    "line": 145,
     "storage": false
   },
   {

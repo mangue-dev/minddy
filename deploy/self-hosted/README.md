@@ -27,10 +27,11 @@ copies, or changes Supabase services.
 
 ```bash
 export MINDDY_DEPLOY_DIR=/srv/minddy/release/deploy/self-hosted
-cp "$MINDDY_DEPLOY_DIR/.env.example" "$MINDDY_DEPLOY_DIR/.env"
-chmod 600 "$MINDDY_DEPLOY_DIR/.env"
-# Edit $MINDDY_DEPLOY_DIR/.env, including the Supabase Cloud URL and keys.
-docker compose --env-file "$MINDDY_DEPLOY_DIR/.env" \
+export MINDDY_ENV_FILE=/etc/minddy/minddy.env
+sudo install -d -m 0700 -o "$(id -un)" /etc/minddy
+install -m 600 "$MINDDY_DEPLOY_DIR/.env.example" "$MINDDY_ENV_FILE"
+# Edit $MINDDY_ENV_FILE, including the Supabase Cloud URL and keys.
+docker compose --env-file "$MINDDY_ENV_FILE" \
   -f "$MINDDY_DEPLOY_DIR/compose.managed.yml" up -d
 ```
 
@@ -53,10 +54,11 @@ export MINDDY_DEPLOY_DIR="$MINDDY_RELEASE_DIR/deploy/self-hosted"
 export MINDDY_SUPABASE_DIR=/srv/minddy/supabase
 node "$MINDDY_RELEASE_DIR/scripts/fetch-official-supabase.mjs" \
   --destination "$MINDDY_SUPABASE_DIR"
-cp "$MINDDY_DEPLOY_DIR/.env.example" "$MINDDY_DEPLOY_DIR/.env"
-chmod 600 "$MINDDY_DEPLOY_DIR/.env"
+export MINDDY_ENV_FILE=/etc/minddy/minddy.env
+sudo install -d -m 0700 -o "$(id -un)" /etc/minddy
+install -m 600 "$MINDDY_DEPLOY_DIR/.env.example" "$MINDDY_ENV_FILE"
 # Configure the upstream Docker environment and minddy variables in this file.
-docker compose --env-file "$MINDDY_DEPLOY_DIR/.env" \
+docker compose --env-file "$MINDDY_ENV_FILE" \
   -f "$MINDDY_SUPABASE_DIR/docker/docker-compose.yml" \
   -f "$MINDDY_DEPLOY_DIR/compose.full.yml" up -d
 ```
@@ -121,7 +123,7 @@ and starts scheduled jobs:
 ```bash
 node -- "$MINDDY_RELEASE_DIR/scripts/smoke-self-hosted-compose.mjs" \
   --profile managed \
-  --env-file "$MINDDY_DEPLOY_DIR/.env" \
+  --env-file "$MINDDY_ENV_FILE" \
   --public-url "https://tickets.example.test"
 ```
 
@@ -130,7 +132,7 @@ with `--persistence-url` to compare its response before and after the restart.
 Inspect `docker compose logs scheduler` after the next schedule boundary for the
 expected endpoint calls. Each call prints one line with its time, endpoint, HTTP
 status and duration. A non-2xx status, a network error or no response within
-330 seconds is printed to standard error with its reason; a pass that times out
+300 seconds is printed to standard error with its reason; a pass that times out
 may still be running in the application. A pass missed while the scheduler was
 stopped is not run again. Record the TLS certificate issuer and the preserved
 project and attachment before declaring a public instance ready.

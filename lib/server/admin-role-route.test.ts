@@ -7,15 +7,24 @@ import { NextRequest } from "next/server";
  * writes, and the last administrator cannot lose it.
  */
 
-const mocks = vi.hoisted(() => ({ authed: vi.fn(), getUserById: vi.fn(), updateUserById: vi.fn(), rpc: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  authed: vi.fn(),
+  fresh: vi.fn(),
+  getUserById: vi.fn(),
+  updateUserById: vi.fn(),
+  rpc: vi.fn(),
+}));
 vi.mock("server-only", () => ({}));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 vi.mock("@/lib/server/admin", async () => {
   const { NextResponse } = await import("next/server");
   return {
     getAuthedAdmin: async () =>
       (await mocks.authed())
-        ? { ok: true, user: { id: "actor" } }
+        ? { ok: true, user: { id: "actor" }, claims: { aal: "aal2" } }
         : { ok: false, response: NextResponse.json({ error: "Forbidden" }, { status: 403 }) },
+    // The rule itself is covered by admin.test.ts.
+    hasFreshAdminFactor: () => mocks.fresh(),
     hasAdminRole: (user: { app_metadata?: { role?: string } }) => user?.app_metadata?.role === "admin",
     isAdminEmail: (email: string | undefined) =>
       (process.env.ADMIN_EMAILS ?? "").split(",").map((value) => value.trim()).includes(email ?? ""),
@@ -50,6 +59,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   process.env.ADMIN_EMAILS = "";
   mocks.authed.mockResolvedValue(true);
+  mocks.fresh.mockReturnValue(true);
   mocks.getUserById.mockResolvedValue(target());
   mocks.updateUserById.mockResolvedValue({ error: null });
   mocks.rpc.mockResolvedValue({ data: [{ user_id: TARGET }, { user_id: OTHER }], error: null });
@@ -70,11 +80,27 @@ describe("POST /api/admin/users/role", () => {
     expect(mocks.updateUserById).toHaveBeenCalledWith(TARGET, { app_metadata: { role: null } });
   });
 
-  it("counts an address of ADMIN_EMAILS as another administrator", async () => {
+  it("counts a confirmed account of ADMIN_EMAILS as another administrator", async () => {
     process.env.ADMIN_EMAILS = "owner@example.test";
-    mocks.rpc.mockResolvedValue({ data: [{ user_id: TARGET }], error: null });
+    mocks.rpc.mockImplementation(async (name: string) => name === "get_admin_account"
+      ? { data: [{ user_id: OTHER, email: "owner@example.test", email_confirmed: true }], error: null }
+      : { data: [{ user_id: TARGET }], error: null });
     mocks.getUserById.mockResolvedValue(target("admin"));
     expect((await post({ userId: TARGET, admin: false })).status).toBe(200);
+    expect(mocks.rpc).toHaveBeenCalledWith("get_admin_account", { p_email: "owner@example.test", p_user_id: null });
+  });
+
+  it("does not count an address of ADMIN_EMAILS that no confirmed account holds", async () => {
+    process.env.ADMIN_EMAILS = "ops@typo.example, pending@example.test";
+    mocks.rpc.mockImplementation(async (name: string, args?: { p_email?: string }) => {
+      if (name !== "get_admin_account") return { data: [{ user_id: TARGET }], error: null };
+      return args?.p_email === "pending@example.test"
+        ? { data: [{ user_id: OTHER, email: "pending@example.test", email_confirmed: false }], error: null }
+        : { data: [], error: null };
+    });
+    mocks.getUserById.mockResolvedValue(target("admin"));
+    expect((await post({ userId: TARGET, admin: false })).status).toBe(409);
+    expect(mocks.updateUserById).not.toHaveBeenCalled();
   });
 
   it("refuses to remove the last administrator", async () => {
@@ -82,7 +108,7 @@ describe("POST /api/admin/users/role", () => {
     mocks.getUserById.mockResolvedValue(target("admin"));
     const response = await post({ userId: TARGET, admin: false });
     expect(response.status).toBe(409);
-    await expect(response.json()).resolves.toEqual({ error: "last_admin" });
+    await expect(response.json()).resolves.toEqual({ error: "last_admin", code: "last_admin" });
     expect(mocks.updateUserById).not.toHaveBeenCalled();
 
     // Its own address in ADMIN_EMAILS does not count as somebody else.
@@ -102,6 +128,17 @@ describe("POST /api/admin/users/role", () => {
     expect((await post({ userId: TARGET, admin: "yes" })).status).toBe(400);
     mocks.getUserById.mockResolvedValue({ data: { user: null }, error: { message: "not found" } });
     expect((await post({ userId: TARGET, admin: true })).status).toBe(404);
+    expect(mocks.updateUserById).not.toHaveBeenCalled();
+  });
+
+  it("asks for a recent second factor, as ADMIN_EMAILS does", async () => {
+    mocks.fresh.mockReturnValue(false);
+    for (const admin of [true, false]) {
+      const response = await post({ userId: TARGET, admin });
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toMatchObject({ code: "reauth_required" });
+    }
+    expect(mocks.getUserById).not.toHaveBeenCalled();
     expect(mocks.updateUserById).not.toHaveBeenCalled();
   });
 

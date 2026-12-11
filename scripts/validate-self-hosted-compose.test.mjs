@@ -37,7 +37,7 @@ test("the full profile keeps application and Supabase traffic on internal networ
 test("the full-profile application container does not receive the upstream Supabase secrets", () => {
   const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
   const service = /^  minddy:\n([\s\S]*?)\n  [a-z-]+:\n/m.exec(profile)?.[1] ?? "";
-  for (const secret of ["POSTGRES_PASSWORD", "JWT_SECRET", "SECRET_KEY_BASE", "VAULT_ENC_KEY", "PG_META_CRYPTO_KEY", "DASHBOARD_PASSWORD", "SMTP_PASS"]) {
+  for (const secret of ["POSTGRES_PASSWORD", "JWT_SECRET", "SECRET_KEY_BASE", "VAULT_ENC_KEY", "PG_META_CRYPTO_KEY", "DASHBOARD_PASSWORD", "SMTP_PASS", "REALTIME_DB_ENC_KEY", "S3_PROTOCOL_ACCESS_KEY_ID", "S3_PROTOCOL_ACCESS_KEY_SECRET", "MINIO_ROOT_PASSWORD"]) {
     assert.match(service, new RegExp(`\\n      ${secret}: ""\\n`), secret);
   }
 });

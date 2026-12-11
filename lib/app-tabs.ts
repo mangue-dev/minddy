@@ -1,3 +1,4 @@
+import { createUuid } from "@/lib/create-uuid";
 import { normalizeAppTabLocation } from "./app-tab-location";
 
 export interface AppTab {
@@ -16,7 +17,7 @@ export const APP_TAB_MAX_NAME = 200;
 export const isAppTabId = (value: unknown): value is string =>
   typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 
-export function createHomeTab(userId: string, id = crypto.randomUUID(), position = 0): AppTab {
+export function createHomeTab(userId: string, id = createUuid(), position = 0): AppTab {
   const now = new Date().toISOString();
   return { id, user_id: userId, href: "/home", custom_name: null, pinned: false,
     position, revision: 1, created_at: now, updated_at: now };

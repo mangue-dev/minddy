@@ -9,6 +9,10 @@ import messages from "@/messages/en.json";
 vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
 vi.mock("@/lib/use-admin-capabilities", () => ({ useAdminCapabilities: () => ({ configured: () => true }) }));
 vi.mock("@/components/user-avatar", () => ({ UserAvatar: () => null }));
+// The role change's code dialog reads the signed-in account (MIN-857).
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: null, firstTotpFactorId: async () => null, verifyTotp: async () => undefined }),
+}));
 vi.mock("@/components/stats/stats-chrome", () => ({
   StatsCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   Metric: ({ label, value, hint }: { label: string; value: React.ReactNode; hint: React.ReactNode }) => <div data-metric>{label}{value}{hint}</div>,

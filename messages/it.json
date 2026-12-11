@@ -5235,6 +5235,7 @@
       "roleGrantDescription": "Potrà gestire gli account e modificare le impostazioni di questa istanza dall’amministrazione.",
       "roleRemoveTitle": "Rimuovere il ruolo di amministratore a {name}?",
       "roleRemoveDescription": "Perde subito l’accesso all’amministrazione. L’account e i suoi contenuti restano.",
+      "roleReauthDescription": "Inserisci il codice della tua app di autenticazione per modificare questo ruolo.",
       "roleGranted": "Ruolo di amministratore assegnato",
       "roleRemoved": "Ruolo di amministratore rimosso",
       "roleFailed": "Impossibile modificare il ruolo. Riprova.",

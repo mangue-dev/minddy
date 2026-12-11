@@ -5235,6 +5235,7 @@
       "roleGrantDescription": "A conta poderá gerenciar contas e alterar as configurações desta instância pela administração.",
       "roleRemoveTitle": "Remover a função de administrador de {name}?",
       "roleRemoveDescription": "A conta perde na hora o acesso à administração. A conta e o conteúdo dela continuam.",
+      "roleReauthDescription": "Digite o código do seu aplicativo autenticador para alterar esta função.",
       "roleGranted": "Função de administrador atribuída",
       "roleRemoved": "Função de administrador removida",
       "roleFailed": "Não foi possível alterar a função. Tente de novo.",

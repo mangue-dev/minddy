@@ -54,11 +54,23 @@ function matchesSchedule(schedule, now) {
   ].every(Boolean);
 }
 
-// The longest cron route may run for 300 seconds (`maxDuration`); the
-// scheduler waits that long plus a margin for the response, so a slow but
+// The longest cron route may run for 300 seconds (`maxDuration`), and Node's
+// fetch gives up on a response whose headers take longer than that anyway
+// (undici's `headersTimeout`). The scheduler waits that long, so a slow but
 // successful pass is not reported as a failure. Each call runs on its own:
 // a long job never delays the next minute's tick (MIN-1143).
-const JOB_TIMEOUT_MS = 330_000;
+const JOB_TIMEOUT_MS = 300_000;
+
+/** Why a call failed. Node's fetch reports every network error as "fetch failed", with the cause beside it. */
+function failureReason(error) {
+  const cause = error?.cause;
+  if (error?.name === "TimeoutError" || cause?.code === "UND_ERR_HEADERS_TIMEOUT") {
+    return `no response within ${JOB_TIMEOUT_MS / 1000} s; the job may still be running in the app`;
+  }
+  const message = typeof error?.message === "string" ? error.message : String(error);
+  const detail = typeof cause?.message === "string" && cause.message ? cause.message : cause?.code;
+  return detail && detail !== message ? `${message}: ${detail}` : message;
+}
 
 async function run(path) {
   const startedAt = Date.now();
@@ -72,10 +84,7 @@ async function run(path) {
     else console.error(line);
   } catch (error) {
     const elapsed = Date.now() - startedAt;
-    const reason = error?.name === "TimeoutError"
-      ? `no response within ${JOB_TIMEOUT_MS / 1000} s; the job may still be running in the app`
-      : typeof error?.message === "string" ? error.message : String(error);
-    console.error(`${new Date().toISOString()} ${path} failed after ${elapsed}ms: ${reason}`);
+    console.error(`${new Date().toISOString()} ${path} failed after ${elapsed}ms: ${failureReason(error)}`);
   }
 }
 

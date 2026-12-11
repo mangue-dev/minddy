@@ -83,15 +83,23 @@ test("a pass that takes a minute is waited for and logged as a success", async (
 });
 
 test("a rejected or failing pass is logged with its job, duration and reason", async () => {
-  const refused = virtualRun(() => ({ duration: 1_500, error: new Error("connect ECONNREFUSED") }));
+  // Node's fetch rejects with "fetch failed" and puts the network error in `cause`.
+  const connection = Object.assign(new Error("connect ECONNREFUSED 172.18.0.4:3000"), { code: "ECONNREFUSED" });
+  const refused = virtualRun(() => ({ duration: 1_500, error: new TypeError("fetch failed", { cause: connection }) }));
   await refused.run("/api/cron/routines");
   assert.deepEqual(refused.logs, []);
-  assert.match(refused.errors[0], /\/api\/cron\/routines failed after 1500ms: connect ECONNREFUSED$/);
+  assert.match(refused.errors[0], /\/api\/cron\/routines failed after 1500ms: fetch failed: connect ECONNREFUSED 172\.18\.0\.4:3000$/);
 
   const timeout = Object.assign(new Error("aborted"), { name: "TimeoutError" });
-  const slow = virtualRun(() => ({ duration: 330_000, error: timeout }));
+  const slow = virtualRun(() => ({ duration: 300_000, error: timeout }));
   await slow.run("/api/cron/issue-index");
-  assert.match(slow.errors[0], /issue-index failed after 330000ms: no response within 330 s/);
+  assert.match(slow.errors[0], /issue-index failed after 300000ms: no response within 300 s/);
+
+  // undici's own deadline for the response headers, also 300 seconds.
+  const headers = Object.assign(new Error("Headers Timeout Error"), { code: "UND_ERR_HEADERS_TIMEOUT" });
+  const silent = virtualRun(() => ({ duration: 300_000, error: new TypeError("fetch failed", { cause: headers }) }));
+  await silent.run("/api/cron/data-retention");
+  assert.match(silent.errors[0], /data-retention failed after 300000ms: no response within 300 s/);
 
   const broken = virtualRun(() => ({ duration: 200, status: 500 }));
   await broken.run("/api/cron/fx-rate");
