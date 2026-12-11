@@ -25,10 +25,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 57,
-  "sourceRevision": 57,
+  "revision": 58,
+  "sourceRevision": 58,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-09",
+  "updatedAt": "2026-12-11",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -148,10 +148,10 @@
     ]
   },
   "review": {
-    "revision": 57,
-    "fact": "agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/pt-BR.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (pt-BR MIN-1099 reader navigation sentence translated from en with the locale register, glossary and catalog labels; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-09"
+    "revision": 58,
+    "fact": "agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/pt-BR.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected)",
+    "language": "agent:claude-code (pt-BR MIN-1099 reader navigation sentence translated from en with the locale register, glossary and catalog labels; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR MIN-1030 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (pt-BR sentence translated from en with the locale register and catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-11"
   },
   "related": [
     "feedback",
@@ -197,7 +197,7 @@
       "src": "/documentation/pt-BR/new-issue.webp",
       "alt": "Rascunho não enviado no projeto Aurora com título, descrição, propriedades que podem ser escolhidas manualmente e o botão Criar AUR-21.",
       "caption": "Descreva o resultado esperado e escolha as propriedades úteis antes de criar o ticket.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -214,7 +214,7 @@
       "src": "/documentation/pt-BR/triage-incoming.webp",
       "alt": "Ticket recebido de demonstração AUR-19 com relato, propriedades e controles de duplicado, Recusar e Aceitar.",
       "caption": "Leia o relato recebido antes de aceitar, recusar ou vincular um duplicado.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -231,7 +231,7 @@
       "src": "/documentation/pt-BR/issue-statuses.webp",
       "alt": "Os oito estados do ticket no seletor, com Backlog selecionado.",
       "caption": "A marca indica o estado atual. Escolha o que representa a situação real do trabalho.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -248,7 +248,7 @@
       "src": "/documentation/pt-BR/work-resources.webp",
       "alt": "Janela para adicionar um link com um endereço de contato de exemplo.",
       "caption": "Confira o destino antes de adicionar o recurso. Este link de exemplo não foi enviado.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -265,7 +265,7 @@
       "src": "/documentation/pt-BR/work-dependencies.webp",
       "alt": "A paleta de comandos lista os tickets que podem bloquear este, com a pergunta da relação no campo de busca.",
       "caption": "Escolha o sentido da relação antes do destino. O seletor é mostrado sem enviar a relação.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -282,7 +282,7 @@
       "src": "/documentation/pt-BR/work-sub-issues.webp",
       "alt": "Seção de subtickets de um ticket pai de demonstração, com o botão Criar um subticket e sua seta de opções.",
       "caption": "Criar um subticket abre a criação com este ticket como pai; cada filho mantém seu próprio status e discussão.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -299,7 +299,7 @@
       "src": "/documentation/pt-BR/work-implementation-plan.webp",
       "alt": "Plano de demonstração com duas tarefas de trabalho concluídas de seis.",
       "caption": "O plano salvo distingue etapas concluídas, ativas e pendentes. O progresso não comprova a execução da tarefa fictícia de código.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -316,7 +316,7 @@
       "src": "/documentation/pt-BR/issue-date-recurrence.webp",
       "alt": "Seletor de prazo no modo recorrente, com o campo para digitar uma data acima de uma prévia semanal aos domingos e horário opcional.",
       "caption": "O modo recorrente mostra a frequência semanal. Confirme o primeiro prazo antes de criar o ticket.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-12-08",
       "viewport": [
@@ -333,7 +333,7 @@
       "src": "/documentation/pt-BR/import-issues-preview-workflow.webp",
       "alt": "Prévia CSV de duas linhas de demonstração traduzidas e das colunas detectadas.",
       "caption": "Prévia CSV de duas linhas de demonstração traduzidas e das colunas detectadas. A importação não foi enviada; o planejamento opcional com IA foi bloqueado para a captura.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -350,7 +350,7 @@
       "src": "/documentation/pt-BR/file-preview.webp",
       "alt": "Visualizador CSV de janela inteira com tarefas de exemplo, um botão Fechar grande e o menu Ações do arquivo com Baixar, Renomear e Remover.",
       "caption": "O visualizador compartilhado mantém Fechar abaixo da prévia. O menu Ações do arquivo oferece Baixar e, quando permitido, Renomear e Remover.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -602,7 +602,7 @@ Uma rotina do Numo é um objeto diferente: ela agenda uma conversa e pode usar o
 
 No quadro, mantenha Shift pressionado e clique em cada cartão para adicioná-lo à seleção ou removê-lo dela. Com o mouse, você também pode arrastar um retângulo de seleção a partir de um espaço vazio do quadro. Shift, Command ou Ctrl fazem esse gesto ampliar a seleção existente. Perto de uma borda o quadro rola, e os cartões que o retângulo percorreu continuam selecionados mesmo depois de saírem da vista. O retângulo não é um modo de seleção para telas sensíveis ao toque. Confira a quantidade selecionada e os identificadores visíveis antes de abrir as ações em lote. A seleção é um conjunto de trabalho para a ação, não uma visualização salva nem uma concessão de permissão. Abra-as com **Ações** na barra de seleção ou pressione Command+K no macOS ou Ctrl+K no Windows/Linux enquanto houver tickets selecionados.
 
-Escolha Ações na barra flutuante de seleção para abrir a paleta de comandos. Escolha estado, prioridade, esforço ou responsável, defina o valor e confirme o formulário integrado. A ação de objetivo aparece somente quando a seleção pertence a um único projeto com objetivos disponíveis. Outras ações, como adicionar ou remover do ciclo, vincular dois tickets ou enviar a seleção ao Numo, aparecem quando o quadro atual oferece suporte a elas. Com o mouse, você também pode apontar para um cartão selecionado e pressionar S, P, E, A, L, D, O ou R: o seletor que abre se aplica a toda a seleção e, para responsável, objetivo, categorias e relações, aos tickets selecionados do projeto desse cartão. Clique com o botão direito em um cartão selecionado para agir sobre toda a seleção: **Copiar o prompt combinado** oferece **Gerar os planos** (**Revisar os planos** quando todos os tickets selecionados têm um, **Gerar ou revisar os planos** quando só alguns têm), **Implementar os tickets**, **Verificar as implementações** e **Personalizado…**, e cada opção copia um único prompt para todos os tickets selecionados. **Copiar os 3 identificadores**, com três tickets selecionados, copia os identificadores deles separados por vírgulas, do menor número para o maior. **Relações**, **Vincular um objetivo** e **Adicionar uma data de vencimento** abrem os mesmos seletores que R, O e D. **Mover para a lixeira**, por último, move toda a seleção para a lixeira após a mesma confirmação da barra de seleção. Confira os tickets afetados depois. Em um dispositivo somente de toque sem um gesto de seleção múltipla compatível, edite cada ticket pelo painel de detalhes.
+Escolha Ações na barra flutuante de seleção para abrir a paleta de comandos. Escolha estado, prioridade, esforço ou responsável, defina o valor e confirme o formulário integrado. A ação de objetivo aparece somente quando a seleção pertence a um único projeto com objetivos disponíveis. Outras ações, como adicionar ou remover do ciclo, vincular dois tickets ou enviar a seleção ao Numo, aparecem quando o quadro atual oferece suporte a elas. Com o mouse, você também pode apontar para um cartão selecionado e pressionar S, P, E, A, L, D, O ou R: o seletor que abre se aplica a toda a seleção e, para responsável, objetivo, categorias e relações, aos tickets selecionados do projeto desse cartão. Quando o ponteiro não está sobre nenhum cartão, as mesmas teclas abrem o seletor no primeiro cartão selecionado visível na tela. Clique com o botão direito em um cartão selecionado para agir sobre toda a seleção: **Copiar o prompt combinado** oferece **Gerar os planos** (**Revisar os planos** quando todos os tickets selecionados têm um, **Gerar ou revisar os planos** quando só alguns têm), **Implementar os tickets**, **Verificar as implementações** e **Personalizado…**, e cada opção copia um único prompt para todos os tickets selecionados. **Copiar os 3 identificadores**, com três tickets selecionados, copia os identificadores deles separados por vírgulas, do menor número para o maior. **Relações**, **Vincular um objetivo** e **Adicionar uma data de vencimento** abrem os mesmos seletores que R, O e D. **Mover para a lixeira**, por último, move toda a seleção para a lixeira após a mesma confirmação da barra de seleção. Confira os tickets afetados depois. Em um dispositivo somente de toque sem um gesto de seleção múltipla compatível, edite cada ticket pelo painel de detalhes.
 
 ### Resultados parciais e ações destrutivas {#bulk-results}
 

@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { ArrowUpRight01Icon, Download04Icon as ArrowDownToLine } from "@hugeicons/core-free-icons";
+import { ArrowUpRight01Icon, Download01Icon as ArrowDownToLine } from "@hugeicons/core-free-icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { resolveInstallPlatform, WINDOWS_STORE_DEEP_LINK, type InstallPlatform } from "@/lib/desktop/install-prompt";
 import type { Locale } from "@/i18n/config";

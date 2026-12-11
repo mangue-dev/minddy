@@ -113,7 +113,8 @@ async function type(value: string, field = "#invite-email") {
   });
 }
 const submit = () => act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-const options = () => [...host.querySelectorAll('[role="option"]')].map((o) => o.textContent);
+// The list is a popover, portaled out of the form.
+const options = () => [...document.body.querySelectorAll('[role="option"]')].map((o) => o.textContent);
 
 describe("project settings — inviting people from other projects (MIN-689)", () => {
   it("proposes only collaborators who are neither members nor already invited", async () => {
@@ -124,13 +125,26 @@ describe("project settings — inviting people from other projects (MIN-689)", (
 
   it("invites a picked collaborator by account with the chosen role", async () => {
     await type("costa");
-    await act(() => host.querySelector<HTMLButtonElement>('[role="option"] button')!.click());
+    await act(() => document.body.querySelector<HTMLButtonElement>('[role="option"]')!.click());
     expect(host.querySelector("#invite-email")).toBeNull();
     expect(host.querySelector('[data-avatar="seed-ana"]')).toBeTruthy();
     await submit();
     expect(mocks.inviteCollaborator).toHaveBeenCalledExactlyOnceWith("u-ana", { role: "member", can_comment: false });
     expect(mocks.invite).not.toHaveBeenCalled();
     expect(mocks.toastSuccess).toHaveBeenCalledWith(en.Members.invitationSent.replace("{email}", "Ana Costa"));
+  });
+
+  it("walks the list from the field with the arrows and picks with Enter", async () => {
+    const dee: Collaborator = { user_id: "u-dee", email: "dee@example.com", full_name: "Dee Moss", avatar_seed: "seed-dee" };
+    mocks.collaborators = [ana, bo, cy, dee];
+    await type("example");
+    expect(options()).toEqual(["Ana Costaana@example.com", "Dee Mossdee@example.com"]);
+    const input = host.querySelector<HTMLInputElement>("#invite-email")!;
+    const press = (key: string) => act(() => input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+    await press("ArrowDown");
+    await press("Enter");
+    expect(host.querySelector('[data-avatar="seed-dee"]')).toBeTruthy();
+    expect(mocks.inviteCollaborator).not.toHaveBeenCalled();
   });
 
   it("selects the only match of a typed name instead of sending it as an address", async () => {

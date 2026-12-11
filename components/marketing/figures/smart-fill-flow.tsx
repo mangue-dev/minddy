@@ -25,7 +25,7 @@ import { ProjectOrb } from "@/components/project-orb";
 import { SmartAssignAvatar, SmartFillAvatar } from "@/components/actor-avatars";
 import type { IssueCardIssue } from "@/lib/types";
 import { ActorPill, FRESH_CARD } from "./actor-pill";
-import { FIGURE_CATEGORIES, FIGURE_MEMBERS, FIGURE_PROJECT_KEY, figureIssue, useFigureMaps } from "./figure-world";
+import { FIGURE_CATEGORIES, FIGURE_MEMBERS, FIGURE_PROJECT_KEY, FIGURE_PROJECT_ORB, figureIssue, useFigureMaps } from "./figure-world";
 
 /**
  * The AI chapter's figure, on a loop: someone types a problem in the issue
@@ -36,8 +36,6 @@ import { FIGURE_CATEGORIES, FIGURE_MEMBERS, FIGURE_PROJECT_KEY, figureIssue, use
  * `create-issue-dialog.tsx`; the card is the app's `IssueCardFace`, its empty
  * assignee showing Smart Assign as the app does when the project has it on.
  */
-
-const AURORA_ORB = "bdd736ea-c04b-49f0-9217-6965c2339364";
 
 type Text =
   | "heroFlow_issueDescription"
@@ -138,7 +136,7 @@ export function Composer({ text, typed, number }: { text: string; typed: number;
     <div className="relative flex w-full max-w-2xl flex-col rounded-[2rem] bg-card px-[1.625rem] pt-15 pb-4 text-left text-sm shadow-lg shadow-black/5 ring-1 ring-border max-sm:rounded-3xl max-sm:px-4 max-sm:pt-13 max-sm:pb-3">
       <div className="absolute top-4 left-4 flex h-7 max-sm:top-3 max-sm:left-3 min-w-0 items-center gap-1.5 rounded-full bg-control px-2.5 text-sm text-foreground">
         <span className="shrink-0 text-muted-foreground">{tc("createIn")}</span>
-        <ProjectOrb seed={AURORA_ORB} className="size-4 shrink-0" />
+        <ProjectOrb seed={FIGURE_PROJECT_ORB} className="size-4 shrink-0" />
         <span className="truncate">Aurora</span>
         <HugeiconsIcon icon={ArrowDown01Icon} className="size-3.5 shrink-0 text-muted-foreground" />
         <Shortcut letter="P" />

@@ -87,3 +87,12 @@ export const BOARD_COLUMN_CLASS =
  */
 export const BOARD_SCROLLER_CLASS =
   "scrollbar-pane-inset flex gap-3 overflow-x-auto px-4 scroll-px-4 max-sm:px-2 max-sm:scroll-px-2 after:w-1 after:shrink-0 after:content-[''] snap-x snap-mandatory sm:px-6 sm:scroll-px-6 sm:after:w-3 wide:after:hidden wide:snap-none";
+
+/**
+ * A board card's fill, one tonal step from the content pane toward the Numo
+ * composer's `--control`: 55% of the way in light mode, where it reads
+ * darker, and 85% in dark mode, where `--control` is the lighter color. The
+ * class sets `--card-fill`, which `IssueCardFace` paints and tints on hover.
+ */
+export const BOARD_CARD_FILL =
+  "[--card-fill:color-mix(in_oklab,var(--control)_55%,var(--background))] dark:[--card-fill:color-mix(in_oklab,var(--control)_85%,var(--background))]";

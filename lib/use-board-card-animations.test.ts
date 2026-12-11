@@ -22,12 +22,14 @@ function Harness({
   boardColumns,
   cardLeft = 0,
   layoutSignal,
+  scope,
   suspended = false,
   onControls,
 }: {
   boardColumns: BoardColumn[];
   cardLeft?: number;
   layoutSignal?: unknown;
+  scope?: string;
   suspended?: boolean;
   onControls?: (controls: {
     skipNext: (ids: Iterable<string>) => void;
@@ -40,6 +42,7 @@ function Harness({
     boardColumns,
     suspended,
     layoutSignal,
+    scope,
   );
   onControls?.(controls);
   return createElement(
@@ -150,6 +153,17 @@ describe("useBoardCardAnimations", () => {
     act(() => render("hidden", 0));
     act(() => render("visible", 200));
     expect(animations).toHaveLength(0);
+  });
+
+  it("lands the cards in place when the board switches to another view", () => {
+    const original = { id: "issue", title: "Original", status: "todo", position: 0 } as Issue;
+    act(() => root.render(createElement(Harness, { boardColumns: columns(original), scope: "view-a" })));
+    const moved = { ...original, position: 300 };
+    act(() => root.render(createElement(Harness, { boardColumns: columns(moved), scope: "view-b" })));
+    expect(animations).toHaveLength(0);
+    // A write within the new view still flies.
+    act(() => root.render(createElement(Harness, { boardColumns: columns({ ...moved, position: 100 }), scope: "view-b" })));
+    expect(animations).toHaveLength(1);
   });
 
   it("keeps an optimistic move running through an identical server echo", () => {

@@ -134,8 +134,9 @@ export function PrStatusSkeleton() {
 export function PrHeaderActionsSkeleton() {
   return (
     <div aria-hidden className="ml-auto flex gap-2">
-      <Skeleton className="size-8 rounded-full app-desktop:w-16" />
+      <Skeleton className="hidden h-8 w-16 rounded-full app-desktop:block" />
       <Skeleton className="hidden h-8 w-28 rounded-full app-desktop:block" />
+      <Skeleton className="size-8 rounded-full" />
     </div>
   );
 }

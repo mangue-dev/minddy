@@ -52,6 +52,7 @@ import {
   useFigureCategoryName,
   FIGURE_MEMBERS,
   FIGURE_PROJECT_KEY,
+  FIGURE_PROJECT_ORB,
   figureIssue,
   useFigureMaps,
 } from "./figure-world";
@@ -62,9 +63,6 @@ import { Caret, WRITERS } from "./pages-flow";
  * rather than captured: each one is a still frame of the real surface, sized
  * to run past the card's edges into its fade.
  */
-
-/** The orb seed of the demo world's Aurora project. */
-const AURORA_ORB = "bdd736ea-c04b-49f0-9217-6965c2339364";
 
 /** A surface of the app (a panel, a popover) cut by the card's edges. */
 function Surface({ children, className }: { children: ReactNode; className?: string }) {
@@ -466,7 +464,7 @@ export function NotebookExcerpt() {
 
 /** Projects as a small team would name them, translated, each with its own orb. */
 const PROJECTS = [
-  { key: "cardProjects_website", seed: AURORA_ORB },
+  { key: "cardProjects_website", seed: FIGURE_PROJECT_ORB },
   { key: "cardProjects_mobile", seed: "4f1c2b7e-9a63-4d1e-8c55-2f7b0e9d6a11" },
   { key: "cardProjects_api", seed: "acme-api-orb" },
   { key: "cardProjects_design", seed: "design-system-orb" },
@@ -699,7 +697,7 @@ export function MentionBento() {
       <MentionChip key="a" type="date" id="date" label={date(14)} />,
       <MentionChip key="b" type="issue" id="figure-42" label={`AUR-42 ${t("heroFlow_issueTitle")}`} status="in_review" />,
       <MentionChip key="c" type="numo" id="numo" label="Numo" />,
-      <MentionChip key="d" type="project" id="aurora" label="Aurora" avatarSeed={AURORA_ORB} />,
+      <MentionChip key="d" type="project" id="aurora" label="Aurora" avatarSeed={FIGURE_PROJECT_ORB} />,
     ],
     [
       <MentionChip key="a" type="mcp" id="posthog" label="PostHog" mcpService="posthog" />,
@@ -763,6 +761,17 @@ const SKILL_NAMES = { python: "Python", design: "Design", javascript: "JavaScrip
 
 /** A database in a page: its views, typed columns and select pills, rows past the card. */
 export function DatabaseRows() {
+  return (
+    <div aria-hidden className={cn("h-full w-full select-none", CARD_FADE)}>
+      <div className="w-[49rem] rounded-tl-xl bg-background p-3 text-[0.84375rem]">
+        <DatabaseTable />
+      </div>
+    </div>
+  );
+}
+
+/** The database itself, its view tabs over its table; the hero's copy of the app shows it too. */
+export function DatabaseTable() {
   const t = useTranslations("Landing");
   const head = "flex h-10 items-center gap-2 border-b border-border px-3 font-normal text-muted-foreground";
   const cell = "flex h-11 items-center gap-2 border-r border-b border-border px-3 whitespace-nowrap";
@@ -770,56 +779,54 @@ export function DatabaseRows() {
     <span className={cn("rounded-md px-1.5 py-0.5 text-[0.78125rem] font-medium", DB_PILL[key])}>{label}</span>
   );
   return (
-    <div aria-hidden className={cn("h-full w-full select-none", CARD_FADE)}>
-      <div className="w-[46rem] rounded-tl-xl bg-background p-3 text-[0.84375rem]">
-        <div className="mb-2 flex items-center gap-1">
-          <span className="rounded-full bg-foreground px-3 py-1 font-medium text-background">{t("cardDb_viewTeam")}</span>
-          <span className="px-3 py-1 text-muted-foreground">Python</span>
-          <span className="px-3 py-1 text-muted-foreground">{t("cardDb_role_admin")}</span>
-          <HugeiconsIcon icon={Add01Icon} className="ml-1 size-4 text-muted-foreground" />
-        </div>
-        {/* The select columns first: their pills are what a database looks like at a glance. */}
-        <div className="grid grid-cols-[10.5rem_7rem_12rem_12rem_5rem]">
-          <div className={head}>{t("cardDb_name")}</div>
-          <div className={head}>
-            <HugeiconsIcon icon={SlidersHorizontalIcon} className="size-3.5" />
-            {t("cardDb_role")}
-          </div>
-          <div className={head}>
-            <HugeiconsIcon icon={Tag01Icon} className="size-3.5" />
-            {t("cardDb_skills")}
-          </div>
-          <div className={head}>
-            <HugeiconsIcon icon={TextIcon} className="size-3.5" />
-            {t("cardDb_email")}
-          </div>
-          <div className={head}>
-            <HugeiconsIcon icon={GridIcon} className="size-3.5" />
-            {t("cardDb_age")}
-          </div>
-          {DB_PEOPLE.map((person) => (
-            <div key={person.email} className="contents">
-              <div className={cn(cell, "font-medium")}>
-                {person.emoji ? (
-                  <span className="text-[0.9375rem] leading-none">{person.emoji}</span>
-                ) : (
-                  <HugeiconsIcon icon={File01Icon} className="size-4 text-muted-foreground" />
-                )}
-                {person.name}
-              </div>
-              <div className={cell}>{pill(person.role, t(`cardDb_role_${person.role}`))}</div>
-              <div className={cell}>
-                {person.skills.map((skill) => (
-                  <span key={skill}>{pill(skill, SKILL_NAMES[skill])}</span>
-                ))}
-              </div>
-              <div className={cell}>{person.email}</div>
-              <div className={cn(cell, "border-r-0 tabular-nums")}>{person.age}</div>
-            </div>
-          ))}
-        </div>
+    <>
+      <div className="mb-2 flex items-center gap-1">
+        <span className="rounded-full bg-foreground px-3 py-1 font-medium text-background">{t("cardDb_viewTeam")}</span>
+        <span className="px-3 py-1 text-muted-foreground">Python</span>
+        <span className="px-3 py-1 text-muted-foreground">{t("cardDb_role_admin")}</span>
+        <HugeiconsIcon icon={Add01Icon} className="ml-1 size-4 text-muted-foreground" />
       </div>
-    </div>
+      {/* The select columns first: their pills are what a database looks like at a glance. */}
+      <div className="grid w-max grid-cols-[10.5rem_7rem_15rem_12rem_5rem]">
+        <div className={head}>{t("cardDb_name")}</div>
+        <div className={head}>
+          <HugeiconsIcon icon={SlidersHorizontalIcon} className="size-3.5" />
+          {t("cardDb_role")}
+        </div>
+        <div className={head}>
+          <HugeiconsIcon icon={Tag01Icon} className="size-3.5" />
+          {t("cardDb_skills")}
+        </div>
+        <div className={head}>
+          <HugeiconsIcon icon={TextIcon} className="size-3.5" />
+          {t("cardDb_email")}
+        </div>
+        <div className={head}>
+          <HugeiconsIcon icon={GridIcon} className="size-3.5" />
+          {t("cardDb_age")}
+        </div>
+        {DB_PEOPLE.map((person) => (
+          <div key={person.email} className="contents">
+            <div className={cn(cell, "font-medium")}>
+              {person.emoji ? (
+                <span className="text-[0.9375rem] leading-none">{person.emoji}</span>
+              ) : (
+                <HugeiconsIcon icon={File01Icon} className="size-4 text-muted-foreground" />
+              )}
+              {person.name}
+            </div>
+            <div className={cell}>{pill(person.role, t(`cardDb_role_${person.role}`))}</div>
+            <div className={cell}>
+              {person.skills.map((skill) => (
+                <span key={skill}>{pill(skill, SKILL_NAMES[skill])}</span>
+              ))}
+            </div>
+            <div className={cell}>{person.email}</div>
+            <div className={cn(cell, "border-r-0 tabular-nums")}>{person.age}</div>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 

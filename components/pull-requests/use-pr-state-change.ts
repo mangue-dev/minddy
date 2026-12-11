@@ -37,7 +37,7 @@ function stateAfter(action: PrStateAction, draft: boolean): PrState {
 
 /**
  * Runs a pull request state change for the list and the detail: the
- * optimistic patch, the sequence of forge actions, the toast of the final
+ * optimistic patch (after the forge's answer for a merge), the sequence of forge actions, the toast of the final
  * action and the rollback when one fails. One change runs at a time.
  */
 export function usePrStateChange({
@@ -63,11 +63,18 @@ export function usePrStateChange({
       if (acting) return;
       const [first, ...following] = actions;
       const finalAction = following.at(-1) ?? first;
-      const rollback = onOptimisticStateChange(prId, stateAfter(finalAction, draft));
+      // A merge is not shown as done before the forge says so: the merge
+      // control reads "Merging…" while `acting` is "merge", and the merged
+      // state lands with the forge's answer. Other changes are patched at once.
+      const deferred = finalAction === "merge";
+      const rollback = deferred ? () => {} : onOptimisticStateChange(prId, stateAfter(finalAction, draft));
       setActing(first);
       try {
         let result = await postPrAction(prId, first === "merge" ? { action: first, ...merge } : { action: first });
         for (const next of following) result = await postPrAction(prId, { action: next });
+        // The same patch as an optimistic change, applied once confirmed, so
+        // the list still holds the pull request on screen as it leaves the lens.
+        if (deferred) onOptimisticStateChange(prId, result.pr_state);
         onStateChange(prId, result.pr_state);
         toast.success(
           finalAction === "merge"

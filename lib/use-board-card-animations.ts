@@ -162,8 +162,17 @@ export function useBoardCardAnimations(
   columns: BoardColumn[],
   suspended = false,
   layoutSignal?: unknown,
+  /**
+   * What the board shows: its view and filters. A card moved by a write
+   * flies to its new place; when the scope changes (another view tab, a
+   * filter, a sort), the whole board is a new layout and lands at once.
+   * Animating that change sent every card shared by both views across the
+   * board, under the new tab, which read as a flicker between the two.
+   */
+  scope?: string,
 ) {
   const previousCards = useRef(new Map<string, CardSnapshot>());
+  const previousScope = useRef(scope);
   const skippedOnce = useRef(new Map<string, number>());
   // A resumed view must measure its current viewport before animating later
   // writes; pre-suspension geometry can belong to a different sidebar/scroll.
@@ -236,8 +245,12 @@ export function useBoardCardAnimations(
       (node) => node.getBoundingClientRect(),
     );
     const viewport = animationViewport(boardRect, columnRects);
+    const sameScope = previousScope.current === scope;
+    previousScope.current = scope;
+    // A flight from the previous scope would end on a card of another layout.
+    if (!sameScope) cancelRunning();
 
-    if (!reducedMotion.current && previous.size > 0) {
+    if (!reducedMotion.current && previous.size > 0 && sameScope) {
       const layer = document.createElement("div");
       Object.assign(layer.style, {
         position: "fixed",
@@ -366,7 +379,7 @@ export function useBoardCardAnimations(
       if (expiresAt < performance.now()) skippedOnce.current.delete(id);
     }
     previousCards.current = snapshots(current);
-  }, [cancelCard, columns, layoutSignal, register, root]);
+  }, [cancelCard, cancelRunning, columns, layoutSignal, register, root, scope]);
 
   useEffect(() => {
     const board = root.current;

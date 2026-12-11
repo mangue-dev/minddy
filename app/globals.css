@@ -2055,14 +2055,15 @@ html[data-app-shell] textarea {
   animation-delay: calc(var(--hero-d, 0) * 1s);
 }
 
-/* The capture of the hero is the second LCP candidate (the first as soon as a real
-   image replaces the template): it therefore starts from the same opacity floor as
-   the title, otherwise his delay in the cascade would become the LCP score. */
+/* The hero's picture of minddy is markup, not an image, and its text is far
+   smaller than the title, which stays the LCP element: it can start fully
+   transparent. Held at a faint, blurred floor during its delay, it read as a
+   half-loaded ghost; it now rises from nothing, slower than the buttons and
+   without blur (a blurred layer that large is costly to paint). */
 @keyframes hero-fade-up-media {
   from {
-    opacity: 0.1;
-    transform: translateY(14px);
-    filter: blur(6px);
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -2071,6 +2072,8 @@ html[data-app-shell] textarea {
 }
 .hero-reveal-media {
   animation-name: hero-fade-up-media;
+  animation-duration: 1.1s;
+  transform-origin: 50% 0;
 }
 
 /* ─── Blocs qui apparaissent au scroll (<Reveal>, <RevealGroup>) ─────────

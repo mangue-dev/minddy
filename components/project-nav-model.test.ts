@@ -25,13 +25,13 @@ const activeKeys = (projectId: string, location: ProjectNavLocation) =>
 describe("project navigation model", () => {
   it("lists every project screen once, in sidebar order, each linking to its own tab", () => {
     const entries = projectNavEntries(P, at(base), undefined);
-    expect(entries.map((entry) => entry.key)).toEqual(["tickets", "objectives", "pages", "triage", "feedback", "routines", "settings"]);
+    expect(entries.map((entry) => entry.key)).toEqual(["tickets", "objectives", "triage", "feedback", "pages", "routines", "settings"]);
     expect(entries.map((entry) => entry.href)).toEqual([
       base,
       projectPath(P, "objectives"),
-      projectPath(P, "pages"),
       projectPath(P, "triage"),
       projectPath(P, "feedback"),
+      projectPath(P, "pages"),
       projectPath(P, "routines"),
       projectPath(P, "settings"),
     ]);
