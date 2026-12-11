@@ -23,6 +23,7 @@ import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
+import { replayLocalSignIn } from "@/lib/desktop/local-reauth";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { INSTANCE_VARIABLE_THEMES, adminListIncludes, type InstanceVariableTheme } from "@/lib/instance-variables";
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
@@ -123,10 +124,19 @@ interface ReauthRequest {
  */
 function useGuardedWrite() {
   const t = useTranslations("Admin");
+  const { user } = useAuth();
+  const email = user?.email;
   const [reauth, setReauth] = useState<ReauthRequest | null>(null);
   const run = useCallback(async (write: () => Promise<void>, success: string): Promise<boolean> => {
     try {
-      await write();
+      try {
+        await write();
+      } catch (error) {
+        // The desktop app's managed local account signs in again without a
+        // word, then the write is replayed once (MIN-857).
+        if (!(error instanceof SaveError && error.code === "reauth_required") || !(await replayLocalSignIn(email))) throw error;
+        await write();
+      }
       toast.success(success);
       return true;
     } catch (error) {
@@ -146,7 +156,7 @@ function useGuardedWrite() {
       toast.error(key ? t(key) : (error as Error).message);
       return false;
     }
-  }, [t]);
+  }, [t, email]);
   const closeReauth = useCallback(() => {
     setReauth((current) => {
       current?.cancel();

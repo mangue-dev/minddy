@@ -102,7 +102,7 @@ import { localHandlers } from "./local-handlers";
 import { updateHandlers } from "./update-handlers";
 import { notificationHandlers, pushHandlers } from "./notification-handlers";
 import { windowHandlers } from "./window-handlers";
-import { localAccountSession } from "./local-account";
+import { localAccountSession, setLocalAccountPassword } from "./local-account";
 import {
   LOCAL_INSTALL_RELEASE,
   cancelLocalInstall,
@@ -953,6 +953,7 @@ function registerIpc(): void {
         runtimeRoot: readLocalRuntimeRoot,
         ownsRuntime: ownsLocalRuntime,
         accountSession: localAccountSession,
+        setAccountPassword: setLocalAccountPassword,
         stopRuntime: stopLocalRuntime,
         startRuntime: startLocalRuntime,
         reloadWindow: () => mainWindow?.webContents.reload(),

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 const mocks = vi.hoisted(() => ({
-  auth: vi.fn(), admin: vi.fn(), lookup: vi.fn(), usage: vi.fn(), rpc: vi.fn(), listUsers: vi.fn(),
+  auth: vi.fn(), admin: vi.fn(), lookup: vi.fn(), usage: vi.fn(), rpc: vi.fn(), listUsers: vi.fn(), getUserById: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 // `getAuthedAdmin` is `getAuthedUser` followed by `isAdminUser`; its single
@@ -17,6 +17,8 @@ vi.mock("@/lib/server/admin", () => ({
     }
     return auth;
   },
+  hasAdminRole: (user: { app_metadata?: { role?: string } }) => user?.app_metadata?.role === "admin",
+  isAdminEmail: (email: string | undefined) => email === "support@example.test",
 }));
 vi.mock("@/lib/server/usage", () => ({ getUserUsage: mocks.usage }));
 const managedAi = vi.hoisted(() => ({ enabled: true }));
@@ -37,7 +39,7 @@ vi.mock("@/lib/supabase-service", () => ({
         error: null,
       };
     },
-    auth: { admin: { listUsers: mocks.listUsers } },
+    auth: { admin: { listUsers: mocks.listUsers, getUserById: mocks.getUserById } },
   }),
 }));
 vi.mock("@/lib/server/billing-accounts", () => ({ activeAdminOverride: () => "cloud" }));
@@ -58,6 +60,7 @@ beforeEach(() => {
   mocks.lookup.mockResolvedValue(account);
   mocks.rpc.mockResolvedValue({ data: { total_cost: "12.5" }, error: null });
   mocks.listUsers.mockResolvedValue({ data: { users: [{ id: "first" }], total: 42 }, error: null });
+  mocks.getUserById.mockResolvedValue({ data: { user: { id: userId, email: "support@example.test", app_metadata: {} } }, error: null });
   mocks.usage.mockResolvedValue({
     usedUsd: 4, billing: {
       planId: "cloud", source: "admin_override", plan: { includedUsageUsd: 20 },
@@ -100,7 +103,7 @@ describe("admin support routes", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(mocks.lookup).toHaveBeenCalledWith({ p_email: null, p_user_id: userId });
     expect(mocks.usage).toHaveBeenCalledWith(userId);
-    expect(user).toEqual({ ...account, billing: {
+    expect(user).toEqual({ ...account, administrator: { role: false, allowlisted: true }, billing: {
       planId: "cloud", source: "admin_override", override: "cloud", overrideNote: "Support credit", overrideExpiresAt: "2027-01-01T00:00:00Z", stripePlanId: "cloud", stripeStatus: "active",
     }, usage: { budgetUsd: 20, spentUsd: 4, spentMonthUsd: 12.5, blocked: false } });
     expect(JSON.stringify(user)).not.toMatch(/private|onboarding|projects|issues|lastActivity|lastSignIn|internal/);

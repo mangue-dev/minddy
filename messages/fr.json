@@ -3547,7 +3547,14 @@
     "signOutSessionConfirmTitle": "Déconnecter {device} ?",
     "signOutSessionConfirmDescription": "Cet appareil revient à l’écran de connexion. L’appareil que vous utilisez reste connecté.",
     "signOutSessionToast": "{device} est déconnecté.",
-    "signOutSessionError": "Impossible de déconnecter cet appareil. Réessayez."
+    "signOutSessionError": "Impossible de déconnecter cet appareil. Réessayez.",
+    "localPasswordTitle": "Mot de passe",
+    "localPasswordLabel": "Mot de passe de connexion",
+    "localPasswordHint": "minddy vous connecte tout seul sur cet ordinateur. Définissez un mot de passe que vous connaissez pour confirmer les actions qui en demandent un, comme la suppression de votre compte.",
+    "localPasswordButton": "Définir mon mot de passe",
+    "localPasswordDialogDescription": "minddy continue de vous connecter sur cet ordinateur. Utilisez ce mot de passe quand une action le demande.",
+    "localPasswordSaved": "Mot de passe enregistré",
+    "localPasswordFailed": "Impossible d’enregistrer le mot de passe. Réessayez."
   },
   "Agent": {
     "sectionTitle": "Numo",
@@ -5217,7 +5224,21 @@
       "findAccount": "Rechercher",
       "openAccount": "Ouvrir le compte",
       "lookupFailed": "La recherche a échoué. Vérifiez l’adresse et réessayez.",
-      "detailsFailed": "Impossible de charger l’offre et le budget. Ouvrez le compte pour réessayer."
+      "detailsFailed": "Impossible de charger l’offre et le budget. Ouvrez le compte pour réessayer.",
+      "roleLabel": "Rôle d’administrateur",
+      "roleHint": "Ce compte administre l’instance.",
+      "roleAllowlistedHint": "Son adresse figure dans ADMIN_EMAILS : ce compte administre l’instance quel que soit son rôle. Modifiez ADMIN_EMAILS dans les variables de l’instance.",
+      "roleAdministrator": "Administrateur",
+      "roleGrant": "Rendre administrateur",
+      "roleRemove": "Retirer le rôle",
+      "roleGrantTitle": "Rendre {name} administrateur ?",
+      "roleGrantDescription": "Ce compte pourra gérer les comptes et modifier les paramètres de cette instance depuis l’administration.",
+      "roleRemoveTitle": "Retirer le rôle d’administrateur de {name} ?",
+      "roleRemoveDescription": "Ce compte perd aussitôt l’accès à l’administration. Le compte et son contenu restent.",
+      "roleGranted": "Rôle d’administrateur attribué",
+      "roleRemoved": "Rôle d’administrateur retiré",
+      "roleFailed": "Impossible de modifier le rôle. Réessayez.",
+      "roleLastAdmin": "C’est le dernier administrateur. Rendez d’abord un autre compte administrateur."
     },
     "byok": {
       "borderDefault": "Défaut du compte"
@@ -5554,6 +5575,11 @@
           "desc": "Sert la configuration des modèles IA de cette instance à /api/recommended-models, pour que d’autres instances l’importent."
         }
       }
+    },
+    "twoFactorRequired": {
+      "title": "Activez la double authentification pour administrer cette instance",
+      "description": "Les administrateurs se connectent avec un code de leur application d’authentification, en plus du mot de passe. Activez-la dans vos paramètres de sécurité, puis revenez ici.",
+      "action": "Ouvrir les paramètres de sécurité"
     }
   },
   "Legal": {

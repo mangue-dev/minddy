@@ -59,7 +59,7 @@ import { useProjectRowActions } from "@/components/project-context-actions";
 import { composeSidebarContextActions } from "@/lib/sidebar-context-actions";
 import { useAuth } from "@/lib/auth-context";
 import { authDisplayName, type AuthNameMeta } from "@/lib/display-name";
-import { useIsAdmin } from "@/lib/use-is-admin";
+import { useAdminAccess } from "@/lib/use-is-admin";
 import { usePurchasesHidden } from "@/lib/native-app";
 import { useBillingSummary } from "@/lib/use-billing-query";
 import { type BillingPlanId } from "@/lib/billing-plans";
@@ -825,7 +825,9 @@ function AccountButton({
   const planLabels: Record<BillingPlanId, "planFree" | "planCloud"> = { free: "planFree", cloud: "planCloud" };
   const planName = hasManagedService && status && (status.managedBilling || status.managedAi)
     ? tBilling(planLabels[status.planId]) : null;
-  const isAdmin = useIsAdmin();
+  // An administrator without a second factor sees the entry too: the
+  // dashboard tells them how to enable one (MIN-857).
+  const isAdmin = useAdminAccess() !== "none";
   const confirmationId = useId();
   const confirmationTitleId = `${confirmationId}-title`;
   const confirmationDescriptionId = `${confirmationId}-description`;

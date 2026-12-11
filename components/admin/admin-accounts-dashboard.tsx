@@ -37,6 +37,17 @@ import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { fetchSeeded } from "@/lib/server-seed";
 import { ShareLinkField } from "@/components/pages/share-choices";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 /**
  * `/admin` → “Accounts” (MIN-829): how many accounts the instance has, then
@@ -111,8 +122,12 @@ function UserSheet({
   onChanged: (updated: Partial<AdminUserRow> & { userId: string }) => void;
 }) {
   const t = useTranslations("Admin");
+  const tCommon = useTranslations("Common");
   const format = useFormatter();
   const [override, setOverride] = useState<string>(NO_OVERRIDE);
+  /** The role change waiting for its confirmation (MIN-857). */
+  const [roleChange, setRoleChange] = useState<"grant" | "revoke" | null>(null);
+  const [savingRole, setSavingRole] = useState(false);
   const [duration, setDuration] = useState<string>(DEFAULT_GIFT_DURATION);
   const [note, setNote] = useState("");
   const [savingPlan, setSavingPlan] = useState(false);
@@ -197,6 +212,34 @@ function UserSheet({
       toast.error(t("users.resetLinkFailed"));
     } finally {
       setCreatingLink(false);
+    }
+  };
+
+  const saveRole = async (grant: boolean) => {
+    if (savingRole || !user) return;
+    setSavingRole(true);
+    try {
+      const response = await fetch("/api/admin/users/role", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.userId, admin: grant }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        administrator?: AdminUserRow["administrator"];
+        error?: string;
+      };
+      if (response.status === 409 && data.error === "last_admin") {
+        toast.error(t("users.roleLastAdmin"));
+        return;
+      }
+      if (!response.ok || !data.administrator) throw new Error("role");
+      onChanged({ userId: user.userId, administrator: data.administrator });
+      toast.success(grant ? t("users.roleGranted") : t("users.roleRemoved"));
+    } catch {
+      toast.error(t("users.roleFailed"));
+    } finally {
+      setSavingRole(false);
+      setRoleChange(null);
     }
   };
 
@@ -350,6 +393,31 @@ function UserSheet({
                     ? t("users.confirmed")
                     : t("users.unconfirmed")}
                 </Badge>
+              }
+            />
+            <SettingsRow
+              label={t("users.roleLabel")}
+              hint={
+                user.administrator.allowlisted
+                  ? t("users.roleAllowlistedHint")
+                  : user.administrator.role
+                    ? t("users.roleHint")
+                    : undefined
+              }
+              control={
+                user.administrator.allowlisted ? (
+                  <Badge variant="secondary">{t("users.roleAdministrator")}</Badge>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setRoleChange(user.administrator.role ? "revoke" : "grant")}
+                    disabled={savingRole}
+                  >
+                    {savingRole ? <Spinner /> : null}
+                    {user.administrator.role ? t("users.roleRemove") : t("users.roleGrant")}
+                  </Button>
+                )
               }
             />
             {offerResetLink ? (
@@ -579,6 +647,28 @@ function UserSheet({
           ) : null}
         </div>
       </SheetContent>
+      <AlertDialog open={roleChange === "grant"} onOpenChange={(open) => !open && setRoleChange(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("users.roleGrantTitle", { name: user.name })}</AlertDialogTitle>
+            <AlertDialogDescription>{t("users.roleGrantDescription")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void saveRole(true)}>{t("users.roleGrant")}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <ConfirmDeleteDialog
+        open={roleChange === "revoke"}
+        onOpenChange={(open) => !open && setRoleChange(null)}
+        title={t("users.roleRemoveTitle", { name: user.name })}
+        description={t("users.roleRemoveDescription")}
+        confirmLabel={t("users.roleRemove")}
+        cancelLabel={tCommon("cancel")}
+        onConfirm={() => saveRole(false)}
+        isLoading={savingRole}
+      />
     </Sheet>
   );
 }

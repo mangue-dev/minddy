@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
-const { isAdminAccountLive, isAdminUser } = await import("./admin");
+const { getAdminAccess, isAdminAccountLive, isAdminUser } = await import("./admin");
 
 function account(overrides: Record<string, unknown> = {}) {
   return {
@@ -47,8 +47,11 @@ function claims(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const LOCAL_KEYS = ["MINDDY_LOCAL_OWNER_ADMIN", "MINDDY_EDITION", "MINDDY_PUBLIC_APP_URL"] as const;
+
 beforeEach(() => {
   process.env.ADMIN_EMAILS = "boss@minddy.app, second@minddy.app";
+  for (const key of LOCAL_KEYS) delete process.env[key];
   getUserById.mockReset();
   rpc.mockReset();
   getUserById.mockResolvedValue(account());
@@ -224,5 +227,92 @@ describe("isAdminAccountLive (MIN-944)", () => {
     getUserById.mockReset();
     await expect(isAdminAccountLive("not-an-id")).resolves.toBe(false);
     expect(getUserById).not.toHaveBeenCalled();
+  });
+});
+
+/** An admin account that never enrolled a factor, on an AAL1 session. */
+const unenrolled = () => account({ app_metadata: {}, factors: [] });
+const aal1 = () => claims({ aal: "aal1", amr: [{ method: "password", timestamp: 1_788_739_200 }], email: "boss@minddy.app" });
+
+function setLocal(env: Partial<Record<(typeof LOCAL_KEYS)[number], string>>) {
+  for (const [key, value] of Object.entries(env)) process.env[key] = value;
+}
+
+describe("the desktop app's local owner (MIN-857)", () => {
+  it("lets an administrator in without a second factor on a local instance with the marker", async () => {
+    setLocal({ MINDDY_LOCAL_OWNER_ADMIN: "1", MINDDY_EDITION: "self-hosted", MINDDY_PUBLIC_APP_URL: "http://localhost:6463" });
+    getUserById.mockResolvedValue(unenrolled());
+
+    await expect(isAdminUser({ id: ADMIN }, aal1())).resolves.toBe(true);
+    await expect(getAdminAccess({ id: ADMIN }, aal1())).resolves.toBe("admin");
+    await expect(isAdminAccountLive(ADMIN)).resolves.toBe(true);
+  });
+
+  it("still requires an admin address or role, an active session and an unbanned account", async () => {
+    setLocal({ MINDDY_LOCAL_OWNER_ADMIN: "1", MINDDY_PUBLIC_APP_URL: "http://127.0.0.1:6463" });
+    getUserById.mockResolvedValue(account({ app_metadata: {}, factors: [], email: "someone@example.test" }));
+    await expect(isAdminUser({ id: ADMIN }, aal1())).resolves.toBe(false);
+
+    getUserById.mockResolvedValue(account({ app_metadata: {}, factors: [], banned_until: "2999-01-01T00:00:00.000Z" }));
+    await expect(isAdminUser({ id: ADMIN }, aal1())).resolves.toBe(false);
+
+    getUserById.mockResolvedValue(unenrolled());
+    rpc.mockResolvedValue({ data: { sessionActive: false, mfaAllowed: true }, error: null });
+    await expect(isAdminUser({ id: ADMIN }, aal1())).resolves.toBe(false);
+  });
+
+  it("keeps the usual rule on a local instance without the marker", async () => {
+    setLocal({ MINDDY_EDITION: "self-hosted", MINDDY_PUBLIC_APP_URL: "http://localhost:6463" });
+    getUserById.mockResolvedValue(unenrolled());
+
+    await expect(isAdminUser({ id: ADMIN }, aal1())).resolves.toBe(false);
+    await expect(getAdminAccess({ id: ADMIN }, aal1())).resolves.toBe("needsTwoFactor");
+    await expect(isAdminAccountLive(ADMIN)).resolves.toBe(false);
+  });
+
+  it("refuses the marker on a server address, and says so", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    setLocal({ MINDDY_LOCAL_OWNER_ADMIN: "1", MINDDY_EDITION: "self-hosted", MINDDY_PUBLIC_APP_URL: "https://minddy.example.com" });
+    getUserById.mockResolvedValue(unenrolled());
+
+    await expect(isAdminUser({ id: ADMIN }, aal1())).resolves.toBe(false);
+    await expect(getAdminAccess({ id: ADMIN }, aal1())).resolves.toBe("needsTwoFactor");
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("MINDDY_LOCAL_OWNER_ADMIN is ignored"));
+    warn.mockRestore();
+  });
+
+  it("leaves Cloud unchanged, even on a loopback address with the marker", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    setLocal({ MINDDY_LOCAL_OWNER_ADMIN: "1", MINDDY_EDITION: "cloud", MINDDY_PUBLIC_APP_URL: "http://localhost:3000" });
+    getUserById.mockResolvedValue(unenrolled());
+
+    await expect(isAdminUser({ id: ADMIN }, aal1())).resolves.toBe(false);
+    getUserById.mockResolvedValue(account());
+    await expect(isAdminUser({ id: ADMIN }, claims())).resolves.toBe(true);
+  });
+});
+
+describe("getAdminAccess (MIN-857)", () => {
+  it("tells an administrator without a second factor to enable one", async () => {
+    getUserById.mockResolvedValue(unenrolled());
+    await expect(getAdminAccess({ id: ADMIN }, aal1())).resolves.toBe("needsTwoFactor");
+  });
+
+  it("reports an enrolled administrator on an AAL2 session as admin, and on AAL1 as nothing", async () => {
+    await expect(getAdminAccess({ id: ADMIN }, claims())).resolves.toBe("admin");
+    await expect(getAdminAccess({ id: ADMIN }, aal1())).resolves.toBe("none");
+  });
+
+  it("makes no lookup for an AAL1 session whose claims name no admin address or role", async () => {
+    await expect(
+      getAdminAccess({ id: ADMIN }, claims({ aal: "aal1", email: "someone@example.test" })),
+    ).resolves.toBe("none");
+    expect(getUserById).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("reports nothing for an account that is not an administrator", async () => {
+    getUserById.mockResolvedValue(account({ email: "someone@example.test", app_metadata: {}, factors: [] }));
+    await expect(getAdminAccess({ id: ADMIN }, aal1())).resolves.toBe("none");
   });
 });

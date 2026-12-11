@@ -285,6 +285,61 @@ export function forgeAccessFinding(values) {
   };
 }
 
+const TOTP_SWITCHES = ["GOTRUE_MFA_TOTP_ENROLL_ENABLED", "GOTRUE_MFA_TOTP_VERIFY_ENABLED"];
+
+/**
+ * MIN-857 — administrators need a verified TOTP factor, so an Auth service
+ * that refuses TOTP leaves the admin dashboard unreachable. GoTrue allows
+ * TOTP unless told otherwise: the finding fails when the environment file or
+ * a Compose file of the profile switches it off.
+ */
+export function totpFinding(values, composeTexts = []) {
+  const disabled = TOTP_SWITCHES.filter(
+    (key) =>
+      values[key]?.trim().toLowerCase() === "false" ||
+      composeTexts.some((text) => new RegExp(`\\b${key}\\s*[:=]\\s*["']?false\\b`, "i").test(text)),
+  );
+  if (disabled.length > 0) {
+    return { name: "Two-factor authentication", state: "fail", detail: `TOTP is disabled (${disabled.join(", ")}=false): administrators cannot enroll a factor, so the admin dashboard is unreachable. Remove the setting and restart the auth service.` };
+  }
+  return { name: "Two-factor authentication", state: "pass", detail: "TOTP is not disabled; administrators turn it on in their security settings before they open the admin dashboard." };
+}
+
+function isLoopbackOrigin(value) {
+  try {
+    const url = new URL(String(value ?? "").trim());
+    const host = url.hostname.toLowerCase();
+    return (url.protocol === "http:" || url.protocol === "https:") &&
+      (host === "localhost" || host === "[::1]" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `MINDDY_LOCAL_OWNER_ADMIN` lets administrators skip the second factor only
+ * on the desktop app's own local instance (`lib/local-owner-admin.ts`).
+ * Anywhere else the app ignores it; the doctor says so, since it was most
+ * likely copied from a local `.env.local`. Null when the marker is absent.
+ */
+export function localOwnerAdminFinding(values) {
+  const marker = values.MINDDY_LOCAL_OWNER_ADMIN?.trim();
+  if (!marker || marker === "0") return null;
+  const edition = values.MINDDY_EDITION?.trim();
+  const applies = marker === "1" && (!edition || edition === "self-hosted") && isLoopbackOrigin(values.MINDDY_PUBLIC_APP_URL);
+  return applies
+    ? { name: "Local owner admin access", state: "pass", detail: "administrators of this local instance open the admin dashboard without a second factor." }
+    : { name: "Local owner admin access", state: "warn", detail: "MINDDY_LOCAL_OWNER_ADMIN is ignored: it applies only to the desktop app's local instance on a loopback address. Remove it; administrators need two-factor authentication here." };
+}
+
+function composeTexts(options) {
+  try {
+    return composeFiles(options).filter((file) => existsSync(file)).map((file) => readFileSync(file, "utf8"));
+  } catch {
+    return [];
+  }
+}
+
 function composeFiles(options) {
   const overlay = resolve(options.deployDir, `compose.${options.mode}.yml`);
   if (options.mode === "managed") return [overlay];
@@ -432,6 +487,9 @@ export async function diagnose(options) {
   findings.push(configurationFinding(values));
   findings.push(compatibilityFinding(values));
   findings.push(withOverridesNote(authEmailFinding(values, options.mode), values, ["MINDDY_AUTH_EMAIL"]));
+  findings.push(totpFinding(values, composeTexts(options)));
+  const localOwner = localOwnerAdminFinding(values);
+  if (localOwner) findings.push(localOwner);
   const status = composeStatus(options);
   findings.push({ name: "Container health", state: status.ok ? "pass" : "fail", detail: status.detail });
   findings.push(verificationFinding(options, values));

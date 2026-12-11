@@ -101,7 +101,11 @@ affected.
    Enroll TOTP, verify a current code, and store recovery codes outside the browser.
 3. Sign out, sign in with the password, and complete the TOTP challenge. For an
    address in `ADMIN_EMAILS`, verify administrator access after MFA; do not edit
-   the database to grant yourself a role.
+   the database to grant yourself a role. An administrator without MFA who
+   opens `/admin` gets a screen that sends them to the security settings; the
+   desktop app's local instance is the only one that waives the second factor
+   (`MINDDY_LOCAL_OWNER_ADMIN`). The doctor fails when a
+   `GOTRUE_MFA_TOTP_*_ENABLED` switch is `false`.
 4. Request a password reset and verify that its email opens the local password
    screen, or, without Auth mail, create a reset link from the account sheet.
    Check that old credentials no longer sign in after the change.

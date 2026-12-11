@@ -7,12 +7,16 @@ interface LocalDependencies {
   /** Whether the launcher this app started for `root` is still alive. */
   ownsRuntime: (root: string) => boolean;
   accountSession: (root: string) => Promise<LocalAccountSession | null>;
+  setAccountPassword: (root: string, password: string) => Promise<boolean>;
   stopRuntime: () => void;
   startRuntime: (root: string) => Promise<void>;
   reloadWindow: () => void;
 }
 
-type LocalChannel = "minddy:local-account:session" | "minddy:local-runtime:restart";
+type LocalChannel =
+  | "minddy:local-account:session"
+  | "minddy:local-account:set-password"
+  | "minddy:local-runtime:restart";
 
 /**
  * The local instance this app installed: its channels' `local` policy admits
@@ -30,6 +34,12 @@ export function localHandlers<E>(deps: LocalDependencies): Pick<DesktopIpcHandle
     "minddy:local-account:session": () => {
       const root = ownedRoot();
       return root ? deps.accountSession(root) : null;
+    },
+    // The owner chooses a password (MIN-857), which the app then signs in
+    // with; the keychain copy follows.
+    "minddy:local-account:set-password": async (_event, password) => {
+      const root = ownedRoot();
+      return root && password ? deps.setAccountPassword(root, password) : false;
     },
     // Applies an instance variable changed in the admin dashboard that needs
     // a restart (MIN-847).

@@ -10,6 +10,7 @@ import { NextRequest } from "next/server";
 const h = vi.hoisted(() => ({
   auth: vi.fn(),
   admin: vi.fn(),
+  waived: vi.fn(),
   set: vi.fn(),
   clear: vi.fn(),
   rollback: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock("@/lib/server/admin", () => ({
     }
     return auth;
   },
+  secondFactorWaived: () => h.waived(),
 }));
 vi.mock("@/lib/server/instance-variables", () => ({
   setInstanceVariable: h.set,
@@ -55,6 +57,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.auth.mockResolvedValue({ ok: true, user, claims: freshClaims });
   h.admin.mockResolvedValue(true);
+  h.waived.mockReturnValue(false);
   h.status.mockReturnValue("enabled");
   h.list.mockResolvedValue([]);
   h.set.mockResolvedValue({ ok: true, key: "MINDDY_PUBLIC_SITE_NAME" });
@@ -95,6 +98,22 @@ describe("instance variables route", () => {
     const removal = await DELETE(new NextRequest("http://localhost/api/admin/instance-variables?key=ADMIN_EMAILS", { method: "DELETE" }));
     expect(removal.status).toBe(403);
     expect(h.clear).not.toHaveBeenCalled();
+  });
+
+  it("accepts a recent sign-in instead of a second factor on the desktop app's local instance (MIN-857)", async () => {
+    const signedIn = { aal: "aal1", amr: [{ method: "password", timestamp: now - 60 }], app_metadata: {} };
+    h.auth.mockResolvedValue({ ok: true, user, claims: signedIn });
+    h.set.mockResolvedValue({ ok: true, key: "OPENROUTER_API_KEY" });
+
+    expect((await patch({ key: "OPENROUTER_API_KEY", value: "sk-or-new" })).status).toBe(403);
+    h.waived.mockReturnValue(true);
+    expect((await patch({ key: "OPENROUTER_API_KEY", value: "sk-or-new" })).status).toBe(200);
+
+    // An old sign-in, or an account that turned two-factor authentication on, still asks.
+    h.auth.mockResolvedValue({ ok: true, user, claims: { ...signedIn, amr: [{ method: "password", timestamp: now - 3600 }] } });
+    expect((await patch({ key: "OPENROUTER_API_KEY", value: "sk-or-new" })).status).toBe(403);
+    h.auth.mockResolvedValue({ ok: true, user, claims: { ...signedIn, app_metadata: { mfa_enabled: true } } });
+    expect((await patch({ key: "OPENROUTER_API_KEY", value: "sk-or-new" })).status).toBe(403);
   });
 
   it("writes a plain setting without asking again, and tells the administrators", async () => {

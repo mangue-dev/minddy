@@ -14,8 +14,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 14,
-  "sourceRevision": 14,
+  "revision": 15,
+  "sourceRevision": 15,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-11",
   "compatibility": {
@@ -53,13 +53,17 @@
       "desktop/src/local-account.ts",
       "lib/desktop/local-encryption.ts",
       "desktop/src/local-encryption.ts",
-      "components/auth/auth-entry.tsx"
+      "components/auth/auth-entry.tsx",
+      "lib/local-owner-admin.ts",
+      "lib/desktop/local-reauth.ts",
+      "components/settings/local-account-password.tsx",
+      "scripts/bootstrap-supabase.mjs"
     ]
   },
   "review": {
-    "revision": 14,
-    "fact": "agent:claude-code (Aligned quoted UI labels with the MIN-885 copy audit, checked against messages/*.json; not checked in the running app; rest of the article unchanged since the previous review; no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 1 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-907 desktop app first launch on the single sign-in and sign-up screen: checked against components/auth/auth-entry.tsx, components/auth/auth-chrome.tsx and desktop/src/main.ts; no installation run; existing figures kept); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1141 local instance encryption: checked against lib/desktop/local-encryption.ts, desktop/src/local-encryption.ts, desktop/src/local-installer.ts and scripts/self-hosting-encryption.mjs; no installation run; existing figures kept)",
-    "language": "agent:claude-code (en changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-907 desktop first-launch step, with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1141 encryption passage, in the locale's register and glossary; self-reviewed; agent review, not human acceptance)",
+    "revision": 15,
+    "fact": "agent:claude-code (Aligned quoted UI labels with the MIN-885 copy audit, checked against messages/*.json; not checked in the running app; rest of the article unchanged since the previous review; no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 1 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-907 desktop app first launch on the single sign-in and sign-up screen: checked against components/auth/auth-entry.tsx, components/auth/auth-chrome.tsx and desktop/src/main.ts; no installation run; existing figures kept); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1141 local instance encryption: checked against lib/desktop/local-encryption.ts, desktop/src/local-encryption.ts, desktop/src/local-installer.ts and scripts/self-hosting-encryption.mjs; no installation run; existing figures kept); agent:claude-code (MIN-857: local owner admin access without a second factor, Set my password and the TOTP restart at start, checked against lib/local-owner-admin.ts, desktop/src/local-runtime.ts, desktop/src/local-account.ts, components/settings/local-account-password.tsx and scripts/bootstrap-supabase.mjs; no installation run; existing figures kept)",
+    "language": "agent:claude-code (en changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-907 desktop first-launch step, with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1141 encryption passage, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-857 local admin and password passages with catalog UI labels; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-11"
   },
   "related": [
@@ -77,7 +81,7 @@
       "src": "/documentation/en/install-locally-flow.svg",
       "alt": "Diagram: Desktop app selects the clone. Loopback application: port 6463. Minimal Supabase and durable data. Quitting stops app and backend.",
       "caption": "The desktop app manages startup and shutdown of local services while preserving their stored data.",
-      "revision": 14,
+      "revision": 15,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -109,7 +113,7 @@
       "src": "/documentation/en/install-locally-wizard.webp",
       "alt": "Public installation wizard with the local computer profile selected.",
       "caption": "Choose the personal installation when the desktop app will manage the local services.",
-      "revision": 14,
+      "revision": 15,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -143,6 +147,8 @@ The desktop app includes an installer that runs the whole procedure for you:
 
 The local account is an ordinary account named after your user account on the computer, with the address `owner@local.minddy.app`. It administers the instance, and settings and project ownership work as usual. The app generates its password and keeps it encrypted in the system keychain: you never type it, and the page receives only a session. Whenever the window shows this instance, the app signs the account in by itself behind a short **Opening your minddy…** screen. If you reinstall into a folder whose Supabase data was kept, the app finds the same account again and gives it a new password; your data stays. This applies only to an instance the app installed: a folder opened with **Use an existing installation** › **On this computer** keeps its own accounts and the usual sign-in, and remote servers always use the usual sign-in. The app also writes `MINDDY_CONFIG_OVERRIDES=1` to the folder’s `.env.local`, so the **Instance** tab of the admin dashboard edits the instance variables; see [edit the instance variables](/docs/instance-administration#instance-variables).
 
+The app also writes `MINDDY_LOCAL_OWNER_ADMIN=1` there, so the local account opens the admin dashboard without two-factor authentication; an instance installed by an earlier version of the app gets this value at its next start. See [establish privileged access](/docs/instance-administration#instance-administration). To sign in to this instance from a browser on the same computer, give the account a password with **Set my password** in your security settings; the app then signs in with that password.
+
 Node.js, pnpm and Supabase CLI install without administrator rights into a `toolchain` folder inside the app’s user data folder. Node.js comes from the official nodejs.org archive, checked against its published SHA-256 checksums; pnpm 10.28.0 and Supabase CLI 2.115.0 install with npm. This Node.js does not replace one already on the system: the app puts it first on `PATH` only for its installer and local runtime.
 
 Git and Docker go through your system’s own confirmation. On macOS, confirm the command line developer tools in Apple’s dialog to get Git. On Windows, the app adds the portable MinGit from Git for Windows, after checking its digest, to the same app folder. On macOS and Windows, the app downloads Docker Desktop, checks that Docker Inc signed it, installs it and opens it. macOS may ask for an administrator password; Windows asks through User Account Control and shows Docker’s own installer. Then accept Docker Desktop’s license and permission prompts. On Linux, one system password prompt installs Git with your distribution’s package manager and Docker Engine with Docker’s official `get.docker.com` script, starts the Docker service and adds you to the `docker` group. Sign out and back in so your account can use Docker, then click **Try again**.
@@ -167,6 +173,8 @@ pnpm install --frozen-lockfile
 New local installations encrypt workspace content by default. To record an explicit choice, run `pnpm bootstrap:supabase -- --minimal --app-url http://localhost:6463 --encryption enabled` (or `--encryption disabled`) in the clone before opening it in the app; later starts keep the saved choice.
 
 Open the **Self-host minddy** step as in the first step above, choose **Use an existing installation**, then **On this computer**, and select the clone root. The app invokes `self-host:local --no-open`, prepares minimal Supabase, applies migrations and Storage configuration, builds when needed and waits for `/api/health` before opening sign-up. The app binds to loopback port 6463, remembers the folder and owns both startup and shutdown. The public installation guide describes the same personal installation.
+
+At each start, if the local Supabase is still running with two-factor authentication off while the clone’s configuration turns it on, as after an update from an older release, minddy restarts Supabase once so that the setting applies. Your data stays.
 
 ![Public installation wizard with the local computer profile selected.](/documentation/en/install-locally-wizard.webp)
 

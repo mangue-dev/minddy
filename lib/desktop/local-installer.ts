@@ -228,6 +228,18 @@ export function withConfigOverrides(envText: string): string {
 }
 
 /**
+ * The instance on this computer lets its administrator into the admin
+ * dashboard without a second factor (MIN-857, `lib/local-owner-admin.ts`):
+ * whoever uses the computer can already read the instance's service key. A
+ * value already in the file — `0` written by hand — is kept.
+ */
+export function withLocalOwnerAdmin(envText: string): string {
+  return /^\s*MINDDY_LOCAL_OWNER_ADMIN\s*=\s*\S/m.test(envText)
+    ? envText
+    : withEnvValue(envText, "MINDDY_LOCAL_OWNER_ADMIN", "1");
+}
+
+/**
  * How a desktop app sees the person's tools.
  *
  * An app started from the Dock or a launcher does not inherit the terminal's

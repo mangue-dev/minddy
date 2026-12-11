@@ -43,6 +43,8 @@ const bridge: DesktopBridge = {
 
   openServerPicker: () => ipc.send("minddy:server-picker:open"),
   localSession: () => ipc.invoke("minddy:local-account:session"),
+  setLocalPassword: (password) =>
+    ipc.invoke("minddy:local-account:set-password", typeof password === "string" ? password : null),
   serverChoice: {
     state: () => ipc.invoke("minddy:server-choice:state"),
     useCloud: () => ipc.invoke("minddy:server-choice:cloud"),

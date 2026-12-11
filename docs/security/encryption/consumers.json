@@ -416,7 +416,7 @@
     "file": "app/api/auth/lookup/route.ts",
     "operation": "rpc",
     "resource": "auth_account_status",
-    "line": 39,
+    "line": 41,
     "storage": false
   },
   {
@@ -1851,21 +1851,28 @@
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_admin_account",
-    "line": 42,
+    "line": 43,
     "storage": false
   },
   {
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_user_usage_since",
-    "line": 80,
+    "line": 81,
+    "storage": false
+  },
+  {
+    "file": "lib/server/admin-users.ts",
+    "operation": "rpc",
+    "resource": "get_role_admin_accounts",
+    "line": 199,
     "storage": false
   },
   {
     "file": "lib/server/admin.ts",
     "operation": "rpc",
     "resource": "auth_authorization_state",
-    "line": 98,
+    "line": 134,
     "storage": false
   },
   {
@@ -2446,14 +2453,14 @@
     "file": "lib/server/ai-usage.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 230,
+    "line": 246,
     "storage": false
   },
   {
     "file": "lib/server/ai-usage.ts",
     "operation": "from",
     "resource": "ai_usage",
-    "line": 302,
+    "line": 318,
     "storage": false
   },
   {
@@ -3783,126 +3790,126 @@
     "file": "lib/server/encryption/agent-routine-content-backfill.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 24,
+    "line": 25,
     "storage": false
   },
   {
     "file": "lib/server/encryption/agent-routine-content-backfill.ts",
     "operation": "from",
     "resource": "agent_routines",
-    "line": 61,
+    "line": 63,
     "storage": false
   },
   {
     "file": "lib/server/encryption/ai-decision-evaluation-backfill.ts",
     "operation": "from",
     "resource": "ai_decision_evaluations",
+    "line": 27,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/ai-decision-evaluation-backfill.ts",
+    "operation": "from",
+    "resource": "ai_decision_evaluations",
+    "line": 51,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/ai-decision-evaluation-backfill.ts",
+    "operation": "from",
+    "resource": "ai_decision_evaluations",
+    "line": 68,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/api-key-backfill.ts",
+    "operation": "from",
+    "resource": "api_keys",
+    "line": 19,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/api-key-backfill.ts",
+    "operation": "from",
+    "resource": "api_keys",
     "line": 26,
     "storage": false
   },
   {
-    "file": "lib/server/encryption/ai-decision-evaluation-backfill.ts",
+    "file": "lib/server/encryption/api-key-backfill.ts",
     "operation": "from",
-    "resource": "ai_decision_evaluations",
+    "resource": "api_keys",
     "line": 49,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/ai-decision-evaluation-backfill.ts",
-    "operation": "from",
-    "resource": "ai_decision_evaluations",
-    "line": 66,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/api-key-backfill.ts",
-    "operation": "from",
-    "resource": "api_keys",
-    "line": 18,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/api-key-backfill.ts",
-    "operation": "from",
-    "resource": "api_keys",
-    "line": 24,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/api-key-backfill.ts",
-    "operation": "from",
-    "resource": "api_keys",
-    "line": 47,
     "storage": false
   },
   {
     "file": "lib/server/encryption/api-key-backfill.ts",
     "operation": "rpc",
     "resource": "confirm_encrypted_content",
-    "line": 60,
+    "line": 62,
     "storage": false
   },
   {
     "file": "lib/server/encryption/app-config-backfill.ts",
     "operation": "from",
     "resource": "app_config",
-    "line": 15,
+    "line": 16,
     "storage": false
   },
   {
     "file": "lib/server/encryption/app-config-backfill.ts",
     "operation": "rpc",
     "resource": "mark_app_config_attempt",
-    "line": 31,
+    "line": 33,
     "storage": false
   },
   {
     "file": "lib/server/encryption/app-config-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_app_config_value",
-    "line": 50,
+    "line": 52,
     "storage": false
   },
   {
     "file": "lib/server/encryption/app-tab-backfill.ts",
     "operation": "from",
     "resource": "app_tabs",
-    "line": 21,
+    "line": 22,
     "storage": false
   },
   {
     "file": "lib/server/encryption/app-tab-backfill.ts",
     "operation": "from",
     "resource": "app_tabs",
-    "line": 49,
+    "line": 51,
     "storage": false
   },
   {
     "file": "lib/server/encryption/app-tab-backfill.ts",
     "operation": "from",
     "resource": "app_tabs",
-    "line": 65,
+    "line": 67,
     "storage": false
   },
   {
     "file": "lib/server/encryption/attachment-metadata-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 38,
+    "line": 39,
     "storage": false
   },
   {
     "file": "lib/server/encryption/attachment-metadata-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_attachment_metadata_v2",
-    "line": 78,
+    "line": 80,
     "storage": false
   },
   {
     "file": "lib/server/encryption/attachment-metadata-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_page_file_metadata",
-    "line": 86,
+    "line": 88,
     "storage": false
   },
   {
@@ -4007,28 +4014,28 @@
     "file": "lib/server/encryption/billing-identity-backfill.ts",
     "operation": "from",
     "resource": "billing_accounts",
-    "line": 20,
+    "line": 21,
     "storage": false
   },
   {
     "file": "lib/server/encryption/billing-identity-backfill.ts",
     "operation": "from",
     "resource": "billing_accounts",
-    "line": 27,
+    "line": 29,
     "storage": false
   },
   {
     "file": "lib/server/encryption/billing-identity-backfill.ts",
     "operation": "from",
     "resource": "billing_accounts",
-    "line": 59,
+    "line": 61,
     "storage": false
   },
   {
     "file": "lib/server/encryption/billing-identity-backfill.ts",
     "operation": "rpc",
     "resource": "confirm_encrypted_content",
-    "line": 71,
+    "line": 73,
     "storage": false
   },
   {
@@ -4112,28 +4119,28 @@
     "file": "lib/server/encryption/feedback-identity-backfill.ts",
     "operation": "rpc",
     "resource": "mark_feedback_identity_attempt",
-    "line": 17,
+    "line": 18,
     "storage": false
   },
   {
     "file": "lib/server/encryption/feedback-identity-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 44,
+    "line": 45,
     "storage": false
   },
   {
     "file": "lib/server/encryption/feedback-identity-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_feedback_otp_email",
-    "line": 73,
+    "line": 75,
     "storage": false
   },
   {
     "file": "lib/server/encryption/feedback-identity-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_feedback_user_identity",
-    "line": 113,
+    "line": 115,
     "storage": false
   },
   {
@@ -4175,21 +4182,21 @@
     "file": "lib/server/encryption/feedback-sso-backfill.ts",
     "operation": "rpc",
     "resource": "mark_feedback_sso_attempt",
-    "line": 10,
+    "line": 11,
     "storage": false
   },
   {
     "file": "lib/server/encryption/feedback-sso-backfill.ts",
     "operation": "from",
     "resource": "feedback_boards",
-    "line": 28,
+    "line": 29,
     "storage": false
   },
   {
     "file": "lib/server/encryption/feedback-sso-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_feedback_sso_secret",
-    "line": 57,
+    "line": 59,
     "storage": false
   },
   {
@@ -4427,14 +4434,14 @@
     "file": "lib/server/encryption/forge-default-branch-backfill.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 23,
+    "line": 24,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-default-branch-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_forge_default_branch",
-    "line": 56,
+    "line": 58,
     "storage": false
   },
   {
@@ -4462,196 +4469,196 @@
     "file": "lib/server/encryption/forge-oauth-token-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 26,
+    "line": 27,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-oauth-token-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 45,
+    "line": 47,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-oauth-token-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 50,
+    "line": 52,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-oauth-token-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 79,
+    "line": 81,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-oauth-token-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 89,
+    "line": 91,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-oauth-token-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 98,
+    "line": 100,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-relay-audit-backfill.ts",
     "operation": "from",
     "resource": "forge_relay_audit",
-    "line": 15,
+    "line": 16,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-relay-audit-backfill.ts",
     "operation": "rpc",
     "resource": "scrub_forge_relay_audit_detail",
-    "line": 29,
+    "line": 31,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-relay-delivery-backfill.ts",
     "operation": "from",
     "resource": "forge_relay_deliveries",
-    "line": 26,
+    "line": 27,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-relay-delivery-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_forge_relay_delivery_content",
-    "line": 66,
+    "line": 68,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-relay-instance-backfill.ts",
     "operation": "from",
     "resource": "forge_relay_instances",
-    "line": 23,
+    "line": 24,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-relay-instance-backfill.ts",
     "operation": "from",
     "resource": "forge_relay_instances",
+    "line": 60,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/forge-relay-instance-backfill.ts",
+    "operation": "from",
+    "resource": "forge_relay_instances",
+    "line": 77,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/forge-relay-provisioning-backfill.ts",
+    "operation": "from",
+    "resource": "forge_relay_provisioning",
+    "line": 20,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/forge-relay-provisioning-backfill.ts",
+    "operation": "from",
+    "resource": "forge_relay_provisioning",
+    "line": 45,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/forge-relay-provisioning-backfill.ts",
+    "operation": "from",
+    "resource": "forge_relay_provisioning",
     "line": 58,
     "storage": false
   },
   {
-    "file": "lib/server/encryption/forge-relay-instance-backfill.ts",
+    "file": "lib/server/encryption/forge-relay-user-delivery-backfill.ts",
     "operation": "from",
-    "resource": "forge_relay_instances",
-    "line": 75,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/forge-relay-provisioning-backfill.ts",
-    "operation": "from",
-    "resource": "forge_relay_provisioning",
-    "line": 19,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/forge-relay-provisioning-backfill.ts",
-    "operation": "from",
-    "resource": "forge_relay_provisioning",
-    "line": 43,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/forge-relay-provisioning-backfill.ts",
-    "operation": "from",
-    "resource": "forge_relay_provisioning",
-    "line": 56,
+    "resource": "forge_relay_user_deliveries",
+    "line": 24,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-relay-user-delivery-backfill.ts",
     "operation": "from",
     "resource": "forge_relay_user_deliveries",
-    "line": 23,
+    "line": 53,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-relay-user-delivery-backfill.ts",
     "operation": "from",
     "resource": "forge_relay_user_deliveries",
-    "line": 51,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/forge-relay-user-delivery-backfill.ts",
-    "operation": "from",
-    "resource": "forge_relay_user_deliveries",
-    "line": 65,
+    "line": 67,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-repository-name-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 39,
+    "line": 40,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-repository-name-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_forge_repository_name",
-    "line": 90,
+    "line": 92,
     "storage": false
   },
   {
     "file": "lib/server/encryption/forge-repository-name-backfill.ts",
     "operation": "from",
     "resource": "forge_repository_names",
-    "line": 104,
+    "line": 106,
     "storage": false
   },
   {
     "file": "lib/server/encryption/github-comment-url-backfill.ts",
     "operation": "from",
     "resource": "github_issue_comment_syncs",
-    "line": 33,
+    "line": 34,
     "storage": false
   },
   {
     "file": "lib/server/encryption/github-comment-url-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_github_comment_url",
-    "line": 66,
+    "line": 68,
     "storage": false
   },
   {
     "file": "lib/server/encryption/github-comment-url-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_github_comment_url",
-    "line": 81,
+    "line": 83,
     "storage": false
   },
   {
     "file": "lib/server/encryption/github-issue-metadata-backfill.ts",
     "operation": "from",
     "resource": "github_issue_sync_metadata",
-    "line": 29,
+    "line": 30,
     "storage": false
   },
   {
     "file": "lib/server/encryption/github-issue-metadata-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_github_issue_metadata",
-    "line": 57,
+    "line": 59,
     "storage": false
   },
   {
     "file": "lib/server/encryption/github-issue-metadata-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_github_issue_metadata",
-    "line": 69,
+    "line": 71,
     "storage": false
   },
   {
@@ -4672,28 +4679,28 @@
     "file": "lib/server/encryption/integration-backfill.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 20,
+    "line": 21,
     "storage": false
   },
   {
     "file": "lib/server/encryption/integration-backfill.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 26,
+    "line": 28,
     "storage": false
   },
   {
     "file": "lib/server/encryption/integration-backfill.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 56,
+    "line": 58,
     "storage": false
   },
   {
     "file": "lib/server/encryption/integration-backfill.ts",
     "operation": "rpc",
     "resource": "confirm_encrypted_content",
-    "line": 68,
+    "line": 70,
     "storage": false
   },
   {
@@ -4770,14 +4777,14 @@
     "file": "lib/server/encryption/numo-activity-backfill.ts",
     "operation": "from",
     "resource": "numo_turn_events",
-    "line": 22,
+    "line": 23,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-activity-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_activity_payload",
-    "line": 54,
+    "line": 56,
     "storage": false
   },
   {
@@ -4791,245 +4798,245 @@
     "file": "lib/server/encryption/numo-conversation-title-backfill.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 22,
+    "line": 23,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-conversation-title-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_conversation_title",
-    "line": 46,
+    "line": 48,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-error-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_error_bundle",
-    "line": 40,
+    "line": 41,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-error-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 72,
+    "line": 73,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-error-backfill.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 83,
+    "line": 85,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-error-backfill.ts",
     "operation": "from",
     "resource": "numo_routine_occurrences",
-    "line": 88,
+    "line": 90,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-final-content-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_final_content",
-    "line": 70,
+    "line": 71,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-final-content-backfill.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 92,
+    "line": 93,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-final-content-backfill.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 101,
+    "line": 103,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-final-content-backfill.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 123,
+    "line": 125,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-surface-destination-backfill.ts",
     "operation": "from",
     "resource": "numo_surface_events",
-    "line": 22,
+    "line": 23,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-surface-destination-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_surface_destination",
-    "line": 49,
+    "line": 51,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-tool-content-backfill.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 126,
+    "line": 127,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-tool-content-backfill.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 144,
+    "line": 146,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-tool-content-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_tool_message",
-    "line": 156,
+    "line": 158,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-tool-content-backfill.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 185,
+    "line": 187,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-tool-content-backfill.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 202,
+    "line": 205,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-tool-content-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_tool_message",
-    "line": 213,
+    "line": 216,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-tool-content-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_tool_checkpoint",
-    "line": 222,
+    "line": 225,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-tool-content-backfill.ts",
     "operation": "from",
     "resource": "numo_tool_operations",
-    "line": 237,
+    "line": 240,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-tool-content-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_tool_operation",
-    "line": 278,
+    "line": 282,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-turn-intent-backfill.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 20,
+    "line": 21,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-turn-intent-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_turn_intent",
-    "line": 49,
+    "line": 51,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-turn-intent-backfill.ts",
     "operation": "rpc",
     "resource": "mark_numo_turn_intent_attempt",
-    "line": 55,
+    "line": 57,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-turn-intent-backfill.ts",
     "operation": "rpc",
     "resource": "mark_numo_turn_intent_attempt",
-    "line": 64,
+    "line": 66,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-user-message-backfill.ts",
     "operation": "from",
     "resource": "assistant_messages",
-    "line": 21,
+    "line": 22,
     "storage": false
   },
   {
     "file": "lib/server/encryption/numo-user-message-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_numo_user_message",
-    "line": 65,
+    "line": 67,
     "storage": false
   },
   {
     "file": "lib/server/encryption/oauth-client-backfill.ts",
     "operation": "from",
     "resource": "oauth_clients",
-    "line": 18,
+    "line": 19,
     "storage": false
   },
   {
     "file": "lib/server/encryption/oauth-client-backfill.ts",
     "operation": "from",
     "resource": "oauth_clients",
-    "line": 24,
+    "line": 26,
     "storage": false
   },
   {
     "file": "lib/server/encryption/oauth-client-backfill.ts",
     "operation": "from",
     "resource": "oauth_clients",
-    "line": 50,
+    "line": 52,
     "storage": false
   },
   {
     "file": "lib/server/encryption/oauth-client-backfill.ts",
     "operation": "rpc",
     "resource": "confirm_encrypted_content",
-    "line": 64,
+    "line": 66,
     "storage": false
   },
   {
     "file": "lib/server/encryption/oauth-code-backfill.ts",
     "operation": "from",
     "resource": "oauth_authorization_codes",
-    "line": 18,
+    "line": 19,
     "storage": false
   },
   {
     "file": "lib/server/encryption/oauth-code-backfill.ts",
     "operation": "from",
     "resource": "oauth_authorization_codes",
-    "line": 24,
+    "line": 26,
     "storage": false
   },
   {
     "file": "lib/server/encryption/oauth-code-backfill.ts",
     "operation": "from",
     "resource": "oauth_authorization_codes",
-    "line": 50,
+    "line": 52,
     "storage": false
   },
   {
     "file": "lib/server/encryption/oauth-code-backfill.ts",
     "operation": "rpc",
     "resource": "confirm_encrypted_content",
-    "line": 65,
+    "line": 67,
     "storage": false
   },
   {
@@ -5050,27 +5057,13 @@
     "file": "lib/server/encryption/page-content-backfill.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 24,
+    "line": 25,
     "storage": false
   },
   {
     "file": "lib/server/encryption/page-content-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_verified_content_backfill",
-    "line": 75,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/personal-mcp-backfill.ts",
-    "operation": "from",
-    "resource": null,
-    "line": 30,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/personal-mcp-backfill.ts",
-    "operation": "from",
-    "resource": null,
     "line": 77,
     "storage": false
   },
@@ -5078,42 +5071,56 @@
     "file": "lib/server/encryption/personal-mcp-backfill.ts",
     "operation": "from",
     "resource": null,
-    "line": 91,
+    "line": 31,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/personal-mcp-backfill.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 79,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/personal-mcp-backfill.ts",
+    "operation": "from",
+    "resource": null,
+    "line": 93,
     "storage": false
   },
   {
     "file": "lib/server/encryption/pr-comment-edit-backfill.ts",
     "operation": "from",
     "resource": "pr_comment_edits",
-    "line": 26,
+    "line": 27,
     "storage": false
   },
   {
     "file": "lib/server/encryption/pr-comment-edit-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_pr_comment_edit_body",
-    "line": 48,
+    "line": 50,
     "storage": false
   },
   {
     "file": "lib/server/encryption/pr-comment-edit-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_pr_comment_edit_body",
-    "line": 59,
+    "line": 61,
     "storage": false
   },
   {
     "file": "lib/server/encryption/project-content-backfill.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 23,
+    "line": 24,
     "storage": false
   },
   {
     "file": "lib/server/encryption/project-content-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_verified_content_backfill",
-    "line": 60,
+    "line": 62,
     "storage": false
   },
   {
@@ -5190,21 +5197,21 @@
     "file": "lib/server/encryption/project-webhook-secret-backfill.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 23,
+    "line": 24,
     "storage": false
   },
   {
     "file": "lib/server/encryption/project-webhook-secret-backfill.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 53,
+    "line": 55,
     "storage": false
   },
   {
     "file": "lib/server/encryption/project-webhook-secret-backfill.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 66,
+    "line": 68,
     "storage": false
   },
   {
@@ -5232,77 +5239,77 @@
     "file": "lib/server/encryption/pull-request-content-backfill.ts",
     "operation": "from",
     "resource": "pull_requests",
-    "line": 25,
+    "line": 26,
     "storage": false
   },
   {
     "file": "lib/server/encryption/pull-request-content-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_pull_request_content",
-    "line": 60,
+    "line": 62,
     "storage": false
   },
   {
     "file": "lib/server/encryption/pull-request-content-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_pull_request_content",
-    "line": 73,
+    "line": 75,
     "storage": false
   },
   {
     "file": "lib/server/encryption/pull-request-url-backfill.ts",
     "operation": "from",
     "resource": "pull_requests",
+    "line": 26,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/pull-request-url-backfill.ts",
+    "operation": "rpc",
+    "resource": "migrate_pull_request_url",
+    "line": 44,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/pull-request-url-backfill.ts",
+    "operation": "rpc",
+    "resource": "migrate_pull_request_url",
+    "line": 59,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/pull-request-url-backfill.ts",
+    "operation": "rpc",
+    "resource": "migrate_pull_request_url",
+    "line": 66,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/push-backfill.ts",
+    "operation": "from",
+    "resource": "push_subscriptions",
+    "line": 19,
+    "storage": false
+  },
+  {
+    "file": "lib/server/encryption/push-backfill.ts",
+    "operation": "from",
+    "resource": "push_subscriptions",
     "line": 25,
     "storage": false
   },
   {
-    "file": "lib/server/encryption/pull-request-url-backfill.ts",
-    "operation": "rpc",
-    "resource": "migrate_pull_request_url",
-    "line": 42,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/pull-request-url-backfill.ts",
-    "operation": "rpc",
-    "resource": "migrate_pull_request_url",
-    "line": 57,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/pull-request-url-backfill.ts",
-    "operation": "rpc",
-    "resource": "migrate_pull_request_url",
-    "line": 64,
-    "storage": false
-  },
-  {
     "file": "lib/server/encryption/push-backfill.ts",
     "operation": "from",
     "resource": "push_subscriptions",
-    "line": 18,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/push-backfill.ts",
-    "operation": "from",
-    "resource": "push_subscriptions",
-    "line": 23,
-    "storage": false
-  },
-  {
-    "file": "lib/server/encryption/push-backfill.ts",
-    "operation": "from",
-    "resource": "push_subscriptions",
-    "line": 51,
+    "line": 53,
     "storage": false
   },
   {
     "file": "lib/server/encryption/push-backfill.ts",
     "operation": "rpc",
     "resource": "confirm_encrypted_content",
-    "line": 69,
+    "line": 71,
     "storage": false
   },
   {
@@ -5372,14 +5379,14 @@
     "file": "lib/server/encryption/share-token-backfill.ts",
     "operation": "from",
     "resource": "view_shares",
-    "line": 23,
+    "line": 24,
     "storage": false
   },
   {
     "file": "lib/server/encryption/share-token-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_view_share_token",
-    "line": 52,
+    "line": 54,
     "storage": false
   },
   {
@@ -5428,35 +5435,35 @@
     "file": "lib/server/encryption/user-ai-key-backfill.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 22,
+    "line": 23,
     "storage": false
   },
   {
     "file": "lib/server/encryption/user-ai-key-backfill.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 56,
+    "line": 58,
     "storage": false
   },
   {
     "file": "lib/server/encryption/user-ai-key-backfill.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 75,
+    "line": 77,
     "storage": false
   },
   {
     "file": "lib/server/encryption/view-content-backfill.ts",
     "operation": "from",
     "resource": "views",
-    "line": 23,
+    "line": 24,
     "storage": false
   },
   {
     "file": "lib/server/encryption/view-content-backfill.ts",
     "operation": "rpc",
     "resource": "migrate_verified_content_backfill",
-    "line": 61,
+    "line": 63,
     "storage": false
   },
   {
@@ -8277,105 +8284,105 @@
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 73,
+    "line": 74,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 196,
+    "line": 208,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "create_project_invitation_encrypted_role_guarded",
-    "line": 231,
+    "line": 243,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "create_project_invitation_role_guarded",
-    "line": 245,
+    "line": 257,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 343,
+    "line": 359,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 403,
+    "line": 419,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "remove_project_member_guarded",
-    "line": 500,
+    "line": 516,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 548,
+    "line": 564,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 666,
+    "line": 682,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 705,
+    "line": 721,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "update_project_member_role_guarded",
-    "line": 780,
+    "line": 796,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "update_project_invitation_role_guarded",
-    "line": 821,
+    "line": 837,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "transfer_project_ownership_guarded",
-    "line": 858,
+    "line": 874,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 910,
+    "line": 926,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 952,
+    "line": 968,
     "storage": false
   },
   {
@@ -9082,14 +9089,14 @@
     "file": "lib/server/numo/start-intent.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 155,
+    "line": 159,
     "storage": false
   },
   {
     "file": "lib/server/numo/start-intent.ts",
     "operation": "from",
     "resource": "conversations",
-    "line": 191,
+    "line": 196,
     "storage": false
   },
   {
@@ -9586,56 +9593,56 @@
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 126,
-    "storage": false
-  },
-  {
-    "file": "lib/server/numo/wake.ts",
-    "operation": "from",
-    "resource": "conversations",
     "line": 127,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
-    "resource": "numo_wakes",
-    "line": 140,
+    "resource": "conversations",
+    "line": 128,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 157,
+    "line": 141,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 189,
+    "line": 158,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 200,
+    "line": 199,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/wake.ts",
+    "operation": "from",
+    "resource": "numo_wakes",
+    "line": 210,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 207,
+    "line": 217,
     "storage": false
   },
   {
     "file": "lib/server/numo/wake.ts",
     "operation": "from",
     "resource": "numo_wakes",
-    "line": 235,
+    "line": 245,
     "storage": false
   },
   {
@@ -10629,42 +10636,42 @@
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2716,
+    "line": 2724,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2904,
+    "line": 2912,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2915,
+    "line": 2923,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2949,
+    "line": 2957,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "rpc",
     "resource": "discard_blank_page_guarded",
-    "line": 2997,
+    "line": 3005,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "rpc",
     "resource": "restore_page_guarded",
-    "line": 3057,
+    "line": 3065,
     "storage": false
   },
   {

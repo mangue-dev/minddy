@@ -32,6 +32,7 @@ describe("instance variable registry", () => {
     "VERCEL_ENV",
     "STRIPE_SECRET_KEY",
     "MINDDY_MANAGED_AI",
+    "MINDDY_LOCAL_OWNER_ADMIN",
     CONFIG_OVERRIDES_SWITCH,
   ])("never overrides %s", (key) => {
     expect(isOverridableKey(key)).toBe(false);

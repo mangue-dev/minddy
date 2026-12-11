@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { createServerSupabase } from "@/lib/supabase-server";
-import { isAdminUser } from "@/lib/server/admin";
+import { getAdminAccess } from "@/lib/server/admin";
+import { AdminTwoFactorRequired } from "@/components/admin/admin-two-factor-required";
 import { noteVerifiedSigningKey, verificationJwks } from "@/lib/server/auth-jwks";
 import { appPageMetadata } from "@/lib/app-metadata";
 
@@ -18,7 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * Server gate for `/admin`. The middleware (`proxy.ts`) already bounces logged-out
  * visitors to /login; here we additionally require the session to be a minddy
- * admin, redirecting everyone else back home. We verify the JWT locally via
+ * admin, redirecting everyone else back home. An administrator who has not
+ * enabled two-factor authentication yet is told how to (MIN-857) instead of
+ * being sent home without a word. We verify the JWT locally via
  * getClaims() (no GoTrue round-trip) — same path as `getAuthedUser`.
  */
 export default async function AdminLayout({
@@ -44,7 +47,9 @@ export default async function AdminLayout({
     app_metadata: claims.app_metadata ?? {},
   } as Pick<User, "id" | "email" | "app_metadata">;
 
-  if (!(await isAdminUser(user, claims as unknown as Record<string, unknown>))) {
+  const access = await getAdminAccess(user, claims as unknown as Record<string, unknown>);
+  if (access === "needsTwoFactor") return <AdminTwoFactorRequired />;
+  if (access !== "admin") {
     redirect("/home");
   }
 
