@@ -519,6 +519,9 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
   // The last row seen for the selection: the held PR must still have a row
   // to render when a refetch no longer returns it.
   const selectedRowRef = useRef<PullRequestListItem | null>(null);
+  // Bumped when `restateHeldRow` changes that copy, which no list read
+  // would otherwise bring back into `pullRequests`.
+  const [heldRowRevision, setHeldRowRevision] = useState(0);
   const pullRequests = useMemo(() => {
     const rows = new Map([
       ...active.pullRequests, ...completed.pullRequests,
@@ -528,7 +531,7 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
       rows.set(heldPrId, heldRow);
     }
     return [...rows.values()];
-  }, [active.pullRequests, completed.pullRequests, heldPrId]);
+  }, [active.pullRequests, completed.pullRequests, heldPrId, heldRowRevision]);
   // When the page last wrote each PR's state: a forge read received before
   // that instant says nothing about the write (see `pullRequestStatesToReconcile`).
   const localWriteAtRef = useRef(new Map<string, number>());
@@ -539,7 +542,9 @@ function PullRequestsPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
    */
   const restateHeldRow = useCallback((prId: string, state: PullRequestListItem["pr_state"]) => {
     const row = selectedRowRef.current;
-    if (row?.prId === prId) selectedRowRef.current = { ...row, pr_state: state };
+    if (row?.prId !== prId || row.pr_state === state) return;
+    selectedRowRef.current = { ...row, pr_state: state };
+    setHeldRowRevision((revision) => revision + 1);
   }, []);
   const selectPr = useCallback((prId: string) => {
     setSelectedPrId(prId);
