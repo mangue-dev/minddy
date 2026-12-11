@@ -62,6 +62,8 @@ export interface InstanceVariable {
 export const INSTANCE_VARIABLES: InstanceVariable[] = [
   { key: "OPENROUTER_API_KEY", theme: "ai", kind: "secret", applies: "live", sensitive: true },
   { key: "ADMIN_EMAILS", theme: "administrators", kind: "emailList", applies: "live", sensitive: true },
+  // Turning Auth mail off opens sign-up without address confirmation (MIN-855).
+  { key: "MINDDY_AUTH_EMAIL", theme: "email", kind: "boolean", applies: "live", sensitive: true },
   { key: "EMAIL_PROVIDER", theme: "email", kind: "choice", choices: ["resend", "console"], applies: "live", sensitive: true },
   { key: "RESEND_API_KEY", theme: "email", kind: "secret", applies: "live", sensitive: true },
   { key: "INVITATION_EMAIL_FROM", theme: "email", kind: "text", applies: "live" },

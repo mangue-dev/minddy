@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthedUserAlongside, type AuthedResult } from "@/lib/server/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
+import { hasTrustedAddress } from "@/lib/server/address-trust";
 import { hasMfaEnabled } from "@/lib/mfa";
 import { BACKEND_REQUEST_TIMEOUT_MS } from "@/lib/backend-availability";
 
@@ -75,7 +76,9 @@ function isAdminAccount(user: Pick<User, "id">, account: User | null | undefined
   )
     return false;
   if (hasAdminRole(account)) return true;
-  return !!account.email_confirmed_at && isAdminEmail(account.email);
+  // An address created without mail confirmation (MIN-855) grants nothing
+  // once the instance has mail to prove it with.
+  return hasTrustedAddress(account) && isAdminEmail(account.email);
 }
 
 /**

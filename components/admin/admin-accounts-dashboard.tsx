@@ -36,6 +36,7 @@ import {ADMIN_SECTIONS, adminSectionAnchor} from "@/lib/admin-sections";
 import {Tooltip, TooltipContent, TooltipTrigger} from "@/components/ui/tooltip";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { fetchSeeded } from "@/lib/server-seed";
+import { ShareLinkField } from "@/components/pages/share-choices";
 
 /**
  * `/admin` → “Accounts” (MIN-829): how many accounts the instance has, then
@@ -118,6 +119,11 @@ function UserSheet({
   const [busyQuota, setBusyQuota] = useState(false);
   /** The period reset register — `null` as long as it loads. */
   const [resets, setResets] = useState<AdminQuotaReset[] | null>(null);
+  // Without Auth mail (MIN-855), "Forgot password" sends people here: the
+  // administrator creates a one-time link and hands it over.
+  const offerResetLink = useAdminCapabilities().configured("authEmail") === false;
+  const [resetLink, setResetLink] = useState<string | null>(null);
+  const [creatingLink, setCreatingLink] = useState(false);
 
   // The panel fills up with each opening (and with each subsequent count).
   useEffect(() => {
@@ -174,6 +180,25 @@ function UserSheet({
       month: "short",
       year: "numeric",
     });
+
+  const createResetLink = async () => {
+    if (creatingLink || !user) return;
+    setCreatingLink(true);
+    try {
+      const response = await fetch("/api/admin/users/recovery-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.userId }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { url?: string };
+      if (!response.ok || !data.url) throw new Error("recovery link");
+      setResetLink(data.url);
+    } catch {
+      toast.error(t("users.resetLinkFailed"));
+    } finally {
+      setCreatingLink(false);
+    }
+  };
 
   const savePlan = async () => {
     if (savingPlan) return;
@@ -327,6 +352,23 @@ function UserSheet({
                 </Badge>
               }
             />
+            {offerResetLink ? (
+              <SettingsRow
+                label={t("users.resetLinkLabel")}
+                hint={t("users.resetLinkHint")}
+                orientation={resetLink ? "vertical" : undefined}
+                control={
+                  resetLink ? undefined : (
+                    <Button size="sm" variant="outline" onClick={() => void createResetLink()} disabled={creatingLink}>
+                      {creatingLink ? <Spinner /> : null}
+                      {t("users.resetLinkCreate")}
+                    </Button>
+                  )
+                }
+              >
+                {resetLink ? <ShareLinkField url={resetLink} title={t("users.resetLinkLabel")} /> : null}
+              </SettingsRow>
+            ) : null}
           </SettingsGroup>
 
           {/* Usage budget and support resets. */}

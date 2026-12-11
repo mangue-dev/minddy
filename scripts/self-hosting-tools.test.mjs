@@ -24,7 +24,7 @@ import {
   recordCheckpoint,
   renderEnvironment,
 } from "./self-hosting-install.mjs";
-import { compatibilityFinding, configFindings, disabledCapabilities, forgeAccessFinding, parseArgs as parseDoctorArgs, redact, schedulerFinding } from "./self-hosting-doctor.mjs";
+import { authEmailFinding, compatibilityFinding, configFindings, disabledCapabilities, forgeAccessFinding, parseArgs as parseDoctorArgs, redact, schedulerFinding } from "./self-hosting-doctor.mjs";
 import { maintenanceMessage, parseArgs as parseMaintenanceArgs } from "./self-hosting-maintenance.mjs";
 
 // Node treats `--env-file` as its own option even after the script path and
@@ -330,4 +330,13 @@ test("resume skips only published ports belonging to running containers of the s
     container("minddy-managed", true, { "443/tcp": [{ HostPort: "443" }] }),
     container("minddy-full", false, { "8000/tcp": [{ HostPort: "8000" }] }),
   ], "minddy-full")], [80]);
+});
+
+test("doctor treats an instance without Auth mail as supported (MIN-855)", () => {
+  assert.equal(authEmailFinding({}, "managed").state, "pass");
+  assert.match(authEmailFinding({ SMTP_HOST: "supabase-mail" }, "full").detail, /^off:/);
+  assert.match(authEmailFinding({ SMTP_HOST: "smtp.example.test" }, "full").detail, /sends confirmation/);
+  assert.equal(authEmailFinding({ MINDDY_AUTH_EMAIL: "1", SMTP_HOST: "supabase-mail" }, "full").state, "warn");
+  assert.match(authEmailFinding({ MINDDY_AUTH_EMAIL: "1" }, "managed").detail, /sends confirmation/);
+  assert.match(authEmailFinding({ MINDDY_AUTH_EMAIL: "0", SMTP_HOST: "smtp.example.test" }, "full").detail, /^off:/);
 });

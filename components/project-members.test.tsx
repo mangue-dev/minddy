@@ -90,7 +90,7 @@ beforeEach(async () => {
   mocks.collaborators = [ana, bo, cy];
   mocks.members = [owner, { ...owner, user_id: "u-bo", email: "bo@example.com", full_name: "Bo Lind", role: "member", is_owner: false, can_comment: false }];
   mocks.invitations = [{ id: "i1", project_id: "p", invited_email: "cy@example.com", status: "pending", created_at: "2026-12-01T10:00:00Z", expires_at: "2026-12-31T10:00:00Z", role: "member", can_comment: false }];
-  mocks.invite.mockResolvedValue(undefined);
+  mocks.invite.mockResolvedValue({ emailed: true });
   mocks.inviteCollaborator.mockResolvedValue(undefined);
   host = document.createElement("div");
   document.body.append(host);
@@ -161,6 +161,13 @@ describe("project settings — inviting people from other projects (MIN-689)", (
     await type("new@example.com");
     await submit();
     expect(mocks.invite).toHaveBeenCalledExactlyOnceWith("new@example.com", { role: "member", can_comment: false });
+  });
+
+  it("says how a new address learns of the invitation when no email goes out (MIN-855)", async () => {
+    mocks.invite.mockResolvedValue({ emailed: false });
+    await type("new@example.com");
+    await submit();
+    expect(mocks.toastSuccess).toHaveBeenCalledExactlyOnceWith(en.Members.invitationNotEmailed);
   });
 
   it("invites every address of a comma-separated list, and keeps the refused ones in the field", async () => {

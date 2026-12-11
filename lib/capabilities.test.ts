@@ -309,3 +309,27 @@ describe("resolveCapabilities", () => {
     });
   });
 });
+
+describe("authEmail (MIN-855)", () => {
+  const authEmail = (env: Record<string, string>) => resolveCapabilities({ ...core, ...env }).authEmail.configured;
+
+  it("is off on a self-hosted instance that names no SMTP host", () => {
+    expect(authEmail({})).toBe(false);
+    expect(authEmail({ MINDDY_EDITION: "self-hosted" })).toBe(false);
+  });
+
+  it("treats the upstream SMTP placeholder as no mail", () => {
+    expect(authEmail({ SMTP_HOST: "supabase-mail" })).toBe(false);
+    expect(authEmail({ SMTP_HOST: "smtp.example.test" })).toBe(true);
+  });
+
+  it("is on for Cloud unless the operator turns it off", () => {
+    expect(authEmail({ MINDDY_EDITION: "cloud" })).toBe(true);
+    expect(authEmail({ MINDDY_EDITION: "cloud", MINDDY_AUTH_EMAIL: "0" })).toBe(false);
+  });
+
+  it("follows an explicit MINDDY_AUTH_EMAIL over the inference", () => {
+    expect(authEmail({ MINDDY_AUTH_EMAIL: "1" })).toBe(true);
+    expect(authEmail({ SMTP_HOST: "smtp.example.test", MINDDY_AUTH_EMAIL: "0" })).toBe(false);
+  });
+});

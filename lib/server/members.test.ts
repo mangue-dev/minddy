@@ -34,7 +34,7 @@ let rpcCalls: { name: string; args: Record<string, unknown> }[] = [];
 /** Canned results of the permission RPCs, whose logic lives in SQL. */
 let permissionRpcResults: Record<string, { data: unknown; error: unknown }> = {};
 /** Comptes minddy existants, par email — ce que `findAuthUserByEmail` voit. */
-let accounts = new Map<string, { id: string }>();
+let accounts = new Map<string, { id: string; app_metadata?: Record<string, unknown> }>();
 /** Scheduled background jobs to wait for explicitly. */
 let background: Promise<unknown>[] = [];
 
@@ -536,6 +536,17 @@ describe("inviteMember — une adresse qui a déjà un compte", () => {
 
     expect(result.ok).toBe(true);
     expect(invitationRows[0].invited_user_id).toBe(MEMBER);
+    expect(sendInvitationEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the invitation on the address of an account created without mail (MIN-855)", async () => {
+    // This instance sends application email, so the typed address can be proven.
+    accounts.set("connu@example.test", { id: MEMBER, app_metadata: { address_unverified: true } });
+    const result = await inviteMember({ projectId: PROJECT, actorId: OWNER, email: "connu@example.test" });
+    await settle();
+
+    expect(result.ok).toBe(true);
+    expect(invitationRows[0].invited_user_id).toBeNull();
     expect(sendInvitationEmail).toHaveBeenCalledTimes(1);
   });
 

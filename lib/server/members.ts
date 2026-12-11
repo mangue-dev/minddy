@@ -1,7 +1,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createTranslator } from "next-intl";
 
 import { getServiceClient } from "@/lib/supabase-service";
@@ -21,6 +21,7 @@ import { sendInvitationEmail } from "@/lib/server/invitation-email";
 import { loadInvitationProjectIcon } from "@/lib/server/invitation-email-icon";
 import { findAvatarSeed } from "@/lib/server/avatar-seeds";
 import { capability } from "@/lib/server/capabilities";
+import { hasTrustedAddress, instanceHasMail, isAddressUnverified } from "@/lib/server/address-trust";
 import type { Invitation } from "@/lib/types";
 import { isMemberRole, type MemberRole } from "@/lib/project-roles";
 import { intlLocaleByLocale, type Locale } from "@/i18n/config";
@@ -135,7 +136,13 @@ export async function inviteMember({
  the inviter, who is the person from whom the guest is waiting for the message. */
   locale?: Locale;
 }): Promise<
-  | { ok: true; invitation: Invitation }
+  | {
+      ok: true;
+      invitation: Invitation;
+      /** Whether an email goes to the address; without application mail
+       * the inviter shares the invite link instead (MIN-855). */
+      emailed: boolean;
+    }
   | {
       ok: false;
       status: number;
@@ -187,7 +194,12 @@ export async function inviteMember({
   // anyway, without `invited_user_id`, and the email does the rest.
   // A collaborator is already known by id: no need to search the accounts
   // by address, which pages through every user.
-  const memberUser = collaborator ?? await findAuthUserByEmail(service, normalized);
+  // An account whose address is not proven (MIN-855) is not given what is
+  // sent to that address: the invitation waits on the address, as for no
+  // account, until it is verified or the invite link is used.
+  const byAddress = collaborator ? null : await findAuthUserByEmail(service, normalized);
+  const provenAddress = byAddress && (!isAddressUnverified(byAddress) || !instanceHasMail());
+  const memberUser = collaborator ?? (provenAddress ? byAddress : null);
   if (memberUser) {
     if (memberUser.id === access.project.owner_id) {
       return { ok: false, status: 409, errorKey: "alreadyOwner" };
@@ -310,7 +322,8 @@ export async function inviteMember({
     can_comment: invitedCanComment,
   };
   const token = invitationToken?.raw ?? raw.token;
-  if (invitationEmailAvailable()) {
+  const emailed = invitationEmailAvailable();
+  if (emailed) {
     afterOrNow(async () => {
       await deliverInvitationEmail({ access, actorId, to: normalized, token, locale, origin });
     });
@@ -318,7 +331,7 @@ export async function inviteMember({
 
   // The token does NOT come out of the function: the caller would return it in JSON to
   // who invites, and he has nothing to do about it — it's a secret of the email.
-  return { ok: true, invitation: row };
+  return { ok: true, invitation: row, emailed };
 }
 
 /**
@@ -332,12 +345,15 @@ export async function attachPendingInvitations(user: {
   id: string;
   email?: string | null;
   email_confirmed_at?: string | null;
+  app_metadata?: User["app_metadata"];
 }): Promise<void> {
   const email = user.email?.trim().toLowerCase();
   // An unconfirmed email establishes nothing: without this guard, it would be enough to
   // register with someone else's address to retrieve their
   // invitations. OAuth (Google/GitHub) returns an already confirmed email.
-  if (!email || !user.email_confirmed_at) return;
+  // Nor does an address created without mail confirmation once the instance
+  // has mail to prove it with (MIN-855).
+  if (!email || !hasTrustedAddress(user)) return;
 
   const service = getServiceClient();
   const attach = (column: string, value: string) => service

@@ -47,8 +47,9 @@ export function useMembersQuery(projectId: string | null, enabled: boolean) {
 
   const invite = useCallback(
     async (email: string, access?: MemberAccessInput) => {
-      await inviteMemberApi(projectId as string, email, access);
+      const { emailed } = await inviteMemberApi(projectId as string, email, access);
       invalidate();
+      return { emailed };
     },
     [projectId, invalidate]
   );

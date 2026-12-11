@@ -15,6 +15,7 @@ export type CapabilityId =
   | "scheduler"
   | "analytics"
   | "transactionalEmail"
+  | "authEmail"
   | "webPush"
   | "apns"
   | "wns"
@@ -109,6 +110,35 @@ function cloudOptIn(
     });
   }
   return optIn(env, params);
+}
+
+/**
+ * Whether Supabase Auth delivers its own mail: the sign-up confirmation and
+ * the password recovery link (MIN-855). minddy cannot see the SMTP settings of
+ * a Supabase project, so the operator states it with `MINDDY_AUTH_EMAIL`.
+ * Unset, Cloud delivers, and the full self-hosted profile delivers when its
+ * environment names a real SMTP host rather than the upstream placeholder.
+ *
+ * Without it, sign-up creates the account at once and "Forgot password" sends
+ * the person to an administrator, who can generate a reset link.
+ */
+export function resolveAuthEmail(
+  env: CapabilityEnvironment,
+  edition: ReturnType<typeof resolveDeploymentEdition>,
+): CapabilityStatus {
+  const explicit = env.MINDDY_AUTH_EMAIL?.trim();
+  const smtpHost = env.SMTP_HOST?.trim();
+  const inferred =
+    edition === "cloud" || (Boolean(smtpHost) && smtpHost !== "supabase-mail");
+  const enabled = explicit === "1" ? true : explicit === "0" ? false : inferred;
+  return status({
+    id: "authEmail",
+    requirement: "optional",
+    state: enabled ? "external" : "disabled",
+    diagnostic: enabled
+      ? "Supabase Auth sends the sign-up confirmation and password recovery mail."
+      : "Auth mail is off: accounts are created without email confirmation and password resets go through an administrator. Set MINDDY_AUTH_EMAIL=1 once Supabase Auth has SMTP.",
+  });
 }
 
 /** Resolves all capabilities, without SDK import or network calls. */
@@ -206,6 +236,8 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
             missing: emailMissing,
             diagnostic: `Resend selected but configuration is missing: ${emailMissing.join(", ")}.`,
           });
+
+  const authEmail = resolveAuthEmail(env, edition);
 
   const webPushMissing = missing(env, [
     "MINDDY_PUBLIC_VAPID_PUBLIC_KEY",
@@ -373,6 +405,7 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
             }),
     analytics,
     transactionalEmail,
+    authEmail,
     webPush: optional(
       "webPush",
       webPushMissing,

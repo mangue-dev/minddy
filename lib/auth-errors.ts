@@ -44,6 +44,7 @@ const BY_CODE: Record<string, AuthErrorKey> = {
   over_request_rate_limit: "errorRateLimited",
   signup_disabled: "errorSignupDisabled",
   email_provider_disabled: "errorSignupDisabled",
+  unexpected_failure: "errorUnexpected",
 };
 
 /**
