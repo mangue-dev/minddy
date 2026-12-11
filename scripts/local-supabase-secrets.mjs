@@ -62,7 +62,7 @@ const KEY_LIFETIME_SECONDS = 10 * 365 * 24 * 60 * 60;
 const base64url = (value) => Buffer.from(value).toString("base64url");
 
 /** An HS256 key with the claims Supabase's own API keys carry. */
-export function signLocalApiKey(jwtSecret, role, now = Date.now()) {
+export function signLocalJwt(jwtSecret, role, now = Date.now()) {
   const issuedAt = Math.floor(now / 1000);
   const header = base64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
   const payload = base64url(
@@ -72,9 +72,9 @@ export function signLocalApiKey(jwtSecret, role, now = Date.now()) {
   return `${header}.${payload}.${signature}`;
 }
 
-/** Whether `key` is an HS256 key for `role`, signed with `jwtSecret`. */
-export function localApiKeyMatches(key, jwtSecret, role) {
-  const parts = typeof key === "string" ? key.split(".") : [];
+/** Whether `token` is an HS256 JWT for `role`, signed with `jwtSecret`. */
+export function localJwtMatches(token, jwtSecret, role) {
+  const parts = typeof token === "string" ? token.split(".") : [];
   if (parts.length !== 3) return false;
   try {
     const header = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
@@ -93,8 +93,8 @@ export function generateLocalSupabaseSecrets({ random = randomBytes, now = Date.
   const jwtSecret = random(32).toString("hex");
   return {
     [JWT_SECRET_KEY]: jwtSecret,
-    [ANON_KEY]: signLocalApiKey(jwtSecret, "anon", now),
-    [SERVICE_ROLE_KEY]: signLocalApiKey(jwtSecret, "service_role", now),
+    [ANON_KEY]: signLocalJwt(jwtSecret, "anon", now),
+    [SERVICE_ROLE_KEY]: signLocalJwt(jwtSecret, "service_role", now),
     [PUBLISHABLE_KEY]: `sb_publishable_${random(24).toString("base64url")}`,
     [SECRET_KEY]: `sb_secret_${random(24).toString("base64url")}`,
   };
@@ -108,8 +108,8 @@ export function generateLocalSupabaseSecrets({ random = randomBytes, now = Date.
 export function hasOwnLocalSecrets(env) {
   const secret = env[JWT_SECRET_KEY];
   if (!secret || secret.length < 32 || secret === CLI_DEFAULT_JWT_SECRET) return false;
-  if (!localApiKeyMatches(env[ANON_KEY], secret, "anon")) return false;
-  if (!localApiKeyMatches(env[SERVICE_ROLE_KEY], secret, "service_role")) return false;
+  if (!localJwtMatches(env[ANON_KEY], secret, "anon")) return false;
+  if (!localJwtMatches(env[SERVICE_ROLE_KEY], secret, "service_role")) return false;
   const publishable = env[PUBLISHABLE_KEY];
   const opaque = env[SECRET_KEY];
   return (

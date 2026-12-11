@@ -29,8 +29,13 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(dir, "..");
 const OUT_DIR = path.join(repo, "desktop", "dist");
 
-/** A THIN shell (§1 of docs/desktop-electron.md): main + preload, in KB. */
-const MAX_BUNDLE_BYTES = 200_000;
+/**
+ * A THIN shell (§1 of docs/desktop-electron.md): main + preload, in bytes.
+ * Raised from 200 000 for MIN-1142: the shell must give the instances it
+ * installed their own Supabase keys even when their clone predates them, so
+ * it carries that logic itself (about 7.5 KB unminified).
+ */
+const MAX_BUNDLE_BYTES = 210_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

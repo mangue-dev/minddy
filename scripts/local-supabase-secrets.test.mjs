@@ -14,10 +14,10 @@ import {
   generateLocalSupabaseSecrets,
   hasOwnLocalSecrets,
   isCliDefaultOpaqueKey,
-  localApiKeyMatches,
+  localJwtMatches,
   networkBindsLoopback,
   parseLocalEnv,
-  signLocalApiKey,
+  signLocalJwt,
   withLocalSupabaseSecrets,
 } from "./local-supabase-secrets.mjs";
 
@@ -41,8 +41,8 @@ const payload = (key) => JSON.parse(Buffer.from(key.split(".")[1], "base64url").
 test("the CLI's default keys are signed with its public secret and refused", () => {
   // The premise of MIN-1142: without a secret of its own, a local stack
   // accepts keys anyone can rebuild from the Supabase CLI's source.
-  assert.ok(localApiKeyMatches(CLI_DEFAULT_SERVICE_ROLE_KEY, CLI_DEFAULT_JWT_SECRET, "service_role"));
-  assert.ok(localApiKeyMatches(CLI_DEFAULT_ANON_KEY, CLI_DEFAULT_JWT_SECRET, "anon"));
+  assert.ok(localJwtMatches(CLI_DEFAULT_SERVICE_ROLE_KEY, CLI_DEFAULT_JWT_SECRET, "service_role"));
+  assert.ok(localJwtMatches(CLI_DEFAULT_ANON_KEY, CLI_DEFAULT_JWT_SECRET, "anon"));
   assert.equal(
     hasOwnLocalSecrets({
       SUPABASE_AUTH_JWT_SECRET: CLI_DEFAULT_JWT_SECRET,
@@ -69,22 +69,22 @@ test("two installations get different keys, none of them the CLI's", () => {
     assert.equal(isCliDefaultOpaqueKey(secrets[SECRET_KEY]), false);
     assert.ok(secrets[JWT_SECRET_KEY].length >= 32, "Supabase services want at least 32 characters");
     assert.ok(hasOwnLocalSecrets(secrets));
-    assert.equal(localApiKeyMatches(secrets[SERVICE_ROLE_KEY], CLI_DEFAULT_JWT_SECRET, "service_role"), false);
+    assert.equal(localJwtMatches(secrets[SERVICE_ROLE_KEY], CLI_DEFAULT_JWT_SECRET, "service_role"), false);
   }
 });
 
 test("the keys are HS256 tokens of their role, signed with the installation's secret", () => {
   const now = Date.UTC(2026, 11, 11);
-  const key = signLocalApiKey("a".repeat(64), "service_role", now);
-  const [header, body, signature] = key.split(".");
+  const token = signLocalJwt("a".repeat(64), "service_role", now);
+  const [header, body, signature] = token.split(".");
   assert.deepEqual(JSON.parse(Buffer.from(header, "base64url").toString("utf8")), { alg: "HS256", typ: "JWT" });
   assert.equal(signature, createHmac("sha256", "a".repeat(64)).update(`${header}.${body}`).digest("base64url"));
-  assert.equal(payload(key).role, "service_role");
-  assert.equal(payload(key).exp - payload(key).iat, 10 * 365 * 24 * 60 * 60);
-  assert.ok(localApiKeyMatches(key, "a".repeat(64), "service_role"));
-  assert.equal(localApiKeyMatches(key, "a".repeat(64), "anon"), false, "the role is part of the check");
-  assert.equal(localApiKeyMatches(key, "b".repeat(64), "service_role"), false);
-  assert.equal(localApiKeyMatches("not-a-token", "a".repeat(64), "service_role"), false);
+  assert.equal(payload(token).role, "service_role");
+  assert.equal(payload(token).exp - payload(token).iat, 10 * 365 * 24 * 60 * 60);
+  assert.ok(localJwtMatches(token, "a".repeat(64), "service_role"));
+  assert.equal(localJwtMatches(token, "a".repeat(64), "anon"), false, "the role is part of the check");
+  assert.equal(localJwtMatches(token, "b".repeat(64), "service_role"), false);
+  assert.equal(localJwtMatches("not-a-token", "a".repeat(64), "service_role"), false);
 });
 
 test("an incomplete, mismatched or default set is not the installation's own", () => {

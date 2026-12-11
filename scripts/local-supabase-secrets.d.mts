@@ -15,8 +15,8 @@ export const LOOPBACK_ADDRESS: string;
 
 export type LocalSupabaseSecrets = Record<string, string>;
 
-export function signLocalApiKey(jwtSecret: string, role: string, now?: number): string;
-export function localApiKeyMatches(key: unknown, jwtSecret: string, role: string): boolean;
+export function signLocalJwt(jwtSecret: string, role: string, now?: number): string;
+export function localJwtMatches(token: unknown, jwtSecret: string, role: string): boolean;
 export function generateLocalSupabaseSecrets(options?: {
   random?: (size: number) => Buffer;
   now?: number;
