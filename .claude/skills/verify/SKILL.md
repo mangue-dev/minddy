@@ -1,68 +1,109 @@
 ---
 name: verify
-description: Recette de vérification end-to-end de minddy — lancer l'app, s'authentifier avec un utilisateur jetable, piloter l'UI avec Playwright.
+description: End-to-end verification recipe for minddy — start the app, sign in with a throwaway user, drive the UI with Playwright.
 ---
 
-# Vérifier minddy en conditions réelles
+# Verify minddy for real
 
-## Lancer
+## Start
 
 ```bash
-npm run dev   # prêt en <1s sur http://localhost:3000, env dans .env
+npm run dev   # ready in under a second on http://localhost:3000, env in .env
 ```
 
-Toute l'app est derrière un login Supabase (`/` redirige vers `/login`).
+The whole app sits behind a Supabase login (`/` redirects to `/login`).
 
-## S'authentifier : utilisateur jetable
+## Sign in: throwaway user
 
-Créer un utilisateur de test via la clé service (dans `.env`) avec
-`@supabase/supabase-js` (entry: `node_modules/@supabase/supabase-js/dist/index.mjs`) :
+Create a test user with the service key (in `.env`) through
+`@supabase/supabase-js` (entry: `node_modules/@supabase/supabase-js/dist/index.mjs`):
 
 ```js
 admin.auth.admin.createUser({ email, password, email_confirm: true,
-  user_metadata: { display_name: "Verify Bot" } })
+  user_metadata: {
+    display_name: "Verify Bot",
+    full_name: "Verify Bot",
+    profile_setup_done: true,
+    onboarding_dismissed: true,
+  } })
 ```
 
 Name throwaway users "Verify Bot" ("Verify Bot 2", "Verify Bot 3" for more than
 one) with a `verify-bot…@…` address, so they are easy to find and delete.
 `email_confirm: true` creates the account already confirmed.
+`profile_setup_done` and `onboarding_dismissed` skip the first-run screens
+(`lib/first-run.ts`, `lib/onboarding.ts`); without them a new account lands on
+the name and onboarding screens and the page behind them stays inert.
 
-Puis login via l'UI (`input[type=email]`, `input[type=password]`, submit).
-**Nettoyage obligatoire à la fin** : supprimer les issues puis les projets du
-user (`projects.owner_id`), puis `admin.auth.admin.deleteUser(id)`.
+Then sign in through the UI. The login has two steps
+(`components/auth/auth-entry.tsx`):
+
+1. Fill `#email`, click "Continue".
+2. Wait for `#password`, fill it, click "Sign in", then `waitForURL` away from
+   `/login`.
+
+Do not select the password field with `input[type=password]`: the email step
+already holds a hidden password input for password managers, so that selector
+matches the wrong field and filling it signs in from step 1 in a way a person
+never does.
+
+If analytics are configured, a cookie card
+(`section[aria-label="Cookies and analytics"]`) sits in the corner and can cover
+the login button. Click its "Decline" button first.
+
+Signing in several times in a row hits the rate limit (429): sign in once, save
+`context.storageState()` and reuse it.
+
+**Clean up at the end, always**: delete the user's issues, then their projects
+(`projects.owner_id`), then `admin.auth.admin.deleteUser(id)`. Delete your own
+throwaway users by id, never by name prefix: other sessions may share the same
+database.
 The Supabase instance is the preview database the local `.env` points to,
 never production. Never touch other users' data.
 
-## Piloter (Playwright dans le scratchpad, pas dans le repo)
+## Drive (Playwright in the scratchpad, not in the repo)
 
-- `npm i playwright` + `npx playwright install chromium` (cache browsers parfois désaligné).
-- Un user frais n'a aucun projet : menu bouton « New » → menuitem « New Project » →
-  bouton « Create Project ». Les projets neufs sont seedés avec 6 catégories par défaut.
-- Locale par défaut : EN (cookie `NEXT_LOCALE=fr` pour tester le FR).
-- Board projet : raccourci `c` ouvre le dialog de création d'issue.
-- Les pickers s'ouvrent par aria-label (namespace i18n `IssueUI.change*Aria`,
-  ex. EN "Change status") et les options sont des `role=option` (cmdk).
-- Attention au focus : cliquer un Switch/bouton vole le focus — re-cliquer le
-  champ avant `keyboard.type`.
-- Toast de succès : `text=Issue created.` / `Ticket créé.`
+- `npm i playwright` + `npx playwright install chromium` (the browser cache is
+  sometimes out of step).
+- A fresh user has no project. The quickest way to get one is the API, once
+  signed in:
+  `page.evaluate(() => fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Verify", key: "VER" }) }))`.
+  The key is 2 to 5 uppercase letters (`lib/project-key.ts`). New projects are
+  seeded with 6 default categories.
+- To test the wizard itself: "New" button, then "New project". It has five
+  steps (`PROJECT_WIZARD_STEPS` in `lib/project-draft.ts`: project, icon, git,
+  seed, finish). Each step submits with "Continue", an optional step left empty
+  says "Skip", the last one "Finish". The step title changes before its body:
+  wait for the field you need, not the heading.
+- Default locale: EN (cookie `NEXT_LOCALE=fr` to test French).
+- Project board: the `c` shortcut opens the issue creation dialog. The board
+  shows its toolbar only once the project has an issue.
+- Pickers open by aria-label (i18n namespace `IssueUI.change*Aria`, e.g. EN
+  "Change status") and their options are `role=option` (cmdk).
+- Toasts intercept clicks (`section[aria-label="Notifications alt+T"]`): wait
+  about a second after an action that shows one.
+- Mind the focus: clicking a Switch or a button takes the focus, so click the
+  field again before `keyboard.type`.
+- Success toast: `text=Issue created.` / `Ticket créé.`
+- Always `await browser.close()` in a `finally`, or the script never returns.
 
-## Dictée vocale (micro → Whisper → Numo)
+## Voice dictation (microphone → Whisper → Numo)
 
-- Le faux micro Chromium (`--use-file-for-fake-audio-capture` + wav `say`) ne
-  fonctionne PAS avec le headless shell de Playwright : Whisper reçoit du
-  silence et renvoie `"..."`. **Stubber `/api/transcribe`** avec `page.route`
-  (réponse `{ text: "<transcript>" }`) et laisser tout l'aval réel — la couche
-  micro→Whisper est éprouvée par la dictée des commentaires.
-- Boutons : aria-labels `Dictate.start` (« Dictée vocale ») / `Dictate.stop`
-  (« Arrêter »). Pendant le traitement Numo, un `span[role=status]` sr-only est
-  présent dans le dialog de création.
-- L'endpoint `/api/projects/[id]/dictate-issue` se teste directement via
-  `page.evaluate(fetch)` une fois logué (cookies inclus).
+- Chromium's fake microphone (`--use-file-for-fake-audio-capture` + a `say`
+  wav) does NOT work with Playwright's headless shell: Whisper receives silence
+  and returns `"..."`. **Stub `/api/transcribe`** with `page.route`
+  (response `{ text: "<transcript>" }`) and keep everything downstream real; the
+  microphone → Whisper layer is already exercised by comment dictation.
+- Buttons: aria-labels `Dictate.start` ("Voice dictation") / `Dictate.stop`
+  ("Stop"). While Numo processes, a sr-only `span[role=status]` is present in
+  the creation dialog.
+- The `/api/projects/[id]/dictate-issue` endpoint can be tested directly with
+  `page.evaluate(fetch)` once signed in (cookies included).
 
-## Flux qui valent la vérification
+## Flows worth verifying
 
-- Création d'issue complète (toutes les options) → vérifier la persistance en
-  ouvrant la carte (side panel) — les cartes du board affichent aussi catégorie/priorité.
-- Mode « En créer plusieurs » : le dialog reste ouvert, titre/description vidés,
-  options conservées, focus re-mis sur le titre.
-- Escape + réouverture → formulaire réinitialisé.
+- Full issue creation (every option), then check persistence by opening the
+  card (side panel); board cards also show category and priority.
+- "Create more" mode: the dialog stays open, title and description are
+  cleared, options are kept, focus returns to the title.
+- Escape and reopen: the form is reset.
