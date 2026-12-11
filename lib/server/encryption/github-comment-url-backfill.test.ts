@@ -19,6 +19,7 @@ vi.mock("./registry", () => ({
 vi.mock("./audit", () => ({ auditDecryption: vi.fn() }));
 const query = {
   select: () => query,
+  or: () => query,
   order: () => query,
   limit: async (limit: number) => ({ data: state.rows.slice(0, limit), error: null }),
 };

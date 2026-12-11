@@ -36,6 +36,7 @@ function query() {
   let id = "";
   const chain = {
     select: () => chain,
+    or: () => chain,
     order: () => chain,
     limit: async () => ({ data: rows, error: null }),
     update: (next: Record<string, unknown>) => { patch = next; return chain; },

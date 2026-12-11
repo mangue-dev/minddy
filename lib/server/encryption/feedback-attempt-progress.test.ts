@@ -48,6 +48,7 @@ const service = {
       select: () => query,
       not: () => query,
       neq: () => query,
+      or: () => query,
       order: (column: string) => { if (!order) order = column; return query; },
       limit: async (limit: number) => ({
         data: [...(state.rows[table] ?? [])]

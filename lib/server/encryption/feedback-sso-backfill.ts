@@ -5,6 +5,7 @@ import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
 import { boardSsoState, decodeBoardSso, encodeBoardSso,
   isEncryptedBoardSso } from "@/lib/server/feedback/board-sso-content";
+import { dueForBackfill } from "./backfill-recheck";
 
 async function markAttempt(id: string, old: string | null) {
   const marked = await getServiceClient().rpc("mark_feedback_sso_attempt", {
@@ -28,6 +29,7 @@ export async function backfillFeedbackSsoBatch(limit = 30,
   const { data, error } = await service.from("feedback_boards")
     .select("id,project_id,sso_secret")
     .not("sso_secret", "is", null)
+    .or(dueForBackfill("sso_encryption_attempted_at"))
     .order("sso_encryption_attempted_at", { ascending: true,
       nullsFirst: true }).order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan feedback SSO secrets");

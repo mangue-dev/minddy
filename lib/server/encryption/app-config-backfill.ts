@@ -4,6 +4,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { decodeAppConfig, encodeAppConfig, appConfigEncryptionEnabled,
   type AppConfigRow } from "./app-config-content";
 import { getContentKeys, getEncryptedStore } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Convert and rotate configuration rows with a bounded, service-only CAS pass. */
 export async function backfillAppConfigBatch(limit = 30, signal?: AbortSignal) {
@@ -14,6 +15,7 @@ export async function backfillAppConfigBatch(limit = 30, signal?: AbortSignal) {
   const service = getServiceClient();
   const { data, error } = await service.from("app_config")
     .select("key,value,encryption_version,encrypted_content,encryption_checked_at")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("key", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan app configuration");

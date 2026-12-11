@@ -203,7 +203,7 @@ Respecto al planificador de v0.11.0, esta versión añade `numo-turns`, `forge-r
 | `/api/cron/routines` | `*/5 * * * *` |
 | `/api/cron/billing-sync` | `15 * * * *` |
 | `/api/cron/fx-rate` | `30 15 * * *` |
-| `/api/cron/encryption-maintenance` | `15 * * * *` |
+| `/api/cron/encryption-maintenance` | `47 * * * *` |
 | `/api/cron/data-retention` | `45 3 * * *` |
 | `/api/cron/ai-instruction-proposals` | `20 4 * * 1` |
 

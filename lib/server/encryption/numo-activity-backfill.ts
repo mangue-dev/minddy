@@ -8,6 +8,7 @@ import { getContentKeys } from "./registry";
 import { decodeNumoTurnEvent, encodeNumoTurnEvent,
   isEncryptedNumoTurnEvent, numoTurnEventState } from
   "@/lib/server/numo/turn-event-content";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Convert and rotate the durable Numo activity journal in a bounded CAS pass. */
 export async function backfillNumoActivityBatch(limit = 30,
@@ -22,6 +23,7 @@ export async function backfillNumoActivityBatch(limit = 30,
   const { data, error } = await service.from("numo_turn_events")
     .select("id,turn_id,type,payload,turn:numo_assistant_turns!inner(user_id)")
     .not("type", "in", "(worker_completed,worker_failed,worker_input)")
+    .or(dueForBackfill("payload_user_encryption_attempted_at"))
     .order("payload_user_encryption_attempted_at", { ascending: true,
       nullsFirst: true }).order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan Numo activity");

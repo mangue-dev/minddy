@@ -10,6 +10,7 @@ import { decodeNumoFinalMessage, decodeNumoTurnOutcome,
   "@/lib/server/numo/final-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 type FinalRow = { id: string; conversation_id: string; turn_id: string | null;
   content: string | null; context: unknown; metadata: unknown;
@@ -91,6 +92,7 @@ export async function backfillNumoFinalContentBatch(limit = 30,
     conflicted: 0, failed: 0, interrupted: false };
   const turns = await service.from("numo_assistant_turns")
     .select("id,user_id,conversation_id,outcome")
+    .or(dueForBackfill("outcome_encryption_attempted_at"))
     .order("outcome_encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (turns.error) throw new Error("Unable to scan Numo turn outcomes");
@@ -124,6 +126,7 @@ export async function backfillNumoFinalContentBatch(limit = 30,
     .select("id,conversation_id,turn_id,content,context,metadata,tool_call_id,tool_name,final_payload_version,conversation:conversations!inner(user_id)")
     .eq("role", "assistant").is("tool_calls", null)
     .eq("tool_payload_version", 0).is("turn_id", null)
+    .or(dueForBackfill("final_payload_attempted_at"))
     .order("final_payload_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (standalone.error) throw new Error("Unable to scan standalone Numo answers");

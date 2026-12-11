@@ -7,6 +7,7 @@ import { decodeRelayInstance, encodeRelayInstance,
   "@/lib/server/forge-relay/instance-content";
 import { getContentKeys, getEncryptedStore } from "./registry";
 import { isContentEncryptionEnabled } from "./content-config";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Rotate relay labels, destinations and secrets in bounded CAS batches. */
 export async function backfillRelayInstancesBatch(limit = 20,
@@ -22,6 +23,7 @@ export async function backfillRelayInstancesBatch(limit = 20,
     failed: 0, interrupted: false };
   const { data, error } = await service.from("forge_relay_instances")
     .select("*")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan relay instances");

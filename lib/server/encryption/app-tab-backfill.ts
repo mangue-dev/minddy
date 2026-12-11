@@ -5,6 +5,7 @@ import { appTabValueVersion, decodeAppTabValue,
   encodeAppTabValue } from "@/lib/server/app-tabs-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 type Row = { id: string; user_id: string; href: string;
   custom_name: string | null; revision: number };
@@ -20,6 +21,7 @@ export async function backfillAppTabsBatch(limit = 25, signal?: AbortSignal) {
   const service = getServiceClient();
   const { data, error } = await service.from("app_tabs")
     .select("id,user_id,href,custom_name,revision")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan application tabs");

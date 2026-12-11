@@ -23,6 +23,7 @@ const service = {
   from: () => {
     const query = {
       select: () => query,
+      or: () => query,
       order: () => query,
       limit: async (limit: number) => ({ data: [...state.rows]
         .sort((a, b) => (a.attempted === null && b.attempted !== null ? -1

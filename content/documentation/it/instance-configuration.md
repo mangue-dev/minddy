@@ -204,7 +204,7 @@ Rispetto allo scheduler di v0.11.0, questa release aggiunge `numo-turns`, `forge
 | `/api/cron/routines` | `*/5 * * * *` |
 | `/api/cron/billing-sync` | `15 * * * *` |
 | `/api/cron/fx-rate` | `30 15 * * *` |
-| `/api/cron/encryption-maintenance` | `15 * * * *` |
+| `/api/cron/encryption-maintenance` | `47 * * * *` |
 | `/api/cron/data-retention` | `45 3 * * *` |
 | `/api/cron/ai-instruction-proposals` | `20 4 * * 1` |
 

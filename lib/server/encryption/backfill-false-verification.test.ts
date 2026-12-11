@@ -14,7 +14,7 @@ vi.mock("./registry", () => ({
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
     from: () => {
-      const query = { select: () => query, order: () => query,
+      const query = { select: () => query, or: () => query, order: () => query,
         limit: async () => ({ data: state.rows, error: null }) };
       return query;
     },

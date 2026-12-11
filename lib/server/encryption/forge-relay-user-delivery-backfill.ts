@@ -7,6 +7,7 @@ import { decodeDeliveryTokens, encodeDeliveryTokens,
   "@/lib/server/forge-relay/user-delivery-content";
 import { getContentKeys, getEncryptedStore } from "./registry";
 import { isContentEncryptionEnabled } from "./content-config";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Rotate short-lived relay OAuth deliveries without changing their status. */
 export async function backfillRelayUserDeliveriesBatch(limit = 30,
@@ -21,7 +22,8 @@ export async function backfillRelayUserDeliveriesBatch(limit = 30,
   const result = { scanned: 0, migrated: 0, unchanged: 0, conflicted: 0,
     failed: 0, interrupted: false };
   const { data, error } = await service.from("forge_relay_user_deliveries")
-    .select("*").order("encryption_attempted_at",
+    .select("*").or(dueForBackfill("encryption_attempted_at"))
+    .order("encryption_attempted_at",
       { ascending: true, nullsFirst: true })
     .order("id",{ ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan relay user deliveries");

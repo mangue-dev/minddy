@@ -6,6 +6,7 @@ import { decodeUserAiKeyRow, encodeUserAiKeyRow,
   type UserAiKeyRow } from "@/lib/server/user-ai-key-content";
 import { getContentKeys, getEncryptedStore } from "./registry";
 import { isContentEncryptionEnabled } from "./content-config";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Migrate and rotate complete BYOK rows under bounded compare-and-swap edits. */
 export async function backfillUserAiKeysBatch(limit = 30,
@@ -20,6 +21,7 @@ export async function backfillUserAiKeysBatch(limit = 30,
   const result = { scanned: 0, migrated: 0, unchanged: 0, conflicted: 0,
     failed: 0, interrupted: false };
   const { data, error } = await service.from("user_ai_keys").select("*")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan BYOK credentials");

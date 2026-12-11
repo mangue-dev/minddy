@@ -7,6 +7,7 @@ import { decodeDefaultBranch,defaultBranchState,
   "@/lib/server/git/default-branch-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Rotate private default branches in bounded compare-and-swap batches. */
 export async function backfillForgeDefaultBranchesBatch(limit=30,
@@ -23,6 +24,7 @@ export async function backfillForgeDefaultBranchesBatch(limit=30,
   const { data,error } = await service.from("project_git_links")
     .select("project_id,default_branch")
     .not("default_branch","is",null)
+    .or(dueForBackfill("default_branch_attempted_at"))
     .order("default_branch_attempted_at",{ ascending:true,nullsFirst:true })
     .order("project_id",{ ascending:true }).limit(limit);
   if (error) throw new Error("Unable to scan forge default branches");

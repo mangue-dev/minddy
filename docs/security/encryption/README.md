@@ -707,6 +707,24 @@ work remains required. Maintenance runs when either the invitation or staging
 content flag is enabled; only converted repositories are registered for backfill.
 Blind-index keys are excluded from this job to preserve equality lookup.
 
+## Backfill recheck floor (MIN-1139)
+
+Each row backfill stamps its attempt column on every row it reads, sealed or
+not, and the stamp moves the row behind the rest of its queue. Before
+MIN-1139, a table smaller than one batch went through its whole queue on every
+hourly pass: each sealed row was verified and written again every hour, which
+raised its `content_revision` and left a dead tuple and WAL for no change of
+content. Scans that order by an attempt column now also filter on
+`dueForBackfill` (`lib/server/encryption/backfill-recheck.ts`): a row is read
+again only if it was never attempted or its last attempt is more than 24 hours
+old. New rows are still sealed on the next pass. A key rotated every 90 days
+reaches existing rows within one more day, and a failed row is retried the next
+day instead of the next hour. Readiness checks only require a non-null
+`*_checked_at`, so the floor does not change their result.
+
+The maintenance cron runs at minute 47 rather than 15, so it no longer starts
+together with `billing-sync`, the `*/5` and `*/15` jobs.
+
 ## Feedback post source tranche
 
 The feedback post repository now encodes the canonical and submitted title/body,

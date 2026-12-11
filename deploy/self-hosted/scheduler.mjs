@@ -16,7 +16,9 @@ const JOBS = [
   ["*/15 * * * *", "/api/cron/default-branch-commits"],
   ["*/5 * * * *", "/api/cron/routines"],
   ["15 * * * *", "/api/cron/billing-sync"],
-  ["15 * * * *", "/api/cron/encryption-maintenance"],
+  // Off the :15 minute that billing-sync and the */5 and */15 jobs share, so
+  // the encryption pass does not add to their load on the database.
+  ["47 * * * *", "/api/cron/encryption-maintenance"],
   ["30 15 * * *", "/api/cron/fx-rate"],
   ["45 3 * * *", "/api/cron/data-retention"],
   // Weekly, Monday: instructions proposed from corrected Smart Fill and

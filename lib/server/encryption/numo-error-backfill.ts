@@ -8,6 +8,7 @@ import { decodeNumoError, encodeNumoError, isEncryptedNumoError,
   "@/lib/server/numo/error-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 type Conversation = { id: string; user_id: string; error_message: string | null };
 type Copy = { id: string; conversation_id: string; error_message: string | null;
@@ -71,7 +72,8 @@ export async function backfillNumoErrorsBatch(limit = 30, signal?: AbortSignal) 
     "numo_routine_occurrences", "conversations"] as const) {
     const query = service.from(source)
       .select("*")
-      .order("error_encryption_attempted_at", { ascending: true,
+      .or(dueForBackfill("error_encryption_attempted_at"))
+    .order("error_encryption_attempted_at", { ascending: true,
         nullsFirst: true }).order("id", { ascending: true }).limit(limit);
     const { data, error } = await query;
     if (error) throw new Error("Unable to scan Numo errors");

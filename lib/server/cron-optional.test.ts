@@ -42,7 +42,7 @@ describe("optional scheduler", () => {
     });
     expect(config.crons).toContainEqual({
       path: "/api/cron/encryption-maintenance",
-      schedule: "15 * * * *",
+      schedule: "47 * * * *",
     });
     expect(config.crons).toContainEqual({
       path: "/api/cron/issue-index",

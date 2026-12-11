@@ -8,6 +8,7 @@ import { attachmentValueState, decodeAttachmentValue,
   "@/lib/server/attachment-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 const COLUMNS: Record<AttachmentTable, AttachmentColumn[]> = {
   attachments: ["file_name", "url", "icon_data_url", "preview_data_url"],
@@ -37,6 +38,7 @@ export async function backfillAttachmentMetadataBatch(
   const service = getServiceClient();
   const { data, error } = await service.from(table)
     .select(["id", "project_id", ...COLUMNS[table]].join(","))
+    .or(dueForBackfill("content_encryption_attempted_at"))
     .order("content_encryption_attempted_at", { ascending: true,
       nullsFirst: true }).order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan attachment metadata");

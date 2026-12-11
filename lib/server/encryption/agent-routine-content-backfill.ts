@@ -8,6 +8,7 @@ import { decodeRoutine, encodeRoutine, routineContentValues } from
   "@/lib/server/routine-content";
 import { getContentKeys, getEncryptedStore } from "./registry";
 import { isContentEncryptionEnabled } from "./content-config";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Convert complete routine instructions under a bounded revision-guarded scan. */
 export async function backfillAgentRoutineContentBatch(limit = 30,
@@ -22,6 +23,7 @@ export async function backfillAgentRoutineContentBatch(limit = 30,
   const result = { scanned: 0, migrated: 0, unchanged: 0, conflicted: 0,
     failed: 0, interrupted: false };
   const { data, error } = await service.from("agent_routines").select("*")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan routine content");

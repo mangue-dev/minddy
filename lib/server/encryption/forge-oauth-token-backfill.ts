@@ -7,6 +7,7 @@ import { decodeForgeOAuthTokens, encodeForgeOAuthTokens,
   "@/lib/server/git/forge-oauth-token-content";
 import { getContentKeys, getEncryptedStore } from "./registry";
 import { isContentEncryptionEnabled } from "./content-config";
+import { dueForBackfill } from "./backfill-recheck";
 
 type QueueRow = ForgeOAuthTokenRow & { id: string;
   content_revision: number; oauth_refresh_claim?: string | null;
@@ -28,6 +29,7 @@ async function backfill(table: ForgeOAuthTable,limit: number,
     query = query.or("provider.eq.gitlab,access_token_encrypted.not.is.null,encrypted_content.not.is.null");
   }
   const { data, error } = await query
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at",{ ascending: true, nullsFirst: true })
     .order("id",{ ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan forge OAuth tokens");

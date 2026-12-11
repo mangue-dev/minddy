@@ -6,6 +6,7 @@ import { decodeDecisionEvaluation, evaluationScope } from
 import { EncryptedRowCodec, type StoredRow } from "./row-codec";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys, getEncryptedStore } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 type Row = StoredRow & { id: string; content_revision: number;
   replay_succeeded: boolean | null };
@@ -25,6 +26,7 @@ export async function backfillAiDecisionEvaluationsBatch(
   const service = getServiceClient();
   const { data, error } = await service.from("ai_decision_evaluations")
     .select("*")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan decision evaluations");

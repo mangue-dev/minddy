@@ -8,6 +8,7 @@ import { decodeMcpAttempt, decodeMcpConnection, mcpSecret,
 import type { McpConnectionRow } from "@/lib/server/mcp-client";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys, getEncryptedStore } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 type Table = "user_mcp_connections" | "user_mcp_oauth_attempts";
 type QueueRow = (McpConnectionRow | McpAttemptRow) & {
@@ -28,6 +29,7 @@ async function backfill(table: Table, limit: number, signal?: AbortSignal) {
     conflicted: 0, failed: 0, interrupted: false };
   const keyColumn = table === "user_mcp_connections" ? "id" : "state";
   const { data, error } = await service.from(table).select("*")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order(keyColumn, { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan MCP content");
