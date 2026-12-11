@@ -17,11 +17,16 @@ const h = vi.hoisted(() => ({
   signOut: vi.fn(),
   leaveProtectedScreen: vi.fn(),
   updateUser: vi.fn(),
+  signInWithPassword: vi.fn(),
+  signUp: vi.fn(),
+  config: {} as Record<string, unknown>,
 }));
 vi.mock("./supabase", () => ({ getSupabase: () => h.sdk ?? ({ auth: {
   getSession: h.getSession,
   signOut: h.signOut,
   updateUser: h.updateUser,
+  signInWithPassword: h.signInWithPassword,
+  signUp: h.signUp,
   onAuthStateChange: (callback: typeof h.callback) => {
     h.callback = callback;
     return { data: { subscription: { unsubscribe: h.unsubscribe } } };
@@ -31,7 +36,7 @@ vi.mock("./query-provider", () => ({ clearPersistedQueryCache: h.clearCache }));
 vi.mock("./app-tabs-storage", () => ({ clearAppTabsWindowState: h.clearTabs }));
 vi.mock("./use-analytics", () => ({ useAnalytics: () => h.analytics }));
 vi.mock("./runtime-config-provider", () => ({ browserRuntimeConfig: () => ({
-  supabaseUrl: "https://synthetic.supabase.co", supabaseAnonKey: "public",
+  supabaseUrl: "https://synthetic.supabase.co", supabaseAnonKey: "public", ...h.config,
 }) }));
 vi.mock("./interface-locale", () => ({ readInterfaceLocale: () => "en" }));
 vi.mock("./signed-out-redirect", () => ({ leaveProtectedScreenAfterSignOut: h.leaveProtectedScreen }));
@@ -50,8 +55,10 @@ let renders: number;
 let lastUser: unknown;
 let explicitSignOut: () => Promise<void>;
 let writeMetadata: (patch: Record<string, unknown>) => Promise<void>;
+let signUp: ReturnType<typeof useAuth>["signUpWithPassword"];
 function Snapshot() {
-  const { user, session, loading, oauthProviders, signOut, updateUserMetadata } = useAuth();
+  const { user, session, loading, oauthProviders, signOut, updateUserMetadata, signUpWithPassword } = useAuth();
+  signUp = signUpWithPassword;
   explicitSignOut = signOut;
   writeMetadata = updateUserMetadata;
   providers = oauthProviders;
@@ -77,6 +84,9 @@ beforeEach(async () => {
   h.sdk = null;
   h.clearCache.mockClear(); h.clearTabs.mockClear(); h.unsubscribe.mockClear();
   h.signOut.mockReset(); h.leaveProtectedScreen.mockClear(); h.updateUser.mockReset();
+  h.signInWithPassword.mockReset().mockResolvedValue({ data: {}, error: null });
+  h.signUp.mockReset().mockResolvedValue({ data: { session: null }, error: null });
+  h.config = {};
   renders = 0;
   host = document.createElement("div"); document.body.append(host);
   root = createRoot(host); mounted = true;
@@ -392,5 +402,31 @@ describe("metadata writes", () => {
     expect((lastUser as { user_metadata: unknown }).user_metadata).toEqual({ locale: "en", onboarding_steps: ["numo", "mcp"] });
     await act(async () => { lateAnswer(answer({ locale: "en", onboarding_steps: ["numo"] })); });
     expect((lastUser as { user_metadata: unknown }).user_metadata).toEqual({ locale: "en", onboarding_steps: ["numo", "mcp"] });
+  });
+});
+
+describe("sign-up without Auth mail (MIN-855)", () => {
+  it("creates the account on the server and signs in, with no confirmation step", async () => {
+    h.config = { capabilities: { authEmail: { state: "disabled", configured: false } } };
+    const fetchMock = vi.fn(async () => Response.json({ ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    await emit("INITIAL_SESSION", null);
+    const outcome = await act(() => signUp("new@example.test", "Correct-Horse9"));
+    expect(outcome).toEqual({ requiresEmailConfirmation: false });
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/signup", expect.objectContaining({ method: "POST" }));
+    expect(JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string)).toEqual({
+      email: "new@example.test", password: "Correct-Horse9", data: { locale: "en" },
+    });
+    expect(h.signInWithPassword).toHaveBeenCalledWith({ email: "new@example.test", password: "Correct-Horse9" });
+    expect(h.signUp).not.toHaveBeenCalled();
+  });
+
+  it("keeps the Auth sign-up and its confirmation when Auth sends mail", async () => {
+    h.config = { capabilities: { authEmail: { state: "external", configured: true } } };
+    await emit("INITIAL_SESSION", null);
+    const outcome = await act(() => signUp("new@example.test", "Correct-Horse9"));
+    expect(outcome).toEqual({ requiresEmailConfirmation: true });
+    expect(h.signUp).toHaveBeenCalledOnce();
+    expect(h.signInWithPassword).not.toHaveBeenCalled();
   });
 });

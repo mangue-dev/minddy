@@ -50,7 +50,7 @@ Storage, and Realtime.
 | Database, Auth, Realtime, Storage | A Supabase Cloud project on `supabase.com`, or the official self-hosted Supabase distribution | Yes |
 | Object storage | The Storage backend of that Supabase instance (local volume or its configured S3-compatible backend) | Yes |
 | Scheduled work | Built-in scheduler in the reference Compose profiles, or an equivalent HTTP scheduler | Yes in the reference server installation |
-| Auth email | SMTP configured in Supabase/GoTrue | Recommended for a public service |
+| Auth email | SMTP configured in Supabase/GoTrue, or none ([without Auth mail](self-hosting-auth.md#run-without-auth-mail)) | No; recommended for a public service |
 | Application email | Resend, explicitly configured, or no provider; `console` is development-only | No |
 | AI | Per-user provider reachable from the server, or managed AI in the cloud edition | No |
 | GitHub, GitLab, application email, Web Push, scheduled routines | Operator-owned accounts and explicit configuration | No |
@@ -327,12 +327,15 @@ trusted LAN, keep 443 closed unless it is otherwise needed, and never forward
 80, 443, or 8000 on the router. A domain and HTTPS can be added later using the
 operations runbook.
 
-Authentication email needs its own SMTP setup. The upstream template's
-`SMTP_HOST=supabase-mail` is a placeholder; the production profile does not
-provide an inbox. First add `--skip-start` to generate the protected environment,
-then edit its `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
-`SMTP_ADMIN_EMAIL`, and `SMTP_SENDER_NAME` with your provider's settings. Keep
-`ENABLE_EMAIL_AUTOCONFIRM=false`. Rerun the same installer after configuration.
+Authentication email is optional. Without it, the instance runs
+[without Auth mail](self-hosting-auth.md#run-without-auth-mail): sign-up needs no
+confirmation and administrators create password reset links. To send it, set up
+SMTP. The upstream template's `SMTP_HOST=supabase-mail` is a placeholder; the
+production profile does not provide an inbox. First add `--skip-start` to
+generate the protected environment, then edit its `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_USER`, `SMTP_PASS`, `SMTP_ADMIN_EMAIL`, and `SMTP_SENDER_NAME` with your
+provider's settings. Keep `ENABLE_EMAIL_AUTOCONFIRM=false`. Rerun the same
+installer after configuration.
 Optional `application-email` notifications do not configure Auth email. An
 isolated, free confirmation inbox is documented only for the
 [disposable acceptance test](self-hosting-clean-room.md#local-confirmation-mailbox-disposable-full-profile-test-only).
@@ -470,7 +473,9 @@ be recorded in your platform configuration:
 - Auth redirect URLs: `<app-origin>/auth/callback` plus any intentional preview
   callback origins.
 - Auth SMTP and templates: copy the versioned templates in
-  `supabase/email-templates/` and use an operator-controlled sender/domain.
+  `supabase/email-templates/`, use an operator-controlled sender/domain, and set
+  `MINDDY_AUTH_EMAIL=1` so minddy relies on them. Without SMTP, leave it unset
+  and the instance runs without Auth mail.
 - Social sign-in providers: configure their client IDs and secrets in Supabase,
   not in the Next.js environment.
 - Auth password, session, MFA, and rate-limit policy: start from

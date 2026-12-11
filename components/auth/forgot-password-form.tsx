@@ -19,6 +19,7 @@ import { isValidEmail, preserveAuthParams } from "@/lib/auth-entry";
 import { useAnalytics } from "@/lib/use-analytics";
 import { errorReason } from "@/lib/analytics-sanitize";
 import { authErrorMessage } from "@/lib/auth-errors";
+import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 
 /**
  * “Forgotten password” (MIN-297).
@@ -35,7 +36,11 @@ import { authErrorMessage } from "@/lib/auth-errors";
  *
  * The rest of the journey is elsewhere: the link received goes through `/auth/confirm`
  * (the gesture that opens the session, MIN-345) then by `/reset-password`, where the
- * nouveau mot de passe se choisit.
+ * new password is chosen.
+ *
+ * On an instance whose Auth sends no mail (MIN-855) there is no link to ask
+ * for: the screen sends the person to an administrator, who can generate one
+ * from the admin dashboard.
  */
 export function ForgotPasswordForm() {
   const t = useTranslations("Auth");
@@ -44,6 +49,7 @@ export function ForgotPasswordForm() {
   const { sendPasswordReset } = useAuth();
   const { track } = useAnalytics();
   const inDesktopApp = useInDesktopApp();
+  const authEmail = useOptionalRuntimeConfig()?.capabilities.authEmail?.configured !== false;
 
   // The address already typed on the connection screen, if there was one: the
   // retyping here is the kind of friction that makes you abandon a course
@@ -80,13 +86,33 @@ export function ForgotPasswordForm() {
       // Raw refusal in the console: the call goes from the browser to
       // Supabase, there is nothing to read on the Vercel side. Which really goes back,
       // this is the rate limit (`over_email_send_rate_limit`) — translated.
-      console.error("[forgot-password] refus de Supabase Auth:", err);
+      console.error("[forgot-password] Supabase Auth refused:", err);
       track("password_reset_failed", { reason: errorReason(err) });
       setError(authErrorMessage(err, t));
     } finally {
       setLoading(false);
     }
   };
+
+  if (!authEmail) {
+    return (
+      <AuthColumn inDesktopApp={inDesktopApp} footer={null}>
+        <div className="space-y-6">
+          <div>
+            <h1 className="font-display text-2xl font-semibold tracking-tight">
+              {t("forgotTitle")}
+            </h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+              {t("forgotNoMailBody")}
+            </p>
+          </div>
+          <Button asChild variant="outline" className="h-12 w-full justify-center rounded-full">
+            <Link href={backHref}>{t("forgotBackToLogin")}</Link>
+          </Button>
+        </div>
+      </AuthColumn>
+    );
+  }
 
   if (sentTo) {
     return (

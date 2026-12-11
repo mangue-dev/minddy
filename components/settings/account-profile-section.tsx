@@ -21,6 +21,7 @@ import {SETTINGS_SECTIONS} from "@/lib/settings-sections";
 import {InlineEditField} from "@/components/settings/inline-edit-field";
 import {UserAvatar} from "@/components/user-avatar";
 import {ProfileStatistics} from "@/components/stats/profile-statistics";
+import {AddressVerificationNotice} from "@/components/settings/address-verification-notice";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 
 /** Read a string key off the user's auth metadata. */
@@ -167,6 +168,7 @@ export function AccountProfileSection() {
             {user.email}
           </p>
         )}
+        <AddressVerificationNotice />
       </SettingsBlock>
 
       <SettingsBlock

@@ -3,7 +3,7 @@
   "id": "authentication-and-email",
   "locale": "fr",
   "title": "Authentification et e-mails",
-  "summary": "Réglez les origines Auth et le SMTP d’une instance minddy auto-hébergée pour que les e-mails de confirmation et de récupération partent, puis testez inscription et connexion.",
+  "summary": "Réglez les origines Auth d’une instance minddy auto-hébergée, ajoutez le SMTP pour les e-mails de confirmation et de récupération ou fonctionnez sans e-mails Auth, puis testez inscription et connexion.",
   "topic": "Exploiter une instance",
   "type": "guide",
   "audiences": [
@@ -14,10 +14,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 7,
-  "sourceRevision": 6,
+  "revision": 8,
+  "sourceRevision": 7,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-17",
+  "updatedAt": "2026-12-11",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -33,13 +33,18 @@
       "docs/self-hosting-auth.md",
       "supabase/email-templates/confirm-signup.html",
       "supabase/email-templates/reset-password.html",
-      "lib/self-hosting-email-templates.ts"
+      "lib/self-hosting-email-templates.ts",
+      "lib/capabilities.ts",
+      "app/api/auth/signup/route.ts",
+      "lib/server/address-trust.ts",
+      "app/api/account/verify-address/route.ts",
+      "app/api/admin/users/recovery-link/route.ts"
     ]
   },
   "review": {
-    "revision": 7,
-    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; no screenshot in scope; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (MIN-885: email written e-mail as in the fr catalog; wording only, no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 0 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:/root/min747 (fr translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (fr manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
+    "revision": 8,
+    "fact": "agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; no screenshot in scope; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (MIN-885: email written e-mail as in the fr catalog; wording only, no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 0 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-855: #without-mail added for an instance without Auth mail, source audit against lib/capabilities.ts, app/api/auth/signup/route.ts, app/api/admin/users/recovery-link/route.ts, components/auth/forgot-password-form.tsx, components/admin/admin-accounts-dashboard.tsx, lib/server/address-trust.ts, components/settings/address-verification-notice.tsx, scripts/self-hosting-doctor.mjs and messages/*.json; quoted labels checked against the catalogs; no browser walkthrough of the procedures; no figure shows this flow, existing figures kept)",
+    "language": "agent:/root/min747 (fr translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (fr manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-855 #without-mail translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-11"
   },
   "related": [
@@ -57,7 +62,7 @@
       "src": "/documentation/fr/authentication-and-email-flow.svg",
       "alt": "Schéma: Origine Auth et redirections configurées. SMTP opérateur et modèles versionnés. Geste de confirmation et connexion. Tests TOTP, récupération et ancien mot de passe.",
       "caption": "Lisez les étapes dans cet ordre. Origine Auth et redirections configurées. SMTP opérateur et modèles versionnés. Geste de confirmation et connexion. Tests TOTP, récupération et ancien mot de passe.",
-      "revision": 7,
+      "revision": 8,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -103,6 +108,12 @@ compose up -d --wait auth
 
 
 ![Schéma: Origine Auth et redirections configurées. SMTP opérateur et modèles versionnés. Geste de confirmation et connexion. Tests TOTP, récupération et ancien mot de passe.](/documentation/fr/authentication-and-email-flow.svg)
+
+## Fonctionner sans e-mails Auth {#without-mail}
+
+Le SMTP est facultatif. Sans lui, minddy fonctionne sans e-mails Auth : l’inscription crée le compte immédiatement, sans e-mail de confirmation, et **Mot de passe oublié ?** invite à s’adresser à un administrateur. L’administrateur ouvre le compte dans l’onglet **Comptes** du tableau d’administration, choisit **Créer le lien** à côté de **Lien de réinitialisation du mot de passe** et transmet ce lien à usage unique à la personne. Les invitations fonctionnent toujours : les personnes qui ont un compte les trouvent dans leur **Inbox**, et le **Lien d'invitation** du projet fait entrer toutes les autres. Les codes du tableau public de retours nécessitent les e-mails applicatifs ; un tableau avec authentification unique fonctionne sans eux.
+
+minddy active les e-mails Auth pour minddy Cloud et pour un profil full dont `SMTP_HOST` désigne un vrai fournisseur plutôt que l’espace réservé amont `supabase-mail`. Réglez `MINDDY_AUTH_EMAIL=1` lorsque Supabase Auth envoie des e-mails dans une autre configuration, par exemple Supabase géré avec SMTP personnalisé, ou `MINDDY_AUTH_EMAIL=0` pour les laisser désactivés. Le doctor indique le mode obtenu. Tant que l’instance n’envoie aucun e-mail, rien ne vérifie qu’une adresse appartient à la personne qui l’a saisie : `ADMIN_EMAILS` et les invitations envoyées à une adresse reviennent à celui qui crée ce compte en premier. Créez le compte administrateur juste après l’installation et privilégiez le lien d’invitation pour les nouvelles personnes. Dès que l’instance dispose des e-mails Auth ou des e-mails de l’application, un compte créé sans confirmation n’obtient ni l’un ni l’autre tant que son titulaire n’a pas vérifié l’adresse avec **Envoyer l’e-mail**, sous l’adresse de son profil.
 
 ## Configurer Supabase géré {#managed}
 

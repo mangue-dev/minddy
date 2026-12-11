@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getClientIp } from "@/lib/server/request-ip";
 import { rateLimitRefusal } from "@/lib/server/session-rate-limit";
 import { getServiceClient } from "@/lib/supabase-service";
+import { findAuthUserByEmail } from "@/lib/server/auth-users";
+import { capability } from "@/lib/server/capabilities";
 import { isValidEmail, parseAccountStatus, type AccountStatus } from "@/lib/auth-entry";
 
 /**
@@ -41,8 +43,15 @@ export async function POST(request: NextRequest) {
     console.error("[auth/lookup] status read failed:", error.message);
     return NextResponse.json({ error: "Lookup failed" }, { status: 500 });
   }
-  const status: AccountStatus | null = parseAccountStatus(data);
+  let status: AccountStatus | null = parseAccountStatus(data);
   if (!status) return NextResponse.json({ error: "Lookup failed" }, { status: 500 });
+  // Without Auth mail (MIN-855), an account an earlier sign-up left
+  // unconfirmed can never sign in: the screen offers to create it again, and
+  // `/api/auth/signup` completes it.
+  if (status === "password" && !capability("authEmail").configured) {
+    const account = await findAuthUserByEmail(getServiceClient(), normalized).catch(() => null);
+    if (account && !account.email_confirmed_at) status = "new";
+  }
   return NextResponse.json(
     { status },
     { headers: { "Cache-Control": "private, no-store" } },

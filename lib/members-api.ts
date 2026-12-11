@@ -41,10 +41,10 @@ export async function inviteMemberApi(
   projectId: string,
   email: string,
   access: MemberAccessInput = { role: "member", can_comment: false }
-): Promise<void> {
+): Promise<{ emailed: boolean }> {
   // The email is NEVER sent — only that an invitation goes out.
   trackEvent("project_member_invited", {});
-  await parseJson(
+  const created = await parseJson<{ emailed?: boolean }>(
     await fetch(`/api/projects/${projectId}/members`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -55,6 +55,8 @@ export async function inviteMemberApi(
       }),
     })
   );
+  // An older server answers without the flag: it always emailed.
+  return { emailed: created?.emailed !== false };
 }
 
 /**

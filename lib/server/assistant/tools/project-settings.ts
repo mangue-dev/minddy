@@ -247,6 +247,9 @@ export const PROJECT_SETTINGS_NUMO_TOOLS = [
             role: result.invitation.role,
             can_comment: result.invitation.can_comment,
           },
+          // False on an instance without application mail (MIN-855): say the
+          // person learns of it from their inbox in minddy or the invite link.
+          emailed: result.emailed,
         },
         success: true,
       };

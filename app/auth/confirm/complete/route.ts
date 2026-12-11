@@ -11,6 +11,10 @@ import {
 import { isSameOriginRequest } from "@/lib/server/same-origin";
 import { buildAuthFailureRedirect, completeAuthArrival } from "@/lib/server/auth-arrival";
 import { SESSION_COOKIE_OPTIONS, serverSupabaseCookieOptions } from "@/lib/session-cookies";
+import type { User } from "@supabase/supabase-js";
+import { capability } from "@/lib/server/capabilities";
+import { isAddressUnverified, markAddressVerified } from "@/lib/server/address-trust";
+import { getServiceClient } from "@/lib/supabase-service";
 
 /**
  * The gesture that opens the session, at the end of the e-mail link (MIN-345).
@@ -91,7 +95,7 @@ export async function POST(request: NextRequest) {
     }
 
     await completeAuthArrival(
-      data.user,
+      await proveAddress(data.user),
       pending.type === "signup" ? "email_confirmation" : "otp"
     );
     return NextResponse.redirect(`${origin}${pending.next}`, 303);
@@ -104,4 +108,21 @@ export async function POST(request: NextRequest) {
 /** Same destination, but in 303 — see file header. */
 function redirect303(response: NextResponse): NextResponse {
   return NextResponse.redirect(response.headers.get("location") ?? "/login", 303);
+}
+
+/**
+ * A link that Supabase Auth emailed proves the mailbox: an account created
+ * without mail (MIN-855) gets its address verified on arrival. Only while
+ * Auth sends mail: without it, the only such links are the ones an
+ * administrator creates and hands over, which prove nothing about the address.
+ */
+async function proveAddress(user: User | null): Promise<User | null> {
+  if (!user || !isAddressUnverified(user) || !capability("authEmail").configured) return user;
+  try {
+    await markAddressVerified(getServiceClient(), user.id);
+    return { ...user, app_metadata: { ...user.app_metadata, address_unverified: false } };
+  } catch {
+    console.error("[auth/confirm] address_verification_failed");
+    return user;
+  }
 }

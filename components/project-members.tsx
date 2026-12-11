@@ -449,9 +449,11 @@ export function ProjectMembers({
       // (the guest limit, an address already invited) does not hold the others.
       const refused: string[] = [];
       const sent: string[] = [];
+      let emailed = true;
       for (const address of parseInviteEmails(value)) {
         try {
-          await invite(address, access);
+          const created = await invite(address, access);
+          if (created?.emailed === false) emailed = false;
           sent.push(address);
         } catch (err) {
           refused.push(address);
@@ -459,7 +461,10 @@ export function ProjectMembers({
         }
       }
       if (sent.length > 0) onInvited?.();
-      if (sent.length === 1) toast.success(t("invitationSent", { email: sent[0] }));
+      // Without application mail nothing reaches a new address (MIN-855):
+      // the toast says how the person learns of it instead.
+      if (sent.length > 0 && !emailed) toast.success(t("invitationNotEmailed"));
+      else if (sent.length === 1) toast.success(t("invitationSent", { email: sent[0] }));
       else if (sent.length > 1) toast.success(t("invitationsSent", { count: sent.length }));
       // The refused addresses stay in the field, ready to be corrected.
       setEmail(refused.join(", "));

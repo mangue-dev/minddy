@@ -15,9 +15,10 @@ documented outbound access to `api.pwnedpasswords.com`.
 
 In the protected environment, configure `SITE_URL`, `API_EXTERNAL_URL`,
 `SUPABASE_PUBLIC_URL` and `ADDITIONAL_REDIRECT_URLS` for your selected origins.
-The installer supplies the initial values. Set `SMTP_ADMIN_EMAIL`, `SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_SENDER_NAME` from your own email
-provider. Keep confirmation enabled. Do not use the upstream test SMTP values
+The installer supplies the initial values. To send Auth mail, set
+`SMTP_ADMIN_EMAIL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and
+`SMTP_SENDER_NAME` from your own email provider; without them the instance
+[runs without Auth mail](#run-without-auth-mail). Keep confirmation enabled. Do not use the upstream test SMTP values
 for real accounts. With the [installed Compose context](self-hosting-operations.md#reference-compose-context):
 
 ```bash
@@ -33,8 +34,9 @@ It sends no external mail and is not a production email configuration.
 ## Managed Supabase
 
 In **your project's** Authentication settings, configure the Site URL and the
-exact `<app-origin>/auth/callback` redirect. Configure your SMTP provider and
-copy both templates from `supabase/email-templates/`. Use at least the same
+exact `<app-origin>/auth/callback` redirect. To send Auth mail, configure your
+SMTP provider, copy both templates from `supabase/email-templates/`, and set
+`MINDDY_AUTH_EMAIL=1` in the minddy environment. Use at least the same
 password requirements as the application: eight characters with lowercase,
 uppercase and digits. Enable compromised-password protection where supported;
 record any provider limitation instead of claiming equivalent protection.
@@ -44,17 +46,65 @@ session lifetime, refresh-token rotation, revocation behavior and authentication
 rate limits for your deployment. These are platform settings, not SQL migrations.
 Do not copy credentials or a project reference from the Cloud maintenance record.
 
+## Run without Auth mail
+
+minddy resolves an `authEmail` capability (`lib/capabilities.ts`). It is on for
+the Cloud edition and for a full profile whose `SMTP_HOST` is a real provider
+rather than the upstream `supabase-mail` placeholder; `MINDDY_AUTH_EMAIL=1` or
+`0` overrides that inference, from the environment file or the admin
+dashboard's Instance tab. The doctor reports the mode.
+
+With Auth mail off:
+
+- Sign-up goes through `POST /api/auth/signup`, which creates the account
+  through the Auth admin API, already confirmed, then the screen signs in with
+  the password. The route keeps Auth's `disable_signup`, the application
+  password policy and per-client and per-address rate limits. An account an
+  earlier sign-up left unconfirmed is completed rather than refused. Keep
+  confirmation enabled in Auth itself: the route does not need it off, and a
+  direct call to Auth's own sign-up then cannot produce a confirmed account.
+- **Forgot your password?** sends the person to an administrator. In the admin
+  dashboard's **Accounts** tab, the account sheet offers **Create link**, which
+  calls `POST /api/admin/users/recovery-link`. Auth's `generateLink` sends
+  nothing; the one-time link opens the usual `/reset-password` screen. Only an
+  administrator with a verified second factor can create it, and the server
+  logs which administrator did so for which account, never the link.
+- Invitations are unchanged; without application email nobody is emailed, and
+  the inviter is told to share the project invite link.
+
+Accounts created through this route carry `app_metadata.address_unverified`,
+which only the service role writes. While the instance has no mail at all
+(neither Auth mail nor application email), nothing can verify an address:
+`ADMIN_EMAILS` and invitations sent to an address match the typed address, so
+whoever first creates an account with an address receives what was meant for
+it. This is the accepted trust model of an instance without mail. Create the
+administrator account right after installation, and prefer the project invite
+link for new people.
+
+As soon as the instance has either kind of mail, a marked account gets nothing
+that is granted by address (`lib/server/address-trust.ts`): it is not an
+administrator through `ADMIN_EMAILS`, and invitations sent to its address wait
+on the address instead of attaching to it. Its profile offers to verify the
+address. With application email, `POST /api/account/verify-address` sends a
+signed link, valid 24 hours and bound to the current address, whose
+`GET` lifts the mark and attaches the waiting invitations. With Auth mail only,
+the profile sends the password reset email, and arriving through any link
+Auth emailed lifts the mark. Accounts created with confirmation are not
+affected.
+
 ## Verify before onboarding users
 
 1. Use a disposable account with an address you control. Confirm that its email
-   link opens your instance and requires the confirmation gesture.
+   link opens your instance and requires the confirmation gesture. Without Auth
+   mail, confirm instead that sign-up opens the app at once.
 2. Open the account menu → **Account settings** → **Security** → **Turn on**.
    Enroll TOTP, verify a current code, and store recovery codes outside the browser.
 3. Sign out, sign in with the password, and complete the TOTP challenge. For an
    address in `ADMIN_EMAILS`, verify administrator access after MFA; do not edit
    the database to grant yourself a role.
 4. Request a password reset and verify that its email opens the local password
-   screen. Check that old credentials no longer sign in after the change.
+   screen, or, without Auth mail, create a reset link from the account sheet.
+   Check that old credentials no longer sign in after the change.
 5. Record sanitized outcomes, versions and timestamps. Never include passwords,
    sessions, email links, enrollment secrets or recovery codes in the report.
 

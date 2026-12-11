@@ -113,7 +113,7 @@ After installation, run the read-only diagnostic and resolve every failure:
 pnpm self-host:doctor -- --mode managed --db-url 'postgresql://postgres:...'
 ```
 
-It checks redacted configuration, release compatibility, containers, scheduler, disk space, and—when given a database URL—migrations and Storage. Confirm the app origin, health endpoint, Auth email delivery, a test account, a project, an issue, an attachment, and a first restorable backup before declaring the instance ready.
+It checks redacted configuration, release compatibility, containers, scheduler, disk space, and—when given a database URL—migrations and Storage. Confirm the app origin, health endpoint, Auth email delivery when SMTP is configured, a test account, a project, an issue, an attachment, and a first restorable backup before declaring the instance ready.
 
 To make a self-hosted server the desktop app's data source, open the native
 **minddy** menu on macOS or press **Alt** to reveal it on Windows and Linux. Choose
@@ -130,7 +130,7 @@ stored on the computer, and Cloud and self-hosted sessions remain separate.
 
 The selected Supabase API/Auth, Storage, Realtime, and PostgreSQL endpoints must be reachable from the application host. The bootstrap does not derive Supabase API keys from a database URL. Supply the public URL, anon key, service-role key, and a migration-capable database URL; it verifies required schemas, `extensions.vector`, Realtime publication, application configuration, Storage buckets, and Storage policies. Buckets are reconciled through the Storage API because SQL dumps do not contain object-store bytes.
 
-Configure Supabase Auth with the exact app origin, `/auth/callback`, an operator-owned SMTP sender, and the versioned templates in `supabase/email-templates/`. Social sign-in credentials belong in Supabase. Application email is optional, but `console` is development-only. Scheduled requests use `Authorization: Bearer <CRON_SECRET>`; never log that header. Disable the scheduler during maintenance and restore.
+Configure Supabase Auth with the exact app origin and `/auth/callback`. Auth email is optional: with an operator-owned SMTP sender, use the versioned templates in `supabase/email-templates/` and set `MINDDY_AUTH_EMAIL=1`; without it, sign-up needs no confirmation and administrators create password reset links from the admin dashboard. Social sign-in credentials belong in Supabase. Application email is optional, but `console` is development-only. Scheduled requests use `Authorization: Bearer <CRON_SECRET>`; never log that header. Disable the scheduler during maintenance and restore.
 
 ## Moving data from Minddy Cloud
 

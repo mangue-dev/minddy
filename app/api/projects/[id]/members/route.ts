@@ -111,7 +111,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       { status: result.status }
     );
   }
-  return NextResponse.json(result.invitation, { status: 201 });
+  return NextResponse.json({ ...result.invitation, emailed: result.emailed }, { status: 201 });
 }
 
 /**

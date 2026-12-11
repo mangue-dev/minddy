@@ -91,6 +91,26 @@ export function disabledCapabilities(values) {
 }
 
 /**
+ * Whether Supabase Auth sends mail, as minddy resolves it (MIN-855, mirrors
+ * `resolveAuthEmail` in lib/capabilities.ts). An instance without Auth mail is
+ * a supported mode: sign-up needs no confirmation and password resets go
+ * through an administrator. Only a contradiction is a warning: Auth mail
+ * declared on while the full profile still points at the upstream placeholder.
+ */
+export function authEmailFinding(values, mode) {
+  const explicit = values.MINDDY_AUTH_EMAIL?.trim();
+  const smtpHost = values.SMTP_HOST?.trim();
+  const realSmtp = Boolean(smtpHost) && smtpHost !== "supabase-mail";
+  const enabled = explicit === "1" || (explicit !== "0" && (values.MINDDY_EDITION?.trim() === "cloud" || realSmtp));
+  if (enabled && mode === "full" && !realSmtp) {
+    return { name: "Auth email", state: "warn", detail: "MINDDY_AUTH_EMAIL=1 but SMTP_HOST is unset or the upstream placeholder: confirmation and reset emails cannot leave. Set provider SMTP, or MINDDY_AUTH_EMAIL=0 to run without Auth mail." };
+  }
+  return enabled
+    ? { name: "Auth email", state: "pass", detail: "Supabase Auth sends confirmation and password reset emails; test both deliveries after changing SMTP." }
+    : { name: "Auth email", state: "pass", detail: "off: accounts are created without email confirmation, and administrators create password reset links from the admin dashboard." };
+}
+
+/**
  * How this installation reaches github.com/gitlab.com: the managed forge
  * relay, an operator-owned app, or nothing. The operator-owned app takes
  * precedence for new connections when both are configured (existing
@@ -299,9 +319,7 @@ export async function diagnose(options) {
   const missing = configFindings(values);
   findings.push({ name: "Configuration", state: missing.length ? "fail" : "pass", detail: missing.length ? `missing or placeholder values: ${missing.join(", ")}.` : "required self-hosted configuration is present (values redacted)." });
   findings.push(compatibilityFinding(values));
-  if (options.mode === "full" && values.SMTP_HOST === "supabase-mail") {
-    findings.push({ name: "Auth email", state: "warn", detail: "the upstream SMTP placeholder requires an explicitly configured local inbox; configure provider SMTP for real accounts. Application email settings do not configure Auth." });
-  }
+  findings.push(authEmailFinding(values, options.mode));
   const status = composeStatus(options);
   findings.push({ name: "Container health", state: status.ok ? "pass" : "fail", detail: status.detail });
   findings.push(verificationFinding(options, values));

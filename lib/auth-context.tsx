@@ -29,6 +29,7 @@ import { clearAccountStorage, requestSiteDataClear } from "@/lib/account-storage
 import { clearAppTabsWindowState } from "./app-tabs-storage";
 import { leaveProtectedScreenAfterSignOut } from "./signed-out-redirect";
 import { readInterfaceLocale } from "./interface-locale";
+import { createAccountWithoutMail } from "./auth-signup";
 import { useAnalytics } from "./use-analytics";
 import { browserRuntimeConfig } from "./runtime-config-provider";
 import { signalRealtimeRekey } from "./realtime-topic";
@@ -490,6 +491,21 @@ export function AuthProvider({
         avatarUploadToken?: string;
       }
     ) => {
+      const metadata = {
+        ...(options?.fullName ? { full_name: options.fullName } : {}),
+        ...(options?.avatarSeed ? { avatar_seed: options.avatarSeed } : {}),
+        ...(options?.avatarUploadToken ? { avatar_upload_token: options.avatarUploadToken } : {}),
+        locale: readInterfaceLocale(),
+      };
+      // An instance whose Auth sends no mail (MIN-855) creates the account
+      // on the server, already confirmed, and the password signs in at once.
+      // Unknown counts as delivered: the Auth sign-up then decides.
+      if (browserRuntimeConfig().capabilities?.authEmail?.configured === false) {
+        await createAccountWithoutMail(email, password, metadata);
+        const { error } = await getSupabase().auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        return { requiresEmailConfirmation: false };
+      }
       // The confirmation link will open in the DEFAULT browser, what
       // what we do — an email does not open in Electron. Marked `desktop=1`,
       // the callback will return the token to it instead of consuming it, and that's
@@ -512,19 +528,12 @@ export function AuthProvider({
           // The wizard runs before an account exists. Its Lorelei seed or
           // single-use staged-image token therefore travels in auth metadata
           // and is claimed on the first authenticated arrival.
-          data: {
-            ...(options?.fullName ? { full_name: options.fullName } : {}),
-            ...(options?.avatarSeed ? { avatar_seed: options.avatarSeed } : {}),
-            ...(options?.avatarUploadToken
-              ? { avatar_upload_token: options.avatarUploadToken }
-              : {}),
-            // `locale`: the language of the interface at the time of registration.
-            // This is what the GoTrue template of the confirmation email will read
-            // — the very first sending of the account, and the only one that leaves BEFORE
-            // that a session could have put anything together. Without this field,
-            // this email comes out in English no matter what.
-            locale: readInterfaceLocale(),
-          },
+          // `locale`: the language of the interface at the time of registration.
+          // This is what the GoTrue template of the confirmation email will read
+          // — the very first sending of the account, and the only one that leaves BEFORE
+          // that a session could have put anything together. Without this field,
+          // this email comes out in English no matter what.
+          data: metadata,
         },
       });
       if (error) throw error;
