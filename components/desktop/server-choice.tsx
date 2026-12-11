@@ -35,6 +35,7 @@ import { serverGuideUrl, type DesktopServerChoiceState } from "@/lib/desktop/ser
 import { ENV_LOGO_TINT, type AppEnv } from "@/lib/env";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { cn } from "@/lib/utils";
+import { MetaList } from "@/components/ui/meta-list";
 
 type Step = "selfhost" | "existing" | "install" | "progress";
 type T = ReturnType<typeof useTranslations<"DesktopWelcome">>;
@@ -394,7 +395,7 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
                   const label = !result
                     ? t("checking")
                     : result.state === "ready"
-                      ? [t("requirementReady"), result.version].filter(Boolean).join(" · ")
+                      ? <MetaList className="justify-end" items={[t("requirementReady"), result.version]} />
                       : result.state === "outdated"
                         ? t("requirementWillReplace", { version: result.version ?? "?" })
                         : result.state === "stopped"

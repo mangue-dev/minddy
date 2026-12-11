@@ -23,6 +23,7 @@ import type {AuthSessionSummary} from "@/lib/types";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { TextLinesSkeleton, RowsSkeleton } from "@/components/loading-skeletons";
 import { CopyStateIcon } from "@/components/ui/copy-state-icon";
+import { MetaList } from "@/components/ui/meta-list";
 
 /**
  * Account settings → “Second factor” (MIN-132).
@@ -252,7 +253,7 @@ export function AccountSecuritySection() {
             timeStyle: "short",
           }),
         });
-    return `${activity} · ${signedIn}`;
+    return <MetaList items={[activity, signedIn]} />;
   };
 
   const revokeSession = async (session: AuthSessionSummary) => {

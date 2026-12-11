@@ -45,6 +45,7 @@ import {
   type CostFilters,
 } from "@/lib/admin-costs";
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
+import { MetaList } from "@/components/ui/meta-list";
 
 /**
  * `/admin` → “Costs” tab (MIN-92, MIN-829). Modelled on the activity page of
@@ -560,8 +561,9 @@ function RankCard({
                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                     <div className={cn("h-full rounded-full", entry.shareColor)} style={{ width: `${Math.max(entry.share * 100, entry.share > 0 ? 2 : 0)}%` }} />
                   </div>
-                  <span className="w-28 shrink-0 truncate text-right text-[0.6875rem] text-muted-foreground">
-                    {format.number(entry.share, { style: "percent" })} · {entry.detail}
+                  <span className="flex w-28 shrink-0 justify-end gap-2 text-[0.6875rem] text-muted-foreground">
+                    <span className="shrink-0 tabular-nums">{format.number(entry.share, { style: "percent" })}</span>{" "}
+                    <span className="truncate">{entry.detail}</span>
                   </span>
                 </div>
               </div>
@@ -630,12 +632,15 @@ function RoutingCard({
                     <span className="text-2xl font-semibold tabular-nums tracking-tight">
                       {percent(calls / totalCalls)}
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {row?.requests !== undefined
-                        ? `${t("costs.routing.requestCount", { count: Number(row.requests) })} · `
-                        : null}
-                      {t("costs.callCount", { count: calls })} · {fmtCost(Number(row?.cost ?? 0))}
-                    </span>
+                    <MetaList
+                      className="text-xs text-muted-foreground"
+                      items={[
+                        row?.requests !== undefined &&
+                          t("costs.routing.requestCount", { count: Number(row.requests) }),
+                        t("costs.callCount", { count: calls }),
+                        fmtCost(Number(row?.cost ?? 0)),
+                      ]}
+                    />
                   </div>
                   {models.length > 0 ? (
                     <ul className="flex flex-col gap-1.5">
@@ -658,9 +663,11 @@ function RoutingCard({
             <div className="flex flex-col gap-1">
               <dt className="text-xs text-muted-foreground">{t("costs.routing.chosenBy")}</dt>
               <dd className="tabular-nums">
-                {AI_ROUTING_METHODS.map((method) => t(`costs.routing.methods.${method}`, {
-                  share: percent(totalRequests > 0 ? methodRequests(method) / totalRequests : 0),
-                })).join(" · ")}
+                <MetaList
+                  items={AI_ROUTING_METHODS.map((method) => t(`costs.routing.methods.${method}`, {
+                    share: percent(totalRequests > 0 ? methodRequests(method) / totalRequests : 0),
+                  }))}
+                />
               </dd>
             </div>
             <div className="flex flex-col gap-1">
@@ -668,14 +675,19 @@ function RoutingCard({
               <dd className="tabular-nums">
                 {classified === 0
                   ? "—"
-                  : AI_TASK_TIERS.map((tier) => `${t(`costs.routing.tiers.${tier}`)} ${percent(classifiedTier(tier) / classified)}`).join(" · ")}
+                  : <MetaList items={AI_TASK_TIERS.map((tier) => `${t(`costs.routing.tiers.${tier}`)} ${percent(classifiedTier(tier) / classified)}`)} />}
               </dd>
             </div>
             {routing.classifier && Number(routing.classifier.calls) > 0 ? (
               <div className="flex flex-col gap-1 sm:col-span-2">
                 <dt className="text-xs text-muted-foreground">{t("costs.routing.classifierCost")}</dt>
                 <dd className="tabular-nums">
-                  {t("costs.callCount", { count: Number(routing.classifier.calls) })} · {fmtCost(Number(routing.classifier.cost))}
+                  <MetaList
+                    items={[
+                      t("costs.callCount", { count: Number(routing.classifier.calls) }),
+                      fmtCost(Number(routing.classifier.cost)),
+                    ]}
+                  />
                 </dd>
               </div>
             ) : null}

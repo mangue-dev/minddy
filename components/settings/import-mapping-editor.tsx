@@ -3,7 +3,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, SparklesIcon } from "@hugeicons/core-free-icons";
 import { useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Select,
@@ -93,6 +93,7 @@ export function ImportMappingEditor({
   collapsible?: boolean;
 }) {
   const t = useTranslations("Settings");
+  const format = useFormatter();
   const tStatus = useTranslations("Status");
   const tPriority = useTranslations("Priority");
 
@@ -185,9 +186,10 @@ export function ImportMappingEditor({
             <Row
               key={col.index}
               label={col.header || t("importColumnUnnamed", { index: col.index + 1 })}
-              hint={topValues(col, 3)
-                .map((v) => v.label)
-                .join(" · ")}
+              hint={format.list(
+                topValues(col, 3).map((v) => v.label),
+                { type: "unit", style: "short" },
+              )}
             >
               <Select
                 value={mapping.columns[col.index] ?? "ignore"}

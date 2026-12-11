@@ -5,7 +5,7 @@ import { Upload01Icon } from "@hugeicons/core-free-icons";
 import { createUuid } from "@/lib/create-uuid";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +54,7 @@ export function DatabaseImportDialog({
   // Closes on screen first, then unmounts (components/ui/overlay-freeze.tsx).
   const [open, onClose] = useOpenUntilClosed(onClosed);
   const t = useTranslations("PageDatabase");
+  const format = useFormatter();
   const cache = useQueryClient();
   const { members } = useMembersQuery(projectId, true);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -304,11 +305,13 @@ export function DatabaseImportDialog({
                       }
                     />
                     <p className="truncate text-xs text-muted-foreground">
-                      {source.rows
-                        .slice(0, 3)
-                        .map((row) => row[index])
-                        .filter(Boolean)
-                        .join(" · ") || t("emptyValue")}
+                      {format.list(
+                        source.rows
+                          .slice(0, 3)
+                          .map((row) => row[index])
+                          .filter(Boolean),
+                        { type: "unit", style: "short" },
+                      ) || t("emptyValue")}
                     </p>
                   </div>
                   <SearchSelect

@@ -34,6 +34,7 @@ import type {
 import type { AiReviewStatus } from "@/lib/pr-ai-review";
 import type { AiReviewProvider, AiReviewState } from "@/lib/pr-ai-review/types";
 import type { PrDeploymentStory } from "@/lib/pr-deployment-story";
+import { MetaList } from "@/components/ui/meta-list";
 
 /** Short feedback after an action is activated. */
 export type PrActionFeedback = "copied" | "opened";
@@ -838,10 +839,10 @@ function ChecksDetails({ checks, provider, now }: { checks: ChecksSummary | null
           <CheckLogo url={check.appAvatarUrl} provider={provider} />
           <div className="min-w-0 flex-1">
             <p className={cn("break-words text-sm font-medium", CHECK_ROW_TEXT[tone])}>{check.name}</p>
-            <p className={cn("text-xs", queued ? "text-muted-foreground" : CHECK_ROW_TEXT[check.state])}>
-              {queued ? t("checkStateQueued") : t(stateLabels[check.state])}
-              {check.required ? ` · ${t("checkRequired")}` : ""}
-            </p>
+            <MetaList
+              className={cn("flex text-xs", queued ? "text-muted-foreground" : CHECK_ROW_TEXT[check.state])}
+              items={[queued ? t("checkStateQueued") : t(stateLabels[check.state]), check.required && t("checkRequired")]}
+            />
             {check.description ? <p className="break-words text-xs text-muted-foreground">{check.description}</p> : null}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1 text-xs">

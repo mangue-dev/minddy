@@ -56,9 +56,10 @@ export default async function DownloadPage() {
     getTranslations("Download"), currentRelease(), currentLinuxRelease(),
   ]);
   const releaseLabel = (entry: typeof release, arch: "arm64" | "x64") => {
-    if (!entry) return t("latestRelease");
+    // The facts under each button: the version, then the download size.
+    if (!entry) return [t("latestRelease")];
     const size = entry.sizes[arch];
-    return size ? `${entry.version} · ${formatBytes(size, locale)}` : entry.version;
+    return size ? [entry.version, formatBytes(size, locale)] : [entry.version];
   };
 
 

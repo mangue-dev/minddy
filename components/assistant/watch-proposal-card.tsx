@@ -93,7 +93,7 @@ export function WatchProposalCard({ proposal }: { proposal: NumoWatchProposal })
       <div>
         <p className="font-medium">
           {wording.cadence(proposal.recurrence)}
-          {zone && <span className="font-normal text-muted-foreground"> · {zone}</span>}
+          {zone && <>{" "}<span className="ml-1 font-normal text-muted-foreground">{zone}</span></>}
         </p>
         <p className="mt-0.5 whitespace-pre-wrap break-words">{proposal.instruction}</p>
       </div>

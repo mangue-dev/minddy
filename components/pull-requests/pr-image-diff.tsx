@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ImageViewer, heroThumbnailMotion } from "@/components/image-viewer";
 import { prFileRawUrl, type PrEndpoint, type PullRequestFile } from "@/lib/agent-api";
+import { MetaList } from "@/components/ui/meta-list";
 
 /**
  * Diff of an image (MIN-66): before and after side by side, with dimensions and
@@ -125,7 +126,7 @@ function ImagePane({
   const tCommon = useTranslations("Common");
   // Keyed by the image it opened: a new version of the side closes the reader.
   const [openedUrl, setOpenedUrl] = useState<string | null>(null);
-  const previewLabel = `${fileName} · ${label}`;
+  const previewLabel = `${fileName} (${label})`;
   // The opened image flies from its pane and back, like an image in the
   // notebook or a page (components/pages/blocks/image-view.tsx).
   const heroId = useId();
@@ -138,10 +139,8 @@ function ImagePane({
       ? [
           version.width && version.height ? `${version.width} × ${version.height}` : null,
           version.bytes != null ? formatBytes(version.bytes, locale) : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : null;
+        ].filter(Boolean)
+      : [];
 
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -210,8 +209,8 @@ function ImagePane({
           </span>
         )}
       </div>
-      {caption ? (
-        <span className="text-[0.6875rem] tabular-nums text-muted-foreground">{caption}</span>
+      {caption.length > 0 ? (
+        <MetaList className="text-[0.6875rem] tabular-nums text-muted-foreground" items={caption} />
       ) : null}
     </div>
   );

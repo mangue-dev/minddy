@@ -304,17 +304,22 @@ export function ActivityHeatmap({
             >
               {weeks.flat().map((day, i) => {
                 const joined = day.date === joinedDate;
-                // “3 tickets · 2 tasks · March 12” — the textual equivalent of
-                // tooltip detail, for screen readers.
+                // “3 tickets, 2 tasks, March 12”: the textual equivalent of
+                // the tooltip detail, for screen readers.
                 const parts: string[] = [];
                 if (joined) parts.push(t("dayJoined"));
                 if (day.issues > 0) parts.push(t("dayIssues", { count: day.issues }));
                 if (day.tasks > 0) parts.push(t("dayTasks", { count: day.tasks }));
                 if (parts.length === 0) parts.push(t("dayNone"));
-                const label = `${parts.join(" · ")} · ${format.dateTime(
-                  parseYmd(day.date),
-                  { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
-                )}`;
+                const label = [
+                  ...parts,
+                  format.dateTime(parseYmd(day.date), {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    timeZone: "UTC",
+                  }),
+                ].join(", ");
                 return (
                   <div
                     key={day.date}

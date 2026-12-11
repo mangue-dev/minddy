@@ -112,8 +112,8 @@ describe("objective momentum card", () => {
 
     expect(html).toContain("Aug 5, 2026 → Sep 30, 2026");
     expect(html).toContain("2 issues completed in this period");
-    expect(html).toContain("Upcoming");
-    expect(html).toContain("67% complete · 50% of time elapsed");
+    expect(html).toContain("Sep 9 – Sep 16: upcoming");
+    expect(html).toContain("67% complete, 50% of time elapsed");
     expect(html).toContain("On track");
     expect(html).toContain('role="progressbar" aria-label="Objective progress" aria-valuenow="67"');
     expect(html).not.toContain("8 weeks ago");
@@ -130,7 +130,7 @@ describe("objective momentum card", () => {
   it("renders translated progress and deadline copy", () => {
     const html = render({ ...objective, target_date: "2026-09-05T12:00:00.000Z" }, "fr");
 
-    expect(html).toContain("67 % réalisé · 90 % du temps écoulé");
+    expect(html).toContain("67 % réalisé, 90 % du temps écoulé");
     expect(html).toContain("En retard sur le rythme prévu");
     expect(html).toContain("16 septembre 2026");
     expect(html).not.toContain("Objectives.momentum");

@@ -35,6 +35,7 @@ import { EmptyScene } from "@/components/empty-scene";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
 import type { GitConnection, GitIdentity } from "@/lib/types";
 import { RowsSkeleton } from "@/components/loading-skeletons";
+import { MetaList } from "@/components/ui/meta-list";
 
 const PROVIDER_ICON = { github: Github, gitlab: Gitlab } as const;
 
@@ -42,11 +43,11 @@ const PROVIDER_ICON = { github: Github, gitlab: Gitlab } as const;
  * “Connected git accounts” (MIN-47 + MIN-144): one forge account per block,
  * with its TWO levels one under the other.
  *
- * ┌ GitHub · mangue-dev Jul 12 · 3 projects [Disconnect] ┐
+ * ┌ GitHub mangue-dev   Jul 12   3 projects [Disconnect] ┐
  * ├ minddy can act on your behalf [Revoke] ┤
  *
  * Both lived in two separate maps, and it was necessary to reglue from head
- * “GitHub · mango-dev” from below with “GitHub — not yet authorized” from en
+ * “GitHub mango-dev” from below with “GitHub — not yet authorized” from en
  * top. Under the same block, the question "which account are we talking about" does not arise
  * any more, and the hierarchy is readable: the connection CARRYS the authorization.
  *
@@ -395,17 +396,27 @@ function GitAccountBlock({
             <Icon className="size-4" />
           </span>
         }
-        title={`${name}${login ? ` · ${login}` : ""}`}
+        title={
+          login ? (
+            <MetaList
+              className="gap-x-2"
+              items={[name, <span key="login" className="font-normal text-muted-foreground">{login}</span>]}
+            />
+          ) : (
+            name
+          )
+        }
         subtitle={
-          connection
-            ? (demo ? `${tSettings("gitDemoLabel")} · ` : "") +
-              format.dateTime(new Date(connection.created_at), {
-                dateStyle: "medium",
-              }) +
-              (connection.projects.length > 0
-                ? ` · ${t("gitConnectionUsedBy", { count: connection.projects.length })}`
-                : "")
-            : undefined
+          connection ? (
+            <MetaList
+              items={[
+                demo && tSettings("gitDemoLabel"),
+                format.dateTime(new Date(connection.created_at), { dateStyle: "medium" }),
+                connection.projects.length > 0 &&
+                  t("gitConnectionUsedBy", { count: connection.projects.length }),
+              ]}
+            />
+          ) : undefined
         }
         action={
           connection && (

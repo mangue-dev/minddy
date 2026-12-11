@@ -97,7 +97,7 @@
     "fallback": "gpt-5.6-sol",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "OpenAI · llm_model_light",
+    "adminLabel": "OpenAI (llm_model_light)",
     "legacy": [
       "byok_default_openai_assistant_model"
     ]
@@ -107,7 +107,7 @@
     "kind": "reasoning",
     "fallback": "",
     "group": "byok",
-    "adminLabel": "OpenAI · llm_reasoning_level_light",
+    "adminLabel": "OpenAI (llm_reasoning_level_light)",
     "legacy": []
   },
   {
@@ -116,7 +116,7 @@
     "fallback": "gpt-5.6-sol",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "OpenAI · llm_model_standard",
+    "adminLabel": "OpenAI (llm_model_standard)",
     "legacy": [
       "byok_default_openai_assistant_model"
     ]
@@ -126,7 +126,7 @@
     "kind": "reasoning",
     "fallback": "",
     "group": "byok",
-    "adminLabel": "OpenAI · llm_reasoning_level_standard",
+    "adminLabel": "OpenAI (llm_reasoning_level_standard)",
     "legacy": []
   },
   {
@@ -135,7 +135,7 @@
     "fallback": "gpt-5.6-sol",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "OpenAI · llm_model_complex",
+    "adminLabel": "OpenAI (llm_model_complex)",
     "legacy": [
       "byok_default_openai_assistant_model"
     ]
@@ -145,7 +145,7 @@
     "kind": "reasoning",
     "fallback": "",
     "group": "byok",
-    "adminLabel": "OpenAI · llm_reasoning_level_complex",
+    "adminLabel": "OpenAI (llm_reasoning_level_complex)",
     "legacy": []
   },
   {
@@ -154,7 +154,7 @@
     "fallback": "text-embedding-3-small",
     "group": "byok",
     "catalogCapability": "embedding",
-    "adminLabel": "OpenAI · issue_embedding_model",
+    "adminLabel": "OpenAI (issue_embedding_model)",
     "legacy": []
   },
   {
@@ -163,7 +163,7 @@
     "fallback": "gpt-transcribe",
     "group": "byok",
     "catalogCapability": "transcription",
-    "adminLabel": "OpenAI · transcription_model",
+    "adminLabel": "OpenAI (transcription_model)",
     "legacy": []
   },
   {
@@ -172,7 +172,7 @@
     "fallback": "claude-sonnet-5",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "Anthropic · llm_model_light",
+    "adminLabel": "Anthropic (llm_model_light)",
     "legacy": [
       "byok_default_anthropic_assistant_model"
     ]
@@ -182,7 +182,7 @@
     "kind": "reasoning",
     "fallback": "",
     "group": "byok",
-    "adminLabel": "Anthropic · llm_reasoning_level_light",
+    "adminLabel": "Anthropic (llm_reasoning_level_light)",
     "legacy": []
   },
   {
@@ -191,7 +191,7 @@
     "fallback": "claude-sonnet-5",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "Anthropic · llm_model_standard",
+    "adminLabel": "Anthropic (llm_model_standard)",
     "legacy": [
       "byok_default_anthropic_assistant_model"
     ]
@@ -201,7 +201,7 @@
     "kind": "reasoning",
     "fallback": "",
     "group": "byok",
-    "adminLabel": "Anthropic · llm_reasoning_level_standard",
+    "adminLabel": "Anthropic (llm_reasoning_level_standard)",
     "legacy": []
   },
   {
@@ -210,7 +210,7 @@
     "fallback": "claude-sonnet-5",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "Anthropic · llm_model_complex",
+    "adminLabel": "Anthropic (llm_model_complex)",
     "legacy": [
       "byok_default_anthropic_assistant_model"
     ]
@@ -220,7 +220,7 @@
     "kind": "reasoning",
     "fallback": "",
     "group": "byok",
-    "adminLabel": "Anthropic · llm_reasoning_level_complex",
+    "adminLabel": "Anthropic (llm_reasoning_level_complex)",
     "legacy": []
   },
   {
@@ -229,7 +229,7 @@
     "fallback": "gemini-3.6-flash",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "Google (Gemini) · llm_model_light",
+    "adminLabel": "Google (Gemini) (llm_model_light)",
     "legacy": [
       "byok_default_google_assistant_model"
     ]
@@ -239,7 +239,7 @@
     "kind": "reasoning",
     "fallback": "",
     "group": "byok",
-    "adminLabel": "Google (Gemini) · llm_reasoning_level_light",
+    "adminLabel": "Google (Gemini) (llm_reasoning_level_light)",
     "legacy": []
   },
   {
@@ -248,7 +248,7 @@
     "fallback": "gemini-3.6-flash",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "Google (Gemini) · llm_model_standard",
+    "adminLabel": "Google (Gemini) (llm_model_standard)",
     "legacy": [
       "byok_default_google_assistant_model"
     ]
@@ -258,7 +258,7 @@
     "kind": "reasoning",
     "fallback": "",
     "group": "byok",
-    "adminLabel": "Google (Gemini) · llm_reasoning_level_standard",
+    "adminLabel": "Google (Gemini) (llm_reasoning_level_standard)",
     "legacy": []
   },
   {
@@ -267,7 +267,7 @@
     "fallback": "gemini-3.6-flash",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "Google (Gemini) · llm_model_complex",
+    "adminLabel": "Google (Gemini) (llm_model_complex)",
     "legacy": [
       "byok_default_google_assistant_model"
     ]
@@ -277,7 +277,7 @@
     "kind": "reasoning",
     "fallback": "",
     "group": "byok",
-    "adminLabel": "Google (Gemini) · llm_reasoning_level_complex",
+    "adminLabel": "Google (Gemini) (llm_reasoning_level_complex)",
     "legacy": []
   },
   {
@@ -286,7 +286,7 @@
     "fallback": "gemini-embedding-001",
     "group": "byok",
     "catalogCapability": "embedding",
-    "adminLabel": "Google (Gemini) · issue_embedding_model",
+    "adminLabel": "Google (Gemini) (issue_embedding_model)",
     "legacy": []
   },
   {
@@ -295,7 +295,7 @@
     "fallback": "gemini-3.5-transcribe",
     "group": "byok",
     "catalogCapability": "transcription",
-    "adminLabel": "Google (Gemini) · transcription_model",
+    "adminLabel": "Google (Gemini) (transcription_model)",
     "legacy": []
   },
   {
@@ -304,7 +304,7 @@
     "fallback": "glm-5.3-flash",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "OpenCode Go · llm_model_light",
+    "adminLabel": "OpenCode Go (llm_model_light)",
     "legacy": [
       "byok_default_opencode-go_assistant_model"
     ]
@@ -315,7 +315,7 @@
     "fallback": "glm-5.3-flash",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "OpenCode Go · llm_model_standard",
+    "adminLabel": "OpenCode Go (llm_model_standard)",
     "legacy": [
       "byok_default_opencode-go_assistant_model"
     ]
@@ -326,7 +326,7 @@
     "fallback": "glm-5.3-flash",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "OpenCode Go · llm_model_complex",
+    "adminLabel": "OpenCode Go (llm_model_complex)",
     "legacy": [
       "byok_default_opencode-go_assistant_model"
     ]
@@ -337,7 +337,7 @@
     "fallback": "glm-5.3-flash",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "OpenCode Zen · llm_model_light",
+    "adminLabel": "OpenCode Zen (llm_model_light)",
     "legacy": [
       "byok_default_opencode-zen_assistant_model"
     ]
@@ -348,7 +348,7 @@
     "fallback": "glm-5.3-flash",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "OpenCode Zen · llm_model_standard",
+    "adminLabel": "OpenCode Zen (llm_model_standard)",
     "legacy": [
       "byok_default_opencode-zen_assistant_model"
     ]
@@ -359,7 +359,7 @@
     "fallback": "glm-5.3-flash",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "OpenCode Zen · llm_model_complex",
+    "adminLabel": "OpenCode Zen (llm_model_complex)",
     "legacy": [
       "byok_default_opencode-zen_assistant_model"
     ]
@@ -370,7 +370,7 @@
     "fallback": "",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "Générique (OpenAI-compatible) · llm_model_light",
+    "adminLabel": "Générique (OpenAI-compatible) (llm_model_light)",
     "legacy": [
       "byok_default_generic_assistant_model"
     ]
@@ -381,7 +381,7 @@
     "fallback": "",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "Générique (OpenAI-compatible) · llm_model_standard",
+    "adminLabel": "Générique (OpenAI-compatible) (llm_model_standard)",
     "legacy": [
       "byok_default_generic_assistant_model"
     ]
@@ -392,7 +392,7 @@
     "fallback": "",
     "group": "byok",
     "catalogCapability": "text",
-    "adminLabel": "Générique (OpenAI-compatible) · llm_model_complex",
+    "adminLabel": "Générique (OpenAI-compatible) (llm_model_complex)",
     "legacy": [
       "byok_default_generic_assistant_model"
     ]

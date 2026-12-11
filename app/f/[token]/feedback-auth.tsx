@@ -184,7 +184,7 @@ export function FeedbackAuthDialog({
               })}
             </p>
           ) : (
-            <div className="flex min-h-5 items-center gap-2 text-xs">
+            <div className="flex min-h-5 items-center gap-4 text-xs">
               {pending ? (
                 <Spinner className="text-muted-foreground" />
               ) : (
@@ -196,7 +196,6 @@ export function FeedbackAuthDialog({
                       {t("resendCode")}
                     </button>
                   )}
-                  <span aria-hidden className="text-muted-foreground/60">·</span>
                   <button type="button" onClick={reset} className={linkClass}>
                     {t("changeEmail")}
                   </button>

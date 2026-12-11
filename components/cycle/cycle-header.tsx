@@ -74,7 +74,7 @@ export function CycleTitleSelector({
       onSelect={() => onSelect(cycle.id === cycles.current?.id ? null : cycle.id)}
     >
       <span className="min-w-0 flex-1 truncate">
-        {label ? `${label} · ` : ""}
+        {label && <><span className="mr-1 text-muted-foreground">{label}</span>{" "}</>}
         {formatCycleRange(format, cycle)}
       </span>
       {cycle.id === selected.id && <HugeiconsIcon icon={CheckIcon} className="ml-2 size-4 shrink-0" />}
@@ -90,7 +90,8 @@ export function CycleTitleSelector({
           className="max-w-24 gap-1.5 font-normal app-desktop:max-w-64"
         >
           <span className="truncate">
-            {phaseLabel} · {formatCycleRange(format, selected)}
+            <span className="mr-1 text-muted-foreground">{phaseLabel}</span>{" "}
+            {formatCycleRange(format, selected)}
           </span>
           <HugeiconsIcon icon={ArrowDown01Icon} className="size-4 text-muted-foreground" aria-hidden />
         </Button>

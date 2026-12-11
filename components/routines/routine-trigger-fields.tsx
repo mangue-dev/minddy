@@ -304,5 +304,6 @@ export function RoutineTriggerSummary({ trigger, projectId }: { trigger?: Routin
   const { pages } = usePagesQuery(trigger?.type === "database" ? projectId ?? null : null);
   const target = trigger?.type === "database" ? pages.find(page => page.id === trigger.databaseId)?.title : trigger?.type === "event" && trigger.status ? statusT(trigger.status as "triage") : null;
   if (!trigger || trigger.type === "schedule") return null;
-  return <p className="text-xs text-muted-foreground">{trigger.type === "database" ? t("trigger_database") : t(`event_${trigger.event.replaceAll(".", "_")}` as "event_issue_created")}{target ? ` · ${target}` : ""}</p>;
+  const kind = trigger.type === "database" ? t("trigger_database") : t(`event_${trigger.event.replaceAll(".", "_")}` as "event_issue_created");
+  return <p className="text-xs text-muted-foreground">{target ? t("triggerWithTarget", { trigger: kind, target }) : kind}</p>;
 }

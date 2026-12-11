@@ -45,7 +45,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, Cancel01Icon, Undo02Icon } from "@hugeicons/core-free-icons";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -421,16 +421,20 @@ function PreviewScroller({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** “minddy · 2 hours ago” — the author, then the when. */
+/** “minddy   2 hours ago”: the author, then the when, set apart by space. */
 function versionLabel(
   version: PageVersion,
   t: ReturnType<typeof useTranslations<"Pages">>,
   format: ReturnType<typeof useFormatter>
-): string {
-  return t("historyBy", {
-    name: version.author_name || t("someone"),
-    time: format.relativeTime(new Date(version.created_at), new Date()),
-  });
+): ReactNode {
+  return (
+    <span className="flex min-w-0 gap-2">
+      <span className="truncate">{version.author_name || t("someone")}</span>{" "}
+      <span className="shrink-0 text-muted-foreground">
+        {format.relativeTime(new Date(version.created_at), new Date())}
+      </span>
+    </span>
+  );
 }
 
 /**
@@ -451,7 +455,7 @@ function VersionCard({
 }: {
   version: PageVersion;
   members: Member[];
-  label: string;
+  label: ReactNode;
   open: boolean;
   onToggle: () => void;
   /** The preview of THIS version — null while collapsed. */

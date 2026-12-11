@@ -12,6 +12,7 @@ import { TrackedDownloadLink } from "./tracked-download-link";
 import { usePwaInstall } from "./use-pwa-install";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CARD_TONES } from "./card-tones";
+import { MetaList } from "@/components/ui/meta-list";
 
 type SupportedInstallPlatform = Exclude<InstallPlatform, "unsupported">;
 type Arch = "arm64" | "x64";
@@ -33,8 +34,9 @@ export interface DownloadPlatformCardsProps {
     iosTitle: string;
     androidInstall: string;
   };
-  macRelease: Record<Arch, string>;
-  linuxRelease: Record<Arch, string>;
+  /** The facts under each button: the version, then the download size. */
+  macRelease: Record<Arch, string[]>;
+  linuxRelease: Record<Arch, string[]>;
   mobileGuideHref: string;
   locale: Locale;
 }
@@ -120,7 +122,7 @@ export function DownloadPlatformCards({ copy, macRelease, linuxRelease, mobileGu
             href={macArch === "arm64" ? "/api/desktop/download" : "/api/desktop/download?arch=x64"} className={`${ACTION} w-full`}>
             <AppIcon icon={ArrowDownToLine} className="size-4" aria-hidden />{copy.download} <span className="opacity-60">.dmg</span>
           </TrackedDownloadLink>
-          <p className="mt-3 text-xs opacity-70">{macRelease[macArch]}</p>
+          <MetaList className="mt-3 flex text-xs opacity-70" items={macRelease[macArch]} />
           </> : card.platform === "windows" ? <>
           <a href={WINDOWS_STORE_DEEP_LINK} className={`${ACTION} w-full`}>Microsoft Store<HugeiconsIcon icon={ArrowUpRight01Icon} className="size-4" aria-hidden /></a>
           <p className="mt-3 text-xs opacity-70">{copy.windowsUpdates}</p>
@@ -130,7 +132,7 @@ export function DownloadPlatformCards({ copy, macRelease, linuxRelease, mobileGu
             href={`/api/desktop/download?platform=linux&format=AppImage&arch=${linuxArch}`} className={`${ACTION} w-full`}>
             <AppIcon icon={ArrowDownToLine} className="size-4" aria-hidden />{copy.download} <span className="opacity-60">AppImage</span>
           </TrackedDownloadLink>
-          <p className="mt-3 text-xs opacity-70">{linuxRelease[linuxArch]}</p>
+          <MetaList className="mt-3 flex text-xs opacity-70" items={linuxRelease[linuxArch]} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3">
             <span className="flex gap-3">
               {(["deb", "rpm"] as const).map(format => (

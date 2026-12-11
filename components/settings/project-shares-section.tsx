@@ -47,6 +47,7 @@ import { shareLinkPath } from "@/lib/share-link-path";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { deleteViewShareApi } from "@/lib/views-api";
 import type { ProjectShareSummary, ShareDayStats } from "@/lib/types";
+import { MetaList } from "@/components/ui/meta-list";
 
 /**
  * Project settings → Sharing (MIN-1065, MIN-1060): the one place that says
@@ -175,7 +176,7 @@ function ShareRow({
           {share.disabled && <Badge variant="secondary">{t("disabled")}</Badge>}
         </span>
       }
-      subtitle={[kind, share.level === "public" ? tPublish("levelPublic") : tPublish("levelPassword"), access].join(" · ")}
+      subtitle={<MetaList items={[kind, share.level === "public" ? tPublish("levelPublic") : tPublish("levelPassword"), access]} />}
       action={
         <>
           {visited && <VisitsSparkline days={share.days} label={t("sparklineLabel")} />}

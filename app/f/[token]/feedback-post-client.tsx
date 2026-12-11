@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { GitMergeIcon } from "@hugeicons/core-free-icons";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { MessageResponse } from "@/components/ai-elements/message";
 import type {
   PublicComment,
@@ -58,6 +58,7 @@ export function FeedbackPostClient({
   identity: PublicIdentity | null;
 }) {
   const t = useTranslations("PublicFeedback");
+  const format = useFormatter();
   const router = useRouter();
   const [authOpen, setAuthOpen] = useState(false);
   const pendingAfterAuth = useRef<(() => void) | null>(null);
@@ -145,7 +146,7 @@ export function FeedbackPostClient({
       {mergedFromTitles.length > 0 && (
         <div className="flex items-start gap-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
           <HugeiconsIcon icon={GitMergeIcon} className="mt-0.5 size-3.5 shrink-0" />
-          <span>{t("mergedFrom", { titles: mergedFromTitles.join(" · ") })}</span>
+          <span>{t("mergedFrom", { titles: format.list(mergedFromTitles, { type: "conjunction" }) })}</span>
         </div>
       )}
 

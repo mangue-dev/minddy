@@ -272,7 +272,7 @@ for (const provider of AGENT_PROVIDERS.filter((entry) => entry.id !== "openroute
           fallback,
           group: "byok",
           catalogCapability: modelCatalogCapabilityForKey(modelKey),
-          adminLabel: `${provider.label} · ${AI_TIER_MODEL_KEYS[tier]}`,
+          adminLabel: `${provider.label} (${AI_TIER_MODEL_KEYS[tier]})`,
         });
         // Its reasoning level, for providers whose models' levels are known
         // (MIN-1097). Empty follows the instance's level for the tier; other
@@ -283,7 +283,7 @@ for (const provider of AGENT_PROVIDERS.filter((entry) => entry.id !== "openroute
           kind: "reasoning",
           fallback: "",
           group: "byok",
-          adminLabel: `${provider.label} · ${AI_TIER_REASONING_KEYS[tier]}`,
+          adminLabel: `${provider.label} (${AI_TIER_REASONING_KEYS[tier]})`,
         });
       }
       continue;
@@ -294,7 +294,7 @@ for (const provider of AGENT_PROVIDERS.filter((entry) => entry.id !== "openroute
       fallback,
       group: "byok",
       catalogCapability: modelCatalogCapabilityForKey(modelKey),
-      adminLabel: `${provider.label} · ${modelKey}`,
+      adminLabel: `${provider.label} (${modelKey})`,
     });
   }
 }

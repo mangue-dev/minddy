@@ -124,7 +124,7 @@ function ByokProviderSection({
       {ordered.map((field) => {
         // Feature rows speak the label of THEIR call type ("Assistant",
         // "Voice dictation"…); inside a provider-titled section that reads
-        // better than the generated "Provider · key" label of the flat list.
+        // better than the generated "Provider (key)" label of the flat list.
         // A language model row is one task tier's (MIN-1097).
         const tier = tierOfByokConfigKey(field.key);
         const modelKey = tier ? AI_TIER_MODEL_KEYS[tier] : modelKeyFromByokConfigKey(field.key);
@@ -221,7 +221,7 @@ function ByokModelRow({
     <SettingsRow
       label={label}
       hint={
-        saved ? undefined : `${t("fieldDefault")} · ${formatModelName(field.fallback) || field.fallback}`
+        saved ? undefined : `${t("fieldDefault")} (${formatModelName(field.fallback) || field.fallback})`
       }
       control={
         <div className={cn("flex min-w-0 items-center gap-2", reasoning ? "sm:w-108" : "sm:w-72")}>

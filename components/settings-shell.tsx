@@ -417,7 +417,7 @@ function SettingsTabs({
             1.3.1, 2.4.6): the rail's title sits in the secondary sidebar. */}
         <AppContentHeader />
         <h1 className="sr-only">
-          {[title, visibleTabs.find((tab) => tab.value === activeTab)?.label].filter(Boolean).join(" · ")}
+          {[title, visibleTabs.find((tab) => tab.value === activeTab)?.label].filter(Boolean).join(", ")}
         </h1>
 
         <PageScroll className="px-4 pt-1 pb-8 app-desktop:px-6 app-desktop:pt-6">

@@ -261,7 +261,7 @@ function occurrenceTitle(watch: NumoWatchItem, locale: Locale, firedAt: string):
     dateStyle: "medium", ...(watch.timezone ? { timeZone: watch.timezone } : {}),
   }).format(new Date(firedAt));
   const text = watch.instruction.length > 60 ? `${watch.instruction.slice(0, 59)}…` : watch.instruction;
-  return `${text} · ${day}`;
+  return `${text} (${day})`;
 }
 
 /**

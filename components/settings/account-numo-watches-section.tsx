@@ -30,6 +30,7 @@ import {
   type NumoWatchListItem,
 } from "@/lib/numo-watches-api";
 import { useNumoWatchWording } from "@/lib/use-numo-watch-wording";
+import { MetaList } from "@/components/ui/meta-list";
 
 /**
  * Account → Numo → Reminders (MIN-923): what Numo is waiting on for the
@@ -138,8 +139,9 @@ export function AccountNumoWatchesSection() {
                     {paused && <Badge variant="secondary" className="h-5 px-1.5">{t("numoWatchPaused")}</Badge>}
                   </p>
                   <p className="mt-0.5 whitespace-pre-wrap break-words text-sm">{watch.instruction}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {[
+                  <MetaList
+                    className="mt-0.5 flex text-xs text-muted-foreground"
+                    items={[
                       watch.action === "act" ? t("numoWatchActionAct") : t("numoWatchActionNotify"),
                       watch.project_id === null
                         ? t("numoWatchPersonal")
@@ -151,19 +153,19 @@ export function AccountNumoWatchesSection() {
                         // A date reminder fires on its date: its expiry adds nothing.
                         : watch.target_type === "date" ? null : t("numoWatchExpires", { date: day(watch.expires_at) }),
                       zone,
-                    ].filter(Boolean).join(" · ")}
-                  </p>
+                    ]}
+                  />
                   {watch.grants.length > 0 && (
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {t("numoWatchAllowed", { grants: watch.grants.map(wording.grant).join(" · ") })}
+                      {t("numoWatchAllowed", { grants: format.list(watch.grants.map(wording.grant), { type: "conjunction" }) })}
                     </p>
                   )}
                   {run && (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {run}
+                    <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                      <span>{run}</span>
                       {watch.conversation_id && panel && (
                         <>
-                          {" · "}
+                          {" "}
                           <button
                             type="button"
                             className="underline underline-offset-2 hover:text-foreground"

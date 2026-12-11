@@ -216,19 +216,9 @@ const LIST_BADGE = "h-5 px-2 text-[0.625rem] [&>svg]:size-3";
 function CategorySummary({
   categoryIds,
   categoryMap,
-  separated = false,
 }: {
   categoryIds: string[];
   categoryMap: Map<string, Category>;
-  /**
-   * Precede the summary with a separator bullet (“·”).
-   *
-   * It is rendered HERE, not by the caller, because it is here only
-   * that we know if there will be something behind it: a deleted category
-   * leaves its id on the return without `categoryMap` resolving it, and a
-   * Caller who counted `categoryIds` would display a bullet followed by nothing.
-   */
-  separated?: boolean;
 }) {
   // The map follows the project's category order (MIN-760).
   const cats = [...categoryMap]
@@ -238,11 +228,6 @@ function CategorySummary({
   const [first, ...rest] = cats;
   return (
     <>
-      {separated && (
-        <span aria-hidden className="shrink-0 text-muted-foreground/60">
-          ·
-        </span>
-      )}
       {/* `shrink-0`: on a line that is too short, it is the AUTHOR who is truncated.
           A category fits into one or two words and trimming them makes them
           unreadable, where a cut email remains recognizable at its beginning. */}
@@ -607,7 +592,7 @@ function FeedbackRow({
           the AUTHOR is the only one who does it, because he is the only one whose
           length is unpredictable (an email, sometimes very long) and the only
           whose ending means nothing. */}
-      <span className="flex min-w-0 items-center gap-1.5 overflow-hidden text-xs text-muted-foreground">
+      <span className="flex min-w-0 items-center gap-3 overflow-hidden text-xs text-muted-foreground">
         {authorLabel ? (
           <span className="flex min-w-0 items-center gap-1.5">
             <UserAvatar
@@ -624,15 +609,7 @@ function FeedbackRow({
           reviewFailed={reviewGaveUp(post)}
           className={LIST_BADGE}
         />
-        <CategorySummary
-          categoryIds={post.category_ids}
-          categoryMap={categoryMap}
-          // The chip only separates two TEXTS: it therefore asks for an author from its
-          // LEFT. Review badges are pellets — they are
-          // stand out on their own, and framing them with points would make punctuation
-          // autour de ce qui n'en demande pas.
-          separated={!!authorLabel}
-        />
+        <CategorySummary categoryIds={post.category_ids} categoryMap={categoryMap} />
       </span>
       {/* The objective pill at its small size, like on issue cards (MIN-785). */}
       {objective && <span className="flex min-w-0">
@@ -2292,7 +2269,7 @@ function FeedbackDetail({
         {post.merged_from.length > 0 && (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <HugeiconsIcon icon={GitMergeIcon} className="size-3" />
-            {t("mergedFromLabel")} : {post.merged_from.map((m) => m.title).join(" · ")}
+            {t("mergedFromLabel", { titles: format.list(post.merged_from.map((m) => m.title), { type: "conjunction" }) })}
           </p>
         )}
 
@@ -2301,11 +2278,13 @@ function FeedbackDetail({
             <p className="text-xs font-medium text-muted-foreground">{t("merges")}</p>
             {post.merge_events.map((event) => (
               <div key={event.id} className="flex items-center justify-between gap-2 text-xs">
-                <span className="min-w-0 truncate">
-                  {event.dup_title ?? event.dup_id} ·{" "}
-                  {event.performed_by === "ai" ? t("byAi") : t("byTeam")}
-                  {event.confidence !== null &&
-                    ` (${Math.round(event.confidence * 100)} %)`}
+                <span className="flex min-w-0 gap-3">
+                  <span className="min-w-0 truncate">{event.dup_title ?? event.dup_id}</span>{" "}
+                  <span className="shrink-0 text-muted-foreground">
+                    {event.performed_by === "ai" ? t("byAi") : t("byTeam")}
+                    {event.confidence !== null &&
+                      ` (${format.number(event.confidence, { style: "percent" })})`}
+                  </span>
                 </span>
                 <Button
                   size="sm"

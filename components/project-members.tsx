@@ -178,7 +178,7 @@ function MembersSection({
   children,
 }: {
   layout: MembersLayout;
-  title: string;
+  title: ReactNode;
   /** Panel only: a short figure at the end of the title's row. */
   aside?: ReactNode;
   help?: ReactNode;
@@ -636,7 +636,14 @@ export function ProjectMembers({
         layout={layout}
         anchor={SETTINGS_SECTIONS.projectMembers}
         title={
-          loading || guestQuota ? t("membersLabel") : `${t("membersLabel")} · ${members.length}`
+          loading || guestQuota ? (
+            t("membersLabel")
+          ) : (
+            <>
+              {t("membersLabel")}{" "}
+              <span className="ml-1 font-normal tabular-nums text-muted-foreground">{members.length}</span>
+            </>
+          )
         }
         aside={
           guestQuota && (

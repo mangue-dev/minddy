@@ -35,6 +35,7 @@ import {
 } from "@/components/settings/settings-ui";
 import { EmptyScene } from "@/components/empty-scene";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
+import { MetaList } from "@/components/ui/meta-list";
 
 const GitBranchSceneIcon = ({
   className,
@@ -205,24 +206,26 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
               title={link.repo_full_name ?? link.external_repo_id}
               subtitle={
                 <>
-                {providerName +
-                // A demo repository (MIN-1094): its pull requests are samples.
-                (link.demo ? ` · ${t("gitDemoLabel")}` : "") +
-                (link.account_login ? ` · ${link.account_login}` : "") +
-                (link.default_branch ? ` · ${link.default_branch}` : "") +
-                // Under what account Numo acts on the forge (MIN-146). GitHub has a
-                // bot identity (the App installation token): nothing to say.
-                // GitLab doesn't have one — the agent starts from the LINK's OAuth connection,
-                // therefore from the account of who linked the deposit. As long as an identity of
-                // service does not exist, we SAY it rather than leaving it
-                // discover in the repository history.
-                (link.provider === "gitlab" && !link.demo
-                  ? ` · ${
-                      link.account_login
+                <MetaList
+                  items={[
+                    providerName,
+                    // A demo repository (MIN-1094): its pull requests are samples.
+                    link.demo && t("gitDemoLabel"),
+                    link.account_login,
+                    link.default_branch,
+                    // Under what account Numo acts on the forge (MIN-146). GitHub has a
+                    // bot identity (the App installation token): nothing to say.
+                    // GitLab doesn't have one — the agent starts from the LINK's OAuth connection,
+                    // therefore from the account of who linked the deposit. As long as an identity of
+                    // service does not exist, we SAY it rather than leaving it
+                    // discover in the repository history.
+                    link.provider === "gitlab" &&
+                      !link.demo &&
+                      (link.account_login
                         ? t("gitAgentActsAs", { login: link.account_login })
-                        : t("gitAgentActsAsUnknown")
-                    }`
-                  : "")}
+                        : t("gitAgentActsAsUnknown")),
+                  ]}
+                />
                 {/* The installation does not send `push` (MIN-1067): commits
                     pushed without a pull request wait for the scheduled
                     catch-up, and branch pushes are not seen at all. */}

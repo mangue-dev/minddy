@@ -21,6 +21,7 @@ import {
   type GeneratedFile,
 } from "@/lib/generated-files";
 import type { ToolCallItem } from "@/lib/tool-call-view";
+import { MetaList } from "@/components/ui/meta-list";
 
 /** The files a turn's successful `create_file` calls wrote, in call order. */
 export function generatedFilesOf(calls: readonly ToolCallItem[]): GeneratedFile[] {
@@ -61,9 +62,7 @@ function GeneratedFileCard({ file, onPreview }: { file: GeneratedFile; onPreview
     }
   };
 
-  const detail = [extension?.toUpperCase(), formatFileSize(file.size_bytes, locale)]
-    .filter(Boolean)
-    .join(" · ");
+  const detail = <MetaList items={[extension?.toUpperCase(), formatFileSize(file.size_bytes, locale)]} />;
   const body = (line: ReactNode) => (
     <>
       <span className="h-14 shrink-0">

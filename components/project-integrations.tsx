@@ -43,6 +43,7 @@ import { ObjectiveBadge } from "@/components/objective-label";
 import type { Integration, IntegrationKind } from "@/lib/types";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { TruncatedText } from "@/components/ui/truncated-text";
+import { MetaList } from "@/components/ui/meta-list";
 
 /**
  * The TYPE of a key decides what it is allowed to write — tickets in
@@ -338,12 +339,13 @@ export function ProjectIntegrations({
                         {integration.key_prefix}…
                       </code>
                     </div>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {[
+                    <MetaList
+                      className="flex text-xs text-muted-foreground"
+                      items={[
                         format.dateTime(new Date(integration.created_at), { dateStyle: "medium" }),
                         lastUsed(integration),
-                      ].join(" · ")}
-                    </p>
+                      ]}
+                    />
                     <div className="mt-1.5 flex items-center gap-2 sm:hidden">{badges}</div>
                   </div>
                   {/* What the key does, and whether it still works: on the

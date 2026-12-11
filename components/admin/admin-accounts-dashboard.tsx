@@ -70,7 +70,6 @@ function PlanBadge({ user }: { user: AdminUserRow }) {
           className="h-5 shrink-0 text-[0.625rem]"
         >
           {user.billing.planId}
-          {overridden ? " ·" : ""}
           {overridden ? (
             <span className="font-normal opacity-70">{t("users.overrideMark")}</span>
           ) : null}

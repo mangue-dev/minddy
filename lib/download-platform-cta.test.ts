@@ -22,8 +22,8 @@ const copy: DownloadPlatformCardsProps = {
     iosBody: "The iPhone and iPad app.", iosRequirement: "Requires iOS 16 or later.", appStoreBadge: "Download on the App Store", androidBody: "Install from Chrome.", iosTitle: "iPhone and iPad",
     androidInstall: "Install on Android",
   },
-  macRelease: { arm64: "1.2.3 · 120 MB", x64: "1.2.3 · 130 MB" },
-  linuxRelease: { arm64: "1.2.3 · 140 MB", x64: "1.2.3 · 150 MB" },
+  macRelease: { arm64: ["1.2.3", "120 MB"], x64: ["1.2.3", "130 MB"] },
+  linuxRelease: { arm64: ["1.2.3", "140 MB"], x64: ["1.2.3", "150 MB"] },
   mobileGuideHref: "/download/mobile-pwa",
   locale: "en",
 };

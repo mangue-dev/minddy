@@ -164,7 +164,7 @@ export function TypedMentionChip({
   }
   const href = label === undefined ? null : links?.href(type, id) ?? null;
   // An issue's plan (`?part=plan`) is that issue's pill, named after it.
-  const shown = label && isPlanMention(type, meta) ? `${label} · ${tPlan("tabPlan")}` : label;
+  const shown = label && isPlanMention(type, meta) ? tPlan("planMentionLabel", { title: label }) : label;
   // The notebook opens in place, over the page being read.
   const openNotebook = type === "scratchpad" && scratchpad ? () => scratchpad.open("mention") : undefined;
   return (

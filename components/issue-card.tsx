@@ -303,7 +303,12 @@ function CommentFollowUpPick({
           <IssueCardCommentFollowUpContent count={followUp.count} />
         </button>
       </TooltipTrigger>
-      <TooltipContent>{`${label} · ${t("commentsPromptAction")}`}</TooltipContent>
+      <TooltipContent>
+        <span className="flex flex-col gap-0.5">
+          <span>{label}</span>{" "}
+          <span>{t("commentsPromptAction")}</span>
+        </span>
+      </TooltipContent>
     </Tooltip>
   );
 }

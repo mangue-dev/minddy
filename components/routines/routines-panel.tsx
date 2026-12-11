@@ -629,7 +629,7 @@ function RoutineRow({
   const locale = useLocale();
   const weekStart = useWeekStart();
   const statusT = useTranslations("Status");
-  const cadence = routine.trigger && routine.trigger.type !== "schedule" ? (routine.trigger.type === "database" ? t("trigger_database") : t(`event_${routine.trigger.event.replaceAll(".", "_")}` as "event_issue_created") + (routine.trigger.status ? ` · ${statusT(routine.trigger.status as "triage")}` : "")) : describeSchedule(
+  const cadence = routine.trigger && routine.trigger.type !== "schedule" ? (routine.trigger.type === "database" ? t("trigger_database") : (routine.trigger.status ? t("triggerWithTarget", { trigger: t(`event_${routine.trigger.event.replaceAll(".", "_")}` as "event_issue_created"), target: statusT(routine.trigger.status as "triage") }) : t(`event_${routine.trigger.event.replaceAll(".", "_")}` as "event_issue_created"))) : describeSchedule(
     {
       frequency: routine.frequency,
       hour: routine.hour,

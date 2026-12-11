@@ -19,6 +19,7 @@ import { EmptyScene } from "@/components/empty-scene";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { RowsSkeleton } from "@/components/loading-skeletons";
+import { MetaList } from "@/components/ui/meta-list";
 
 /** “Connected applications”: active OAuth grants (agents connected
  via browser consent, without a key). Revoke cuts access
@@ -82,11 +83,12 @@ export function AccountConnectedAppsSection() {
               }
               title={grant.client_name}
               subtitle={
-                <>
-                  {format.dateTime(new Date(grant.created_at), { dateStyle: "medium" })}
-                  {" · "}
-                  {lastUsed(grant)}
-                </>
+                <MetaList
+                  items={[
+                    format.dateTime(new Date(grant.created_at), { dateStyle: "medium" }),
+                    lastUsed(grant),
+                  ]}
+                />
               }
               action={
                 <Button
