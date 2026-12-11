@@ -4,5 +4,5 @@
     "memory-pressure.ts": "d4b193f43f81abc006a5aca1abc5a41f850800ad6b95370ddac39abef840c269"
   },
   "importSpecifier": "jsr:@panva/jose@6",
-  "joseVersion": "6.2.19"
+  "joseVersion": "6.3.0"
 }
