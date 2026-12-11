@@ -25,10 +25,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 57,
-  "sourceRevision": 57,
+  "revision": 58,
+  "sourceRevision": 58,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-09",
+  "updatedAt": "2026-12-11",
   "compatibility": {
     "version": "0.45.1 (MIN-1074 release review)",
     "editions": [
@@ -148,10 +148,10 @@
     ]
   },
   "review": {
-    "revision": 57,
-    "fact": "agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/en.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en MIN-1099 reader navigation sentence written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1088 recurrence step and typed date passages, self-written in English with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1030 sentences written from the code; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-09"
+    "revision": 58,
+    "fact": "agent:claude-code (MIN-1099: Previous file and Next file in the file reader, and the Left and Right arrow keys, moving through the previewable resources in their order without wrap-around, checked against components/image-viewer.tsx, components/file-viewer.tsx, components/resources.tsx, lib/preview-collection.ts and messages/en.json; no screenshot recaptured, the existing figure shows a single file; agent review, not human acceptance); agent:claude-code (MIN-1088: recurrence every N days, weeks, months or years through Custom, the settings list replacing a custom step with a preset, the next due date one step later with the series' own day kept, and the new typed date or rhythm field, checked against lib/recurrence.ts, lib/recurrence-query.ts, lib/server/recurrence.ts, lib/server/update-issue.ts, components/date-time-picker.tsx, components/typed-date-field.tsx, components/settings/project-recurrences-section.tsx and messages/en.json; every quoted example run through the parser; figure recurring-issues-steps (issue-date-recurrence.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1030: images pasted or dropped into issue, objective and page comments land in the text and open in the viewer, a feedback thread keeps them as attachments; checked against components/editor/comment-editor.tsx, components/issue-timeline.tsx and components/markdown.tsx; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (selection shortcuts without hover: the sentence on picker keys reaching the first selected card on screen, checked against components/issue-field-shortcuts.tsx and components/issue-field-shortcuts-selection.test.tsx; covered by tests, no browser walkthrough; no figure affected)",
+    "language": "agent:claude-code (en MIN-1099 reader navigation sentence written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1088 recurrence step and typed date passages, self-written in English with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1030 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en sentence written from the code; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-11"
   },
   "related": [
     "feedback",
@@ -196,7 +196,7 @@
       "src": "/documentation/en/new-issue.webp",
       "alt": "Unsent issue draft in the Aurora project with a localized title and description, manually available properties and the Create AUR-21 button.",
       "caption": "Describe the expected result, then choose the useful properties before creating the issue.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -212,7 +212,7 @@
       "src": "/documentation/en/triage-incoming.webp",
       "alt": "Incoming demonstration issue AUR-19 with its report, properties and duplicate, Decline and Accept controls.",
       "caption": "Read the incoming report before accepting it, declining it or linking a duplicate.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-12-07",
       "viewport": [
@@ -229,7 +229,7 @@
       "src": "/documentation/en/issue-statuses.webp",
       "alt": "Eight issue statuses in the picker, with backlog currently selected.",
       "caption": "The check marks the current status. Choose the status that reflects the work’s actual state.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -246,7 +246,7 @@
       "src": "/documentation/en/work-resources.webp",
       "alt": "Add-link dialog with an example contact URL.",
       "caption": "Review the destination before adding a resource. This example link has not been submitted.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -263,7 +263,7 @@
       "src": "/documentation/en/work-dependencies.webp",
       "alt": "The command palette lists the issues that can block this one, with the relation's question in its search field.",
       "caption": "Choose the relation direction before selecting its endpoint. The picker is shown without submitting a relation.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -280,7 +280,7 @@
       "src": "/documentation/en/work-sub-issues.webp",
       "alt": "Sub-issues section of a demonstration parent issue, with the Create a sub-issue button and its options chevron.",
       "caption": "Create a sub-issue opens the creation dialog with this issue as parent; a child keeps its own status and discussion.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -297,7 +297,7 @@
       "src": "/documentation/en/work-implementation-plan.webp",
       "alt": "Demonstration plan showing two of six work tasks complete.",
       "caption": "The saved demonstration plan separates completed, active and pending steps. Its progress does not prove the fictional code task was executed.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -314,7 +314,7 @@
       "src": "/documentation/en/issue-date-recurrence.webp",
       "alt": "Due-date picker in recurring mode, with the field to type a date above a weekly Sunday preview and optional time.",
       "caption": "Recurring mode previews the weekly cadence. Confirm the first due date before creating the issue.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-12-08",
       "viewport": [
@@ -331,7 +331,7 @@
       "src": "/documentation/en/import-issues-preview-workflow.webp",
       "alt": "CSV preview with two localized demonstration rows and detected column mappings.",
       "caption": "CSV preview with two localized demonstration rows and detected column mappings. No import was submitted; optional AI planning was blocked for the capture.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -348,7 +348,7 @@
       "src": "/documentation/en/file-preview.webp",
       "alt": "Full-window CSV reader with sample project tasks, a large Close button and a File actions menu offering Download, Rename and Remove.",
       "caption": "The shared file reader keeps Close below the preview. The File actions menu offers Download and, when permitted, Rename and Remove.",
-      "revision": 57,
+      "revision": 58,
       "reviewed": true,
       "capturedAt": "2026-10-19",
       "viewport": [
@@ -603,7 +603,7 @@ A Numo routine is a different object: it schedules a conversation and can use th
 
 On a board, hold Shift and click each issue card to toggle its selection. With a mouse, you can also drag a selection rectangle from empty board space; Shift, Command or Ctrl makes that gesture additive. Near an edge the board scrolls, and the cards the rectangle passed over stay selected after they scroll out of view. The rectangle gesture is not a touch-screen selection mode. Check the selected count and visible identifiers before opening the bulk actions. Selection is a working set for the action, not a saved view and not a permission grant. Open them with **Actions** on the selection bar, or press Command+K on macOS or Ctrl+K on Windows/Linux while issues are selected.
 
-Choose Actions in the floating selection bar to open the command palette. Choose status, priority, effort or assignee, set the value and confirm the inline form. The objective action appears only for a selection in one project with available objectives. Other actions, such as adding to or removing from a cycle, linking two issues or sending the selection to Numo, appear when the current board supports them. With a mouse, you can also point at a selected card and press S, P, E, A, L, D, O or R: the picker that opens applies to the whole selection, and for assignee, objective, categories and relations to the selected issues of that card's project. Right-click a selected card to act on the whole selection: **Copy the combined prompt** offers **Generate the plans** (**Review the plans** when every selected issue has one, **Generate or review the plans** when only some do), **Implement the issues**, **Verify the implementations** and **Custom…**, each copying one prompt for every selected issue. **Copy the 3 identifiers**, for three selected issues, copies their identifiers separated by commas, lowest number first. **Relations**, **Link an objective** and **Add a due date** open the same pickers as R, O and D. **Move to trash**, last, moves the whole selection to the trash after the same confirmation as the selection bar. Inspect the affected issues afterward. On a touch-only device without a supported multi-selection gesture, edit each issue through its detail panel.
+Choose Actions in the floating selection bar to open the command palette. Choose status, priority, effort or assignee, set the value and confirm the inline form. The objective action appears only for a selection in one project with available objectives. Other actions, such as adding to or removing from a cycle, linking two issues or sending the selection to Numo, appear when the current board supports them. With a mouse, you can also point at a selected card and press S, P, E, A, L, D, O or R: the picker that opens applies to the whole selection, and for assignee, objective, categories and relations to the selected issues of that card's project. When the pointer is not on a card, the same keys open the picker at the first selected card on screen. Right-click a selected card to act on the whole selection: **Copy the combined prompt** offers **Generate the plans** (**Review the plans** when every selected issue has one, **Generate or review the plans** when only some do), **Implement the issues**, **Verify the implementations** and **Custom…**, each copying one prompt for every selected issue. **Copy the 3 identifiers**, for three selected issues, copies their identifiers separated by commas, lowest number first. **Relations**, **Link an objective** and **Add a due date** open the same pickers as R, O and D. **Move to trash**, last, moves the whole selection to the trash after the same confirmation as the selection bar. Inspect the affected issues afterward. On a touch-only device without a supported multi-selection gesture, edit each issue through its detail panel.
 
 ### Partial results and destructive actions {#bulk-results}
 

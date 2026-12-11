@@ -163,6 +163,9 @@ function GlobalBoardInner() {
   // updated_at (realtime) or the safety timeout fires.
   const { generatingViewIds, beginGenerating } = useGeneratingViews(views);
 
+  // What the board shows: switching it lands the cards in place (no flight).
+  const layoutScope = useMemo(() => JSON.stringify([activeViewId, config]), [activeViewId, config]);
+
   const { panel, handleCreateView, handleAskAI } = useBoardScreen({
     projectId: null,
     activeView,
@@ -522,6 +525,7 @@ function GlobalBoardInner() {
                 relations={relations}
                 {...boardHandlers}
                 horizontalScroll={boardScrollPosition}
+                layoutScope={`cycle:${selectedCycle?.id ?? ""}:${selectedPhase}`}
               />
             </div>
           </div>
@@ -577,6 +581,7 @@ function GlobalBoardInner() {
             relations={relations}
             {...boardHandlers}
             horizontalScroll={boardScrollPosition}
+            layoutScope={layoutScope}
           />
         </div>
       )}

@@ -42,7 +42,6 @@ describe("usePrStateChange", () => {
     [["ready_for_review"], "open", "readyForReviewToast"],
     [["convert_to_draft"], "draft", "convertedToDraftToast"],
     [["reopen"], "open", "reopenedToast"],
-    [["merge"], "merged", "mergedToast"],
   ] as const)("runs %j: optimistic %s then the %s toast", async (actions, optimisticState, toastKey) => {
     await act(async () => hook.change({ prId: "pr-1", actions: [...actions], draft: false }));
     expect(optimistic).toHaveBeenCalledWith("pr-1", optimisticState);
@@ -51,6 +50,28 @@ describe("usePrStateChange", () => {
     expect(rollback).not.toHaveBeenCalled();
     expect(refetchList).toHaveBeenCalledOnce();
     expect(hook.acting).toBeNull();
+  });
+
+  it("shows a merge as merged only once the forge confirms it", async () => {
+    let answer!: (value: { ok: true; pr_state: "merged" }) => void;
+    state.post.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    let running!: Promise<void>;
+    act(() => { running = hook.change({ prId: "pr-1", actions: ["merge"], draft: false }); });
+    expect(hook.acting).toBe("merge");
+    expect(optimistic).not.toHaveBeenCalled();
+    await act(async () => { answer({ ok: true, pr_state: "merged" }); await running; });
+    expect(optimistic).toHaveBeenCalledWith("pr-1", "merged");
+    expect(confirmed).toHaveBeenCalledWith("pr-1", "merged");
+    expect(state.toast.success).toHaveBeenCalledWith("mergedToast");
+    expect(hook.acting).toBeNull();
+  });
+
+  it("leaves the state untouched when the forge refuses a merge", async () => {
+    state.post.mockRejectedValue(new Error("Branch protected"));
+    await act(async () => hook.change({ prId: "pr-1", actions: ["merge"], draft: false }));
+    expect(optimistic).not.toHaveBeenCalled();
+    expect(confirmed).not.toHaveBeenCalled();
+    expect(state.toast.error).toHaveBeenCalledWith("Branch protected");
   });
 
   it("a reopen keeps the draft flag in the optimistic state", async () => {

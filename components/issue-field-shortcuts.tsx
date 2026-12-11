@@ -31,6 +31,8 @@ import { useChordPrefixForEvents } from "@/lib/keyboard/keyboard-context";
 import { keyboardAnchorIn, useHoverKeys } from "@/lib/keyboard/hover-keys";
 import { keyboardAimsLast } from "@/lib/keyboard-modality";
 import { selectionKeysActive } from "@/lib/keyboard/selection-keys";
+import { isTypingTarget } from "@/lib/keyboard/keyboard-context";
+import { hasVisibleOpenDialog, isVisibleOverlay } from "@/lib/visible-overlays";
 import { CommandAnchor } from "@/components/command-anchor";
 import { useMountedWhileClosing } from "@/components/ui/overlay-freeze";
 import { PickerCreateRow } from "@/components/search-select";
@@ -104,6 +106,52 @@ export const RELATION_SHORTCUT_KEY = "r";
 /** The `<kbd>` badge shown next to the relation buttons' tooltips. */
 export const RELATION_SHORTCUT_HINT = RELATION_SHORTCUT_KEY.toUpperCase();
 
+/**
+ * Selected cards that take a field key when no card is under the pointer
+ * (S/P/E/A/L/D/O and R): with tickets checked, the keys act on the selection
+ * wherever the pointer rests. Hovering a card still wins — its handler runs
+ * first, in the window's capture phase, and consumes the key — so this
+ * listener sits on the document, after it.
+ */
+const selectionFallbacks = new Map<Element, (e: KeyboardEvent) => void>();
+
+/** The selected card that answers: the first one on screen, else the first in the page. */
+function leadSelectedCard(): [Element, (e: KeyboardEvent) => void] | undefined {
+  const shown = [...selectionFallbacks].filter(([el]) => isVisibleOverlay(el));
+  if (shown.length === 0) return undefined;
+  const inView = shown.filter(([el]) => {
+    const rect = el.getBoundingClientRect();
+    return rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+  });
+  const pool = inView.length > 0 ? inView : shown;
+  return pool.reduce((first, entry) =>
+    first[0].compareDocumentPosition(entry[0]) & Node.DOCUMENT_POSITION_PRECEDING ? entry : first,
+  );
+}
+
+function dispatchSelectionKey(e: KeyboardEvent) {
+  if (!selectionKeysActive()) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  if (isTypingTarget(e.target) || hasVisibleOpenDialog()) return;
+  // An open menu or popover keeps its own keys (typeahead, its search).
+  if (
+    e.target instanceof Element &&
+    e.target.closest('[role="menu"], [role="listbox"], [data-slot="popover-content"], [data-floating-surface]')
+  )
+    return;
+  leadSelectedCard()?.[1](e);
+}
+
+function registerSelectionFallback(el: Element, handler: (e: KeyboardEvent) => void): () => void {
+  if (selectionFallbacks.size === 0) document.addEventListener("keydown", dispatchSelectionKey, true);
+  selectionFallbacks.set(el, handler);
+  return () => {
+    if (selectionFallbacks.get(el) !== handler) return;
+    selectionFallbacks.delete(el);
+    if (selectionFallbacks.size === 0) document.removeEventListener("keydown", dispatchSelectionKey, true);
+  };
+}
+
 export interface ShortcutMenuState {
   field: ShortcutField;
   /** Viewport coordinates to anchor the picker at. */
@@ -126,11 +174,15 @@ export interface ShortcutMenuState {
  *   another handler can own them in this context — e.g. the side panel frees
  *   `d` (normally the due-date picker) for voice dictation. The key isn't
  *   swallowed, so the event still reaches that other handler.
+ * @param inSelection The region is a card of the board selection: with no card
+ *   under the pointer, the field keys and R open here, at the card, for the
+ *   first selected card on screen (see `selectionFallbacks`).
  */
 export function useIssueFieldShortcuts(
   enabled = true,
   actions?: Record<string, (position: { x: number; y: number } | null) => void>,
-  disabledKeys?: string[]
+  disabledKeys?: string[],
+  inSelection = false,
 ) {
   const posRef = React.useRef<{ x: number; y: number } | null>(null);
   // Latest actions/disabledKeys without re-subscribing the listener each render.
@@ -207,6 +259,28 @@ export function useIssueFieldShortcuts(
     regionRef.current = el;
     registerHoverKeys(el);
   }, [registerHoverKeys]);
+
+  const enabledRef = React.useRef(enabled);
+  enabledRef.current = enabled;
+  React.useEffect(() => {
+    const region = regionRef.current;
+    if (!inSelection || !region) return;
+    return registerSelectionFallback(region, (e) => {
+      if (!enabledRef.current || chordPrefixRef.current !== null) return;
+      const key = eventKey(e);
+      const action = key === RELATION_SHORTCUT_KEY ? actionsRef.current?.[key] : undefined;
+      const field = SHORTCUT_KEYS[key];
+      if (!action && (!field || disabledKeysRef.current?.includes(key))) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      // The picker opens at the card, the way the pointer would place it.
+      region.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const rect = region.getBoundingClientRect();
+      const at = { x: rect.left + 12, y: rect.bottom - 4 };
+      if (action) action(at);
+      else setMenuState({ field, position: at });
+    });
+  }, [inSelection, chordPrefixRef]);
 
   // These handlers only remember where to anchor the picker: the last pointer
   // position over the region.

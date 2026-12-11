@@ -2,7 +2,7 @@
 
 import { projectPath } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, Copy01Icon, Csv01Icon, Delete02Icon, Download01Icon, File02Icon, FileDownloadIcon, Link01Icon, PrinterIcon, Share03Icon, StarIcon, StarOffIcon, TextAlignLeftIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Copy01Icon, Csv01Icon, Delete02Icon, Download01Icon, File02Icon, FileDownloadIcon, Link01Icon, PrinterIcon, Upload06Icon, StarIcon, StarOffIcon, TextAlignLeftIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -323,7 +323,7 @@ export function usePageDocumentMenu({
         {
           id: "publish",
           label: t("publish"),
-          icon: <HugeiconsIcon icon={Share03Icon} className="size-4" />,
+          icon: <HugeiconsIcon icon={Upload06Icon} className="size-4" />,
           onSelect: () => {
             setTarget(page);
             setPublishOpen(true);

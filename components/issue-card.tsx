@@ -263,7 +263,7 @@ function PlanPick({
             onOpen();
           }}
           onPointerDown={stop}
-          className="flex items-center gap-1 rounded-md px-1 py-0.5 text-[0.6875rem] font-medium text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:bg-muted"
+          className="flex items-center gap-1 rounded-md px-1 py-0.5 text-[0.6875rem] font-medium text-muted-foreground outline-none transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:bg-foreground/5"
         >
           {content}
         </button>
@@ -298,7 +298,7 @@ function CommentFollowUpPick({
             onCopy();
           }}
           onPointerDown={stop}
-          className={cn(COMMENT_FOLLOW_UP_CLASS, "outline-none transition-colors hover:bg-muted focus-visible:bg-muted")}
+          className={cn(COMMENT_FOLLOW_UP_CLASS, "outline-none transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5")}
         >
           <IssueCardCommentFollowUpContent count={followUp.count} />
         </button>
@@ -409,8 +409,8 @@ export const IssueCardBody = memo(function IssueCardBody({
       a projection without sending anything else into the HTML. */
   issue: IssueCardIssue;
   projectKey: string;
-  /** On the cross-project (global) boards, the issue's project — renders an
-      origin-project chip at the top of the card. Omitted on project boards. */
+  /** On the cross-project (global) boards, the issue's project — its logo
+      leads the identifier line. Omitted on project boards. */
   project?: Project;
   memberMap: Map<string, Member>;
   categoryMap: Map<string, IssueCardCategory>;
@@ -624,7 +624,7 @@ const IssueCardContent = memo(function IssueCardContent({
   issue: Issue;
   projectId: string;
   projectKey: string;
-  /** Cross-project boards: the issue's project (shows an origin-project chip). */
+  /** Cross-project boards: the issue's project (its logo before the identifier). */
   project?: Project;
   memberMap: Map<string, Member>;
   categoryMap: Map<string, Category>;
@@ -978,7 +978,8 @@ const IssueCardContent = memo(function IssueCardContent({
     onCopyCommentsPrompt: commentFollowUp ? copyCommentsPromptStable : undefined,
   });
 
-  // Keyboard shortcuts on hover: S/P/E/A/L/D/O open the picker on cursor,
+  // Keyboard shortcuts on hover: S/P/E/A/L/D/O open the picker on cursor
+  // (on a selected card, also with the pointer elsewhere: the selection owns them),
   // Space opens the ticket (like a click), Shift+P copies the prompt, Shift+C
   // opens it with the comment field focused (MIN-803), R adds a relation
   // (type at the cursor, then the target picker at the same point).
@@ -995,7 +996,7 @@ const IssueCardContent = memo(function IssueCardContent({
       ...(onAddRelation
         ? { [RELATION_SHORTCUT_KEY]: (at: { x: number; y: number } | null) => at && setRelationTypeAt(at) }
         : {}),
-    });
+    }, undefined, !!selected);
   const { ref: shortcutsRef, ...hoverProps } = containerProps;
   const editObjectiveStable = useStableCallback((at: { x: number; y: number }) => openField("objective", at));
   const shortcutMenuTargets = menuState ? targetsFor(menuState.field) : [issue];

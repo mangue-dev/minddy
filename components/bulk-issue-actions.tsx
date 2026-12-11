@@ -288,15 +288,16 @@ export function SelectionPill({
     return () => registerSelectionActions(null);
   }, [registerSelectionActions, present]);
 
-  // No `backdrop-blur`: `bg-background/95` already completely hides the background,
-  // the blur was not visible and cost a composition layer (MIN-323).
+  // The surface of the Numo composer and of the dictation pill (`bg-popover`
+  // is `--control`), opaque: no `backdrop-blur`, which was invisible and cost
+  // a composition layer (MIN-323).
   return (
     // Absolute inside the pane (see BulkIssueActionsPresence). Tailwind's
     // `translate` composes with motion's `transform`, so the centering
     // survives the animation.
     <motion.div
       data-bulk-issue-actions
-      className="absolute bottom-4 app-mobile:bottom-[max(calc(1rem+env(safe-area-inset-bottom)),var(--mobile-nav-clearance))] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-background/95 p-1.5 shadow-xl app-mobile:max-w-[calc(100%-2rem)]"
+      className="absolute bottom-4 app-mobile:bottom-[max(calc(1rem+env(safe-area-inset-bottom)),var(--mobile-nav-clearance))] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full bg-popover p-1.5 text-popover-foreground shadow-lg ring-1 ring-border app-mobile:max-w-[calc(100%-2rem)]"
       initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.96 }}

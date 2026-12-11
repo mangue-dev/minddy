@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
 import dynamic from "next/dynamic";
 import type { IconSvgElement } from "@hugeicons/react";
 import { PULL_REQUEST_ICON, SMART_ASSIGN_ICON, SMART_FILL_ICON } from "@/components/feature-icons";
-import { AtIcon, Share03Icon, TaskDone01Icon } from "@hugeicons/core-free-icons";
+import { AtIcon, Upload06Icon, TaskDone01Icon } from "@hugeicons/core-free-icons";
 import type { FeatureTutorialId } from "@/lib/feature-tutorials";
 import type { MessageKey } from "@/lib/i18n-keys";
 
@@ -50,7 +50,7 @@ export const FEATURE_TUTORIALS: Record<FeatureTutorialId, FeatureTutorialEntry> 
     Figure: dynamic(() => import("./figures/plan-figure").then((m) => m.PlanFigure), { ssr: false }),
   },
   share: {
-    icon: Share03Icon,
+    icon: Upload06Icon,
     title: "shareTitle",
     body: "shareBody",
     Figure: dynamic(() => import("./figures/share-figure").then((m) => m.ShareFigure), { ssr: false }),

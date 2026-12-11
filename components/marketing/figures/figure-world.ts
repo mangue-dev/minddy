@@ -14,6 +14,8 @@ import type { IssueCardCategory, IssueCardIssue, Member } from "@/lib/types";
 
 export const FIGURE_PROJECT_KEY = "AUR";
 export const FIGURE_PROJECT_ID = "aurora";
+/** The orb seed of the demo world's Aurora project. */
+export const FIGURE_PROJECT_ORB = "bdd736ea-c04b-49f0-9217-6965c2339364";
 
 function member(user_id: string, full_name: string, avatar_seed: string): Member {
   return {

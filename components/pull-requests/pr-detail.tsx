@@ -1469,12 +1469,16 @@ export function PrDetail({
         {loading ? <PrHeaderActionsSkeleton /> : isTerminal ? (
           // Closed PRs can change state; merged PRs retain a fixed badge.
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            <div className="hidden app-desktop:block">
+              <PrStateControl state={badgeState} canChange={!!canWrite} disabled={!!acting || readState !== "fresh"}
+                onChange={(state) => setConfirmAction({ kind: "state", state })} />
+            </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   data-testid="pr-more-actions"
                   ref={moreActionsRef}
-                  variant="outline"
+                  variant="ghost"
                   size="icon-sm"
                   aria-label={t("moreActions")}
                 >
@@ -1514,22 +1518,60 @@ export function PrDetail({
                 {mobileStatusActions}
               </DropdownMenuContent>
             </DropdownMenu>
-            <div className="hidden app-desktop:block">
-              <PrStateControl state={badgeState} canChange={!!canWrite} disabled={!!acting || readState !== "fresh"}
-                onChange={(state) => setConfirmAction({ kind: "state", state })} />
-            </div>
           </div>
         ) : (
           // Secondary actions stay in the overflow menu at every width.
           // The shared header remains horizontally reachable for long labels.
           <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
+            {/* Open state and merge state read side by side, then the more
+                menu closes the row: first what the PR is, then what still
+                stands between it and the merge, then the secondary actions. */}
+            <div className="hidden app-desktop:block">
+              <PrStateControl state={badgeState} canChange={!!canWrite} disabled={!!acting || readState !== "fresh"}
+                onChange={(state) => setConfirmAction({ kind: "state", state })} />
+            </div>
+            {/* A merged or closed pull request has nothing left to act on:
+                its readiness is a plain badge, never the merge popover. */}
+            {mergeControlShown && effectiveReadiness ? (
+              <PrReadinessControl
+                open={readinessOpen}
+                onOpenChange={(open) => {
+                  setReadinessOpen(open);
+                  if (!open && readinessPosition) {
+                    setReadinessPosition(undefined);
+                    moreActionsRef.current?.focus();
+                  }
+                }}
+                position={readinessPosition}
+                triggerClassName="hidden app-desktop:inline-flex"
+                readiness={effectiveReadiness}
+                providerName={REPO_PROVIDERS[item.provider].displayName}
+                canAct={canActOnBlocker}
+                acting={maintenanceAction}
+                onAction={(blocker) => void handleReadinessAction(blocker)}
+                canMerge={!!canWrite}
+                authorityReady={readState === "fresh"}
+                merging={acting === "merge"}
+                onMerge={openMergeConfirmation}
+                mergeFlowActive={mergeFlowOverride ?? !!pr?.mergeFlowActive}
+                autoMergeAllowed={mergePolicy?.autoMergeAllowed ?? null}
+                autoMerging={maintenanceAction === "enable_auto_merge"}
+                onToggleAutoMerge={(enable) => void toggleAutoMerge(enable)}
+                checks={checks}
+                onOpenChecks={() => setChecksDetailsOpen(true)}
+                fix={fixCard}
+              />
+            ) : (
+              <PrReadinessBadge readiness={effectiveReadiness} unavailable={readState === "error"}
+                className="hidden app-desktop:inline-flex" />
+            )}
             {/* Secondary actions remain in the overflow menu at every width. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   data-testid="pr-more-actions"
                   ref={moreActionsRef}
-                  variant="outline"
+                  variant="ghost"
                   size="icon-sm"
                   aria-label={t("moreActions")}
                 >
@@ -1588,49 +1630,6 @@ export function PrDetail({
                 {mobileStatusActions}
               </DropdownMenuContent>
             </DropdownMenu>
-
-            {/* Open state and merge state read side by side, AFTER the more
-                menu: first what we can do, then what the PR is, then what
-                still stands between it and the merge. */}
-            <div className="hidden app-desktop:block">
-              <PrStateControl state={badgeState} canChange={!!canWrite} disabled={!!acting || readState !== "fresh"}
-                onChange={(state) => setConfirmAction({ kind: "state", state })} />
-            </div>
-            {/* A merged or closed pull request has nothing left to act on:
-                its readiness is a plain badge, never the merge popover. */}
-            {mergeControlShown && effectiveReadiness ? (
-              <PrReadinessControl
-                open={readinessOpen}
-                onOpenChange={(open) => {
-                  setReadinessOpen(open);
-                  if (!open && readinessPosition) {
-                    setReadinessPosition(undefined);
-                    moreActionsRef.current?.focus();
-                  }
-                }}
-                position={readinessPosition}
-                triggerClassName="hidden app-desktop:inline-flex"
-                readiness={effectiveReadiness}
-                providerName={REPO_PROVIDERS[item.provider].displayName}
-                canAct={canActOnBlocker}
-                acting={maintenanceAction}
-                onAction={(blocker) => void handleReadinessAction(blocker)}
-                canMerge={!!canWrite}
-                authorityReady={readState === "fresh"}
-                merging={acting === "merge"}
-                onMerge={openMergeConfirmation}
-                mergeFlowActive={mergeFlowOverride ?? !!pr?.mergeFlowActive}
-                autoMergeAllowed={mergePolicy?.autoMergeAllowed ?? null}
-                autoMerging={maintenanceAction === "enable_auto_merge"}
-                onToggleAutoMerge={(enable) => void toggleAutoMerge(enable)}
-                checks={checks}
-                onOpenChecks={() => setChecksDetailsOpen(true)}
-                fix={fixCard}
-              />
-            ) : (
-              <PrReadinessBadge readiness={effectiveReadiness} unavailable={readState === "error"}
-                className="hidden app-desktop:inline-flex" />
-            )}
           </div>
         )}
       </AppContentHeader>

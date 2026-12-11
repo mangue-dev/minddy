@@ -7,7 +7,7 @@ import {
   Key02Icon,
   LinkSquare01Icon,
   PencilEdit02Icon,
-  Share03Icon,
+  Upload06Icon,
   ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { useId } from "react";
@@ -207,7 +207,7 @@ export function ShareLinkButton({
         }
       >
         {canShare
-          ? <HugeiconsIcon icon={Share03Icon} />
+          ? <HugeiconsIcon icon={Upload06Icon} />
           : <CopyStateIcon copied={linkCopy.copied} checkClassName="text-primary-foreground" />}
         {canShare ? tc("share") : t("copyLink")}
       </SplitButton>

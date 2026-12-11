@@ -538,19 +538,28 @@ export function ProjectMembers({
                     </Button>
                   </div>
                 ) : (
-                  <Input
-                    id={inviteFieldId}
-                    type="text"
-                    autoComplete="off"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t("inviteSearchPlaceholder")}
-                    disabled={limitReached}
-                    role="combobox"
-                    aria-expanded={suggestions.length > 0}
-                    aria-controls={suggestionsId}
-                    aria-autocomplete="list"
-                  />
+                  <CollaboratorSuggestions
+                    id={suggestionsId}
+                    label={t("inviteSuggestionsLabel")}
+                    suggestions={suggestions}
+                    onPick={(c) => {
+                      setSelected(c);
+                      setEmail("");
+                    }}
+                  >
+                    {(field) => (
+                      <Input
+                        {...field}
+                        id={inviteFieldId}
+                        type="text"
+                        autoComplete="off"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder={t("inviteSearchPlaceholder")}
+                        disabled={limitReached}
+                      />
+                    )}
+                  </CollaboratorSuggestions>
                 )}
               </div>
               <RoleSelect
@@ -576,19 +585,6 @@ export function ProjectMembers({
               />
             )}
           </form>
-          {suggestions.length > 0 && (
-            <div className="mt-2">
-              <CollaboratorSuggestions
-                id={suggestionsId}
-                label={t("inviteSuggestionsLabel")}
-                suggestions={suggestions}
-                onPick={(c) => {
-                  setSelected(c);
-                  setEmail("");
-                }}
-              />
-            </div>
-          )}
           {/* The panel is a narrow column opened to act: the settings keep the explanation. */}
           {!panel && (
             <p className="mt-2 text-xs text-muted-foreground">

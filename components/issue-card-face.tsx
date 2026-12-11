@@ -46,6 +46,7 @@ import type {
   Project,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { BOARD_CARD_FILL } from "@/lib/board-layout";
 
 /**
  * The issue card as it looks, apart from what it does.
@@ -59,19 +60,19 @@ import { cn } from "@/lib/utils";
  * surfaces.
  */
 
-// Hover: a faint tint and a slightly firmer edge, kept light so a hovered card
-// still reads as a card and not as a grey block: 2.5% of the foreground over
-// the card and a border at 15%, one step above the 10% at rest. One value for
-// both themes, so a selected card's own hover tint keeps winning in dark too.
-// The tint also stays while one of the card's menus or pickers is open
-// (`data-menu-open`, or a pill whose picker is open), pointer on it or not:
-// the card reads as the one the open surface acts on.
+// Hover: a faint tint, kept light so a hovered card still reads as a card and
+// not as a grey block: 2.5% of the foreground over the card's fill. One value
+// for both themes, so a selected card's own hover tint keeps winning in dark
+// too. The tint also stays while one of the card's menus or pickers is open
+// (`data-menu-open`, or a pill whose picker is open), pointer on it or not: the
+// card reads as the one the open surface acts on.
+// Classes spelled out in full: Tailwind never generates an interpolated one.
 const CARD_HOVER =
-  "pointer-fine:hover:border-foreground/15 pointer-fine:hover:bg-[color-mix(in_oklab,var(--card)_97.5%,var(--foreground))] " +
-  "data-menu-open:border-foreground/15 data-menu-open:bg-[color-mix(in_oklab,var(--card)_97.5%,var(--foreground))] " +
-  "has-[[aria-expanded=true]]:border-foreground/15 has-[[aria-expanded=true]]:bg-[color-mix(in_oklab,var(--card)_97.5%,var(--foreground))]";
+  "pointer-fine:hover:bg-[color-mix(in_oklab,var(--card-fill)_97.5%,var(--foreground))] " +
+  "data-menu-open:bg-[color-mix(in_oklab,var(--card-fill)_97.5%,var(--foreground))] " +
+  "has-[[aria-expanded=true]]:bg-[color-mix(in_oklab,var(--card-fill)_97.5%,var(--foreground))]";
 const CARD_HELD =
-  "data-held:cursor-grabbing data-held:border-foreground/15 data-held:bg-[color-mix(in_oklab,var(--card)_97.5%,var(--foreground))] data-held:shadow-md";
+  "data-held:cursor-grabbing data-held:bg-[color-mix(in_oklab,var(--card-fill)_97.5%,var(--foreground))] data-held:shadow-md";
 
 /* Read-only, the glyph is the value's only trace: an image named by it
    (WCAG 1.1.1). The pickers name their trigger the same way. */
@@ -290,7 +291,7 @@ export function pullRequestChip(state: IssuePr["state"], t: (key: "prMerged" | "
     hover: merged
       ? "hover:bg-violet-500/10 focus-visible:bg-violet-500/10"
       : draft
-        ? "hover:bg-muted focus-visible:bg-muted"
+        ? "hover:bg-foreground/5 focus-visible:bg-foreground/5"
         : "hover:bg-green-600/10 focus-visible:bg-green-600/10",
   };
 }
@@ -359,8 +360,8 @@ export interface IssueCardFaceProps {
       a projection without sending anything else into the HTML. */
   issue: IssueCardIssue;
   projectKey: string;
-  /** On the cross-project (global) boards, the issue's project — renders an
-      origin-project chip at the top of the card. Omitted on project boards. */
+  /** On the cross-project (global) boards, the issue's project — its logo
+      leads the identifier line. Omitted on project boards. */
   project?: Project;
   memberMap: Map<string, Member>;
   categoryMap: Map<string, IssueCardCategory>;
@@ -416,17 +417,19 @@ export function IssueCardFace({
       data-card-surface=""
       data-menu-open={menuOpen ? "" : undefined}
       className={cn(
-        // Cards sit flat on the column, outlined by their border alone; only
-        // the drag overlay lifts. Concentric corners: the 24px radius sits
+        // Only the held card lifts (shadow-md).
+        // Concentric corners: the 24px radius sits
         // 12px around the 24px avatar (12px radius) in the top-right corner.
         // Text in the other corners is centered in 24px lines, so it sits
         // 18px from the top and bottom edges: an 18px side inset puts it as
         // far from the left edge, on the same arc.
-        // A firmer edge than the app's light borders: cards sit side by side
-        // on the column and must read as separate objects.
-        "flex flex-col gap-2 rounded-2xl border border-foreground/10 px-[18px] py-3 text-left transition-colors duration-150",
-        // Bulk selection (MIN-75): blue-tinted background instead of an outline.
-        selected ? "bg-primary/10" : "bg-card",
+        "flex flex-col gap-2 rounded-2xl px-[18px] py-3 text-left transition-colors duration-150",
+        // No outline: a tinted fill, one tonal step from the background,
+        // sets each card apart (BOARD_CARD_FILL).
+        BOARD_CARD_FILL,
+        // Bulk selection (MIN-75): a blue tint over the column instead of an
+        // outline; the card's own fill otherwise.
+        selected ? "bg-primary/10" : "bg-(--card-fill)",
         // Hovered, and held while it is dragged, the card firms up its edge a
         // little and takes a faint tint: the drag overlay keeps the hovered look.
         CARD_HOVER,
@@ -434,25 +437,29 @@ export function IssueCardFace({
         selected && "pointer-fine:hover:bg-primary/15 data-menu-open:bg-primary/15 has-[[aria-expanded=true]]:bg-primary/15 data-held:bg-primary/15",
       )}
     >
-      {/* Cross-project boards only: the issue's origin project (orb + name). */}
-      {project && (
-        <div className="-mb-0.5 flex h-6 items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
-          <ProjectOrb
-            seed={projectOrbSeed(project)}
-            iconUrl={project.icon_url}
-            // A rounded square at this size, as the project's pill: the orb's
-            // default 5px radius makes a 14px icon a disc.
-            className="size-3.5 rounded-[3px]"
-          />
-          <span className="truncate">{project.name}</span>
-        </div>
-      )}
-
       {/* Identifier (prefixed by cycle / integration icons when applicable) + assignee */}
       {/* One 24px line: the identifier, the plan or PR chip and the avatar
           share its center. */}
       <div className="flex h-6 items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1 font-mono text-[0.6875rem] leading-4 text-muted-foreground">
+          {/* Cross-project boards only: the issue's origin project, as its
+              logo before the identifier; its name shows on hover. */}
+          {project && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="mr-0.5 flex shrink-0 items-center" aria-label={project.name} role="img">
+                  <ProjectOrb
+                    seed={projectOrbSeed(project)}
+                    iconUrl={project.icon_url}
+                    // A rounded square at this size, as the project's pill: the orb's
+                    // default 5px radius makes a 14px icon a disc.
+                    className="size-3.5 rounded-[3px]"
+                  />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{project.name}</TooltipContent>
+            </Tooltip>
+          )}
           {inCurrentCycle && (
             <Tooltip>
               <TooltipTrigger asChild>

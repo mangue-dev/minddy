@@ -45,12 +45,13 @@ import type { Category, Member, Objective } from "@/lib/types";
 
 export type FieldPickerVariant = "card" | "row" | "compact";
 
-/** The trigger chrome of each surface. */
+/** The trigger chrome of each surface. On a card the hover is a translucent
+ *  step over the card's fill, darker in light mode and lighter in dark. */
 export const FIELD_TRIGGER = {
-  card: "-m-0.5 flex items-center rounded-md p-0.5 outline-none transition-colors hover:bg-muted focus-visible:bg-muted",
+  card: "-m-0.5 flex items-center rounded-md p-0.5 outline-none transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5",
   /** A roomier hit area for the card's smaller indicators (priority, effort, categories). */
   cardWide:
-    "-m-1.5 flex min-w-0 items-center rounded-md p-1.5 outline-none transition-colors hover:bg-muted focus-visible:bg-muted",
+    "-m-1.5 flex min-w-0 items-center rounded-md p-1.5 outline-none transition-colors hover:bg-foreground/5 focus-visible:bg-foreground/5",
   row: "-mr-1.5 flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-sm whitespace-nowrap text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted disabled:cursor-default disabled:hover:bg-transparent",
   // On a phone the row is made of 30 px targets, below a comfortable touch
   // size: under `sm` each trigger gains a few pixels.
