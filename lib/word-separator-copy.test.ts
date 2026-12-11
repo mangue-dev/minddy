@@ -95,7 +95,10 @@ function catalogValues(node: unknown, path: string[] = []): [string, string][] {
 describe("word separator copy", () => {
   it("keeps glyphs out of the interface code", () => {
     const offenders = trackedSources().flatMap((file) => {
-      const count = glyphCount(textTokens(file));
+      // Only a file that holds a glyph somewhere is worth parsing: the
+      // compiler pass over every source runs past the CI test timeout.
+      const content = readFileSync(file, "utf8");
+      const count = GLYPH.test(content) ? glyphCount(textTokens(file, content)) : 0;
       const allowed = PLAIN_TEXT_OUTPUTS[file]?.glyphs ?? 0;
       return count === allowed ? [] : [`${file}: ${count} glyph(s), ${allowed} allowed`];
     });
