@@ -12,10 +12,14 @@ import {
   listMigrations,
   localAuthContainer,
   parseArgs,
+  ensureLoopbackNetwork,
+  exposedContainers,
   parseEnv,
-  reconcileLocalTotp,
+  prepareLocalStackSecrets,
+  reconcileLocalStack,
   runningTotp,
 } from "./bootstrap-supabase.mjs";
+import { LOCAL_NETWORK_ID, hasOwnLocalSecrets, parseLocalEnv } from "./local-supabase-secrets.mjs";
 import { EXPECTED_BUCKETS, parseArgs as parseStorageArgs } from "./reconcile-storage-buckets.mjs";
 import { checkLocalConfig, localDatabaseContainer, verificationSql } from "./verify-supabase-bootstrap.mjs";
 import { BASELINE_VERSION } from "./repair-squashed-migration-history.mjs";
@@ -219,59 +223,165 @@ test("the TOTP switches are read from config.toml and from the running Auth cont
   assert.equal(runningTotp("not a list"), null);
 });
 
-function reconcile(running) {
+const TOTP_ON = ["GOTRUE_MFA_TOTP_ENROLL_ENABLED=true", "GOTRUE_MFA_TOTP_VERIFY_ENABLED=true"];
+const LOOPBACK_PORTS = { supabase_db_minddy: { "5432/tcp": [{ HostIp: "127.0.0.1", HostPort: "54322" }] } };
+
+function reconcile({
+  authEnv = [...TOTP_ON, "GOTRUE_JWT_SECRET=own-secret"],
+  ports = LOOPBACK_PORTS,
+  portsAfterRestart = LOOPBACK_PORTS,
+  dryRun = false,
+} = {}) {
+  let restarted = false;
   const calls = [];
   const logs = [];
-  const outcome = reconcileLocalTotp({
+  const outcome = reconcileLocalStack({
     startArgs: ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")],
+    dryRun,
     configText: TOTP_CONFIG,
-    inspect: (container) => {
+    jwtSecret: "own-secret",
+    env: { SUPABASE_NETWORK_ID: LOCAL_NETWORK_ID },
+    inspectEnv: (container) => {
       calls.push(["inspect", container]);
-      return running;
+      return authEnv;
     },
-    exec: (command, args) => calls.push([command, ...args]),
+    inspectPorts: (projectId) => {
+      calls.push(["ports", projectId]);
+      return restarted ? portsAfterRestart : ports;
+    },
+    exec: (command, args, options) => {
+      if (args[0] === "start") restarted = true;
+      calls.push([command, ...args, options?.env?.SUPABASE_NETWORK_ID]);
+    },
     log: (line) => logs.push(line),
   });
   return { outcome, calls, logs };
 }
 
+const RESTART = [
+  ["supabase", "stop", LOCAL_NETWORK_ID],
+  ["supabase", "start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(","), LOCAL_NETWORK_ID],
+];
+
 test("a local stack started with TOTP off is stopped and started again with the same services", () => {
-  const { outcome, calls, logs } = reconcile({ enroll: false, verify: false });
+  const { outcome, calls, logs } = reconcile({ authEnv: ["GOTRUE_MFA_TOTP_ENROLL_ENABLED=false", "GOTRUE_MFA_TOTP_VERIFY_ENABLED=false"] });
   assert.equal(outcome, "restarted");
-  assert.deepEqual(calls, [
-    ["inspect", "supabase_auth_minddy"],
-    ["supabase", "stop"],
-    ["supabase", "start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")],
-  ]);
+  assert.deepEqual(calls, [["inspect", "supabase_auth_minddy"], ["ports", "minddy"], ...RESTART, ["ports", "minddy"]]);
   assert.ok(!calls.some((call) => call.includes("--no-backup")), "stopping must keep the data volumes");
-  assert.match(logs.join("\n"), /Restarting the local Supabase stack/);
+  assert.match(logs.join("\n"), /refuses TOTP/);
 });
 
-test("a local stack that already allows TOTP is not restarted", () => {
-  const { outcome, calls } = reconcile({ enroll: true, verify: true });
+test("a local stack still signing with another JWT secret is restarted with the installation's keys", () => {
+  const { outcome, calls, logs } = reconcile({ authEnv: [...TOTP_ON, "GOTRUE_JWT_SECRET=super-secret-jwt-token-with-at-least-32-characters-long"] });
+  assert.equal(outcome, "restarted");
+  assert.deepEqual(calls.slice(2), [...RESTART, ["ports", "minddy"]]);
+  assert.match(logs.join("\n"), /JWT secret that is not this installation's/);
+  assert.doesNotMatch(logs.join("\n"), /super-secret|own-secret/, "secrets never reach the output");
+});
+
+test("a local stack publishing ports on every interface is restarted on the loopback network", () => {
+  const { outcome, calls, logs } = reconcile({
+    ports: {
+      supabase_db_minddy: { "5432/tcp": [{ HostIp: "0.0.0.0", HostPort: "54322" }, { HostIp: "::", HostPort: "54322" }] },
+      supabase_kong_minddy: { "8000/tcp": [{ HostIp: "127.0.0.1", HostPort: "54321" }] },
+    },
+  });
+  assert.equal(outcome, "restarted");
+  assert.deepEqual(calls.slice(2), [...RESTART, ["ports", "minddy"]]);
+  assert.match(logs.join("\n"), /supabase_db_minddy \(0\.0\.0\.0:54322, :::54322\)/);
+  assert.doesNotMatch(logs.join("\n"), /still publishes/);
+});
+
+test("a stack Docker keeps publishing beyond the loopback after the restart is reported", () => {
+  const exposed = { supabase_db_minddy: { "5432/tcp": [{ HostIp: "0.0.0.0", HostPort: "54322" }] } };
+  const { outcome, logs } = reconcile({ ports: exposed, portsAfterRestart: exposed });
+  assert.equal(outcome, "restarted");
+  assert.match(logs.join("\n"), /still publishes ports beyond this computer: supabase_db_minddy \(0\.0\.0\.0:54322\)/);
+});
+
+test("a local stack already on its own keys, TOTP and the loopback is not restarted", () => {
+  const { outcome, calls } = reconcile();
   assert.equal(outcome, "current");
-  assert.deepEqual(calls, [["inspect", "supabase_auth_minddy"]]);
+  assert.deepEqual(calls, [["inspect", "supabase_auth_minddy"], ["ports", "minddy"]]);
 });
 
-test("an unreadable Auth container is reported, never restarted", () => {
-  const { outcome, calls, logs } = reconcile(null);
+test("an unreadable Auth container is reported, never restarted for its keys", () => {
+  const { outcome, calls, logs } = reconcile({ authEnv: null });
   assert.equal(outcome, "unknown");
-  assert.deepEqual(calls, [["inspect", "supabase_auth_minddy"]]);
+  assert.deepEqual(calls, [["inspect", "supabase_auth_minddy"], ["ports", "minddy"]]);
   assert.match(logs.join("\n"), /not checked/);
 });
 
-test("the dry run and a config without TOTP never inspect or restart", () => {
-  let touched = false;
-  const spy = () => {
-    touched = true;
-    return { enroll: false, verify: false };
-  };
-  assert.equal(reconcileLocalTotp({ startArgs: ["start"], dryRun: true, configText: TOTP_CONFIG, inspect: spy, exec: spy }), "skipped");
+test("an Auth container that does not report its JWT secret is not restarted in a loop", () => {
+  const { outcome } = reconcile({ authEnv: TOTP_ON });
+  assert.equal(outcome, "current");
+});
+
+test("the dry run never inspects or restarts", () => {
+  const { outcome, calls } = reconcile({ dryRun: true });
+  assert.equal(outcome, "skipped");
+  assert.deepEqual(calls, []);
+});
+
+test("exposed containers list only the bindings beyond the loopback", () => {
+  assert.deepEqual(exposedContainers(LOOPBACK_PORTS), []);
+  assert.deepEqual(exposedContainers({ studio: { "3000/tcp": [{ HostIp: "", HostPort: "54323" }] }, idle: { "80/tcp": null } }), [
+    "studio (0.0.0.0:54323)",
+  ]);
+  assert.deepEqual(exposedContainers(null), []);
+});
+
+test("the loopback network is created, kept, or replaced when it binds every interface", () => {
+  const calls = [];
+  const exec = (command, args) => calls.push([command, ...args]);
+  const quiet = { exec, log: () => {} };
+  assert.equal(ensureLoopbackNetwork(LOCAL_NETWORK_ID, { ...quiet, inspect: () => undefined }), "created");
+  assert.deepEqual(calls.pop(), [
+    "docker", "network", "create", "--driver", "bridge", "--opt", "com.docker.network.bridge.host_binding_ipv4=127.0.0.1", LOCAL_NETWORK_ID,
+  ]);
   assert.equal(
-    reconcileLocalTotp({ startArgs: ["start"], configText: 'project_id = "minddy"\n', inspect: spy, exec: spy, log: () => {} }),
-    "not-requested",
+    ensureLoopbackNetwork(LOCAL_NETWORK_ID, { ...quiet, inspect: () => ({ "com.docker.network.bridge.host_binding_ipv4": "127.0.0.1" }) }),
+    "current",
   );
-  assert.equal(touched, false);
+  assert.equal(calls.length, 0);
+  assert.equal(ensureLoopbackNetwork(LOCAL_NETWORK_ID, { ...quiet, inspect: () => ({}) }), "replaced");
+  assert.deepEqual(calls.map((call) => call.slice(0, 3)), [["docker", "network", "rm"], ["docker", "network", "create"]]);
+  assert.equal(ensureLoopbackNetwork("my_network", { ...quiet, inspect: () => assert.fail("a custom network is not touched") }), "custom");
+  assert.throws(
+    () => ensureLoopbackNetwork(LOCAL_NETWORK_ID, { ...quiet, inspect: () => ({}), exec: () => { throw new Error("in use"); } }),
+    /in use\. Run `supabase stop`/,
+  );
+});
+
+test("the bootstrap gives a new local installation its own keys in a private file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "minddy-stack-"));
+  try {
+    const envFile = join(dir, ".env.local");
+    const logs = [];
+    const first = prepareLocalStackSecrets(envFile, { log: (line) => logs.push(line) });
+    const written = readFileSync(envFile, "utf8");
+    assert.equal(first.rotated, false, "a new installation has no session to invalidate");
+    assert.equal(logs.length, 0);
+    assert.ok(hasOwnLocalSecrets(parseLocalEnv(written)));
+    assert.equal(parseLocalEnv(written).SUPABASE_NETWORK_ID, LOCAL_NETWORK_ID);
+    assert.equal(statSync(envFile).mode & 0o777, 0o600);
+    assert.equal(prepareLocalStackSecrets(envFile).text, written, "a second run keeps the keys");
+    assert.equal(readFileSync(envFile, "utf8"), written);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the dry run computes the keys without writing the file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "minddy-stack-"));
+  try {
+    const envFile = join(dir, ".env.local");
+    const update = prepareLocalStackSecrets(envFile, { dryRun: true });
+    assert.ok(hasOwnLocalSecrets(update.secrets));
+    assert.throws(() => statSync(envFile));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("the repository's config.toml turns TOTP on", () => {

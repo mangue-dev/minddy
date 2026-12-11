@@ -245,9 +245,40 @@ local Supabase backend; reopening minddy starts both again.
 
 The app-owned launcher binds minddy to loopback on port `6463`, validates
 migration names and order, applies migrations, reconciles Storage, and writes
-only missing `.env.local` values. The minimal profile leaves unused Supabase
-services stopped. If startup fails, the server choice page shows the error;
-run the launcher in a terminal, as described below, to read its full output.
+only missing `.env.local` values, except the local stack's keys described
+below. The minimal profile leaves unused Supabase services stopped. If startup
+fails, the server choice page shows the error; run the launcher in a terminal,
+as described below, to read its full output.
+
+### What the local stack exposes, and with which secrets
+
+`supabase start` alone signs its API keys with a JWT secret every copy of the
+Supabase CLI shares, and publishes its ports on every interface. Local mode of
+`pnpm bootstrap:supabase` (which `self-host:local` runs) replaces both
+([`scripts/local-supabase-secrets.mjs`](../scripts/local-supabase-secrets.mjs)):
+
+| What | Where it lives | Notes |
+| --- | --- | --- |
+| JWT secret, `anon` and `service_role` keys signed with it, `sb_publishable_…` and `sb_secret_…` keys | `.env.local`, as `SUPABASE_AUTH_JWT_SECRET`, `SUPABASE_AUTH_ANON_KEY`, `SUPABASE_AUTH_SERVICE_ROLE_KEY`, `SUPABASE_AUTH_PUBLISHABLE_KEY`, `SUPABASE_AUTH_SECRET_KEY` | Generated once per installation. The CLI reads these names from the environment and from `.env.local`; the bootstrap also passes them to every CLI command. `MINDDY_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are kept equal to them. |
+| Docker network `minddy_local` | `SUPABASE_NETWORK_ID` in `.env.local` | Created with `com.docker.network.bridge.host_binding_ipv4=127.0.0.1`, so the API (54321), PostgreSQL (54322) and, in the full profile, Studio and Mailpit publish on the loopback only. A network named by hand is kept, and its ports are checked. |
+| PostgreSQL password | Fixed by the Supabase CLI: `postgres` | The CLI offers no setting for it. The loopback network keeps the database off the network; programs on the same computer can still reach it. |
+
+After `supabase start`, the bootstrap inspects the running containers and
+restarts the stack once (`supabase stop` keeps the Docker volumes) when Auth
+still signs with another JWT secret, when a container publishes a port beyond
+the loopback, or when TOTP is off although `supabase/config.toml` turns it on.
+A container that still publishes beyond the loopback after that restart, as
+with a container engine that ignores the network option, is reported in the
+output. If `supabase status` then reports keys other than the installation's,
+the bootstrap stops: the CLI did not apply them.
+
+An instance started before this change gets new keys at its first start with
+it. Sessions signed with the old secret stop working; the desktop app's managed
+account signs in again by itself. For instances it installed, the desktop app
+writes the keys, creates the network and stops a stack still running with the
+old keys before the launcher starts
+([`desktop/src/local-stack-secrets.ts`](../desktop/src/local-stack-secrets.ts)),
+so a clone pinned to an earlier release is fixed too.
 
 For troubleshooting only, `pnpm self-host:local` can run the same launcher in a
 terminal. Stop that process with `Ctrl+C` before returning to **Use an existing

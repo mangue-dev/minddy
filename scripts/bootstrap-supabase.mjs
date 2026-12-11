@@ -17,6 +17,18 @@
 import { encryptionChoice, encryptionEnvironment } from "./self-hosting-encryption.mjs";
 import { randomBytes } from "node:crypto";
 import { parseEnvironment } from "./self-hosting-install.mjs";
+import {
+  LOCAL_NETWORK_ID,
+  LOCAL_STACK_KEYS,
+  JWT_SECRET_KEY,
+  ANON_KEY,
+  SERVICE_ROLE_KEY,
+  NETWORK_ID_KEY,
+  exposedBindings,
+  loopbackNetworkCreateArgs,
+  networkBindsLoopback,
+  withLocalSupabaseSecrets,
+} from "./local-supabase-secrets.mjs";
 import { chmodSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -256,7 +268,7 @@ export function run(command, args, { dryRun = false, env } = {}) {
   return result;
 }
 
-export function readLocalStatus({ dryRun = false } = {}) {
+export function readLocalStatus({ dryRun = false, env } = {}) {
   if (dryRun) {
     return {
       API_URL: "http://127.0.0.1:54321",
@@ -265,7 +277,7 @@ export function readLocalStatus({ dryRun = false } = {}) {
       DB_URL: "<database-url>",
     };
   }
-  const { stdout } = run("supabase", ["status", "--output", "env"]);
+  const { stdout } = run("supabase", ["status", "--output", "env"], { env });
   const status = Object.fromEntries(
     stdout
       .split(/\r?\n/)
@@ -299,19 +311,21 @@ export function configuredTotp(configText) {
 
 /**
  * The TOTP switches a running Auth container was started with, read from the
- * environment `docker inspect` reports, or null when it does not say. Only
- * these two entries are read: the rest holds the stack's secrets.
+ * environment `docker inspect` reports, or null when it does not say.
  */
 export function runningTotp(containerEnv) {
   if (!Array.isArray(containerEnv)) return null;
-  const read = (key) => {
-    const entry = containerEnv.find((item) => typeof item === "string" && item.startsWith(`${key}=`));
-    return entry === undefined ? undefined : entry.slice(key.length + 1);
-  };
-  const enroll = read("GOTRUE_MFA_TOTP_ENROLL_ENABLED");
-  const verify = read("GOTRUE_MFA_TOTP_VERIFY_ENABLED");
+  const enroll = containerEnvValue(containerEnv, "GOTRUE_MFA_TOTP_ENROLL_ENABLED");
+  const verify = containerEnvValue(containerEnv, "GOTRUE_MFA_TOTP_VERIFY_ENABLED");
   if (enroll === undefined && verify === undefined) return null;
   return { enroll: enroll === "true", verify: verify === "true" };
+}
+
+/** One entry of a container's environment, as `docker inspect` lists it. */
+export function containerEnvValue(containerEnv, key) {
+  if (!Array.isArray(containerEnv)) return undefined;
+  const entry = containerEnv.find((item) => typeof item === "string" && item.startsWith(`${key}=`));
+  return entry === undefined ? undefined : entry.slice(key.length + 1);
 }
 
 /** Whether the running Auth service refuses TOTP that the config file turns on. */
@@ -320,57 +334,198 @@ export function totpDrift(wanted, running) {
   return (wanted.enroll && !running.enroll) || (wanted.verify && !running.verify);
 }
 
+function localProjectId(configText) {
+  return /^\s*project_id\s*=\s*"([^"]+)"/m.exec(configText)?.[1] ?? null;
+}
+
 /** The local Auth container the CLI names after `project_id`. */
 export function localAuthContainer(configText) {
-  const projectId = /^\s*project_id\s*=\s*"([^"]+)"/m.exec(configText)?.[1];
+  const projectId = localProjectId(configText);
   return projectId ? `supabase_auth_${projectId}` : null;
 }
 
-function inspectRunningTotp(container) {
+/**
+ * The running Auth container's environment. It holds the stack's secrets:
+ * callers read only the entries they compare and never print them.
+ */
+function inspectContainerEnv(container) {
   const result = spawnSync("docker", ["inspect", "--format", "{{json .Config.Env}}", container], {
     cwd: ROOT_DIR,
     encoding: "utf8",
   });
   if (result.error || result.status !== 0) return null;
   try {
-    return runningTotp(JSON.parse(result.stdout));
+    return JSON.parse(result.stdout);
   } catch {
     return null;
   }
 }
 
 /**
- * MIN-857 — `supabase start` leaves an already running stack as it is, so an
- * installation started before `[auth.mfa.totp]` was added keeps refusing TOTP
- * enrollment, and with it the admin dashboard. When the running Auth service
- * disagrees with the config file, the stack is stopped and started again.
+ * The published ports of the project's running containers, by container
+ * name, or null when Docker does not answer.
+ */
+function inspectPublishedPorts(projectId) {
+  const list = spawnSync("docker", ["ps", "-q", "--filter", `label=com.supabase.cli.project=${projectId}`], {
+    cwd: ROOT_DIR,
+    encoding: "utf8",
+  });
+  if (list.error || list.status !== 0) return null;
+  const ids = list.stdout.split(/\s+/).filter(Boolean);
+  if (ids.length === 0) return {};
+  const inspected = spawnSync("docker", ["inspect", "--format", "{{json .Name}} {{json .NetworkSettings.Ports}}", ...ids], {
+    cwd: ROOT_DIR,
+    encoding: "utf8",
+  });
+  if (inspected.error || inspected.status !== 0) return null;
+  const ports = {};
+  for (const line of inspected.stdout.split(/\r?\n/).filter(Boolean)) {
+    const space = line.indexOf(" ");
+    try {
+      ports[JSON.parse(line.slice(0, space)).replace(/^\//, "")] = JSON.parse(line.slice(space + 1));
+    } catch {
+      return null;
+    }
+  }
+  return ports;
+}
+
+/** `container (address:port, …)` for each container published beyond the loopback. */
+export function exposedContainers(portsByContainer) {
+  if (!portsByContainer) return [];
+  return Object.entries(portsByContainer)
+    .map(([name, ports]) => [name, exposedBindings(ports)])
+    .filter(([, exposed]) => exposed.length > 0)
+    .map(([name, exposed]) => `${name} (${exposed.join(", ")})`);
+}
+
+/**
+ * `supabase start` leaves an already running stack as it is, so a stack
+ * started before a setting changed keeps the old one. Three settings are
+ * checked against the running containers:
+ *
+ * - TOTP (MIN-857): an installation started before `[auth.mfa.totp]` was added
+ *   refuses TOTP enrollment, and with it the admin dashboard;
+ * - the installation's JWT secret (MIN-1142): a stack started with the CLI's
+ *   public secret keeps accepting keys anyone can sign;
+ * - the published ports (MIN-1142): a stack started outside the loopback
+ *   network answers the local network.
+ *
+ * On any difference the stack is stopped and started again, once.
  * `supabase stop` without `--no-backup` keeps the data in its Docker volumes.
  */
-export function reconcileLocalTotp({
+export function reconcileLocalStack({
   startArgs,
   dryRun = false,
   configText = readFileSync(CONFIG_FILE, "utf8"),
-  inspect = inspectRunningTotp,
+  jwtSecret = null,
+  env = {},
+  inspectEnv = inspectContainerEnv,
+  inspectPorts = inspectPublishedPorts,
   exec = run,
   log = console.log,
 }) {
   if (dryRun) return "skipped";
-  const wanted = configuredTotp(configText);
-  if (!wanted.enroll && !wanted.verify) return "not-requested";
+  const reasons = [];
   const container = localAuthContainer(configText);
-  const running = container ? inspect(container) : null;
-  if (!running) {
-    log("→ the local Auth settings could not be read; TOTP enrollment was not checked.");
-    return "unknown";
+  const authEnv = container ? inspectEnv(container) : null;
+  if (!Array.isArray(authEnv)) {
+    log("→ the local Auth settings could not be read; two-factor authentication and the installation's keys were not checked.");
+  } else {
+    if (totpDrift(configuredTotp(configText), runningTotp(authEnv))) {
+      reasons.push("refuses TOTP two-factor authentication, which supabase/config.toml turns on");
+    }
+    const runningSecret = containerEnvValue(authEnv, "GOTRUE_JWT_SECRET");
+    if (jwtSecret && runningSecret !== undefined && runningSecret !== jwtSecret) {
+      reasons.push("still signs with a JWT secret that is not this installation's");
+    }
   }
-  if (!totpDrift(wanted, running)) return "current";
+  const projectId = localProjectId(configText);
+  const exposed = projectId ? exposedContainers(inspectPorts(projectId)) : [];
+  if (exposed.length > 0) reasons.push(`publishes ports beyond this computer: ${exposed.join("; ")}`);
+  if (reasons.length === 0) return Array.isArray(authEnv) ? "current" : "unknown";
   log(
-    "→ the running local Auth service still refuses TOTP two-factor authentication, which supabase/config.toml turns on. " +
-      "Restarting the local Supabase stack to apply it; the data stays in its Docker volumes."
+    `→ the running local Supabase stack ${reasons.join(", and ")}. ` +
+      "Restarting it to apply this installation's settings; the data stays in its Docker volumes."
   );
-  exec("supabase", ["stop"]);
-  exec("supabase", startArgs);
+  exec("supabase", ["stop"], { env });
+  exec("supabase", startArgs, { env });
+  const stillExposed = projectId ? exposedContainers(inspectPorts(projectId)) : [];
+  if (stillExposed.length > 0) {
+    log(
+      `⚠ the local Supabase stack still publishes ports beyond this computer: ${stillExposed.join("; ")}. ` +
+        "Docker did not apply the loopback network; block these ports in the firewall."
+    );
+  }
   return "restarted";
+}
+
+/**
+ * Gives `.env.local` this installation's own stack secrets and the loopback
+ * network (`scripts/local-supabase-secrets.mjs`), before the CLI reads them.
+ */
+export function prepareLocalStackSecrets(envFile, { dryRun = false, log = console.log } = {}) {
+  const existed = existsSync(envFile);
+  const before = existed ? readFileSync(envFile, "utf8") : "";
+  const update = withLocalSupabaseSecrets(before);
+  if (update.text !== before && !dryRun) {
+    const text = existed ? update.text : `# Generated by pnpm bootstrap:supabase — do not commit.\n${update.text}`;
+    if (existed) chmodSync(envFile, 0o600);
+    writeFileSync(envFile, text, { mode: 0o600 });
+  }
+  if (update.rotated) {
+    log(
+      "→ this installation now has its own Supabase keys instead of the CLI's public ones. " +
+        "Accounts signed in before must sign in again."
+    );
+  }
+  return update;
+}
+
+/**
+ * Creates the loopback network the stack starts in, or replaces one of the
+ * same name that publishes ports on every interface. A network named by
+ * hand (`SUPABASE_NETWORK_ID`) is left as it is.
+ */
+export function ensureLoopbackNetwork(networkId, { dryRun = false, exec = run, inspect = inspectNetworkOptions, log = console.log } = {}) {
+  if (networkId !== LOCAL_NETWORK_ID) {
+    log(`→ SUPABASE_NETWORK_ID names ${networkId}: its published ports are checked once the stack runs.`);
+    return "custom";
+  }
+  if (dryRun) {
+    exec("docker", loopbackNetworkCreateArgs(networkId), { dryRun });
+    return "skipped";
+  }
+  const options = inspect(networkId);
+  if (options === undefined) {
+    exec("docker", loopbackNetworkCreateArgs(networkId));
+    return "created";
+  }
+  if (networkBindsLoopback(options)) return "current";
+  try {
+    exec("docker", ["network", "rm", networkId]);
+  } catch {
+    fail(
+      `the Docker network ${networkId} publishes ports on every interface and is in use. ` +
+        "Run `supabase stop`, then start minddy again."
+    );
+  }
+  exec("docker", loopbackNetworkCreateArgs(networkId));
+  return "replaced";
+}
+
+/** A network's driver options, or undefined when it does not exist. */
+function inspectNetworkOptions(networkId) {
+  const result = spawnSync("docker", ["network", "inspect", "--format", "{{json .Options}}", networkId], {
+    cwd: ROOT_DIR,
+    encoding: "utf8",
+  });
+  if (result.error || result.status !== 0) return undefined;
+  try {
+    return JSON.parse(result.stdout) ?? {};
+  } catch {
+    return {};
+  }
 }
 
 function remoteAppValues(env = process.env) {
@@ -422,18 +577,31 @@ export async function main(argv = process.argv.slice(2)) {
 
   let dbUrl;
   let appValues;
+  let localEnv;
   if (options.local) {
     // The CLI downloads and checks services through Docker. Checking it before
     // `supabase start` avoids the vague “Cannot connect to Docker daemon”.
     run("docker", ["info"], { dryRun: options.dryRun });
+    // MIN-1142: the installation's own keys and the loopback network, given
+    // to every CLI command explicitly as well as through `.env.local`.
+    const { secrets } = prepareLocalStackSecrets(options.envFile, { dryRun: options.dryRun });
+    const stackEnv = Object.fromEntries(LOCAL_STACK_KEYS.map((key) => [key, secrets[key]]));
     if (options.start) {
+      ensureLoopbackNetwork(stackEnv[NETWORK_ID_KEY], { dryRun: options.dryRun });
       const startArgs = options.minimal
         ? ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")]
         : ["start"];
-      run("supabase", startArgs, { dryRun: options.dryRun });
-      reconcileLocalTotp({ startArgs, dryRun: options.dryRun });
+      run("supabase", startArgs, { dryRun: options.dryRun, env: stackEnv });
+      reconcileLocalStack({ startArgs, dryRun: options.dryRun, jwtSecret: secrets[JWT_SECRET_KEY], env: stackEnv });
     }
-    const status = readLocalStatus({ dryRun: options.dryRun });
+    const status = readLocalStatus({ dryRun: options.dryRun, env: stackEnv });
+    if (!options.dryRun && (status.ANON_KEY !== secrets[ANON_KEY] || status.SERVICE_ROLE_KEY !== secrets[SERVICE_ROLE_KEY])) {
+      fail(
+        "the Supabase CLI did not apply this installation's keys (SUPABASE_AUTH_* in .env.local) and would " +
+          "fall back to its public ones. Update the Supabase CLI, then try again."
+      );
+    }
+    localEnv = stackEnv;
     dbUrl = status.DB_URL;
     appValues = {
       MINDDY_PUBLIC_SUPABASE_URL: status.API_URL,
@@ -459,7 +627,7 @@ export async function main(argv = process.argv.slice(2)) {
   const pushArgs = options.local
     ? ["db", "push", "--local", "--yes"]
     : ["db", "push", "--db-url", dbUrl, "--yes"];
-  run("supabase", pushArgs, { dryRun: options.dryRun });
+  run("supabase", pushArgs, { dryRun: options.dryRun, env: localEnv });
   await reconcileAndVerify({ dbUrl, appValues: { ...appValues, ...(options.supabaseUrl ? { MINDDY_PUBLIC_SUPABASE_URL: options.supabaseUrl } : {}) }, dryRun: options.dryRun, local: options.local });
   console.log("✓ Supabase instance ready: migrations, storage, initial values, and prerequisites verified.");
 }

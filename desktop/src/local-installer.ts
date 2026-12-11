@@ -32,6 +32,7 @@ import { startLocalRuntime, stopLocalRuntime, validateLocalRuntimeRoot } from ".
 import { InstallFailure, installToolchain, macGitStubOnly, runTool } from "./local-toolchain";
 import { ensureLocalAccount } from "./local-account";
 import { writeLocalEncryption } from "./local-encryption";
+import { prepareLocalStackSecrets } from "./local-stack-secrets";
 import { LOCAL_ACCOUNT_EMAIL } from "@/lib/desktop/local-account";
 
 /** Injected by `scripts/build-desktop.mjs` from the compatibility table. */
@@ -198,6 +199,9 @@ export async function runLocalInstall(
       // whose bootstrap takes this file for an earlier installation would turn
       // encryption off (MIN-1141).
       await writeLocalEncryption(root);
+      // Its own Supabase keys and a loopback-only stack, even when the
+      // cloned release's bootstrap predates them (MIN-1142).
+      await prepareLocalStackSecrets(root, { notify: false });
     }
     report({ step: "configure", state: "done" });
 

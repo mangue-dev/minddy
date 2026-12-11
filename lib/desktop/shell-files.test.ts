@@ -69,6 +69,9 @@ const SHELL_FILES: Record<string, string> = {
   "local-runtime.ts":
     "starts the local self-host launcher and waits for health; its lifecycle lives in " +
     "@/lib/desktop/local-runtime-lifecycle and @/lib/desktop/local-runtime-platform",
+  "local-stack-secrets.ts":
+    "writes the managed instance's Supabase keys, creates its loopback Docker network and stops a stack still on the " +
+    "old keys; key generation and env parsing live in @/scripts/local-supabase-secrets.mjs, shared with the bootstrap",
   "shell-font.ts": "reads and caches the bundled font; path selection and encoding live in @/lib/desktop/shell-font",
   "trace.ts": "writes one log line without making a decision",
 };
