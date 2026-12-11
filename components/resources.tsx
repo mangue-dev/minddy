@@ -1147,7 +1147,7 @@ export function ResourcePills({
           <EntityPill
             key={key}
             radius={radius}
-            highlight
+            bordered={false}
             className={pillClassName}
             actions={actions}
           >
@@ -1179,7 +1179,7 @@ export function ResourcePills({
           <EntityPill
             key={p.localId}
             radius={radius}
-            highlight
+            bordered={false}
             className={cn("text-muted-foreground", pillClassName)}
             action={
               onRemovePending

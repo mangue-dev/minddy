@@ -625,6 +625,8 @@
                           "neq",
                           "gt",
                           "lt",
+                          "within",
+                          "not_within",
                           "empty",
                           "not_empty"
                         ]

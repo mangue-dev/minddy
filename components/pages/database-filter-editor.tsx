@@ -22,6 +22,8 @@ import { displayName } from "@/lib/display-name";
 import { isDatabaseAuthorType, isDatabaseDateType, type DatabaseProperty } from "@/lib/page-databases";
 import {
   MAX_DATABASE_FILTER_CONDITIONS,
+  DATABASE_RELATIVE_DATES,
+  isDatabasePeriodOperator,
   databaseFilterNeedsValue,
   databaseFilterOperators,
   type DatabaseFilterCondition,
@@ -37,6 +39,8 @@ const OPERATOR_LABEL = {
   neq: "filterOperatorNeq",
   gt: "filterOperatorGt",
   lt: "filterOperatorLt",
+  within: "filterOperatorWithin",
+  not_within: "filterOperatorNotWithin",
   empty: "filterOperatorEmpty",
   not_empty: "filterOperatorNotEmpty",
 } as const;
@@ -54,6 +58,12 @@ function operatorLabelKey(property: DatabaseProperty | undefined, operator: Data
   }
   return OPERATOR_LABEL[operator];
 }
+
+const PERIOD_LABEL = {
+  this_week: "filterPeriodThisWeek",
+  this_month: "filterPeriodThisMonth",
+  this_year: "filterPeriodThisYear",
+} as const;
 
 /** A new condition on `property`, with the first operator its type allows. */
 function conditionFor(property: DatabaseProperty): DatabaseFilterCondition {
@@ -137,10 +147,18 @@ export function DatabaseFilterEditor({
                 value={condition.operator}
                 onChange={(operator) => {
                   const next = operator as DatabaseFilterOperator;
+                  // A day and a period are not interchangeable: switching
+                  // between them starts over, on "this week" for a period.
+                  const keeps =
+                    isDatabasePeriodOperator(next) === isDatabasePeriodOperator(condition.operator);
                   change(index, {
                     ...condition,
                     operator: next,
-                    ...(databaseFilterNeedsValue(next) ? {} : { value: undefined }),
+                    ...(!databaseFilterNeedsValue(next)
+                      ? { value: undefined }
+                      : keeps
+                        ? {}
+                        : { value: isDatabasePeriodOperator(next) ? DATABASE_RELATIVE_DATES[0] : undefined }),
                   });
                 }}
                 options={operators.map((operator) => ({
@@ -152,6 +170,7 @@ export function DatabaseFilterEditor({
             {property && databaseFilterNeedsValue(condition.operator) && (
               <ConditionValue
                 property={property}
+                operator={condition.operator}
                 value={condition.value ?? ""}
                 members={members}
                 onChange={(value) => change(index, { ...condition, value })}
@@ -173,8 +192,9 @@ export function DatabaseFilterEditor({
   );
 }
 
-function ConditionValue({ property, value, members, onChange }: {
+function ConditionValue({ property, operator, value, members, onChange }: {
   property: DatabaseProperty;
+  operator: DatabaseFilterOperator;
   value: string;
   members: Member[];
   onChange: (value: string) => void;
@@ -229,6 +249,19 @@ function ConditionValue({ property, value, members, onChange }: {
             )}
           </Button>
         }
+      />
+    );
+  }
+  if (isDatabasePeriodOperator(operator)) {
+    return (
+      <DatabaseChoice
+        label={t("filterValue")}
+        value={value || DATABASE_RELATIVE_DATES[0]}
+        onChange={onChange}
+        options={DATABASE_RELATIVE_DATES.map((period) => ({
+          value: period,
+          label: t(PERIOD_LABEL[period]),
+        }))}
       />
     );
   }

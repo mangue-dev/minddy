@@ -20,7 +20,7 @@ import {
 import type { PullRequestListItem, PullRequestState } from "@/lib/pull-request-contract";
 import { sweepRepo } from "@/lib/server/agent/pull-requests-sweep";
 import { listUserIdentities } from "@/lib/server/git/user-identities";
-import { readReviewQueue } from "@/lib/server/agent/pull-request-review-queue";
+import { lastReviewQueue, readReviewQueue } from "@/lib/server/agent/pull-request-review-queue";
 import { logForgeFailure } from "@/lib/server/agent/forge-error";
 import { afterOrNow } from "@/lib/server/after-safe";
 import { COMPLETED_PULL_REQUESTS_PAGE } from "@/lib/pull-request-sections";
@@ -43,6 +43,29 @@ export const maxDuration = 120;
 /** How many PRs at most per answer. An active repository has hundreds. */
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 500;
+
+/**
+ * How long the list waits for the forge's review queues. The queue only sorts
+ * PRs into "review requested", yet a cold read takes seconds: the first open
+ * PR of a repository showed in the badge count, which never waits for it,
+ * seconds before it reached the list. Past the budget the list answers from its
+ * rows, says so with `reviewPending`, and the client asks again.
+ */
+const REVIEW_QUEUE_BUDGET_MS = 500;
+const LATE = Symbol("late");
+
+/** The promise's value if it settles before the deadline, `LATE` otherwise. */
+async function beforeDeadline<T>(promise: Promise<T>, deadline: number): Promise<T | typeof LATE> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<typeof LATE>((resolve) => {
+    timer = setTimeout(() => resolve(LATE), Math.max(0, deadline - Date.now()));
+  });
+  try {
+    return await Promise.race([promise, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** States served by the filter. `open` includes drafts (they are). */
 const STATE_FILTERS: Record<string, PullRequestState[]> = {
@@ -161,6 +184,8 @@ export async function GET(request: NextRequest) {
   // Discovery sweeps populate the same cache, avoiding a second forge scan.
   const reviewQueues = new Map<string, Map<number, string[]>>();
   const reviewQueueAttempts = new Set<string>();
+  let reviewDeadline: number | null = null;
+  let reviewPending = false;
   const reviewRepos = (rows: PullRequestWithIssue[]) => [...new Map(repos.filter((repo) =>
     viewerLogins.has(repo.provider) && rows.some((row) =>
       rowProvider(row) === repo.provider && row.repo_full_name === repo.repoFullName &&
@@ -171,9 +196,23 @@ export async function GET(request: NextRequest) {
     await Promise.all(Array.from({ length: Math.min(3, targets.length) }, async () => {
       while (next < targets.length) {
         const repo = targets[next++];
-        reviewQueueAttempts.add(repoSyncKey(repo.provider, repo.repoFullName));
+        const key = repoSyncKey(repo.provider, repo.repoFullName);
+        reviewQueueAttempts.add(key);
         try {
-          reviewQueues.set(repoSyncKey(repo.provider, repo.repoFullName), await readReviewQueue(auth.user.id, repo));
+          const read = readReviewQueue(auth.user.id, repo);
+          reviewDeadline ??= Date.now() + REVIEW_QUEUE_BUDGET_MS;
+          const reviewers = await beforeDeadline(read, reviewDeadline);
+          if (reviewers !== LATE) {
+            reviewQueues.set(key, reviewers);
+            continue;
+          }
+          // The read goes on and fills the cache the client's next request reads.
+          reviewPending = true;
+          const last = lastReviewQueue(auth.user.id, repo);
+          if (last) reviewQueues.set(key, last);
+          afterOrNow(async () => {
+            await read.catch((err: unknown) => logForgeFailure("[pull-requests] review queue unavailable", err));
+          });
         } catch (err) {
           // A forge outage must not hide the cached list or its team queue.
           logForgeFailure("[pull-requests] review queue unavailable", err);
@@ -288,5 +327,6 @@ export async function GET(request: NextRequest) {
     repoCount: repos.length,
     linkedProjectIds: [...new Set(repos.map((repo) => repo.project.id))],
     anyPr,
+    ...(reviewPending ? { reviewPending: true } : {}),
   });
 }

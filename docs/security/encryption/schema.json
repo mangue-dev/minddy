@@ -31,6 +31,11 @@
         "nullable": false,
         "generated": false
       },
+      "favorite_position": {
+        "type": "text",
+        "nullable": true,
+        "generated": false
+      },
       "position": {
         "type": "text",
         "nullable": false,

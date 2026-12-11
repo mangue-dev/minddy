@@ -19,7 +19,7 @@ const clients = new WeakMap<
   }
 >();
 
-const ordinaryPageFields = new Set<Field>(["title", "icon", "parent_id", "position", "favorite"]);
+const ordinaryPageFields = new Set<Field>(["title", "icon", "parent_id", "position", "favorite", "favorite_position"]);
 const ordinaryPageSummary = (page: PageSummary): PageSummary => {
   const { content: _body, database_schema: _schema, database_revision: _revision,
     database_title_name: _titleName, property_values: _values, ...summary } = page as Page;

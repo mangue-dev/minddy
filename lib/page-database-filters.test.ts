@@ -3,6 +3,7 @@ import type { DatabaseProperty, DatabaseValues } from "./page-databases";
 import {
   MAX_DATABASE_FILTER_CONDITIONS,
   databaseFilterOperators,
+  databaseRelativeDateRange,
   legacyDatabaseViewFields,
   legacyDatabaseViewFilter,
   matchesDatabaseFilter,
@@ -58,8 +59,8 @@ describe("operators per property type", () => {
     expect(databaseFilterOperators("select")).toEqual(["eq", "neq", "empty", "not_empty"]);
     expect(databaseFilterOperators("multi_select")).toEqual(["contains", "not_contains", "empty", "not_empty"]);
     expect(databaseFilterOperators("people")).toEqual(["contains", "not_contains", "empty", "not_empty"]);
-    expect(databaseFilterOperators("date")).toEqual(["eq", "gt", "lt", "empty", "not_empty"]);
-    expect(databaseFilterOperators("created_at")).toEqual(["eq", "gt", "lt", "empty", "not_empty"]);
+    expect(databaseFilterOperators("date")).toEqual(["eq", "within", "not_within", "gt", "lt", "empty", "not_empty"]);
+    expect(databaseFilterOperators("created_at")).toEqual(["eq", "within", "not_within", "gt", "lt", "empty", "not_empty"]);
     expect(databaseFilterOperators("checkbox")).toEqual(["eq"]);
   });
 });
@@ -118,6 +119,57 @@ describe("matchesDatabaseFilter", () => {
     const created = new Date(2026, 8, 6, 12).toISOString();
     expect(keeps(one(CREATED, "eq", "2026-09-06"), {}, created)).toBe(true);
     expect(keeps(one(CREATED, "lt", "2026-09-06"), {}, created)).toBe(false);
+  });
+
+  it("keeps the dates of a relative period on the viewer's calendar", () => {
+    // Thursday 2026-12-10, local time.
+    const now = new Date(2026, 11, 10, 9);
+    const within = (period: string, day: string, weekStart?: 0 | 1 | 6) =>
+      matchesDatabaseFilter(entry({ [DATE]: day }), schema, one(DATE, "within", period), { now, weekStart });
+    expect(within("this_week", "2026-12-07")).toBe(true);
+    expect(within("this_week", "2026-12-13")).toBe(true);
+    expect(within("this_week", "2026-12-06")).toBe(false);
+    // A week starting on Sunday runs from the 6th to the 12th.
+    expect(within("this_week", "2026-12-06", 0)).toBe(true);
+    expect(within("this_week", "2026-12-13", 0)).toBe(false);
+    expect(within("this_month", "2026-12-31")).toBe(true);
+    expect(within("this_month", "2026-11-30")).toBe(false);
+    expect(within("this_year", "2026-01-01")).toBe(true);
+    expect(within("this_year", "2027-01-01")).toBe(false);
+    expect(matchesDatabaseFilter(entry({}), schema, one(DATE, "within", "this_year"), { now })).toBe(false);
+  });
+
+  it("keeps the dates outside a period, and the entries without a date, for not_within", () => {
+    const now = new Date(2026, 11, 10, 9);
+    const outside = (period: string, value: DatabaseValues) =>
+      matchesDatabaseFilter(entry(value), schema, one(DATE, "not_within", period), { now });
+    expect(outside("this_week", { [DATE]: "2026-12-07" })).toBe(false);
+    expect(outside("this_week", { [DATE]: "2026-12-06" })).toBe(true);
+    expect(outside("this_month", { [DATE]: "2026-11-30" })).toBe(true);
+    expect(outside("this_year", { [DATE]: "2026-06-15" })).toBe(false);
+    expect(outside("this_year", {})).toBe(true);
+    expect(keeps(one(DATE, "not_within", "2026-09-06"), {})).toBe(true);
+  });
+
+  it("spans a week across a month and a year boundary", () => {
+    expect(databaseRelativeDateRange("this_week", { now: new Date(2027, 0, 1), weekStart: 1 }))
+      .toEqual({ start: "2026-12-28", end: "2027-01-03" });
+    expect(databaseRelativeDateRange("this_week", { now: new Date(2026, 11, 5), weekStart: 6 }))
+      .toEqual({ start: "2026-12-05", end: "2026-12-11" });
+    expect(databaseRelativeDateRange("this_month", { now: new Date(2028, 1, 10) }))
+      .toEqual({ start: "2028-02-01", end: "2028-02-29" });
+  });
+
+  it("ignores a period on an operator that expects a day, and a day on within", () => {
+    expect(keeps(one(DATE, "eq", "this_week"), {})).toBe(true);
+    expect(keeps(one(DATE, "within", "2026-09-06"), {})).toBe(true);
+    expect(normalizeDatabaseViewFilter({ conditions: [
+      { propertyId: DATE, operator: "within", value: "2026-09-06" },
+      { propertyId: TEXT, operator: "within", value: "this_week" },
+      { propertyId: DATE, operator: "within", value: "this_month" },
+    ] }, schema)?.conditions.map((c) => c.value)).toEqual(["this_month"]);
+    expect(legacyDatabaseViewFields(one(DATE, "within", "this_week"), schema))
+      .toEqual({ filter: "", filterValue: "" });
   });
 
   it("compares a checkbox with true or false", () => {

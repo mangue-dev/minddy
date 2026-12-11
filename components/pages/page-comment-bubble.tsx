@@ -22,7 +22,7 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
 import { ArrowLeft01Icon, ArrowRight01Icon, CheckIcon, CodeSimpleIcon as Code2, Copy01Icon, Link02Icon, MessageAdd01Icon, TextBoldIcon, TextClearIcon, TextItalicIcon, TextStrikethroughIcon, TextUnderlineIcon } from "@hugeicons/core-free-icons";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import type { Editor } from "@tiptap/core";
@@ -343,23 +343,45 @@ export function PageCommentBubble({
   // Beside the card, level with its row, inside the window. Written to the
   // element rather than through state: it follows the card on every one of
   // its moves (Tiptap's `onUpdate`) without a render.
+  //
+  // The submenu stays invisible until it has been placed once (MIN-1138):
+  // from a code block it could otherwise show at the window's top-left corner,
+  // its class defaults, when it mounted or was measured without the card
+  // laid out. A card that cannot be measured yet is tried again next frame.
+  const placeFrame = useRef<number | null>(null);
   const placeTurnInto = useCallback(() => {
     const menu = turnIntoMenu.current;
     const row = turnIntoRow.current;
+    if (!menu) return;
     const surface = row?.closest(`[${SELECTION_TOOLBAR_ATTR}]`);
-    if (!menu || !row || !surface) return;
+    const card = surface?.getBoundingClientRect();
+    if (!row || !surface?.isConnected || !card || (card.width === 0 && card.height === 0)) {
+      if (placeFrame.current === null) {
+        placeFrame.current = requestAnimationFrame(() => {
+          placeFrame.current = null;
+          placeTurnInto();
+        });
+      }
+      return;
+    }
     const { top, left } = turnIntoPosition({
-      card: surface.getBoundingClientRect(),
+      card,
       row: row.getBoundingClientRect(),
       menu: { width: menu.offsetWidth, height: menu.offsetHeight },
       viewport: { width: window.innerWidth, height: window.innerHeight },
     });
     menu.style.top = `${top}px`;
     menu.style.left = `${left}px`;
+    menu.style.visibility = "visible";
   }, []);
-  useLayoutEffect(() => {
-    if (turnInto) placeTurnInto();
-  }, [turnInto, placeTurnInto]);
+  useEffect(() => () => {
+    if (placeFrame.current !== null) cancelAnimationFrame(placeFrame.current);
+  }, []);
+  // Placed as soon as its element exists, whichever render mounts it.
+  const turnIntoMenuRef = useCallback((menu: HTMLDivElement | null) => {
+    turnIntoMenu.current = menu;
+    if (menu) placeTurnInto();
+  }, [placeTurnInto]);
   // Read by the closers, which can run twice before a render (the card
   // hiding, then the selection change that hid it).
   const turnIntoOpen = useRef(false);
@@ -678,14 +700,14 @@ export function PageCommentBubble({
                   {turnInto
                     ? createPortal(
                         <div
-                          ref={turnIntoMenu}
+                          ref={turnIntoMenuRef}
                           role="menu"
                           aria-label={t("turnInto")}
                           data-floating-surface
                           {...{ [SELECTION_TOOLBAR_ATTR]: "" }}
                           onMouseDown={(event) => event.preventDefault()}
                           className={cn(
-                            "pointer-events-auto fixed top-0 left-0 z-[71] flex w-max max-w-72 flex-col overflow-y-auto no-scrollbar rounded-xl bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-border",
+                            "pointer-events-auto invisible fixed top-0 left-0 z-[71] flex w-max max-w-72 flex-col overflow-y-auto no-scrollbar rounded-xl bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-border",
                             "animate-in fade-in-0 zoom-in-98 animation-duration-120 ease-out motion-reduce:animate-none",
                           )}
                           // Never taller than the window, so it always fits whole.

@@ -16,6 +16,8 @@ import {
   DATABASE_FILTER_OPERATORS,
   MAX_DATABASE_FILTER_CONDITIONS,
   MAX_DATABASE_FILTER_VALUE,
+  DATABASE_RELATIVE_DATES,
+  isDatabasePeriodOperator,
   databaseFilterNeedsValue,
   databaseFilterOperators,
   isDatabaseFilterValue,
@@ -157,7 +159,7 @@ export function databaseViewsToolDescriptions(names: DatabaseViewToolNames):
       `Read ${names.getPage} for the property ids and option ids, and ${names.listViews} for the view ids, first. ` +
       "operation=create needs name and takes any view field; omitted fields get the default (sort position ascending, no filter, no hidden column); the view is added at the end of the strip. operation=update changes ONLY the fields you pass (name, sort, descending, filters, hidden_property_ids, calculations) on view_id; without view_id it changes the view the table shows first, and on a database with no saved view it saves that default view, as the table does on a person's first change. filters, hidden_property_ids and calculations each REPLACE the whole current value: resend the conditions, ids and calculations you want to keep. " +
       "CALCULATIONS are the figure shown under a NUMBER column (\"sum\" / \"somme\" / \"total\", \"average\" / \"moyenne\", \"min\", \"max\", \"count\" / \"nombre\"): calculations maps a number property id to sum, average, min, max or count, computed on the entries the view keeps; count counts the entries with a value. To add or change one, send every calculation to keep plus the new one; to remove one, resend the map without it; {} removes them all. Other property types take no calculation. " +
-      "A select or multi_select column sorts in the order of its options. operation=delete needs view_id; the last view cannot be deleted. operation=reorder needs order: EVERY view_id of the database exactly once, in the new strip order. sort is \"position\" (manual order), \"title\" or a property id. filters = { match: \"and\" (every condition, the default) or \"or\" (any condition), conditions: up to 10 { property_id, operator, value } }; null or no conditions removes the filter. Operators by property type: text contains, not_contains, eq, neq (case-insensitive); number eq, neq, gt, lt (value a decimal); select eq, neq (value an option ID, never its name); multi_select contains, not_contains (option ID); people contains, not_contains (member user id); date and created_at eq (same day), gt (after), lt (before) with value YYYY-MM-DD; checkbox eq with \"true\" or \"false\"; every type except checkbox also takes empty and not_empty, without a value. " +
+      "A select or multi_select column sorts in the order of its options. operation=delete needs view_id; the last view cannot be deleted. operation=reorder needs order: EVERY view_id of the database exactly once, in the new strip order. sort is \"position\" (manual order), \"title\" or a property id. filters = { match: \"and\" (every condition, the default) or \"or\" (any condition), conditions: up to 10 { property_id, operator, value } }; null or no conditions removes the filter. Operators by property type: text contains, not_contains, eq, neq (case-insensitive); number eq, neq, gt, lt (value a decimal); select eq, neq (value an option ID, never its name); multi_select contains, not_contains (option ID); people contains, not_contains (member user id); date, created_at and updated_at eq (same day), gt (after), lt (before) with value YYYY-MM-DD, or within / not_within with value this_week, this_month or this_year (a period read on each viewer's calendar, so the view stays current; the week starts on the viewer's chosen first day of the week; not_within also keeps entries without a date); checkbox eq with \"true\" or \"false\"; every type except checkbox also takes empty and not_empty, without a value. " +
       `Column ORDER is not part of a view: it is the order of the database_schema array, changed with ${names.updateDatabase} operation=schema. The result lists every view after the write.`,
   };
 }
@@ -277,8 +279,12 @@ function agentFilter(input: NonNullable<ViewsInput["filters"]>,
     if (!allowed.includes(condition.operator))
       return invalid(`${at}.operator "${condition.operator}" does not apply to the ${property.type} property "${property.name}"; use one of: ${allowed.join(", ")}.`);
     const needsValue = databaseFilterNeedsValue(condition.operator);
-    if (needsValue && !isDatabaseFilterValue(property, condition.value))
-      return invalid(`${at}.value must be ${VALUE_HINT[property.type]} for operator "${condition.operator}" on "${property.name}".`);
+    if (needsValue && !isDatabaseFilterValue(property, condition.value, condition.operator)) {
+      const hint = isDatabasePeriodOperator(condition.operator)
+        ? `one of ${DATABASE_RELATIVE_DATES.join(", ")}`
+        : VALUE_HINT[property.type];
+      return invalid(`${at}.value must be ${hint} for operator "${condition.operator}" on "${property.name}".`);
+    }
     conditions.push({ id: crypto.randomUUID(), propertyId: property.id,
       operator: condition.operator, ...(needsValue && { value: condition.value }) });
   }

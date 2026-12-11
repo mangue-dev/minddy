@@ -445,7 +445,7 @@ export function ThreadComment({
       // chat-selectable: the global reset of app/tokens.css kills text selection;
       // the message card must read like a text surface, copyable like on the
       // forge.
-      data-comment-surface={isDescription ? undefined : ""}
+      data-comment-shade={isDescription ? undefined : ""}
       className={cn("chat-selectable group min-w-0", !isDescription && "overflow-clip rounded-lg bg-control")}
     >
       <div className={cn("flex flex-col gap-2", !isDescription && "px-3.5 py-3")}>

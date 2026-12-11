@@ -78,6 +78,7 @@ import { trackRowDrag } from "./database-row-drag";
 import { cn } from "@/lib/utils";
 import { DatabaseFilterEditor, activeFilterCount } from "./database-filter-editor";
 import { matchesDatabaseFilter, type DatabaseViewFilter } from "@/lib/page-database-filters";
+import { useWeekStart } from "@/lib/use-week-start";
 import { displayName } from "@/lib/display-name";
 import {
   DATABASE_CALCULATIONS,
@@ -675,6 +676,8 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   // No rows before the saved views arrive: the default view would show every
   // entry for a moment, then the view's filters would hide some (MIN-1035).
   const viewsReady = databaseViews.ready;
+  // "This week" in a filter starts on the viewer's own first day of the week.
+  const weekStart = useWeekStart();
   const rows = useMemo(() => !viewsReady ? [] : entries
     .filter((entry) => {
       const text = [
@@ -686,7 +689,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
         .join(" ")
         .toLocaleLowerCase();
       if (!text.includes(query.toLocaleLowerCase())) return false;
-      return matchesDatabaseFilter(entry, schema, filters);
+      return matchesDatabaseFilter(entry, schema, filters, { weekStart });
     })
     .sort((a, b) => {
       const effectiveSort =
@@ -717,7 +720,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
                 schema.find((p) => p.id === effectiveSort),
               );
       return (descending ? -result : result) || a.id.localeCompare(b.id);
-    }), [viewsReady, entries, schema, names, query, filters, sort, descending]);
+    }), [viewsReady, entries, schema, names, query, filters, weekStart, sort, descending]);
   // Each row mounts its gutter menu, tooltips and cell editors: 150 of them
   // took ~230 ms of script in one blocking task (MIN-875). The first paint
   // renders more rows than a screen holds; the rest follow one step at a time,

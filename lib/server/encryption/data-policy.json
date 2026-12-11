@@ -2795,6 +2795,7 @@
         "title_revision"
       ],
       "operational_configuration": [
+        "favorite_position",
         "position",
         "updated_kind"
       ],

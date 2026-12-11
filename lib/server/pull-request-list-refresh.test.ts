@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-const mocks = vi.hoisted(() => ({ identities: vi.fn(), queue: vi.fn(), list: vi.fn(), syncs: vi.fn(), sweep: vi.fn(), repos: vi.fn() }));
+const mocks = vi.hoisted(() => ({ identities: vi.fn(), queue: vi.fn(), lastQueue: vi.fn(), list: vi.fn(), syncs: vi.fn(), sweep: vi.fn(), repos: vi.fn() }));
 vi.mock("@/lib/server/api-auth", () => ({
   getAuthedUser: async () => ({ ok: true, user: { id: "owner" }, supabase: {} }),
 }));
@@ -14,7 +14,7 @@ vi.mock("@/lib/server/agent/pull-requests", () => ({
 }));
 vi.mock("@/lib/server/agent/pull-requests-sweep", () => ({ sweepRepo: mocks.sweep }));
 vi.mock("@/lib/server/git/user-identities", () => ({ listUserIdentities: mocks.identities }));
-vi.mock("@/lib/server/agent/pull-request-review-queue", () => ({ readReviewQueue: mocks.queue }));
+vi.mock("@/lib/server/agent/pull-request-review-queue", () => ({ readReviewQueue: mocks.queue, lastReviewQueue: mocks.lastQueue }));
 
 import { GET } from "@/app/api/pull-requests/route";
 const row = { id: "new-pr", number: 1, repo_full_name: "acme/app", provider: "github",
@@ -187,4 +187,35 @@ it("reads review queues during the catch-up and sweeps from the previous stamp",
   release(false);
   expect((await response).status).toBe(200);
   expect(mocks.queue).toHaveBeenCalledOnce();
+});
+
+it("answers without a slow review queue and asks the client to read again", async () => {
+  vi.useFakeTimers();
+  try {
+    mocks.identities.mockResolvedValue([{ provider: "github", account_login: "ada" }]);
+    mocks.syncs.mockResolvedValue(new Map([["github:acme/app", { synced_at: "fresh" }]]));
+    mocks.list.mockResolvedValue([row, { ...row, id: "known-pr", number: 2 }]);
+    mocks.queue.mockReturnValue(new Promise(() => {}));
+    mocks.lastQueue.mockReturnValue(new Map([[2, ["ada"]]]));
+    const response = GET(new NextRequest("http://localhost/api/pull-requests"));
+    await vi.advanceTimersByTimeAsync(500);
+    const body = await (await response).json();
+    expect(body.reviewPending).toBe(true);
+    expect(body.pullRequests).toEqual([
+      expect.objectContaining({ prId: "new-pr", reviewRequestedForMe: false }),
+      expect.objectContaining({ prId: "known-pr", reviewRequestedForMe: true }),
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("does not flag a review queue read within the budget as pending", async () => {
+  mocks.identities.mockResolvedValue([{ provider: "github", account_login: "ada" }]);
+  mocks.syncs.mockResolvedValue(new Map([["github:acme/app", { synced_at: "fresh" }]]));
+  mocks.list.mockResolvedValue([row]);
+  mocks.queue.mockResolvedValue(new Map([[1, ["ada"]]]));
+  const body = await (await GET(new NextRequest("http://localhost/api/pull-requests"))).json();
+  expect(body.reviewPending).toBeUndefined();
+  expect(body.pullRequests[0].reviewRequestedForMe).toBe(true);
 });

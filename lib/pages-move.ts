@@ -21,6 +21,7 @@
 
 import {
   byPosition,
+  isPosition,
   positionBetween,
   wouldCreateCycle,
   type PageRow,
@@ -102,21 +103,25 @@ export function computePageMove(
  * What a drop between the two sidebar sections does to the favorite flag.
  *
  * The favorites section sits above the regular tree. Dropping a page that is
- * not a favorite just before or after a favorite ROOT row pins it: the row
- * order up there follows the tree, so the page is pinned without moving.
- * Dropping it inside a row keeps meaning "make it a subpage". Dropping a
- * favorite anywhere in the regular tree unpins it and moves it there, so it
- * lands where it was dropped instead of jumping back to the top.
+ * not a favorite just before or after a favorite ROOT row pins it there, at
+ * that place among the favorites (`favoritePlacement`), without moving it in
+ * the tree. Dropping a favorite root beside another one reorders the
+ * favorites the same way. Dropping inside a row keeps meaning "make it a
+ * subpage". Dropping a favorite anywhere in the regular tree unpins it and
+ * moves it there, so it lands where it was dropped instead of jumping back
+ * to the top.
  */
-export type FavoriteDropEffect = "pin" | "unpin-and-move" | "move";
+export type FavoriteDropEffect = "pin" | "reorder" | "unpin-and-move" | "move";
 
 export function favoriteDropEffect({
+  draggedId,
   draggedFavorite,
   targetId,
   mode,
   favoriteRootIds,
   favoriteSectionIds,
 }: {
+  draggedId: string;
   draggedFavorite: boolean;
   targetId: string;
   mode: PageDropMode;
@@ -128,5 +133,51 @@ export function favoriteDropEffect({
   if (!draggedFavorite) {
     return mode !== "inside" && favoriteRootIds.has(targetId) ? "pin" : "move";
   }
+  if (mode !== "inside" && favoriteRootIds.has(draggedId) && favoriteRootIds.has(targetId)) {
+    return "reorder";
+  }
   return favoriteSectionIds.has(targetId) ? "move" : "unpin-and-move";
+}
+
+/**
+ * The favorite keys a pin or a reorder writes so `draggedId` lands just
+ * before or after the `targetId` root, `roots` being the favorite roots in
+ * the order the sidebar shows them.
+ *
+ * Only the dropped page is written when its new neighbors all have a key.
+ * Favorites pinned without one (from a menu, by an agent) are listed after the
+ * placed ones and cannot frame a key: the first drop then numbers every root
+ * in the new order, once. Null when the drop changes nothing.
+ */
+export function favoritePlacement(
+  roots: readonly { id: string; favorite_position?: string | null }[],
+  draggedId: string,
+  targetId: string,
+  mode: "before" | "after",
+): { id: string; favorite_position: string }[] | null {
+  if (draggedId === targetId) return null;
+  const others = roots.filter((root) => root.id !== draggedId);
+  const at = others.findIndex((root) => root.id === targetId);
+  if (at < 0) return null;
+  const index = mode === "before" ? at : at + 1;
+  const before = others[index - 1];
+  const after = others[index];
+  const current = roots.findIndex((root) => root.id === draggedId);
+  // Already there: same neighbors, nothing to write.
+  if (current >= 0 && roots[current - 1]?.id === before?.id && roots[current + 1]?.id === after?.id) {
+    return null;
+  }
+  if (others.every((root) => isPosition(root.favorite_position))) {
+    return [{
+      id: draggedId,
+      favorite_position: positionBetween(before?.favorite_position, after?.favorite_position),
+    }];
+  }
+  const order = [...others.slice(0, index).map((root) => root.id), draggedId,
+    ...others.slice(index).map((root) => root.id)];
+  let previous: string | null = null;
+  return order.map((id) => {
+    previous = positionBetween(previous, null);
+    return { id, favorite_position: previous };
+  });
 }

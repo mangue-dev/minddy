@@ -1659,6 +1659,17 @@ describe("who wrote, and what the writing covered", () => {
     expect(rowOf(id)).toMatchObject({ parent_id: parent, updated_by: ACTOR });
   });
 
+  it("stores a favorite's place among the favorites and forgets it on unpin", async () => {
+    const id = await create("Guide");
+    await updatePage({ pageId: id, actorId: ACTOR, input: { favorite: true, favorite_position: "4" } });
+    expect(rowOf(id)).toMatchObject({ favorite: true, favorite_position: "4" });
+    // A key outside the position alphabet is not written.
+    await updatePage({ pageId: id, actorId: ACTOR, input: { favorite_position: "not a key" } });
+    expect(rowOf(id)).toMatchObject({ favorite_position: "4" });
+    await updatePage({ pageId: id, actorId: ACTOR, input: { favorite: false } });
+    expect(rowOf(id)).toMatchObject({ favorite: false, favorite_position: null });
+  });
+
   it("n'archive rien à la création ni à la duplication", async () => {
     const id = await create("Guide");
     const copy = await duplicatePage(id, ACTOR);

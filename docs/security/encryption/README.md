@@ -3049,3 +3049,14 @@ rolled-back transaction the same way `scripts/encryption-schema-audit.sql`
 reads it; other records were left as they were. The migration is additive:
 the previous release neither writes nor reads the column, and the server
 drops it from its insert when a database does not have it yet.
+
+## Favorite order of pages
+
+Migration `20270109200232` adds one clear column to `pages`:
+`favorite_position`, a fractional key in the alphabet of `position` that orders
+a project's favorite pages in the sidebar apart from the page tree. Like
+`favorite`, it is project-shared metadata written by members, never content,
+and it is cleared when a page is unpinned. The `pages_broadcast_update`
+trigger gains the column so a reordering reaches other members; its inventory
+record is the trigger definition with that one condition added. The migration
+is additive: the previous release neither writes nor reads the column.

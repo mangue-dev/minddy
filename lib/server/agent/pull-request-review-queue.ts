@@ -43,6 +43,14 @@ export function readReviewQueue(userId: string, repo: VisibleRepo): Promise<Snap
   return operation;
 }
 
+/**
+ * The last queue observed for this viewer, even past its TTL: a list that cannot
+ * wait for a fresh read still groups the PRs it already knew about.
+ */
+export function lastReviewQueue(userId: string, repo: Pick<VisibleRepo, "provider" | "repoFullName">): Snapshot | null {
+  return snapshots.get(cacheKey(userId, repo))?.reviewers ?? null;
+}
+
 export function invalidateReviewQueue(provider: string, repoFullName: string) {
   for (const key of new Set([...snapshots.keys(), ...pending.keys()])) {
     const [, cachedProvider, cachedRepo] = JSON.parse(key) as string[];

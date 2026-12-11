@@ -227,6 +227,23 @@ function PagesShellInner({ browse }: { browse?: SidebarBrowseTarget }) {
     [updatePage, t]
   );
 
+  /**
+   * A page dropped among the favorites: pinned (when it was not) at the place
+   * it was dropped. Usually one write; the first drop among favorites pinned
+   * without a place numbers them all once (`favoritePlacement`).
+   */
+  const placeFavorite = useCallback(
+    (pageId: string, keys: { id: string; favorite_position: string }[]) => {
+      for (const { id, favorite_position } of keys) {
+        const patch = id === pageId ? { favorite: true, favorite_position } : { favorite_position };
+        void updatePage(id, patch).catch((err: unknown) => {
+          toast.error(err instanceof Error ? err.message : t("favoriteFailed"));
+        });
+      }
+    },
+    [updatePage, t]
+  );
+
   const trash = useCallback(
     (page: PageMenuTarget) => {
       void (async () => {
@@ -397,6 +414,7 @@ function PagesShellInner({ browse }: { browse?: SidebarBrowseTarget }) {
             onMove={move}
             onTrash={trash}
             onToggleFavorite={toggleFavorite}
+            onPlaceFavorite={placeFavorite}
             isPicked={browse ? undefined : pageSelection.isSelected}
             onTogglePicked={browse ? undefined : pageSelection.toggle}
           />
