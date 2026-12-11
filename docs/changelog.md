@@ -6,6 +6,13 @@ each card’s illustration and title with the feature details, using the same
 native disclosure as the landing.
 The public page, in-app dialog, menu preview, RSS, Markdown, and sitemap read the
 same confirmed publication index.
+Each published version also has its own public page, `/changelog/<version>`
+under every localized changelog path (`/fr/nouveautes/0.45.0`), with a dated
+`BlogPosting` graph and a Markdown version (`/changelog/0.45.0.md`). Release
+titles on the public list, RSS items and sitemap entries point to it; a version
+absent from the publication index answers 404. The proxy recognizes these paths
+by shape through `lib/changelog-routes.ts`, since versions are not rows of
+`lib/public-routes.ts`.
 The public history starts at version 0.11.0, including when a remote catalog
 still contains older announcements.
 
@@ -147,4 +154,5 @@ commit dates are not substituted for production dates.
 The new RSS GUID is `minddy:release:<version>`. Feed readers see the migrated
 history once as release announcements. Retained feature anchors remain usable:
 opening `#<feature-id>` opens its details, loading its release first if needed.
-Version anchors use `#v0-11-0`; versions below the cutoff are not served.
+Version anchors use `#v0-11-0` and keep working on the list, but links to a
+release use its version page; versions below the cutoff are not served.

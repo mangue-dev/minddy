@@ -139,6 +139,14 @@ export const LOCALIZED_SLUG_REDIRECTS = [
 ];
 
 /**
+ * The changelog in every locale — same copy, same non-divergence test. Its
+ * version pages live under these paths, and all of them get the short CDN
+ * lifetime, since publishing a release changes them.
+ */
+export const CHANGELOG_ROOTS = ["/changelog", "/fr/nouveautes", "/de/neuigkeiten", "/pt-br/novidades", "/it/novita", "/es/novedades"];
+const isChangelogSource = (source) => CHANGELOG_ROOTS.some((root) => source === root || source.startsWith(`${root}/`));
+
+/**
  * All explicit public locale URLs — same copy, same non-divergence test.
  * They are used here to set the CDN cache header (see
  * `headers()`).
@@ -148,6 +156,14 @@ export const PUBLIC_ROUTE_PATHS = [
   "/",
   "/pricing",
   "/mcp",
+  "/mcp/claude-code",
+  "/mcp/claude-desktop",
+  "/mcp/codex",
+  "/mcp/cursor",
+  "/mcp/gemini-cli",
+  "/mcp/opencode",
+  "/mcp/vs-code",
+  "/mcp/windsurf",
   "/self-hosting",
   "/self-hosting/install",
   "/download",
@@ -171,6 +187,14 @@ export const PUBLIC_ROUTE_PATHS = [
   "/fr",
   "/fr/tarifs",
   "/fr/mcp",
+  "/fr/mcp/claude-code",
+  "/fr/mcp/claude-desktop",
+  "/fr/mcp/codex",
+  "/fr/mcp/cursor",
+  "/fr/mcp/gemini-cli",
+  "/fr/mcp/opencode",
+  "/fr/mcp/vs-code",
+  "/fr/mcp/windsurf",
   "/fr/auto-hebergement",
   "/fr/auto-hebergement/installer",
   "/fr/telecharger",
@@ -194,6 +218,14 @@ export const PUBLIC_ROUTE_PATHS = [
   "/de",
   "/de/preise",
   "/de/mcp",
+  "/de/mcp/claude-code",
+  "/de/mcp/claude-desktop",
+  "/de/mcp/codex",
+  "/de/mcp/cursor",
+  "/de/mcp/gemini-cli",
+  "/de/mcp/opencode",
+  "/de/mcp/vs-code",
+  "/de/mcp/windsurf",
   "/de/selbst-hosten",
   "/de/selbst-hosten/installieren",
   "/de/herunterladen",
@@ -217,6 +249,14 @@ export const PUBLIC_ROUTE_PATHS = [
   "/pt-br",
   "/pt-br/precos",
   "/pt-br/mcp",
+  "/pt-br/mcp/claude-code",
+  "/pt-br/mcp/claude-desktop",
+  "/pt-br/mcp/codex",
+  "/pt-br/mcp/cursor",
+  "/pt-br/mcp/gemini-cli",
+  "/pt-br/mcp/opencode",
+  "/pt-br/mcp/vs-code",
+  "/pt-br/mcp/windsurf",
   "/pt-br/auto-hospedagem",
   "/pt-br/auto-hospedagem/instalar",
   "/pt-br/baixar",
@@ -240,6 +280,14 @@ export const PUBLIC_ROUTE_PATHS = [
   "/it",
   "/it/prezzi",
   "/it/mcp",
+  "/it/mcp/claude-code",
+  "/it/mcp/claude-desktop",
+  "/it/mcp/codex",
+  "/it/mcp/cursor",
+  "/it/mcp/gemini-cli",
+  "/it/mcp/opencode",
+  "/it/mcp/vs-code",
+  "/it/mcp/windsurf",
   "/it/hosting-autonomo",
   "/it/hosting-autonomo/installa",
   "/it/scarica",
@@ -263,6 +311,14 @@ export const PUBLIC_ROUTE_PATHS = [
   "/es",
   "/es/precios",
   "/es/mcp",
+  "/es/mcp/claude-code",
+  "/es/mcp/claude-desktop",
+  "/es/mcp/codex",
+  "/es/mcp/cursor",
+  "/es/mcp/gemini-cli",
+  "/es/mcp/opencode",
+  "/es/mcp/vs-code",
+  "/es/mcp/windsurf",
   "/es/autoalojamiento",
   "/es/autoalojamiento/instalar",
   "/es/descargar",
@@ -613,19 +669,25 @@ const nextConfig = {
     //
     // Cache marketing pages only on configured application hosts.
     headers.push(
-      ...[...PUBLIC_ROUTE_PATHS, ...Object.values(documentationRoots).map(root => `${root}/:article`)].map((source) => ({
+      ...[
+        ...PUBLIC_ROUTE_PATHS,
+        ...Object.values(documentationRoots).map(root => `${root}/:article`),
+        // One page per changelog version (MIN-1136). The pattern keeps the
+        // feed routes next to them (`rss.xml`, `rss.css`) out of the match.
+        ...CHANGELOG_ROOTS.map(root => `${root}/:version(\\d+\\.\\d+\\.\\d+)`),
+      ].map((source) => ({
         source,
         has: [{ type: "host", value: PRIMARY_HOST_PATTERN }],
         headers: [
           {
             key: "Cache-Control",
-            value: /(?:changelog|nouveautes|neuigkeiten|novidades|novita|novedades)$/.test(source)
+            value: isChangelogSource(source)
               ? "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
               : "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
           },
           {
             key: "Vercel-CDN-Cache-Control",
-            value: /(?:changelog|nouveautes|neuigkeiten|novidades|novita|novedades)$/.test(source)
+            value: isChangelogSource(source)
               ? "max-age=60, stale-while-revalidate=300"
               : "max-age=300, stale-while-revalidate=86400",
           },

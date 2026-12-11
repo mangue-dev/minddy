@@ -24,6 +24,9 @@ import { IssueCommentFollowUp, IssuePullRequest, WebhookLog } from "@/components
 import { StructuredData } from "@/components/marketing/structured-data";
 import { PlatformDownloadLink } from "@/components/marketing/platform-download-link";
 import { localizedHref } from "@/lib/locale-href";
+import Link from "next/link";
+import { mcpClientPageByAgent } from "@/lib/mcp-client-pages";
+import { publicPathForLocale, routeByKey } from "@/lib/public-routes";
 
 /** Public MCP setup and workflows; all configuration artifacts remain in server HTML. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -118,7 +121,7 @@ export default async function McpPage() {
               </div>
             </li>
             {MCP_AGENTS.map((agent, index) => (
-              <AgentCard key={agent.id} agent={agent} copy={tCommon("copy")} copied={tCommon("copied")} copyFailed={tCommon("copyFailed")}
+              <AgentCard key={agent.id} agent={agent} href={clientHref(agent, locale)} copy={tCommon("copy")} copied={tCommon("copied")} copyFailed={tCommon("copyFailed")}
                 hint={ta(agent.hint)} tone={AGENT_TONES[index % AGENT_TONES.length]} />
             ))}
           </ul>
@@ -209,9 +212,16 @@ export default async function McpPage() {
   );
 }
 
+/** The client's own setup page (MIN-1136), when it has one. */
+function clientHref(agent: McpAgent, locale: Locale): string | null {
+  const page = mcpClientPageByAgent(agent.id);
+  return page ? publicPathForLocale(routeByKey(page.routeKey), locale) : null;
+}
+
 /** Keep commands intact and keyboard-scrollable; copying always uses the shared artifact. */
-function AgentCard({ agent, copy, copied, copyFailed, hint, tone }: {
+function AgentCard({ agent, href, copy, copied, copyFailed, hint, tone }: {
   agent: McpAgent;
+  href: string | null;
   copy: string;
   copied: string;
   copyFailed: string;
@@ -223,7 +233,11 @@ function AgentCard({ agent, copy, copied, copyFailed, hint, tone }: {
     <li className={cn("flex flex-col rounded-2xl p-6 sm:p-8", tone)}>
       <div className="flex items-center gap-3">
         <McpAgentLogo agent={agent.id} size={28} />
-        <h3 className="text-xl font-medium tracking-tight">{agent.label}</h3>
+        <h3 className="text-xl font-medium tracking-tight">
+          {href
+            ? <Link href={href} className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current">{agent.label}</Link>
+            : agent.label}
+        </h3>
       </div>
       <p className="mt-4 text-sm leading-relaxed [overflow-wrap:anywhere] opacity-80">{hint}</p>
       <pre tabIndex={0} role="region" aria-label={agent.label}

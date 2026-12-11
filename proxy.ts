@@ -8,6 +8,7 @@ import { isPrimaryHost, normalizeHost } from "@/lib/public-hosts";
 import { documentationPath, resolveDocumentationPath } from "@/lib/documentation-core.mjs";
 import { documentationMarkdownPath, prefersDocumentationMarkdown, resolveDocumentationDelivery } from "@/lib/documentation-delivery";
 import { publicMarkdownPath, resolvePublicMarkdownDelivery } from "@/lib/public-markdown-delivery";
+import { resolveChangelogVersionPath, type ChangelogVersionMatch } from "@/lib/changelog-routes";
 import { detectFromAcceptLanguage } from "@/lib/accept-language";
 import {
   PUBLIC_ROUTE_PATHS,
@@ -300,6 +301,35 @@ function serveLocalizedPublicRoute(request: NextRequest, pathname: string, markd
   return response;
 }
 
+/**
+ * A changelog version page (MIN-1136), recognized by its shape rather than by a
+ * row of the routes table: versions are published at runtime. Served like any
+ * localized public page: rewritten to its English route with its locale, or to
+ * `/md` when Markdown is asked for.
+ */
+function serveChangelogVersion(
+  request: NextRequest,
+  match: ChangelogVersionMatch,
+  pathname: string,
+  markdownRequested: boolean,
+): NextResponse {
+  const headers = { [PUBLIC_THEME_HEADER]: "1", [LOCALE_HEADER]: match.locale };
+  if (markdownRequested || prefersDocumentationMarkdown(request.headers.get("accept"))) {
+    const response = NextResponse.rewrite(rewriteTo(request, "/md"), withRequestHeaders(request, headers));
+    response.headers.append("Vary", "Accept");
+    return response;
+  }
+  const response = pathname !== match.englishPath
+    ? NextResponse.rewrite(rewriteTo(request, match.englishPath), withRequestHeaders(request, headers))
+    : NextResponse.next(withRequestHeaders(request, headers));
+  response.headers.append("Vary", "Accept");
+  response.headers.append(
+    "Link",
+    `<${publicMarkdownPath(pathname)}>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"`,
+  );
+  return response;
+}
+
 function rewriteTo(request: NextRequest, pathname: string): URL {
   const url = request.nextUrl.clone();
   url.pathname = pathname;
@@ -401,6 +431,16 @@ async function routeRequest(request: NextRequest) {
       }
     }
     return serveLocalizedPublicRoute(request, pathname);
+  }
+
+  // Changelog version pages are public and session-free, like the changelog.
+  const versionPath = pathname.endsWith(".md") ? pathname.slice(0, -3) : pathname;
+  const changelogVersion = resolveChangelogVersionPath(versionPath);
+  if (changelogVersion) {
+    if (isMobileAppUserAgent(request.headers.get("user-agent"))) {
+      return NextResponse.redirect(new URL("/home", process.env.MINDDY_PUBLIC_APP_URL || request.url), 307);
+    }
+    return serveChangelogVersion(request, changelogVersion, versionPath, versionPath !== pathname);
   }
 
   // The mobile app never shows the marketing site (MIN-907): its reader has

@@ -198,9 +198,12 @@ jobs:
           supabase db push --db-url "$PRODUCTION_DATABASE_URL" --yes
 
       - name: Fast-forward production
+        id: fast-forward
         env:
           TARGET_SHA: ${{ inputs.sha }}
         run: |
+          # IndexNow submits the pages changed since the release production served until now.
+          echo "previous-date=$(git log -1 --format=%cI origin/production)" >> "$GITHUB_OUTPUT"
           git push origin "$TARGET_SHA:refs/heads/production"
           test "$(git ls-remote origin refs/heads/production | cut -f1)" = "$TARGET_SHA"
 
@@ -242,3 +245,10 @@ jobs:
           MINDDY_PUBLIC_SUPABASE_URL: ${{ secrets.MINDDY_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/changelog-publish.mjs "$TARGET_SHA"
+
+      # Bing and the other IndexNow engines learn about changed public pages now
+      # rather than at their next crawl. The script only warns on failure.
+      - name: Submit changed public URLs to IndexNow
+        env:
+          PREVIOUS_RELEASE_DATE: ${{ steps.fast-forward.outputs.previous-date }}
+        run: node scripts/submit-indexnow.mjs --since "$PREVIOUS_RELEASE_DATE" --settle 75

@@ -10,11 +10,15 @@ import MarkdownIt from "markdown-it";
 import { createElement } from "react";
 import { CookieTable } from "@/components/legal/prose";
 import { legalProseMarkdown } from "@/lib/server/legal-markdown";
-import { COMPARISONS, COMPARISON_FEATURE_GUIDES } from "@/lib/comparisons";
+import { COMPARISONS, COMPARISON_FEATURE_GUIDES, type Comparison } from "@/lib/comparisons";
 import { TOOL_LISTS, listTools } from "@/lib/tool-lists";
 import { routeByKey } from "@/lib/public-routes";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import { getDocumentationArticle } from "@/lib/server/documentation";
+import { IMPORT_GUIDES } from "@/lib/import-guides";
+import { MCP_CLIENT_PAGES } from "@/lib/mcp-client-pages";
+import { getMcpAgent } from "@/lib/mcp-agents";
+import { MCP_ENDPOINT } from "@/lib/site";
 
 vi.mock("next-intl/server", () => ({
   getTranslations: async ({ locale, namespace }: { locale: Locale; namespace: string }) =>
@@ -96,8 +100,47 @@ describe("public site Markdown content", () => {
       // The sourced table and its official links stay in the export.
       expect(body).toContain(comparison.pricingUrl);
       expect(body).toContain(comparison.docsUrl);
+      // A product with an import guide gets its export steps; the others do not.
+      const importGuide = (comparison as Comparison).importGuide;
+      const guide = IMPORT_GUIDES.find((item) => item.id === importGuide);
+      if (guide) {
+        // The loaded catalog is untyped, so the translator does not know this message's placeholder.
+        const title = (t as unknown as (key: string, values: Record<string, string>) => string)("importTitle", { name: guide.label });
+        expect(body, comparison.slug).toContain(`## ${title}`);
+        if (guide.command) expect(body, comparison.slug).toContain(guide.command);
+      } else {
+        expect(body, comparison.slug).not.toContain(t("importBody"));
+      }
     }
   }, PAGE_LOOP_TIMEOUT_MS);
+
+  it.each(locales)("gives each %s MCP client page its exact setup artifact", async locale => {
+    for (const page of MCP_CLIENT_PAGES) {
+      const path = publicPathForLocale(routeByKey(page.routeKey), locale);
+      const body = await (await GET(new NextRequest(`${SITE_URL}${publicMarkdownPath(path)}`))).text();
+      expect(body, page.slug).toContain(getMcpAgent(page.agent).build(MCP_ENDPOINT));
+      expect(body, page.slug).toContain(publicPathForLocale(routeByKey("listAgentTrackers"), locale));
+    }
+    // The overview links each client to its own page.
+    const overview = await (await GET(new NextRequest(`${SITE_URL}${publicMarkdownPath(publicPathForLocale(routeByKey("mcp"), locale))}`))).text();
+    for (const page of MCP_CLIENT_PAGES) {
+      expect(overview, page.slug).toContain(`(${SITE_URL}${publicPathForLocale(routeByKey(page.routeKey), locale)})`);
+    }
+  }, PAGE_LOOP_TIMEOUT_MS);
+
+  it("serves a published changelog version and refuses an unknown one", async () => {
+    vi.stubEnv("MINDDY_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("MINDDY_CHANGELOG_URL", "");
+    const response = await GET(new NextRequest(`${SITE_URL}/fr/nouveautes/0.11.0.md`));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Language")).toBe("fr");
+    expect(response.headers.get("Link")).toContain(`<${SITE_URL}/fr/nouveautes/0.11.0>; rel="canonical"`);
+    expect(await response.text()).toMatch(/^# minddy 0\.11\.0: /);
+    expect((await GET(new NextRequest(`${SITE_URL}/changelog/9.9.9.md`))).status).toBe(404);
+    // The changelog index links each release to its page.
+    const index = await (await GET(new NextRequest(`${SITE_URL}/changelog.md`))).text();
+    expect(index).toContain(`(${SITE_URL}/changelog/0.11.0)`);
+  });
 
   it.each(locales)("keeps every %s tool list's tools and sources in the export", async locale => {
     for (const list of TOOL_LISTS) {

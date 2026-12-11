@@ -6752,7 +6752,12 @@
     "feature_capture_body": "Write a private note, dictate an issue or find actions with the command menu. Use minddy in your browser or in the macOS, Windows and Linux apps.",
     "migrationTitle": "Try minddy with your existing tasks",
     "migrationBody": "Export your tasks from {name} as a CSV file, then import them into a minddy project. Check which columns match each issue field. Connect your code repository and AI assistant when you are ready.",
-    "verdictSubtitle": "Choose the workflow that fits your team."
+    "verdictSubtitle": "Choose the workflow that fits your team.",
+    "importTitle": "Move your {name} backlog to minddy",
+    "importBody": "minddy imports the CSV file your current tool exports. Numo matches its columns to issue fields, and you check the match before anything is imported.",
+    "importStepFile": "{guide, select, notion {Unzip the export, then import the .csv file into a minddy project, when you create it or later from its settings.} other {Import the file into a minddy project, when you create it or later from its settings.}}",
+    "importCommandLabel": "Export command for {name}",
+    "migrationNext": "Once your issues are in minddy, connect your code repository and your AI assistant."
   },
   "DownloadMacos": {
     "metaTitle": "minddy for macOS: native open-source issue tracker",
@@ -7065,7 +7070,8 @@
     "loading": "Loading updates…",
     "error": "Updates could not be loaded.",
     "retry": "Try again",
-    "details": "Explore this feature"
+    "details": "Explore this feature",
+    "allUpdates": "All updates"
   },
   "Export": {
     "title": "Export issues as CSV",
@@ -7832,5 +7838,56 @@
     "settingsHint": "Each tutorial opens once, the first time you use its feature.",
     "settingsReset": "Show again",
     "settingsResetDone": "Each tutorial will open once more."
+  },
+  "McpClient": {
+    "clientsNavLabel": "MCP clients",
+    "heroTitle": "Project management for {client}",
+    "heroSubtitle": "Connect {client} to the minddy MCP server. It reads your issues, writes the implementation plan and checks off its tasks as it works, so your team sees progress on the issue.",
+    "setupTitle": "Connect {client} to minddy",
+    "workTitle": "What to ask {client}",
+    "trackTitle": "{client} keeps the plan current",
+    "trackBody": "Each task of an issue’s plan is a checkbox. {client} marks a task in progress, then done, with the minddy_update_plan_task tool, so the issue shows where the work stands without anyone asking.",
+    "compareLink": "Compare issue trackers for AI coding agents",
+    "overviewLink": "Set up another MCP client"
+  },
+  "McpClaudeCode": {
+    "metaTitle": "Issue tracker for Claude Code, connected over MCP",
+    "metaDescription": "Connect Claude Code to minddy with one command. It reads your issues, writes implementation plans and checks off tasks in the open-source tracker.",
+    "setupBody": "The --scope user flag registers minddy for your account rather than the current folder, so Claude Code also finds it in the VS Code extension and the desktop app. Then run /mcp in Claude Code, choose minddy and sign in in your browser."
+  },
+  "McpClaudeDesktop": {
+    "metaTitle": "Issue tracker for Claude Desktop, connected over MCP",
+    "metaDescription": "Connect Claude Desktop to minddy as a custom connector. It reads your issues, writes implementation plans and checks off tasks in the open-source tracker.",
+    "setupBody": "Claude Desktop and claude.ai do not read Claude Code’s configuration. Open Settings → Connectors → Add custom connector, paste this address, then sign in to minddy the first time Claude uses it."
+  },
+  "McpCodex": {
+    "metaTitle": "Issue tracker for Codex, connected over MCP",
+    "metaDescription": "Connect Codex to minddy with one command. It reads your issues, writes implementation plans and checks off tasks in the open-source tracker.",
+    "setupBody": "The command adds minddy as a remote MCP server, then codex mcp login minddy opens the minddy sign-in in your browser."
+  },
+  "McpCursor": {
+    "metaTitle": "Issue tracker for Cursor, connected over MCP",
+    "metaDescription": "Connect Cursor to minddy by pasting one block into mcp.json. It reads your issues, writes implementation plans and checks off tasks in the open-source tracker.",
+    "setupBody": "Paste the block into ~/.cursor/mcp.json. Cursor reloads the file and shows Needs login next to minddy: select it and sign in in your browser."
+  },
+  "McpGeminiCli": {
+    "metaTitle": "Issue tracker for Gemini CLI, connected over MCP",
+    "metaDescription": "Connect Gemini CLI to minddy with one command. It reads your issues, writes implementation plans and checks off tasks in the open-source tracker.",
+    "setupBody": "The --scope user flag registers minddy for every folder rather than the current project. Then run /mcp auth minddy in Gemini CLI and sign in in your browser."
+  },
+  "McpOpencode": {
+    "metaTitle": "Issue tracker for OpenCode, connected over MCP",
+    "metaDescription": "Connect OpenCode to minddy with a few lines of opencode.json. It reads your issues, writes implementation plans and checks off tasks in the open-source tracker.",
+    "setupBody": "opencode mcp add only works interactively, so paste this opencode.json instead, or copy its mcp key into your existing file. OpenCode opens the minddy sign-in on first use, or when you run opencode mcp auth minddy."
+  },
+  "McpVsCode": {
+    "metaTitle": "Issue tracker for VS Code, connected over MCP",
+    "metaDescription": "Connect VS Code to minddy with one command. It reads your issues, writes implementation plans and checks off tasks in the open-source tracker.",
+    "setupBody": "code --add-mcp adds minddy to the MCP servers of VS Code. Authorize access to minddy in your browser when VS Code first connects."
+  },
+  "McpWindsurf": {
+    "metaTitle": "Issue tracker for Windsurf, connected over MCP",
+    "metaDescription": "Connect Windsurf to minddy by pasting one block into its settings. It reads your issues, writes implementation plans and checks off tasks in the open-source tracker.",
+    "setupBody": "Windsurf has no command for this. Paste the block into ~/.codeium/windsurf/mcp_config.json (Windsurf → Settings → MCP), then sign in to minddy when Windsurf asks."
   }
 }

@@ -6752,7 +6752,12 @@
     "feature_capture_body": "Escribe una nota privada, dicta una incidencia o busca acciones en el menú de comandos. Usa minddy en el navegador o en las apps para macOS, Windows y Linux.",
     "migrationTitle": "Prueba minddy con tus tareas",
     "migrationBody": "Exporta tus tareas de {name} como archivo CSV e impórtalas en un proyecto de minddy. Revisa qué columnas corresponden a cada campo. Conecta tu repositorio de código y tu asistente de IA cuando quieras.",
-    "verdictSubtitle": "Elige el flujo que encaja con tu equipo."
+    "verdictSubtitle": "Elige el flujo que encaja con tu equipo.",
+    "importTitle": "Lleva tu backlog de {name} a minddy",
+    "importBody": "minddy importa el archivo CSV que exporta tu herramienta actual. Numo empareja sus columnas con los campos de las incidencias y tú revisas la correspondencia antes de importar.",
+    "importStepFile": "{guide, select, notion {Descomprime la exportación e importa el archivo .csv en un proyecto de minddy, al crearlo o más tarde desde sus ajustes.} other {Importa el archivo en un proyecto de minddy, al crearlo o más tarde desde sus ajustes.}}",
+    "importCommandLabel": "Comando de exportación para {name}",
+    "migrationNext": "Cuando tus incidencias estén en minddy, conecta tu repositorio de código y tu asistente de IA."
   },
   "DownloadMacos": {
     "metaTitle": "minddy para macOS: gestor nativo de código abierto",
@@ -7065,7 +7070,8 @@
     "loading": "Cargando novedades…",
     "error": "No se pudieron cargar las novedades.",
     "retry": "Reintentar",
-    "details": "Descubrir esta novedad"
+    "details": "Descubrir esta novedad",
+    "allUpdates": "Todas las novedades"
   },
   "Export": {
     "title": "Exportar incidencias como CSV",
@@ -7832,5 +7838,56 @@
     "settingsHint": "Cada tutorial se abre una vez, la primera vez que usas su función.",
     "settingsReset": "Mostrar de nuevo",
     "settingsResetDone": "Cada tutorial se abrirá una vez más."
+  },
+  "McpClient": {
+    "clientsNavLabel": "Clientes MCP",
+    "heroTitle": "Gestión de proyectos para {client}",
+    "heroSubtitle": "Conecta {client} al servidor MCP de minddy. Lee tus incidencias, escribe el plan de implementación y marca sus tareas mientras trabaja, para que tu equipo vea el progreso en la incidencia.",
+    "setupTitle": "Conectar {client} a minddy",
+    "workTitle": "Qué pedirle a {client}",
+    "trackTitle": "{client} mantiene el plan al día",
+    "trackBody": "Cada tarea del plan de una incidencia es una casilla. {client} marca una tarea como en curso y luego como hecha con la herramienta minddy_update_plan_task, así la incidencia muestra en qué punto está el trabajo sin que nadie tenga que preguntar.",
+    "compareLink": "Comparar gestores de incidencias para agentes de código",
+    "overviewLink": "Configurar otro cliente MCP"
+  },
+  "McpClaudeCode": {
+    "metaTitle": "Gestor de incidencias para Claude Code, conectado por MCP",
+    "metaDescription": "Conecta Claude Code a minddy con un solo comando. Lee tus incidencias, escribe planes de implementación y marca las tareas en el gestor de código abierto.",
+    "setupBody": "La opción --scope user registra minddy para tu cuenta y no solo para la carpeta actual, así Claude Code también lo encuentra en la extensión de VS Code y en la aplicación de escritorio. Luego ejecuta /mcp en Claude Code, elige minddy e inicia sesión en el navegador."
+  },
+  "McpClaudeDesktop": {
+    "metaTitle": "Gestor de incidencias para Claude Desktop, conectado por MCP",
+    "metaDescription": "Conecta Claude Desktop a minddy como conector personalizado. Lee tus incidencias, escribe planes de implementación y marca las tareas en el gestor de código abierto.",
+    "setupBody": "Claude Desktop y claude.ai no leen la configuración de Claude Code. Abre Ajustes → Conectores → Añadir conector personalizado, pega esta dirección e inicia sesión en minddy la primera vez que Claude lo use."
+  },
+  "McpCodex": {
+    "metaTitle": "Gestor de incidencias para Codex, conectado por MCP",
+    "metaDescription": "Conecta Codex a minddy con un solo comando. Lee tus incidencias, escribe planes de implementación y marca las tareas en el gestor de código abierto.",
+    "setupBody": "El comando añade minddy como servidor MCP remoto y luego codex mcp login minddy abre el inicio de sesión de minddy en tu navegador."
+  },
+  "McpCursor": {
+    "metaTitle": "Gestor de incidencias para Cursor, conectado por MCP",
+    "metaDescription": "Conecta Cursor a minddy pegando un bloque en mcp.json. Lee tus incidencias, escribe planes de implementación y marca las tareas en el gestor de código abierto.",
+    "setupBody": "Pega el bloque en ~/.cursor/mcp.json. Cursor vuelve a cargar el archivo y muestra Needs login junto a minddy: haz clic e inicia sesión en el navegador."
+  },
+  "McpGeminiCli": {
+    "metaTitle": "Gestor de incidencias para Gemini CLI, conectado por MCP",
+    "metaDescription": "Conecta Gemini CLI a minddy con un solo comando. Lee tus incidencias, escribe planes de implementación y marca las tareas en el gestor de código abierto.",
+    "setupBody": "La opción --scope user registra minddy para todas las carpetas y no solo para el proyecto actual. Luego ejecuta /mcp auth minddy en Gemini CLI e inicia sesión en el navegador."
+  },
+  "McpOpencode": {
+    "metaTitle": "Gestor de incidencias para OpenCode, conectado por MCP",
+    "metaDescription": "Conecta OpenCode a minddy con unas líneas de opencode.json. Lee tus incidencias, escribe planes de implementación y marca las tareas en el gestor de código abierto.",
+    "setupBody": "opencode mcp add solo funciona de forma interactiva, así que pega este opencode.json o copia su clave mcp en tu archivo actual. OpenCode abre el inicio de sesión de minddy la primera vez que lo usas o cuando ejecutas opencode mcp auth minddy."
+  },
+  "McpVsCode": {
+    "metaTitle": "Gestor de incidencias para VS Code, conectado por MCP",
+    "metaDescription": "Conecta VS Code a minddy con un solo comando. Lee tus incidencias, escribe planes de implementación y marca las tareas en el gestor de código abierto.",
+    "setupBody": "code --add-mcp añade minddy a los servidores MCP de VS Code. Autoriza el acceso a minddy en el navegador cuando VS Code se conecte por primera vez."
+  },
+  "McpWindsurf": {
+    "metaTitle": "Gestor de incidencias para Windsurf, conectado por MCP",
+    "metaDescription": "Conecta Windsurf a minddy pegando un bloque en sus ajustes. Lee tus incidencias, escribe planes de implementación y marca las tareas en el gestor de código abierto.",
+    "setupBody": "Windsurf no tiene un comando para esto. Pega el bloque en ~/.codeium/windsurf/mcp_config.json (Windsurf → Settings → MCP) e inicia sesión en minddy cuando Windsurf te lo pida."
   }
 }

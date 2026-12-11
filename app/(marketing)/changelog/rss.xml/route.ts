@@ -5,6 +5,7 @@ import { getChangelogIndex, getChangelogRelease } from "@/lib/server/changelog";
 import { CHANGELOG_FEED_PATH, changelogFeedStylePath } from "@/lib/changelog-feed";
 import { publicPathForLocale, routeByKey } from "@/lib/public-routes";
 import { SITE_URL } from "@/lib/site";
+import { changelogVersionPath } from "@/lib/changelog-routes";
 
 /** RSS announces versions using their confirmed production publication timestamps. */
 export async function GET(request: NextRequest): Promise<Response> {
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest): Promise<Response> {
     return [
       "    <item>",
       `      <title>${escapeXml(`v${entry.version} · ${entry.copy[locale].title}`)}</title>`,
-      `      <link>${escapeXml(`${pageUrl}#v${entry.version.replaceAll(".", "-")}`)}</link>`,
+      `      <link>${escapeXml(`${SITE_URL}${changelogVersionPath(entry.version, locale)}`)}</link>`,
       `      <guid isPermaLink="false">minddy:release:${entry.version}</guid>`,
       `      <pubDate>${new Date(entry.publishedAt).toUTCString()}</pubDate>`,
       `      <description>${escapeXml(description)}</description>`,

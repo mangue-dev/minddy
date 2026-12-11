@@ -8,6 +8,8 @@ import { MCP_ENDPOINT, SITE_URL } from "@/lib/site";
 import { MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
 import { COMPARISONS } from "@/lib/comparisons";
 import { TOOL_LISTS } from "@/lib/tool-lists";
+import { MCP_CLIENT_PAGES } from "@/lib/mcp-client-pages";
+import { getMcpAgent } from "@/lib/mcp-agents";
 import { publicPathForLocale, routeByKey, type PublicRouteKey } from "@/lib/public-routes";
 
 /** English URL of a public page, from the routes table. */
@@ -81,6 +83,10 @@ ${TOOL_LISTS.map((list) => `- ${pageUrl(list.routeKey)}`).join("\n")}
   \`${SITE_URL}/.well-known/oauth-authorization-server\` and opens a browser for
   consent. Dynamic client registration is supported.
 - Server card: \`${SITE_URL}/.well-known/mcp/server-card.json\`
+
+Setup steps for each client, with its exact command or configuration block:
+
+${MCP_CLIENT_PAGES.map((page) => `- [${getMcpAgent(page.agent).label}](${pageUrl(page.routeKey)})`).join("\n")}
 
 Claude Code, for example:
 
