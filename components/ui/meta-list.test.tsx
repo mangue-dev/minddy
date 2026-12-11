@@ -1,10 +1,13 @@
+// @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MetaList } from "./meta-list";
 
-/** The rendered text with tags stripped, as a copy or a screen reader gets it. */
+/** The rendered text as a copy or a screen reader gets it, read by the DOM. */
 function text(html: string) {
-  return html.replace(/<[^>]+>/g, "");
+  const root = document.createElement("div");
+  root.innerHTML = html;
+  return root.textContent;
 }
 
 describe("MetaList", () => {
