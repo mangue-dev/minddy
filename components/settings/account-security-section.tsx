@@ -24,6 +24,8 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { TextLinesSkeleton, RowsSkeleton } from "@/components/loading-skeletons";
 import { CopyStateIcon } from "@/components/ui/copy-state-icon";
 import { MetaList } from "@/components/ui/meta-list";
+import { LocalAccountPasswordGroup } from "@/components/settings/local-account-password";
+import { replayLocalSignIn } from "@/lib/desktop/local-reauth";
 
 /**
  * Account settings → “Second factor” (MIN-132).
@@ -115,6 +117,10 @@ export function AccountSecuritySection() {
     setBusy(true);
     setCodeError(null);
     try {
+      // Turning it on asks for a recent sign-in. The desktop app's managed
+      // local account has no password its owner typed: the app signs it in
+      // again now, so the activation below is not refused (MIN-857).
+      await replayLocalSignIn(user?.email);
       // A dated name distinguishes the factors if one day several are authorized,
       // and makes the GoTrue screen readable in case of support.
       const enrolled = await enrollTotp(`minddy ${new Date().toISOString().slice(0, 10)}`);
@@ -501,6 +507,8 @@ export function AccountSecuritySection() {
           </div>
         )}
       </SettingsGroup>
+
+      <LocalAccountPasswordGroup />
 
       <SettingsGroup
         anchor={SETTINGS_SECTIONS.accountSessions}

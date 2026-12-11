@@ -107,6 +107,8 @@ const NEVER_OVERRIDABLE = [
   /^MINDDY_PUBLIC_APP_URL$/,
   /^OAUTH_ISSUER$/,
   /^MINDDY_MANAGED_/,
+  // The local owner's admin access without a second factor (MIN-857).
+  /^MINDDY_LOCAL_OWNER_ADMIN$/,
   /^STRIPE_/,
   new RegExp(`^${CONFIG_OVERRIDES_SWITCH}$`),
 ];

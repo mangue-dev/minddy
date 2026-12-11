@@ -7,10 +7,14 @@ import test from "node:test";
 import {
   MINIMAL_LOCAL_EXCLUDES,
   appendMissingEnv,
+  configuredTotp,
   generatedSecrets,
   listMigrations,
+  localAuthContainer,
   parseArgs,
   parseEnv,
+  reconcileLocalTotp,
+  runningTotp,
 } from "./bootstrap-supabase.mjs";
 import { EXPECTED_BUCKETS, parseArgs as parseStorageArgs } from "./reconcile-storage-buckets.mjs";
 import { checkLocalConfig, localDatabaseContainer, verificationSql } from "./verify-supabase-bootstrap.mjs";
@@ -184,4 +188,92 @@ test("a reference bootstrap can read an explicit external environment without en
 
 test("the local verification queries the container named after project_id", () => {
   assert.equal(localDatabaseContainer(), "supabase_db_minddy");
+});
+
+const TOTP_CONFIG = `project_id = "minddy"
+
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.email]
+enable_signup = true
+`;
+
+test("the TOTP switches are read from config.toml and from the running Auth container", () => {
+  assert.deepEqual(configuredTotp(TOTP_CONFIG), { enroll: true, verify: true });
+  assert.deepEqual(configuredTotp('project_id = "minddy"\n[auth.mfa]\nmax_enrolled_factors = 10\n'), { enroll: false, verify: false });
+  assert.equal(localAuthContainer(TOTP_CONFIG), "supabase_auth_minddy");
+  assert.deepEqual(
+    runningTotp(["JWT_SECRET=x", "GOTRUE_MFA_TOTP_ENROLL_ENABLED=false", "GOTRUE_MFA_TOTP_VERIFY_ENABLED=false"]),
+    { enroll: false, verify: false },
+  );
+  assert.deepEqual(
+    runningTotp(["GOTRUE_MFA_TOTP_ENROLL_ENABLED=true", "GOTRUE_MFA_TOTP_VERIFY_ENABLED=true"]),
+    { enroll: true, verify: true },
+  );
+  assert.equal(runningTotp(["JWT_SECRET=x"]), null);
+  assert.equal(runningTotp("not a list"), null);
+});
+
+function reconcile(running) {
+  const calls = [];
+  const logs = [];
+  const outcome = reconcileLocalTotp({
+    startArgs: ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")],
+    configText: TOTP_CONFIG,
+    inspect: (container) => {
+      calls.push(["inspect", container]);
+      return running;
+    },
+    exec: (command, args) => calls.push([command, ...args]),
+    log: (line) => logs.push(line),
+  });
+  return { outcome, calls, logs };
+}
+
+test("a local stack started with TOTP off is stopped and started again with the same services", () => {
+  const { outcome, calls, logs } = reconcile({ enroll: false, verify: false });
+  assert.equal(outcome, "restarted");
+  assert.deepEqual(calls, [
+    ["inspect", "supabase_auth_minddy"],
+    ["supabase", "stop"],
+    ["supabase", "start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")],
+  ]);
+  assert.ok(!calls.some((call) => call.includes("--no-backup")), "stopping must keep the data volumes");
+  assert.match(logs.join("\n"), /Restarting the local Supabase stack/);
+});
+
+test("a local stack that already allows TOTP is not restarted", () => {
+  const { outcome, calls } = reconcile({ enroll: true, verify: true });
+  assert.equal(outcome, "current");
+  assert.deepEqual(calls, [["inspect", "supabase_auth_minddy"]]);
+});
+
+test("an unreadable Auth container is reported, never restarted", () => {
+  const { outcome, calls, logs } = reconcile(null);
+  assert.equal(outcome, "unknown");
+  assert.deepEqual(calls, [["inspect", "supabase_auth_minddy"]]);
+  assert.match(logs.join("\n"), /not checked/);
+});
+
+test("the dry run and a config without TOTP never inspect or restart", () => {
+  let touched = false;
+  const spy = () => {
+    touched = true;
+    return { enroll: false, verify: false };
+  };
+  assert.equal(reconcileLocalTotp({ startArgs: ["start"], dryRun: true, configText: TOTP_CONFIG, inspect: spy, exec: spy }), "skipped");
+  assert.equal(
+    reconcileLocalTotp({ startArgs: ["start"], configText: 'project_id = "minddy"\n', inspect: spy, exec: spy, log: () => {} }),
+    "not-requested",
+  );
+  assert.equal(touched, false);
+});
+
+test("the repository's config.toml turns TOTP on", () => {
+  assert.deepEqual(configuredTotp(readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8")), { enroll: true, verify: true });
 });

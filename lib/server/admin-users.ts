@@ -12,8 +12,9 @@ import {
 } from "@/lib/server/billing-accounts";
 import type { BillingPlanId } from "@/lib/billing-plans";
 import { giftExpiresAt, isGiftExpired, type GiftDuration } from "@/lib/billing-gift";
-import type { AdminAccountSummary, AdminUserRow } from "@/lib/types";
+import type { AdminAccountSummary, AdminRoleState, AdminUserRow } from "@/lib/types";
 import { isBudgetExhausted } from "@/lib/usage-math";
+import { hasAdminRole, isAdminEmail } from "@/lib/server/admin";
 
 /**
  * Account support for instance administrators (MIN-90, MIN-829). The admin
@@ -75,9 +76,10 @@ export async function fetchAdminUserDetails(userId: string): Promise<AdminUserRo
   const monthStart = new Date();
   monthStart.setUTCDate(1);
   monthStart.setUTCHours(0, 0, 0, 0);
-  const [usage, month] = await Promise.all([
+  const [usage, month, administrator] = await Promise.all([
     getUserUsage(userId),
     getServiceClient().rpc("get_user_usage_since", { p_user_id: userId, p_since: monthStart.toISOString() }),
+    adminRoleStateOf(userId),
   ]);
   if (month.error) throw new Error("Monthly usage unavailable");
   const billingAccount = usage.billing.account;
@@ -85,6 +87,7 @@ export async function fetchAdminUserDetails(userId: string): Promise<AdminUserRo
   const budgetUsd = usage.billing.plan.includedUsageUsd;
   return {
     ...account,
+    administrator: administrator ?? { role: false, allowlisted: false },
     billing: {
       planId: usage.billing.planId,
       source: usage.billing.source,
@@ -162,4 +165,52 @@ export async function setAdminPlanOverride(input: {
     admin_override_expires_at: expiresAt,
   });
   return planStateOf(input.userId);
+}
+
+/**
+ * Whether an account administers the instance by role (`app_metadata.role`,
+ * which only the service key writes) or by address (`ADMIN_EMAILS`, which
+ * the environment file or the instance variables set). Null when the account
+ * does not exist. Two-factor authentication is still required to use either.
+ */
+export async function adminRoleStateOf(userId: string): Promise<AdminRoleState | null> {
+  const { data, error } = await getServiceClient().auth.admin.getUserById(userId);
+  if (error || !data?.user) return null;
+  return { role: hasAdminRole(data.user), allowlisted: isAdminEmail(data.user.email) };
+}
+
+export type AdminRoleChange =
+  | { ok: true; administrator: AdminRoleState }
+  | { ok: false; reason: "not_found" | "last_admin" };
+
+/**
+ * Gives (MIN-857) or takes back the admin role. Taking it back is refused
+ * when nobody else would administer the instance: no other account holds
+ * the role and `ADMIN_EMAILS` names no other address. An address in
+ * `ADMIN_EMAILS` stays an administrator whatever its role.
+ */
+export async function setAdminRole(userId: string, grant: boolean): Promise<AdminRoleChange> {
+  const service = getServiceClient();
+  const { data, error } = await service.auth.admin.getUserById(userId);
+  if (error || !data?.user) return { ok: false, reason: "not_found" };
+  const target = data.user;
+  if (hasAdminRole(target) !== grant) {
+    if (!grant) {
+      const { data: roleAdmins, error: listError } = await service.rpc("get_role_admin_accounts");
+      if (listError) throw new Error(listError.message);
+      const otherRoleAdmin = ((roleAdmins ?? []) as { user_id: string }[]).some((row) => row.user_id !== userId);
+      const targetEmail = target.email?.trim().toLowerCase() ?? "";
+      const otherAddress = (process.env.ADMIN_EMAILS ?? "")
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .some((email) => email && email !== targetEmail);
+      if (!otherRoleAdmin && !otherAddress) return { ok: false, reason: "last_admin" };
+    }
+    // GoTrue merges `app_metadata` key by key: the other keys stay.
+    const { error: updateError } = await service.auth.admin.updateUserById(userId, {
+      app_metadata: { role: grant ? "admin" : null },
+    });
+    if (updateError) throw new Error(updateError.message);
+  }
+  return { ok: true, administrator: { role: grant, allowlisted: isAdminEmail(target.email) } };
 }

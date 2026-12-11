@@ -26,6 +26,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = resolve(SCRIPT_DIR, "..");
 export const MIGRATIONS_DIR = resolve(ROOT_DIR, "supabase/migrations");
 const DEFAULT_ENV_FILE = resolve(ROOT_DIR, ".env.local");
+const CONFIG_FILE = resolve(ROOT_DIR, "supabase/config.toml");
 const CORE_SECRET_KEYS = [
   "AI_KEY_ENCRYPTION_SECRET",
   "FEEDBACK_SSO_ENCRYPTION_SECRET",
@@ -279,6 +280,99 @@ export function readLocalStatus({ dryRun = false } = {}) {
   return status;
 }
 
+/**
+ * The TOTP switches `supabase/config.toml` asks for (`[auth.mfa.totp]`). The
+ * Supabase CLI turns both off when the section is missing.
+ */
+export function configuredTotp(configText) {
+  const wanted = { enroll: false, verify: false };
+  const lines = configText.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim() === "[auth.mfa.totp]");
+  if (start < 0) return wanted;
+  for (const line of lines.slice(start + 1)) {
+    if (/^\s*\[/.test(line)) break;
+    const match = /^\s*(enroll_enabled|verify_enabled)\s*=\s*(true|false)\b/.exec(line);
+    if (match) wanted[match[1] === "enroll_enabled" ? "enroll" : "verify"] = match[2] === "true";
+  }
+  return wanted;
+}
+
+/**
+ * The TOTP switches a running Auth container was started with, read from the
+ * environment `docker inspect` reports, or null when it does not say. Only
+ * these two entries are read: the rest holds the stack's secrets.
+ */
+export function runningTotp(containerEnv) {
+  if (!Array.isArray(containerEnv)) return null;
+  const read = (key) => {
+    const entry = containerEnv.find((item) => typeof item === "string" && item.startsWith(`${key}=`));
+    return entry === undefined ? undefined : entry.slice(key.length + 1);
+  };
+  const enroll = read("GOTRUE_MFA_TOTP_ENROLL_ENABLED");
+  const verify = read("GOTRUE_MFA_TOTP_VERIFY_ENABLED");
+  if (enroll === undefined && verify === undefined) return null;
+  return { enroll: enroll === "true", verify: verify === "true" };
+}
+
+/** Whether the running Auth service refuses TOTP that the config file turns on. */
+export function totpDrift(wanted, running) {
+  if (!running) return false;
+  return (wanted.enroll && !running.enroll) || (wanted.verify && !running.verify);
+}
+
+/** The local Auth container the CLI names after `project_id`. */
+export function localAuthContainer(configText) {
+  const projectId = /^\s*project_id\s*=\s*"([^"]+)"/m.exec(configText)?.[1];
+  return projectId ? `supabase_auth_${projectId}` : null;
+}
+
+function inspectRunningTotp(container) {
+  const result = spawnSync("docker", ["inspect", "--format", "{{json .Config.Env}}", container], {
+    cwd: ROOT_DIR,
+    encoding: "utf8",
+  });
+  if (result.error || result.status !== 0) return null;
+  try {
+    return runningTotp(JSON.parse(result.stdout));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * MIN-857 — `supabase start` leaves an already running stack as it is, so an
+ * installation started before `[auth.mfa.totp]` was added keeps refusing TOTP
+ * enrollment, and with it the admin dashboard. When the running Auth service
+ * disagrees with the config file, the stack is stopped and started again.
+ * `supabase stop` without `--no-backup` keeps the data in its Docker volumes.
+ */
+export function reconcileLocalTotp({
+  startArgs,
+  dryRun = false,
+  configText = readFileSync(CONFIG_FILE, "utf8"),
+  inspect = inspectRunningTotp,
+  exec = run,
+  log = console.log,
+}) {
+  if (dryRun) return "skipped";
+  const wanted = configuredTotp(configText);
+  if (!wanted.enroll && !wanted.verify) return "not-requested";
+  const container = localAuthContainer(configText);
+  const running = container ? inspect(container) : null;
+  if (!running) {
+    log("→ the local Auth settings could not be read; TOTP enrollment was not checked.");
+    return "unknown";
+  }
+  if (!totpDrift(wanted, running)) return "current";
+  log(
+    "→ the running local Auth service still refuses TOTP two-factor authentication, which supabase/config.toml turns on. " +
+      "Restarting the local Supabase stack to apply it; the data stays in its Docker volumes."
+  );
+  exec("supabase", ["stop"]);
+  exec("supabase", startArgs);
+  return "restarted";
+}
+
 function remoteAppValues(env = process.env) {
   const required = [
     "MINDDY_PUBLIC_SUPABASE_URL",
@@ -337,6 +431,7 @@ export async function main(argv = process.argv.slice(2)) {
         ? ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")]
         : ["start"];
       run("supabase", startArgs, { dryRun: options.dryRun });
+      reconcileLocalTotp({ startArgs, dryRun: options.dryRun });
     }
     const status = readLocalStatus({ dryRun: options.dryRun });
     dbUrl = status.DB_URL;

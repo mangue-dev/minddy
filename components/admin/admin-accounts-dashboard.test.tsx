@@ -73,7 +73,7 @@ vi.mock("sonner", async (importOriginal) => {
 import { AdminAccountsDashboard } from "./admin-accounts-dashboard";
 
 const account = { userId: "11111111-1111-4111-8111-111111111111", name: "Support Fixture", email: "support@example.test", emailConfirmed: true };
-const user = { ...account, billing: { planId: "cloud", source: "default", override: null, overrideNote: null, overrideExpiresAt: null, stripePlanId: null, stripeStatus: null }, usage: { budgetUsd: 20, spentUsd: 2, spentMonthUsd: 3, blocked: false } };
+const user = { ...account, administrator: { role: false, allowlisted: false }, billing: { planId: "cloud", source: "default", override: null, overrideNote: null, overrideExpiresAt: null, stripePlanId: null, stripeStatus: null }, usage: { budgetUsd: 20, spentUsd: 2, spentMonthUsd: 3, blocked: false } };
 const json = (data: unknown) => new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } });
 const fetchMock = vi.fn<typeof fetch>();
 let host: HTMLDivElement;

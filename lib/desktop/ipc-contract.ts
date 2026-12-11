@@ -22,6 +22,7 @@ import type { DesktopAuthLink } from "./auth-link";
 import type { DesktopNativePushRegistration } from "./bridge";
 import type { LinuxBackgroundNotificationState } from "./linux-background";
 import type { LocalAccountSession } from "./local-account";
+import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 import {
   LOCAL_PREREQUISITES,
   installMessage,
@@ -61,6 +62,8 @@ interface InvokeChannels {
   "minddy:push:register": { args: [options: { activate: boolean }]; result: DesktopNativePushRegistration | null };
   "minddy:push:unregister": { args: []; result: void };
   "minddy:local-account:session": { args: []; result: LocalAccountSession | null };
+  /** `null` when the value cannot be a password. */
+  "minddy:local-account:set-password": { args: [password: string | null]; result: boolean };
   "minddy:local-runtime:restart": { args: []; result: boolean };
   "minddy:update:check": { args: []; result: void };
   "minddy:linux-background:get": { args: []; result: LinuxBackgroundNotificationState | null };
@@ -190,6 +193,9 @@ export const DESKTOP_IPC: Contract = {
   ]),
   "minddy:push:unregister": invoke("app", undefined, noArgs),
   "minddy:local-account:session": invoke("local", null, noArgs),
+  "minddy:local-account:set-password": invoke("local", false, ([raw]) => [
+    typeof raw === "string" && raw.length >= MIN_PASSWORD_LENGTH && raw.length <= 1024 ? raw : null,
+  ]),
   "minddy:local-runtime:restart": invoke("local", false, noArgs),
   "minddy:update:check": invoke("app", undefined, noArgs),
   "minddy:linux-background:get": invoke("app", null, noArgs),

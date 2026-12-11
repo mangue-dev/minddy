@@ -128,6 +128,19 @@ describe("desktop local account runtime", () => {
     expect(Buffer.from(stored.password, "base64").toString()).toBe(`v2:${users[0].password}`);
   });
 
+  it("gives the owner the password they chose and keeps signing in with it (MIN-857)", async () => {
+    const { ensureLocalAccount, localAccountSession, setLocalAccountPassword } = await import("../../desktop/src/local-account");
+    await expect(setLocalAccountPassword(root, "Chosen-pass-1")).resolves.toBe(false);
+    await ensureLocalAccount(root);
+    await expect(setLocalAccountPassword(path.join(root, "elsewhere"), "Chosen-pass-1")).resolves.toBe(false);
+    await expect(setLocalAccountPassword(root, "Chosen-pass-1")).resolves.toBe(true);
+    expect(users[0].password).toBe("Chosen-pass-1");
+    expect(calls.at(-1)).toBe("PUT /auth/v1/admin/users/u1 service");
+    const stored = JSON.parse(readFileSync(path.join(dirs.userData, "local-account.json"), "utf8"));
+    expect(Buffer.from(stored.password, "base64").toString()).toBe("enc:Chosen-pass-1");
+    await expect(localAccountSession(root)).resolves.toEqual({ access_token: "access", refresh_token: "refresh" });
+  });
+
   it("refuses to create or sign in the account without a keychain", async () => {
     const { ensureLocalAccount, localAccountSession } = await import("../../desktop/src/local-account");
     await ensureLocalAccount(root);

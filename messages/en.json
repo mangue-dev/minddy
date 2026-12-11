@@ -3547,7 +3547,14 @@
     "signOutSessionConfirmTitle": "Sign out {device}?",
     "signOutSessionConfirmDescription": "That device returns to the sign-in screen. This device stays signed in.",
     "signOutSessionToast": "{device} is signed out.",
-    "signOutSessionError": "Couldn't sign out that device. Try again."
+    "signOutSessionError": "Couldn't sign out that device. Try again.",
+    "localPasswordTitle": "Password",
+    "localPasswordLabel": "Sign-in password",
+    "localPasswordHint": "minddy signs you in on this computer by itself. Set a password you know to confirm actions that ask for one, like deleting your account.",
+    "localPasswordButton": "Set my password",
+    "localPasswordDialogDescription": "minddy keeps signing you in on this computer. Use this password when an action asks for it.",
+    "localPasswordSaved": "Password saved",
+    "localPasswordFailed": "Couldn’t save the password. Try again."
   },
   "Agent": {
     "sectionTitle": "Numo",
@@ -5217,7 +5224,21 @@
       "findAccount": "Find account",
       "openAccount": "Open account",
       "lookupFailed": "Could not find the account. Check the address and try again.",
-      "detailsFailed": "Could not load billing and usage. Open the account to try again."
+      "detailsFailed": "Could not load billing and usage. Open the account to try again.",
+      "roleLabel": "Admin role",
+      "roleHint": "This account administers the instance.",
+      "roleAllowlistedHint": "Its address is in ADMIN_EMAILS, so it administers the instance whatever its role. Change ADMIN_EMAILS in the instance variables.",
+      "roleAdministrator": "Administrator",
+      "roleGrant": "Make administrator",
+      "roleRemove": "Remove role",
+      "roleGrantTitle": "Make {name} an administrator?",
+      "roleGrantDescription": "They’ll be able to manage accounts and change this instance’s settings from the admin dashboard.",
+      "roleRemoveTitle": "Remove {name}’s admin role?",
+      "roleRemoveDescription": "They lose access to the admin dashboard right away. Their account and content stay.",
+      "roleGranted": "Admin role given",
+      "roleRemoved": "Admin role removed",
+      "roleFailed": "Couldn’t change the role. Try again.",
+      "roleLastAdmin": "This is the last administrator. Make another account an administrator first."
     },
     "byok": {
       "borderDefault": "Account-wide default"
@@ -5554,6 +5575,11 @@
           "desc": "Serves this instance's AI model configuration at /api/recommended-models for other instances to import."
         }
       }
+    },
+    "twoFactorRequired": {
+      "title": "Turn on two-factor authentication to administer this instance",
+      "description": "Administrators sign in with a code from an authenticator app on top of their password. Turn it on in your security settings, then come back here.",
+      "action": "Open security settings"
     }
   },
   "Legal": {

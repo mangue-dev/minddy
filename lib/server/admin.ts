@@ -7,6 +7,7 @@ import { getAuthedUserAlongside, type AuthedResult } from "@/lib/server/api-auth
 import { getServiceClient } from "@/lib/supabase-service";
 import { hasTrustedAddress } from "@/lib/server/address-trust";
 import { hasMfaEnabled } from "@/lib/mfa";
+import { resolveLocalOwnerAdmin } from "@/lib/local-owner-admin";
 import { BACKEND_REQUEST_TIMEOUT_MS } from "@/lib/backend-availability";
 
 async function withBackendDeadline<T>(operation: Promise<T>): Promise<T> {
@@ -49,36 +50,107 @@ export function hasAdminRole(
 const SESSION_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** Claims an admin session must carry before any live lookup is worth making. */
-function hasAdminSessionClaims(
+/**
+ * Where an account stands with the admin dashboard. `needsTwoFactor`: it
+ * would be an administrator but has no verified TOTP factor yet, so the
+ * dashboard explains how to enable one instead of sending it home (MIN-857).
+ */
+export type AdminAccess = "admin" | "needsTwoFactor" | "none";
+
+let refusedMarkerReported = false;
+
+/**
+ * Whether administrators may skip the second factor: only on the desktop
+ * app's own local instance (`lib/local-owner-admin.ts`). Read on every call,
+ * like the allowlist. A marker found where it may not apply is logged once.
+ */
+export function secondFactorWaived(): boolean {
+  const state = resolveLocalOwnerAdmin({
+    MINDDY_LOCAL_OWNER_ADMIN: process.env.MINDDY_LOCAL_OWNER_ADMIN,
+    MINDDY_EDITION: process.env.MINDDY_EDITION,
+    MINDDY_PUBLIC_APP_URL: process.env.MINDDY_PUBLIC_APP_URL,
+  });
+  if (state === "refused" && !refusedMarkerReported) {
+    refusedMarkerReported = true;
+    console.warn(
+      "[admin] MINDDY_LOCAL_OWNER_ADMIN is ignored: it applies only to a self-hosted instance served on a loopback address.",
+    );
+  }
+  return state === "active";
+}
+
+/** A signed session for this user, with a session id the live lookup can check. */
+function hasSessionClaims(
   user: Pick<User, "id"> | null | undefined,
   claims: Record<string, unknown> | null | undefined,
 ): user is Pick<User, "id"> {
   const sessionId = typeof claims?.session_id === "string" ? claims.session_id : "";
-  return !!user?.id && claims?.sub === user.id && claims?.aal === "aal2" &&
-    SESSION_ID_PATTERN.test(sessionId);
+  return !!user?.id && claims?.sub === user.id && SESSION_ID_PATTERN.test(sessionId);
 }
 
-/** Whether the live Auth account is an enrolled, unbanned, allowlisted admin. */
-function isAdminAccount(user: Pick<User, "id">, account: User | null | undefined): boolean {
-  const hasVerifiedFactor = account?.factors?.some(
-    (factor) => factor.status === "verified",
-  );
+/** Claims an admin session must carry before any live lookup is worth making. */
+function hasAdminSessionClaims(
+  user: Pick<User, "id"> | null | undefined,
+  claims: Record<string, unknown> | null | undefined,
+  waived: boolean,
+): user is Pick<User, "id"> {
+  return hasSessionClaims(user, claims) && (waived || claims?.aal === "aal2");
+}
+
+/** Where the live Auth account stands: allowlisted or holding the role, unbanned, enrolled. */
+function accountAdminAccess(
+  user: Pick<User, "id">,
+  account: User | null | undefined,
+  waived: boolean,
+): AdminAccess {
   const bannedUntil = account?.banned_until
     ? Date.parse(account.banned_until)
     : Number.NaN;
-  if (
-    !account ||
-    account.id !== user.id ||
-    !hasMfaEnabled(account.app_metadata) ||
-    !hasVerifiedFactor ||
-    (Number.isFinite(bannedUntil) && bannedUntil > Date.now())
-  )
-    return false;
-  if (hasAdminRole(account)) return true;
+  if (!account || account.id !== user.id || (Number.isFinite(bannedUntil) && bannedUntil > Date.now()))
+    return "none";
   // An address created without mail confirmation (MIN-855) grants nothing
   // once the instance has mail to prove it with.
-  return hasTrustedAddress(account) && isAdminEmail(account.email);
+  const eligible = hasAdminRole(account) || (hasTrustedAddress(account) && isAdminEmail(account.email));
+  if (!eligible) return "none";
+  if (waived) return "admin";
+  const hasVerifiedFactor = account.factors?.some((factor) => factor.status === "verified");
+  return hasMfaEnabled(account.app_metadata) && hasVerifiedFactor ? "admin" : "needsTwoFactor";
+}
+
+/** Whether the live Auth account is an enrolled, unbanned, allowlisted admin. */
+function isAdminAccount(user: Pick<User, "id">, account: User | null | undefined, waived: boolean): boolean {
+  return accountAdminAccess(user, account, waived) === "admin";
+}
+
+/** The account and session lookups, with the live session and MFA state enforced. */
+async function liveAccount(
+  user: Pick<User, "id">,
+  claims: Record<string, unknown>,
+): Promise<User | null> {
+  const service = getServiceClient();
+  const [accountResult, sessionResult] = await withBackendDeadline(
+    Promise.all([
+      service.auth.admin.getUserById(user.id),
+      service.rpc("auth_authorization_state", {
+        p_user: user.id,
+        p_session: claims.session_id as string,
+        p_aal: claims.aal,
+        p_amr: Array.isArray(claims.amr) ? claims.amr : [],
+      }),
+    ]),
+  );
+  if (accountResult.error) throw new Error(accountResult.error.message);
+  if (sessionResult.error) throw new Error(sessionResult.error.message);
+  const liveState = sessionResult.data;
+  if (
+    !liveState ||
+    typeof liveState !== "object" ||
+    Array.isArray(liveState) ||
+    liveState.sessionActive !== true ||
+    liveState.mfaAllowed !== true
+  )
+    return null;
+  return accountResult.data?.user ?? null;
 }
 
 /**
@@ -90,34 +162,10 @@ export async function isAdminUser(
   user: Pick<User, "id"> | null | undefined,
   claims: Record<string, unknown> | null | undefined,
 ): Promise<boolean> {
-  if (!hasAdminSessionClaims(user, claims)) return false;
-  const sessionId = claims!.session_id as string;
-
+  const waived = secondFactorWaived();
+  if (!hasAdminSessionClaims(user, claims, waived)) return false;
   try {
-    const service = getServiceClient();
-    const [accountResult, sessionResult] = await withBackendDeadline(
-      Promise.all([
-        service.auth.admin.getUserById(user.id),
-        service.rpc("auth_authorization_state", {
-          p_user: user.id,
-          p_session: sessionId,
-          p_aal: claims?.aal,
-          p_amr: Array.isArray(claims?.amr) ? claims.amr : [],
-        }),
-      ]),
-    );
-    if (accountResult.error) throw new Error(accountResult.error.message);
-    if (sessionResult.error) throw new Error(sessionResult.error.message);
-    const liveState = sessionResult.data;
-    if (
-      !liveState ||
-      typeof liveState !== "object" ||
-      Array.isArray(liveState) ||
-      liveState.sessionActive !== true ||
-      liveState.mfaAllowed !== true
-    )
-      return false;
-    return isAdminAccount(user, accountResult.data?.user);
+    return isAdminAccount(user, await liveAccount(user, claims!), waived);
   } catch (error) {
     console.error("[admin] live authorization check failed:", (error as Error).message);
     return false;
@@ -125,10 +173,43 @@ export async function isAdminUser(
 }
 
 /**
+ * Where the signed-in person stands with the admin dashboard, for the
+ * dashboard's own gate and the sidebar entry. Unlike `isAdminUser`, an AAL1
+ * session is looked up too, so an administrator without a second factor is
+ * told to enable one; for such a session the lookup runs only when the signed
+ * claims name an admin address or role. Never authorizes anything: admin APIs use
+ * `isAdminUser` or `getAuthedAdmin`.
+ */
+export async function getAdminAccess(
+  user: Pick<User, "id"> | null | undefined,
+  claims: Record<string, unknown> | null | undefined,
+): Promise<AdminAccess> {
+  if (!hasSessionClaims(user, claims)) return "none";
+  const waived = secondFactorWaived();
+  // A session `isAdminUser` would look up is looked up here too; any other
+  // is worth a lookup only when its claims name an admin address or role.
+  const candidate =
+    hasAdminSessionClaims(user, claims, waived) ||
+    hasAdminRole({ app_metadata: (claims!.app_metadata ?? {}) as User["app_metadata"] }) ||
+    isAdminEmail(typeof claims!.email === "string" ? claims!.email : null);
+  if (!candidate) return "none";
+  try {
+    const access = accountAdminAccess(user, await liveAccount(user, claims!), waived);
+    // An enrolled account on an AAL1 session still has its challenge to pass.
+    if (access === "admin" && !waived && claims!.aal !== "aal2") return "none";
+    return access;
+  } catch (error) {
+    console.error("[admin] live authorization check failed:", (error as Error).message);
+    return "none";
+  }
+}
+
+/**
  * Whether the live Auth account is still an instance admin, with no session
  * to check (MIN-944). Background Numo runs while the user is away, so it has
  * no live session: it needs an admin account that still has two-factor
- * authentication enabled and a verified factor, and is not banned. Never
+ * authentication enabled and a verified factor (unless the local owner
+ * waiver applies), and is not banned. Never
  * cached, and any failure denies. Never use it to authorize a request a
  * person makes: those carry a session, and `isAdminUser` checks it.
  */
@@ -137,7 +218,7 @@ export async function isAdminAccountLive(userId: string): Promise<boolean> {
   try {
     const { data, error } = await withBackendDeadline(getServiceClient().auth.admin.getUserById(userId));
     if (error) throw new Error(error.message);
-    return isAdminAccount({ id: userId }, data?.user);
+    return isAdminAccount({ id: userId }, data?.user, secondFactorWaived());
   } catch (error) {
     console.error("[admin] live account check failed:", (error as Error).message);
     return false;
@@ -156,9 +237,10 @@ export async function isAdminAccountLive(userId: string): Promise<boolean> {
 export async function getAuthedAdmin(
   request: NextRequest,
 ): Promise<Extract<AuthedResult, { ok: true }> | { ok: false; response: NextResponse }> {
+  const waived = secondFactorWaived();
   const auth = await getAuthedUserAlongside(request, async ({ user, claims }) => {
     // Nothing to look up for a session that cannot be an admin session.
-    if (!hasAdminSessionClaims(user, claims)) return null;
+    if (!hasAdminSessionClaims(user, claims, waived)) return null;
     return withBackendDeadline(getServiceClient().auth.admin.getUserById(user.id));
   });
   if (!auth.ok) return auth;
@@ -179,5 +261,5 @@ export async function getAuthedAdmin(
   }
   // The live session and MFA state were enforced by the shared lookup above,
   // which is the one `isAdminUser` would repeat.
-  return isAdminAccount(authed.user, accountResult.data?.user) ? authed : forbidden;
+  return isAdminAccount(authed.user, accountResult.data?.user, waived) ? authed : forbidden;
 }

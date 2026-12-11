@@ -3547,7 +3547,14 @@
     "signOutSessionConfirmTitle": "Disconnettere {device}?",
     "signOutSessionConfirmDescription": "Quel dispositivo torna alla schermata di accesso. Il dispositivo che stai usando resta connesso.",
     "signOutSessionToast": "{device} è stato disconnesso.",
-    "signOutSessionError": "Impossibile disconnettere quel dispositivo. Riprova."
+    "signOutSessionError": "Impossibile disconnettere quel dispositivo. Riprova.",
+    "localPasswordTitle": "Password",
+    "localPasswordLabel": "Password di accesso",
+    "localPasswordHint": "minddy ti fa accedere da solo su questo computer. Imposta una password che conosci per confermare le azioni che la chiedono, come l’eliminazione del tuo account.",
+    "localPasswordButton": "Imposta la mia password",
+    "localPasswordDialogDescription": "minddy continua a farti accedere su questo computer. Usa questa password quando un’azione la chiede.",
+    "localPasswordSaved": "Password salvata",
+    "localPasswordFailed": "Impossibile salvare la password. Riprova."
   },
   "Agent": {
     "sectionTitle": "Numo",
@@ -5217,7 +5224,21 @@
       "findAccount": "Cerca account",
       "openAccount": "Apri account",
       "lookupFailed": "Impossibile trovare l’account. Controlla l’indirizzo e riprova.",
-      "detailsFailed": "Impossibile caricare il piano e il budget. Apri l’account per riprovare."
+      "detailsFailed": "Impossibile caricare il piano e il budget. Apri l’account per riprovare.",
+      "roleLabel": "Ruolo di amministratore",
+      "roleHint": "Questo account amministra l’istanza.",
+      "roleAllowlistedHint": "Il suo indirizzo è in ADMIN_EMAILS, quindi amministra l’istanza qualunque sia il suo ruolo. Modifica ADMIN_EMAILS nelle variabili dell’istanza.",
+      "roleAdministrator": "Amministratore",
+      "roleGrant": "Rendi amministratore",
+      "roleRemove": "Rimuovi ruolo",
+      "roleGrantTitle": "Rendere {name} amministratore?",
+      "roleGrantDescription": "Potrà gestire gli account e modificare le impostazioni di questa istanza dall’amministrazione.",
+      "roleRemoveTitle": "Rimuovere il ruolo di amministratore a {name}?",
+      "roleRemoveDescription": "Perde subito l’accesso all’amministrazione. L’account e i suoi contenuti restano.",
+      "roleGranted": "Ruolo di amministratore assegnato",
+      "roleRemoved": "Ruolo di amministratore rimosso",
+      "roleFailed": "Impossibile modificare il ruolo. Riprova.",
+      "roleLastAdmin": "È l’ultimo amministratore. Rendi prima amministratore un altro account."
     },
     "byok": {
       "borderDefault": "Predefinito per tutto l'account"
@@ -5554,6 +5575,11 @@
           "desc": "Serve la configurazione dei modelli IA di questa istanza su /api/recommended-models, perché altre istanze la importino."
         }
       }
+    },
+    "twoFactorRequired": {
+      "title": "Attiva l’autenticazione a due fattori per amministrare questa istanza",
+      "description": "Gli amministratori accedono con un codice di un’app di autenticazione, oltre alla password. Attivala nelle impostazioni di sicurezza, poi torna qui.",
+      "action": "Apri le impostazioni di sicurezza"
     }
   },
   "Legal": {

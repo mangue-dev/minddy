@@ -70,6 +70,7 @@ function setup() {
       runtimeRoot: vi.fn((): string | null => "/clone"),
       ownsRuntime: vi.fn(() => true),
       accountSession: vi.fn(async () => ({ access_token: "a", refresh_token: "r" }) as never),
+      setAccountPassword: vi.fn(async () => true),
       stopRuntime: vi.fn(),
       startRuntime: vi.fn(async () => {}),
       reloadWindow: vi.fn(),
@@ -289,6 +290,20 @@ describe("the local instance", () => {
     expect(await call("minddy:local-account:session")).toBeNull();
     expect(deps.local.stopRuntime).not.toHaveBeenCalled();
     expect(deps.local.accountSession).not.toHaveBeenCalled();
+  });
+
+  it("sets the managed account's password only for the instance it started, and only a real one (MIN-857)", async () => {
+    const { deps, call } = setup();
+    expect(await call("minddy:local-account:set-password", page, "Correct-horse-1")).toBe(false);
+    selectLocal();
+    expect(await call("minddy:local-account:set-password", page, "short")).toBe(false);
+    expect(await call("minddy:local-account:set-password", page, 42)).toBe(false);
+    expect(deps.local.setAccountPassword).not.toHaveBeenCalled();
+    expect(await call("minddy:local-account:set-password", page, "Correct-horse-1")).toBe(true);
+    expect(deps.local.setAccountPassword).toHaveBeenCalledWith("/clone", "Correct-horse-1");
+    deps.local.ownsRuntime.mockReturnValue(false);
+    expect(await call("minddy:local-account:set-password", page, "Correct-horse-1")).toBe(false);
+    expect(deps.local.setAccountPassword).toHaveBeenCalledTimes(1);
   });
 
   it("returns the managed account's session for the instance it started", async () => {

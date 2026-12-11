@@ -3547,7 +3547,14 @@
     "signOutSessionConfirmTitle": "{device} abmelden?",
     "signOutSessionConfirmDescription": "Dieses Gerät kehrt zum Anmeldebildschirm zurück. Das Gerät, das du gerade nutzt, bleibt angemeldet.",
     "signOutSessionToast": "{device} ist abgemeldet.",
-    "signOutSessionError": "Dieses Gerät konnte nicht abgemeldet werden. Versuche es erneut."
+    "signOutSessionError": "Dieses Gerät konnte nicht abgemeldet werden. Versuche es erneut.",
+    "localPasswordTitle": "Passwort",
+    "localPasswordLabel": "Anmeldepasswort",
+    "localPasswordHint": "minddy meldet dich auf diesem Computer selbst an. Lege ein Passwort fest, das du kennst, um Aktionen zu bestätigen, die eins verlangen, etwa das Löschen deines Kontos.",
+    "localPasswordButton": "Mein Passwort festlegen",
+    "localPasswordDialogDescription": "minddy meldet dich auf diesem Computer weiterhin selbst an. Nutze dieses Passwort, wenn eine Aktion danach fragt.",
+    "localPasswordSaved": "Passwort gespeichert",
+    "localPasswordFailed": "Das Passwort konnte nicht gespeichert werden. Versuch es noch einmal."
   },
   "Agent": {
     "sectionTitle": "Numo",
@@ -5217,7 +5224,21 @@
       "findAccount": "Konto suchen",
       "openAccount": "Konto öffnen",
       "lookupFailed": "Das Konto konnte nicht gefunden werden. Prüfe die Adresse und versuche es erneut.",
-      "detailsFailed": "Plan und Budget konnten nicht geladen werden. Öffne das Konto erneut."
+      "detailsFailed": "Plan und Budget konnten nicht geladen werden. Öffne das Konto erneut.",
+      "roleLabel": "Administratorrolle",
+      "roleHint": "Dieses Konto verwaltet die Instanz.",
+      "roleAllowlistedHint": "Seine Adresse steht in ADMIN_EMAILS, daher verwaltet es die Instanz unabhängig von seiner Rolle. Ändere ADMIN_EMAILS in den Variablen der Instanz.",
+      "roleAdministrator": "Administrator",
+      "roleGrant": "Zum Administrator machen",
+      "roleRemove": "Rolle entziehen",
+      "roleGrantTitle": "{name} zum Administrator machen?",
+      "roleGrantDescription": "Das Konto kann dann im Administrationsbereich Konten verwalten und die Einstellungen dieser Instanz ändern.",
+      "roleRemoveTitle": "{name} die Administratorrolle entziehen?",
+      "roleRemoveDescription": "Das Konto verliert sofort den Zugang zum Administrationsbereich. Konto und Inhalte bleiben erhalten.",
+      "roleGranted": "Administratorrolle vergeben",
+      "roleRemoved": "Administratorrolle entzogen",
+      "roleFailed": "Die Rolle konnte nicht geändert werden. Versuch es noch einmal.",
+      "roleLastAdmin": "Das ist der letzte Administrator. Mach zuerst ein anderes Konto zum Administrator."
     },
     "byok": {
       "borderDefault": "Kontoweite Standardeinstellung"
@@ -5554,6 +5575,11 @@
           "desc": "Stellt die KI-Modellkonfiguration dieser Instanz unter /api/recommended-models bereit, damit andere Instanzen sie importieren."
         }
       }
+    },
+    "twoFactorRequired": {
+      "title": "Aktiviere die Zwei-Faktor-Authentifizierung, um diese Instanz zu verwalten",
+      "description": "Administratoren melden sich zusätzlich zum Passwort mit einem Code aus einer Authenticator-App an. Aktiviere sie in deinen Sicherheitseinstellungen und komm dann hierher zurück.",
+      "action": "Sicherheitseinstellungen öffnen"
     }
   },
   "Legal": {

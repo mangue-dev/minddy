@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 
@@ -10,6 +10,7 @@ import {
 import { createLocalRuntimeLifecycle } from "@/lib/desktop/local-runtime-lifecycle";
 import { toolchainPathPrefix } from "./local-toolchain";
 import { LOCAL_INSTANCE_ORIGIN } from "@/lib/desktop/local-account";
+import { MANAGED_INSTALL_MARKER, withLocalOwnerAdmin } from "@/lib/desktop/local-installer";
 import { prepareLocalEncryption, startEncryptionCatchUp, stopEncryptionCatchUp } from "./local-encryption";
 
 export const LOCAL_SELF_HOST_ORIGIN = LOCAL_INSTANCE_ORIGIN;
@@ -61,12 +62,30 @@ async function isHealthy(signal: AbortSignal): Promise<boolean> {
 }
 
 /**
+ * An instance the app installed before MIN-857 gets the local owner's admin
+ * access on its next start; a folder the person installed themselves keeps
+ * the usual rule.
+ */
+function prepareLocalOwnerAdmin(root: string): void {
+  const envFile = path.join(root, ".env.local");
+  if (!existsSync(path.join(root, MANAGED_INSTALL_MARKER)) || !existsSync(envFile)) return;
+  try {
+    const before = readFileSync(envFile, "utf8");
+    const after = withLocalOwnerAdmin(before);
+    if (after !== before) writeFileSync(envFile, after, { encoding: "utf8", mode: 0o600 });
+  } catch {
+    console.warn("[local-runtime] the local owner's admin access could not be recorded.");
+  }
+}
+
+/**
  * Starts Supabase and minddy together, then resolves when the app is ready.
  * An instance the app installed starts encrypted, and the content it still
  * holds in clear is encrypted in the background (MIN-1141).
  */
 export async function startLocalRuntime(root: string): Promise<void> {
   const validatedRoot = validateLocalRuntimeRoot(root);
+  prepareLocalOwnerAdmin(validatedRoot);
   const secret = await prepareLocalEncryption(validatedRoot);
   await lifecycle.start(root);
   if (secret) startEncryptionCatchUp(validatedRoot, secret);

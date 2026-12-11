@@ -12,6 +12,7 @@ import {
   nodeVersionSupported,
   withAdminEmail,
   withConfigOverrides,
+  withLocalOwnerAdmin,
 } from "./local-installer";
 
 describe("local installer prerequisites", () => {
@@ -83,6 +84,19 @@ describe("instance variables from the admin dashboard (MIN-847)", () => {
   it("keeps a choice already written in the file", () => {
     expect(withConfigOverrides("MINDDY_CONFIG_OVERRIDES=0\n")).toBe("MINDDY_CONFIG_OVERRIDES=0\n");
     expect(withConfigOverrides("MINDDY_CONFIG_OVERRIDES=\n")).toBe("MINDDY_CONFIG_OVERRIDES=1\n");
+  });
+});
+
+describe("the local owner's admin access (MIN-857)", () => {
+  it("marks the instance it installs", () => {
+    expect(withLocalOwnerAdmin("ADMIN_EMAILS=owner@local.minddy.app\n")).toBe(
+      "ADMIN_EMAILS=owner@local.minddy.app\nMINDDY_LOCAL_OWNER_ADMIN=1\n",
+    );
+    expect(withLocalOwnerAdmin(withLocalOwnerAdmin(""))).toBe("MINDDY_LOCAL_OWNER_ADMIN=1\n");
+  });
+
+  it("keeps a choice already written in the file", () => {
+    expect(withLocalOwnerAdmin("MINDDY_LOCAL_OWNER_ADMIN=0\n")).toBe("MINDDY_LOCAL_OWNER_ADMIN=0\n");
   });
 });
 

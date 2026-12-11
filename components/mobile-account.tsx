@@ -8,7 +8,7 @@ import { useAppRouter } from "@/lib/use-app-router";
 import type { IconComponent } from "@/components/icon";
 import { useAuth } from "@/lib/auth-context";
 import { usePurchasesHidden } from "@/lib/native-app";
-import { useIsAdmin } from "@/lib/use-is-admin";
+import { useAdminAccess } from "@/lib/use-is-admin";
 import { useAccountTheme } from "@/lib/use-account-theme";
 import { authDisplayName, type AuthNameMeta } from "@/lib/display-name";
 import type { AppNavSection } from "@/components/app-sidebar";
@@ -41,7 +41,9 @@ export function useAccountActions(): {
   // The account theme: the choice is persisted to user_metadata so it
   // follows the account to every device (lib/use-account-theme.ts).
   const { theme, setTheme } = useAccountTheme();
-  const isAdmin = useIsAdmin();
+  // An administrator without a second factor sees the entry too: the
+  // dashboard tells them how to enable one (MIN-857).
+  const isAdmin = useAdminAccess() !== "none";
   // The mobile apps sell nothing, so they do not lead to the billing page
   // (MIN-907).
   const purchasesHidden = usePurchasesHidden();

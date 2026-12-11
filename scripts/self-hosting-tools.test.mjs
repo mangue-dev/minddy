@@ -33,12 +33,14 @@ import {
   disabledCapabilities,
   diskFindings,
   forgeAccessFinding,
+  localOwnerAdminFinding,
   optionalCapabilitiesFinding,
   OPTIONAL_INTEGRATIONS,
   OVERRIDABLE_VARIABLES,
   parseArgs as parseDoctorArgs,
   redact,
   schedulerFinding,
+  totpFinding,
   withOverridesNote,
 } from "./self-hosting-doctor.mjs";
 import { maintenanceMessage, parseArgs as parseMaintenanceArgs } from "./self-hosting-maintenance.mjs";
@@ -439,4 +441,29 @@ test("doctor treats an instance without Auth mail as supported (MIN-855)", () =>
   assert.equal(authEmailFinding({ MINDDY_AUTH_EMAIL: "1", SMTP_HOST: "supabase-mail" }, "full").state, "warn");
   assert.match(authEmailFinding({ MINDDY_AUTH_EMAIL: "1" }, "managed").detail, /sends confirmation/);
   assert.match(authEmailFinding({ MINDDY_AUTH_EMAIL: "0", SMTP_HOST: "smtp.example.test" }, "full").detail, /^off:/);
+});
+
+test("the doctor fails when TOTP is switched off, since administrators could not enroll (MIN-857)", () => {
+  assert.equal(totpFinding({}).state, "pass");
+  assert.equal(totpFinding({ GOTRUE_MFA_TOTP_ENROLL_ENABLED: "false" }).state, "fail");
+  const fromCompose = totpFinding({}, ["services:\n  auth:\n    environment:\n      GOTRUE_MFA_TOTP_VERIFY_ENABLED: \"false\"\n"]);
+  assert.equal(fromCompose.state, "fail");
+  assert.match(fromCompose.detail, /GOTRUE_MFA_TOTP_VERIFY_ENABLED=false.*admin dashboard is unreachable/);
+  assert.equal(totpFinding({}, ["GOTRUE_MFA_TOTP_ENROLL_ENABLED: \"true\""]).state, "pass");
+});
+
+test("the doctor reports a local owner marker that does not apply (MIN-857)", () => {
+  assert.equal(localOwnerAdminFinding({}), null);
+  assert.equal(localOwnerAdminFinding({ MINDDY_LOCAL_OWNER_ADMIN: "0" }), null);
+  assert.equal(
+    localOwnerAdminFinding({ MINDDY_LOCAL_OWNER_ADMIN: "1", MINDDY_PUBLIC_APP_URL: "http://localhost:6463" }).state,
+    "pass",
+  );
+  const server = localOwnerAdminFinding({ MINDDY_LOCAL_OWNER_ADMIN: "1", MINDDY_PUBLIC_APP_URL: "https://minddy.example.com" });
+  assert.equal(server.state, "warn");
+  assert.match(server.detail, /ignored/);
+  assert.equal(
+    localOwnerAdminFinding({ MINDDY_LOCAL_OWNER_ADMIN: "1", MINDDY_EDITION: "cloud", MINDDY_PUBLIC_APP_URL: "http://localhost:3000" }).state,
+    "warn",
+  );
 });

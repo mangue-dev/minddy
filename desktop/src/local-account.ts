@@ -154,3 +154,30 @@ export async function localAccountSession(root: string | null): Promise<LocalAcc
     return null;
   }
 }
+
+/**
+ * Gives the managed account the password its owner chose (MIN-857), so they
+ * can confirm what asks for one, such as deleting the account, then keeps it
+ * in the keychain for the next sign-ins. False when this folder has no
+ * managed account or the local Supabase refused.
+ */
+export async function setLocalAccountPassword(root: string, password: string): Promise<boolean> {
+  const stored = readStored();
+  if (!stored || path.resolve(stored.root) !== path.resolve(root)) return false;
+  const keys = readKeys(root);
+  if (!keys || !(await safeStorage.isAsyncEncryptionAvailable())) return false;
+  try {
+    const list = await admin(keys, "/admin/users?page=1&per_page=1000", { method: "GET" });
+    const id = list.ok ? ownerIdFromUserList(await list.json(), stored.email) : null;
+    if (!id) return false;
+    const updated = await admin(keys, `/admin/users/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({ password }),
+    });
+    if (!updated.ok) return false;
+    await writeStored({ email: stored.email, root: stored.root }, password);
+    return true;
+  } catch {
+    return false;
+  }
+}

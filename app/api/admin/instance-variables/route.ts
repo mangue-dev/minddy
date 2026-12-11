@@ -1,8 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
-import { getAuthedAdmin } from "@/lib/server/admin";
-import { hasFreshAal2Verification, REAUTH_REQUIRED_CODE } from "@/lib/server/reauth";
+import { getAuthedAdmin, secondFactorWaived } from "@/lib/server/admin";
+import { hasMfaEnabled } from "@/lib/mfa";
+import {
+  hasFreshAal2Verification,
+  hasFreshPrimaryAuthentication,
+  REAUTH_REQUIRED_CODE,
+} from "@/lib/server/reauth";
 import {
   clearInstanceVariable,
   instanceOverridesStatus,
@@ -27,7 +32,9 @@ import { getInstanceVariable } from "@/lib/instance-variables";
  * POST   { key, index }  restores a version of the history.
  *
  * Every call re-runs the live admin check; a secret or `ADMIN_EMAILS` also
- * needs a second factor presented in the last minutes. Each change reaches
+ * needs a second factor presented in the last minutes. On the desktop app's
+ * local instance, an administrator without a second factor presents a recent
+ * sign-in instead (MIN-857), which the app replays without asking. Each change reaches
  * every administrator's inbox. On Minddy Cloud, or without
  * `MINDDY_CONFIG_OVERRIDES=1` in the environment file, nothing can be written.
  */
@@ -50,6 +57,7 @@ async function requireAdmin(request: NextRequest): Promise<Gate> {
 
 async function requireFreshFactor(key: string, claims: Record<string, unknown>): Promise<NextResponse | null> {
   if (!getInstanceVariable(key)?.sensitive || hasFreshAal2Verification(claims)) return null;
+  if (secondFactorWaived() && !hasMfaEnabled(claims.app_metadata) && hasFreshPrimaryAuthentication(claims)) return null;
   const t = await getTranslations("ApiErrors");
   return NextResponse.json({ error: t("mfaReauthTooOld"), code: REAUTH_REQUIRED_CODE }, { status: 403 });
 }

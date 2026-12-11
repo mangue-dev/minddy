@@ -63,7 +63,11 @@ whatever is missing, clones the published release into the chosen folder
 (default `~/minddy`), prepares minimal Supabase and the production build, starts
 minddy, and creates a local administrator account (`owner@local.minddy.app`)
 whose generated password stays in the system keychain. There is no sign-up or
-email step: the app opens the instance already signed in. A failed step shows
+email step: the app opens the instance already signed in. On that instance
+only, administrators open the admin dashboard without a second factor
+(`MINDDY_LOCAL_OWNER_ADMIN=1`, honored only on a loopback app address); **Set my
+password** in the security settings gives the account a password for a browser
+on the same computer. A failed step shows
 its last output line, and **Try again** resumes in the same folder.
 
 To prepare the clone yourself instead, use a clean clone:

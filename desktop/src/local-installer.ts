@@ -20,6 +20,7 @@ import {
   launcherSupportsPrepareOnly,
   withAdminEmail,
   withConfigOverrides,
+  withLocalOwnerAdmin,
   type InstallMessage,
   type LocalInstallFolderState,
   type LocalInstallProgress,
@@ -192,7 +193,7 @@ export async function runLocalInstall(
     if (managedAccount) {
       const envFile = path.join(root, ".env.local");
       const env = existsSync(envFile) ? readFileSync(envFile, "utf8") : "";
-      writeFileSync(envFile, withConfigOverrides(withAdminEmail(env, LOCAL_ACCOUNT_EMAIL)), { encoding: "utf8", mode: 0o600 });
+      writeFileSync(envFile, withLocalOwnerAdmin(withConfigOverrides(withAdminEmail(env, LOCAL_ACCOUNT_EMAIL))), { encoding: "utf8", mode: 0o600 });
       // The choice is written, not left to the bootstrap's default: a release
       // whose bootstrap takes this file for an earlier installation would turn
       // encryption off (MIN-1141).

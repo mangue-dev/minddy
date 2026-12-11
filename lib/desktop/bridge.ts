@@ -84,6 +84,12 @@ export interface DesktopBridge {
    * else: another server, or an installation the app did not create.
    */
   localSession?(): Promise<LocalAccountSession | null>;
+  /**
+   * Gives the managed local account a password its owner chose, and keeps
+   * signing in with it (MIN-857). False when the app does not manage the
+   * account of the page's instance, or the change failed.
+   */
+  setLocalPassword?(password: string): Promise<boolean>;
   /** Run an explicitly requested shell update check. */
   checkForUpdates?(): Promise<void>;
   /** Explicit notification support. Optional only for older installed shells. */

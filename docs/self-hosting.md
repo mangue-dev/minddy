@@ -224,7 +224,14 @@ the instance as below. Its last step creates the instance's owner in the local
 Supabase (`owner@local.minddy.app`, administrator through `ADMIN_EMAILS`, named
 after the computer's account) with a generated password kept in the system
 keychain; from then on the app signs that account in by itself whenever the
-window shows this instance, so there is no email or password to type. A clone
+window shows this instance, so there is no email or password to type. The
+installer also writes `MINDDY_LOCAL_OWNER_ADMIN=1` (added at the next start to
+an instance installed earlier): the server then waives the second factor for
+administrators, but only on the self-hosted edition with a loopback
+`MINDDY_PUBLIC_APP_URL` (`lib/local-owner-admin.ts`), and ignores the marker
+with a warning anywhere else. **Set my password** in the security settings gives
+that account a password for a browser on the same computer and updates the
+keychain copy. A clone
 you prepared yourself keeps its own accounts and normal sign-in. A failed step
 shows its last output line; **Try again** resumes without downloading again.
 

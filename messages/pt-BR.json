@@ -3547,7 +3547,14 @@
     "signOutSessionConfirmTitle": "Sair de {device}?",
     "signOutSessionConfirmDescription": "Esse dispositivo volta para a tela de entrada. O dispositivo que você está usando continua conectado.",
     "signOutSessionToast": "Você saiu de {device}.",
-    "signOutSessionError": "Não foi possível sair desse dispositivo. Tente de novo."
+    "signOutSessionError": "Não foi possível sair desse dispositivo. Tente de novo.",
+    "localPasswordTitle": "Senha",
+    "localPasswordLabel": "Senha de acesso",
+    "localPasswordHint": "O minddy faz seu login neste computador sozinho. Defina uma senha que você conheça para confirmar as ações que pedem uma, como excluir sua conta.",
+    "localPasswordButton": "Definir minha senha",
+    "localPasswordDialogDescription": "O minddy continua fazendo seu login neste computador. Use esta senha quando uma ação pedir.",
+    "localPasswordSaved": "Senha salva",
+    "localPasswordFailed": "Não foi possível salvar a senha. Tente de novo."
   },
   "Agent": {
     "sectionTitle": "Numo",
@@ -5217,7 +5224,21 @@
       "findAccount": "Buscar conta",
       "openAccount": "Abrir conta",
       "lookupFailed": "Não foi possível buscar a conta. Confira o e-mail e tente novamente.",
-      "detailsFailed": "Não foi possível carregar a cobrança e o uso. Abra a conta para tentar novamente."
+      "detailsFailed": "Não foi possível carregar a cobrança e o uso. Abra a conta para tentar novamente.",
+      "roleLabel": "Função de administrador",
+      "roleHint": "Esta conta administra a instância.",
+      "roleAllowlistedHint": "O endereço dela está em ADMIN_EMAILS, então ela administra a instância seja qual for a função. Altere ADMIN_EMAILS nas variáveis da instância.",
+      "roleAdministrator": "Administrador",
+      "roleGrant": "Tornar administrador",
+      "roleRemove": "Remover função",
+      "roleGrantTitle": "Tornar {name} administrador?",
+      "roleGrantDescription": "A conta poderá gerenciar contas e alterar as configurações desta instância pela administração.",
+      "roleRemoveTitle": "Remover a função de administrador de {name}?",
+      "roleRemoveDescription": "A conta perde na hora o acesso à administração. A conta e o conteúdo dela continuam.",
+      "roleGranted": "Função de administrador atribuída",
+      "roleRemoved": "Função de administrador removida",
+      "roleFailed": "Não foi possível alterar a função. Tente de novo.",
+      "roleLastAdmin": "Este é o último administrador. Torne outra conta administradora primeiro."
     },
     "byok": {
       "borderDefault": "Padrão para toda a conta"
@@ -5554,6 +5575,11 @@
           "desc": "Serve a configuração de modelos de IA desta instância em /api/recommended-models para outras instâncias importarem."
         }
       }
+    },
+    "twoFactorRequired": {
+      "title": "Ative a autenticação de dois fatores para administrar esta instância",
+      "description": "Os administradores entram com um código de um app autenticador, além da senha. Ative-a nas suas configurações de segurança e volte aqui.",
+      "action": "Abrir configurações de segurança"
     }
   },
   "Legal": {

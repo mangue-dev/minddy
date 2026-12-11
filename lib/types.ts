@@ -1632,7 +1632,14 @@ export interface AdminAccountSummary {
 }
 
 /** Billing and quota details loaded only when a support account is opened. */
+/** How an account administers the instance (MIN-857): by role, by address, both or neither. */
+export interface AdminRoleState {
+  role: boolean;
+  allowlisted: boolean;
+}
+
 export interface AdminUserRow extends AdminAccountSummary {
+  administrator: AdminRoleState;
   billing: {
     planId: BillingPlanId;
     /** Mirror of BillingPlanSource (lib/server/billing-accounts, server-only). */
