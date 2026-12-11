@@ -3,6 +3,18 @@
 Each folder contains `intent.md`, its Playwright `shot.mjs`, lossless PNGs in
 `out/`, and a run history in `history.jsonl`.
 
+## December 11, 2026 refresh (0.50.0)
+
+The landing shots were recaptured on `https://preview.minddy.app` serving
+`5bed9af3`, in six locales and both themes, then
+published with `publish.mjs --shots` and `focus-marketing.mjs`. Seeds `015`
+and `017` were reapplied for the Dec 7-20 cycle. Routines moved to a project
+tab, so `routines` now opens Aurora's Routines tab. Board cards name their
+project only through the project mark, so the `cycle` check reads its
+accessible name as well as the text. `pull-request` runs with
+`--capture-only`. Run `clear-tabs.mjs` before each shot: it keeps one tab,
+so the previous shot's tab stays next to the current one.
+
 ## November 17, 2026 refresh (0.40.0)
 
 The eleven landing shots were recaptured on `https://preview.minddy.app`

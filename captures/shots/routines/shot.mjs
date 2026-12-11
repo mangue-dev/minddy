@@ -11,6 +11,7 @@
 import { openPage, settle, shoot, CAPTURE, CAPTURE_VARIANTS } from "../../lib/browser.mjs";
 import { publishShot, writeManifest } from "../../lib/publish.mjs";
 import { catalog } from "../../lib/messages.mjs";
+import { auroraProjectId } from "../../lib/config.mjs";
 
 const SLOT = "routines";
 const OUT = "captures/shots/routines/out";
@@ -25,10 +26,13 @@ const VARIANTS = CAPTURE_VARIANTS;
  */
 const ROUTINE = "Weekly security review";
 
+// Routines are a project tab since MIN-1100; the demo routines live on Aurora.
+const AURORA = auroraProjectId(CAPTURE.baseUrl);
+
 async function capture({ locale, theme }) {
   const { browser, page } = await openPage({ theme, locale, viewport: VIEWPORT });
   try {
-    await page.goto(`${CAPTURE.baseUrl}/routines`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${CAPTURE.baseUrl}/projects/${AURORA}/routines`, { waitUntil: "domcontentloaded" });
     await settle(page, { expect: `text=${ROUTINE}` });
 
     // Nothing is selected on arrival: the main pane shows the “pick a
