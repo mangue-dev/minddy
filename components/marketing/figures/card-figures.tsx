@@ -850,7 +850,7 @@ export function VersionHistory() {
           <li key={index} className={cn("rounded-xl border border-border px-3 py-2.5", version.open && "bg-muted/50")}>
             <div className="flex items-center gap-2 text-xs">
               <UserAvatar seed={version.member.avatar_seed} className="size-5" />
-              <span className="font-medium">{version.member.full_name}</span>
+              <span className="font-medium">{version.member.full_name}</span>{" "}
               <span className="ml-1 text-muted-foreground">
                 {format.relativeTime(new Date(now.getTime() - version.minutes * 60_000), now)}
               </span>

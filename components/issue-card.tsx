@@ -305,7 +305,7 @@ function CommentFollowUpPick({
       </TooltipTrigger>
       <TooltipContent>
         <span className="flex flex-col gap-0.5">
-          <span>{label}</span>
+          <span>{label}</span>{" "}
           <span>{t("commentsPromptAction")}</span>
         </span>
       </TooltipContent>

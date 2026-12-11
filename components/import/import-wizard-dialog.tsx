@@ -190,7 +190,7 @@ export function ImportWizardDialog({
               <div className="flex flex-wrap gap-1.5">
                 {statusCounts.map(({ status, count: n }) => (
                   <Badge key={status} variant="secondary" className="gap-1.5 font-normal">
-                    {tStatus(status)}
+                    {tStatus(status)}{" "}
                     <span className="tabular-nums text-muted-foreground">{n}</span>
                   </Badge>
                 ))}

@@ -80,7 +80,7 @@ export function HomeSmartAssignWarning() {
                 />
                 <span className="max-w-56 truncate font-medium">
                   {project?.name || warning.projectName}
-                </span>
+                </span>{" "}
                 <span className="text-muted-foreground">
                   {t("smartAssignWarningMissing", {
                     count: warning.missingCount,

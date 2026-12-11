@@ -242,7 +242,7 @@ export function PrReadinessIcon({
       label={
         autoMerge ? (
           <span className="flex flex-col gap-0.5">
-            <span>{state}</span>
+            <span>{state}</span>{" "}
             <span>{t("autoMergeWhenReady")}</span>
           </span>
         ) : (

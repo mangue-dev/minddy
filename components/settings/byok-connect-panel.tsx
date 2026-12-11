@@ -222,6 +222,7 @@ export function ByokConnectPanel({
             </span>
             <span className="flex min-w-0 gap-3 font-mono text-xs text-muted-foreground">
               {key.base_url && <span className="min-w-0 truncate">{key.base_url}</span>}
+              {key.base_url && key.key_prefix && " "}
               {key.key_prefix && <span className="shrink-0">{key.key_prefix}</span>}
             </span>
           </div>

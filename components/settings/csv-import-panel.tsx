@@ -98,7 +98,7 @@ export function CsvImportPanel({
           <div className="flex flex-wrap gap-1.5">
             {statusCounts.map(({ status, count }) => (
               <Badge key={status} variant="secondary" className="gap-1.5 font-normal">
-                {tStatus(status)}
+                {tStatus(status)}{" "}
                 <span className="tabular-nums text-muted-foreground">{count}</span>
               </Badge>
             ))}

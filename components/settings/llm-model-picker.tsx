@@ -129,7 +129,7 @@ export function LlmModelPicker({
             {resolvedModel ? logoFor(resolvedModel) : null}
             <span className="truncate">
               {resolvedModel ? formatModelName(resolvedModel) : defaultLabel}
-            </span>
+            </span>{" "}
             <span className="shrink-0 text-muted-foreground">{reasoningLabel}</span>
           </span>
           <ChevronDownIcon className="pointer-events-none ml-2 size-4 shrink-0 text-muted-foreground" />

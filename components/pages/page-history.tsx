@@ -429,7 +429,7 @@ function versionLabel(
 ): ReactNode {
   return (
     <span className="flex min-w-0 gap-2">
-      <span className="truncate">{version.author_name || t("someone")}</span>
+      <span className="truncate">{version.author_name || t("someone")}</span>{" "}
       <span className="shrink-0 text-muted-foreground">
         {format.relativeTime(new Date(version.created_at), new Date())}
       </span>

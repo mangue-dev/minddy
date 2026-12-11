@@ -433,7 +433,7 @@ export function RoutineDetail({
                                         )}
                                       </span>
                                     ) : null}
-                                    {run.subject_id && run.subject_type ? <span className="block truncate text-[0.6875rem] text-muted-foreground"><span className="mr-2">{t(`source_${run.subject_type}`)}</span>{run.subject_id}</span> : null}
+                                    {run.subject_id && run.subject_type ? <span className="block truncate text-[0.6875rem] text-muted-foreground"><span className="mr-1">{t(`source_${run.subject_type}`)}</span>{" "}{run.subject_id}</span> : null}
                                   </button>
                                 </td>
                                 <td className="tabular-nums text-muted-foreground">

@@ -2279,7 +2279,7 @@ function FeedbackDetail({
             {post.merge_events.map((event) => (
               <div key={event.id} className="flex items-center justify-between gap-2 text-xs">
                 <span className="flex min-w-0 gap-3">
-                  <span className="min-w-0 truncate">{event.dup_title ?? event.dup_id}</span>
+                  <span className="min-w-0 truncate">{event.dup_title ?? event.dup_id}</span>{" "}
                   <span className="shrink-0 text-muted-foreground">
                     {event.performed_by === "ai" ? t("byAi") : t("byTeam")}
                     {event.confidence !== null &&

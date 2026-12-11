@@ -143,7 +143,7 @@ export function DatabaseColumnName({
         label={
           property ? (
             <span className="flex flex-col gap-0.5">
-              <span>{name}</span>
+              <span>{name}</span>{" "}
               <span>{t("dragColumnHint")}</span>
             </span>
           ) : (

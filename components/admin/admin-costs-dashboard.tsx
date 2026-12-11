@@ -562,7 +562,7 @@ function RankCard({
                     <div className={cn("h-full rounded-full", entry.shareColor)} style={{ width: `${Math.max(entry.share * 100, entry.share > 0 ? 2 : 0)}%` }} />
                   </div>
                   <span className="flex w-28 shrink-0 justify-end gap-2 text-[0.6875rem] text-muted-foreground">
-                    <span className="shrink-0 tabular-nums">{format.number(entry.share, { style: "percent" })}</span>
+                    <span className="shrink-0 tabular-nums">{format.number(entry.share, { style: "percent" })}</span>{" "}
                     <span className="truncate">{entry.detail}</span>
                   </span>
                 </div>

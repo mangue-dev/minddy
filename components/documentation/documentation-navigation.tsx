@@ -107,7 +107,7 @@ export function DocumentationSearch({ articles, locale, initialQuery = "", label
     <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" aria-label={labels.search}
       aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <HugeiconsIcon icon={Search01Icon} className="size-4" aria-hidden />
-    </Button></TooltipTrigger><TooltipContent><span className="flex items-center gap-2">{labels.search}<span className="opacity-70">⌘K / Ctrl+K</span></span></TooltipContent></Tooltip>
+    </Button></TooltipTrigger><TooltipContent><span className="flex items-center gap-2">{labels.search}{" "}<span className="opacity-70">⌘K / Ctrl+K</span></span></TooltipContent></Tooltip>
     <CommandPalette isOpen={open} onClose={() => setOpen(false)} items={items} locale={locale}
       initialQuery={initialQuery} history={false} storagePrefix={`minddy-docs-${locale}`}
       categories={[{ id: "articles", label: labels.articles, placeholder: labels.search }]}

@@ -95,6 +95,7 @@ export function PullRequestPreviewFace({
         <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <HugeiconsIcon icon={CHECKS[checks.status].icon} className={cn("size-3.5 shrink-0", CHECKS[checks.status].tone)} />
           <span className="shrink-0">{checksLabel ?? t(CHECKS[checks.status].key, { count: checks.count })}</span>
+          {checks.names.length > 0 && " "}
           {checks.names.length > 0 && (
             <span className="ml-1.5 min-w-0 truncate">{checks.names.join(", ")}</span>
           )}
