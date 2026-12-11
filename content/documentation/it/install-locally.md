@@ -14,10 +14,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 14,
-  "sourceRevision": 13,
+  "revision": 15,
+  "sourceRevision": 14,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-11-11",
+  "updatedAt": "2026-12-11",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -51,13 +51,15 @@
       "components/auth/auth-chrome.tsx",
       "lib/desktop/local-account.ts",
       "desktop/src/local-account.ts",
+      "lib/desktop/local-encryption.ts",
+      "desktop/src/local-encryption.ts",
       "components/auth/auth-entry.tsx"
     ]
   },
   "review": {
-    "revision": 14,
-    "fact": "agent:claude-code (Aligned quoted UI labels with the MIN-885 copy audit, checked against messages/*.json; not checked in the running app; rest of the article unchanged since the previous review; no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 1 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-907 desktop app first launch on the single sign-in and sign-up screen: checked against components/auth/auth-entry.tsx, components/auth/auth-chrome.tsx and desktop/src/main.ts; no installation run; existing figures kept); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (it changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-907 desktop first-launch step, with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance)",
+    "revision": 15,
+    "fact": "agent:claude-code (Aligned quoted UI labels with the MIN-885 copy audit, checked against messages/*.json; not checked in the running app; rest of the article unchanged since the previous review; no figure recaptured); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 1 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (MIN-907 desktop app first launch on the single sign-in and sign-up screen: checked against components/auth/auth-entry.tsx, components/auth/auth-chrome.tsx and desktop/src/main.ts; no installation run; existing figures kept); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-1141 local instance encryption: checked against lib/desktop/local-encryption.ts, desktop/src/local-encryption.ts, desktop/src/local-installer.ts and scripts/self-hosting-encryption.mjs; no installation run; existing figures kept)",
+    "language": "agent:claude-code (it changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-907 desktop first-launch step, with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-1141 encryption passage, in the locale's register and glossary; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-11"
   },
   "related": [
@@ -75,7 +77,7 @@
       "src": "/documentation/it/install-locally-flow.svg",
       "alt": "Schema: App desktop seleziona il clone. Applicazione loopback: porta 6463. Supabase minimo e dati duraturi. Uscire ferma app e backend.",
       "caption": "L’app desktop controlla avvio e arresto dell’istanza locale; i dati devono restare conservati tra un avvio e l’altro.",
-      "revision": 14,
+      "revision": 15,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -107,7 +109,7 @@
       "src": "/documentation/it/install-locally-wizard.webp",
       "alt": "Assistente pubblico di installazione con il profilo per questo computer selezionato.",
       "caption": "Scegli l’installazione personale quando l’applicazione desktop deve gestire i servizi locali.",
-      "revision": 14,
+      "revision": 15,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -145,7 +147,7 @@ Node.js, pnpm e Supabase CLI si installano senza diritti di amministratore in un
 
 Git e Docker passano dalla conferma del tuo sistema. Su macOS, conferma gli strumenti di sviluppo da riga di comando nella finestra di Apple per ottenere Git. Su Windows, l’app aggiunge MinGit, la versione portatile di Git for Windows, alla stessa cartella dopo averne verificato il digest. Su macOS e Windows, l’app scarica Docker Desktop, verifica che sia firmato da Docker Inc, lo installa e lo apre. macOS può chiedere una password di amministratore; Windows chiede il permesso tramite Controllo account utente e mostra il programma di installazione di Docker. Accetta poi la licenza e le richieste di autorizzazione di Docker Desktop. Su Linux, un’unica richiesta di password del sistema installa Git con il gestore di pacchetti della tua distribuzione e Docker Engine con lo script ufficiale `get.docker.com` di Docker, avvia il servizio Docker e ti aggiunge al gruppo `docker`. Esci e accedi di nuovo perché il tuo account possa usare Docker, poi fai clic su **Riprova**.
 
-L’app ricorda poi la cartella e gestisce avvio e arresto dei servizi locali, come descritto in [Usare un clone preparato](#launch). Come un’installazione manuale, la nuova istanza cifra per impostazione predefinita i contenuti dello spazio di lavoro. Consulta la [crittografia dello spazio di lavoro](/it/documentazione/workspace-encryption#workspace-encryption).
+L’app ricorda poi la cartella e gestisce avvio e arresto dei servizi locali, come descritto in [Usare un clone preparato](#launch). Come un’installazione manuale, la nuova istanza cifra per impostazione predefinita i contenuti dello spazio di lavoro. L’app conserva una copia della chiave radice dell’istanza nel portachiavi del sistema e la riutilizza se reinstalli su dati Supabase mantenuti, così i contenuti cifrati in precedenza restano leggibili. Un’istanza installata con una versione precedente dell’app potrebbe essere partita senza crittografia: l’app la attiva all’avvio successivo, cifra i contenuti esistenti in background mentre lavori e mostra una notifica quando ha finito. Consulta la [crittografia dello spazio di lavoro](/it/documentazione/workspace-encryption#workspace-encryption).
 
 ![Schema: App desktop seleziona il clone. Applicazione loopback: porta 6463. Supabase minimo e dati duraturi. Uscire ferma app e backend.](/documentation/it/install-locally-flow.svg)
 
