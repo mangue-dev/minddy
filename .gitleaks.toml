@@ -212,12 +212,13 @@ secretGroup = 1
 keywords = ["http://", "https://"]
 
 [[rules.allowlists]]
-description = "Documented self-hosting examples and focused SSRF test fixtures."
+description = "Documented self-hosting examples, focused SSRF test fixtures and the desktop private-origin warning test."
 paths = [
   '''(?:^|/)docs/self-hosting\.md$''',
   '''(?:^|/)scripts/self-hosting-install\.mjs$''',
   '''(?:^|/)scripts/self-hosting-tools\.test\.mjs$''',
   '''(?:^|/)lib/(?:desktop/(?:local-models|server-origin)|server/(?:agent/(?:vm/opencode-permissions|origin)|forge-relay/webhook-secret-route|link-preview|safe-fetch|ssrf-surfaces)|session-cookies)\.test\.ts$''',
+  '''(?:^|/)components/desktop/server-choice\.test\.tsx$''',
 ]
 
 [[rules.allowlists]]
