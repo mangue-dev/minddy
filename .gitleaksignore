@@ -31,3 +31,8 @@ d87efeb967cbe47a8ab6dcfb0ccc238f6bee2a4c:components/app-sidebar.tsx:generic-api-
 # MIN-1136: synthetic IndexNow key of the submission script's test, replaced by
 # a value built at runtime in the next commit.
 eebca3f8f02285e1898c8b5ed8b3d3d878bef056:scripts/submit-indexnow.test.mjs:generic-api-key:18
+# MIN-857: synthetic private-network origins in the loopback tests of the local
+# owner admin marker, replaced by documentation-range public addresses in the
+# next commit.
+87b70938ae6c575f83ea8f4f139e589f0a973bea:lib/local-owner-admin.test.ts:minddy-internal-network-url:20
+87b70938ae6c575f83ea8f4f139e589f0a973bea:lib/local-owner-admin.test.ts:minddy-internal-network-url:33
