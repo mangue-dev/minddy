@@ -5235,6 +5235,7 @@
       "roleGrantDescription": "They’ll be able to manage accounts and change this instance’s settings from the admin dashboard.",
       "roleRemoveTitle": "Remove {name}’s admin role?",
       "roleRemoveDescription": "They lose access to the admin dashboard right away. Their account and content stay.",
+      "roleReauthDescription": "Enter the code from your authenticator app to change this role.",
       "roleGranted": "Admin role given",
       "roleRemoved": "Admin role removed",
       "roleFailed": "Couldn’t change the role. Try again.",

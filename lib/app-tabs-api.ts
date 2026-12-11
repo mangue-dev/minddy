@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/create-uuid";
 import type { AppTab, AppTabPatch } from "./app-tabs";
 import { fetchClientRead } from "./client-read";
 
@@ -15,7 +16,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 export const fetchAppTabs = (signal?: AbortSignal) => request<AppTab[]>("", { signal });
-export async function createAppTab(ensure: boolean, id = crypto.randomUUID(), signal?: AbortSignal): Promise<AppTab> {
+export async function createAppTab(ensure: boolean, id = createUuid(), signal?: AbortSignal): Promise<AppTab> {
   return (await request<{ tab: AppTab }>("", { method: "POST", body: JSON.stringify({ ensure, id }), signal })).tab;
 }
 export async function patchAppTab(tab: AppTab, patch: AppTabPatch, signal?: AbortSignal): Promise<AppTab> {

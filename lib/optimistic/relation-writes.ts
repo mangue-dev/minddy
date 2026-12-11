@@ -1,5 +1,6 @@
 "use client";
 
+import { createUuid } from "@/lib/create-uuid";
 import type { QueryClient } from "@tanstack/react-query";
 import { normalizeRelation } from "../relation-constants";
 import { GLOBAL_BOARD_KEY, issueRelationsKey } from "../query-keys";
@@ -117,7 +118,7 @@ export function restoreRelationInCaches(client: QueryClient, projectId: string, 
 /** Insert synchronously; reconcile or roll back only this addition. */
 export function addRelationOptimistically(client: QueryClient, projectId: string, input: CreateIssueRelationInput, save: () => Promise<IssueRelation>): Promise<IssueRelation> {
   const row: IssueRelation = {
-    id: `${temporaryPrefix}${crypto.randomUUID()}`,
+    id: `${temporaryPrefix}${createUuid()}`,
     ...normalizeRelation({ id: input.source_id, type: input.source_type }, input.type, { id: input.target_id, type: input.target_type }),
   };
   const pending = pendingWrites(client);

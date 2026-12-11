@@ -10,6 +10,7 @@
 // sending them on its own after the editor goes (CollabStream.detach). Effects
 // only own what stops with visibility: wake-ups, carets and the unload guard.
 
+import { createUuid } from "@/lib/create-uuid";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 
@@ -75,7 +76,7 @@ interface Member {
 }
 
 function sessionId(): string {
-  return crypto.randomUUID().replace(/-/g, "");
+  return createUuid().replace(/-/g, "");
 }
 
 /**

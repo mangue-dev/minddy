@@ -7,6 +7,7 @@ import { getAuthedUserAlongside, type AuthedResult } from "@/lib/server/api-auth
 import { getServiceClient } from "@/lib/supabase-service";
 import { hasTrustedAddress } from "@/lib/server/address-trust";
 import { hasMfaEnabled } from "@/lib/mfa";
+import { hasFreshAal2Verification, hasFreshPrimaryAuthentication } from "@/lib/server/reauth";
 import { resolveLocalOwnerAdmin } from "@/lib/local-owner-admin";
 import { BACKEND_REQUEST_TIMEOUT_MS } from "@/lib/backend-availability";
 
@@ -77,6 +78,16 @@ export function secondFactorWaived(): boolean {
     );
   }
   return state === "active";
+}
+
+/**
+ * Whether an administrator's session may make a change that hands out or
+ * takes back administration: a second factor presented in the last minutes,
+ * or, where the waiver applies to an account without one, a recent sign-in.
+ */
+export function hasFreshAdminFactor(claims: Record<string, unknown>): boolean {
+  if (hasFreshAal2Verification(claims)) return true;
+  return secondFactorWaived() && !hasMfaEnabled(claims.app_metadata) && hasFreshPrimaryAuthentication(claims);
 }
 
 /** A signed session for this user, with a session id the live lookup can check. */

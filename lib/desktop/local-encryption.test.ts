@@ -81,6 +81,12 @@ describe("encryption maintenance passes", () => {
     })).toEqual({ kind: "pass", progress: 0, unfinished: false, failedDomains: ["relay_provisioning", "invitations"] });
   });
 
+  it("does not count icons checked again on every pass as progress", () => {
+    expect(readMaintenancePass(200, {
+      project_icons: { scanned: 1, migrated: 0, verified: 1, conflicted: 0, orphaned: 0, failed: 0, interrupted: false },
+    })).toEqual({ kind: "pass", progress: 0, unfinished: false, failedDomains: [] });
+  });
+
   it("recognizes a disabled instance, a refused secret and a broken answer", () => {
     expect(readMaintenancePass(200, { skipped: true })).toEqual({ kind: "disabled" });
     expect(readMaintenancePass(401, { error: "unauthorized" })).toEqual({ kind: "unauthorized" });

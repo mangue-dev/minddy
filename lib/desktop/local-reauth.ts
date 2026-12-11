@@ -12,6 +12,7 @@
 
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { LOCAL_ACCOUNT_EMAIL, LOCAL_INSTANCE_ORIGIN } from "@/lib/desktop/local-account";
+import { hasMfaEnabled } from "@/lib/mfa";
 import { getSupabase } from "@/lib/supabase";
 
 /** Whether this page shows the app's local instance, signed in as its managed account. */
@@ -34,9 +35,17 @@ export function canSetLocalPassword(email: string | null | undefined): boolean {
 export async function replayLocalSignIn(email: string | null | undefined): Promise<boolean> {
   if (!isManagedLocalAccount(email)) return false;
   try {
+    // A password sign-in only reaches the first level. Once the owner has
+    // turned on two-factor authentication, it would replace their two-factor
+    // session with one the server refuses: they confirm a code instead.
+    const supabase = getSupabase();
+    const { data: current } = await supabase.auth.getSession();
+    if (hasMfaEnabled(current.session?.user?.app_metadata)) return false;
+    const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (assurance?.nextLevel === "aal2") return false;
     const session = await getDesktopBridge()!.localSession!();
     if (!session) return false;
-    const { error } = await getSupabase().auth.setSession(session);
+    const { error } = await supabase.auth.setSession(session);
     return !error;
   } catch {
     return false;

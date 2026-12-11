@@ -33,6 +33,7 @@
  *   its own unconfirmed work on top of it (see `rebuild`).
  */
 
+import { createUuid } from "@/lib/create-uuid";
 import type { Node as PMNode, Schema } from "@tiptap/pm/model";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
 import { Step, type StepMap } from "@tiptap/pm/transform";
@@ -602,7 +603,7 @@ export class CollabStream {
       submission: {
         field: this.field,
         base: sendable.version,
-        batchId: crypto.randomUUID(),
+        batchId: createUuid(),
         clientId: this.clientId,
         steps: json,
         ...(presentation ? { presentation: true } : {}),

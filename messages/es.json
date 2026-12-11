@@ -5235,6 +5235,7 @@
       "roleGrantDescription": "Podrá gestionar las cuentas y cambiar los ajustes de esta instancia desde la administración.",
       "roleRemoveTitle": "¿Quitar el rol de administrador a {name}?",
       "roleRemoveDescription": "Pierde el acceso a la administración al instante. Su cuenta y su contenido se mantienen.",
+      "roleReauthDescription": "Introduce el código de tu app de autenticación para cambiar este rol.",
       "roleGranted": "Rol de administrador asignado",
       "roleRemoved": "Rol de administrador retirado",
       "roleFailed": "No se pudo cambiar el rol. Inténtalo de nuevo.",

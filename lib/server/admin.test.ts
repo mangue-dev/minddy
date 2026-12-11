@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
-const { getAdminAccess, isAdminAccountLive, isAdminUser } = await import("./admin");
+const { getAdminAccess, hasFreshAdminFactor, isAdminAccountLive, isAdminUser } = await import("./admin");
 
 function account(overrides: Record<string, unknown> = {}) {
   return {
@@ -289,6 +289,26 @@ describe("the desktop app's local owner (MIN-857)", () => {
     await expect(isAdminUser({ id: ADMIN }, aal1())).resolves.toBe(false);
     getUserById.mockResolvedValue(account());
     await expect(isAdminUser({ id: ADMIN }, claims())).resolves.toBe(true);
+  });
+});
+
+describe("hasFreshAdminFactor (MIN-857)", () => {
+  const now = Math.floor(Date.now() / 1000);
+  const totp = (age: number) => ({ aal: "aal2", amr: [{ method: "totp", timestamp: now - age }] });
+  const password = (age: number, appMetadata: Record<string, unknown> = {}) =>
+    ({ aal: "aal1", amr: [{ method: "password", timestamp: now - age }], app_metadata: appMetadata });
+
+  it("asks for a second factor presented in the last minutes", () => {
+    expect(hasFreshAdminFactor(totp(60))).toBe(true);
+    expect(hasFreshAdminFactor(totp(3_600))).toBe(false);
+    expect(hasFreshAdminFactor(password(60))).toBe(false);
+  });
+
+  it("takes a recent sign-in on the local owner's instance, for an account without a second factor", () => {
+    setLocal({ MINDDY_LOCAL_OWNER_ADMIN: "1", MINDDY_EDITION: "self-hosted", MINDDY_PUBLIC_APP_URL: "http://localhost:6463" });
+    expect(hasFreshAdminFactor(password(60))).toBe(true);
+    expect(hasFreshAdminFactor(password(3_600))).toBe(false);
+    expect(hasFreshAdminFactor(password(60, { mfa_enabled: true }))).toBe(false);
   });
 });
 

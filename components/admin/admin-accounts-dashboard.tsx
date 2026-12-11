@@ -38,6 +38,7 @@ import { AppTooltip } from "@/components/ui/app-tooltip";
 import { fetchSeeded } from "@/lib/server-seed";
 import { ShareLinkField } from "@/components/pages/share-choices";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { ReauthDialog, SaveError, useGuardedWrite, type ErrorKeys } from "@/components/admin/admin-guarded-write";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,6 +62,9 @@ const NO_OVERRIDE = "none";
  * don't move. Only offered when a gift is already in progress — otherwise
  *  “do not change” would change nothing at all. */
 const KEEP_DURATION = "keep";
+
+/** The role change's refusals the server names (MIN-857). */
+const ROLE_ERROR_KEYS: ErrorKeys = { last_admin: "users.roleLastAdmin" };
 
 function fmtCost(n: number): string {
   if (n === 0) return "$0";
@@ -128,6 +132,7 @@ function UserSheet({
   /** The role change waiting for its confirmation (MIN-857). */
   const [roleChange, setRoleChange] = useState<"grant" | "revoke" | null>(null);
   const [savingRole, setSavingRole] = useState(false);
+  const { run: runGuarded, reauth, closeReauth } = useGuardedWrite(ROLE_ERROR_KEYS);
   const [duration, setDuration] = useState<string>(DEFAULT_GIFT_DURATION);
   const [note, setNote] = useState("");
   const [savingPlan, setSavingPlan] = useState(false);
@@ -219,24 +224,21 @@ function UserSheet({
     if (savingRole || !user) return;
     setSavingRole(true);
     try {
-      const response = await fetch("/api/admin/users/role", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: user.userId, admin: grant }),
-      });
-      const data = (await response.json().catch(() => ({}))) as {
-        administrator?: AdminUserRow["administrator"];
-        error?: string;
-      };
-      if (response.status === 409 && data.error === "last_admin") {
-        toast.error(t("users.roleLastAdmin"));
-        return;
-      }
-      if (!response.ok || !data.administrator) throw new Error("role");
-      onChanged({ userId: user.userId, administrator: data.administrator });
-      toast.success(grant ? t("users.roleGranted") : t("users.roleRemoved"));
-    } catch {
-      toast.error(t("users.roleFailed"));
+      // Changing who administers asks for a recent second factor, like
+      // ADMIN_EMAILS: a refusal opens the code dialog, then runs again.
+      await runGuarded(async () => {
+        const response = await fetch("/api/admin/users/role", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: user.userId, admin: grant }),
+        });
+        const data = (await response.json().catch(() => ({}))) as {
+          administrator?: AdminUserRow["administrator"];
+          code?: string;
+        };
+        if (!response.ok || !data.administrator) throw new SaveError(data.code ?? null, t("users.roleFailed"));
+        onChanged({ userId: user.userId, administrator: data.administrator });
+      }, grant ? t("users.roleGranted") : t("users.roleRemoved"));
     } finally {
       setSavingRole(false);
       setRoleChange(null);
@@ -668,6 +670,12 @@ function UserSheet({
         cancelLabel={tCommon("cancel")}
         onConfirm={() => saveRole(false)}
         isLoading={savingRole}
+      />
+      <ReauthDialog
+        request={reauth}
+        onClose={closeReauth}
+        errorKeys={ROLE_ERROR_KEYS}
+        description={t("users.roleReauthDescription")}
       />
     </Sheet>
   );

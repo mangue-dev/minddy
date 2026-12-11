@@ -179,15 +179,51 @@ export async function adminRoleStateOf(userId: string): Promise<AdminRoleState |
   return { role: hasAdminRole(data.user), allowlisted: isAdminEmail(data.user.email) };
 }
 
+/**
+ * Whether `ADMIN_EMAILS` names a confirmed account other than `userId`. An
+ * address nobody signed up with administers nothing, so it does not keep the
+ * instance administered.
+ */
+async function anotherAllowlistedAccount(userId: string, targetEmail: string | undefined): Promise<boolean> {
+  const own = targetEmail?.trim().toLowerCase() ?? "";
+  const addresses = (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter((email) => email && email !== own);
+  if (addresses.length === 0) return false;
+  const service = getServiceClient();
+  const accounts = await Promise.all(addresses.map((email) =>
+    service.rpc("get_admin_account", { p_email: email, p_user_id: null })));
+  return accounts.some(({ data, error }) => {
+    if (error) throw new Error(error.message);
+    const row = (data as Array<{ user_id: string; email_confirmed: boolean }> | null)?.[0];
+    return Boolean(row?.email_confirmed && row.user_id !== userId);
+  });
+}
+
 export type AdminRoleChange =
   | { ok: true; administrator: AdminRoleState }
   | { ok: false; reason: "not_found" | "last_admin" };
 
+/** Whether someone other than `userId` administers the instance, by role or by a confirmed `ADMIN_EMAILS` account. */
+async function anotherAdministrator(userId: string, targetEmail: string | undefined): Promise<boolean> {
+  const { data: roleAdmins, error } = await getServiceClient().rpc("get_role_admin_accounts");
+  if (error) throw new Error(error.message);
+  if (((roleAdmins ?? []) as { user_id: string }[]).some((row) => row.user_id !== userId)) return true;
+  return anotherAllowlistedAccount(userId, targetEmail);
+}
+
 /**
  * Gives (MIN-857) or takes back the admin role. Taking it back is refused
  * when nobody else would administer the instance: no other account holds
- * the role and `ADMIN_EMAILS` names no other address. An address in
+ * the role and `ADMIN_EMAILS` names no other confirmed account. An address in
  * `ADMIN_EMAILS` stays an administrator whatever its role.
+ *
+ * Two administrators taking each other's role at the same moment would both
+ * pass the check before either write lands. So the check runs again after
+ * the write, and an account that finds itself the last one gets its role
+ * back: whatever the order, the later of the two writes sees the other gone
+ * and is undone, and one administrator always remains (MIN-1148).
  */
 export async function setAdminRole(userId: string, grant: boolean): Promise<AdminRoleChange> {
   const service = getServiceClient();
@@ -195,22 +231,19 @@ export async function setAdminRole(userId: string, grant: boolean): Promise<Admi
   if (error || !data?.user) return { ok: false, reason: "not_found" };
   const target = data.user;
   if (hasAdminRole(target) !== grant) {
-    if (!grant) {
-      const { data: roleAdmins, error: listError } = await service.rpc("get_role_admin_accounts");
-      if (listError) throw new Error(listError.message);
-      const otherRoleAdmin = ((roleAdmins ?? []) as { user_id: string }[]).some((row) => row.user_id !== userId);
-      const targetEmail = target.email?.trim().toLowerCase() ?? "";
-      const otherAddress = (process.env.ADMIN_EMAILS ?? "")
-        .split(",")
-        .map((email) => email.trim().toLowerCase())
-        .some((email) => email && email !== targetEmail);
-      if (!otherRoleAdmin && !otherAddress) return { ok: false, reason: "last_admin" };
-    }
+    if (!grant && !(await anotherAdministrator(userId, target.email))) return { ok: false, reason: "last_admin" };
     // GoTrue merges `app_metadata` key by key: the other keys stay.
     const { error: updateError } = await service.auth.admin.updateUserById(userId, {
       app_metadata: { role: grant ? "admin" : null },
     });
     if (updateError) throw new Error(updateError.message);
+    if (!grant && !(await anotherAdministrator(userId, target.email))) {
+      const { error: restoreError } = await service.auth.admin.updateUserById(userId, {
+        app_metadata: { role: "admin" },
+      });
+      if (restoreError) throw new Error(restoreError.message);
+      return { ok: false, reason: "last_admin" };
+    }
   }
   return { ok: true, administrator: { role: grant, allowlisted: isAdminEmail(target.email) } };
 }

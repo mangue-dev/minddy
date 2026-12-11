@@ -5235,6 +5235,7 @@
       "roleGrantDescription": "Ce compte pourra gérer les comptes et modifier les paramètres de cette instance depuis l’administration.",
       "roleRemoveTitle": "Retirer le rôle d’administrateur de {name} ?",
       "roleRemoveDescription": "Ce compte perd aussitôt l’accès à l’administration. Le compte et son contenu restent.",
+      "roleReauthDescription": "Saisissez le code de votre application d’authentification pour modifier ce rôle.",
       "roleGranted": "Rôle d’administrateur attribué",
       "roleRemoved": "Rôle d’administrateur retiré",
       "roleFailed": "Impossible de modifier le rôle. Réessayez.",

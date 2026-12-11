@@ -94,6 +94,10 @@ services:
       LOGFLARE_PRIVATE_ACCESS_TOKEN: ""
       DASHBOARD_PASSWORD: ""
       SMTP_PASS: ""
+      REALTIME_DB_ENC_KEY: ""
+      S3_PROTOCOL_ACCESS_KEY_ID: ""
+      S3_PROTOCOL_ACCESS_KEY_SECRET: ""
+      MINIO_ROOT_PASSWORD: ""
     expose:
       - "3000"
     depends_on:

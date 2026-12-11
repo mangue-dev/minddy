@@ -36,3 +36,6 @@ eebca3f8f02285e1898c8b5ed8b3d3d878bef056:scripts/submit-indexnow.test.mjs:generi
 # next commit.
 87b70938ae6c575f83ea8f4f139e589f0a973bea:lib/local-owner-admin.test.ts:minddy-internal-network-url:20
 87b70938ae6c575f83ea8f4f139e589f0a973bea:lib/local-owner-admin.test.ts:minddy-internal-network-url:33
+# MIN-1148: a sample ADMIN_EMAILS address on a non-example domain in the
+# last-admin guard test, moved to example.test in the next commit.
+c375fb2607cdbb305e016250183ceacd90c24f45:lib/server/admin-role-route.test.ts:minddy-personal-email-marker:94

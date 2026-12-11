@@ -70,8 +70,12 @@ export function withCronSecret(envText: string, generateKey: () => string): stri
   return parseEnvFile(envText)[CRON_SECRET_KEY] ? envText : withEnvValue(envText, CRON_SECRET_KEY, generateKey());
 }
 
-/** Counters that mean a pass changed something, so another may find more. */
-const PROGRESS_COUNTERS = ["migrated", "encrypted", "scrubbed", "rotated", "verified", "marked", "advanced", "purged"];
+/**
+ * Counters that mean a pass changed something, so another may find more.
+ * `verified` is not one: the project icon pass checks every icon again on each
+ * run, so an instance with one icon would never reach a pass with no progress.
+ */
+const PROGRESS_COUNTERS = ["migrated", "encrypted", "scrubbed", "rotated", "marked", "advanced", "purged"];
 
 export type MaintenancePass =
   | { kind: "disabled" }

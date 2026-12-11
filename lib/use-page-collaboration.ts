@@ -10,6 +10,7 @@
 // subscriptions, timers and caret presence. A session left behind by an
 // unmounted surface holds no timer once its pending steps are confirmed.
 
+import { createUuid } from "@/lib/create-uuid";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { EditorState, type Transaction } from "@tiptap/pm/state";
@@ -130,7 +131,7 @@ function retiredPending(): CollabStream[] {
 }
 
 function sessionId(): string {
-  return crypto.randomUUID().replace(/-/g, "");
+  return createUuid().replace(/-/g, "");
 }
 
 function transportFor(
