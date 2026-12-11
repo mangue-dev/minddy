@@ -663,6 +663,7 @@ async function renderToolList(list: ToolList, locale: Locale, canonical: string)
     return source ? `[${text}](${absolute(source)})` : text;
   };
   const name = (tool: (typeof tools)[number]) => (tool.ours ? `${tool.name} (${t("ours")})` : tool.name);
+  const importGuide = IMPORT_GUIDES.find((guide) => guide.id === list.importGuide) ?? null;
 
   return [
     header(tl("metaTitle"), tl("metaDescription"), canonical, locale),
@@ -684,6 +685,7 @@ async function renderToolList(list: ToolList, locale: Locale, canonical: string)
         tool.comparisonSlug ? `[${t("compareLink", { name: tool.name })}](${absolute(`/alternatives/${tool.comparisonSlug}`)})` : null,
       ].filter(Boolean).join(" "),
     ]),
+    ...(importGuide ? await renderImportGuide(importGuide, locale) : []),
     links(locale),
   ].join("\n\n") + "\n";
 }

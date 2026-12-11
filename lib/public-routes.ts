@@ -426,7 +426,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/comparativas/alternativas-jira-autoalojadas",
     },
     namespace: "ListSelfHostedJira",
-    lastModified: "2026-12-02",
+    lastModified: "2026-12-11",
     priority: 0.7,
   },
   {
@@ -454,7 +454,7 @@ export const PUBLIC_ROUTES = [
       es: "/es/comparativas/alternativas-linear-sin-precio-por-usuario",
     },
     namespace: "ListNoPerSeat",
-    lastModified: "2026-12-02",
+    lastModified: "2026-12-11",
     priority: 0.7,
   },
   {

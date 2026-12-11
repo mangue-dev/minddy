@@ -1,5 +1,6 @@
 import type { Namespace } from "@/lib/i18n-keys";
 import type { PublicRouteKey } from "@/lib/public-routes";
+import type { ImportGuideId } from "@/lib/import-guides";
 
 /**
  * The public tool lists (MIN-1052): pages that answer "which tools do X" with
@@ -246,6 +247,8 @@ export interface ToolList {
   columns: readonly [ToolColumn, ToolColumn, ToolColumn];
   /** The tools listed, by id; displayed alphabetically. */
   tools: readonly ToolId[];
+  /** The tool readers are leaving, when the list is about replacing one: its export steps follow the list (MIN-1136). */
+  importGuide?: ImportGuideId;
 }
 
 export const TOOL_LISTS = [
@@ -256,6 +259,7 @@ export const TOOL_LISTS = [
     reviewedAt: "2026-12-02",
     columns: ["license", "selfHost", "mcp"],
     tools: ["itsaplan", "kaneo", "minddy", "openproject", "plane", "redmine", "taiga", "youtrack"],
+    importGuide: "jira",
   },
   {
     slug: "issue-trackers-for-ai-coding-agents",
@@ -272,6 +276,7 @@ export const TOOL_LISTS = [
     reviewedAt: "2026-12-02",
     columns: ["pricing", "selfHost", "license"],
     tools: ["itsaplan", "kaneo", "minddy", "plane", "redmine", "taiga"],
+    importGuide: "linear",
   },
 ] as const satisfies ReadonlyArray<ToolList>;
 

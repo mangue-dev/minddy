@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import messages from "@/messages/en.json";
 import { COMPARISONS } from "@/lib/comparisons";
 import { routeByKey, routeByPath } from "@/lib/public-routes";
-import { TOOLS, TOOL_LISTS, listTools, toolCellKey } from "@/lib/tool-lists";
+import { IMPORT_GUIDES } from "@/lib/import-guides";
+import { TOOLS, TOOL_LISTS, listTools, toolCellKey, type ToolList } from "@/lib/tool-lists";
 
 const catalog = messages.ToolLists as Record<string, string>;
 
@@ -37,5 +38,14 @@ describe("tool lists", () => {
       }
       if ("comparisonSlug" in tool) expect(slugs.has(tool.comparisonSlug), tool.id).toBe(true);
     }
+  });
+
+  it("follows the lists about leaving Jira or Linear with that tool's export steps", () => {
+    const guided = TOOL_LISTS.flatMap((list: ToolList) => (list.importGuide ? [[list.slug, list.importGuide]] : []));
+    expect(guided).toEqual([
+      ["self-hosted-jira-alternatives", "jira"],
+      ["linear-alternatives-without-per-seat-pricing", "linear"],
+    ]);
+    for (const [, id] of guided) expect(IMPORT_GUIDES.some((guide) => guide.id === id), id).toBe(true);
   });
 });

@@ -11,7 +11,7 @@ import { createElement } from "react";
 import { CookieTable } from "@/components/legal/prose";
 import { legalProseMarkdown } from "@/lib/server/legal-markdown";
 import { COMPARISONS, COMPARISON_FEATURE_GUIDES, type Comparison } from "@/lib/comparisons";
-import { TOOL_LISTS, listTools } from "@/lib/tool-lists";
+import { TOOL_LISTS, listTools, type ToolList } from "@/lib/tool-lists";
 import { routeByKey } from "@/lib/public-routes";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import { getDocumentationArticle } from "@/lib/server/documentation";
@@ -143,6 +143,7 @@ describe("public site Markdown content", () => {
   });
 
   it.each(locales)("keeps every %s tool list's tools and sources in the export", async locale => {
+    const t = createTranslator({ locale, messages: await loadMessages(locale), namespace: "Alternatives" });
     for (const list of TOOL_LISTS) {
       const path = publicPathForLocale(routeByKey(list.routeKey), locale);
       const body = await (await GET(new NextRequest(`${SITE_URL}${publicMarkdownPath(path)}`))).text();
@@ -155,6 +156,11 @@ describe("public site Markdown content", () => {
           if (source && !source.startsWith("/")) expect(body, `${list.slug} ${tool.id} ${column}`).toContain(`](${source})`);
         }
       }
+      // A list about leaving Jira or Linear ends with that tool's export steps.
+      const guide = IMPORT_GUIDES.find((item) => item.id === (list as ToolList).importGuide);
+      if (guide?.command) expect(body, list.slug).toContain(guide.command);
+      else if (guide) expect(body, list.slug).toContain(t("importBody"));
+      else expect(body, list.slug).not.toContain(t("importBody"));
     }
   }, PAGE_LOOP_TIMEOUT_MS);
 
