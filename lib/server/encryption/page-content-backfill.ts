@@ -8,6 +8,7 @@ import { decodePage, encodePage, pageContentValues } from
 import { getContentKeys, getEncryptedStore } from "./registry";
 import { isContentEncryptionEnabled } from "./content-config";
 import { materializePendingPages } from "@/lib/server/pages";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Convert complete page rows under a bounded revision-guarded scan. */
 export async function backfillPageContentBatch(limit = 30,
@@ -22,6 +23,7 @@ export async function backfillPageContentBatch(limit = 30,
   const result = { scanned: 0, migrated: 0, unchanged: 0, conflicted: 0,
     failed: 0, interrupted: false };
   const scan = () => service.from("pages").select("*")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("page_is_database", { ascending: true })
     .order("id", { ascending: true }).limit(limit);

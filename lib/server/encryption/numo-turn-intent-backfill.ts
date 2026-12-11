@@ -6,6 +6,7 @@ import { decodeNumoTurnIntent, encodeNumoTurnIntent,
   "@/lib/server/numo/turn-intent-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Rotate admission snapshots through a bounded, row-locked CAS queue. */
 export async function backfillNumoTurnIntentsBatch(limit = 30,
@@ -19,6 +20,7 @@ export async function backfillNumoTurnIntentsBatch(limit = 30,
   const service = getServiceClient();
   const { data, error } = await service.from("numo_assistant_turns")
     .select("id,user_id,conversation_id,request_id,intent")
+    .or(dueForBackfill("intent_encryption_attempted_at"))
     .order("intent_encryption_attempted_at", { ascending: true,
       nullsFirst: true }).order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan Numo turn intents");

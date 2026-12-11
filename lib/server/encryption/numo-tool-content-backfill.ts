@@ -10,6 +10,7 @@ import { decodeNumoToolOperationValue, encodeNumoToolOperationValue,
   numoToolArgumentsDigest } from "@/lib/server/numo/tool-operation-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 type Message = ToolMessagePayload & { id: string; turn_id: string | null;
   tool_payload_version: number; conversation:
@@ -126,6 +127,7 @@ export async function backfillNumoToolContentBatch(limit = 30,
   const messages = await service.from("assistant_messages")
     .select("id,turn_id,role,content,tool_calls,context,metadata,tool_payload_version,conversation:conversations!inner(user_id)")
     .or("role.eq.tool,and(role.eq.assistant,tool_calls.not.is.null),tool_payload_version.gt.0")
+    .or(dueForBackfill("tool_payload_attempted_at"))
     .order("tool_payload_attempted_at",{ ascending:true,nullsFirst:true })
     .order("id",{ ascending:true }).limit(limit);
   if (messages.error) throw new Error("Unable to scan Numo tool messages");
@@ -184,6 +186,7 @@ export async function backfillNumoToolContentBatch(limit = 30,
   }
   const turns = await service.from("numo_assistant_turns")
     .select("id,user_id,checkpoint")
+    .or(dueForBackfill("tool_checkpoint_attempted_at"))
     .order("tool_checkpoint_attempted_at",{ ascending:true,nullsFirst:true })
     .order("id",{ ascending:true }).limit(limit);
   if (turns.error) throw new Error("Unable to scan Numo tool checkpoints");
@@ -236,6 +239,7 @@ export async function backfillNumoToolContentBatch(limit = 30,
   }
   const operations = await service.from("numo_tool_operations")
     .select("turn_id,tool_call_id,tool_name,arguments,result,model_result,arguments_version,result_version,model_result_version,arguments_digest,status,success,turn:numo_assistant_turns!inner(user_id)")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at",{ ascending:true,nullsFirst:true })
     .order("turn_id",{ ascending:true })
     .order("tool_call_id",{ ascending:true }).limit(limit);

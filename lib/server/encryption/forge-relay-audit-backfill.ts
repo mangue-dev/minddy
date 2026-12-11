@@ -2,6 +2,7 @@ import "server-only";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import { recordBackfillAttempt } from "./backfill-attempt";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Scrub historical relay details without losing the action or quota timestamp. */
 export async function scrubForgeRelayAuditBatch(limit = 100,
@@ -14,6 +15,7 @@ export async function scrubForgeRelayAuditBatch(limit = 100,
   const service = getServiceClient();
   const { data, error } = await service.from("forge_relay_audit")
     .select("id,detail")
+    .or(dueForBackfill("detail_attempted_at"))
     .order("detail_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan forge relay audit");

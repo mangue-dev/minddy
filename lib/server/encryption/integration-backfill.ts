@@ -5,6 +5,7 @@ import { decodeIntegrationField, encodeIntegrationField,
   "@/lib/server/integration-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 type Row=StoredIntegration & {content_revision:number;
   name_encryption_checked_at:string|null;
   webhook_encryption_checked_at:string|null};
@@ -19,6 +20,7 @@ export async function backfillIntegrationsBatch(limit=25,signal?:AbortSignal){
   const service=getServiceClient();
   const {data,error}=await service.from("integrations")
     .select("id,project_id,name,webhook_url,content_revision,name_encryption_checked_at,webhook_encryption_checked_at")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at",{ascending:true,nullsFirst:true})
     .order("id",{ascending:true}).limit(limit);
   if(error) throw new Error("Unable to scan integrations");

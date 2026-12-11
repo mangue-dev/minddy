@@ -7,6 +7,7 @@ import { decodeProject, encodeProject, projectContentValues } from
   "@/lib/server/project-content";
 import { getContentKeys, getEncryptedStore } from "./registry";
 import { isContentEncryptionEnabled } from "./content-config";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Convert complete project content under a bounded revision-guarded scan. */
 export async function backfillProjectContentBatch(limit = 30,
@@ -21,6 +22,7 @@ export async function backfillProjectContentBatch(limit = 30,
   const result = { scanned: 0, migrated: 0, unchanged: 0, conflicted: 0,
     failed: 0, interrupted: false };
   const { data, error } = await service.from("projects").select("*")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan project content");

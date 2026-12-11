@@ -4,6 +4,7 @@ import { billingFieldVersion, decodeBillingField,
   encodeBillingField } from "@/lib/server/billing-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 type Row = { user_id: string; content_revision: number;
   email: string | null; admin_override_note: string | null };
 /** Rewrite both private billing fields under one revision comparison. */
@@ -20,6 +21,7 @@ export async function backfillBillingIdentityBatch(
   const { data, error } = await service.from("billing_accounts")
     .select("user_id,content_revision,email,admin_override_note")
     .or("email.not.is.null,admin_override_note.not.is.null")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("user_id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan billing identity copies");

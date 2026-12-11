@@ -7,6 +7,7 @@ import { decodePrCommentEdit, encodePrCommentEdit,
   "@/lib/server/agent/pr-comment-edit-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 const SCOPE = { kind: "system" as const,
   id: "00000000-0000-0000-0000-000000000000" };
@@ -25,6 +26,7 @@ export async function backfillPrCommentEditsBatch(limit = 20,
   const service = getServiceClient();
   const { data, error } = await service.from("pr_comment_edits")
     .select("id,body")
+    .or(dueForBackfill("body_encryption_attempted_at"))
     .order("body_encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan PR comment edits");

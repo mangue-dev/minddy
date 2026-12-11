@@ -8,6 +8,7 @@ import { getContentKeys } from "./registry";
 import { decodeSurfaceDestination, encodeSurfaceDestination,
   isEncryptedSurfaceDestination, surfaceDestinationState,
   type StoredSurfaceDestination } from "@/lib/server/numo/surface-destination-content";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Convert or rotate a bounded batch without overwriting concurrent projections. */
 export async function backfillNumoSurfaceDestinationsBatch(limit = 30,
@@ -21,6 +22,7 @@ export async function backfillNumoSurfaceDestinationsBatch(limit = 30,
   const service = getServiceClient();
   const { data, error } = await service.from("numo_surface_events")
     .select("id,actor_id,destination")
+    .or(dueForBackfill("destination_encryption_attempted_at"))
     .order("destination_encryption_attempted_at", { ascending: true,
       nullsFirst: true }).order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan Numo surface destinations");

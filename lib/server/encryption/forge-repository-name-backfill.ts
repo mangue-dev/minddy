@@ -6,6 +6,7 @@ import { isContentEncryptionEnabled } from "./content-config";
 import { decodeRepositoryName, isProtectedRepositoryName,
   registerRepositoryName, rotateRepositoryName } from
   "@/lib/server/git/repository-name-content";
+import { dueForBackfill } from "./backfill-recheck";
 
 type Table = "project_git_links" | "pull_requests" | "pull_request_syncs" |
   "pr_comment_edits" | "forge_relay_link_mirror" | "forge_relay_claims";
@@ -37,6 +38,7 @@ export async function backfillForgeRepositoryNamesBatch(limit=30,
     failed:0,interrupted:false };
   for (const table of Object.keys(COLUMNS) as Table[]) {
     const { data,error } = await service.from(table).select(COLUMNS[table])
+      .or(dueForBackfill("repo_name_attempted_at"))
       .order("repo_name_attempted_at",{ ascending:true,nullsFirst:true })
       .limit(limit);
     if (error) throw new Error(`Unable to scan ${table} repository identities`);
@@ -103,6 +105,7 @@ export async function backfillForgeRepositoryNamesBatch(limit=30,
   }
   const registry = await service.from("forge_repository_names")
     .select("provider,token")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at",{ ascending:true,nullsFirst:true })
     .order("token",{ ascending:true }).limit(limit);
   if (registry.error) throw new Error("Unable to scan forge repository registry");

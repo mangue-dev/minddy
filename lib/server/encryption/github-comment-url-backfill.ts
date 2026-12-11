@@ -6,6 +6,7 @@ import { decodeGithubCommentUrl, encodeGithubCommentUrl,
   type StoredGithubCommentUrl } from "@/lib/server/git/comment-sync-url-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys, getEncryptedStore } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Fixed step names, the only failure detail the maintenance log may carry. */
 export type GithubCommentUrlFailureReason =
@@ -32,6 +33,7 @@ export async function backfillGithubCommentUrlsBatch(limit = 20,
   const service = getServiceClient();
   const { data, error } = await service.from("github_issue_comment_syncs")
     .select("issue_id,remote_comment_id,html_url,html_url_encryption_version,synced_at,issue:issues!inner(project_id)")
+    .or(dueForBackfill("html_url_encryption_attempted_at"))
     .order("html_url_encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("issue_id", { ascending: true })
     .order("remote_comment_id", { ascending: true }).limit(limit);

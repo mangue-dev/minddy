@@ -16,6 +16,7 @@ vi.mock("@/lib/supabase-service", () => ({
     from: () => {
       const query = {
         select: () => query,
+        or: () => query,
         order: () => query,
         limit: async () => {
           h.scans += 1;

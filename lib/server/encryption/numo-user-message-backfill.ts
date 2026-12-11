@@ -7,6 +7,7 @@ import { decodeNumoUserMessage, encodeNumoUserMessage,
   numoUserMessageState } from "@/lib/server/numo/user-message-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Rotate user messages through a bounded, row-locked compare-and-swap queue. */
 export async function backfillNumoUserMessagesBatch(limit = 30,
@@ -21,6 +22,7 @@ export async function backfillNumoUserMessagesBatch(limit = 30,
   const { data, error } = await service.from("assistant_messages")
     .select("id,content,context,metadata,tool_calls,tool_call_id,tool_name,user_payload_version,conversation:conversations!inner(user_id)")
     .eq("role", "user")
+    .or(dueForBackfill("user_payload_attempted_at"))
     .order("user_payload_attempted_at", { ascending: true, nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan Numo user messages");

@@ -6,6 +6,7 @@ import { decodeGithubIssueMetadata, encodeGithubIssueMetadata,
   type StoredGithubIssueMetadata } from "@/lib/server/git/issue-sync-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys, getEncryptedStore } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 type MetadataRow = StoredGithubIssueMetadata & {
   content_ciphertext: string | null;
@@ -28,6 +29,7 @@ export async function backfillGithubIssueMetadataBatch(limit = 20,
   const service = getServiceClient();
   const { data, error } = await service.from("github_issue_sync_metadata")
     .select("issue_id,metadata,milestone,content_ciphertext,content_encryption_version,synced_at,issue:issues!inner(project_id)")
+    .or(dueForBackfill("content_encryption_attempted_at"))
     .order("content_encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("issue_id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan GitHub issue metadata");

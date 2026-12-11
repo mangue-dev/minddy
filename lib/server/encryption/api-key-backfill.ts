@@ -4,6 +4,7 @@ import { decodeApiKeyContent, encodeApiKeyContent,
   type StoredApiKey } from "@/lib/server/api-key-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 type Row = StoredApiKey & { content_revision:number;
   encryption_checked_at:string|null };
 /** Verify and rotate actor attribution in bounded user-key batches. */
@@ -17,6 +18,7 @@ export async function backfillApiKeysBatch(limit=25,signal?:AbortSignal){
   const service=getServiceClient();
   const {data,error}=await service.from("api_keys")
     .select("id,user_id,name,agent,encrypted_content,encryption_version,content_revision,encryption_checked_at")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at",{ascending:true,nullsFirst:true})
     .order("id",{ascending:true}).limit(limit);
   if(error) throw new Error("Unable to scan API keys");

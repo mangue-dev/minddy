@@ -4,6 +4,7 @@ import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
 import { decodeOAuthClientContent, encodeOAuthClientContent,
   type StoredOAuthClient } from "@/lib/server/oauth/client-content";
+import { dueForBackfill } from "./backfill-recheck";
 type Row = StoredOAuthClient & { content_revision: number;
   encryption_checked_at: string | null };
 /** Verify and rotate a bounded OAuth client batch under exact revision CAS. */
@@ -17,6 +18,7 @@ export async function backfillOAuthClientsBatch(limit = 25, signal?: AbortSignal
   const service = getServiceClient();
   const { data, error } = await service.from("oauth_clients")
     .select("client_id, client_name, redirect_uris, logo_uri, client_uri, encrypted_content, encryption_version, content_revision, encryption_checked_at, created_at")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("client_id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan OAuth clients");

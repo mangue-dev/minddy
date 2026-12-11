@@ -4,6 +4,7 @@ import { openPush, pushIndex, pushVersion, sealPush, type StoredPush } from
   "@/lib/server/push/content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 type Row = StoredPush & { content_revision: number;
   encryption_checked_at: string | null };
 /** Rotate one bounded batch without changing endpoint or installation identity. */
@@ -16,7 +17,8 @@ export async function backfillPushBatch(limit = 25, signal?: AbortSignal) {
     failed: 0, interrupted: false };
   const service = getServiceClient();
   const { data, error } = await service.from("push_subscriptions")
-    .select("*").order("encryption_attempted_at", { ascending: true,
+    .select("*").or(dueForBackfill("encryption_attempted_at"))
+    .order("encryption_attempted_at", { ascending: true,
       nullsFirst: true }).order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan push subscriptions");
   const recordAttempt = async (row: Row) => {

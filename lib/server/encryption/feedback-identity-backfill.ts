@@ -7,6 +7,7 @@ import { decodeFeedbackIdentity, decodeFeedbackOtpEmail,
   encodeFeedbackIdentity, encodeFeedbackOtpEmail, feedbackIdentityLookup,
   feedbackIdentityState, feedbackOtpEmailLookup,
   isEncryptedFeedbackIdentity } from "@/lib/server/feedback/identity-content";
+import { dueForBackfill } from "./backfill-recheck";
 
 type Table = "feedback_users" | "feedback_otp_codes";
 type Row = { id: string; project_id?: string; email: string | null;
@@ -42,6 +43,7 @@ export async function backfillFeedbackIdentityBatch(table: Table,
     ? "id,project_id,email,name,external_id,email_lookup,external_id_lookup"
     : "id,email,email_lookup";
   const { data, error } = await service.from(table).select(columns)
+    .or(dueForBackfill("content_encryption_attempted_at"))
     .order("content_encryption_attempted_at", { ascending: true,
       nullsFirst: true }).order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan feedback identities");

@@ -8,6 +8,7 @@ import { conversationTitleState, decodeConversationTitle,
   "@/lib/server/numo/conversation-title-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Rotate assistant conversation titles through a bounded CAS queue. */
 export async function backfillNumoConversationTitlesBatch(limit = 30,
@@ -21,6 +22,7 @@ export async function backfillNumoConversationTitlesBatch(limit = 30,
   const service = getServiceClient();
   const { data, error } = await service.from("conversations")
     .select("id,user_id,title")
+    .or(dueForBackfill("title_encryption_attempted_at"))
     .order("title_encryption_attempted_at", { ascending: true,
       nullsFirst: true }).order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan Numo conversation titles");

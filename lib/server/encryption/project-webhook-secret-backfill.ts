@@ -7,6 +7,7 @@ import { decodeRepoWebhookSecret, encodeRepoWebhookSecret,
 import type { RepoProviderId } from "@/lib/repo-providers";
 import { getContentKeys } from "./registry";
 import { isContentEncryptionEnabled } from "./content-config";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Convert and rotate per-repository hook secrets with exact-value CAS. */
 export async function backfillProjectWebhookSecretsBatch(limit = 30,
@@ -23,6 +24,7 @@ export async function backfillProjectWebhookSecretsBatch(limit = 30,
   const { data, error } = await service.from("project_git_links")
     .select("id,provider,external_repo_id,webhook_secret_encrypted")
     .not("webhook_secret_encrypted", "is", null)
+    .or(dueForBackfill("webhook_secret_attempted_at"))
     .order("webhook_secret_attempted_at", { ascending: true,
       nullsFirst: true })
     .order("id", { ascending: true }).limit(limit);

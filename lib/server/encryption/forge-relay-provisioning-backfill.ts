@@ -6,6 +6,7 @@ import { decodeProvisioning, encodeProvisioning, type ProvisioningRow } from
   "@/lib/server/forge-relay/provisioning-content";
 import { getContentKeys, getEncryptedStore } from "./registry";
 import { isContentEncryptionEnabled } from "./content-config";
+import { dueForBackfill } from "./backfill-recheck";
 
 /** Migrate the one provisioned identity with a content-revision CAS. */
 export async function backfillRelayProvisioningBatch(signal?: AbortSignal) {
@@ -17,7 +18,8 @@ export async function backfillRelayProvisioningBatch(signal?: AbortSignal) {
   if (signal?.aborted) { result.interrupted = true; return result; }
   const service = getServiceClient();
   const { data, error } = await service.from("forge_relay_provisioning")
-    .select("*").eq("id", true).maybeSingle();
+    .select("*").eq("id", true)
+    .or(dueForBackfill("encryption_attempted_at")).maybeSingle();
   if (error) throw new Error("Unable to load relay provisioning row");
   if (!data) return result;
   result.scanned = 1;

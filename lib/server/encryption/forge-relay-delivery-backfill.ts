@@ -7,6 +7,7 @@ import { decodeRelayDelivery, encodeRelayDelivery,
   "@/lib/server/forge-relay/delivery-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 const SCOPE = { kind: "system" as const,
   id: "00000000-0000-0000-0000-000000000000" };
@@ -25,6 +26,7 @@ export async function backfillForgeRelayDeliveriesBatch(limit = 20,
   const service = getServiceClient();
   const { data, error } = await service.from("forge_relay_deliveries")
     .select("id,instance_id,provider,delivery_guid,payload,last_error")
+    .or(dueForBackfill("content_encryption_attempted_at"))
     .order("content_encryption_attempted_at", { ascending: true,
       nullsFirst: true }).order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan forge relay deliveries");

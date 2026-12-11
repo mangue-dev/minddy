@@ -6,6 +6,7 @@ import { decodePullRequestContent, encodePullRequestContent,
   pullRequestContentState } from "@/lib/server/agent/pull-request-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 
 const SCOPE = { kind: "system" as const,
   id: "00000000-0000-0000-0000-000000000000" };
@@ -25,6 +26,7 @@ export async function backfillPullRequestContentBatch(limit = 20,
   const { data, error } = await service.from("pull_requests")
     .select("id,title,head_branch,base_branch")
     .or("title.not.is.null,head_branch.not.is.null,base_branch.not.is.null")
+    .or(dueForBackfill("content_encryption_attempted_at"))
     .order("content_encryption_attempted_at", { ascending: true,
       nullsFirst: true }).order("id", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan pull request content");

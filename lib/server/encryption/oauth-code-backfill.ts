@@ -4,6 +4,7 @@ import { decodeOAuthCodeContent, encodeOAuthCodeContent,
   type StoredOAuthCode } from "@/lib/server/oauth/code-content";
 import { isContentEncryptionEnabled } from "./content-config";
 import { getContentKeys } from "./registry";
+import { dueForBackfill } from "./backfill-recheck";
 type Row = StoredOAuthCode & { content_revision: number;
   encryption_checked_at: string | null };
 /** Rotate active or retained one-time codes with an exact content revision. */
@@ -17,6 +18,7 @@ export async function backfillOAuthCodesBatch(limit = 25, signal?: AbortSignal) 
   const service = getServiceClient();
   const { data, error } = await service.from("oauth_authorization_codes")
     .select("code_hash,user_id,redirect_uri,resource,encrypted_content,encryption_version,content_revision,encryption_checked_at")
+    .or(dueForBackfill("encryption_attempted_at"))
     .order("encryption_attempted_at", { ascending: true, nullsFirst: true })
     .order("code_hash", { ascending: true }).limit(limit);
   if (error) throw new Error("Unable to scan OAuth codes");
