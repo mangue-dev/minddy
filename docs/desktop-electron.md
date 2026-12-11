@@ -110,8 +110,10 @@ becomes a second app to maintain.
 explicitly selected self-hosted origin.** The product UI is never bundled in the
 app, so the desktop and web clients still render the same interface. The shell
 bundles one isolated local page for self-hosting, served from
-`minddy-app://welcome/`. It accepts HTTPS origins, and HTTP only for loopback
-(`localhost`, `127.0.0.1`, `[::1]`), stores the choice in
+`minddy-app://welcome/`. It accepts HTTPS origins, HTTP for loopback
+(`localhost`, `127.0.0.1`, `[::1]`), and HTTP on a private IPv4 address once the
+page has warned that the connection is not encrypted and the person has
+confirmed (`lib/desktop/server-origin.ts`). It stores the choice in
 `userData/server.json`, and exposes no general-purpose bridge to that page.
 
 Settings that cannot be discussed:

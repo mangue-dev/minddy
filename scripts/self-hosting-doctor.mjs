@@ -6,25 +6,74 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 
-import { fullMaintenanceApiUrl, fullBootstrapDatabaseUrl, parseEnvironment } from "./self-hosting-install.mjs";
+import { DEFAULT_ENV_FILE, fullMaintenanceApiUrl, fullBootstrapDatabaseUrl, parseEnvironment } from "./self-hosting-install.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = resolve(SCRIPT_DIR, "..");
 const DEFAULT_DEPLOY_DIR = resolve(ROOT_DIR, "deploy/self-hosted");
-const OPTIONAL_INTEGRATIONS = [
-  "MINDDY_MANAGED_AI",
-  "MINDDY_MANAGED_BILLING",
-  "MINDDY_MANAGED_FORGE",
-  "MINDDY_FORGE_RELAY_URL",
-  "STRIPE_SECRET_KEY",
-  "POSTHOG_API_KEY",
-  "RESEND_API_KEY",
-  "GITHUB_CLIENT_ID",
-  "GITLAB_CLIENT_ID",
+/**
+ * The optional capabilities of `lib/capabilities.ts` this doctor reports in
+ * one line, each with the variables that switch it on (any of them, set and
+ * not "0" or "false", or equal to `equals` when given). The forge, Auth mail and scheduler capabilities have
+ * their own findings. `scripts/self-hosting-tools.test.mjs` checks every id
+ * and variable against `lib/capabilities.ts`.
+ */
+export const OPTIONAL_INTEGRATIONS = [
+  { capability: "managedAi", variables: ["MINDDY_MANAGED_AI"] },
+  { capability: "managedBilling", variables: ["MINDDY_MANAGED_BILLING"] },
+  { capability: "analytics", variables: ["POSTHOG_API_KEY", "MINDDY_PUBLIC_POSTHOG_KEY"] },
+  { capability: "transactionalEmail", variables: ["EMAIL_PROVIDER"], equals: "resend" },
+  { capability: "webPush", variables: ["VAPID_PRIVATE_KEY"] },
+  { capability: "apns", variables: ["APNS_PRIVATE_KEY"] },
+  { capability: "wns", variables: ["WNS_CLIENT_SECRET"] },
 ];
 
+/**
+ * The variables an administrator may override from Administration →
+ * Instance (MIN-847), copied from the allowlist of `lib/instance-variables.ts`
+ * (the same test keeps both lists equal). When the environment file sets
+ * `MINDDY_CONFIG_OVERRIDES=1`, the database may hold a value the file lacks,
+ * so the doctor cannot conclude from the file alone that one is missing.
+ */
+export const OVERRIDABLE_VARIABLES = [
+  "OPENROUTER_API_KEY",
+  "ADMIN_EMAILS",
+  "MINDDY_AUTH_EMAIL",
+  "EMAIL_PROVIDER",
+  "RESEND_API_KEY",
+  "INVITATION_EMAIL_FROM",
+  "FEEDBACK_EMAIL_FROM",
+  "GITHUB_APP_ID",
+  "GITHUB_APP_SLUG",
+  "GITHUB_APP_CLIENT_ID",
+  "GITHUB_APP_CLIENT_SECRET",
+  "GITHUB_APP_PRIVATE_KEY",
+  "GITHUB_WEBHOOK_SECRET",
+  "GITLAB_OAUTH_CLIENT_ID",
+  "GITLAB_OAUTH_CLIENT_SECRET",
+  "GITLAB_WEBHOOK_SECRET",
+  "MINDDY_FORGE_RELAY",
+  "POSTHOG_API_KEY",
+  "POSTHOG_HOST",
+  "MINDDY_PUBLIC_POSTHOG_KEY",
+  "MINDDY_PUBLIC_POSTHOG_HOST",
+  "MINDDY_PUBLIC_SITE_NAME",
+  "MINDDY_PUBLIC_CONTACT_EMAIL",
+  "MINDDY_PUBLISH_MODEL_CONFIG",
+];
+
+const OVERRIDES_NOTE = "Instance overrides are enabled (MINDDY_CONFIG_OVERRIDES=1): values set in Administration → Instance win over this file, so check the actual state there.";
+
+export function overridesEnabled(values) {
+  return values.MINDDY_CONFIG_OVERRIDES?.trim() === "1";
+}
+
+function overridable(keys) {
+  return keys.some((key) => OVERRIDABLE_VARIABLES.includes(key));
+}
+
 export function parseArgs(argv) {
-  const options = { deployDir: DEFAULT_DEPLOY_DIR, envFile: resolve(DEFAULT_DEPLOY_DIR, ".env"), mode: "managed", network: true };
+  const options = { deployDir: DEFAULT_DEPLOY_DIR, envFile: DEFAULT_ENV_FILE, mode: "managed", network: true };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     const value = () => {
@@ -54,7 +103,8 @@ export function help() {
 This command is read-only and never prints environment values or secrets.
 
 Options:
-  --env-file <path>          Protected deployment environment file.
+  --env-file <path>          Protected deployment environment file
+                             (default: /etc/minddy/minddy.env).
   --mode managed|full        Reference Compose profile (default: managed).
   --supabase-compose <path>  Upstream Compose file required for full mode.
   --db-url <postgres-url>    Enables read-only migration and Storage checks.
@@ -83,11 +133,49 @@ export function configFindings(values) {
   return required.filter((key) => !values[key] || values[key].startsWith("replace-with"));
 }
 
+function switchedOn(value) {
+  const trimmed = value?.trim();
+  return Boolean(trimmed) && trimmed !== "0" && trimmed.toLowerCase() !== "false";
+}
+
 export function disabledCapabilities(values) {
-  return OPTIONAL_INTEGRATIONS.filter((name) => {
-    const value = values[name]?.trim();
-    return !value || value === "0" || value.toLowerCase() === "false";
-  });
+  return OPTIONAL_INTEGRATIONS
+    .filter((integration) => !integration.variables.some((name) =>
+      integration.equals ? values[name]?.trim() === integration.equals : switchedOn(values[name])))
+    .map((integration) => integration.capability);
+}
+
+/**
+ * The required values the file lacks. With instance overrides on, a missing
+ * overridable value (ADMIN_EMAILS) may live in the database: it is reported
+ * as a warning to check in Administration → Instance, not as a failure.
+ */
+export function configurationFinding(values) {
+  const missing = configFindings(values);
+  if (missing.length === 0) return { name: "Configuration", state: "pass", detail: "required self-hosted configuration is present (values redacted)." };
+  const fileOnly = overridesEnabled(values) ? missing.filter((key) => !overridable([key])) : missing;
+  const maybeOverridden = missing.filter((key) => !fileOnly.includes(key));
+  if (fileOnly.length > 0) return { name: "Configuration", state: "fail", detail: `missing or placeholder values: ${missing.join(", ")}.` };
+  return { name: "Configuration", state: "warn", detail: `not in the environment file: ${maybeOverridden.join(", ")}. ${OVERRIDES_NOTE}` };
+}
+
+export function optionalCapabilitiesFinding(values) {
+  const disabled = disabledCapabilities(values);
+  if (disabled.length === 0) return { name: "Optional capabilities", state: "pass", detail: "every optional capability is configured." };
+  const overriddenAway = overridesEnabled(values) && OPTIONAL_INTEGRATIONS.some(
+    (integration) => disabled.includes(integration.capability) && overridable(integration.variables),
+  );
+  return {
+    name: "Optional capabilities",
+    state: "pass",
+    detail: `not configured in the environment file: ${disabled.join(", ")}.${overriddenAway ? ` ${OVERRIDES_NOTE}` : ""}`,
+  };
+}
+
+/** Appends the overrides note to a finding whose variables an administrator may set. */
+export function withOverridesNote(finding, values, keys) {
+  if (!overridesEnabled(values) || !overridable(keys) || (finding.state === "pass" && !/^(off|disabled)/.test(finding.detail))) return finding;
+  return { ...finding, detail: `${finding.detail} ${OVERRIDES_NOTE}` };
 }
 
 /**
@@ -282,15 +370,40 @@ export function compatibilityFinding(values) {
   };
 }
 
-function diskFinding(directory) {
-  try {
-    const stats = statfsSync(directory);
-    const available = Number(stats.bavail) * Number(stats.bsize);
-    const gib = available / 1024 ** 3;
-    return { name: "Disk space", state: gib < 5 ? "warn" : "pass", detail: `${gib.toFixed(1)} GiB available on the deployment filesystem.` };
-  } catch (error) {
-    return { name: "Disk space", state: "warn", detail: redact(error instanceof Error ? error.message : error) };
-  }
+const LOW_DISK_GIB = 5;
+
+/**
+ * Free space where the instance grows: the Docker data root holds the
+ * database, Storage and image volumes, and is often on another filesystem
+ * than the deployment directory. `measure` returns the available bytes.
+ */
+export function diskFindings(deployDir, dockerRoot, measure = availableBytes) {
+  const measured = (name, label, directory) => {
+    try {
+      const gib = measure(directory) / 1024 ** 3;
+      return { name, state: gib < LOW_DISK_GIB ? "warn" : "pass", detail: `${gib.toFixed(1)} GiB available on ${label}.` };
+    } catch (error) {
+      const absent = error?.code === "ENOENT";
+      return { name, state: "warn", detail: absent ? `${directory} is not on this host (Docker Desktop keeps it in its virtual machine); check free space there.` : redact(error instanceof Error ? error.message : error) };
+    }
+  };
+  return [
+    measured("Disk space", "the deployment filesystem", deployDir),
+    dockerRoot
+      ? measured("Docker disk space", `the Docker data root (${dockerRoot}), where the database and Storage volumes grow`, dockerRoot)
+      : { name: "Docker disk space", state: "warn", detail: "Docker did not report its data root (docker info); check free space where its volumes live." },
+  ];
+}
+
+function availableBytes(directory) {
+  const stats = statfsSync(directory);
+  return Number(stats.bavail) * Number(stats.bsize);
+}
+
+function dockerRootDir() {
+  const result = run("docker", ["info", "--format", "{{.DockerRootDir}}"]);
+  const root = result.ok ? result.stdout.trim() : "";
+  return root.startsWith("/") ? root : null;
 }
 
 function verificationFinding(options, values) {
@@ -316,17 +429,19 @@ export async function diagnose(options) {
   if (options.mode === "full" && !options.dbUrl && values.POSTGRES_PASSWORD) {
     options = { ...options, dbUrl: fullBootstrapDatabaseUrl(values) };
   }
-  const missing = configFindings(values);
-  findings.push({ name: "Configuration", state: missing.length ? "fail" : "pass", detail: missing.length ? `missing or placeholder values: ${missing.join(", ")}.` : "required self-hosted configuration is present (values redacted)." });
+  findings.push(configurationFinding(values));
   findings.push(compatibilityFinding(values));
-  findings.push(authEmailFinding(values, options.mode));
+  findings.push(withOverridesNote(authEmailFinding(values, options.mode), values, ["MINDDY_AUTH_EMAIL"]));
   const status = composeStatus(options);
   findings.push({ name: "Container health", state: status.ok ? "pass" : "fail", detail: status.detail });
   findings.push(verificationFinding(options, values));
   findings.push(schedulerFinding(status.records, options.maintenance));
-  findings.push(diskFinding(options.deployDir));
-  findings.push(forgeAccessFinding(values));
-  findings.push({ name: "Optional capabilities", state: "pass", detail: `${disabledCapabilities(values).join(", ")} disabled or unconfigured.` });
+  findings.push(...diskFindings(options.deployDir, dockerRootDir()));
+  const forge = forgeAccessFinding(values);
+  // Only an absent app can come from the database: the instance secrets a
+  // failing finding names are never overridable.
+  findings.push(forge.state === "pass" ? withOverridesNote(forge, values, ["GITHUB_APP_ID", "GITLAB_OAUTH_CLIENT_ID", "MINDDY_FORGE_RELAY"]) : forge);
+  findings.push(optionalCapabilitiesFinding(values));
   if (options.network) findings.push(...await networkFindings(values));
   return findings;
 }

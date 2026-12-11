@@ -131,6 +131,38 @@ describe("DesktopServerChoice", () => {
     expect(notice().className).toContain("text-destructive");
   });
 
+  it("connects to an unencrypted private address only after its warning", async () => {
+    const bridge = serverChoice({ connect: vi.fn().mockResolvedValue({}) });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    await click(messages.DesktopWelcome.existingTitle);
+    const input = container.querySelector<HTMLInputElement>("#server-address")!;
+    const type = async (value: string) => act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const submit = async () => act(async () => {
+      input.form!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    await type("http://192.168.1.50");
+    await submit();
+    expect(bridge.connect).not.toHaveBeenCalled();
+    expect(container.querySelector("#server-help")?.textContent).toBe(messages.DesktopWelcome.serverInsecureWarning);
+    await submit();
+    expect(bridge.connect).toHaveBeenCalledWith("http://192.168.1.50");
+
+    // Another address shows the warning again before connecting.
+    await type("http://10.0.0.8");
+    expect(container.querySelector("#server-help")?.textContent).toBe(messages.DesktopWelcome.serverHelp);
+    await submit();
+    expect(bridge.connect).toHaveBeenCalledOnce();
+
+    await type("https://minddy.example.test");
+    await submit();
+    expect(bridge.connect).toHaveBeenLastCalledWith("https://minddy.example.test");
+  });
+
   it("opens the server installation guide in the browser", async () => {
     const openExternal = vi.fn();
     state.bridge = { serverChoice: serverChoice(), openExternal };

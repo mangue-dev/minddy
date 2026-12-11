@@ -7,7 +7,7 @@
  * the phase commands that are safe to repeat.
  */
 import { createECDH, createHmac, randomBytes } from "node:crypto";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { accessSync, chmodSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -19,7 +19,12 @@ import { encryptionChoice, encryptionEnvironment } from "./self-hosting-encrypti
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const ROOT_DIR = resolve(SCRIPT_DIR, "..");
 export const DEFAULT_DEPLOY_DIR = resolve(ROOT_DIR, "deploy/self-hosted");
-const DEFAULT_ENV_FILE = resolve(DEFAULT_DEPLOY_DIR, ".env");
+/**
+ * Outside the release directory, so every release reads the same file and an
+ * update never has to move it. The doctor and the maintenance commands use
+ * the same default (MIN-1143).
+ */
+export const DEFAULT_ENV_FILE = "/etc/minddy/minddy.env";
 export const OPTIONAL_CAPABILITIES = ["application-email", "web-push"];
 
 export function fail(message) {
@@ -107,7 +112,9 @@ Options:
   --no-forge-relay           Opt out of the managed forge relay: GitHub/GitLab
                               then require operator-owned app credentials, and
                               nothing ever contacts minddy infrastructure.
-  --env-file <path>         Environment file to create (default: deploy/self-hosted/.env).
+  --env-file <path>         Environment file to create (default: /etc/minddy/minddy.env).
+                            Create its folder first:
+                            sudo install -d -m 0700 -o "$(id -un)" /etc/minddy
   --deploy-dir <path>       Versioned self-hosted asset directory.
   --skip-start              Create configuration without starting containers.
   --skip-bootstrap           Start containers without applying migrations/buckets.
@@ -268,7 +275,24 @@ export function recordCheckpoint(envFile, phase, { dryRun = false } = {}) {
   chmodSync(file, 0o600);
 }
 
+/**
+ * The folder of the environment file must exist and be writable by the person
+ * running the installer: /etc/minddy needs an administrator to create it once.
+ */
+export function assertEnvironmentDirectory(file, access = accessSync, make = mkdirSync) {
+  const directory = dirname(file);
+  const hint = `Create it once with: sudo install -d -m 0700 -o "$(id -un)" ${directory}`;
+  try {
+    make(directory, { recursive: true, mode: 0o700 });
+    access(directory, constants.W_OK);
+  } catch (error) {
+    if (error?.code === "EACCES" || error?.code === "EPERM") fail(`${directory} is not writable. ${hint}`);
+    throw error;
+  }
+}
+
 export function createEnvironmentFile(file, contents) {
+  assertEnvironmentDirectory(file);
   writeFileSync(file, contents, { encoding: "utf8", mode: 0o600, flag: "wx" });
   chmodSync(file, 0o600);
 }
@@ -382,6 +406,12 @@ export function ownedPublishedPorts(containers, project) {
 export function assertPrerequisites(options, values = {}) {
   command("docker", ["info"], { dryRun: options.dryRun });
   command("docker", ["compose", "version"], { dryRun: options.dryRun });
+  // The bootstrap applies migrations with the Supabase CLI and checks the
+  // database with psql: missing either would stop it halfway.
+  if (options.bootstrap) {
+    command("supabase", ["--version"], { dryRun: options.dryRun });
+    command("psql", ["--version"], { dryRun: options.dryRun });
+  }
   if (options.dryRun || !options.start) return;
   const project = `minddy-${options.mode}`;
   const ids = spawnSync("docker", ["ps", "--filter", `label=com.docker.compose.project=${project}`, "--format", "{{.ID}}"], { encoding: "utf8" });

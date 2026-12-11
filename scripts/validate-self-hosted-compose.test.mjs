@@ -34,6 +34,14 @@ test("the full profile keeps application and Supabase traffic on internal networ
   assert.match(profile, /auth:[\s\S]*?networks:\n\s+- default\n\s+- auth_egress/);
 });
 
+test("the full-profile application container does not receive the upstream Supabase secrets", () => {
+  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
+  const service = /^  minddy:\n([\s\S]*?)\n  [a-z-]+:\n/m.exec(profile)?.[1] ?? "";
+  for (const secret of ["POSTGRES_PASSWORD", "JWT_SECRET", "SECRET_KEY_BASE", "VAULT_ENC_KEY", "PG_META_CRYPTO_KEY", "DASHBOARD_PASSWORD", "SMTP_PASS"]) {
+    assert.match(service, new RegExp(`\\n      ${secret}: ""\\n`), secret);
+  }
+});
+
 test("every full-profile route to Supabase targets the gateway service the overlay closes", () => {
   const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
   const caddy = readFileSync(resolve(root, "deploy/self-hosted/Caddyfile.full"), "utf8");

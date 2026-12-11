@@ -204,7 +204,8 @@ export const DESKTOP_IPC: Contract = {
   "minddy:server-choice:cloud": invoke("welcome", undefined, noArgs),
   "minddy:server-choice:connect": invoke("welcome", SERVER_CHOICE_REFUSED, ([raw]) => {
     try {
-      return [normalizeDesktopServerOrigin(raw)];
+      // The server choice page confirms an unencrypted private address first.
+      return [normalizeDesktopServerOrigin(raw, { allowPrivateHttp: true })];
     } catch {
       return [null];
     }

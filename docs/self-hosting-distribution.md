@@ -48,9 +48,10 @@ PostgreSQL by itself is not a supported substitute.
 | **Simple** | Tagged application source, migrations, bootstrap/verification scripts, and runbooks | A managed Supabase project, app host, reverse proxy, secrets, backups, and scheduler | Supported when the Supabase project exposes the required APIs and `pnpm verify:supabase` succeeds. The managed provider's control plane and service incidents are outside minddy support. |
 | **Complete** | The same minddy materials and an exact upstream Supabase compatibility pin | A complete official Supabase Docker stack, app host, proxy, secrets, persistent storage, backups, monitoring, and scheduler | Supported only with the upstream official Compose set and version in the compatibility matrix. Altered images, community charts, and individually upgraded Supabase services are operator-managed variants. |
 
-The Supabase CLI local stack is for development and release acceptance only. It
-must not be exposed as a production service and is not the complete deployment
-path.
+The Supabase CLI local stack serves development, release acceptance and the
+single-user installation the desktop app manages on one computer, where minddy
+listens on loopback only. It must not be exposed as a shared or production
+service and is not the complete deployment path.
 
 The versioned reference Compose profiles live in
 [`deploy/self-hosted/`](../deploy/self-hosted/). The managed profile consumes an

@@ -7,15 +7,16 @@ local stack is a different instance and cannot validate this installation.
 ## Reference Compose context
 
 Open Bash and set paths to the instance you installed. These values are paths,
-not credentials. Keep `MINDDY_ENV_FILE` outside release checkouts for new
-installations; existing installations may retain the generated `.env` path.
+not credentials. The installer writes `MINDDY_ENV_FILE` to
+`/etc/minddy/minddy.env`, outside release checkouts; an installation created by
+an earlier installer may keep its `deploy/self-hosted/.env` path.
 
 ```bash
 set -euo pipefail
 export MODE=full
 export CURRENT_RELEASE_DIR=/srv/minddy/releases/vX.Y.Z
 export SUPABASE_DIR=/srv/minddy/supabase
-export MINDDY_ENV_FILE=/etc/minddy/instance.env
+export MINDDY_ENV_FILE=/etc/minddy/minddy.env
 export BACKUP_ROOT=/mnt/backup/minddy
 compose() {
   local files=()

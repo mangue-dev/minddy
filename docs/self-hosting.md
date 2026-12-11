@@ -239,8 +239,8 @@ local Supabase backend; reopening minddy starts both again.
 The app-owned launcher binds minddy to loopback on port `6463`, validates
 migration names and order, applies migrations, reconciles Storage, and writes
 only missing `.env.local` values. The minimal profile leaves unused Supabase
-services stopped. If startup fails, use **Help > Copy Diagnostic Report** before
-falling back to a terminal.
+services stopped. If startup fails, the server choice page shows the error;
+run the launcher in a terminal, as described below, to read its full output.
 
 For troubleshooting only, `pnpm self-host:local` can run the same launcher in a
 terminal. Stop that process with `Ctrl+C` before returning to **Use an existing
@@ -267,20 +267,22 @@ procedure for a running instance.
 
 ### Guided reference-profile installation
 
-For the published v0.11.0 OCI image, both `managed` and `full` profiles fail to
-start their agent runner. Generate configuration with `--skip-start` and follow the
-[known distribution checks](#known-v0110-distribution-checks) before attempting
-startup. The examples below require a corrected, matching release/tooling
-combination for a complete installation; the retained full-profile engineering
-rehearsal does not establish acceptance of the managed profile.
+Do not install v0.11.0: its published profiles never become healthy (see
+[release v0.11.0](#release-v0110)).
 
 For either versioned Compose profile, use the guided installer from the release
 directory. It asks for the deployment mode, app address, administrator, and
 only the optional capabilities that should be enabled. It generates distinct
-secrets, creates `deploy/self-hosted/.env` with mode `0600`, pulls and starts
-the selected stack, and runs the existing idempotent Supabase bootstrap.
+secrets, creates `/etc/minddy/minddy.env` with mode `0600`, pulls and starts
+the selected stack, and runs the existing idempotent Supabase bootstrap. The
+environment file lives outside the release directory, so every later release
+reads the same file; `--env-file` selects another path. Create its folder once,
+as an administrator. The bootstrap applies migrations with the Supabase CLI and
+checks the database with `psql`: the installer stops before writing anything
+when either is missing.
 
 ```bash
+sudo install -d -m 0700 -o "$(id -un)" /etc/minddy
 pnpm self-host:install
 ```
 
@@ -598,33 +600,13 @@ a root requires the guarded offline rewrap procedure in
 matching-key recovery in an isolated environment, and protect retained backups.
 
 
-## Known v0.11.0 distribution checks
+## Release v0.11.0
 
-The v0.11.0 deployment template still records `MINDDY_RELEASE=0.10.30`.
-For a new v0.11.0 instance, generate configuration with `--skip-start`, compare
-its release and image fields against the selected compatibility row and verified
-container asset, then explicitly set `MINDDY_RELEASE=0.11.0` in the protected file.
-`--image` changes only the immutable image reference; the installer has no
-`--release` option. Preserve generated credentials and encryption keys.
-
-If the released installer stops after a large image progress log, use the exact
-installed Compose context to run `compose pull --quiet`, then resume the same
-installer with `--skip-pull`. This was exercised on a disposable full profile.
-The current installer requests quiet pulls and has an explicit subprocess output
-buffer. Registry and signature failures still require their own remedy.
-
-The released offline function compiler expects jose 6.2.3 while the frozen direct
-dependency resolves to 6.2.12. The current source pin now matches that frozen
-dependency. The disposable engineering rehearsal used the locked 6.2.3
-dependency; that is an explicit adaptation, not acceptance of the unchanged
-published release. Obtain a corrected release/tooling combination before
-accepting the standard deployment. Never bypass identity checks.
-
-The v0.11.0 profiles also contain an `agent-runner` service whose image lacks
-`agent-runner-storage.mjs`. Later releases remove that runner and its code
-sandboxes entirely. Do not adapt or mount runner files on a v0.11.0 instance;
-upgrade to a release without the runner and start it with `--remove-orphans`.
-
-The v0.11.0 scheduler does not include `/api/cron/numo-turns`; the current candidate
-scheduler now calls it every minute. A candidate package version does not create
-a published compatibility row.
+The published v0.11.0 profiles do not reach a healthy state: their
+`agent-runner` image lacks `agent-runner-storage.mjs`, the deployment template
+still records `MINDDY_RELEASE=0.10.30`, the scheduler omits
+`/api/cron/numo-turns`, and the offline function compiler expects jose 6.2.3
+while the frozen dependency resolves to 6.2.12. Install a later release
+instead. Move an existing v0.11.0 instance to a later release with the update
+procedure and start it with `--remove-orphans`, which removes the retired
+runner; do not mount runner files or weaken container isolation to keep it.

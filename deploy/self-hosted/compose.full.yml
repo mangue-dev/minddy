@@ -80,8 +80,20 @@ services:
     restart: unless-stopped
     env_file:
       - ${MINDDY_ENV_FILE:?Set MINDDY_ENV_FILE to the protected deployment environment file.}
+    # The environment file also holds the upstream Supabase secrets, which the
+    # application never reads: blank them so the container does not carry
+    # database, signing or dashboard credentials (MIN-1143).
     environment:
       SUPABASE_INTERNAL_URL: http://api-gw:8000
+      POSTGRES_PASSWORD: ""
+      JWT_SECRET: ""
+      SECRET_KEY_BASE: ""
+      VAULT_ENC_KEY: ""
+      PG_META_CRYPTO_KEY: ""
+      LOGFLARE_PUBLIC_ACCESS_TOKEN: ""
+      LOGFLARE_PRIVATE_ACCESS_TOKEN: ""
+      DASHBOARD_PASSWORD: ""
+      SMTP_PASS: ""
     expose:
       - "3000"
     depends_on:

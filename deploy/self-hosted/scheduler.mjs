@@ -54,17 +54,34 @@ function matchesSchedule(schedule, now) {
   ].every(Boolean);
 }
 
+// The longest cron route may run for 300 seconds (`maxDuration`); the
+// scheduler waits that long plus a margin for the response, so a slow but
+// successful pass is not reported as a failure. Each call runs on its own:
+// a long job never delays the next minute's tick (MIN-1143).
+const JOB_TIMEOUT_MS = 330_000;
+
 async function run(path) {
-  const response = await fetch(new URL(path, baseUrl), {
-    headers: { Authorization: `Bearer ${secret}` },
-    signal: AbortSignal.timeout(30_000),
-  });
-  console.log(`${new Date().toISOString()} ${path} ${response.status}`);
+  const startedAt = Date.now();
+  try {
+    const response = await fetch(new URL(path, baseUrl), {
+      headers: { Authorization: `Bearer ${secret}` },
+      signal: AbortSignal.timeout(JOB_TIMEOUT_MS),
+    });
+    const line = `${new Date().toISOString()} ${path} ${response.status} ${Date.now() - startedAt}ms`;
+    if (response.status >= 200 && response.status < 300) console.log(line);
+    else console.error(line);
+  } catch (error) {
+    const elapsed = Date.now() - startedAt;
+    const reason = error?.name === "TimeoutError"
+      ? `no response within ${JOB_TIMEOUT_MS / 1000} s; the job may still be running in the app`
+      : typeof error?.message === "string" ? error.message : String(error);
+    console.error(`${new Date().toISOString()} ${path} failed after ${elapsed}ms: ${reason}`);
+  }
 }
 
 async function tick() {
   const now = new Date();
-  await Promise.allSettled(JOBS.filter(([schedule]) => matchesSchedule(schedule, now)).map(([, path]) => run(path)));
+  await Promise.all(JOBS.filter(([schedule]) => matchesSchedule(schedule, now)).map(([, path]) => run(path)));
 }
 
 const initialDelay = 60_000 - (Date.now() % 60_000);
