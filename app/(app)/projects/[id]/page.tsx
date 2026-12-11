@@ -386,6 +386,11 @@ function ProjectBoard() {
     (activeFamily || activeObjective) && config.sort === "manual"
       ? "smart"
       : config.sort;
+  // What the board shows: switching it lands the cards in place (no flight).
+  const layoutScope = useMemo(
+    () => JSON.stringify([activeViewId, config, activeFamily?.parent.id ?? null, activeObjective?.id ?? null]),
+    [activeViewId, config, activeFamily, activeObjective],
+  );
   const handleAskNumoForIssues = useCallback(
     (selectedIssues: Issue[]) => {
       if (!project) return;
@@ -678,6 +683,7 @@ function ProjectBoard() {
               onDeleteIssue={deleteIssue}
               onMove={moveIssue}
               horizontalScroll={boardScrollPosition}
+              layoutScope={layoutScope}
             />
           </div>
         </>

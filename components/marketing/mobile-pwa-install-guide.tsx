@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Menu01Icon, MoreHorizontalIcon, Share01Icon, SmartPhone01Icon } from "@hugeicons/core-free-icons";
+import { Menu01Icon, MoreHorizontalIcon, Upload06Icon, SmartPhone01Icon } from "@hugeicons/core-free-icons";
 import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
 import { resolveInstallPlatform } from "@/lib/desktop/install-prompt";
@@ -110,7 +110,7 @@ function AndroidMenuVisual({ copy }: { copy: MobileInstallGuideCopy }) {
       </div>
       <div className="absolute top-12 right-3 w-48 overflow-hidden rounded-xl bg-white py-1 shadow-2xl ring-1 ring-black/10">
         <div className="flex items-center gap-3 px-4 py-3 text-xs text-[#3c4043]">
-          <HugeiconsIcon icon={Share01Icon} className="size-4" />
+          <HugeiconsIcon icon={Upload06Icon} className="size-4" />
           <span>{copy.uiShare}</span>
         </div>
         <div className="flex items-center gap-3 bg-[#1a73e8]/8 px-4 py-3 text-xs font-semibold text-[#1a73e8] ring-2 ring-inset ring-[#1a73e8]/15">

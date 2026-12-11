@@ -19,6 +19,7 @@ export function ActorPill({ avatar, children }: { avatar: ReactNode; children: R
   );
 }
 
-/** The lavender edge of a card that just changed: its own border, twice as thick. */
+/** The lavender edge of a card that just changed, drawn inside the card, which
+    has no border of its own. */
 export const FRESH_CARD =
-  "[&>[data-card-surface]]:border-primary/55 [&>[data-card-surface]]:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--primary)_55%,transparent)]";
+  "[&>[data-card-surface]]:shadow-[inset_0_0_0_2px_color-mix(in_oklab,var(--primary)_55%,transparent)]";

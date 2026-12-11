@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { ArrowUpRight01Icon, Cancel01Icon, EqualIcon as Equal } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, EqualIcon as Equal } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -34,7 +34,6 @@ import type { MessageKey } from "@/lib/i18n-keys";
 type NavLink = {
   href: string;
   key: MessageKey<"Landing">;
-  external?: boolean;
 };
 
 /** Shared destinations for the desktop product menu and mobile drawer. */
@@ -60,7 +59,6 @@ const LINKS: ReadonlyArray<NavLink> = [
   { href: "/docs", key: "navDocumentation" },
   { href: "/#ai", key: "navHowItWorks" },
   { href: "/pricing", key: "navPricing" },
-  { href: "https://github.com/mangue-dev/minddy", key: "navOpenSource", external: true },
 ];
 
 const MOBILE_ROW =
@@ -146,17 +144,7 @@ export function MarketingNav() {
           <nav aria-label={t("navLabel")} className="hidden items-center gap-5 text-sm whitespace-nowrap text-muted-foreground lg:flex lg:gap-7">
             <NavProductMenu entries={PRODUCT_ENTRIES} label={t("navProduct")} locale={locale} />
             {LINKS.map((link) =>
-              link.external ? (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="transition-colors hover:text-foreground"
-                >
-                  {t(link.key)}
-                </a>
-              ) : link.href.startsWith("/#") ? (
+              link.href.startsWith("/#") ? (
                 <a key={link.href} href={href(link.href)} className="transition-colors hover:text-foreground">
                   {t(link.key)}
                 </a>
@@ -172,8 +160,17 @@ export function MarketingNav() {
             )}
           </nav>
 
+          {/* Sign in, the GitHub star, then the download; the drawer trigger closes the row below lg. */}
           <div className="col-start-3 flex items-center gap-2 justify-self-end">
+            <Button asChild variant="ghost" size="sm" className="hidden px-3 sm:inline-flex">
+              <Link href={hasSession ? "/home" : "/login"}>
+                {t(hasSession ? "navOpenApp" : "navSignIn")}
+              </Link>
+            </Button>
             <GithubStarButton label={t("navGithubStar")} accessibleLabel={t("navGithubStarLabel")} />
+            <Button asChild size="sm" className="hidden px-4 sm:inline-flex">
+              <PlatformDownloadLink href={href("/download")} location="nav" />
+            </Button>
             <SheetTrigger asChild>
               <button
                 type="button"
@@ -183,17 +180,6 @@ export function MarketingNav() {
                 <AppIcon icon={Equal} className="h-5 w-5" />
               </button>
             </SheetTrigger>
-
-            <div className="hidden items-center gap-2 sm:flex">
-              <Button asChild variant="ghost" size="sm" className="px-3">
-                <Link href={hasSession ? "/home" : "/login"}>
-                  {t(hasSession ? "navOpenApp" : "navSignIn")}
-                </Link>
-              </Button>
-              <Button asChild size="sm" className="px-4">
-                <PlatformDownloadLink href={href("/download")} location="nav" />
-              </Button>
-            </div>
           </div>
         </div>
       </header>
@@ -235,12 +221,8 @@ export function MarketingNav() {
             {LINKS.map(link => (
               <li key={link.href}>
                 <SheetClose asChild>
-                  <a href={link.external ? link.href : href(link.href)}
-                    target={link.external ? "_blank" : undefined}
-                    rel={link.external ? "noreferrer" : undefined}
-                    className={cn(MOBILE_ROW, "text-2xl")}>
+                  <a href={href(link.href)} className={cn(MOBILE_ROW, "text-2xl")}>
                     {t(link.key)}
-                    {link.external && <HugeiconsIcon icon={ArrowUpRight01Icon} className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
                   </a>
                 </SheetClose>
               </li>

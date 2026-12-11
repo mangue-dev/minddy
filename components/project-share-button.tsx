@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Share03Icon } from "@hugeicons/core-free-icons";
+import { Upload06Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserAvatar } from "@/components/user-avatar";
@@ -133,7 +133,7 @@ export function ProjectShareButton({
             className="text-muted-foreground hover:text-foreground"
             onClick={open}
           >
-            <HugeiconsIcon icon={Share03Icon} className="size-3.5" />
+            <HugeiconsIcon icon={Upload06Icon} className="size-3.5" />
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom">{tc("share")}</TooltipContent>

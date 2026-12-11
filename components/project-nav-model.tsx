@@ -50,8 +50,8 @@ interface ProjectNavTabSpec {
 
 /**
  * A project's screens, in the order both the sidebar and the phone sheet show
- * them. The wiki sits between Objectives and Triage: it reads with where the
- * project is going, while the queues and their counters stay together below.
+ * them. The queues come right after Objectives, where their counters catch
+ * the eye; the wiki follows them.
  * Routines (MIN-1100) close the list, just above the settings: they are the
  * project's automation rather than a queue to work through.
  */
@@ -59,11 +59,11 @@ export const PROJECT_NAV_TABS: readonly ProjectNavTabSpec[] = [
   // P (project): B is the all-project board, from a project too.
   { key: "tickets", labelKey: "tickets", icon: BOARD_ICON, shortcut: "P", contextTab: "tickets" },
   { key: "objectives", labelKey: "objectives", icon: Target01Icon, shortcut: "O", contextTab: "objectives" },
-  { key: "pages", labelKey: "pages", icon: File02Icon, shortcut: "W", contextTab: "pages" },
   { key: "triage", labelKey: "triage", icon: TriageNavIcon, shortcut: "T",
     badge: { half: "triage", labelKey: "triageBadge" } },
   { key: "feedback", labelKey: "feedback", icon: MessageMultiple01Icon, shortcut: "F", contextTab: "feedback",
     badge: { half: "feedback", labelKey: "feedbackBadge" } },
+  { key: "pages", labelKey: "pages", icon: File02Icon, shortcut: "W", contextTab: "pages" },
   { key: "routines", labelKey: "routines", icon: ROUTINE_ICON, shortcut: "U", contextTab: "routines", requiresAgents: true },
   { key: "settings", labelKey: "projectSettings", icon: Settings01Icon, shortcut: "S" },
 ];

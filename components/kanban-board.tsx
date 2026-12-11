@@ -124,6 +124,7 @@ export const KanbanBoard = memo(function KanbanBoard({
   onSetCycle,
   readOnly = false,
   horizontalScroll,
+  layoutScope,
 }: {
   issues: Issue[];
   /** Every issue of the board's projects (unfiltered) — resolves relation
@@ -173,6 +174,9 @@ export const KanbanBoard = memo(function KanbanBoard({
   readOnly?: boolean;
   /** Shared with the loading shell so replacing it does not reset the board. */
   horizontalScroll?: BoardScrollPosition;
+  /** The view and filters on screen: when it changes the cards land in place
+      instead of flying from the previous layout (useBoardCardAnimations). */
+  layoutScope?: string;
 }) {
   const issueMap = useMemo(
     () => new Map(issues.map((i) => [i.id, i])),
@@ -428,6 +432,7 @@ export const KanbanBoard = memo(function KanbanBoard({
     columns,
     activeId !== null,
     landingPreview,
+    layoutScope,
   );
   useLayoutEffect(() => {
     dropAnimation.layoutCommitted((id) => issueMap.get(id) ?? null);

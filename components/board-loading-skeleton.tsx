@@ -4,9 +4,11 @@ import { useLayoutEffect, useRef, type UIEvent } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppContentHeader } from "@/components/app-content-header";
 import {
+  BOARD_CARD_FILL,
   BOARD_COLUMN_CLASS,
   BOARD_SCROLLER_CLASS,
 } from "@/lib/board-layout";
+import { cn } from "@/lib/utils";
 import {
   restoreBoardScroll,
   type BoardScrollPosition,
@@ -125,7 +127,7 @@ export function BoardLoadingSkeleton({
 function BoardCardSkeleton({ detailed }: { detailed: boolean }) {
   return (
     <div
-      className="flex shrink-0 flex-col gap-2 rounded-2xl border border-foreground/10 bg-card p-3"
+      className={cn("flex shrink-0 flex-col gap-2 rounded-2xl bg-(--card-fill) p-3 [&_[data-slot=skeleton]]:bg-foreground/5", BOARD_CARD_FILL)}
       data-board-skeleton-card
     >
       <div className="flex items-center justify-between gap-2">
