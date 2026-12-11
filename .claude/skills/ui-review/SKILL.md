@@ -153,5 +153,4 @@ knew how to build it, delete it.
 ## Source
 
 Adapted from [LLM UI Smells & How to Avoid Them](https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb)
-to Minddy's rules. It replaces the one-off audit of MIN-1047 with a review
-that runs on every screen.
+to Minddy's rules.

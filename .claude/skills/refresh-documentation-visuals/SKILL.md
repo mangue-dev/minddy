@@ -12,7 +12,7 @@ reviewed PR; a capture plan alone is not the result.
 
 ## Inventory and choose the visual
 
-Follow `AGENTS.md`, including Git workflow and local resource limits. Read the
+Follow the Git workflow in `AGENTS.md` and the resource limits below. Read the
 [editorial guide](../../../docs/documentation-editorial-guide.md) illustration
 rules and the [article contract](../../../content/documentation/README.md).
 Inspect the relevant `figures`, `requiredFigures`, captions and preceding
@@ -41,9 +41,8 @@ rasterize a diagram or draw a substitute for a real UI screenshot.
 
 ## Prepare a bounded capture
 
-Reuse an existing suitable server. Under the current incident restriction, do
-not automatically restart Docker or the capture environment; continue file
-edits and arrange a separate bounded capture run when needed. Never expand
+Reuse an existing suitable server. Do not automatically restart Docker or the
+capture environment; continue file edits and arrange a separate bounded capture run when needed. Never expand
 `turbopack.root` or a scanner/watch root above the repository. Take lightweight
 process and memory snapshots before capture and between batches, for example
 `ps -axo pid,ppid,%cpu,%mem,command` and `vm_stat` on macOS.

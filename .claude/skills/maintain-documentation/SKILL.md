@@ -1,13 +1,13 @@
 ---
 name: maintain-documentation
-description: Audit and update Minddy's public documentation against the current product using a swarm of agents. Use for stale articles, release documentation maintenance, or a corpus-wide accuracy review, including all six locales. For a refresh limited to illustrations and screenshots, use refresh-documentation-visuals.
+description: Audit and update Minddy's public documentation against the current product, delegating to agents when the scope splits. Use for stale articles, release documentation maintenance, or a corpus-wide accuracy review, including all six locales. For a refresh limited to illustrations and screenshots, use refresh-documentation-visuals.
 ---
 
 # Maintain documentation
 
 Find discrepancies between the manual and verified product behavior, correct
 them, and retain a coherent six-language publication set. Invoking this skill
-requests a swarm audit and corrections, not just a list of proposed edits.
+requests the audit and the corrections, not just a list of proposed edits.
 Default to the whole public corpus unless the user names a narrower scope.
 
 ## Establish scope and evidence
@@ -34,11 +34,13 @@ behavior from the shipped runtime; never call source inspection a successful
 UI or operational execution. Resolve a material version ambiguity with the
 user while continuing independent source review.
 
-## Launch and coordinate the swarm
+## Delegate when the scope splits
 
-Use the environment's agent or team tools to launch multiple focused agents,
-within its concurrency limit. Assign disjoint article groups by feature and
-audience, for example core work, accounts and integrations, automation and
+Delegate when the scope splits into sizeable, independent article groups, as a
+corpus-wide or release audit does. Each agent re-reads the references above
+before it starts, so audit a handful of articles yourself. When you delegate,
+use the environment's agent or team tools within its concurrency limit and
+assign disjoint article groups by feature and audience, for example core work, accounts and integrations, automation and
 Numo, or self-hosted operations. Ensure every in-scope article has an owner.
 Give each agent the target version, references, allowed files and this brief:
 
@@ -60,14 +62,14 @@ reviewers, preserving the full meaning in `en`, `fr`, `de`, `es`, `it`, `pt-BR`.
 Arrange an independent agent review of changed claims and reader outcomes.
 Give the reviewer the articles and raw evidence, not an instruction to approve.
 Resolve disagreements against the evidence. If agent tools are unavailable,
-state that limitation and perform the same audit sequentially; do not claim a
-swarm or independent review occurred.
+state that limitation and perform the same audit sequentially; do not claim
+delegation or an independent review occurred.
 
 All browser checks, captures, builds and operational rehearsals are coordinated
 by the parent and run one at a time. Agents must not start their own servers,
-Docker, builds or browser batches. Follow `AGENTS.md` resource limits, including
-the restriction on restarting the documentation capture environment. Record
-checks requiring a separately arranged bounded run as pending.
+Docker, builds or browser batches. Do not restart Docker or the documentation
+capture environment automatically; record checks that need a separately
+arranged bounded run as pending.
 
 ## Correct and reconcile
 

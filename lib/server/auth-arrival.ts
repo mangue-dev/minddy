@@ -48,10 +48,8 @@ export function buildAuthFailureRedirect(
  * is placed as a result, and the `distinctId` is the account ID, which
  * the user already gives us when creating this account.
  *
- * The “new user” push alert (MIN-92) no longer leaves here: this
- * callback only sees accounts that someone has linked to, and an email signup never passes through it before. It now starts from
- * webhook `auth.users` (MIN-117). The PostHog events remain: they
- * date from the first SESSION, not the creation of the account.
+ * The PostHog events date from the first SESSION, not from the creation of
+ * the account.
  */
 export function onAuthArrival(
   user: User | null,
