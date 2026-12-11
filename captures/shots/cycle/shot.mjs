@@ -103,12 +103,15 @@ async function capture({ locale, theme }) {
             Math.min(c.right, window.innerWidth) - Math.max(c.left, 0) > 32,
           )
           .map((c) => c.name),
-        // The name of the project prefixes the identifier on each card on the board
-        // cross-project. We look for it in all the visible text, without
-        // anchor it: the internal structure of the card does not have to be guessed.
+        // Each card on the cross-project board names its project, as text or
+        // through the project mark's accessible name. Search both without
+        // anchoring on the card's internal structure.
         projects: [...new Set(
-          (document.querySelector("main")?.textContent || "")
-            .match(/Aurora|Beacon/g) || [],
+          [
+            document.querySelector("main")?.textContent || "",
+            ...[...document.querySelectorAll("main [aria-label], main [title]")]
+              .map((el) => el.getAttribute("aria-label") || el.getAttribute("title") || ""),
+          ].join(" ").match(/Aurora|Beacon/g) || [],
         )],
       };
     });

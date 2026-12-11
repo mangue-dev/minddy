@@ -7,7 +7,7 @@ that lives.
 
 ## Ce que l'image doit montrer
 
-- The `/routines` page, logged in as Camille Roy, NOTHING selected initially
+- Aurora's Routines tab (`/projects/<aurora>/routines`, a project tab since MIN-1100), logged in as Camille Roy, NOTHING selected initially
   replaced by the **weekly security review selected**:
 - the list in the secondary sidebar: **3 routines**, each with its cadence
   line and its **“En pause” badge** (demo routines are seeded disabled —
@@ -25,7 +25,7 @@ that lives.
 
 ## Where
 
-`/routines`, weekly routine selected by clicking its row in the list.
+`/projects/<aurora>/routines`, weekly routine selected by clicking its row in the list.
 
 ## Variants
 

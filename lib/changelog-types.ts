@@ -5,7 +5,8 @@ export type ChangelogIllustrationName =
   | "smart-fill" | "smart-assign" | "microphone" | "relations" | "pull-request"
   | "tabs" | "triage" | "providers" | "performance" | "merge" | "deadline"
   | "phone" | "memory" | "reminder" | "inbox" | "database" | "search" | "conversation"
-  | "routines" | "graph" | "sidebar" | "coding-agent" | "forecast";
+  | "routines" | "graph" | "sidebar" | "coding-agent" | "forecast"
+  | "invite" | "share" | "presence" | "welcome" | "router";
 
 export type ChangelogIllustration =
   | { kind: "code"; name: ChangelogIllustrationName }

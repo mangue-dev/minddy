@@ -1,0 +1,900 @@
+{
+  "version": "0.50.0",
+  "layout": "bento",
+  "copy": {
+    "en": {
+      "title": "Invite your team, share with guests and start faster",
+      "summary": "Members can invite by email or by link, guests can comment and edit a shared page, every project screen gets a Share button, and new members land on a welcome card."
+    },
+    "fr": {
+      "title": "Invitez votre équipe, partagez avec des invités et démarrez plus vite",
+      "summary": "Les membres invitent par email ou par lien, les invités commentent et modifient une page partagée, chaque écran de projet a son bouton Partager, et les nouveaux membres arrivent sur une carte de bienvenue."
+    },
+    "de": {
+      "title": "Lade dein Team ein, teile mit Gästen und leg schneller los",
+      "summary": "Mitglieder laden per E-Mail oder Link ein, Gäste kommentieren und bearbeiten eine geteilte Seite, jeder Projektbildschirm hat einen Teilen-Button, und neue Mitglieder landen auf einer Willkommenskarte."
+    },
+    "pt-BR": {
+      "title": "Convide sua equipe, compartilhe com convidados e comece mais rápido",
+      "summary": "Membros convidam por email ou por link, convidados comentam e editam uma página compartilhada, cada tela de projeto ganha um botão Compartilhar e novos membros chegam a um cartão de boas-vindas."
+    },
+    "it": {
+      "title": "Invita il tuo team, condividi con gli ospiti e parti più in fretta",
+      "summary": "I membri invitano via email o tramite link, gli ospiti commentano e modificano una pagina condivisa, ogni schermata di progetto ha un pulsante Condividi e i nuovi membri trovano una scheda di benvenuto."
+    },
+    "es": {
+      "title": "Invita a tu equipo, comparte con invitados y empieza más rápido",
+      "summary": "Los miembros invitan por email o por enlace, los invitados comentan y editan una página compartida, cada pantalla de proyecto tiene un botón Compartir y los nuevos miembros llegan a una tarjeta de bienvenida."
+    }
+  },
+  "features": [
+    {
+      "id": "member-invitations-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "invite"
+      },
+      "copy": {
+        "en": {
+          "title": "Invite your team by email or by link",
+          "summary": "Owners and members can now invite people, and each project has one invite link with the role you choose.",
+          "details": [
+            "Inviting is no longer reserved to the owner: any member can invite by email, resend an invitation or cancel it. A resent invitation stays valid for 30 more days. The invitation field accepts several addresses separated by commas and keeps the ones it could not invite, with the reason.",
+            "Each project also has an invite link. You pick the role it gives in the Share panel, and you can reset it to stop the old link working. Opening the link shows the project and asks for an explicit Join, within the guest limit of the plan.",
+            "Accepting an invitation now opens the project, whether you were already signed in, signed in with a password or opened the link a second time. The person who invited you is told in their inbox when you accept or decline, and the invitation email shows the project's own icon."
+          ]
+        },
+        "fr": {
+          "title": "Invitez votre équipe par email ou par lien",
+          "summary": "Le propriétaire et les membres peuvent désormais inviter, et chaque projet a un lien d’invitation avec le rôle de votre choix.",
+          "details": [
+            "Inviter n’est plus réservé au propriétaire : tout membre peut inviter par email, renvoyer une invitation ou l’annuler. Une invitation renvoyée reste valable 30 jours de plus. Le champ d’invitation accepte plusieurs adresses séparées par des virgules et garde celles qu’il n’a pas pu inviter, avec la raison.",
+            "Chaque projet a aussi un lien d’invitation. Vous choisissez le rôle qu’il donne dans le panneau Partager, et vous pouvez le réinitialiser pour que l’ancien lien ne marche plus. Ouvrir le lien présente le projet et demande de cliquer sur Rejoindre, dans la limite d’invités de l’offre.",
+            "Accepter une invitation ouvre maintenant le projet, que vous soyez déjà connecté, connecté par mot de passe ou que vous rouvriez le lien. La personne qui vous a invité est prévenue dans sa boîte de réception quand vous acceptez ou refusez, et l’email d’invitation montre l’icône du projet."
+          ]
+        },
+        "de": {
+          "title": "Lade dein Team per E-Mail oder Link ein",
+          "summary": "Eigentümer und Mitglieder können jetzt einladen, und jedes Projekt hat einen Einladungslink mit der Rolle deiner Wahl.",
+          "details": [
+            "Einladen ist nicht mehr dem Eigentümer vorbehalten: Jedes Mitglied kann per E-Mail einladen, eine Einladung erneut senden oder zurückziehen. Eine erneut gesendete Einladung gilt 30 weitere Tage. Das Einladungsfeld nimmt mehrere Adressen durch Kommas getrennt an und behält die, die es nicht einladen konnte, mit dem Grund.",
+            "Jedes Projekt hat außerdem einen Einladungslink. Du wählst im Teilen-Panel, welche Rolle er vergibt, und kannst ihn zurücksetzen, damit der alte Link nicht mehr funktioniert. Wer den Link öffnet, sieht das Projekt und tritt mit einem Klick auf Beitreten bei, im Rahmen des Gästelimits des Plans.",
+            "Eine angenommene Einladung öffnet jetzt das Projekt, egal ob du schon angemeldet warst, dich mit Passwort angemeldet oder den Link ein zweites Mal geöffnet hast. Wer dich eingeladen hat, erfährt in der Inbox, ob du annimmst oder ablehnst, und die Einladungs-E-Mail zeigt das Symbol des Projekts."
+          ]
+        },
+        "pt-BR": {
+          "title": "Convide sua equipe por email ou por link",
+          "summary": "Donos e membros agora podem convidar, e cada projeto tem um link de convite com o papel que você escolher.",
+          "details": [
+            "Convidar não é mais exclusivo do dono: qualquer membro pode convidar por email, reenviar um convite ou cancelá-lo. Um convite reenviado vale por mais 30 dias. O campo de convite aceita vários endereços separados por vírgulas e mantém os que não pôde convidar, com o motivo.",
+            "Cada projeto também tem um link de convite. Você escolhe no painel Compartilhar o papel que ele dá e pode redefini-lo para que o link antigo pare de funcionar. Quem abre o link vê o projeto e entra clicando em Participar, dentro do limite de convidados do plano.",
+            "Aceitar um convite agora abre o projeto, mesmo se você já estava conectado, entrou com senha ou abriu o link de novo. Quem convidou você é avisado na caixa de entrada quando você aceita ou recusa, e o email de convite mostra o ícone do projeto."
+          ]
+        },
+        "it": {
+          "title": "Invita il tuo team via email o tramite link",
+          "summary": "Proprietari e membri ora possono invitare, e ogni progetto ha un link di invito con il ruolo che scegli.",
+          "details": [
+            "Invitare non è più riservato al proprietario: ogni membro può invitare via email, inviare di nuovo un invito o annullarlo. Un invito inviato di nuovo vale altri 30 giorni. Il campo di invito accetta più indirizzi separati da virgole e conserva quelli che non è riuscito a invitare, con il motivo.",
+            "Ogni progetto ha anche un link di invito. Scegli nel pannello Condividi il ruolo che assegna e puoi reimpostarlo perché il vecchio link smetta di funzionare. Chi apre il link vede il progetto ed entra con Unisciti, entro il limite di ospiti del piano.",
+            "Accettare un invito ora apre il progetto, sia che tu fossi già connesso, sia che tu abbia effettuato l’accesso con la password o riaperto il link. Chi ti ha invitato lo vede nella sua inbox quando accetti o rifiuti, e l’email di invito mostra l’icona del progetto."
+          ]
+        },
+        "es": {
+          "title": "Invita a tu equipo por email o por enlace",
+          "summary": "Propietarios y miembros ya pueden invitar, y cada proyecto tiene un enlace de invitación con el rol que elijas.",
+          "details": [
+            "Invitar ya no es solo cosa del propietario: cualquier miembro puede invitar por email, reenviar una invitación o cancelarla. Una invitación reenviada sigue siendo válida 30 días más. El campo de invitación acepta varias direcciones separadas por comas y conserva las que no pudo invitar, con el motivo.",
+            "Cada proyecto tiene también un enlace de invitación. Eliges en el panel Compartir el rol que da y puedes restablecerlo para que el enlace antiguo deje de funcionar. Quien abre el enlace ve el proyecto y entra con Unirse, dentro del límite de invitados del plan.",
+            "Aceptar una invitación ahora abre el proyecto, tanto si ya habías iniciado sesión como si entraste con contraseña o volviste a abrir el enlace. Quien te invitó lo ve en su bandeja de entrada cuando aceptas o rechazas, y el email de invitación muestra el icono del proyecto."
+          ]
+        }
+      }
+    },
+    {
+      "id": "guest-sharing-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "share"
+      },
+      "copy": {
+        "en": {
+          "title": "Guests can comment on and edit a shared page",
+          "summary": "A page or database link now says what guests can do: read, comment or edit, behind its password if you set one.",
+          "details": [
+            "Sharing a page or database for the first time opens a short wizard: who can open the link, what they can do, the password, the sub-pages, then the link itself. Nothing is shared before the last step. Where your device has a share sheet, you can send the link through it.",
+            "A guest gives a name and shows up as that name followed by (guest). They use the same page as members: comments, mentions, live editing with their caret, and database cells when the link allows editing. The cell someone is editing shows a frame in their color with their name.",
+            "Once shared, the link opens in one surface: its settings on the left, the guests who joined on the right, most recently active first. Project settings list every shared item, with its visits and a Statistics view under each row."
+          ]
+        },
+        "fr": {
+          "title": "Les invités commentent et modifient une page partagée",
+          "summary": "Le lien d’une page ou d’une base de données dit maintenant ce que les invités peuvent faire : lire, commenter ou modifier, derrière un mot de passe si vous en mettez un.",
+          "details": [
+            "Partager une page ou une base de données pour la première fois ouvre un court assistant : qui peut ouvrir le lien, ce qu’on peut y faire, le mot de passe, les sous-pages, puis le lien. Rien n’est partagé avant la dernière étape. Quand votre appareil a une feuille de partage, vous pouvez envoyer le lien par celle-ci.",
+            "Un invité indique un nom et apparaît sous ce nom suivi de (invité). Il utilise la même page que les membres : commentaires, mentions, édition en direct avec son curseur, et cellules de base de données quand le lien permet de modifier. La cellule qu’une personne modifie s’entoure de sa couleur, avec son nom.",
+            "Une fois partagé, le lien s’ouvre dans un seul panneau : ses réglages à gauche, les invités qui l’ont rejoint à droite, les plus actifs récemment en premier. Les réglages du projet listent chaque élément partagé, avec ses visites et une vue Statistiques sous chaque ligne."
+          ]
+        },
+        "de": {
+          "title": "Gäste kommentieren und bearbeiten eine geteilte Seite",
+          "summary": "Der Link einer Seite oder Datenbank legt jetzt fest, was Gäste dürfen: lesen, kommentieren oder bearbeiten, bei Bedarf hinter einem Passwort.",
+          "details": [
+            "Wenn du eine Seite oder Datenbank zum ersten Mal teilst, öffnet sich ein kurzer Assistent: wer den Link öffnen darf, was man damit tun kann, das Passwort, die Unterseiten und dann der Link selbst. Vor dem letzten Schritt wird nichts geteilt. Hat dein Gerät ein Teilen-Menü, kannst du den Link darüber senden.",
+            "Ein Gast gibt einen Namen an und erscheint unter diesem Namen mit dem Zusatz (Gast). Gäste nutzen dieselbe Seite wie Mitglieder: Kommentare, Erwähnungen, Live-Bearbeitung mit eigenem Cursor und Datenbankzellen, wenn der Link Bearbeiten erlaubt. Die Zelle, die jemand gerade bearbeitet, bekommt einen Rahmen in seiner Farbe mit seinem Namen.",
+            "Ein geteilter Link öffnet sich in einer einzigen Ansicht: links seine Einstellungen, rechts die Gäste, die beigetreten sind, die zuletzt aktiven zuerst. Die Projekteinstellungen listen alle geteilten Elemente mit ihren Besuchen und einer Statistik unter jeder Zeile."
+          ]
+        },
+        "pt-BR": {
+          "title": "Convidados comentam e editam uma página compartilhada",
+          "summary": "O link de uma página ou banco de dados agora diz o que os convidados podem fazer: ler, comentar ou editar, atrás de uma senha se você definir uma.",
+          "details": [
+            "Compartilhar uma página ou banco de dados pela primeira vez abre um assistente curto: quem pode abrir o link, o que pode fazer, a senha, as subpáginas e, por fim, o link. Nada é compartilhado antes da última etapa. Se o seu dispositivo tiver um menu de compartilhamento, você pode enviar o link por ele.",
+            "Um convidado informa um nome e aparece com esse nome seguido de (convidado). Ele usa a mesma página que os membros: comentários, menções, edição ao vivo com o próprio cursor e células de banco de dados quando o link permite editar. A célula que alguém está editando ganha uma moldura na cor dessa pessoa, com o nome dela.",
+            "Depois de compartilhado, o link abre em uma única superfície: as configurações à esquerda e os convidados que entraram à direita, os mais ativos recentemente primeiro. As configurações do projeto listam cada item compartilhado, com as visitas e uma visão de Estatísticas embaixo de cada linha."
+          ]
+        },
+        "it": {
+          "title": "Gli ospiti commentano e modificano una pagina condivisa",
+          "summary": "Il link di una pagina o di un database ora dice cosa possono fare gli ospiti: leggere, commentare o modificare, dietro una password se la imposti.",
+          "details": [
+            "Condividere una pagina o un database per la prima volta apre una breve procedura: chi può aprire il link, cosa può farci, la password, le sottopagine e infine il link. Nulla viene condiviso prima dell’ultimo passaggio. Se il tuo dispositivo ha un menu di condivisione, puoi inviare il link da lì.",
+            "Un ospite indica un nome e compare con quel nome seguito da (ospite). Usa la stessa pagina dei membri: commenti, menzioni, modifica in tempo reale con il proprio cursore e celle del database quando il link consente di modificare. La cella che qualcuno sta modificando ha una cornice nel suo colore, con il suo nome.",
+            "Una volta condiviso, il link si apre in un’unica schermata: le impostazioni a sinistra, gli ospiti che si sono uniti a destra, prima i più attivi di recente. Le impostazioni del progetto elencano ogni elemento condiviso, con le visite e le Statistiche sotto ogni riga."
+          ]
+        },
+        "es": {
+          "title": "Los invitados comentan y editan una página compartida",
+          "summary": "El enlace de una página o base de datos ahora dice qué pueden hacer los invitados: leer, comentar o editar, tras una contraseña si la pones.",
+          "details": [
+            "Compartir una página o base de datos por primera vez abre un asistente corto: quién puede abrir el enlace, qué puede hacer, la contraseña, las subpáginas y, al final, el enlace. No se comparte nada antes del último paso. Si tu dispositivo tiene un menú de compartir, puedes enviar el enlace desde él.",
+            "Un invitado escribe un nombre y aparece con ese nombre seguido de (invitado). Usa la misma página que los miembros: comentarios, menciones, edición en directo con su cursor y celdas de base de datos cuando el enlace permite editar. La celda que alguien está editando muestra un marco de su color, con su nombre.",
+            "Una vez compartido, el enlace se abre en una sola vista: sus ajustes a la izquierda y los invitados que se unieron a la derecha, primero los más activos. Los ajustes del proyecto listan cada elemento compartido, con sus visitas y una vista de Estadísticas bajo cada fila."
+          ]
+        }
+      }
+    },
+    {
+      "id": "project-share-panel-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "presence"
+      },
+      "copy": {
+        "en": {
+          "title": "A Share button and who is here, on every project screen",
+          "summary": "Project headers show the members who have the project open, next to a Share button that holds member management and the link of what is on screen.",
+          "details": [
+            "The Share button opens a panel with everything from the project's member settings: invite, change roles, remove someone, follow pending invitations and the invite link. You no longer need to leave the board to add a teammate.",
+            "A second tab, named after the view, page or database on screen, tells whether it already has a link, who can open it, and lets you copy it or open its options."
+          ]
+        },
+        "fr": {
+          "title": "Un bouton Partager et les personnes présentes, sur chaque écran de projet",
+          "summary": "L’en-tête des projets montre les membres qui ont le projet ouvert, à côté d’un bouton Partager qui réunit la gestion des membres et le lien de ce qui est à l’écran.",
+          "details": [
+            "Le bouton Partager ouvre un panneau qui reprend tous les réglages des membres du projet : inviter, changer les rôles, retirer quelqu’un, suivre les invitations en attente et le lien d’invitation. Plus besoin de quitter le tableau pour ajouter quelqu’un.",
+            "Un second onglet, au nom de la vue, de la page ou de la base de données à l’écran, indique si elle a déjà un lien et qui peut l’ouvrir, et permet de le copier ou d’ouvrir ses options."
+          ]
+        },
+        "de": {
+          "title": "Ein Teilen-Button und wer gerade da ist, auf jedem Projektbildschirm",
+          "summary": "Projektköpfe zeigen die Mitglieder, die das Projekt geöffnet haben, neben einem Teilen-Button mit der Mitgliederverwaltung und dem Link des angezeigten Elements.",
+          "details": [
+            "Der Teilen-Button öffnet ein Panel mit allem aus den Mitgliedereinstellungen des Projekts: einladen, Rollen ändern, jemanden entfernen, offene Einladungen und den Einladungslink verfolgen. Um jemanden hinzuzufügen, musst du das Board nicht mehr verlassen.",
+            "Ein zweiter Tab, benannt nach der angezeigten Ansicht, Seite oder Datenbank, zeigt, ob sie schon einen Link hat und wer ihn öffnen darf, und lässt dich ihn kopieren oder seine Optionen öffnen."
+          ]
+        },
+        "pt-BR": {
+          "title": "Um botão Compartilhar e quem está presente, em cada tela de projeto",
+          "summary": "O cabeçalho dos projetos mostra os membros com o projeto aberto, ao lado de um botão Compartilhar que reúne a gestão de membros e o link do que está na tela.",
+          "details": [
+            "O botão Compartilhar abre um painel com tudo das configurações de membros do projeto: convidar, mudar papéis, remover alguém, acompanhar convites pendentes e o link de convite. Não é mais preciso sair do quadro para adicionar alguém.",
+            "Uma segunda aba, com o nome da visualização, página ou banco de dados na tela, diz se ele já tem um link e quem pode abri-lo, e permite copiá-lo ou abrir as opções."
+          ]
+        },
+        "it": {
+          "title": "Un pulsante Condividi e chi è presente, in ogni schermata di progetto",
+          "summary": "L’intestazione dei progetti mostra i membri che hanno il progetto aperto, accanto a un pulsante Condividi con la gestione dei membri e il link di ciò che è sullo schermo.",
+          "details": [
+            "Il pulsante Condividi apre un pannello con tutte le impostazioni dei membri del progetto: invitare, cambiare ruoli, rimuovere qualcuno, seguire gli inviti in sospeso e il link di invito. Non serve più lasciare la bacheca per aggiungere qualcuno.",
+            "Una seconda scheda, con il nome della vista, della pagina o del database sullo schermo, dice se ha già un link e chi può aprirlo, e ti permette di copiarlo o di aprirne le opzioni."
+          ]
+        },
+        "es": {
+          "title": "Un botón Compartir y quién está presente, en cada pantalla de proyecto",
+          "summary": "La cabecera de los proyectos muestra a los miembros que tienen el proyecto abierto, junto a un botón Compartir con la gestión de miembros y el enlace de lo que está en pantalla.",
+          "details": [
+            "El botón Compartir abre un panel con todo lo de los ajustes de miembros del proyecto: invitar, cambiar roles, quitar a alguien, seguir las invitaciones pendientes y el enlace de invitación. Ya no hace falta salir del tablero para añadir a alguien.",
+            "Una segunda pestaña, con el nombre de la vista, página o base de datos en pantalla, indica si ya tiene un enlace y quién puede abrirlo, y permite copiarlo o abrir sus opciones."
+          ]
+        }
+      }
+    },
+    {
+      "id": "collaboration-board-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "tabs"
+      },
+      "copy": {
+        "en": {
+          "title": "One collaboration board for your public links",
+          "summary": "A project's public address becomes a board whose tabs are the links you place on it, with Feedback as an optional tab.",
+          "details": [
+            "Choose for each share link whether it appears on the collaboration board. A protected link shows its name and a lock, and a link left off the board is announced nowhere. Drag the tabs to set their order.",
+            "Feedback is now optional on the board. The public address has a Copy link button with Open next to it, and confirming an email takes a shorter dialog: the code checks itself once typed."
+          ]
+        },
+        "fr": {
+          "title": "Un tableau de collaboration pour vos liens publics",
+          "summary": "L’adresse publique d’un projet devient un tableau dont les onglets sont les liens que vous y placez, avec Retours en onglet facultatif.",
+          "details": [
+            "Pour chaque lien de partage, choisissez s’il apparaît sur le tableau de collaboration. Un lien protégé montre son nom et un cadenas, et un lien hors du tableau n’est annoncé nulle part. Faites glisser les onglets pour les ordonner.",
+            "Les retours deviennent facultatifs sur le tableau. L’adresse publique a un bouton Copier le lien avec Ouvrir à côté, et la confirmation d’un email passe par une fenêtre plus courte : le code se vérifie dès qu’il est saisi."
+          ]
+        },
+        "de": {
+          "title": "Ein Kollaborations-Board für deine öffentlichen Links",
+          "summary": "Die öffentliche Adresse eines Projekts wird zu einem Board, dessen Tabs die Links sind, die du dort platzierst, mit Feedback als optionalem Tab.",
+          "details": [
+            "Für jeden Freigabelink legst du fest, ob er auf dem Kollaborations-Board erscheint. Ein geschützter Link zeigt seinen Namen und ein Schloss, ein Link außerhalb des Boards wird nirgends angezeigt. Ziehe die Tabs, um ihre Reihenfolge festzulegen.",
+            "Feedback ist auf dem Board jetzt optional. Die öffentliche Adresse hat einen Button zum Kopieren des Links mit Öffnen daneben, und die Bestätigung einer E-Mail braucht einen kürzeren Dialog: Der Code prüft sich, sobald er eingegeben ist."
+          ]
+        },
+        "pt-BR": {
+          "title": "Um quadro de colaboração para seus links públicos",
+          "summary": "O endereço público de um projeto vira um quadro cujas abas são os links que você coloca nele, com Feedback como aba opcional.",
+          "details": [
+            "Para cada link de compartilhamento, escolha se ele aparece no quadro de colaboração. Um link protegido mostra o nome e um cadeado, e um link fora do quadro não é anunciado em lugar nenhum. Arraste as abas para definir a ordem.",
+            "O Feedback passa a ser opcional no quadro. O endereço público tem um botão para copiar o link com Abrir ao lado, e confirmar um email usa uma janela mais curta: o código é verificado assim que digitado."
+          ]
+        },
+        "it": {
+          "title": "Una bacheca di collaborazione per i tuoi link pubblici",
+          "summary": "L’indirizzo pubblico di un progetto diventa una bacheca le cui schede sono i link che ci metti, con Feedback come scheda facoltativa.",
+          "details": [
+            "Per ogni link di condivisione scegli se compare sulla bacheca di collaborazione. Un link protetto mostra il nome e un lucchetto, e un link fuori dalla bacheca non viene annunciato da nessuna parte. Trascina le schede per ordinarle.",
+            "Il Feedback ora è facoltativo sulla bacheca. L’indirizzo pubblico ha un pulsante per copiare il link con Apri accanto, e la conferma di un’email usa una finestra più breve: il codice si verifica appena digitato."
+          ]
+        },
+        "es": {
+          "title": "Un tablero de colaboración para tus enlaces públicos",
+          "summary": "La dirección pública de un proyecto se convierte en un tablero cuyas pestañas son los enlaces que colocas en él, con Feedback como pestaña opcional.",
+          "details": [
+            "Para cada enlace compartido, elige si aparece en el tablero de colaboración. Un enlace protegido muestra su nombre y un candado, y un enlace fuera del tablero no se anuncia en ningún sitio. Arrastra las pestañas para ordenarlas.",
+            "El Feedback pasa a ser opcional en el tablero. La dirección pública tiene un botón para copiar el enlace con Abrir al lado, y confirmar un email usa un diálogo más corto: el código se comprueba al escribirlo."
+          ]
+        }
+      }
+    },
+    {
+      "id": "member-welcome-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "welcome"
+      },
+      "copy": {
+        "en": {
+          "title": "A calmer first day for new members",
+          "summary": "Someone who joins a project lands on a welcome card, sees their pending invitations on Home, and gets an onboarding that fits their role.",
+          "details": [
+            "The welcome card names the project and the person who invited you. Pending invitations sit on Home, where you can accept them without searching your email.",
+            "Onboarding adapts to you: an optional Invite step to bring your team, steps written for readers when you can only read, and an issue step that counts only your own issues. Two new tutorials introduce sharing and mentions the first time you meet them.",
+            "Your answer to “How did you hear about minddy?” now stays with your account, whatever you choose for analytics cookies."
+          ]
+        },
+        "fr": {
+          "title": "Un premier jour plus serein pour les nouveaux membres",
+          "summary": "Une personne qui rejoint un projet arrive sur une carte de bienvenue, voit ses invitations en attente sur l’accueil et suit une prise en main adaptée à son rôle.",
+          "details": [
+            "La carte de bienvenue nomme le projet et la personne qui vous a invité. Les invitations en attente s’affichent sur l’accueil, où vous pouvez les accepter sans chercher l’email.",
+            "La prise en main s’adapte : une étape Inviter facultative pour faire venir votre équipe, des étapes pensées pour les lecteurs quand vous ne pouvez que lire, et une étape tickets qui ne compte que vos propres tickets. Deux nouveaux tutoriels présentent le partage et les mentions la première fois que vous les rencontrez.",
+            "Votre réponse à « Comment avez-vous connu minddy ? » reste maintenant avec votre compte, quel que soit votre choix pour les cookies de mesure d’audience."
+          ]
+        },
+        "de": {
+          "title": "Ein ruhigerer erster Tag für neue Mitglieder",
+          "summary": "Wer einem Projekt beitritt, landet auf einer Willkommenskarte, sieht offene Einladungen auf der Startseite und bekommt ein Onboarding, das zu seiner Rolle passt.",
+          "details": [
+            "Die Willkommenskarte nennt das Projekt und die Person, die dich eingeladen hat. Offene Einladungen stehen auf der Startseite, wo du sie annehmen kannst, ohne deine E-Mails zu durchsuchen.",
+            "Das Onboarding passt sich an: ein optionaler Schritt Einladen, um dein Team dazuzuholen, eigene Schritte für Leser, wenn du nur lesen darfst, und ein Ticket-Schritt, der nur deine eigenen Tickets zählt. Zwei neue Tutorials stellen Teilen und Erwähnungen vor, wenn du ihnen zum ersten Mal begegnest.",
+            "Deine Antwort auf „Wie hast du von minddy erfahren?“ bleibt jetzt bei deinem Konto, unabhängig von deiner Wahl bei den Analyse-Cookies."
+          ]
+        },
+        "pt-BR": {
+          "title": "Um primeiro dia mais tranquilo para novos membros",
+          "summary": "Quem entra em um projeto chega a um cartão de boas-vindas, vê os convites pendentes no Início e recebe uma introdução adequada ao seu papel.",
+          "details": [
+            "O cartão de boas-vindas mostra o projeto e quem convidou você. Os convites pendentes ficam no Início, onde você pode aceitá-los sem procurar no email.",
+            "A introdução se adapta a você: uma etapa Convidar opcional para trazer sua equipe, etapas pensadas para leitores quando você só pode ler e uma etapa de tickets que conta apenas os seus. Dois novos tutoriais apresentam o compartilhamento e as menções na primeira vez que você os encontra.",
+            "Sua resposta a “Como você conheceu o minddy?” agora fica com sua conta, qualquer que seja sua escolha sobre cookies de análise."
+          ]
+        },
+        "it": {
+          "title": "Un primo giorno più sereno per i nuovi membri",
+          "summary": "Chi entra in un progetto trova una scheda di benvenuto, vede gli inviti in sospeso nella Home e segue un’introduzione adatta al suo ruolo.",
+          "details": [
+            "La scheda di benvenuto indica il progetto e chi ti ha invitato. Gli inviti in sospeso compaiono nella Home, dove puoi accettarli senza cercare l’email.",
+            "L’introduzione si adatta a te: un passaggio Invita facoltativo per coinvolgere il tuo team, passaggi pensati per i lettori quando puoi solo leggere e un passaggio sui ticket che conta solo i tuoi. Due nuovi tutorial presentano la condivisione e le menzioni la prima volta che li incontri.",
+            "La tua risposta a «Come hai conosciuto minddy?» ora resta con il tuo account, qualunque sia la tua scelta sui cookie di analisi."
+          ]
+        },
+        "es": {
+          "title": "Un primer día más tranquilo para los nuevos miembros",
+          "summary": "Quien se une a un proyecto llega a una tarjeta de bienvenida, ve sus invitaciones pendientes en Inicio y sigue una introducción adaptada a su rol.",
+          "details": [
+            "La tarjeta de bienvenida nombra el proyecto y a quien te invitó. Las invitaciones pendientes aparecen en Inicio, donde puedes aceptarlas sin buscar el email.",
+            "La introducción se adapta a ti: un paso Invitar opcional para traer a tu equipo, pasos pensados para lectores cuando solo puedes leer y un paso de incidencias que cuenta solo las tuyas. Dos tutoriales nuevos presentan el uso compartido y las menciones la primera vez que los encuentras.",
+            "Tu respuesta a «¿Cómo conociste minddy?» se queda ahora con tu cuenta, elijas lo que elijas sobre las cookies de análisis."
+          ]
+        }
+      }
+    },
+    {
+      "id": "auto-router-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "router"
+      },
+      "copy": {
+        "en": {
+          "title": "Numo picks a model for each request",
+          "summary": "Every AI task now runs on one of three tiers, simple, standard or complex, and each Numo request is routed to the tier it needs.",
+          "details": [
+            "A short question goes to a fast model and a long piece of work to a stronger one. Background work stays on the standard tier.",
+            "With a personal API key, you choose the model of each tier in your AI settings, and the reasoning level for OpenAI, Anthropic and Google. The usage page shows the share of each task type as a percentage."
+          ]
+        },
+        "fr": {
+          "title": "Numo choisit un modèle pour chaque demande",
+          "summary": "Chaque tâche d’IA passe maintenant par l’un de trois niveaux, simple, standard ou complexe, et chaque demande à Numo est orientée vers le niveau qu’il lui faut.",
+          "details": [
+            "Une question courte va à un modèle rapide et un long travail à un modèle plus puissant. Le travail en arrière-plan reste au niveau standard.",
+            "Avec une clé API personnelle, vous choisissez le modèle de chaque niveau dans vos réglages d’IA, et le niveau de raisonnement pour OpenAI, Anthropic et Google. La page d’usage montre la part de chaque type de tâche en pourcentage."
+          ]
+        },
+        "de": {
+          "title": "Numo wählt für jede Anfrage ein Modell",
+          "summary": "Jede KI-Aufgabe läuft jetzt auf einer von drei Stufen, einfach, standard oder komplex, und jede Anfrage an Numo geht an die Stufe, die sie braucht.",
+          "details": [
+            "Eine kurze Frage geht an ein schnelles Modell, eine lange Arbeit an ein stärkeres. Hintergrundarbeit bleibt auf der Standardstufe.",
+            "Mit einem eigenen API-Schlüssel wählst du in deinen KI-Einstellungen das Modell jeder Stufe, bei OpenAI, Anthropic und Google auch die Denkstufe. Die Nutzungsseite zeigt den Anteil jeder Aufgabenart in Prozent."
+          ]
+        },
+        "pt-BR": {
+          "title": "O Numo escolhe um modelo para cada pedido",
+          "summary": "Cada tarefa de IA agora roda em um de três níveis, simples, padrão ou complexo, e cada pedido ao Numo vai para o nível de que precisa.",
+          "details": [
+            "Uma pergunta curta vai para um modelo rápido e um trabalho longo para um mais forte. O trabalho em segundo plano fica no nível padrão.",
+            "Com uma chave de API pessoal, você escolhe o modelo de cada nível nas configurações de IA e, para OpenAI, Anthropic e Google, o nível de raciocínio. A página de uso mostra a parte de cada tipo de tarefa em porcentagem."
+          ]
+        },
+        "it": {
+          "title": "Numo sceglie un modello per ogni richiesta",
+          "summary": "Ogni attività di IA ora gira su uno di tre livelli, semplice, standard o complesso, e ogni richiesta a Numo va al livello di cui ha bisogno.",
+          "details": [
+            "Una domanda breve va a un modello rapido e un lavoro lungo a uno più potente. Il lavoro in background resta sul livello standard.",
+            "Con una chiave API personale scegli il modello di ogni livello nelle impostazioni dell’IA e, per OpenAI, Anthropic e Google, il livello di ragionamento. La pagina di utilizzo mostra la quota di ogni tipo di attività in percentuale."
+          ]
+        },
+        "es": {
+          "title": "Numo elige un modelo para cada petición",
+          "summary": "Cada tarea de IA se ejecuta ahora en uno de tres niveles, simple, estándar o complejo, y cada petición a Numo va al nivel que necesita.",
+          "details": [
+            "Una pregunta corta va a un modelo rápido y un trabajo largo a uno más potente. El trabajo en segundo plano se queda en el nivel estándar.",
+            "Con una clave de API personal, eliges el modelo de cada nivel en tus ajustes de IA y, para OpenAI, Anthropic y Google, el nivel de razonamiento. La página de uso muestra la parte de cada tipo de tarea en porcentaje."
+          ]
+        }
+      }
+    },
+    {
+      "id": "pull-request-states-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "pull-request"
+      },
+      "copy": {
+        "en": {
+          "title": "Pull request states you can act on",
+          "summary": "Checks, reviews and the branch read as short states, an out-of-date branch offers Update branch, and you can merge from an issue card.",
+          "details": [
+            "Checks read Passed, Failed, In progress or Queued, reviews read Approved, Changes requested, Review requested or No reviews yet, and the branch reads Up to date, Out of date or Conflicts. Conflicts open the fix prompt, and the merge button in the header holds it in its menu.",
+            "From an issue card, Pull request then Merge opens the merge dialog over the page you are on. When code review has nothing to show, its page lists the open pull requests of each queue and links a repository to one of your projects in place, with the same wizard as project settings."
+          ]
+        },
+        "fr": {
+          "title": "Des états de pull request sur lesquels agir",
+          "summary": "Les checks, les reviews et la branche s’affichent en états courts, une branche obsolète propose Mettre à jour la branche, et vous pouvez fusionner depuis la carte d’un ticket.",
+          "details": [
+            "Les checks indiquent Réussi, Échec, En cours ou En attente, les reviews Approuvée, Modifications demandées, Review demandée ou Aucune review pour le moment, et la branche À jour, Obsolète ou Conflits. Les conflits ouvrent le prompt de correction, et le bouton de fusion de l’en-tête le propose dans son menu.",
+            "Depuis la carte d’un ticket, Pull request puis Fusionner ouvre la fenêtre de fusion par-dessus la page en cours. Quand la relecture de code n’a rien à montrer, sa page liste les pull requests ouvertes de chaque file et relie un dépôt à l’un de vos projets sur place, avec le même assistant que les réglages du projet."
+          ]
+        },
+        "de": {
+          "title": "Pull-Request-Zustände, mit denen du handeln kannst",
+          "summary": "Checks, Reviews und der Branch zeigen kurze Zustände, ein veralteter Branch bietet Branch aktualisieren an, und du kannst direkt aus einer Ticketkarte zusammenführen.",
+          "details": [
+            "Checks zeigen Bestanden, Fehlgeschlagen, Läuft oder In der Warteschlange, Reviews Genehmigt, Änderungen angefordert, Review angefordert oder Noch keine Reviews, und der Branch Aktuell, Veraltet oder Konflikte. Konflikte öffnen den Prompt zum Beheben, den auch das Menü des Merge-Buttons im Kopf anbietet.",
+            "Aus einer Ticketkarte öffnet Pull Request und dann Zusammenführen den Merge-Dialog über der aktuellen Seite. Wenn Code Review nichts anzuzeigen hat, listet die Seite die offenen Pull Requests jeder Warteschlange und verknüpft direkt ein Repository mit einem deiner Projekte, mit demselben Assistenten wie in den Projekteinstellungen."
+          ]
+        },
+        "pt-BR": {
+          "title": "Estados de pull request com os quais agir",
+          "summary": "Checks, revisões e a branch aparecem como estados curtos, uma branch desatualizada oferece Atualizar branch e você pode mesclar a partir do cartão de um ticket.",
+          "details": [
+            "Os checks mostram Aprovado, Falha, Em andamento ou Na fila, as revisões Aprovada, Alterações solicitadas, Revisão solicitada ou Nenhuma revisão ainda, e a branch Atualizada, Desatualizada ou Conflitos. Conflitos abrem o prompt de correção, que o botão de mesclagem do cabeçalho também oferece no menu.",
+            "No cartão de um ticket, Pull request e depois Mesclar abre a janela de mesclagem sobre a página atual. Quando a revisão de código não tem nada a mostrar, a página lista os pull requests abertos de cada fila e vincula um repositório a um dos seus projetos ali mesmo, com o mesmo assistente das configurações do projeto."
+          ]
+        },
+        "it": {
+          "title": "Stati delle pull request su cui agire",
+          "summary": "Check, revisioni e branch si leggono come stati brevi, un branch non aggiornato propone Aggiorna branch e puoi unirla dalla scheda di un ticket.",
+          "details": [
+            "I check indicano Superato, Non riuscito, In corso o In coda, le revisioni Approvata, Modifiche richieste, Revisione richiesta o Nessuna revisione per ora, e il branch Aggiornato, Non aggiornato o Conflitti. I conflitti aprono il prompt di correzione, che il pulsante di unione nell’intestazione offre anche nel suo menu.",
+            "Dalla scheda di un ticket, Pull request e poi Unisci apre la finestra di unione sopra la pagina corrente. Quando la revisione del codice non ha nulla da mostrare, la pagina elenca le pull request aperte di ogni coda e collega sul posto un repository a uno dei tuoi progetti, con la stessa procedura delle impostazioni del progetto."
+          ]
+        },
+        "es": {
+          "title": "Estados de pull request con los que actuar",
+          "summary": "Los checks, las revisiones y la rama se leen como estados cortos, una rama desactualizada ofrece Actualizar rama y puedes fusionar desde la tarjeta de una incidencia.",
+          "details": [
+            "Los checks muestran Superada, Fallida, En curso o En cola, las revisiones Aprobada, Cambios solicitados, Revisión solicitada o Aún no hay revisiones, y la rama Actualizada, Desactualizada o Conflictos. Los conflictos abren el prompt de corrección, que el botón de fusión de la cabecera también ofrece en su menú.",
+            "Desde la tarjeta de una incidencia, Pull request y luego Fusionar abre el diálogo de fusión sobre la página actual. Cuando la revisión de código no tiene nada que mostrar, su página lista los pull requests abiertos de cada cola y vincula un repositorio a uno de tus proyectos allí mismo, con el mismo asistente que los ajustes del proyecto."
+          ]
+        }
+      }
+    },
+    {
+      "id": "recurrence-intervals-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "deadline"
+      },
+      "copy": {
+        "en": {
+          "title": "Repeat every two weeks, or every three months",
+          "summary": "Recurring issues and database dates now repeat every N days, weeks, months or years.",
+          "details": [
+            "Pick an interval from 1 to 99 next to the cadence. When a recurring issue is done, the next one is created at that interval, and monthly or yearly series keep their day of the month.",
+            "Numo and connected agents read and set the interval too, and exports and imports keep it. The date picker also accepts a typed date, or a rhythm for a recurring one."
+          ]
+        },
+        "fr": {
+          "title": "Répétez toutes les deux semaines, ou tous les trois mois",
+          "summary": "Les tickets récurrents et les dates des bases de données se répètent maintenant tous les N jours, semaines, mois ou années.",
+          "details": [
+            "Choisissez un intervalle de 1 à 99 à côté de la fréquence. Quand un ticket récurrent est terminé, le suivant est créé à cet intervalle, et les séries mensuelles ou annuelles gardent leur jour du mois.",
+            "Numo et les agents connectés lisent et règlent aussi l’intervalle, et les exports et imports le conservent. Le sélecteur de date accepte aussi une date saisie au clavier, ou un rythme pour une date récurrente."
+          ]
+        },
+        "de": {
+          "title": "Alle zwei Wochen oder alle drei Monate wiederholen",
+          "summary": "Wiederkehrende Tickets und Datumsfelder in Datenbanken wiederholen sich jetzt alle N Tage, Wochen, Monate oder Jahre.",
+          "details": [
+            "Wähle neben dem Rhythmus ein Intervall von 1 bis 99. Ist ein wiederkehrendes Ticket erledigt, wird das nächste in diesem Abstand angelegt, und monatliche oder jährliche Serien behalten ihren Tag im Monat.",
+            "Numo und verbundene Agenten lesen und setzen das Intervall ebenfalls, und Exporte und Importe behalten es. Die Datumsauswahl nimmt auch ein eingetipptes Datum an, oder einen Rhythmus für ein wiederkehrendes."
+          ]
+        },
+        "pt-BR": {
+          "title": "Repita a cada duas semanas ou a cada três meses",
+          "summary": "Tickets recorrentes e datas de bancos de dados agora se repetem a cada N dias, semanas, meses ou anos.",
+          "details": [
+            "Escolha um intervalo de 1 a 99 ao lado da frequência. Quando um ticket recorrente é concluído, o próximo é criado nesse intervalo, e séries mensais ou anuais mantêm o dia do mês.",
+            "O Numo e os agentes conectados também leem e definem o intervalo, e exportações e importações o preservam. O seletor de data também aceita uma data digitada, ou um ritmo para uma data recorrente."
+          ]
+        },
+        "it": {
+          "title": "Ripeti ogni due settimane, o ogni tre mesi",
+          "summary": "I ticket ricorrenti e le date dei database ora si ripetono ogni N giorni, settimane, mesi o anni.",
+          "details": [
+            "Scegli un intervallo da 1 a 99 accanto alla frequenza. Quando un ticket ricorrente è completato, il successivo viene creato a quell’intervallo, e le serie mensili o annuali mantengono il loro giorno del mese.",
+            "Anche Numo e gli agenti collegati leggono e impostano l’intervallo, e le esportazioni e le importazioni lo conservano. Il selettore di data accetta anche una data digitata, o un ritmo per una data ricorrente."
+          ]
+        },
+        "es": {
+          "title": "Repite cada dos semanas o cada tres meses",
+          "summary": "Las incidencias recurrentes y las fechas de las bases de datos se repiten ahora cada N días, semanas, meses o años.",
+          "details": [
+            "Elige un intervalo de 1 a 99 junto a la frecuencia. Cuando una incidencia recurrente se completa, la siguiente se crea con ese intervalo, y las series mensuales o anuales conservan su día del mes.",
+            "Numo y los agentes conectados también leen y fijan el intervalo, y las exportaciones e importaciones lo conservan. El selector de fecha también acepta una fecha escrita, o un ritmo para una fecha recurrente."
+          ]
+        }
+      }
+    },
+    {
+      "id": "project-routines-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "routines"
+      },
+      "copy": {
+        "en": {
+          "title": "Routines live in their project",
+          "summary": "Routines move from Home to a tab of each project, next to Triage and Feedback.",
+          "details": [
+            "The tab lists the project's routines and creates new ones in it. Old links to a routine, in notifications, mentions or restored tabs, open it in its project.",
+            "A routine that runs every day now sees what its earlier runs reported, so it no longer sends you the same news twice."
+          ]
+        },
+        "fr": {
+          "title": "Les routines vivent dans leur projet",
+          "summary": "Les routines quittent l’accueil pour un onglet de chaque projet, à côté de Triage et de Retours.",
+          "details": [
+            "L’onglet liste les routines du projet et y crée les nouvelles. Les anciens liens vers une routine, dans les notifications, les mentions ou les onglets restaurés, l’ouvrent dans son projet.",
+            "Une routine qui tourne chaque jour voit maintenant ce que ses passages précédents ont signalé, et ne vous envoie plus deux fois la même nouvelle."
+          ]
+        },
+        "de": {
+          "title": "Routinen leben in ihrem Projekt",
+          "summary": "Routinen ziehen von der Startseite in einen Tab jedes Projekts, neben Triage und Feedback.",
+          "details": [
+            "Der Tab listet die Routinen des Projekts und legt neue dort an. Alte Links zu einer Routine, in Benachrichtigungen, Erwähnungen oder wiederhergestellten Tabs, öffnen sie in ihrem Projekt.",
+            "Eine tägliche Routine sieht jetzt, was ihre früheren Durchläufe gemeldet haben, und schickt dir dieselbe Neuigkeit nicht mehr zweimal."
+          ]
+        },
+        "pt-BR": {
+          "title": "As rotinas ficam no projeto delas",
+          "summary": "As rotinas saem do Início e viram uma aba de cada projeto, ao lado de Triagem e Feedback.",
+          "details": [
+            "A aba lista as rotinas do projeto e cria as novas nele. Links antigos para uma rotina, em notificações, menções ou abas restauradas, abrem-na no projeto dela.",
+            "Uma rotina diária agora vê o que as execuções anteriores relataram e não envia mais a mesma novidade duas vezes."
+          ]
+        },
+        "it": {
+          "title": "Le routine stanno nel loro progetto",
+          "summary": "Le routine lasciano la Home e diventano una scheda di ogni progetto, accanto a Triage e Feedback.",
+          "details": [
+            "La scheda elenca le routine del progetto e vi crea le nuove. I vecchi link a una routine, nelle notifiche, nelle menzioni o nelle schede ripristinate, la aprono nel suo progetto.",
+            "Una routine giornaliera ora vede cosa hanno segnalato le esecuzioni precedenti e non ti manda più due volte la stessa notizia."
+          ]
+        },
+        "es": {
+          "title": "Las rutinas viven en su proyecto",
+          "summary": "Las rutinas dejan Inicio y pasan a una pestaña de cada proyecto, junto a Triaje y Feedback.",
+          "details": [
+            "La pestaña lista las rutinas del proyecto y crea las nuevas en él. Los enlaces antiguos a una rutina, en notificaciones, menciones o pestañas restauradas, la abren en su proyecto.",
+            "Una rutina diaria ahora ve lo que informaron sus ejecuciones anteriores y ya no te envía la misma noticia dos veces."
+          ]
+        }
+      }
+    },
+    {
+      "id": "agent-memory-setup-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "coding-agent"
+      },
+      "copy": {
+        "en": {
+          "title": "Make minddy your agents' shared memory",
+          "summary": "One prompt sets up any coding agent to read your pages and issues before it works, and to record what it decides.",
+          "details": [
+            "Paste the prompt into Claude Code, Codex, Cursor or another agent. It adds the minddy MCP server if the agent lacks it, then saves standing instructions: read the related pages and the issue first, note decisions in the page that covers them, keep plans and statuses current, and never store secrets.",
+            "The prompt is on the last step of the connect wizard and in the MCP tab of your account settings. Running it again replaces the instructions instead of adding a second copy."
+          ]
+        },
+        "fr": {
+          "title": "Faites de minddy la mémoire commune de vos agents",
+          "summary": "Un seul prompt prépare n’importe quel agent de code à lire vos pages et vos tickets avant de travailler, et à noter ce qu’il décide.",
+          "details": [
+            "Collez le prompt dans Claude Code, Codex, Cursor ou un autre agent. Il ajoute le serveur MCP de minddy si l’agent ne l’a pas, puis enregistre des consignes permanentes : lire d’abord les pages liées et le ticket, noter les décisions dans la page qui les couvre, tenir plans et statuts à jour, et ne jamais conserver de secret.",
+            "Le prompt se trouve à la dernière étape de l’assistant de connexion et dans l’onglet MCP des réglages du compte. Le relancer remplace les consignes au lieu d’en ajouter une seconde copie."
+          ]
+        },
+        "de": {
+          "title": "Mach minddy zum gemeinsamen Gedächtnis deiner Agenten",
+          "summary": "Ein Prompt richtet jeden Coding-Agenten so ein, dass er vor der Arbeit deine Seiten und Tickets liest und festhält, was er entscheidet.",
+          "details": [
+            "Füge den Prompt in Claude Code, Codex, Cursor oder einen anderen Agenten ein. Er ergänzt den MCP-Server von minddy, falls der Agent ihn nicht hat, und speichert dauerhafte Anweisungen: zuerst die zugehörigen Seiten und das Ticket lesen, Entscheidungen auf der passenden Seite notieren, Pläne und Status aktuell halten und nie Geheimnisse speichern.",
+            "Der Prompt steht im letzten Schritt des Verbindungsassistenten und im MCP-Tab deiner Kontoeinstellungen. Ein zweiter Durchlauf ersetzt die Anweisungen, statt sie doppelt anzulegen."
+          ]
+        },
+        "pt-BR": {
+          "title": "Faça do minddy a memória compartilhada dos seus agentes",
+          "summary": "Um único prompt prepara qualquer agente de código para ler suas páginas e tickets antes de trabalhar e registrar o que decide.",
+          "details": [
+            "Cole o prompt no Claude Code, Codex, Cursor ou outro agente. Ele adiciona o servidor MCP do minddy se o agente não o tiver e salva instruções permanentes: ler primeiro as páginas relacionadas e o ticket, anotar as decisões na página que as cobre, manter planos e status atualizados e nunca guardar segredos.",
+            "O prompt está na última etapa do assistente de conexão e na aba MCP das configurações da conta. Rodá-lo de novo substitui as instruções em vez de criar uma segunda cópia."
+          ]
+        },
+        "it": {
+          "title": "Fai di minddy la memoria condivisa dei tuoi agenti",
+          "summary": "Un solo prompt prepara qualsiasi agente di codice a leggere pagine e ticket prima di lavorare e a registrare ciò che decide.",
+          "details": [
+            "Incolla il prompt in Claude Code, Codex, Cursor o un altro agente. Aggiunge il server MCP di minddy se l’agente non ce l’ha, poi salva istruzioni permanenti: leggere prima le pagine collegate e il ticket, annotare le decisioni nella pagina che le riguarda, tenere aggiornati piani e stati e non salvare mai segreti.",
+            "Il prompt si trova nell’ultimo passaggio della procedura di collegamento e nella scheda MCP delle impostazioni dell’account. Eseguirlo di nuovo sostituisce le istruzioni invece di aggiungerne una seconda copia."
+          ]
+        },
+        "es": {
+          "title": "Haz de minddy la memoria compartida de tus agentes",
+          "summary": "Un solo prompt prepara a cualquier agente de código para leer tus páginas e incidencias antes de trabajar y anotar lo que decide.",
+          "details": [
+            "Pega el prompt en Claude Code, Codex, Cursor u otro agente. Añade el servidor MCP de minddy si el agente no lo tiene y guarda instrucciones permanentes: leer primero las páginas relacionadas y la incidencia, anotar las decisiones en la página que las cubre, mantener planes y estados al día y no guardar nunca secretos.",
+            "El prompt está en el último paso del asistente de conexión y en la pestaña MCP de los ajustes de la cuenta. Ejecutarlo otra vez reemplaza las instrucciones en lugar de añadir una segunda copia."
+          ]
+        }
+      }
+    },
+    {
+      "id": "commit-links-0500",
+      "illustration": {
+        "kind": "icon",
+        "name": "merge"
+      },
+      "copy": {
+        "en": {
+          "title": "Link a commit to an issue by hand",
+          "summary": "A commit pushed without a pull request, whose message did not name the issue, can now be attached afterwards.",
+          "details": [
+            "Choose Link a commit in the issue's code section and paste the commit's SHA or its GitHub or GitLab address. minddy reads it from the project's repository, and you can unlink it the same way.",
+            "Numo and connected agents can link and unlink commits with the same rules."
+          ]
+        },
+        "fr": {
+          "title": "Liez un commit à un ticket à la main",
+          "summary": "Un commit poussé sans pull request, dont le message ne nommait pas le ticket, peut maintenant être rattaché après coup.",
+          "details": [
+            "Choisissez Lier un commit dans la section code du ticket et collez le SHA du commit ou son adresse GitHub ou GitLab. minddy le lit dans le dépôt du projet, et vous pouvez le délier de la même façon.",
+            "Numo et les agents connectés peuvent relier et délier des commits avec les mêmes règles."
+          ]
+        },
+        "de": {
+          "title": "Einen Commit von Hand mit einem Ticket verknüpfen",
+          "summary": "Ein Commit ohne Pull Request, dessen Nachricht das Ticket nicht nannte, lässt sich jetzt nachträglich zuordnen.",
+          "details": [
+            "Wähle im Code-Bereich des Tickets Commit verknüpfen und füge den SHA des Commits oder seine GitHub- oder GitLab-Adresse ein. minddy liest ihn aus dem Repository des Projekts, und du kannst ihn genauso wieder lösen.",
+            "Numo und verbundene Agenten können Commits nach denselben Regeln verknüpfen und lösen."
+          ]
+        },
+        "pt-BR": {
+          "title": "Vincule um commit a um ticket manualmente",
+          "summary": "Um commit enviado sem pull request, cuja mensagem não citava o ticket, agora pode ser vinculado depois.",
+          "details": [
+            "Escolha Vincular um commit na seção de código do ticket e cole o SHA do commit ou o endereço dele no GitHub ou GitLab. O minddy o lê no repositório do projeto, e você pode desvinculá-lo do mesmo jeito.",
+            "O Numo e os agentes conectados podem vincular e desvincular commits com as mesmas regras."
+          ]
+        },
+        "it": {
+          "title": "Collega a mano un commit a un ticket",
+          "summary": "Un commit inviato senza pull request, il cui messaggio non citava il ticket, ora si può collegare in seguito.",
+          "details": [
+            "Scegli Collega un commit nella sezione codice del ticket e incolla lo SHA del commit o il suo indirizzo GitHub o GitLab. minddy lo legge dal repository del progetto, e puoi scollegarlo nello stesso modo.",
+            "Numo e gli agenti collegati possono collegare e scollegare commit con le stesse regole."
+          ]
+        },
+        "es": {
+          "title": "Vincula un commit a una incidencia a mano",
+          "summary": "Un commit enviado sin pull request, cuyo mensaje no nombraba la incidencia, ahora se puede vincular después.",
+          "details": [
+            "Elige Vincular un commit en la sección de código de la incidencia y pega el SHA del commit o su dirección de GitHub o GitLab. minddy lo lee del repositorio del proyecto, y puedes desvincularlo de la misma forma.",
+            "Numo y los agentes conectados pueden vincular y desvincular commits con las mismas reglas."
+          ]
+        }
+      }
+    },
+    {
+      "id": "files-and-exports-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "database"
+      },
+      "copy": {
+        "en": {
+          "title": "Bigger files, CSV tables and a reader that moves on",
+          "summary": "Upload files up to 20 MB, export a database as a CSV table, and go from file to file without closing the reader.",
+          "details": [
+            "Attachments and page files up to 20 MB are now accepted, and they are still encrypted at rest.",
+            "A database's Export menu offers CSV next to the archive and the print view. A reader opened from a list of files has Previous file and Next file buttons, and the arrow keys do the same."
+          ]
+        },
+        "fr": {
+          "title": "Des fichiers plus lourds, des tableaux CSV et un lecteur qui enchaîne",
+          "summary": "Importez des fichiers jusqu’à 20 Mo, exportez une base de données en tableau CSV et passez d’un fichier à l’autre sans fermer le lecteur.",
+          "details": [
+            "Les pièces jointes et les fichiers de page jusqu’à 20 Mo sont maintenant acceptés, et restent chiffrés au repos.",
+            "Le menu Exporter d’une base de données propose le CSV à côté de l’archive et de la vue d’impression. Un lecteur ouvert depuis une liste de fichiers a des boutons Fichier précédent et Fichier suivant, et les flèches du clavier font de même."
+          ]
+        },
+        "de": {
+          "title": "Größere Dateien, CSV-Tabellen und ein Viewer, der weiterblättert",
+          "summary": "Lade Dateien bis 20 MB hoch, exportiere eine Datenbank als CSV-Tabelle und wechsle von Datei zu Datei, ohne den Viewer zu schließen.",
+          "details": [
+            "Anhänge und Seitendateien bis 20 MB werden jetzt angenommen und bleiben im Ruhezustand verschlüsselt.",
+            "Das Exportmenü einer Datenbank bietet CSV neben dem Archiv und der Druckansicht. Ein aus einer Dateiliste geöffneter Viewer hat die Buttons Vorherige Datei und Nächste Datei, und die Pfeiltasten tun dasselbe."
+          ]
+        },
+        "pt-BR": {
+          "title": "Arquivos maiores, tabelas CSV e um leitor que avança",
+          "summary": "Envie arquivos de até 20 MB, exporte um banco de dados como tabela CSV e passe de um arquivo a outro sem fechar o leitor.",
+          "details": [
+            "Anexos e arquivos de página de até 20 MB agora são aceitos e continuam criptografados em repouso.",
+            "O menu Exportar de um banco de dados oferece CSV ao lado do arquivo compactado e da visualização de impressão. Um leitor aberto a partir de uma lista de arquivos tem os botões Arquivo anterior e Próximo arquivo, e as setas do teclado fazem o mesmo."
+          ]
+        },
+        "it": {
+          "title": "File più grandi, tabelle CSV e un lettore che va avanti",
+          "summary": "Carica file fino a 20 MB, esporta un database come tabella CSV e passa da un file all’altro senza chiudere il lettore.",
+          "details": [
+            "Allegati e file delle pagine fino a 20 MB ora sono accettati, e restano cifrati a riposo.",
+            "Il menu Esporta di un database offre il CSV accanto all’archivio e alla vista di stampa. Un lettore aperto da un elenco di file ha i pulsanti File precedente e File successivo, e i tasti freccia fanno lo stesso."
+          ]
+        },
+        "es": {
+          "title": "Archivos más grandes, tablas CSV y un visor que avanza",
+          "summary": "Sube archivos de hasta 20 MB, exporta una base de datos como tabla CSV y pasa de un archivo a otro sin cerrar el visor.",
+          "details": [
+            "Los adjuntos y archivos de página de hasta 20 MB se aceptan ahora, y siguen cifrados en reposo.",
+            "El menú Exportar de una base de datos ofrece CSV junto al archivo comprimido y la vista de impresión. Un visor abierto desde una lista de archivos tiene los botones Archivo anterior y Archivo siguiente, y las flechas del teclado hacen lo mismo."
+          ]
+        }
+      }
+    },
+    {
+      "id": "faster-and-one-accent-0500",
+      "illustration": {
+        "kind": "icon",
+        "name": "performance"
+      },
+      "copy": {
+        "en": {
+          "title": "Faster screens, and your accent everywhere",
+          "summary": "Opening an issue, creating one and moving between projects take less time, and the accent you pick now colors the whole interface.",
+          "details": [
+            "An issue's comments and activity start loading as you press the mouse, creating an issue runs its checks side by side, and a change to one issue no longer reloads the whole list for everyone watching it. Pages load less code up front.",
+            "The accent you choose in Appearance now reaches every tint: surfaces, glows, diff marks and Numo mentions. Status and priority colors keep a readable contrast in light and dark themes."
+          ]
+        },
+        "fr": {
+          "title": "Des écrans plus rapides, et votre couleur partout",
+          "summary": "Ouvrir un ticket, en créer un et passer d’un projet à l’autre prend moins de temps, et la couleur d’accent que vous choisissez colore maintenant toute l’interface.",
+          "details": [
+            "Les commentaires et l’activité d’un ticket commencent à charger dès que vous appuyez sur la souris, la création d’un ticket mène ses vérifications en parallèle, et une modification d’un ticket ne recharge plus toute la liste pour chaque personne qui la regarde. Les pages chargent moins de code au départ.",
+            "La couleur d’accent choisie dans Apparence atteint maintenant chaque teinte : surfaces, halos, marques de diff et mentions de Numo. Les couleurs de statut et de priorité gardent un contraste lisible en thème clair comme en thème sombre."
+          ]
+        },
+        "de": {
+          "title": "Schnellere Bildschirme und deine Akzentfarbe überall",
+          "summary": "Ein Ticket öffnen, eines anlegen und zwischen Projekten wechseln geht schneller, und die gewählte Akzentfarbe färbt jetzt die ganze Oberfläche.",
+          "details": [
+            "Kommentare und Aktivität eines Tickets laden schon beim Drücken der Maustaste, das Anlegen eines Tickets führt seine Prüfungen parallel aus, und eine Änderung an einem Ticket lädt nicht mehr die ganze Liste für alle neu, die sie ansehen. Seiten laden am Anfang weniger Code.",
+            "Die in Darstellung gewählte Akzentfarbe erreicht jetzt jede Tönung: Flächen, Schein, Diff-Markierungen und Erwähnungen von Numo. Status- und Prioritätsfarben bleiben im hellen und dunklen Design gut lesbar."
+          ]
+        },
+        "pt-BR": {
+          "title": "Telas mais rápidas e sua cor de destaque em todo lugar",
+          "summary": "Abrir um ticket, criar um e passar de um projeto a outro leva menos tempo, e a cor de destaque que você escolhe agora colore toda a interface.",
+          "details": [
+            "Os comentários e a atividade de um ticket começam a carregar quando você pressiona o mouse, a criação de um ticket faz suas verificações em paralelo e uma mudança em um ticket não recarrega mais a lista inteira para todos que a observam. As páginas carregam menos código no início.",
+            "A cor de destaque escolhida em Aparência agora chega a todos os tons: superfícies, brilhos, marcas de diff e menções do Numo. As cores de status e prioridade mantêm um contraste legível nos temas claro e escuro."
+          ]
+        },
+        "it": {
+          "title": "Schermate più veloci, e il tuo colore ovunque",
+          "summary": "Aprire un ticket, crearne uno e passare da un progetto all’altro richiede meno tempo, e il colore d’accento che scegli ora colora tutta l’interfaccia.",
+          "details": [
+            "I commenti e l’attività di un ticket iniziano a caricarsi appena premi il mouse, la creazione di un ticket esegue i controlli in parallelo e una modifica a un ticket non ricarica più tutto l’elenco per chi lo sta guardando. Le pagine caricano meno codice all’avvio.",
+            "Il colore d’accento scelto in Aspetto ora raggiunge ogni tinta: superfici, aloni, segni del diff e menzioni di Numo. I colori di stato e di priorità restano leggibili nei temi chiaro e scuro."
+          ]
+        },
+        "es": {
+          "title": "Pantallas más rápidas y tu color de acento en todas partes",
+          "summary": "Abrir una incidencia, crear una y pasar de un proyecto a otro lleva menos tiempo, y el color de acento que eliges ahora colorea toda la interfaz.",
+          "details": [
+            "Los comentarios y la actividad de una incidencia empiezan a cargar al pulsar el ratón, la creación de una incidencia hace sus comprobaciones en paralelo y un cambio en una incidencia ya no recarga la lista entera para todos los que la miran. Las páginas cargan menos código al principio.",
+            "El color de acento elegido en Apariencia llega ahora a todos los tonos: superficies, brillos, marcas del diff y menciones de Numo. Los colores de estado y prioridad mantienen un contraste legible en los temas claro y oscuro."
+          ]
+        }
+      }
+    },
+    {
+      "id": "app-store-0500",
+      "illustration": {
+        "kind": "code",
+        "name": "phone"
+      },
+      "copy": {
+        "en": {
+          "title": "minddy for iPhone and iPad on the App Store",
+          "summary": "The iOS app is on the App Store, and every download link on iPhone and iPad now leads there.",
+          "details": [
+            "The download page gives iPhone and iPad an App Store button and states the iOS 16 requirement. Android keeps the web app install.",
+            "A change of theme on another device now reaches the mobile and desktop apps when they come back to the foreground."
+          ]
+        },
+        "fr": {
+          "title": "minddy pour iPhone et iPad sur l’App Store",
+          "summary": "L’app iOS est sur l’App Store, et chaque lien de téléchargement sur iPhone et iPad y mène maintenant.",
+          "details": [
+            "La page de téléchargement donne à l’iPhone et à l’iPad un bouton App Store et indique qu’iOS 16 est requis. Android garde l’installation de l’app web.",
+            "Un changement de thème fait sur un autre appareil atteint maintenant les apps mobile et de bureau quand elles reviennent au premier plan."
+          ]
+        },
+        "de": {
+          "title": "minddy für iPhone und iPad im App Store",
+          "summary": "Die iOS-App ist im App Store, und jeder Download-Link auf iPhone und iPad führt jetzt dorthin.",
+          "details": [
+            "Die Download-Seite gibt iPhone und iPad einen App-Store-Button und nennt iOS 16 als Voraussetzung. Android behält die Installation der Web-App.",
+            "Ein Themawechsel auf einem anderen Gerät erreicht jetzt die Mobil- und Desktop-Apps, sobald sie wieder im Vordergrund sind."
+          ]
+        },
+        "pt-BR": {
+          "title": "minddy para iPhone e iPad na App Store",
+          "summary": "O app para iOS está na App Store, e todo link de download no iPhone e no iPad agora leva até lá.",
+          "details": [
+            "A página de download dá ao iPhone e ao iPad um botão da App Store e informa que o iOS 16 é necessário. O Android mantém a instalação do app web.",
+            "Uma mudança de tema feita em outro dispositivo agora chega aos apps móvel e de desktop quando eles voltam ao primeiro plano."
+          ]
+        },
+        "it": {
+          "title": "minddy per iPhone e iPad sull’App Store",
+          "summary": "L’app iOS è sull’App Store, e ogni link di download su iPhone e iPad ora porta lì.",
+          "details": [
+            "La pagina di download dà a iPhone e iPad un pulsante App Store e indica che serve iOS 16. Android mantiene l’installazione della web app.",
+            "Un cambio di tema fatto su un altro dispositivo ora raggiunge le app mobile e desktop quando tornano in primo piano."
+          ]
+        },
+        "es": {
+          "title": "minddy para iPhone y iPad en la App Store",
+          "summary": "La app de iOS está en la App Store, y cada enlace de descarga en iPhone y iPad lleva ahora allí.",
+          "details": [
+            "La página de descarga da al iPhone y al iPad un botón de la App Store e indica que se necesita iOS 16. Android mantiene la instalación de la app web.",
+            "Un cambio de tema hecho en otro dispositivo llega ahora a las apps móvil y de escritorio cuando vuelven al primer plano."
+          ]
+        }
+      }
+    }
+  ],
+  "evidence": {
+    "commits": [
+      "77cd417862e912583bae999985c02b6fe573323b",
+      "e42259854ce873133ab3bce9923c524706179180",
+      "9139ebf43225c36cfcf3f3afba78d5a2f5578d7d",
+      "1232d71a93aafb2e1b0a3fac7fe86da79ff9842f",
+      "0a619913b8832d268faace6f1e905f357e635ce2",
+      "f8769a1231238dd66d8da899ae1c9e07420c4337",
+      "9443bab987ec6a7c45b50fc6e80883e6c9e7de4a",
+      "1e443c56430503b8f383d5c11db5b019db5e3479",
+      "89b6dd4e1000db67ec5b2ff9cbe04ab4fd344a3d",
+      "0e18fc268e7025981bc43ca5e36fa03065aeb648",
+      "486666920f04bfa37775ce7f961705a9ad1fa8dc",
+      "1bee2e40b1fcc35fa811719239290a56b7786bee",
+      "e84e03f99e1d229bb1b048213e2b3e4db2036f12",
+      "167a386cabb2c3bf21faa58bbba82999917bf64d",
+      "f21868309eb8008f771587500be80db4db1bdd2e",
+      "e02c3324cbd38751017521ee8fa7bc50ec6723c8",
+      "684624002639aa1d52a8e7833fc6d2aa25f328b1",
+      "f76d47cbde2314df530b15e0dd63cc2a130951c0",
+      "3b610562f3a7927b62ace2ddfc7ba8adc63d8618",
+      "37ca8676519badea3c73d362582b562f07304cc3",
+      "ec74469365de34beee24130c70386621f71b13cb",
+      "de30e83ea746bc7d70c3a8baae99ce927501b56c",
+      "a086a682b3c3df0d1e4e5f8122b5ab4d50fa4e51"
+    ],
+    "issues": [
+      "MIN-1105",
+      "MIN-1065",
+      "MIN-1089",
+      "MIN-1060",
+      "MIN-1093",
+      "MIN-1056",
+      "MIN-1097",
+      "MIN-1131",
+      "MIN-1088",
+      "MIN-1100",
+      "MIN-1068",
+      "MIN-1101",
+      "MIN-1133",
+      "MIN-1091",
+      "MIN-1069",
+      "MIN-1103",
+      "MIN-1079",
+      "MIN-1099",
+      "MIN-910",
+      "MIN-1102",
+      "MIN-1135",
+      "MIN-1077",
+      "MIN-1066"
+    ]
+  }
+}

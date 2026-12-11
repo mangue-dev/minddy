@@ -191,11 +191,65 @@
 .bars i { flex: 1; border-radius: 2px 2px 0 0; background: var(--primary); }
 .bars .projected { border: 1px dashed var(--primary); border-bottom: 0; background: color-mix(in oklab, var(--primary) 14%, transparent); }
 
+.linkField { display: block; flex: 1; height: .45rem; border-radius: 3px; background: color-mix(in oklab, var(--foreground) 10%, transparent); }
+.memberAvatar { display: block; width: 1.1rem; height: 1.1rem; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--card); background: color-mix(in oklab, var(--primary) 45%, var(--card)); }
+.member1 { background: color-mix(in oklab, #e9ae38 55%, var(--card)); }
+.member2 { background: color-mix(in oklab, #45ac78 50%, var(--card)); }
+
+.invite { width: 80%; }
+.inviteLink { display: flex; align-items: center; gap: .55rem; margin: .8rem .8rem .3rem; padding: .55rem .6rem; border: 1px solid var(--border); border-radius: .45rem; }
+.roleTag { display: block; width: 2rem; height: .55rem; border-radius: 3px; background: color-mix(in oklab, var(--primary) 22%, var(--card)); }
+.memberRow { display: flex; align-items: center; gap: .55rem; padding: .55rem .8rem; }
+.memberRow + .memberRow { border-top: 1px solid var(--border); }
+.memberRow .lines > span:last-child { display: none; }
+
+.share { position: relative; width: 84%; height: 82%; }
+.sharedPage { display: grid; align-content: start; gap: .7rem; width: 72%; height: 100%; padding: 1rem; }
+.guestCaret { position: relative; display: flex; align-items: center; height: .8rem; }
+.guestCaret i { width: 2px; height: 100%; margin-left: 38%; background: #45ac78; }
+.guestCaret span { width: 1.6rem; height: .5rem; margin-top: -1rem; border-radius: 2px; background: #45ac78; }
+.shareCard { position: absolute; right: 0; bottom: 8%; display: grid; gap: .45rem; width: 46%; padding: .65rem; }
+.shareCard > div { display: flex; align-items: center; gap: .45rem; padding: .35rem .4rem; border: 1px solid var(--border); border-radius: .4rem; color: var(--muted-foreground); }
+.shareCard > div:first-child { border: 0; padding-inline: 0; }
+.shareCard .lines > span:last-child { display: none; }
+.shareCard .choiceActive { border-color: var(--primary); color: var(--primary); }
+
+.presence { width: 90%; }
+.presenceHeader { display: flex; align-items: center; gap: .55rem; padding: .7rem .8rem; border-bottom: 1px solid var(--border); }
+.presenceHeader .headingLine { flex: 1; max-width: 35%; }
+.avatarStack { display: flex; margin-left: auto; }
+.avatarStack > span + span { margin-left: -.35rem; }
+.shareButton { display: flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; border-radius: .4rem; color: var(--muted-foreground); border: 1px solid var(--border); }
+
+.welcome { display: grid; justify-items: center; gap: .8rem; width: 72%; }
+.welcomeCard { width: 100%; }
+.stepRow { display: flex; align-items: center; gap: .55rem; padding: .55rem .8rem; }
+.stepRow .lines > span:last-child { display: none; }
+.stepDot { width: 1rem; height: 1rem; flex-shrink: 0; border: 1px solid var(--border); border-radius: 50%; }
+.progressDots { display: flex; gap: .35rem; }
+.progressDots i { width: .4rem; height: .4rem; border-radius: 50%; background: var(--border); }
+.progressDots .dotActive { width: 1.1rem; border-radius: .3rem; background: var(--primary); }
+
+.router { display: flex; flex-direction: column; align-items: center; width: 82%; }
+.routerRequest { display: flex; align-items: center; gap: .55rem; width: 62%; padding: .65rem .7rem; }
+.routerRequest .lines > span:last-child { display: none; }
+.routerFork { position: relative; width: 66%; height: 1.6rem; border-inline: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0 0 .4rem .4rem; margin-bottom: -1px; }
+.routerFork::before { content: ""; position: absolute; left: 50%; top: 0; height: 100%; border-left: 1px solid var(--primary); }
+.tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; width: 100%; margin-top: .6rem; }
+.tier { display: flex; justify-content: center; padding: .7rem 0; }
+.tierActive { border-color: var(--primary); }
+.tierBars { display: flex; align-items: flex-end; gap: 2px; height: .9rem; }
+.tierBars i { width: .25rem; border-radius: 1px; background: var(--border); }
+.tierBars i:nth-child(1) { height: 40%; }
+.tierBars i:nth-child(2) { height: 70%; }
+.tierBars i:nth-child(3) { height: 100%; }
+.tierBars .tierFilled { background: var(--primary); }
+
 @container (max-width: 240px) {
   .ticket { padding: .45rem .3rem; }
   .columns { padding: .5rem; gap: .3rem; }
   .toolbar { padding: .6rem; }
   .services { gap: .5rem; }
   .memory, .codingAgent { gap: .6rem; }
-  .inboxRow, .searchRow, .routineRow { padding: .55rem .6rem; }
+  .inboxRow, .searchRow, .routineRow, .memberRow, .stepRow { padding: .55rem .6rem; }
 }
