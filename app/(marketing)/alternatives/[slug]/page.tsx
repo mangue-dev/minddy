@@ -25,6 +25,8 @@ import { AppIcon } from "@/components/icon";
 import { MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
 import { comparisonGuides } from "@/lib/server/comparison-guides";
 import { PageStructuredData } from "@/components/marketing/structured-data";
+import { IMPORT_GUIDES } from "@/lib/import-guides";
+import { ImportSection } from "@/components/marketing/import-section";
 
 /** The features shown with the landing's illustrations; the others are told in text. */
 const ILLUSTRATED = [
@@ -60,6 +62,7 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
   const reviewedDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${comparison.reviewedAt}T12:00:00Z`));
   const downloadHref = localizedHref("/download", locale);
   const guides = comparisonGuides(locale);
+  const importGuide = IMPORT_GUIDES.find(guide => guide.id === comparison.importGuide) ?? null;
 
   return (
     <>
@@ -141,6 +144,8 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
         </div>
       </section>
 
+      {importGuide && <ImportSection guide={importGuide} downloadHref={downloadHref} className="pb-16 sm:pb-20" />}
+
       <section id="product" className="bg-[#f4f6f9] px-4 py-16 sm:px-6 sm:py-20 dark:bg-[#12171d]">
         <div className="mx-auto max-w-6xl">
           <SectionHeading title={t("productTitle")} description={t("productSubtitle")} />
@@ -205,7 +210,7 @@ export default async function AlternativePage({ params }: { params: Promise<{ sl
         <div className={cn("mx-auto max-w-6xl rounded-2xl p-6 sm:p-10", CARD_TONES.peach)}>
           <AppIcon icon={Import} className="mb-5 size-6" strokeWidth={1.5} aria-hidden />
           <h2 className="max-w-3xl text-3xl leading-tight font-medium tracking-[-0.035em] sm:text-4xl">{t("migrationTitle")}</h2>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed opacity-80">{t("migrationBody", { name: comparison.name })}</p>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed opacity-80">{importGuide ? t("migrationNext") : t("migrationBody", { name: comparison.name })}</p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Button asChild size="lg" className="rounded-full"><PlatformDownloadLink href={downloadHref} location="comparison" /></Button>
             <Link href={localizedHref("/mcp", locale)} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">{t("seeMcp")}<HugeiconsIcon icon={ArrowRight01Icon} className="size-4" aria-hidden /></Link>

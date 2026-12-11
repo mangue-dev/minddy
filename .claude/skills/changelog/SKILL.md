@@ -53,7 +53,10 @@ readable fallback for a failed image.
 
 Release and feature content lives in `content/changelog/drafts/<version>.json`,
 not the translation catalogs or `lib/changelog.ts`. Stable feature slugs are
-public detail anchors, so never rename them after publication. Use distinct
+public detail anchors, so never rename them after publication. Publishing also
+creates the version's own page (`/changelog/<version>`), titled
+`minddy <version>: <release title>` with the release summary as its search
+description, so write the release title and summary to stand on their own. Use distinct
 slugs for later improvements to the same capability. Record shipped full commit
 SHAs and Minddy issue identifiers in `evidence`; they stay out of public API
 responses. Drafts must not contain `publishedAt`, `sha`, or `deploymentId`.

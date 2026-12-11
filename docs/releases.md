@@ -165,7 +165,10 @@ Once the candidate is on `main`, the assistant checks the repository settings
 rechecks the successful CI of the exact SHA, rejects any discrepancy, applies
 the pending migrations to the production database and fast-forwards
 `production`. It then waits for the Vercel GitHub Deployment `Production` to
-reach `success`. It uses no local Vercel token.
+reach `success`. It uses no local Vercel token. After it publishes the
+changelog, it submits the sitemap URLs changed since the previous production
+release to IndexNow (`scripts/submit-indexnow.mjs`), which Bing and the other
+IndexNow engines read; a failed submission only adds a warning to the run.
 
 A core release involves this Cloud promotion: the public tag cannot be
 created only on a commit actually deployed. After promotion, the wizard launches

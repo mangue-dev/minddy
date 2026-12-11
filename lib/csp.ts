@@ -25,6 +25,7 @@
 
 import { documentationRoots } from "@/lib/documentation-core.mjs";
 import { PUBLIC_ROUTE_PATHS } from "@/lib/public-routes";
+import { resolveChangelogVersionPath } from "@/lib/changelog-routes";
 
 export const CSP_REPORT_PATH = "/api/csp-report";
 export const CSP_REPORT_GROUP = "csp";
@@ -42,12 +43,13 @@ const DOCUMENTATION_ROOTS: readonly string[] = Object.values(documentationRoots)
 
 /**
  * A public page whose HTML the CDN caches: the marketing routes in every
- * locale, and the documentation roots with their articles. Mirrors the
+ * locale, the changelog version pages, and the documentation roots with their
+ * articles. Mirrors the
  * cache-header sources of `next.config.mjs`.
  */
 export function isCdnCachedDocument(pathname: string): boolean {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  if (PUBLIC_ROUTE_PATHS.has(path)) return true;
+  if (PUBLIC_ROUTE_PATHS.has(path) || resolveChangelogVersionPath(path)) return true;
   return DOCUMENTATION_ROOTS.some((root) =>
     path === root || (path.startsWith(`${root}/`) && !path.slice(root.length + 1).includes("/")),
   );

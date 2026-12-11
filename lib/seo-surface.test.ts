@@ -9,6 +9,7 @@ import itMessages from "@/messages/it.json";
 import ptBR from "@/messages/pt-BR.json";
 import sitemap from "@/app/sitemap";
 import { getPublishedDocumentation } from "@/lib/server/documentation";
+import { getChangelogIndex } from "@/lib/server/changelog";
 
 const CATALOGS = { en, fr, de, "pt-BR": ptBR, it: itMessages, es } as const;
 
@@ -74,7 +75,9 @@ describe("public SEO surface", () => {
 
   it("lists every locale variant once with reciprocal sitemap alternates", async () => {
     const entries = await sitemap();
-    expect(entries).toHaveLength((PUBLIC_ROUTES.length + getPublishedDocumentation("en").length) * locales.length);
+    const releases = (await getChangelogIndex()).length;
+    expect(releases).toBeGreaterThan(0);
+    expect(entries).toHaveLength((PUBLIC_ROUTES.length + getPublishedDocumentation("en").length + releases) * locales.length);
     expect(new Set(entries.map(({ url }) => url)).size).toBe(entries.length);
 
     for (const entry of entries) {

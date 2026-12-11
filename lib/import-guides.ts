@@ -45,6 +45,13 @@ const GH_EXPORT_COMMAND = `gh issue list --state all --limit 1000 \\
   --json number,title,body,state,labels \\
   --jq '["id","title","description","status","labels"], (.[] | [.number, .title, .body, .state, ([.labels[].name] | join(";"))]) | @csv' > issues.csv`;
 
+/**
+ * The command-menu shortcut as written on a server-rendered page, which cannot
+ * know the reader's platform: Linear and minddy open it with ⌘K on macOS and
+ * Ctrl+K elsewhere. The app itself renders the visitor's own shortcut.
+ */
+export const COMMAND_MENU_SHORTCUT_TEXT = "⌘K / Ctrl+K";
+
 export const IMPORT_GUIDES: ImportGuide[] = [
   {
     id: "linear",

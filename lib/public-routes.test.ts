@@ -15,6 +15,7 @@ import nextConfig, {
   LOCALIZED_SLUG_REDIRECTS,
   PRIMARY_HOST_PATTERN,
   PUBLIC_ROUTE_PATHS as CONFIG_PUBLIC_ROUTE_PATHS,
+  CHANGELOG_ROOTS,
 } from "../next.config.mjs";
 import { isPrimaryHost } from "./public-hosts";
 import { locales } from "@/i18n/config";
@@ -195,12 +196,24 @@ describe("CDN cache headers on application hosts", () => {
   it("gates every public-cache header on a primary host", async () => {
     const entries = await cacheEntries();
     expect(entries.map((entry) => entry.source).sort()).toEqual(
-      [...PUBLIC_ROUTE_PATHS, ...Object.values(documentationRoots).map(root => `${root}/:article`)].sort(),
+      [
+        ...PUBLIC_ROUTE_PATHS,
+        ...Object.values(documentationRoots).map(root => `${root}/:article`),
+        ...CHANGELOG_ROOTS.map(root => `${root}/:version(\\d+\\.\\d+\\.\\d+)`),
+      ].sort(),
     );
     for (const entry of entries) {
       expect(entry.has).toEqual([
         { type: "host", value: PRIMARY_HOST_PATTERN },
       ]);
+    }
+  });
+
+  it("gives changelog version pages the changelog's short CDN lifetime", async () => {
+    const versions = (await cacheEntries()).filter((entry) => entry.source.includes(":version("));
+    expect(versions).toHaveLength(CHANGELOG_ROOTS.length);
+    for (const entry of versions) {
+      expect(entry.headers).toContainEqual({ key: "Vercel-CDN-Cache-Control", value: "max-age=60, stale-while-revalidate=300" });
     }
   });
 

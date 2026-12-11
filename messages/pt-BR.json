@@ -6752,7 +6752,12 @@
     "feature_capture_body": "Escreva uma nota privada, dite um ticket ou encontre ações no menu de comandos. Use o minddy no navegador ou nos apps para macOS, Windows e Linux.",
     "migrationTitle": "Experimente o minddy com suas tarefas",
     "migrationBody": "Exporte suas tarefas de {name} como um arquivo CSV e importe-as em um projeto do minddy. Confira quais colunas correspondem a cada campo do ticket. Conecte seu repositório de código e seu assistente de IA quando quiser.",
-    "verdictSubtitle": "Escolha o fluxo que combina com sua equipe."
+    "verdictSubtitle": "Escolha o fluxo que combina com sua equipe.",
+    "importTitle": "Traga seu backlog do {name} para o minddy",
+    "importBody": "O minddy importa o arquivo CSV que sua ferramenta atual exporta. O Numo associa as colunas aos campos dos tickets, e você confere a correspondência antes da importação.",
+    "importStepFile": "{guide, select, notion {Descompacte a exportação e importe o arquivo .csv em um projeto do minddy, ao criá-lo ou depois nas configurações dele.} other {Importe o arquivo em um projeto do minddy, ao criá-lo ou depois nas configurações dele.}}",
+    "importCommandLabel": "Comando de exportação para {name}",
+    "migrationNext": "Quando seus tickets estiverem no minddy, conecte seu repositório de código e seu assistente de IA."
   },
   "DownloadMacos": {
     "metaTitle": "minddy para macOS: rastreador nativo de código aberto",
@@ -7065,7 +7070,8 @@
     "loading": "Carregando novidades…",
     "error": "Não foi possível carregar as novidades.",
     "retry": "Tentar novamente",
-    "details": "Explorar esta novidade"
+    "details": "Explorar esta novidade",
+    "allUpdates": "Todas as novidades"
   },
   "Export": {
     "title": "Exporte os tickets como CSV",
@@ -7832,5 +7838,56 @@
     "settingsHint": "Cada tutorial abre uma vez, na primeira vez que você usa o recurso.",
     "settingsReset": "Mostrar de novo",
     "settingsResetDone": "Cada tutorial vai abrir mais uma vez."
+  },
+  "McpClient": {
+    "clientsNavLabel": "Clientes MCP",
+    "heroTitle": "Gestão de projetos para o {client}",
+    "heroSubtitle": "Conecte o {client} ao servidor MCP do minddy. Ele lê seus tickets, escreve o plano de implementação e marca as tarefas enquanto trabalha, para que sua equipe veja o progresso no ticket.",
+    "setupTitle": "Conectar o {client} ao minddy",
+    "workTitle": "O que pedir ao {client}",
+    "trackTitle": "O {client} mantém o plano em dia",
+    "trackBody": "Cada tarefa do plano de um ticket é uma caixa de seleção. O {client} marca uma tarefa como em andamento e depois como concluída com a ferramenta minddy_update_plan_task, e o ticket mostra em que ponto está o trabalho sem que ninguém precise perguntar.",
+    "compareLink": "Comparar ferramentas de tickets para agentes de código",
+    "overviewLink": "Configurar outro cliente MCP"
+  },
+  "McpClaudeCode": {
+    "metaTitle": "Gerenciador de tickets para Claude Code, via MCP",
+    "metaDescription": "Conecte o Claude Code ao minddy com um único comando. Ele lê seus tickets, escreve planos de implementação e marca as tarefas no rastreador open source.",
+    "setupBody": "A opção --scope user registra o minddy na sua conta, e não só na pasta atual, então o Claude Code também o encontra na extensão do VS Code e no aplicativo para desktop. Depois, execute /mcp no Claude Code, escolha minddy e faça login no navegador."
+  },
+  "McpClaudeDesktop": {
+    "metaTitle": "Gerenciador de tickets para Claude Desktop, via MCP",
+    "metaDescription": "Conecte o Claude Desktop ao minddy como conector personalizado. Ele lê seus tickets, escreve planos de implementação e marca as tarefas no rastreador open source.",
+    "setupBody": "O Claude Desktop e o claude.ai não leem a configuração do Claude Code. Abra Configurações → Conectores → Adicionar conector personalizado, cole este endereço e faça login no minddy na primeira vez que o Claude o usar."
+  },
+  "McpCodex": {
+    "metaTitle": "Gerenciador de tickets para Codex, via MCP",
+    "metaDescription": "Conecte o Codex ao minddy com um único comando. Ele lê seus tickets, escreve planos de implementação e marca as tarefas no rastreador open source.",
+    "setupBody": "O comando adiciona o minddy como servidor MCP remoto e, em seguida, codex mcp login minddy abre o login do minddy no seu navegador."
+  },
+  "McpCursor": {
+    "metaTitle": "Gerenciador de tickets para Cursor, via MCP",
+    "metaDescription": "Conecte o Cursor ao minddy colando um bloco no mcp.json. Ele lê seus tickets, escreve planos de implementação e marca as tarefas no rastreador open source.",
+    "setupBody": "Cole o bloco em ~/.cursor/mcp.json. O Cursor recarrega o arquivo e mostra Needs login ao lado de minddy: clique e faça login no navegador."
+  },
+  "McpGeminiCli": {
+    "metaTitle": "Gerenciador de tickets para Gemini CLI, via MCP",
+    "metaDescription": "Conecte o Gemini CLI ao minddy com um único comando. Ele lê seus tickets, escreve planos de implementação e marca as tarefas no rastreador open source.",
+    "setupBody": "A opção --scope user registra o minddy em todas as pastas, e não só no projeto atual. Depois, execute /mcp auth minddy no Gemini CLI e faça login no navegador."
+  },
+  "McpOpencode": {
+    "metaTitle": "Gerenciador de tickets para OpenCode, via MCP",
+    "metaDescription": "Conecte o OpenCode ao minddy com algumas linhas de opencode.json. Ele lê seus tickets, escreve planos de implementação e marca as tarefas no rastreador open source.",
+    "setupBody": "O opencode mcp add só funciona no modo interativo, então cole este opencode.json ou copie a chave mcp dele para o seu arquivo atual. O OpenCode abre o login do minddy no primeiro uso ou quando você executa opencode mcp auth minddy."
+  },
+  "McpVsCode": {
+    "metaTitle": "Gerenciador de tickets para VS Code, via MCP",
+    "metaDescription": "Conecte o VS Code ao minddy com um único comando. Ele lê seus tickets, escreve planos de implementação e marca as tarefas no rastreador open source.",
+    "setupBody": "O code --add-mcp adiciona o minddy aos servidores MCP do VS Code. Autorize o acesso ao minddy no navegador quando o VS Code se conectar pela primeira vez."
+  },
+  "McpWindsurf": {
+    "metaTitle": "Gerenciador de tickets para Windsurf, via MCP",
+    "metaDescription": "Conecte o Windsurf ao minddy colando um bloco na configuração MCP dele. Ele lê seus tickets, escreve planos de implementação e marca as tarefas no rastreador open source.",
+    "setupBody": "O Windsurf não tem um comando para isso. Cole o bloco em ~/.codeium/windsurf/mcp_config.json (Windsurf → Configurações → MCP) e faça login no minddy quando o Windsurf pedir."
   }
 }

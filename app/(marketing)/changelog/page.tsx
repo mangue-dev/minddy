@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { publicPageMetadata } from "@/lib/seo";
 import type { Locale } from "@/i18n/config";
-import { getChangelogPage } from "@/lib/server/changelog";
+import { getChangelogIndex, getChangelogPage } from "@/lib/server/changelog";
+import { publicPathForLocale, routeByKey } from "@/lib/public-routes";
+import { ChangelogStructuredData } from "@/components/marketing/structured-data";
 import { changelogFeedPath } from "@/lib/changelog-feed";
 import { Reveal, RevealHeading } from "@/components/marketing/reveal";
 import { SectionCta } from "@/components/marketing/section-cta";
@@ -30,10 +32,11 @@ export default async function ChangelogPage() {
   const locale = (await getLocale()) as Locale;
   const t = await getTranslations("Changelog");
 
-  const initial = await getChangelogPage(locale);
+  const [initial, releases] = await Promise.all([getChangelogPage(locale), getChangelogIndex()]);
 
   return (
     <>
+      <ChangelogStructuredData releases={releases} />
       <section className="pt-24 pb-12 sm:pt-28 sm:pb-16">
         <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
           <RevealHeading
@@ -58,6 +61,7 @@ export default async function ChangelogPage() {
           <ChangelogEntries
             locale={locale}
             initial={initial}
+            versionBasePath={publicPathForLocale(routeByKey("changelog"), locale)}
             labels={{ more: t("more"), loading: t("loading"), error: t("error"),
               retry: t("retry"), details: t("details") }}
           />

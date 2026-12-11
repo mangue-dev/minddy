@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Locale } from "@/i18n/config";
-import { formatChangelogDate, mergeChangelogReleases } from "@/lib/changelog";
+import { mergeChangelogReleases } from "@/lib/changelog";
 import type { ChangelogFeatureDetail, ChangelogLabels, ChangelogPageContent, ChangelogReleaseSummary } from "@/lib/changelog-types";
-import { ChangelogFeatureCard } from "@/components/changelog-feature-card";
+import { ChangelogRelease } from "@/components/changelog-release";
 import styles from "./changelog-cards.module.css";
 
 export function releaseAnchor(version: string) { return `v${version.replaceAll(".", "-")}`; }
@@ -16,8 +16,10 @@ async function load<T>(locale: Locale, query = ""): Promise<T> {
 }
 
 /** Each bounded page includes its locale's details for immediate native disclosure. */
-export function ChangelogEntries({ initial, locale, labels }: {
+export function ChangelogEntries({ initial, locale, labels, versionBasePath }: {
   initial?: ChangelogPageContent; locale: Locale; labels: ChangelogLabels;
+  /** Localized changelog path on the public site, whose version pages the titles open. */
+  versionBasePath?: string;
 }) {
   const [page, setPage] = useState<ChangelogPageContent | undefined>(initial);
   const [busy, setBusy] = useState(!initial);
@@ -85,18 +87,8 @@ export function ChangelogEntries({ initial, locale, labels }: {
       <ol className="space-y-14 sm:space-y-20">
         {page?.releases.map(release => (
           <li key={`${locale}:${release.version}`} id={releaseAnchor(release.version)} className={`${styles.release} scroll-mt-24`}>
-            <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span>v{release.version}</span><span aria-hidden>•</span>
-              <time dateTime={release.publishedAt}>{formatChangelogDate(release.publishedAt.slice(0, 10), locale)}</time>
-            </div>
-            <h2 className={release.layout === "compact" ? "mb-2 text-lg font-medium tracking-tight" : "mb-3 max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-4xl"}>{release.title}</h2>
-            <p className={release.layout === "compact" ? "max-w-2xl text-sm leading-relaxed text-muted-foreground" : "mb-7 max-w-2xl leading-relaxed text-pretty text-muted-foreground"}>{release.summary}</p>
-            <div className={release.layout === "compact" ? "mt-3 border-b border-border pb-4" : styles.masonry}>
-              {release.features.map(feature => <ChangelogFeatureCard
-                key={feature.id} feature={feature} labels={labels} compact={release.layout === "compact"}
-                reveal={reveal?.id === feature.id ? reveal.sequence : undefined}
-              />)}
-            </div>
+            <ChangelogRelease release={release} locale={locale} labels={labels} reveal={reveal}
+              href={versionBasePath ? `${versionBasePath}/${release.version}` : undefined} />
           </li>
         ))}
       </ol>

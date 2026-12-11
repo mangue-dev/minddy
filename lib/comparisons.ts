@@ -1,3 +1,4 @@
+import type { ImportGuideId } from "@/lib/import-guides";
 import type { Namespace } from "@/lib/i18n-keys";
 
 import type { PublicRouteKey } from "@/lib/public-routes";
@@ -31,6 +32,12 @@ export interface Comparison {
   docsUrl: string;
   /** Official evidence for the corresponding comparison row. */
   sources: Partial<Record<ComparisonRow, string>>;
+  /**
+   * The import guide for this product's CSV export, when minddy has one. The
+   * page then shows the export steps next to the comparison; products without
+   * a guide keep the generic closing section only.
+   */
+  importGuide?: ImportGuideId;
 }
 
 export const COMPARISONS = [
@@ -43,6 +50,7 @@ export const COMPARISONS = [
     namespace: "AlternativeLinear",
     pricingUrl: "https://linear.app/pricing",
     docsUrl: "https://linear.app/docs",
+    importGuide: "linear",
     sources: {
       teammate: "https://linear.app/pricing",
       agents: "https://linear.app/docs/coding-sessions",
@@ -61,6 +69,7 @@ export const COMPARISONS = [
     namespace: "AlternativeNotion",
     pricingUrl: "https://www.notion.com/pricing",
     docsUrl: "https://www.notion.com/help",
+    importGuide: "notion",
     sources: {
       teammate: "https://www.notion.com/help/add-members-admins-guests-and-groups",
       agents: "https://www.notion.com/help/mcp-connections-for-custom-agents",
@@ -78,6 +87,7 @@ export const COMPARISONS = [
     namespace: "AlternativeJira",
     pricingUrl: "https://www.atlassian.com/software/jira/pricing",
     docsUrl: "https://support.atlassian.com/jira-software-cloud/",
+    importGuide: "jira",
     sources: {
       source: "https://www.atlassian.com/legal/atlassian-customer-agreement",
       teammate: "https://www.atlassian.com/software/jira/pricing",
@@ -98,6 +108,7 @@ export const COMPARISONS = [
     namespace: "AlternativeGithubIssues",
     pricingUrl: "https://github.com/pricing",
     docsUrl: "https://docs.github.com/en/issues",
+    importGuide: "github",
     sources: {
       source: "https://docs.github.com/en/site-policy/github-terms/github-terms-of-service",
       teammate: "https://github.com/pricing",

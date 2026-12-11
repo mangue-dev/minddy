@@ -28,3 +28,6 @@ d87efeb967cbe47a8ab6dcfb0ccc238f6bee2a4c:components/app-sidebar.tsx:generic-api-
 # MIN-1128: a synthetic forge-envelope test secret, replaced by "x".repeat(36)
 # in the next commit; the same value is allowlisted in webhook-routes.test.ts.
 832e1951f615782427268df8eec04a706dd09664:lib/server/git/webhook-pull-request.test.ts:generic-api-key:14
+# MIN-1136: synthetic IndexNow key of the submission script's test, replaced by
+# a value built at runtime in the next commit.
+eebca3f8f02285e1898c8b5ed8b3d3d878bef056:scripts/submit-indexnow.test.mjs:generic-api-key:18

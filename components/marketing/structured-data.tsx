@@ -7,14 +7,16 @@ import {
   routeByKey, type PublicRouteKey,
 } from "@/lib/public-routes";
 import type { Locale } from "@/i18n/config";
-import { FAQ_KEYS, MCP_FAQ_KEYS, PRICING_FAQ_KEYS } from "./faq-keys";
+import { FAQ_KEYS, MCP_CLIENT_FAQ_KEYS, MCP_FAQ_KEYS, PRICING_FAQ_KEYS } from "./faq-keys";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { MINDDY_LICENSE_URL, MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
 import { breadcrumbList, comparisonSubjects, serializeJsonLd, softwareItemList, type ComparedProduct } from "@/lib/structured-data";
 import { getPlanPrices } from "@/lib/server/plan-prices";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import type { DocumentationArticle } from "@/lib/documentation";
-import { documentationOgImageUrl } from "@/lib/seo";
+import { documentationOgImageUrl, ogImageUrl } from "@/lib/seo";
+import { changelogVersionPath } from "@/lib/changelog-routes";
+import type { ChangelogIndexEntry, ChangelogReleaseSummary } from "@/lib/changelog-types";
 
 /**
  * Structured data from the public site (schema.org, JSON-LD).
@@ -412,6 +414,147 @@ export async function PageStructuredData({
       : []),
     ...(listed ? [softwareItemList(pageUrl, listed)] : []),
     breadcrumbList(pageUrl, [homeCrumb(locale), { name: breadcrumbName ?? t("metaTitle"), url: pageUrl }]),
+  ];
+
+  return <JsonLd graph={graph} />;
+}
+
+/**
+ * The changelog (MIN-1136): its page, every published release as an `ItemList`
+ * of the version pages, newest first, and its breadcrumb.
+ */
+export async function ChangelogStructuredData({ releases }: { releases: readonly ChangelogIndexEntry[] }) {
+  const locale = (await getLocale()) as Locale;
+  const route = routeByKey("changelog");
+  const t = await getTranslations("Changelog");
+  const pageUrl = `${SITE_URL}${publicPathForLocale(route, locale)}`;
+  const graph = [
+    organizationNode(),
+    {
+      "@type": "CollectionPage",
+      "@id": `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: t("metaTitle"),
+      description: t("metaDescription"),
+      inLanguage: LANG_TAG[locale],
+      ...(releases[0] ? { dateModified: releases[0].publishedAt } : {}),
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": `${SITE_URL}/#software` },
+      mainEntity: { "@id": `${pageUrl}#releases` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+    {
+      "@type": "ItemList",
+      "@id": `${pageUrl}#releases`,
+      itemListOrder: "https://schema.org/ItemListOrderDescending",
+      numberOfItems: releases.length,
+      itemListElement: releases.map((release, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: `minddy ${release.version}: ${release.copy[locale].title}`,
+        url: `${SITE_URL}${changelogVersionPath(release.version, locale)}`,
+      })),
+    },
+    breadcrumbList(pageUrl, [homeCrumb(locale), { name: t("heroTitle"), url: pageUrl }]),
+  ];
+
+  return <JsonLd graph={graph} />;
+}
+
+/**
+ * One release's page (MIN-1136), as a dated `BlogPosting` about minddy, under
+ * the changelog in its breadcrumb. Its date is the production publication
+ * time that the sitemap and the feed also give.
+ */
+export async function ChangelogVersionStructuredData({ release }: { release: ChangelogReleaseSummary }) {
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("Changelog");
+  const pageUrl = `${SITE_URL}${changelogVersionPath(release.version, locale)}`;
+  const changelogUrl = `${SITE_URL}${publicPathForLocale(routeByKey("changelog"), locale)}`;
+  const headline = `minddy ${release.version}: ${release.title}`;
+  const graph = [
+    organizationNode(),
+    {
+      "@type": "BlogPosting",
+      "@id": `${pageUrl}#article`,
+      url: pageUrl,
+      mainEntityOfPage: pageUrl,
+      headline,
+      description: release.summary,
+      inLanguage: LANG_TAG[locale],
+      datePublished: release.publishedAt,
+      dateModified: release.publishedAt,
+      image: ogImageUrl("changelog", locale),
+      about: { "@id": `${SITE_URL}/#software` },
+      isPartOf: { "@id": `${changelogUrl}#webpage` },
+      author: { "@id": `${SITE_URL}/#organization` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+    breadcrumbList(pageUrl, [
+      homeCrumb(locale),
+      { name: t("heroTitle"), url: changelogUrl },
+      { name: headline, url: pageUrl },
+    ]),
+  ];
+
+  return <JsonLd graph={graph} />;
+}
+
+/**
+ * One MCP client's setup page (MIN-1136), as a `TechArticle` about minddy, with
+ * the FAQ it renders and a trail through the `/mcp` overview. Like `/mcp`, its
+ * entry point is the server address, the one thing every client is given.
+ */
+export async function McpClientStructuredData({ routeKey, name }: { routeKey: PublicRouteKey; name: string }) {
+  const locale = (await getLocale()) as Locale;
+  const route = routeByKey(routeKey);
+  const [t, tm, tc, tl] = await Promise.all([
+    getTranslations(route.namespace),
+    getTranslations("Mcp"),
+    getTranslations("McpClient"),
+    getTranslations("Landing"),
+  ]);
+  const inLanguage = LANG_TAG[locale];
+  const pageUrl = `${SITE_URL}${publicPathForLocale(route, locale)}`;
+  const overviewUrl = `${SITE_URL}${publicPathForLocale(routeByKey("mcp"), locale)}`;
+  const graph = [
+    organizationNode(),
+    {
+      "@type": "TechArticle",
+      "@id": `${pageUrl}#article`,
+      url: pageUrl,
+      headline: t("metaTitle"),
+      description: t("metaDescription"),
+      inLanguage,
+      dateModified: route.lastModified,
+      about: { "@id": `${SITE_URL}/#software` },
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      proficiencyLevel: "Beginner",
+      potentialAction: {
+        "@type": "ConsumeAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: MCP_ENDPOINT,
+          actionPlatform: "https://modelcontextprotocol.io",
+        },
+      },
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${pageUrl}#faq`,
+      inLanguage,
+      mainEntity: MCP_CLIENT_FAQ_KEYS.map((key) => ({
+        "@type": "Question",
+        name: tm(`faq_${key}_q`),
+        acceptedAnswer: { "@type": "Answer", text: tm(`faq_${key}_a`) },
+      })),
+    },
+    breadcrumbList(pageUrl, [
+      homeCrumb(locale),
+      { name: tl("navMenu_mcp_title"), url: overviewUrl },
+      { name: tc("heroTitle", { client: name }), url: pageUrl },
+    ]),
   ];
 
   return <JsonLd graph={graph} />;

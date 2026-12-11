@@ -14,6 +14,7 @@ import { BILLING_PLANS } from "@/lib/billing-plans";
 import { getPlanPrices } from "@/lib/server/plan-prices";
 import { planFeatureLabels } from "@/lib/plan-features";
 import { getChangelogIndex, getChangelogRelease } from "@/lib/server/changelog";
+import { changelogVersionPath, resolveChangelogVersionPath } from "@/lib/changelog-routes";
 import {
   COMPARISONS,
   COMPARISON_FEATURES,
@@ -22,7 +23,9 @@ import {
   type Comparison,
 } from "@/lib/comparisons";
 import { TOOL_LISTS, listTools, toolCellKey, type ToolList } from "@/lib/tool-lists";
-import { MCP_AGENTS } from "@/lib/mcp-agents";
+import { MCP_AGENTS, getMcpAgent, type McpAgent } from "@/lib/mcp-agents";
+import { MCP_CLIENT_PAGES, mcpClientPageByAgent, type McpClientPage } from "@/lib/mcp-client-pages";
+import { COMMAND_MENU_SHORTCUT_TEXT, IMPORT_GUIDES, type ImportGuide } from "@/lib/import-guides";
 import { APP_STORE_URL } from "@/lib/desktop/install-prompt";
 import { localizedHref } from "@/lib/locale-href";
 import { comparisonGuides } from "@/lib/server/comparison-guides";
@@ -35,6 +38,7 @@ import {
 import { MCP_ENDPOINT, MINDDY_REPOSITORY_URL, SITE_URL } from "@/lib/site";
 import {
   FAQ_KEYS,
+  MCP_CLIENT_FAQ_KEYS,
   MCP_FAQ_KEYS,
   PRICING_FAQ_KEYS,
 } from "@/components/marketing/faq-keys";
@@ -63,6 +67,9 @@ const KEYS = new Set<string>(PUBLIC_ROUTES.map((route) => route.key));
 const COMPARISON_BY_ROUTE = new Map<string, Comparison>(
   COMPARISONS.map((comparison) => [comparison.routeKey, comparison]),
 );
+
+/** The MCP client setup pages, found by their route key. */
+const MCP_CLIENT_BY_ROUTE = new Map<string, McpClientPage>(MCP_CLIENT_PAGES.map((page) => [page.routeKey, page]));
 
 /** The tool lists, found by their route key. */
 const TOOL_LIST_BY_ROUTE = new Map<string, ToolList>(TOOL_LISTS.map((list) => [list.routeKey, list]));
@@ -112,6 +119,10 @@ export async function GET(request: NextRequest): Promise<Response> {
     : defaultLocale) as Locale;
 
   if (resolveDocumentationDelivery(request.nextUrl.pathname)) return documentationMarkdownResponse(request.url);
+  // Changelog versions are not table rows: Next keeps the original URL through
+  // the proxy's rewrite, so the version is read back from it (MIN-1136).
+  const changelogVersion = resolveChangelogVersionPath(request.nextUrl.pathname.replace(/\.md$/, ""));
+  if (changelogVersion) return renderChangelogVersion(changelogVersion.version, changelogVersion.locale);
   if (key === "documentation") {
     return documentationMarkdownResponse(new URL(documentationPath(null, locale) + ".md", request.url).href);
   }
@@ -122,6 +133,8 @@ export async function GET(request: NextRequest): Promise<Response> {
   if (key === "home") body = await renderLanding(locale, canonical);
   else if (key === "pricing") body = await renderPricing(locale, canonical);
   else if (key === "mcp") body = await renderMcp(locale, canonical);
+  else if (MCP_CLIENT_BY_ROUTE.has(key))
+    body = await renderMcpClient(MCP_CLIENT_BY_ROUTE.get(key)!, locale, canonical);
   else if (key === "selfHosting") body = await renderSelfHosting(locale, canonical);
   else if (key === "selfHostingInstall") body = await renderSelfHostingInstall(locale, canonical);
   else if (key === "download") body = await renderDownload(locale, canonical);
@@ -135,6 +148,10 @@ export async function GET(request: NextRequest): Promise<Response> {
   else if (isLegalContentKey(key)) body = await renderLegalContent(key, locale) + `\n${MARKDOWN_LOCALE_COPY[locale].canonical}: ${canonical}\n`;
   else throw new Error(`Missing public Markdown renderer: ${key}`);
 
+  return markdownResponse(body, locale, canonical);
+}
+
+function markdownResponse(body: string, locale: Locale, canonical: string): Response {
   return new Response(body, {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
@@ -251,6 +268,53 @@ async function renderPricing(locale: Locale, canonical: string): Promise<string>
  * `MCP_AGENTS` and the tool catalog — so neither can describe
  * a server that minddy no longer exposes.
  */
+/** A client's heading on `/mcp`, linked to its own setup page when it has one. */
+function mcpClientHeading(agent: McpAgent, locale: Locale): string {
+  const page = mcpClientPageByAgent(agent.id);
+  return page ? `[${agent.label}](${SITE_URL}${publicPathForLocale(routeByKey(page.routeKey), locale)})` : agent.label;
+}
+
+/** One MCP client's setup page (MIN-1136), in the order of its HTML. */
+async function renderMcpClient(page: McpClientPage, locale: Locale, canonical: string): Promise<string> {
+  const client = getMcpAgent(page.agent);
+  const name = client.label;
+  const [t, tp, tm, tl] = await Promise.all([
+    getTranslations({ locale, namespace: "McpClient" }),
+    getTranslations({ locale, namespace: page.namespace }),
+    getTranslations({ locale, namespace: "Mcp" }),
+    getTranslations({ locale, namespace: "Landing" }),
+  ]);
+  const path = (key: PublicRouteKey) => `${SITE_URL}${publicPathForLocale(routeByKey(key), locale)}`;
+
+  return [
+    header(tp("metaTitle"), tp("metaDescription"), canonical, locale),
+    `## ${t("heroTitle", { client: name })}`,
+    t("heroSubtitle", { client: name }),
+
+    `## ${t("setupTitle", { client: name })}`,
+    // A configuration client's own text already says which file to paste into.
+    client.kind === "command" ? `${tm("kind_command")} ${tp("setupBody")}` : tp("setupBody"),
+    `\`\`\`\n${client.build(MCP_ENDPOINT)}\n\`\`\``,
+    tm("heroNote"),
+
+    `## ${t("workTitle", { client: name })}`,
+    tm("flowsSubtitle"),
+    (["plan", "track", "create"] as const).map((key) =>
+      `### ${tm(`flow_${key}_title`)}\n\n${tm(`flow_${key}_body`)}\n\n> ${tm(`flow_${key}_prompt`)}`,
+    ).join("\n\n"),
+    `### ${t("trackTitle", { client: name })}`,
+    t("trackBody", { client: name }),
+    (["read", "plan", "track", "create", "comment", "wiki", "review"] as const)
+      .map((key) => `- ${tl(`agentsCapability_${key}`)}`).join("\n"),
+    `[${t("compareLink")}](${path("listAgentTrackers")})`,
+
+    `## ${tl("faqTitle")}`,
+    MCP_CLIENT_FAQ_KEYS.map((key) => `### ${tm(`faq_${key}_q`)}\n\n${tm(`faq_${key}_a`)}`).join("\n\n"),
+    `[${t("overviewLink")}](${path("mcp")})`,
+    links(locale),
+  ].join("\n\n") + "\n";
+}
+
 async function renderMcp(locale: Locale, canonical: string): Promise<string> {
   const [t, tl] = await Promise.all([
     getTranslations({ locale, namespace: "Mcp" }),
@@ -276,7 +340,7 @@ async function renderMcp(locale: Locale, canonical: string): Promise<string> {
     `> ${t("assistantPrompt", { endpoint: MCP_ENDPOINT, guide: `${SITE_URL}/llms.txt` })}`,
     MCP_AGENTS.map((agent) =>
       [
-        `### ${agent.label}`,
+        `### ${mcpClientHeading(agent, locale)}`,
         t(`kind_${agent.kind}`),
         // A closed block rather than an online `code`: the configuration of
         // Windsurf is five lines, and an agent who rereads this file must
@@ -462,7 +526,7 @@ async function renderChangelog(locale: Locale, canonical: string): Promise<strin
   return [
     header(t("metaTitle"), t("metaDescription"), canonical, locale),
     ...index.map((entry, i) => [
-      `## v${entry.version} · ${entry.copy[locale].title}`,
+      `## [v${entry.version} · ${entry.copy[locale].title}](${SITE_URL}${changelogVersionPath(entry.version, locale)})`,
       `*${entry.publishedAt.slice(0, 10)}*`,
       entry.copy[locale].summary,
       ...(releases[i]?.features.map(f => [
@@ -472,6 +536,48 @@ async function renderChangelog(locale: Locale, canonical: string): Promise<strin
     ].join("\n\n")),
     links(locale),
   ].join("\n\n") + "\n";
+}
+
+/** The comparison page's export steps, in the same order as its HTML section. */
+async function renderImportGuide(guide: ImportGuide, locale: Locale): Promise<string[]> {
+  const [t, to] = await Promise.all([
+    getTranslations({ locale, namespace: "Alternatives" }),
+    getTranslations({ locale, namespace: "Onboarding" }),
+  ]);
+  const shortcut = COMMAND_MENU_SHORTCUT_TEXT;
+  return [
+    `## ${t("importTitle", { name: guide.label })}`,
+    t("importBody"),
+    [
+      `1. ${to(`importGuide_${guide.id}_1`, { shortcut })}`,
+      `2. ${to(`importGuide_${guide.id}_2`, { shortcut })}`,
+      `3. ${t("importStepFile", { guide: guide.id })}`,
+    ].join("\n"),
+    ...(guide.command ? ["```sh\n" + guide.command + "\n```"] : []),
+    ...(guide.docUrl ? [`[${to("importGuideDoc", { name: guide.label })}](${guide.docUrl})`] : []),
+  ];
+}
+
+/** One release's page (MIN-1136), with the same text as the changelog gives it. */
+async function renderChangelogVersion(version: string, locale: Locale): Promise<Response> {
+  const release = (await getChangelogIndex()).some((entry) => entry.version === version)
+    ? await getChangelogRelease(version)
+    : null;
+  if (!release) return new Response("Not found\n", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  const t = await getTranslations({ locale, namespace: "Changelog" });
+  const canonical = `${SITE_URL}${changelogVersionPath(version, locale)}`;
+  const copy = release.copy[locale];
+  const body = [
+    header(`minddy ${version}: ${copy.title}`, copy.summary, canonical, locale),
+    `*${release.publishedAt.slice(0, 10)}*`,
+    ...release.features.map((feature) => [
+      `## ${feature.copy[locale].title}`,
+      ...feature.copy[locale].details,
+    ].join("\n\n")),
+    `[${t("allUpdates")}](${SITE_URL}${publicPathForLocale(routeByKey("changelog"), locale)})`,
+    links(locale),
+  ].join("\n\n") + "\n";
+  return markdownResponse(body, locale, canonical);
 }
 
 /** Keep the comparison's evidence, capabilities, and reading order in Markdown. */
@@ -487,6 +593,7 @@ async function renderComparison(
   const reviewedDate = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${comparison.reviewedAt}T12:00:00Z`));
   const page = (key: PublicRouteKey) => `${SITE_URL}${publicPathForLocale(routeByKey(key), locale)}`;
   const guides = comparisonGuides(locale);
+  const importGuide = IMPORT_GUIDES.find((guide) => guide.id === comparison.importGuide) ?? null;
   const cell = (row: (typeof COMPARISON_ROWS)[number]) => [
     t(`minddy_${row}`),
     comparison.sources[row]
@@ -513,6 +620,7 @@ async function renderComparison(
     `${t("billingNote")} [${t("seePricing")}](${page("pricing")})`,
     t("checkedNote", { date: reviewedDate }),
     `[${t("checkedDocsLink", { name: comparison.name })}](${comparison.docsUrl}) · [${t("checkedLink", { name: comparison.name })}](${comparison.pricingUrl})`,
+    ...(importGuide ? await renderImportGuide(importGuide, locale) : []),
 
     `## ${t("productTitle")}`,
     t("productSubtitle"),
@@ -533,7 +641,7 @@ async function renderComparison(
     COMPARISON_POINTS.map((point) => `- ${tc(`betterUs_${point}`)}`).join("\n"),
 
     `## ${t("migrationTitle")}`,
-    t("migrationBody", { name: comparison.name }),
+    importGuide ? t("migrationNext") : t("migrationBody", { name: comparison.name }),
     `[${t("seeMcp")}](${page("mcp")})`,
     links(locale),
   ].join("\n\n") + "\n";
@@ -555,6 +663,7 @@ async function renderToolList(list: ToolList, locale: Locale, canonical: string)
     return source ? `[${text}](${absolute(source)})` : text;
   };
   const name = (tool: (typeof tools)[number]) => (tool.ours ? `${tool.name} (${t("ours")})` : tool.name);
+  const importGuide = IMPORT_GUIDES.find((guide) => guide.id === list.importGuide) ?? null;
 
   return [
     header(tl("metaTitle"), tl("metaDescription"), canonical, locale),
@@ -576,6 +685,7 @@ async function renderToolList(list: ToolList, locale: Locale, canonical: string)
         tool.comparisonSlug ? `[${t("compareLink", { name: tool.name })}](${absolute(`/alternatives/${tool.comparisonSlug}`)})` : null,
       ].filter(Boolean).join(" "),
     ]),
+    ...(importGuide ? await renderImportGuide(importGuide, locale) : []),
     links(locale),
   ].join("\n\n") + "\n";
 }

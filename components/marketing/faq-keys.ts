@@ -61,3 +61,10 @@ export const PRICING_FAQ_KEYS = [
  * with a specific question. A FAQ that answers next to it is not cited.
  */
 export const MCP_FAQ_KEYS = ["free", "agents", "key"] as const;
+
+/**
+ * The questions of each `/mcp/<client>` page (MIN-1136), read from the `Mcp`
+ * namespace: the page already names its client, so "which agents" is left to
+ * the overview.
+ */
+export const MCP_CLIENT_FAQ_KEYS = ["free", "key"] as const;

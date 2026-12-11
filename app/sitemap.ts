@@ -5,6 +5,7 @@ import { SITE_URL } from "@/lib/site";
 import { getPublishedDocumentation } from "@/lib/server/documentation";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import { locales } from "@/i18n/config";
+import { changelogVersionPath } from "@/lib/changelog-routes";
 
 /**
  * Sitemap for every explicit public locale URL (MIN-88). `/login` and
@@ -24,7 +25,8 @@ import { locales } from "@/i18n/config";
 export const revalidate = 60;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const latestRelease = (await getChangelogIndex())[0]?.publishedAt;
+  const releases = await getChangelogIndex();
+  const latestRelease = releases[0]?.publishedAt;
   const publicPages = PUBLIC_ROUTES.flatMap((route) => {
     const variants = publicRouteVariants(route);
     const languages = Object.fromEntries(
@@ -50,5 +52,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: documentation.get(locale)!.get(article.id)!.updatedAt,
       changeFrequency: "monthly" as const, priority: 0.7, alternates: { languages } }));
   });
-  return [...publicPages, ...articles];
+  // One page per published version (MIN-1136), dated by its publication: a
+  // release page does not change once published.
+  const versions = releases.flatMap(({ version, publishedAt }) => {
+    const languages = Object.fromEntries(locales.map(locale => [locale, `${SITE_URL}${changelogVersionPath(version, locale)}`]));
+    languages["x-default"] = `${SITE_URL}${changelogVersionPath(version, "en")}`;
+    return locales.map(locale => ({ url: `${SITE_URL}${changelogVersionPath(version, locale)}`,
+      lastModified: publishedAt, changeFrequency: "yearly" as const, priority: 0.5, alternates: { languages } }));
+  });
+  return [...publicPages, ...articles, ...versions];
 }

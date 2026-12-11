@@ -14,6 +14,8 @@ import { CARD_TONES } from "@/components/marketing/card-tones";
 import { PlatformDownloadLink } from "@/components/marketing/platform-download-link";
 import { PageStructuredData } from "@/components/marketing/structured-data";
 import { SITE_URL } from "@/lib/site";
+import { IMPORT_GUIDES } from "@/lib/import-guides";
+import { ImportSection } from "@/components/marketing/import-section";
 
 export function generateStaticParams() {
   return TOOL_LISTS.map((list) => ({ slug: list.slug }));
@@ -46,6 +48,8 @@ export default async function ToolListPage({ params }: { params: Promise<{ slug:
     const key = toolCellKey(tool, column);
     return key ? t(key as Parameters<typeof t>[0]) : tool.license;
   };
+  const importGuide = IMPORT_GUIDES.find((guide) => guide.id === list.importGuide) ?? null;
+  const downloadHref = localizedHref("/download", locale);
   const others = TOOL_LISTS.filter((other) => other.slug !== list.slug);
   const otherTitles = await Promise.all(others.map(async (other) => (await getTranslations(other.namespace))("heroTitle")));
 
@@ -137,6 +141,9 @@ export default async function ToolListPage({ params }: { params: Promise<{ slug:
         </div>
       </section>
 
+      {/* The closing section right below offers the download. */}
+      {importGuide && <ImportSection guide={importGuide} className="pt-16 sm:pt-20" />}
+
       <section className="px-4 py-16 sm:px-6 sm:py-20">
         <div className="mx-auto flex max-w-6xl flex-col gap-10 md:flex-row md:items-start md:justify-between">
           <nav aria-labelledby="other-lists" className="text-sm">
@@ -150,7 +157,7 @@ export default async function ToolListPage({ params }: { params: Promise<{ slug:
             </ul>
           </nav>
           <div className="flex flex-wrap items-center gap-4">
-            <Button asChild size="lg" className="rounded-full"><PlatformDownloadLink href={localizedHref("/download", locale)} location="comparison" /></Button>
+            <Button asChild size="lg" className="rounded-full"><PlatformDownloadLink href={downloadHref} location="comparison" /></Button>
             <Link href={localizedHref("/mcp", locale)} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">{ta("seeMcp")}<HugeiconsIcon icon={ArrowRight01Icon} className="size-4" aria-hidden /></Link>
           </div>
         </div>
