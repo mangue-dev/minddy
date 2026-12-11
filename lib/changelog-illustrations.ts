@@ -7,7 +7,7 @@ export const CHANGELOG_ASPECT_RATIOS: Record<ChangelogIllustrationName, number> 
   triage: 1.35, providers: 1.4, performance: 1.35, merge: 1.3, deadline: 1.25,
   phone: 1, memory: 1.4, reminder: 1.35, inbox: 1.3, database: 1.4, search: 1.35,
   conversation: 1.2, routines: 1.4, graph: 1.4, sidebar: 1.25, "coding-agent": 1.5,
-  forecast: 1.3,
+  forecast: 1.3, invite: 1.35, share: 1.3, presence: 1.4, welcome: 1.3, router: 1.4,
 };
 
 /** Presentation-only upgrades also cover immutable releases served by the remote catalog. */

@@ -6,7 +6,8 @@ const NAMES = ["shield", "board", "assistant", "pages", "connections", "activity
   "smart-fill", "smart-assign", "microphone", "relations", "pull-request", "tabs",
   "triage", "providers", "performance", "merge", "deadline",
   "phone", "memory", "reminder", "inbox", "database", "search", "conversation",
-  "routines", "graph", "sidebar", "coding-agent", "forecast"];
+  "routines", "graph", "sidebar", "coding-agent", "forecast",
+  "invite", "share", "presence", "welcome", "router"];
 export const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export const MIN_CHANGELOG_VERSION = "0.11.0";
 

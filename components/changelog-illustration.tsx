@@ -11,6 +11,8 @@ import {
   Search01Icon, BubbleChatIcon, RepeatIcon, WorkflowSquare01Icon, SidebarLeft01Icon,
   ComputerTerminal01Icon, ChartIncreaseIcon, Home01Icon, PinIcon, Wrench01Icon,
   DragDropVerticalIcon, ArrowRight02Icon, MinusSignIcon,
+  UserAdd01Icon, Share03Icon, UserGroupIcon, WavingHand01Icon, Route01Icon,
+  LockIcon, Link04Icon, Comment01Icon, ViewIcon,
 } from "@hugeicons/core-free-icons";
 import Claude from "@lobehub/icons/es/Claude/components/Mono";
 import Gemini from "@lobehub/icons/es/Gemini/components/Mono";
@@ -31,6 +33,8 @@ const ICONS = {
   inbox: InboxIcon, database: LayoutTable01Icon, search: Search01Icon,
   conversation: BubbleChatIcon, routines: RepeatIcon, graph: WorkflowSquare01Icon,
   sidebar: SidebarLeft01Icon, "coding-agent": ComputerTerminal01Icon, forecast: ChartIncreaseIcon,
+  invite: UserAdd01Icon, share: Share03Icon, presence: UserGroupIcon,
+  welcome: WavingHand01Icon, router: Route01Icon,
 };
 
 function ProductIcon({ name, className }: { name: ChangelogIllustrationName; className?: string }) {
@@ -247,6 +251,73 @@ function Forecast() {
   </Surface>;
 }
 
+function Invite() {
+  return <Surface className={styles.invite}>
+    <div className={styles.toolbar}><ProductIcon name="invite" className="size-5 text-primary" /><Lines short /></div>
+    <div className={styles.inviteLink}>
+      <HugeiconsIcon icon={Link04Icon} className="size-4 shrink-0 text-muted-foreground" /><span className={styles.linkField} />
+      <span className={styles.roleTag} />
+    </div>
+    {[0, 1].map(i => <div key={i} className={styles.memberRow}>
+      <span className={cn(styles.memberAvatar, styles[`member${i}`])} /><Lines short={i === 1} /><span className={styles.tag} />
+    </div>)}
+  </Surface>;
+}
+
+function Share() {
+  return <div className={styles.share}>
+    <Surface className={styles.sharedPage}>
+      <ProductIcon name="pages" className="size-5 text-muted-foreground" />
+      <span className={styles.pageTitle} /><Lines />
+      <div className={styles.guestCaret}><i /><span /></div>
+      <Lines short />
+    </Surface>
+    <Surface className={styles.shareCard}>
+      <div><HugeiconsIcon icon={LockIcon} className="size-3.5 shrink-0 text-muted-foreground" /><span className={styles.headingLine} /></div>
+      {[ViewIcon, Comment01Icon].map((icon, i) => <div key={i} className={i === 1 ? styles.choiceActive : undefined}>
+        <HugeiconsIcon icon={icon} className="size-3.5 shrink-0" /><Lines short />
+      </div>)}
+    </Surface>
+  </div>;
+}
+
+function Presence() {
+  return <Surface className={styles.presence}>
+    <div className={styles.presenceHeader}>
+      <ProductIcon name="board" className="size-4 text-muted-foreground" /><span className={styles.headingLine} />
+      <div className={styles.avatarStack}>{[0, 1, 2].map(i => <span key={i} className={cn(styles.memberAvatar, styles[`member${i}`])} />)}</div>
+      <span className={styles.shareButton}><ProductIcon name="share" className="size-3.5" /></span>
+    </div>
+    <div className={styles.columns}>{[0, 1, 2].map(column => <div key={column} className={styles.column}>
+      <div className={styles.columnHeading}><span className={cn(styles.status, styles[`status${column}`])} /><span className={styles.headingLine} /></div>
+      <div className={styles.ticket}><Lines short={column === 1} /></div>
+    </div>)}</div>
+  </Surface>;
+}
+
+function Welcome() {
+  return <div className={styles.welcome}>
+    <Surface className={styles.welcomeCard}>
+      <div className={styles.toolbar}><ProductIcon name="welcome" className="size-5 text-primary" /><Lines short /></div>
+      {[0, 1, 2].map(i => <div key={i} className={styles.stepRow}>
+        {i === 0 ? <HugeiconsIcon icon={CheckIcon} className={DONE} /> : <span className={styles.stepDot} />}
+        <Lines short={i === 2} />
+      </div>)}
+    </Surface>
+    <div className={styles.progressDots}>{[0, 1, 2].map(i => <i key={i} className={i === 0 ? styles.dotActive : undefined} />)}</div>
+  </div>;
+}
+
+function Router() {
+  return <div className={styles.router}>
+    <Surface className={styles.routerRequest}><NumoFace className="h-4 w-5 shrink-0 text-primary" /><Lines short /></Surface>
+    <div className={styles.routerFork} />
+    <div className={styles.tiers}>{[0, 1, 2].map(i => <Surface key={i} className={cn(styles.tier, i === 1 && styles.tierActive)}>
+      <span className={styles.tierBars}>{[0, 1, 2].map(bar => <i key={bar} className={bar <= i ? styles.tierFilled : undefined} />)}</span>
+    </Surface>)}</div>
+  </div>;
+}
+
 function CodeFigure({ name }: { name: ChangelogIllustrationName }) {
   switch (name) {
     case "board": return <Board />;
@@ -273,6 +344,11 @@ function CodeFigure({ name }: { name: ChangelogIllustrationName }) {
     case "sidebar": return <Sidebar />;
     case "coding-agent": return <CodingAgent />;
     case "forecast": return <Forecast />;
+    case "invite": return <Invite />;
+    case "share": return <Share />;
+    case "presence": return <Presence />;
+    case "welcome": return <Welcome />;
+    case "router": return <Router />;
     default: return <ProductIcon name={name} className={styles.mark} />;
   }
 }
