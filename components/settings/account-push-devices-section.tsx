@@ -24,6 +24,7 @@ import {SETTINGS_SECTIONS} from "@/lib/settings-sections";
 import type { PushDevice } from "@/lib/types";
 import {AppTooltip} from "@/components/ui/app-tooltip";
 import { RowsSkeleton } from "@/components/loading-skeletons";
+import { MetaList } from "@/components/ui/meta-list";
 
 /**
  * “Push notifications” (MIN-183) — the card by which you turn on, turn off and
@@ -278,7 +279,7 @@ export function AccountPushDevicesSection() {
     ];
     if (d.endpoint === thisEndpoint) parts.unshift(t("thisDevice"));
     if (!d.enabled) parts.push(t("disabled"));
-    return parts.join(" · ");
+    return <MetaList items={parts} />;
   };
 
   // The head switch only makes sense where it can lead. Everywhere

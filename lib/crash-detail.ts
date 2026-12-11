@@ -10,6 +10,6 @@ export function crashDetail(error: { name?: unknown; message?: unknown; digest?:
   const name = typeof error.name === "string" && error.name ? error.name : "Error";
   const raw = typeof error.message === "string" ? error.message.replace(/\s+/g, " ").trim() : "";
   const message = raw.length > MAX_MESSAGE_LENGTH ? `${raw.slice(0, MAX_MESSAGE_LENGTH - 1)}…` : raw;
-  const digest = typeof error.digest === "string" && error.digest ? ` · ${error.digest}` : "";
+  const digest = typeof error.digest === "string" && error.digest ? ` (${error.digest})` : "";
   return `${message ? `${name}: ${message}` : name}${digest}`;
 }

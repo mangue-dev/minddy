@@ -184,6 +184,7 @@ one; a variant with different behavior gets its own name.
 | Status, priority, effort marks | `StatusIndicator`, `PriorityIndicator`, `EffortIndicator` (`components/issue-indicators.tsx`) |
 | Category or option color | `Dot` (`components/ui/color-dot.tsx`) |
 | Label or count | `Badge` |
+| A line of short facts (date, author, size, branch…) | `MetaList` (`components/ui/meta-list.tsx`) |
 | Tooltip | `AppTooltip` (see below) |
 | Key cap | `Kbd`, `KbdSequence` |
 | Empty screen | `EmptyState`; illustrated: `EmptyScene` (`page` or `compact`), whose `IsoIcon` draws any icon on a field of dots in the accent color (`destructive` for deletion) |
@@ -357,6 +358,18 @@ Exceptions, which need no dialog:
   on the first keystroke. When a format, a default or an example really
   helps, put it in the hint under the field or in the validation message.
   Placeholders come from the catalogs, like every other visible string.
+- **No glyph between words.** Never separate words or facts with `·`, `•`,
+  `∙` or `|`, in markup or in a catalog string. A
+  row of short facts ("Jul 12", "3 projects", "main") is a `MetaList`: the
+  items wrap as units and spacing sets them apart. Two facts of different
+  weight take their own type (a medium name, then the muted login or time
+  with `ml-2`). Text that cannot hold layout (a tooltip string, an
+  `aria-label`, a `<select>` option, a sentence in the catalog) is written as
+  language: a comma, a colon, parentheses or two sentences. A tooltip with two
+  facts may stack them on two lines. Do not add a replacement mark (a dot
+  element, a vertical rule) to compensate. Plain-text outputs that have no
+  layout keep a separator: browser tab titles (`%s · minddy`), feeds, the
+  Markdown and PDF exports and the signature posted on a forge.
 
 ## Accessibility
 
@@ -408,6 +421,8 @@ holds the automated checks and the manual test protocol.
 - `lib/i18n-contract.test.ts`: catalog parity and placeholders.
 - `lib/placeholder-copy.test.ts`: input placeholders hold no sample values
   and no hardcoded strings.
+- `lib/word-separator-copy.test.ts`: no `·` or `•` between words in interface
+  code or catalogs, outside the plain-text outputs it lists.
 - `lib/ui-components-ownership.test.ts`: the primitives stay owned here.
 - `lib/accessibility-contract.test.ts`: translated accessible names,
   announced errors, image alternatives, the keyboard focus rule and

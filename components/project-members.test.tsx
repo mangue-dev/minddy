@@ -208,9 +208,9 @@ describe("share panel — the same member management in a narrow column (MIN-108
   it("keeps roles, removal and pending invitations", async () => {
     await renderPanel();
     const headings = [...host.querySelectorAll("h3")].map((heading) => heading.textContent);
-    expect(headings).toEqual([en.Members.inviteToProject, en.Members.inviteLinkTitle, `${en.Members.membersLabel} · 2`, en.Members.pendingInvitations]);
+    expect(headings).toEqual([en.Members.inviteToProject, en.Members.inviteLinkTitle, `${en.Members.membersLabel} 2`, en.Members.pendingInvitations]);
     expect(host.textContent).toContain("cy@example.com");
-    expect(host.textContent).toContain("Sent 2026-12-01 · expires 2026-12-31");
+    expect(host.textContent).toContain("Sent 2026-12-01, expires 2026-12-31");
   });
 
   it("lists the members who are in the project first, and says of each whether they are there", async () => {

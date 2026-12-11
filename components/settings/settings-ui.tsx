@@ -62,7 +62,7 @@ export function SettingsGroup({
  * The type prohibits an anchor absent from the catalog — the opposite (an entry in the
  * catalog that no one returns) is held by settings-sections.test.ts. */
   anchor?: SettingsSectionId;
-  title: string;
+  title: ReactNode;
   /** Long prose, taken off the page behind a ⓘ. */
   help?: ReactNode;
   /** Control to the right of the title — the master switch of the group. It

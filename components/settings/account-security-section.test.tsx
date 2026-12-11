@@ -175,8 +175,8 @@ it("lists the live sessions and marks this device", async () => {
   const rows = [...host.querySelectorAll("li > span")].map(span => span.textContent ?? "");
 
   expect(rows).toHaveLength(3);
-  expect(rows[0]).toMatch(/^Chrome on macOS — This device · Signed in /);
-  expect(rows[1]).toMatch(/^Firefox on Windows — Last active .+ · Signed in /);
+  expect(rows[0]).toMatch(/^Chrome on macOS — This device Signed in /);
+  expect(rows[1]).toMatch(/^Firefox on Windows — Last active .+ Signed in /);
   expect(rows[2]).toMatch(/^Unknown device — /);
 });
 

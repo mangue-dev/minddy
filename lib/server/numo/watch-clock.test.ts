@@ -452,7 +452,7 @@ describe("recurring reminders (MIN-953)", () => {
     expect(input.prompt).toBe("Recurring reminder\nInstruction: Check the model costs");
     // A conversation of its own, titled with the reminder and the day.
     expect(world.conversations).toEqual([expect.objectContaining({
-      id: input.conversationId, user_id: ALICE, title: "Check the model costs · Nov 8, 2026",
+      id: input.conversationId, user_id: ALICE, title: "Check the model costs (Nov 8, 2026)",
     })]);
     expect(world.watches[0]).toMatchObject({
       status: "active", outcome: "acted", conversation_id: input.conversationId, consecutive_failures: 0,

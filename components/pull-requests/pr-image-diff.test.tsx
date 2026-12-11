@@ -62,7 +62,7 @@ it("opens each side of a modified image in the shared reader (MIN-686)", async (
 
   await act(() => triggers[1].click());
   const dialog = document.querySelector("dialog[open]")!;
-  expect(dialog.getAttribute("aria-label")).toBe("public/logo.png · imageAfter");
+  expect(dialog.getAttribute("aria-label")).toBe("public/logo.png (imageAfter)");
   expect(dialog.querySelector("img")?.getAttribute("src")).toBe(after);
   expect(after).not.toBe(before);
 

@@ -172,7 +172,7 @@ export function contextChips(
       key: "pull_request",
       kind: "pull_request",
       label,
-      tooltip: ctx.prHeadRef ? `${label} · ${ctx.prHeadRef}` : label,
+      tooltip: ctx.prHeadRef ? `${label} (${ctx.prHeadRef})` : label,
     });
   }
 

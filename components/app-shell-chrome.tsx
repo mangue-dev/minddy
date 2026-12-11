@@ -568,13 +568,13 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
   );
   // The “Home” entry therefore combines two marks. The triangle passes in
   // front, because an incomplete setting does not clear itself the way a
-  // queue ends up emptying.
+  // queue ends up emptying. Both read as sentences in the tooltip.
   const homeBadgeLabel = [
     smartAssignBadge ? t("smartAssignIncomplete") : null,
     toSortEverywhere > 0
       ? t("toSortEverywhereBadge", { count: toSortEverywhere })
       : null,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(". ");
   const homeBadge = useMemo(() =>
     smartAssignBadge || toSortEverywhere > 0 ? (
       <span className="flex items-center gap-1.5">
@@ -794,7 +794,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         notificationTitle: (notification) => notificationPlainText(notification).title,
         notificationLine: (notification) => {
           const text = notificationPlainText(notification);
-          return text.context ? `${text.actor} · ${text.context}` : text.actor;
+          return text.context ? t("notificationPaletteLine", { actor: text.actor, context: text.context }) : text.actor;
         },
       },
       navigate: (href) => router.push(href),

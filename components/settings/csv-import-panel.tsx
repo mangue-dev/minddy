@@ -13,6 +13,7 @@ import { useCsvImport } from "@/lib/use-csv-import";
 import type { ImportCommitResponse } from "@/lib/import-api";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { TruncatedText } from "@/components/ui/truncated-text";
+import { MetaList } from "@/components/ui/meta-list";
 
 /** The import gesture in a PAGE (MIN-45): the “Import” tab of the settings
     of the project, where the deposit and its overview can be read by scrolling, among the others
@@ -70,14 +71,17 @@ export function CsvImportPanel({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <TruncatedText text={prepared.fileName} className="truncate text-sm font-medium" />
-              <p className="text-xs text-muted-foreground">
-                {/* The source is detected when analyzing the file: key
-                    assembly at execution. */}
-                {t(`importSource_${prepared.source}` as MessageKey<"Settings">)} —{" "}
-                {t("importPreviewCount", { count: preview.issues.length })}
-                {newCategoryCount > 0 &&
-                  ` · ${t("importCategoriesToCreate", { count: newCategoryCount })}`}
-              </p>
+              <MetaList
+                className="flex text-xs text-muted-foreground"
+                items={[
+                  // The source is detected when analyzing the file: key
+                  // assembly at execution.
+                  t(`importSource_${prepared.source}` as MessageKey<"Settings">),
+                  t("importPreviewCount", { count: preview.issues.length }),
+                  newCategoryCount > 0 &&
+                    t("importCategoriesToCreate", { count: newCategoryCount }),
+                ]}
+              />
             </div>
             <Button
               type="button"
@@ -93,8 +97,9 @@ export function CsvImportPanel({
 
           <div className="flex flex-wrap gap-1.5">
             {statusCounts.map(({ status, count }) => (
-              <Badge key={status} variant="secondary" className="font-normal">
-                {tStatus(status)} · {count}
+              <Badge key={status} variant="secondary" className="gap-1.5 font-normal">
+                {tStatus(status)}
+                <span className="tabular-nums text-muted-foreground">{count}</span>
               </Badge>
             ))}
           </div>

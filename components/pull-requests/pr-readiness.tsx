@@ -34,6 +34,7 @@ import type {
   PullRequestReadinessState,
 } from "@/lib/pr-readiness";
 import type { MessageKey } from "@/lib/i18n-keys";
+import { MetaList } from "@/components/ui/meta-list";
 
 const STATE_KEYS: Record<
   PullRequestReadinessState,
@@ -232,11 +233,23 @@ export function PrReadinessIcon({
     : readiness
     ? t(STATE_KEYS[readiness.state])
     : t("readinessLoading");
-  const label = autoMerge ? `${state} · ${t("autoMergeWhenReady")}` : state;
+  // Two facts: one per line in the tooltip, a comma for a screen reader.
+  const label = autoMerge ? `${state}, ${t("autoMergeWhenReady")}` : state;
   const tone = unavailable ? "blocked" : readinessTone(readiness?.state ?? null);
   const Icon = toneIcon(tone);
   return (
-    <AppTooltip label={label}>
+    <AppTooltip
+      label={
+        autoMerge ? (
+          <span className="flex flex-col gap-0.5">
+            <span>{state}</span>
+            <span>{t("autoMergeWhenReady")}</span>
+          </span>
+        ) : (
+          state
+        )
+      }
+    >
       <span
         aria-label={label}
         className={cn(
@@ -408,19 +421,14 @@ export function PrReadinessControl({
                     expected: condition.expected ?? 0,
                   })}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {condition.required || condition.kind !== "checks" ? (
-                    <>
-                      {t(
-                        condition.required
-                          ? "blockerRequired"
-                          : "blockerOptional",
-                      )}{" "}
-                      ·{" "}
-                    </>
-                  ) : null}
-                  {t(SOURCE_KEYS[condition.source])}
-                </p>
+                <MetaList
+                  className="flex text-xs text-muted-foreground"
+                  items={[
+                    (condition.required || condition.kind !== "checks") &&
+                      t(condition.required ? "blockerRequired" : "blockerOptional"),
+                    t(SOURCE_KEYS[condition.source]),
+                  ]}
+                />
               </div>
             </li>
           ))}
@@ -462,19 +470,14 @@ export function PrReadinessControl({
                       expected: blocker.expected ?? 0,
                     })}
                   </p>
-                  <p className="text-xs text-muted-foreground">
-                    {blocker.required || blocker.kind !== "checks" ? (
-                      <>
-                        {t(
-                          blocker.required
-                            ? "blockerRequired"
-                            : "blockerOptional",
-                        )}{" "}
-                        ·{" "}
-                      </>
-                    ) : null}
-                    {t(SOURCE_KEYS[blocker.source])}
-                  </p>
+                  <MetaList
+                    className="flex text-xs text-muted-foreground"
+                    items={[
+                      (blocker.required || blocker.kind !== "checks") &&
+                        t(blocker.required ? "blockerRequired" : "blockerOptional"),
+                      t(SOURCE_KEYS[blocker.source]),
+                    ]}
+                  />
                 </div>
                 {blocker.kind === "checks" && onOpenChecks ? (
                   // Seeing beats rerunning: the failing checks live in the

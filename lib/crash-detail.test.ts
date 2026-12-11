@@ -9,7 +9,7 @@ describe("crashDetail", () => {
 
   it("appends the server digest that matches a production log", () => {
     expect(crashDetail(Object.assign(new Error("boom"), { digest: "3141592653" })))
-      .toBe("Error: boom · 3141592653");
+      .toBe("Error: boom (3141592653)");
   });
 
   it("keeps a long message readable on a phone", () => {

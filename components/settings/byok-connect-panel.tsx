@@ -220,9 +220,9 @@ export function ByokConnectPanel({
             <span className="text-sm font-medium">
               {keyProviderLabel(key.provider)}
             </span>
-            <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
-              {key.base_url ? `${key.base_url} · ` : ""}
-              {key.key_prefix ?? ""}
+            <span className="flex min-w-0 gap-3 font-mono text-xs text-muted-foreground">
+              {key.base_url && <span className="min-w-0 truncate">{key.base_url}</span>}
+              {key.key_prefix && <span className="shrink-0">{key.key_prefix}</span>}
             </span>
           </div>
           <Button

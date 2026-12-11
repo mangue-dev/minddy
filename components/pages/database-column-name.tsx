@@ -140,7 +140,16 @@ export function DatabaseColumnName({
       }}
     >
       <AppTooltip
-        label={property ? `${name} · ${t("dragColumnHint")}` : t("columnActions", { name })}
+        label={
+          property ? (
+            <span className="flex flex-col gap-0.5">
+              <span>{name}</span>
+              <span>{t("dragColumnHint")}</span>
+            </span>
+          ) : (
+            t("columnActions", { name })
+          )
+        }
       >
         <DropdownMenuTrigger asChild onPointerDown={(event) => event.preventDefault()}>
           <button

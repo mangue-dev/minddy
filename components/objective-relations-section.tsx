@@ -43,6 +43,7 @@ import { isTypingTarget } from "@/lib/keyboard/keyboard-context";
 import { eventKey } from "@/lib/keyboard/event-key";
 import { hasVisibleOpenDialog } from "@/lib/visible-overlays";
 import type { Issue, IssueRelationType, Objective } from "@/lib/types";
+import { MetaList } from "@/components/ui/meta-list";
 
 // Memoized (MIN-875): the detail panels re-render for each query they read.
 export const ObjectiveRelationsSection = memo(function ObjectiveRelationsSection({
@@ -326,9 +327,7 @@ export const ObjectiveRelationsSection = memo(function ObjectiveRelationsSection
               )}
             >
               {activeGroups.length
-                ? activeGroups
-                    .map((group) => `${t(group.type)} ${group.items.length}`)
-                    .join(" · ")
+                ? <MetaList className="gap-x-2" items={activeGroups.map((group) => `${t(group.type)} ${group.items.length}`)} />
                 : resolved.length
                   ? t("resolved")
                   : t("empty")}

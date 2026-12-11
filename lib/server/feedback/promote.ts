@@ -79,7 +79,7 @@ export async function promoteFeedbackPost(params: {
   const body = (post.body as string).trim();
   if (body) sections.push(body);
   sections.push(
-    `---\n\nPromoted from the feedback board · ${post.vote_count as number} vote${(post.vote_count as number) > 1 ? "s" : ""}.`
+    `---\n\nPromoted from the feedback board with ${post.vote_count as number} vote${(post.vote_count as number) > 1 ? "s" : ""}.`
   );
 
   // The categories of the post are taken as is by the issue (even

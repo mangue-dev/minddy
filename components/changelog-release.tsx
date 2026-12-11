@@ -24,8 +24,8 @@ export function ChangelogRelease({ release, locale, labels, heading = "h2", href
   const compact = release.layout === "compact";
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span>v{release.version}</span><span aria-hidden>•</span>
+      <div className="mb-5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <span>v{release.version}</span>
         <time dateTime={release.publishedAt}>{formatChangelogDate(release.publishedAt.slice(0, 10), locale)}</time>
       </div>
       <Heading className={compact && heading === "h2" ? "mb-2 text-lg font-medium tracking-tight" : "mb-3 max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-4xl"}>

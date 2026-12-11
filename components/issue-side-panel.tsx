@@ -5,7 +5,7 @@ import { Cancel01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useAppTabDeparture } from "@/lib/app-tabs-context";
 import { useIssuePanelTab } from "@/lib/use-issue-panel-tab";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStableCallback } from "@/lib/use-stable-callback";
 import { useQuery } from "@tanstack/react-query";
 import { useAppRouter } from "@/lib/use-app-router";
@@ -125,6 +125,7 @@ import type {
   IssueDraftPatch,
   IssueUpdateInput,
 } from "@/lib/types";
+import { MetaList } from "@/components/ui/meta-list";
 
 export function IssueSidePanel({
   issue: liveIssue,
@@ -1484,8 +1485,8 @@ function isGithubMetadataObject(value: unknown): value is Record<string, unknown
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-function githubMilestoneValue(milestone: Record<string, unknown>): string {
+function githubMilestoneValue(milestone: Record<string, unknown>): ReactNode {
   const title = typeof milestone.title === "string" ? milestone.title : null;
   const dueOn = typeof milestone.due_on === "string" ? milestone.due_on : null;
-  return [title, dueOn].filter(Boolean).join(" · ") || "—";
+  return title || dueOn ? <MetaList items={[title, dueOn]} /> : "—";
 }

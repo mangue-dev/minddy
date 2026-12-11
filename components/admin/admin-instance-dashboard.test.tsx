@@ -100,7 +100,7 @@ describe("Instance tab (MIN-847)", () => {
   it("groups the variables by theme, says where each value comes from and hides secrets", () => {
     expect(host.querySelectorAll("h2")[1]?.textContent).toBe("AI");
     expect(host.textContent).toContain("OpenRouter key");
-    expect(host.textContent).toContain("Set here · overrides the file");
+    expect(host.textContent).toContain("Set here, overriding the file");
     expect(host.textContent).toContain("••••6789");
     expect(host.textContent).toContain("From the file");
     expect(host.textContent).not.toMatch(/sk-or/);

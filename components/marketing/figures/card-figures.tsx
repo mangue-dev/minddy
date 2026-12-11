@@ -851,8 +851,8 @@ export function VersionHistory() {
             <div className="flex items-center gap-2 text-xs">
               <UserAvatar seed={version.member.avatar_seed} className="size-5" />
               <span className="font-medium">{version.member.full_name}</span>
-              <span className="text-muted-foreground">
-                · {format.relativeTime(new Date(now.getTime() - version.minutes * 60_000), now)}
+              <span className="ml-1 text-muted-foreground">
+                {format.relativeTime(new Date(now.getTime() - version.minutes * 60_000), now)}
               </span>
             </div>
             {version.open && (
