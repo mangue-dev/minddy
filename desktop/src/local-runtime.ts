@@ -12,6 +12,7 @@ import { toolchainPathPrefix } from "./local-toolchain";
 import { LOCAL_INSTANCE_ORIGIN } from "@/lib/desktop/local-account";
 import { MANAGED_INSTALL_MARKER, withLocalOwnerAdmin } from "@/lib/desktop/local-installer";
 import { prepareLocalEncryption, startEncryptionCatchUp, stopEncryptionCatchUp } from "./local-encryption";
+import { prepareLocalStackSecrets } from "./local-stack-secrets";
 
 export const LOCAL_SELF_HOST_ORIGIN = LOCAL_INSTANCE_ORIGIN;
 const LOCAL_RUNTIME_FILE = "local-runtime.json";
@@ -80,12 +81,14 @@ function prepareLocalOwnerAdmin(root: string): void {
 
 /**
  * Starts Supabase and minddy together, then resolves when the app is ready.
- * An instance the app installed starts encrypted, and the content it still
- * holds in clear is encrypted in the background (MIN-1141).
+ * An instance the app installed starts with its own Supabase keys on the
+ * loopback (MIN-1142) and encrypted, and the content it still holds in clear
+ * is encrypted in the background (MIN-1141).
  */
 export async function startLocalRuntime(root: string): Promise<void> {
   const validatedRoot = validateLocalRuntimeRoot(root);
   prepareLocalOwnerAdmin(validatedRoot);
+  await prepareLocalStackSecrets(validatedRoot);
   const secret = await prepareLocalEncryption(validatedRoot);
   await lifecycle.start(root);
   if (secret) startEncryptionCatchUp(validatedRoot, secret);
