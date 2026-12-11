@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 import {
+  assertEnvironmentDirectory,
   bootstrapArguments,
   checkpointPath,
   command,
@@ -24,7 +25,22 @@ import {
   recordCheckpoint,
   renderEnvironment,
 } from "./self-hosting-install.mjs";
-import { authEmailFinding, compatibilityFinding, configFindings, disabledCapabilities, forgeAccessFinding, parseArgs as parseDoctorArgs, redact, schedulerFinding } from "./self-hosting-doctor.mjs";
+import {
+  authEmailFinding,
+  compatibilityFinding,
+  configFindings,
+  configurationFinding,
+  disabledCapabilities,
+  diskFindings,
+  forgeAccessFinding,
+  optionalCapabilitiesFinding,
+  OPTIONAL_INTEGRATIONS,
+  OVERRIDABLE_VARIABLES,
+  parseArgs as parseDoctorArgs,
+  redact,
+  schedulerFinding,
+  withOverridesNote,
+} from "./self-hosting-doctor.mjs";
 import { maintenanceMessage, parseArgs as parseMaintenanceArgs } from "./self-hosting-maintenance.mjs";
 
 // Node treats `--env-file` as its own option even after the script path and
@@ -262,7 +278,9 @@ test("the doctor reports only keys and redacts connection passwords", () => {
     "MINDDY_PUBLIC_APP_URL", "MINDDY_PUBLIC_SUPABASE_URL", "MINDDY_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "ADMIN_EMAILS",
     "CRON_SECRET",
   ]);
-  assert.ok(disabledCapabilities({ MINDDY_MANAGED_AI: "0", STRIPE_SECRET_KEY: "" }).includes("MINDDY_MANAGED_AI"));
+  assert.ok(disabledCapabilities({ MINDDY_MANAGED_AI: "0", STRIPE_SECRET_KEY: "" }).includes("managedAi"));
+  assert.ok(disabledCapabilities({ EMAIL_PROVIDER: "console" }).includes("transactionalEmail"));
+  assert.ok(!disabledCapabilities({ EMAIL_PROVIDER: "resend" }).includes("transactionalEmail"));
   assert.doesNotMatch(redact("postgresql://postgres:private@example.test/db Bearer abc.def"), /private|abc\.def/);
   assert.equal(parseDoctorArgs(["--mode", "full", "--supabase-compose", "/tmp/docker-compose.yml"]).mode, "full");
   const digest = `ghcr.io/mangue-dev/minddy@sha256:${"a".repeat(64)}`;
@@ -271,6 +289,88 @@ test("the doctor reports only keys and redacts connection passwords", () => {
     state: "pass",
     detail: "release 0.10.19 uses an immutable image digest; verify its release-manifest.json before deployment.",
   });
+});
+
+// The doctor is plain Node and cannot import the TypeScript catalogs, so it
+// keeps copies of their names; these tests fail when the copies drift.
+test("the doctor's optional capabilities are the ones lib/capabilities.ts resolves", () => {
+  const source = readFileSync(new URL("../lib/capabilities.ts", import.meta.url), "utf8");
+  const union = source.match(/export type CapabilityId =([^;]+);/)[1];
+  const ids = [...union.matchAll(/"([A-Za-z]+)"/g)].map((match) => match[1]);
+  // Required, or reported by a finding of its own (forge access, Auth mail, scheduler).
+  const ownFindings = ["supabase", "storage", "scheduler", "authEmail", "github", "gitlab"];
+  assert.deepEqual(
+    OPTIONAL_INTEGRATIONS.map((integration) => integration.capability).sort(),
+    ids.filter((id) => !ownFindings.includes(id)).sort(),
+  );
+  for (const integration of OPTIONAL_INTEGRATIONS) {
+    for (const variable of integration.variables) assert.match(source, new RegExp(`[".]${variable}\\b`), variable);
+  }
+});
+
+test("the doctor's overridable variables are the allowlist of lib/instance-variables.ts", () => {
+  const source = readFileSync(new URL("../lib/instance-variables.ts", import.meta.url), "utf8");
+  const registry = source.slice(source.indexOf("export const INSTANCE_VARIABLES"), source.indexOf("export const CONFIG_OVERRIDES_SWITCH"));
+  const keys = [...registry.matchAll(/\{ key: "([A-Z0-9_]+)"/g)].map((match) => match[1]);
+  assert.ok(keys.length > 10);
+  assert.deepEqual([...OVERRIDABLE_VARIABLES].sort(), keys.sort());
+});
+
+test("with instance overrides on, the doctor no longer concludes from the file alone", () => {
+  const complete = {
+    MINDDY_HOST: "minddy.example.test",
+    MINDDY_PUBLIC_APP_URL: "https://minddy.example.test",
+    MINDDY_PUBLIC_SUPABASE_URL: "https://supabase.example.test",
+    MINDDY_PUBLIC_SUPABASE_ANON_KEY: "anon",
+    SUPABASE_SERVICE_ROLE_KEY: "service",
+    CRON_SECRET: "cron",
+  };
+  // ADMIN_EMAILS may be set in Administration → Instance.
+  assert.equal(configurationFinding(complete).state, "fail");
+  const overridden = configurationFinding({ ...complete, MINDDY_CONFIG_OVERRIDES: "1" });
+  assert.equal(overridden.state, "warn");
+  assert.match(overridden.detail, /ADMIN_EMAILS.*Administration → Instance/);
+  // CRON_SECRET never comes from the database.
+  assert.equal(configurationFinding({ ...complete, CRON_SECRET: "", MINDDY_CONFIG_OVERRIDES: "1" }).state, "fail");
+
+  assert.doesNotMatch(optionalCapabilitiesFinding({}).detail, /Administration/);
+  assert.match(optionalCapabilitiesFinding({ MINDDY_CONFIG_OVERRIDES: "1" }).detail, /analytics.*Administration → Instance/);
+
+  const authOff = authEmailFinding({}, "managed");
+  assert.equal(withOverridesNote(authOff, {}, ["MINDDY_AUTH_EMAIL"]), authOff);
+  assert.match(withOverridesNote(authOff, { MINDDY_CONFIG_OVERRIDES: "1" }, ["MINDDY_AUTH_EMAIL"]).detail, /Administration → Instance/);
+  const authOn = authEmailFinding({ MINDDY_AUTH_EMAIL: "1", SMTP_HOST: "smtp.example.test" }, "full");
+  assert.equal(withOverridesNote(authOn, { MINDDY_CONFIG_OVERRIDES: "1" }, ["MINDDY_AUTH_EMAIL"]), authOn);
+  // Infrastructure secrets are never overridable.
+  const failing = { name: "Forge access", state: "fail", detail: "missing: GIT_STATE_SECRET." };
+  assert.equal(withOverridesNote(failing, { MINDDY_CONFIG_OVERRIDES: "1" }, ["GIT_STATE_SECRET"]), failing);
+});
+
+test("the doctor measures free space in Docker's data root, not only the deployment directory", () => {
+  const free = { "/srv/minddy": 50 * 1024 ** 3, "/var/lib/docker": 2 * 1024 ** 3 };
+  const [deploy, docker] = diskFindings("/srv/minddy", "/var/lib/docker", (directory) => free[directory]);
+  assert.equal(deploy.state, "pass");
+  assert.equal(docker.name, "Docker disk space");
+  assert.equal(docker.state, "warn");
+  assert.match(docker.detail, /2\.0 GiB available on the Docker data root \(\/var\/lib\/docker\)/);
+  assert.equal(diskFindings("/srv/minddy", null, () => free["/srv/minddy"])[1].state, "warn");
+  const missing = Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+  assert.match(diskFindings("/srv/minddy", "/var/lib/docker", (directory) => {
+    if (directory === "/var/lib/docker") throw missing;
+    return free[directory];
+  })[1].detail, /not on this host/);
+});
+
+test("the installer, doctor and maintenance commands share /etc/minddy/minddy.env", () => {
+  assert.equal(parseInstallArgs([]).envFile, "/etc/minddy/minddy.env");
+  assert.equal(parseDoctorArgs([]).envFile, "/etc/minddy/minddy.env");
+  assert.equal(parseMaintenanceArgs(["backup"]).envFile, "/etc/minddy/minddy.env");
+  const denied = Object.assign(new Error("EACCES"), { code: "EACCES" });
+  assert.throws(
+    () => assertEnvironmentDirectory("/etc/minddy/minddy.env", () => {}, () => { throw denied; }),
+    /\/etc\/minddy is not writable\. Create it once with: sudo install -d -m 0700 -o "\$\(id -un\)" \/etc\/minddy/,
+  );
+  assert.doesNotThrow(() => assertEnvironmentDirectory("/etc/minddy/minddy.env", () => {}, () => {}));
 });
 
 test("maintenance commands remain explicit safety gates", () => {

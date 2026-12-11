@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeDesktopServerOrigin } from "./server-origin";
+import { isPrivateHttpOrigin, normalizeDesktopServerOrigin } from "./server-origin";
 
 describe("normalizeDesktopServerOrigin", () => {
   it("accepts HTTPS servers and removes a trailing slash", () => {
@@ -24,6 +24,18 @@ describe("normalizeDesktopServerOrigin", () => {
     ]) {
       expect(() => normalizeDesktopServerOrigin(address)).toThrow(/must use HTTPS/);
     }
+  });
+
+  it("allows HTTP on a private IPv4 address only when the desktop app asks for it", () => {
+    for (const address of ["http://192.168.1.20", "http://10.0.0.8:3000", "http://172.20.4.1", "http://169.254.10.2"]) {
+      expect(normalizeDesktopServerOrigin(address, { allowPrivateHttp: true })).toBe(new URL(address).origin);
+      expect(isPrivateHttpOrigin(new URL(address).origin)).toBe(true);
+    }
+    for (const address of ["http://203.0.113.20", "http://172.32.0.1", "http://[fd12::8]", "http://minddy.lan"]) {
+      expect(() => normalizeDesktopServerOrigin(address, { allowPrivateHttp: true })).toThrow(/must use HTTPS/);
+    }
+    expect(isPrivateHttpOrigin("https://192.168.1.20")).toBe(false);
+    expect(isPrivateHttpOrigin("http://localhost:6463")).toBe(false);
   });
 
   it("rejects ambiguous or privileged addresses", () => {

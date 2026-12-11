@@ -4,15 +4,13 @@
  * backup locations, storage backends, or restore targets for the operator.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 
-import { parseEnvironment } from "./self-hosting-install.mjs";
+import { DEFAULT_ENV_FILE, parseEnvironment } from "./self-hosting-install.mjs";
 
-const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = resolve(SCRIPT_DIR, "..");
-const DEFAULT_ENV_FILE = resolve(ROOT_DIR, "deploy/self-hosted/.env");
+
 
 export function parseArgs(argv) {
   const [action, ...rest] = argv;
@@ -45,6 +43,7 @@ export function help() {
   pnpm self-host:backup -- --backup-dir <new-backup-directory>
   pnpm self-host:restore -- --backup-dir <verified-backup> --confirm-blank-target
 
+Each command reads /etc/minddy/minddy.env unless --env-file names another file.
 These commands are operator safety gates around docs/self-hosting-operations.md.
 They do not copy configuration, select a Storage backend, or modify a target.`;
 }

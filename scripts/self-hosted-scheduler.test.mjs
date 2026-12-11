@@ -44,3 +44,56 @@ test("the minute tick drains persisted Numo turns with the configured authentica
   assert.equal(requests.length, 4);
   assert.ok(requests.every(request => request.authorization === `Bearer ${secret}`));
 });
+
+// A virtual clock: each fetch advances it by the time the route takes, so a
+// 60-second pass is measured without waiting for it.
+function virtualRun(fetchFor) {
+  let now = Date.parse("2026-10-08T12:01:00Z");
+  const logs = [];
+  const errors = [];
+  const timeouts = [];
+  class Clock extends Date {
+    constructor(...args) { super(...(args.length ? args : [now])); }
+    static now() { return now; }
+  }
+  const run = runInNewContext(`${source}\nrun`, {
+    process: { env: { CRON_SECRET: secret } },
+    Date: Clock,
+    URL,
+    AbortSignal: { timeout: (ms) => { timeouts.push(ms); return undefined; } },
+    setTimeout: () => {},
+    console: { log: (line) => logs.push(line), error: (line) => errors.push(line) },
+    fetch: async (url) => {
+      const { duration, status, error } = fetchFor(url.pathname);
+      now += duration;
+      if (error) throw error;
+      return { status };
+    },
+  });
+  return { run, logs, errors, timeouts };
+}
+
+test("a pass that takes a minute is waited for and logged as a success", async () => {
+  const { run, logs, errors, timeouts } = virtualRun(() => ({ duration: 60_000, status: 200 }));
+  await run("/api/cron/numo-turns");
+  assert.ok(timeouts.every((ms) => ms >= 300_000), "the scheduler waits at least the routes' maxDuration");
+  assert.deepEqual(errors, []);
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /\/api\/cron\/numo-turns 200 60000ms$/);
+});
+
+test("a rejected or failing pass is logged with its job, duration and reason", async () => {
+  const refused = virtualRun(() => ({ duration: 1_500, error: new Error("connect ECONNREFUSED") }));
+  await refused.run("/api/cron/routines");
+  assert.deepEqual(refused.logs, []);
+  assert.match(refused.errors[0], /\/api\/cron\/routines failed after 1500ms: connect ECONNREFUSED$/);
+
+  const timeout = Object.assign(new Error("aborted"), { name: "TimeoutError" });
+  const slow = virtualRun(() => ({ duration: 330_000, error: timeout }));
+  await slow.run("/api/cron/issue-index");
+  assert.match(slow.errors[0], /issue-index failed after 330000ms: no response within 330 s/);
+
+  const broken = virtualRun(() => ({ duration: 200, status: 500 }));
+  await broken.run("/api/cron/fx-rate");
+  assert.match(broken.errors[0], /\/api\/cron\/fx-rate 500 200ms$/);
+});

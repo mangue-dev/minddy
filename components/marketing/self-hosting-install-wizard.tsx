@@ -284,7 +284,7 @@ function smtpFieldsFor(mode: SupabaseMode, copy: SelfHostingInstallCopy) {
     : "SMTP_ADMIN_EMAIL=accounts@example.com\nSMTP_HOST=smtp.example.com\nSMTP_PORT=587\nSMTP_USER=replace-with-smtp-user\nSMTP_PASS=replace-with-smtp-password\nSMTP_SENDER_NAME=minddy";
 }
 
-const FULL_AUTH_RESTART = 'docker compose --env-file deploy/self-hosted/.env -f /srv/minddy/supabase/docker/docker-compose.yml -f deploy/self-hosted/compose.full.yml up -d --wait auth';
+const FULL_AUTH_RESTART = 'docker compose --env-file /etc/minddy/minddy.env -f /srv/minddy/supabase/docker/docker-compose.yml -f deploy/self-hosted/compose.full.yml up -d --wait auth';
 
 function EmailConfiguration({
   serverOrigin,
@@ -482,9 +482,12 @@ export function SelfHostingInstallWizard({
   const serverDependencies = `test "$(pnpm --version)" = ${pnpmVersion}\npnpm install --frozen-lockfile`;
   const fetchSupabase = "node scripts/fetch-official-supabase.mjs --destination /srv/minddy/supabase";
   const featureFlags = optionalFeatures.map((feature) => ` \\\n  --enable ${feature}`).join("");
-  const installServer = supabaseMode === "managed"
+  // The installer writes /etc/minddy/minddy.env, outside the release folder,
+  // so an update reads the same file (MIN-1143). Its folder needs root once.
+  const environmentFolder = `sudo install -d -m 0700 -o "$(id -un)" /etc/minddy\n`;
+  const installServer = environmentFolder + (supabaseMode === "managed"
     ? `pnpm self-host:install -- --image "$IMAGE" --mode managed \\\n  --app-url ${serverOrigin} \\\n  --admin-email ${adminEmail}${featureFlags}`
-    : `${serverAccess === "public" ? `pnpm self-host:install -- --image "$IMAGE" --mode full --skip-start \\\n  --app-url ${serverOrigin} \\\n  --admin-email ${adminEmail} \\\n  --supabase-host supabase.${host} \\\n  --supabase-dir /srv/minddy/supabase` : `pnpm self-host:install -- --image "$IMAGE" --mode full --skip-start \\\n  --app-url ${serverOrigin} \\\n  --admin-email ${adminEmail} \\\n  --supabase-dir /srv/minddy/supabase`}${featureFlags}`;
+    : `${serverAccess === "public" ? `pnpm self-host:install -- --image "$IMAGE" --mode full --skip-start \\\n  --app-url ${serverOrigin} \\\n  --admin-email ${adminEmail} \\\n  --supabase-host supabase.${host} \\\n  --supabase-dir /srv/minddy/supabase` : `pnpm self-host:install -- --image "$IMAGE" --mode full --skip-start \\\n  --app-url ${serverOrigin} \\\n  --admin-email ${adminEmail} \\\n  --supabase-dir /srv/minddy/supabase`}${featureFlags}`);
   const doctor = supabaseMode === "managed"
     ? "pnpm self-host:doctor -- --mode managed"
     : "pnpm self-host:doctor -- --mode full --supabase-compose /srv/minddy/supabase/docker/docker-compose.yml";
@@ -751,7 +754,7 @@ export function SelfHostingInstallWizard({
         content: (
           <div className={cn("space-y-5", PANEL)}>
             <p className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-4 text-sm leading-relaxed text-muted-foreground"><AppIcon icon={ShieldCheck} className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />{networkSetup}</p>
-            <Checklist items={serverAccess === "private" ? [copy.serverChecklistDocker, networkSetup, copy.serverChecklistSmtp] : [copy.serverChecklistDocker, copy.serverChecklistDns, copy.serverChecklistPorts, copy.serverChecklistSmtp]} />
+            <Checklist items={serverAccess === "private" ? [copy.serverChecklistDocker, copy.serverChecklistTools, networkSetup, copy.serverChecklistSmtp] : [copy.serverChecklistDocker, copy.serverChecklistTools, copy.serverChecklistDns, copy.serverChecklistPorts, copy.serverChecklistSmtp]} />
             {serverAccess === "public" && <div className="rounded-xl border border-border bg-background p-4"><div className="flex items-center gap-2 text-sm font-medium"><AppIcon icon={Globe2} className="h-4 w-4 text-primary" aria-hidden />{copy.dnsTitle}</div><dl className="mt-3 space-y-2 font-mono text-xs"><div className="flex flex-wrap justify-between gap-3"><dt>{copy.dnsApp}</dt><dd className="[overflow-wrap:anywhere]">{host} → {copy.dnsTarget}</dd></div>{supabaseMode === "full" && <div className="flex flex-wrap justify-between gap-3"><dt>{copy.dnsSupabase}</dt><dd className="[overflow-wrap:anywhere]">supabase.{host} → {copy.dnsTarget}</dd></div>}</dl></div>}
             <CompletionNote copy={copy} criterion={copy.prepareDone} />
           </div>

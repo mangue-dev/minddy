@@ -32,6 +32,7 @@ import {
 } from "@/lib/desktop/local-installer";
 import { TOOLCHAIN_ACTIONS, type ToolchainAction } from "@/lib/desktop/local-toolchain";
 import { serverGuideUrl, type DesktopServerChoiceState } from "@/lib/desktop/server-choice";
+import { isPrivateHttpOrigin } from "@/lib/desktop/server-origin";
 import { ENV_LOGO_TINT, type AppEnv } from "@/lib/env";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { cn } from "@/lib/utils";
@@ -172,6 +173,9 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
   const [step, setStep] = useState<Step>("selfhost");
 
   const [serverAddress, setServerAddress] = useState("");
+  // An unencrypted address on the local network connects on the second
+  // submit, once its warning has been shown for this exact address.
+  const [insecureAddress, setInsecureAddress] = useState<string | null>(null);
   // What the "existing installation" step says: nothing, a step in progress,
   // or a refusal. One value, so a progress line never shows in red and a
   // refusal never shows in grey.
@@ -333,6 +337,11 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
                 event.preventDefault();
                 await runServerChoice(async () => {
                   setServerNotice(null);
+                  const address = serverAddress.trim().replace(/\/$/, "");
+                  if (isPrivateHttpOrigin(address) && insecureAddress !== address) {
+                    setInsecureAddress(address);
+                    return;
+                  }
                   const result = await bridge.connect(serverAddress);
                   if (result.error) setServerNotice({ tone: "error", text: say(t, result.error) });
                 });
@@ -350,16 +359,25 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
                   className="h-10 bg-background/80 text-foreground"
                   placeholder={t("serverPlaceholder")}
                   value={serverAddress}
-                  onChange={(event) => setServerAddress(event.target.value)}
+                  onChange={(event) => {
+                    setServerAddress(event.target.value);
+                    setInsecureAddress(null);
+                  }}
                   aria-describedby="server-help server-message"
                 />
                 <Button type="submit" disabled={serverPending} className="h-10 rounded-full px-4">
-                  {t("connect")}
+                  {insecureAddress ? t("connectAnyway") : t("connect")}
                 </Button>
               </div>
-              <p id="server-help" className="mt-2 text-xs opacity-70">
-                {t("serverHelp")}
-              </p>
+              {insecureAddress ? (
+                <p id="server-help" role="alert" className="mt-2 text-xs text-warning-strong">
+                  {t("serverInsecureWarning")}
+                </p>
+              ) : (
+                <p id="server-help" className="mt-2 text-xs opacity-70">
+                  {t("serverHelp")}
+                </p>
+              )}
             </form>
           </Enter>
           <p id="server-message" role="alert" className={cn("mt-2 min-h-4 text-xs", serverNotice?.tone === "progress" ? "text-muted-foreground" : "text-destructive")}>

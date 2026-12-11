@@ -1,7 +1,44 @@
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** Validates and normalizes an origin entered in the desktop server picker. */
-export function normalizeDesktopServerOrigin(raw: unknown): string {
+/**
+ * The private IPv4 ranges the server installer accepts for its HTTP mode
+ * (`isPrivateIpv4` in scripts/self-hosting-install.mjs): 10/8, 172.16/12,
+ * 192.168/16 and link-local 169.254/16.
+ */
+function isPrivateIpv4(hostname: string): boolean {
+  if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname)) return false;
+  const parts = hostname.split(".").map(Number);
+  if (parts.some((part) => part > 255)) return false;
+  return parts[0] === 10 ||
+    (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+    (parts[0] === 192 && parts[1] === 168) ||
+    (parts[0] === 169 && parts[1] === 254);
+}
+
+/**
+ * An unencrypted server on the local network: HTTP on a private IPv4
+ * address. The desktop app connects to one only after the person confirms
+ * the warning (MIN-1143).
+ */
+export function isPrivateHttpOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    return url.protocol === "http:" && isPrivateIpv4(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validates and normalizes an origin entered in the desktop server picker.
+ * HTTP is allowed on this computer, and on a private IPv4 address when the
+ * caller passes `allowPrivateHttp` (the desktop app, whose server choice page
+ * asks for confirmation first). The mobile shell keeps HTTPS only.
+ */
+export function normalizeDesktopServerOrigin(
+  raw: unknown,
+  { allowPrivateHttp = false }: { allowPrivateHttp?: boolean } = {},
+): string {
   if (typeof raw !== "string" || !raw.trim()) {
     throw new Error("Enter the server address, including https://.");
   }
@@ -17,14 +54,18 @@ export function normalizeDesktopServerOrigin(raw: unknown): string {
     throw new Error("Enter the server origin only, without a path, query, or credentials.");
   }
   const hostname = url.hostname.toLowerCase();
-  if (
-    url.protocol === "http:" &&
-    LOOPBACK_HOSTS.has(hostname)
-  ) {
+  if (url.protocol === "http:" && LOOPBACK_HOSTS.has(hostname)) {
+    return url.origin;
+  }
+  if (url.protocol === "http:" && allowPrivateHttp && isPrivateIpv4(hostname)) {
     return url.origin;
   }
   if (url.protocol !== "https:") {
-    throw new Error("Remote servers must use HTTPS. HTTP is allowed only on this computer.");
+    throw new Error(
+      allowPrivateHttp
+        ? "Remote servers must use HTTPS. HTTP is allowed only on this computer or a private IPv4 address."
+        : "Remote servers must use HTTPS. HTTP is allowed only on this computer.",
+    );
   }
   return url.origin;
 }

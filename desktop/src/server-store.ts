@@ -16,7 +16,7 @@ export function readDesktopServerOrigin(): string | null {
     const raw: unknown = JSON.parse(readFileSync(serverFile(), "utf8"));
     if (typeof raw !== "object" || raw === null) return null;
     const origin = (raw as { origin?: unknown }).origin;
-    return origin === null ? null : normalizeDesktopServerOrigin(origin);
+    return origin === null ? null : normalizeDesktopServerOrigin(origin, { allowPrivateHttp: true });
   } catch {
     return null;
   }

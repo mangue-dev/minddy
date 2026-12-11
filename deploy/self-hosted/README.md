@@ -128,5 +128,9 @@ node -- "$MINDDY_RELEASE_DIR/scripts/smoke-self-hosted-compose.mjs" \
 After creating a project and attachment, pass an authenticated, stable read URL
 with `--persistence-url` to compare its response before and after the restart.
 Inspect `docker compose logs scheduler` after the next schedule boundary for the
-expected endpoint calls. Record the TLS certificate issuer and the preserved
+expected endpoint calls. Each call prints one line with its time, endpoint, HTTP
+status and duration. A non-2xx status, a network error or no response within
+330 seconds is printed to standard error with its reason; a pass that times out
+may still be running in the application. A pass missed while the scheduler was
+stopped is not run again. Record the TLS certificate issuer and the preserved
 project and attachment before declaring a public instance ready.
