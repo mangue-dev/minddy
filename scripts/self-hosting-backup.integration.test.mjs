@@ -36,6 +36,8 @@ const STORAGE_CONTAINER = "supabase_storage_minddy";
 // The Supabase CLI gives both roles the password "postgres".
 const SUPERUSER_URL = "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres";
 const POSTGRES_URL = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+// Inside the database container, PostgreSQL listens on its own port.
+const IN_CONTAINER_URL = "postgresql://supabase_admin:postgres@127.0.0.1:5432/postgres";
 const PASSPHRASE = "integration test passphrase";
 
 function supabase(workdir, args) {
@@ -57,7 +59,7 @@ function stackKeys(workdir) {
 }
 
 function sql(statement) {
-  return execFileSync("docker", ["exec", DB_CONTAINER, "psql", SUPERUSER_URL, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", statement], {
+  return execFileSync("docker", ["exec", DB_CONTAINER, "psql", IN_CONTAINER_URL, "-X", "-At", "-v", "ON_ERROR_STOP=1", "-c", statement], {
     encoding: "utf8",
   }).trim();
 }
