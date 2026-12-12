@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { RowsSkeleton } from "@/components/loading-skeletons";
+import { ReachabilityNote, usePublicReachability } from "@/components/reachability-note";
 import { SettingsEmpty, SettingsGroup, SettingsListRow } from "@/components/settings/settings-ui";
 import { PagePublishDialog, pageShareKey } from "@/components/pages/page-publish-dialog";
 import { ViewShareDialog, viewShareKey } from "@/components/view-share-flow";
@@ -258,6 +259,7 @@ export function ProjectSharesSection({ projectId, isOwner }: { projectId: string
   const tPages = useTranslations("Pages");
   const tc = useTranslations("Common");
   const queryClient = useQueryClient();
+  const reachability = usePublicReachability();
   const { data, isPending, isError } = useQuery({
     queryKey: sharesKey(projectId),
     queryFn: () => fetchProjectShares(projectId),
@@ -301,6 +303,13 @@ export function ProjectSharesSection({ projectId, isOwner }: { projectId: string
         anchor={SETTINGS_SECTIONS.projectShares}
         title={t("title")}
         help={t("help")}
+        footer={
+          // Every link listed here, copied from its menu, reaches no further
+          // than the instance does (MIN-867).
+          reachability !== "public" && !isPending && !isError && shares.length > 0 ? (
+            <ReachabilityNote subject="link" className="mr-auto text-xs leading-relaxed" />
+          ) : undefined
+        }
       >
         {isPending ? (
           <RowsSkeleton rows={2} leading="avatar" secondLine rowClassName="py-3" />

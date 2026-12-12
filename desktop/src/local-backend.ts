@@ -4,7 +4,7 @@ import path from "node:path";
 import { utilityProcess } from "electron";
 
 import { parseEnvFile } from "@/lib/desktop/local-account";
-import { classifyDockerFailure } from "@/lib/desktop/local-docker";
+import { classifyDockerFailure, problemFix } from "@/lib/desktop/local-docker";
 import {
   INSTANCE_LABEL,
   appContainerEnvironment,
@@ -69,7 +69,13 @@ export class BackendFailure extends Error {
 /** Turns a failed command into the message the person reads: a known Docker problem, else its last line. */
 export function failureOf(result: RunResult, fallback: InstallMessage = installMessage("localStartFailed")): BackendFailure {
   const problem = classifyDockerFailure(result.output);
-  if (problem) return new BackendFailure(installMessage(problem), result.output);
+  if (problem) {
+    // The button the error screen offers for it (Docker started, upgraded,
+    // allowed); none known keeps the screen's retry.
+    const fix = problemFix(problem);
+    const failure = new BackendFailure(installMessage(problem), result.output);
+    return fix ? Object.assign(failure, { fix }) : failure;
+  }
   const line = lastOutputLine(result.output);
   return new BackendFailure(line ? { text: line } : fallback, result.output);
 }
@@ -130,6 +136,9 @@ async function runKit(
   report: Report,
   extraEnv: Record<string, string> = {},
 ): Promise<RunResult> {
+  // A cancel that landed before this step starts nothing: an abort listener
+  // added to a signal already aborted would never fire.
+  if (signal.aborted) return { ok: false, stdout: "", output: "" };
   const { root } = verifiedKit();
   const env = {
     ...(await toolEnvironment()),
@@ -213,6 +222,15 @@ async function supabaseCli(state: LocalInstanceState, args: string[], signal?: A
   return result;
 }
 
+/**
+ * Stops one project's stack, named explicitly: the CLI would otherwise take
+ * the project from the instance's `supabase/config.toml`, which a restore
+ * rewrites, and `--no-backup` would delete whichever project it names.
+ */
+async function stopStack(state: LocalInstanceState, options: { deleteData: boolean }): Promise<RunResult> {
+  return supabaseCli(state, ["stop", "--project-id", state.projectId, ...(options.deleteData ? ["--no-backup"] : [])]);
+}
+
 async function imagePresent(state: LocalInstanceState, image: string): Promise<boolean> {
   return (await docker(state, ["image", "inspect", "--format", "{{.Id}}", image], { timeoutMs: 30_000 })).ok;
 }
@@ -238,7 +256,11 @@ function schedulerSource(): string {
   return readFileSync(path.join(verifiedKit().root, "deploy", "self-hosted", "scheduler.mjs"), "utf8");
 }
 
-/** Generated once per instance, kept beside its `.env.local` and in its keychain copy. */
+/**
+ * Generated once per instance and kept beside its `.env.local` only: it is
+ * not among the keys sealed in the keychain, so an archive copied elsewhere
+ * cannot be opened once the instance folder is gone.
+ */
 function backupPassphraseFile(state: LocalInstanceState): string {
   return path.join(instanceDir(state.id), "backup.passphrase");
 }
@@ -353,7 +375,7 @@ export const dockerCliBackend: LocalBackend = {
   async stop(state) {
     await removeContainer(state, containerName(state, "scheduler"));
     await removeContainer(state, containerName(state, "app"));
-    await supabaseCli(state, ["stop"]);
+    await stopStack(state, { deleteData: false });
   },
 
   async status(state) {
@@ -494,7 +516,8 @@ export const dockerCliBackend: LocalBackend = {
       return next;
     } catch (error) {
       // Back to the data the instance had: its project, its configuration.
-      await supabaseCli(next, ["stop", "--no-backup"]).catch(() => undefined);
+      // Only the new project's volumes go; the current project is never named.
+      await stopStack(next, { deleteData: true }).catch(() => undefined);
       writeFileAtomic(envFile, previousEnv);
       syncInstanceFiles(state);
       throw error;
@@ -507,6 +530,6 @@ export const dockerCliBackend: LocalBackend = {
     await removeContainer(state, containerName(state, "scheduler"));
     await removeContainer(state, containerName(state, "app"));
     // `--no-backup` removes the project's volumes: the data itself.
-    await supabaseCli(state, keepData ? ["stop"] : ["stop", "--no-backup"]);
+    await stopStack(state, { deleteData: !keepData });
   },
 };

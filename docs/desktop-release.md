@@ -166,7 +166,7 @@ macOS job. Publish macOS once the core release exists:
    Then run `npm --prefix desktop run dist:mac`. It signs, notarizes and
    staples both architectures. Skip the export and the build falls back to the
    newest compatible release by tag, which is only right for a development
-   build.
+   build: `publish-desktop.mjs` refuses to publish it.
 3. Run `node scripts/publish-desktop.mjs --verify-only`, then the same command
    without the flag and with `BLOB_READ_WRITE_TOKEN` set. It checks the
    signature, the stapled ticket and the manifest before the first byte, and

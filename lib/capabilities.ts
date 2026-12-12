@@ -82,15 +82,28 @@ export function originReachability(value: string | undefined): PublicReachabilit
   if (isLoopbackOrigin(value)) return "local";
   let hostname: string;
   try {
-    hostname = new URL(value?.trim() ?? "").hostname.toLowerCase();
+    // A fully qualified name may end with a dot (`localhost.`, `nas.local.`).
+    hostname = new URL(value?.trim() ?? "").hostname.toLowerCase().replace(/\.$/, "");
   } catch {
     return "public";
   }
-  if (hostname === "0.0.0.0") return "local";
+  // `*.localhost` always resolves to this computer (RFC 6761).
+  if (hostname === "localhost" || hostname.endsWith(".localhost")) return "local";
+  if (hostname === "0.0.0.0" || hostname === "[::]") return "local";
+  // An IPv4 address written as IPv6 (`[::ffff:192.168.1.50]`, which the URL
+  // parser turns into `[::ffff:c0a8:132]`) reaches as far as the IPv4 one.
+  const mapped = /^\[::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})\]$/.exec(hostname);
+  if (mapped) {
+    const [high, low] = [parseInt(mapped[1], 16), parseInt(mapped[2], 16)];
+    const ipv4 = `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`;
+    if (ipv4.startsWith("127.") || ipv4 === "0.0.0.0") return "local";
+    return isPrivateIpv4(ipv4) ? "network" : "public";
+  }
   if (isPrivateIpv4(hostname)) return "network";
   if (hostname.startsWith("[")) {
-    // Unique local (fc00::/7) and link-local (fe80::/10) IPv6 addresses.
-    return /^\[(f[cd][0-9a-f]{0,2}|fe[89ab][0-9a-f]?):/.test(hostname) ? "network" : "public";
+    // Unique local (fc00::/7) and link-local (fe80::/10) IPv6 addresses: the
+    // first group has its four digits, or it would be a smaller number.
+    return /^\[(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):/.test(hostname) ? "network" : "public";
   }
   if (!hostname.includes(".")) return "network";
   return PRIVATE_HOST_SUFFIXES.some((suffix) => hostname.endsWith(suffix)) ? "network" : "public";

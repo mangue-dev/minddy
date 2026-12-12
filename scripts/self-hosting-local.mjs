@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import net from "node:net";
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -297,7 +297,10 @@ export function isPortFree(port) {
  * rendered for the instance's project, ports and address. `--port` moves the
  * app, and the address Auth redirects to follows it.
  */
-export async function prepareInstance(name, { port = null, repoRoot = ROOT_DIR, isFree = isPortFree, log = console.log } = {}) {
+export async function prepareInstance(
+  name,
+  { port = null, repoRoot = ROOT_DIR, isFree = isPortFree, hasData = projectHasData, log = console.log } = {},
+) {
   const dir = instanceDir(repoRoot, name);
   const stateFile = resolve(dir, "instance.json");
   let state = existsSync(stateFile) ? parseInstanceFile(readFileSync(stateFile, "utf8"), name) : null;
@@ -305,9 +308,20 @@ export async function prepareInstance(name, { port = null, repoRoot = ROOT_DIR, 
     fail(`${stateFile} is not readable. Restore it, or delete the instance with --destroy.`);
   }
   if (!state) {
-    const ports = await chooseInstancePorts(name, isFree, { appPort: port });
+    const projectId = instanceProjectId(name);
+    if (hasData(projectId)) {
+      fail(
+        `Docker already holds data for the Supabase project ${projectId}, most likely an instance named ${name} in another clone or worktree. Choose another name, or delete that instance from its own clone.`,
+      );
+    }
+    // A stopped instance binds nothing, yet its ports are recorded for good:
+    // they are taken too.
+    const reserved = recordedInstancePorts(repoRoot, name);
+    const ports = await chooseInstancePorts(name, async (candidate) => !reserved.has(candidate) && (await isFree(candidate)), {
+      appPort: port,
+    });
     if (!ports) fail("no free block of ports was found between 55320 and 59222.");
-    state = { format: 1, name, projectId: instanceProjectId(name), ports };
+    state = { format: 1, name, projectId, ports };
     log(`→ New instance ${name}: Supabase project ${state.projectId}, app port ${ports.app}, API ${ports.api}, database ${ports.db}.`);
   } else if (port !== null && port !== state.ports.app) {
     state = { ...state, ports: { ...state.ports, app: port } };
@@ -323,6 +337,38 @@ export async function prepareInstance(name, { port = null, repoRoot = ROOT_DIR, 
   writeFileSync(resolve(dir, "supabase", "config.toml"), renderInstanceConfig(template, state));
   writeFileSync(stateFile, renderInstanceFile(state));
   return { dir, state };
+}
+
+/** The ports the clone's other named instances recorded, running or not. */
+export function recordedInstancePorts(repoRoot, except) {
+  const ports = new Set();
+  const root = resolve(repoRoot, ".minddy", "instances");
+  if (!existsSync(root)) return ports;
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name === except) continue;
+    const file = resolve(root, entry.name, "instance.json");
+    let state = null;
+    try {
+      state = parseInstanceFile(readFileSync(file, "utf8"), entry.name);
+    } catch {
+      // No readable record: nothing to reserve.
+    }
+    if (state) for (const port of Object.values(state.ports)) ports.add(port);
+  }
+  return ports;
+}
+
+/**
+ * Whether Docker already has volumes for this project. The project id comes
+ * from the name alone, and volumes belong to the whole machine: another clone's
+ * instance of the same name would otherwise be migrated and started with this
+ * clone's keys. Unknown (Docker not answering) counts as no.
+ */
+function projectHasData(projectId) {
+  const result = spawnSync("docker", ["volume", "ls", "--quiet", "--filter", `label=com.supabase.cli.project=${projectId}`], {
+    encoding: "utf8",
+  });
+  return !result.error && result.status === 0 && result.stdout.trim().length > 0;
 }
 
 /** A named instance that must already exist (`--stop`, `--destroy`). */
@@ -370,7 +416,10 @@ async function stopInstance(name) {
   const { dir, state } = existingInstance(name);
   const env = stackEnvironment(readEnvFile(resolve(dir, ".env.local")));
   console.log(`→ Stopping instance ${name} (${state.projectId}). Its data stays.`);
-  const code = await run("supabase", ["stop"], env, dir);
+  // The project is named: without it the CLI takes the first
+  // `supabase/config.toml` it finds from here upwards, the clone's own when
+  // the instance's is missing.
+  const code = await run("supabase", ["stop", "--project-id", state.projectId], env, dir);
   if (code !== 0) fail(`supabase stop exited with code ${code}.`);
   console.log(`✓ Instance ${name} is stopped. Start it again with \`pnpm self-host:local -- --instance ${name}\`.`);
 }
@@ -395,8 +444,9 @@ async function destroyInstance(name, yes) {
   const env = stackEnvironment(readEnvFile(resolve(dir, ".env.local")));
   // `--no-backup` removes the project's volumes: the data itself. Volumes that
   // outlive it are removed by name, and the folder goes last, so its keys are
-  // never lost while data written with them remains.
-  const code = await run("supabase", ["stop", "--no-backup"], env, dir);
+  // never lost while data written with them remains. The project is named, so
+  // `--no-backup` can never reach the clone's own stack.
+  const code = await run("supabase", ["stop", "--project-id", state.projectId, "--no-backup"], env, dir);
   if (code !== 0) fail(`supabase stop exited with code ${code}; the instance was kept.`);
   const left = volumesOf(state.projectId);
   if (left.length > 0) {
@@ -440,7 +490,10 @@ export async function main(argv = process.argv.slice(2)) {
   const packageJson = JSON.parse(readFileSync(resolve(ROOT_DIR, "package.json"), "utf8"));
   const envValues = instance ? readEnvFile(envFile) : null;
   const runtimeEnv = instance
-    ? instanceRuntimeEnvironment(envValues, appUrl)
+    ? // Every instance on 127.0.0.1 would otherwise share the session cookie
+      // the API's hostname names (`sb-127-auth-token`): browsers ignore the
+      // port, so signing in to one signed the other out.
+      instanceRuntimeEnvironment({ MINDDY_PUBLIC_SUPABASE_PROJECT_REF: instance.state.projectId, ...envValues }, appUrl)
     : { ...process.env, MINDDY_PUBLIC_APP_URL: appUrl };
   const revision = sourceRevision();
   if (
@@ -481,7 +534,8 @@ export async function main(argv = process.argv.slice(2)) {
     if (options.stopBackendOnExit) {
       console.log("→ Stopping the local Supabase backend.");
       const stopEnv = instance ? stackEnvironment(envValues, runtimeEnv) : runtimeEnv;
-      const stopCode = await run("supabase", ["stop"], stopEnv, instance?.dir).catch((error) => {
+      const stopArgs = instance ? ["stop", "--project-id", instance.state.projectId] : ["stop"];
+      const stopCode = await run("supabase", stopArgs, stopEnv, instance?.dir).catch((error) => {
         console.warn(`Could not stop Supabase automatically: ${error instanceof Error ? error.message : error}`);
         return 0;
       });

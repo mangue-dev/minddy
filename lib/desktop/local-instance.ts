@@ -353,6 +353,8 @@ export interface ContainerListing {
 export interface ObservedContainer {
   name: string;
   running: boolean;
+  /** Stopped by itself or crashing in a loop (`exited`, `restarting`, `dead`). */
+  stopped: boolean;
   healthy: boolean | null;
   image: string;
   release: string | null;
@@ -374,6 +376,7 @@ export function parseContainerListing(output: string): ObservedContainer[] {
     containers.push({
       name: (entry.Names ?? "").split(",")[0],
       running: entry.State === "running",
+      stopped: entry.State === "exited" || entry.State === "restarting" || entry.State === "dead",
       healthy: /\(healthy\)/.test(status) ? true : /\(unhealthy\)/.test(status) ? false : null,
       image: entry.Image ?? "",
       release,
