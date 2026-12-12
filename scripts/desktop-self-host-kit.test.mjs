@@ -118,7 +118,7 @@ test("the operations image ships every script its own scripts import", () => {
   // The ops image copies its scripts one by one: a new shared module missing here only fails
   // the Docker build, so check the copy list and the build-context allowlist against the imports.
   const dockerfile = readFileSync(join(REPO, "deploy/self-hosted/ops.Dockerfile"), "utf8");
-  const allowlist = readFileSync(join(REPO, "deploy/self-hosted/ops.Dockerfile.dockerignore"), "utf8");
+  const allowlist = new Set(readFileSync(join(REPO, "deploy/self-hosted/ops.Dockerfile.dockerignore"), "utf8").split("\n").map((line) => line.trim()));
   const copied = new Set(
     [...dockerfile.replace(/\\\n/g, " ").matchAll(/^COPY ([^\n]+) scripts\/$/gm)]
       .flatMap((match) => match[1].split(/\s+/))
@@ -130,7 +130,7 @@ test("the operations image ships every script its own scripts import", () => {
       if (!specifier.startsWith("./")) continue;
       const needed = `scripts/${specifier.slice(2)}`;
       assert.ok(copied.has(needed), `${script} imports ${needed}, which ops.Dockerfile does not copy`);
-      assert.match(allowlist, new RegExp(`^!${needed.replace(/\./g, "\\.")}$`, "m"), `${needed} is not in the ops build context`);
+      assert.ok(allowlist.has(`!${needed}`), `${needed} is not in the ops build context`);
     }
   }
 });
