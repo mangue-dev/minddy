@@ -36,7 +36,7 @@ import {
   parseDesktopLocalNotificationId,
   type DesktopLocalNotificationPayload,
 } from "./local-notification";
-import type { DesktopServerChoiceState } from "./server-choice";
+import type { DesktopServerChoiceState, LocalRuntimeStatus } from "./server-choice";
 import { normalizeDesktopServerOrigin } from "./server-origin";
 import type { DesktopUpdateStatus } from "./update-status";
 import { isDesktopWindowMaterialState, type DesktopWindowMaterialState } from "./window-material";
@@ -57,6 +57,10 @@ export type DesktopSenderPolicy = "window" | "app" | "local" | "welcome";
 
 type ServerChoiceAnswer = { error?: InstallMessage };
 
+/** The Docker fixes the page's buttons ask for, from a closed list. */
+export const LOCAL_DOCKER_FIXES = ["install", "start", "upgrade", "grant"] as const;
+export type LocalDockerFix = (typeof LOCAL_DOCKER_FIXES)[number];
+
 /** Renderer to main, answered: arguments as the handler receives them, and the answer. */
 interface InvokeChannels {
   "minddy:push:register": { args: [options: { activate: boolean }]; result: DesktopNativePushRegistration | null };
@@ -76,8 +80,11 @@ interface InvokeChannels {
   "minddy:server-choice:connect": { args: [origin: string | null]; result: ServerChoiceAnswer };
   "minddy:server-choice:existing": { args: []; result: ServerChoiceAnswer };
   "minddy:server-choice:prerequisites": { args: []; result: LocalPrerequisiteResult[] };
-  "minddy:server-choice:choose-folder": { args: []; result: { folder?: string; error?: InstallMessage } };
   "minddy:server-choice:install": { args: []; result: ServerChoiceAnswer };
+  /** Starts the local instance again after a failure (MIN-1147). */
+  "minddy:server-choice:runtime-retry": { args: []; result: ServerChoiceAnswer };
+  /** `null` when the page asked for an action that is not a Docker fix. */
+  "minddy:server-choice:docker-fix": { args: [action: LocalDockerFix | null]; result: ServerChoiceAnswer };
 }
 
 /** Renderer to main, unanswered. */
@@ -116,6 +123,7 @@ interface StateChannels {
 interface EventChannels {
   "minddy:notification:wake": void;
   "minddy:server-choice:progress": LocalInstallProgress;
+  "minddy:server-choice:runtime": LocalRuntimeStatus | null;
 }
 
 export type DesktopInvokeChannel = keyof InvokeChannels;
@@ -218,8 +226,11 @@ export const DESKTOP_IPC: Contract = {
   }),
   "minddy:server-choice:existing": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
   "minddy:server-choice:prerequisites": invoke("welcome", [], noArgs),
-  "minddy:server-choice:choose-folder": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
   "minddy:server-choice:install": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
+  "minddy:server-choice:runtime-retry": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
+  "minddy:server-choice:docker-fix": invoke("welcome", SERVER_CHOICE_REFUSED, ([action]) => [
+    LOCAL_DOCKER_FIXES.includes(action as LocalDockerFix) ? (action as LocalDockerFix) : null,
+  ]),
 
   "minddy:window-chrome": send("window", ([theme, followsSystem]) =>
     theme === "light" || theme === "dark"
@@ -281,6 +292,7 @@ export const DESKTOP_IPC: Contract = {
 
   "minddy:notification:wake": { kind: "event" },
   "minddy:server-choice:progress": { kind: "event" },
+  "minddy:server-choice:runtime": { kind: "event" },
 };
 
 export type DesktopIpcChannel = keyof Contract;

@@ -37,7 +37,7 @@ Minddy Cloud is not a dependency or fallback. A self-hosted instance does not si
 
 ## Prerequisites and secrets
 
-For a local clone you prepare yourself, install Node.js 24.22.3 or a later 24.x, pnpm 10.28.0 through Corepack, Git, the Supabase CLI, and Docker with a running daemon; the desktop app's **Install on this computer** installs any of them that is missing. For a server installed from a clone, also install `psql` and meet the selected release's Docker Engine and Docker Compose minimums. Keep secrets in a host secret manager or a mode-0600 environment file; never commit `.env.local`, `deploy/self-hosted/.env`, database URLs, service-role keys, private keys, or backups.
+For a local clone you prepare yourself, install Node.js 24.22.3 or a later 24.x, pnpm 10.28.0 through Corepack, Git, the Supabase CLI, and Docker with a running daemon; the desktop app's **Install on this computer** needs none of them except Docker and the Supabase CLI, which it installs itself. For a server installed from a clone, also install `psql` and meet the selected release's Docker Engine and Docker Compose minimums. Keep secrets in a host secret manager or a mode-0600 environment file; never commit `.env.local`, `deploy/self-hosted/.env`, database URLs, service-role keys, private keys, or backups.
 
 The deployed application needs these values:
 
@@ -58,17 +58,34 @@ An instance upgraded from an earlier release may still contain `AGENT_EXECUTION_
 For a local single-user instance, open **Self-host minddy** in the desktop app
 (under the sign-in and sign-up forms, or **minddy > Connect to a Server…**; on
 Windows or Linux, press **Alt** first) and choose **Install on this computer**.
-The app checks Git, Node.js 24, pnpm, the Supabase CLI, and Docker and installs
-whatever is missing, clones the published release into the chosen folder
-(default `~/minddy`), prepares minimal Supabase and the production build, starts
-minddy, and creates a local administrator account (`owner@local.minddy.app`)
-whose generated password stays in the system keychain. There is no sign-up or
-email step: the app opens the instance already signed in. On that instance
-only, administrators open the admin dashboard without a second factor
-(`MINDDY_LOCAL_OWNER_ADMIN=1`, honored only on a loopback app address); **Set my
-password** in the security settings gives the account a password for a browser
-on the same computer. A failed step shows
-its last output line, and **Try again** resumes in the same folder.
+The app checks the Supabase CLI and Docker (Engine 27.0 or later) and installs,
+updates or starts them, then runs the release's server image, pinned by digest,
+in Docker beside a minimal Supabase stack of its own (project
+`minddy_desktop_<8 characters>`, so a developer's Supabase project is never
+touched). Nothing is cloned or built on the computer, and there is no folder to
+choose: the instance's settings, logs and backups live in `instances/default`
+under the app's user data, its data in Docker volumes, and its keys also in the
+system keychain. The app creates a local administrator account
+(`owner@local.minddy.app`) whose generated password stays in the system
+keychain. There is no sign-up or email step: the app opens the instance already
+signed in. On that instance only, administrators open the admin dashboard
+without a second factor (`MINDDY_LOCAL_OWNER_ADMIN=1`, honored only on a
+loopback app address); **Set my password** in the security settings gives the
+account a password for a browser on the same computer. A failed step says why in
+plain words (Docker stopped, disk full, WSL 2 missing, port busy, Linux
+permission, Docker too old) and offers the fix; **Try again** resumes without
+downloading again.
+
+When a new desktop app version brings a new release, the next start backs up
+the data, applies the migrations, starts the new image and checks
+`/api/health`; if the new release does not answer, the previous image runs
+again. The PostgreSQL major version of an existing instance never changes. The
+native **minddy > Local Instance** menu restarts the instance, backs it up,
+restores an archive (including one from a server, with its passphrase file),
+exports a redacted diagnostic and uninstalls it, keeping or deleting the data.
+Quitting the app stops minddy and its Supabase stack but not Docker. An
+instance installed in a folder by an app release up to 0.50 is taken over at its
+first start, with the same project, ports and keys, through the update steps.
 
 To prepare the clone yourself instead, use a clean clone:
 
@@ -186,9 +203,9 @@ independent `MINDDY_DATA_ROOT_KEY` in the mode-0600 deployment environment.
 The same choice applies to both managed and full Supabase profiles.
 
 The desktop app's built-in local installer writes
-`MINDDY_CONTENT_ENCRYPTION_ENABLED=true` and the root key into the clone's
+`MINDDY_CONTENT_ENCRYPTION_ENABLED=true` and the root key into the instance's
 `.env.local` itself, and keeps a copy of the root key in the system keychain; a
-reinstall over kept Supabase data reuses it. An instance installed by app
+reinstall over kept data reuses it. An instance installed by app
 releases up to 0.50 may have started with encryption off: the app turns it on
 at the next start, keeps the saved root key, and encrypts the existing content
 in bounded maintenance passes while the instance stays usable. A notification

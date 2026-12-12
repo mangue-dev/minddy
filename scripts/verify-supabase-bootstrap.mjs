@@ -4,10 +4,11 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { selfHostRoot } from "./self-host-root.mjs";
 import { EXPECTED_BUCKETS, parseArgs as parseStorageArgs, reconcileBuckets } from "./reconcile-storage-buckets.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = resolve(SCRIPT_DIR, "..");
+const ROOT_DIR = selfHostRoot(SCRIPT_DIR);
 const CONFIG_PATH = resolve(ROOT_DIR, "supabase/config.toml");
 const REQUIRED_CONFIG = [
   'jwt_expiry = 3600',
@@ -97,8 +98,8 @@ with checks as (
 select json_object_agg(name, missing) from checks;`;
 }
 
-export async function main(argv = process.argv.slice(2)) {
-  const options = parseArgs(argv);
+/** The checks of `main`, for options already read (the bootstrap calls it in its own process). */
+export async function verifyInstance(options) {
   if (options.dryRun) {
     console.log("→ would check supabase/config.toml, PostgreSQL, and the Storage API.");
     return;
@@ -111,6 +112,10 @@ export async function main(argv = process.argv.slice(2)) {
   }
   await reconcileBuckets(options);
   console.log(`✓ Verification passed: ${Object.keys(EXPECTED_BUCKETS).join(", ")}, vector, Realtime, and application values.`);
+}
+
+export async function main(argv = process.argv.slice(2)) {
+  await verifyInstance(parseArgs(argv));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

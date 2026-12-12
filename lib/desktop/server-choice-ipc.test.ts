@@ -27,16 +27,17 @@ function dependencies() {
       origin: "https://www.minddy.app",
       cloudOrigin: "https://www.minddy.app",
       isCustomServer: false,
-      installFolder: "/x",
       installRunning: false,
       release: "0.20.1",
+      runtime: null,
     })),
     useCloud: vi.fn(),
     connect: vi.fn(),
     useExistingInstallation: vi.fn().mockResolvedValue({}),
     prerequisites: vi.fn().mockResolvedValue([]),
-    chooseInstallFolder: vi.fn().mockResolvedValue({}),
     install: vi.fn().mockResolvedValue({}),
+    retryRuntime: vi.fn().mockResolvedValue({}),
+    fixDocker: vi.fn().mockResolvedValue({}),
     cancelInstall: vi.fn(),
     openExternal: vi.fn(),
     close: vi.fn(),
@@ -81,8 +82,19 @@ describe("server choice IPC", () => {
     expect(handler("connect")(event, "ftp://nope")).toEqual({ error: { code: "serverInvalid" } });
     await handler("install")(event);
     const report = deps.install.mock.calls[0][0] as (progress: unknown) => void;
-    report({ step: "clone", state: "running" });
-    expect(contents.send).toHaveBeenCalledWith("minddy:server-choice:progress", { step: "clone", state: "running" });
+    report({ step: "image", state: "running" });
+    expect(contents.send).toHaveBeenCalledWith("minddy:server-choice:progress", { step: "image", state: "running" });
+  });
+
+  it("runs only the Docker fixes of its closed list (MIN-1147)", async () => {
+    const { deps, handler } = await setup();
+    const event = { sender: contents, senderFrame: mainFrame };
+    expect(await handler("docker-fix")(event, "rm -rf /")).toEqual({ error: { code: "localStartFailed" } });
+    expect(deps.fixDocker).not.toHaveBeenCalled();
+    await handler("docker-fix")(event, "start");
+    expect(deps.fixDocker).toHaveBeenCalledWith("start");
+    await handler("runtime-retry")(event);
+    expect(deps.retryRuntime).toHaveBeenCalledOnce();
   });
 
   it("refuses every channel to any server's page, another frame or another renderer", async () => {

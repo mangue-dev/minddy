@@ -400,35 +400,58 @@ theme: there may be no account yet.
 The page talks to the shell through `DesktopBridge.serverChoice`. The main
 process (`desktop/src/server-choice.ts`) answers it only from the main window's
 top frame on `minddy-app://welcome/`, so no server's page, Cloud's included,
-can reach it. The bridge carries an address and a tool id from a fixed list,
-never a path: the installer's folder is chosen in the native
-dialog and stays in the main process. Installer messages travel as
+can reach it. The bridge carries an address, a tool id or a Docker fix from a
+fixed list, never a path. Installer and runtime messages travel as
 `DesktopWelcome` catalog codes or raw command lines; the page translates them.
+The runtime status (`starting`, `updating` with its step, or `failed` with the
+fix it offers) reaches the page through `onRuntimeStatus`, which shows the
+update steps or the failure with its button.
 
 The built-in installer (`desktop/src/local-installer.ts`, decisions in
 `lib/desktop/local-installer.ts`) installs missing tools first
-(`desktop/src/local-toolchain.ts`, decisions in `lib/desktop/local-toolchain.ts`):
-Node.js, pnpm and Supabase CLI without admin rights in `userData/toolchain`
-(Node.js checked against `SHASUMS256.txt`, the others through npm's registry
-integrity), Git and Docker through the system's own consent (Apple's command
-line tools dialog, portable MinGit, Docker Desktop with its code signature
-checked, or one `pkexec` prompt on Linux). The managed folders go first on PATH
-for minddy's processes only; the local runtime exports them after the login
-profile, which macOS's `path_helper` would otherwise reorder. It then runs the
-documented local procedure: it asks
-the login shell for `PATH` once, then runs Git and pnpm directly without a shell,
-clones the release tag of the newest compatibility row (injected at build time
-so the shell does not bundle the table), records `ADMIN_EMAILS`, runs the
-launcher's `--prepare-only` phase as its own step, hands over to the local
-runtime, and creates the instance's owner (`desktop/src/local-account.ts`,
-decisions in `lib/desktop/local-account.ts`): the service key in the clone's
-`.env.local` creates `owner@local.minddy.app`, or resets its password when the
-Supabase data survived a reinstall, and the generated password is kept with
-`safeStorage`. Whenever the window shows that instance, the auth screens ask
-`bridge.localSession()`; the main process answers only the managed origin's
-top frame while it is the selected server, performs the password grant itself
-and returns the session tokens, never the password. Leaving the page cancels
-an installation in progress.
+(`desktop/src/local-toolchain.ts`, decisions in `lib/desktop/local-toolchain.ts`
+and `lib/desktop/local-docker.ts`): the Supabase CLI binary of the pinned
+version without admin rights in `userData/toolchain` (checked against the
+SHA-256 the app carries), and Docker through the system's own consent (Docker
+Desktop with its code signature checked, or one `pkexec` prompt on Linux),
+installed, updated below Engine 27.0, started in the background or granted to
+the account. The managed folder goes first on PATH for minddy's processes only.
+
+Since MIN-1147 nothing is cloned or built. The instance lives in
+`userData/instances/default` (`desktop/src/local-instance-store.ts`, state
+format, ports and key lists in `lib/desktop/local-instance.ts`) and runs through
+`desktop/src/local-backend.ts`: the release's server image, pinned by digest at
+build time, and a scheduler container, both on the instance's own Supabase
+network, beside a Supabase stack whose project id (`minddy_desktop_<8 hex>`)
+gives it its own volumes. The bootstrap scripts ship as a signed kit in
+`Resources/self-host` (`scripts/desktop-self-host-kit.mjs`); the app checks the
+kit against the manifest digest injected by the build, then runs
+`scripts/desktop-kit-runner.mjs` in an Electron utility process (the `runAsNode`
+fuse stays off) with `MINDDY_SELF_HOST_ROOT` set to the instance folder. Durable
+keys are sealed with `safeStorage` per Supabase project, so a reinstall over
+kept volumes reuses them. The installer records `ADMIN_EMAILS`, applies the
+migrations, hands over to the local runtime (`desktop/src/local-runtime.ts`),
+and creates the instance's owner (`desktop/src/local-account.ts`, decisions in
+`lib/desktop/local-account.ts`): the service key in the instance's `.env.local`
+creates `owner@local.minddy.app`, or resets its password when the data survived
+a reinstall, and the generated password is kept with `safeStorage`. Whenever the
+window shows that instance, the auth screens ask `bridge.localSession()`; the
+main process answers only the managed origin's top frame while it is the
+selected server, performs the password grant itself and returns the session
+tokens, never the password. Leaving the page cancels an installation in
+progress.
+
+The runtime starts the instance, updates it when the app ships another release
+(backup through the ops image, pull, migrations, start, `/api/health`, back to
+the previous image on failure), checks it every minute and restarts it after two
+failed checks with a growing delay, at most five times in a row. Quitting the
+app awaits the stop of the containers and of the Supabase stack, never Docker
+itself. The **Local Instance** submenu (`desktop/src/menu.ts`) restarts, backs
+up, restores, exports a redacted diagnostic and uninstalls. A folder the person
+owns, opened through **Use an existing installation › On this computer**, keeps
+the former launcher lifecycle (`lib/desktop/local-runtime-lifecycle.ts`); a
+clone an app release up to 0.50 installed is adopted as an instance with the
+same project, ports and keys.
 
 ### Cache size and renderer recovery (MIN-651)
 
