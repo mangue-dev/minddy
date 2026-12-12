@@ -134,7 +134,7 @@ test("a named instance gets its own folder, remembers its ports and follows --po
     mkdirSync(join(repoRoot, "supabase", "migrations"), { recursive: true });
     mkdirSync(join(repoRoot, "supabase", "email-templates"));
     writeFileSync(join(repoRoot, "supabase", "config.toml"), readFileSync(join(repository, "supabase", "config.toml")));
-    writeFileSync(join(repoRoot, "supabase", "migrations", "20260101000000_first.sql"), "select 1;\n");
+    writeFileSync(join(repoRoot, "supabase", "migrations", "fixture-first.sql"), "select 1;\n");
     writeFileSync(join(repoRoot, "supabase", "email-templates", "confirm-signup.html"), "<p></p>\n");
 
     const first = await prepareInstance("test", { repoRoot, isFree: async () => true, log: quiet });
@@ -143,18 +143,18 @@ test("a named instance gets its own folder, remembers its ports and follows --po
     const config = readFileSync(join(first.dir, "supabase", "config.toml"), "utf8");
     assert.match(config, /^project_id = "minddy-test"$/m);
     assert.match(config, new RegExp(`^site_url = "http://localhost:${first.state.ports.app}"$`, "m"));
-    assert.ok(existsSync(join(first.dir, "supabase", "migrations", "20260101000000_first.sql")));
+    assert.ok(existsSync(join(first.dir, "supabase", "migrations", "fixture-first.sql")));
     assert.ok(existsSync(join(first.dir, "supabase", "email-templates", "confirm-signup.html")));
     // The repository's own configuration is never edited.
     assert.match(readFileSync(join(repoRoot, "supabase", "config.toml"), "utf8"), /^project_id = "minddy"$/m);
 
     // A new migration reaches the instance; a removed one leaves it.
-    rmSync(join(repoRoot, "supabase", "migrations", "20260101000000_first.sql"));
-    writeFileSync(join(repoRoot, "supabase", "migrations", "20260102000000_second.sql"), "select 2;\n");
+    rmSync(join(repoRoot, "supabase", "migrations", "fixture-first.sql"));
+    writeFileSync(join(repoRoot, "supabase", "migrations", "fixture-second.sql"), "select 2;\n");
     const again = await prepareInstance("test", { repoRoot, isFree: async () => false, log: quiet });
     assert.deepEqual(again.state, first.state);
-    assert.ok(!existsSync(join(first.dir, "supabase", "migrations", "20260101000000_first.sql")));
-    assert.ok(existsSync(join(first.dir, "supabase", "migrations", "20260102000000_second.sql")));
+    assert.ok(!existsSync(join(first.dir, "supabase", "migrations", "fixture-first.sql")));
+    assert.ok(existsSync(join(first.dir, "supabase", "migrations", "fixture-second.sql")));
 
     const moved = await prepareInstance("test", { repoRoot, port: 7100, isFree: async () => true, log: quiet });
     assert.deepEqual(moved.state.ports, { ...first.state.ports, app: 7100 });
@@ -185,7 +185,9 @@ test("a named instance's server reads its own environment, never the clone's .en
     const run = (extra) => spawnSync(process.execPath, ["-e", probe], {
       cwd: fileURLToPath(new URL("..", import.meta.url)),
       encoding: "utf8",
-      env: { PATH: process.env.PATH, ...extra },
+      // Next skips `.env.local` under NODE_ENV=test, which CI sets: the
+      // probe loads it as `next start` does.
+      env: { PATH: process.env.PATH, NODE_ENV: "production", ...extra },
     });
     assert.equal(run({}).stdout, "leaked");
     assert.equal(run({ __NEXT_PROCESSED_ENV: env.__NEXT_PROCESSED_ENV }).stdout, "absent");
