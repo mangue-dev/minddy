@@ -7,6 +7,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { mcpConnectionInput } from "@/lib/mcp-client";
 import { listMcpConnections } from "@/lib/server/mcp-client";
 import { assertPublicHttpUrl } from "@/lib/server/safe-fetch";
+import { isPrivateNetworkEndpoint } from "@/lib/mcp-connection";
 import { mcpConnectionWrite, mcpContentEnabled } from "@/lib/server/mcp-content";
 
 export async function GET(request: NextRequest) {
@@ -38,7 +39,7 @@ export async function POST(request: NextRequest) {
   try {
     await assertPublicHttpUrl(parsed.data.url);
   } catch {
-    return NextResponse.json({ error: "endpoint" }, { status: 400 });
+    return NextResponse.json({ error: isPrivateNetworkEndpoint(parsed.data.url) ? "endpoint_local" : "endpoint" }, { status: 400 });
   }
   let values;
   try {

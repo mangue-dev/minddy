@@ -3,6 +3,7 @@ import { getAuthedUser } from "@/lib/server/api-auth";
 import { getMcpConnection } from "@/lib/server/mcp-client";
 import {
   McpClientNotApprovedError,
+  McpLocalCallbackRejectedError,
   McpOAuthAppRequiredError,
   startMcpOAuth,
 } from "@/lib/server/mcp-oauth";
@@ -48,7 +49,9 @@ export async function POST(
     return NextResponse.json(
       {
         error:
-          err instanceof McpClientNotApprovedError
+          err instanceof McpLocalCallbackRejectedError
+            ? "oauth_local_callback_rejected"
+            : err instanceof McpClientNotApprovedError
             ? "oauth_client_rejected"
             : err instanceof McpOAuthAppRequiredError
               ? "oauth_app_required"

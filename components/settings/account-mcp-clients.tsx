@@ -31,7 +31,8 @@ import {
   MCP_REGISTRY_SEARCH_MIN_LENGTH,
   useMcpRegistrySearch,
 } from "@/lib/use-mcp-registry-search";
-import {mcpConnectionNeedsAuth} from "@/lib/mcp-connection";
+import {isPrivateNetworkEndpoint, mcpConnectionNeedsAuth} from "@/lib/mcp-connection";
+import {isLoopbackOrigin} from "@/lib/local-owner-admin";
 import type {McpConnection} from "@/lib/mcp-connection";
 import {
   decodeMcpOAuthReturn,
@@ -146,8 +147,10 @@ export function AccountMcpClients() {
     if (code === "oauth") return t("errorOAuth");
     if (code === "oauth_client_rejected") return t("errorOAuthClientRejected");
     if (code === "oauth_app_required") return t("errorOAuthAppRequired");
+    if (code === "oauth_local_callback_rejected") return t("errorOAuthLocalCallback");
     if (code === "headers") return t("errorHeaders");
     if (code === "endpoint") return t("errorEndpoint");
+    if (code === "endpoint_local") return t("errorEndpointLocal");
     if (code === "encryption") return t("errorEncryption");
     if (code === "invalid") return t("errorInvalid");
     if (code === "connection") return t("errorConnection");
@@ -461,6 +464,10 @@ export function AccountMcpClients() {
       } catch {
         parsed = null;
       }
+      if (parsed && isPrivateNetworkEndpoint(parsed.href)) {
+        setError(t("errorEndpointLocal"));
+        return;
+      }
       if (!parsed || parsed.protocol !== "https:") {
         setError(t("errorEndpoint"));
         return;
@@ -715,6 +722,11 @@ export function AccountMcpClients() {
                           {data?.callback_url}
                         </code>
                       </p>
+                      {isLoopbackOrigin(data?.callback_url) && (
+                        <p className="text-xs text-muted-foreground">
+                          {t("callbackLocal")}
+                        </p>
+                      )}
                     </div>
                   </AccordionContent>
                 </AccordionItem>

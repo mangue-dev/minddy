@@ -8,6 +8,7 @@ import {
   type OAuthClientProvider,
 } from "@modelcontextprotocol/client";
 import { mcpPresetForUrl } from "@/lib/mcp-catalog";
+import { isLoopbackOrigin } from "@/lib/local-owner-admin";
 import { getServiceClient } from "@/lib/supabase-service";
 import { oauthAppOrigin } from "./app-origin";
 import { assertPublicHttpUrl } from "./safe-fetch";
@@ -50,6 +51,39 @@ export class McpOAuthAppRequiredError extends Error {
     super("The OAuth provider requires a client ID registered in advance");
     this.name = "McpOAuthAppRequiredError";
   }
+}
+
+/**
+ * The authorization server refused the callback of an instance that runs on
+ * this computer (`http://localhost:…`). Every provider of the catalog that
+ * registers clients accepts a loopback callback (measured for MIN-861), but a
+ * provider that only allows HTTPS callbacks cannot be reached from a local
+ * instance: the user needs a token, or a minddy served over HTTPS.
+ */
+export class McpLocalCallbackRejectedError extends Error {
+  constructor(readonly status: number) {
+    super("The OAuth provider refused the local instance's callback");
+    this.name = "McpLocalCallbackRejectedError";
+  }
+}
+
+/** Whether OAuth providers send the browser back to this computer. */
+export function mcpOAuthCallbackIsLocal(): boolean {
+  return isLoopbackOrigin(oauthAppOrigin());
+}
+
+/** Whether a registration refusal names the redirect URI (RFC 7591 §3.2.2). */
+function rejectsRedirectUri(body: string): boolean {
+  let error: { error?: unknown; error_description?: unknown };
+  try {
+    error = JSON.parse(body) as typeof error;
+  } catch {
+    return /redirect/i.test(body);
+  }
+  if (error?.error === "invalid_redirect_uri") return true;
+  return error?.error === "invalid_client_metadata" &&
+    typeof error.error_description === "string" &&
+    /redirect/i.test(error.error_description);
 }
 
 /** Google only issues a refresh token for offline access, and only on a
@@ -398,8 +432,13 @@ export async function startMcpOAuth(
       forceReauthorization: true,
     });
   } catch (err) {
-    if (err instanceof RegistrationRejectedError)
+    if (err instanceof RegistrationRejectedError) {
+      // On a local instance a refused redirect URI is about `localhost`, not
+      // about minddy: the same provider may accept minddy served over HTTPS.
+      if (mcpOAuthCallbackIsLocal() && rejectsRedirectUri(err.body))
+        throw new McpLocalCallbackRejectedError(err.status);
       throw new McpClientNotApprovedError(err.status);
+    }
     // Discovery is saved before registration is attempted, so its metadata
     // tells a missing registration endpoint apart from any other failure.
     // The provider's callbacks set it; control flow still sees the delete above.

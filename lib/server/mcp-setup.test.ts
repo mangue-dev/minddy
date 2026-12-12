@@ -6,6 +6,8 @@ import { executeMcpSetupTool } from "./mcp-setup";
 const mocks = vi.hoisted(() => ({
   ClientNotApproved: class extends Error {},
   AppRequired: class extends Error {},
+  LocalCallbackRejected: class extends Error {},
+  localCallback: false,
   startOAuth: vi.fn(),
   rateLimit: vi.fn(),
   assertEndpoint: vi.fn(),
@@ -36,6 +38,8 @@ vi.mock("./mcp-registry", () => ({
 vi.mock("./mcp-oauth", () => ({
   McpClientNotApprovedError: mocks.ClientNotApproved,
   McpOAuthAppRequiredError: mocks.AppRequired,
+  McpLocalCallbackRejectedError: mocks.LocalCallbackRejected,
+  mcpOAuthCallbackIsLocal: () => mocks.localCallback,
   initialMcpOAuth: (clientId?: string, clientSecret?: string) =>
     JSON.stringify(
       clientId ? { client: { client_id: clientId, clientSecret } } : {},
@@ -421,6 +425,8 @@ describe("configure_mcp_connection — creation", () => {
       { name: "Local", url: "http://localhost:3000/mcp" },
     );
     expect(insecure).toMatchObject({ success: false });
+    // A server on this computer gets its own reason (MIN-861).
+    expect(JSON.stringify(insecure.result)).toMatch(/this computer or a private network/);
 
     mocks.assertEndpoint.mockRejectedValue(new Error("private network"));
     const blocked = await executeMcpSetupTool(
@@ -429,6 +435,14 @@ describe("configure_mcp_connection — creation", () => {
       { name: "Internal", url: "https://internal.example.com/mcp" },
     );
     expect(blocked).toMatchObject({ success: false });
+    expect(JSON.stringify(blocked.result)).not.toMatch(/this computer/);
+
+    const privateHost = await executeMcpSetupTool(
+      USER,
+      "configure_mcp_connection",
+      { name: "LAN", url: "https://192.168.1.50/mcp" },
+    );
+    expect(JSON.stringify(privateHost.result)).toMatch(/this computer or a private network/);
   });
 
   it("refuses without a preset when the name or the url is missing", async () => {
@@ -575,5 +589,35 @@ describe("configure_mcp_connection — update", () => {
     expect(steps).toMatch(/create an OAuth app/i);
     expect(steps).not.toMatch(/press Sign in/i);
     expect(result.callback_url).toContain("/oauth/callback");
+  });
+
+  it("says when the provider refuses a local instance's localhost callback", async () => {
+    mocks.localCallback = true;
+    mocks.startOAuth.mockRejectedValue(new mocks.LocalCallbackRejected());
+    const execution = await executeMcpSetupTool(
+      USER,
+      "configure_mcp_connection",
+      { connection_id: CONNECTION_ID },
+    );
+    mocks.localCallback = false;
+
+    const steps = (execution.result as { next_steps: string[] }).next_steps.join(" ");
+    expect(steps).toMatch(/runs on this computer \(http:\/\/localhost\)/);
+    expect(steps).not.toMatch(/approved/i);
+  });
+
+  it("tells a local instance that the OAuth app must accept a localhost callback", async () => {
+    mocks.localCallback = true;
+    mocks.startOAuth.mockRejectedValue(new mocks.AppRequired());
+    const execution = await executeMcpSetupTool(
+      USER,
+      "configure_mcp_connection",
+      { connection_id: CONNECTION_ID },
+    );
+    mocks.localCallback = false;
+
+    const steps = (execution.result as { next_steps: string[] }).next_steps.join(" ");
+    expect(steps).toMatch(/create an OAuth app/i);
+    expect(steps).toMatch(/http:\/\/localhost address/);
   });
 });

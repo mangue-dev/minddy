@@ -3,6 +3,7 @@ import { auth } from "@modelcontextprotocol/client";
 import { mcpFetch } from "./mcp-http";
 import {
   McpClientNotApprovedError,
+  McpLocalCallbackRejectedError,
   McpOAuthAppRequiredError,
   startMcpOAuth,
   completeMcpOAuth,
@@ -40,12 +41,13 @@ const state = vi.hoisted(() => ({
   google: false,
   vercel: false,
   cimd: false,
+  origin: "https://minddy.test",
   store: null as EncryptedStore | null,
 }));
 vi.mock("./encryption/registry", () => ({ getEncryptedStore: () => state.store }));
 vi.mock("./app-origin", () => ({
-  canonicalAppOrigin: () => "https://minddy.test",
-  oauthAppOrigin: () => "https://minddy.test",
+  canonicalAppOrigin: () => state.origin,
+  oauthAppOrigin: () => state.origin,
 }));
 vi.mock("./safe-fetch", () => ({
   assertPublicHttpUrl: async (url: URL) => ({ url, address: "1.1.1.1" }),
@@ -265,6 +267,7 @@ beforeEach(() => {
   state.google = false;
   state.vercel = false;
   state.cimd = false;
+  state.origin = "https://minddy.test";
   const key = randomBytes(32);
   state.store = new EncryptedStore({
     current: async () => ({ version: 1, bytes: Buffer.from(key) }),
@@ -283,6 +286,26 @@ describe("generic MCP OAuth", () => {
     await expect(started).rejects.toBeInstanceOf(McpClientNotApprovedError);
     await expect(started).rejects.toMatchObject({ status: 400 });
     expect(state.tables.user_mcp_oauth_attempts).toHaveLength(0);
+  });
+  it("says when a provider refuses the callback of an instance on this computer", async () => {
+    // A local instance announces a loopback callback (MIN-861); the same
+    // refusal then names localhost, not minddy.
+    state.origin = "http://localhost:6463";
+    state.rejectRegistration = true;
+    const started = startMcpOAuth(connection);
+    await expect(started).rejects.toBeInstanceOf(McpLocalCallbackRejectedError);
+    const registration = state.requests.find((request) => request.url.endsWith("/register"));
+    expect(JSON.parse(registration!.body).redirect_uris).toEqual([
+      "http://localhost:6463/api/account/mcp-connections/oauth/callback",
+    ]);
+    expect(state.tables.user_mcp_oauth_attempts).toHaveLength(0);
+  });
+  it("registers a local instance's loopback callback where the provider accepts it", async () => {
+    state.origin = "http://localhost:6463";
+    const url = new URL(await startMcpOAuth(connection));
+    expect(url.searchParams.get("redirect_uri")).toBe(
+      "http://localhost:6463/api/account/mcp-connections/oauth/callback",
+    );
   });
   it("identifies itself to Vercel with its metadata document instead of registering", async () => {
     state.vercel = true;

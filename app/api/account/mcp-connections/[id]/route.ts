@@ -5,6 +5,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { mcpConnectionId, mcpConnectionPatch } from "@/lib/mcp-client";
 import { getMcpConnection } from "@/lib/server/mcp-client";
 import { assertPublicHttpUrl } from "@/lib/server/safe-fetch";
+import { isPrivateNetworkEndpoint } from "@/lib/mcp-connection";
 import { mcpConnectionWrite, mcpContentEnabled } from "@/lib/server/mcp-content";
 
 type Context = { params: Promise<{ id: string }> };
@@ -26,7 +27,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       try {
         await assertPublicHttpUrl(fields.url);
       } catch {
-        return NextResponse.json({ error: "endpoint" }, { status: 400 });
+        return NextResponse.json({ error: isPrivateNetworkEndpoint(fields.url) ? "endpoint_local" : "endpoint" }, { status: 400 });
       }
     }
     let values;
