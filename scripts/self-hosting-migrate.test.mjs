@@ -96,6 +96,21 @@ test("an up-to-date database runs nothing, and a dry run changes nothing", (t) =
   assert.equal(fresh.state.historyReady, false);
 });
 
+test("a restore stops at its archive's migration, then a second run continues", (t) => {
+  const directory = migrationsDir({
+    [sql("20270101000000", "first")]: "select 1;",
+    [sql("20270102000000", "second")]: "select 2;",
+    [sql("20270103000000", "third")]: "select 3;",
+  });
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const database = fakeDatabase();
+  migrate({ database, directory, until: "20270102000000", log: quiet });
+  assert.deepEqual(database.state.applied, ["20270101000000", "20270102000000"]);
+  migrate({ database, directory, log: quiet });
+  assert.deepEqual(database.state.applied, ["20270101000000", "20270102000000", "20270103000000"]);
+  assert.throws(() => migrate({ database: fakeDatabase(), directory, until: "20270104000000", log: quiet }), /20270104000000 is not in this release/);
+});
+
 test("a database ahead of the release is refused before anything runs", (t) => {
   const directory = migrationsDir({ [sql("20270101000000", "first")]: "select 1;", [sql("20270102000000", "second")]: "select 2;" });
   t.after(() => rmSync(directory, { recursive: true, force: true }));

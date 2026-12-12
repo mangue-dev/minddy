@@ -10,6 +10,8 @@
 #   /opt/minddy/current           link to the running release
 #   /etc/minddy/                  configuration (minddy.env, minddy.env.app, minddyctl.conf)
 #   /var/lib/minddy/supabase/     official Supabase files and data (complete profile)
+#   /var/lib/minddy/backups/      encrypted backup archives (MIN-1145)
+#   /var/lib/minddy/status/       results of the last backup and verification
 
 set -eu
 
@@ -17,6 +19,12 @@ CONFIG_DIR=${MINDDY_CONFIG_DIR:-/etc/minddy}
 CTL_CONFIG="$CONFIG_DIR/minddyctl.conf"
 DEFAULT_ENV_FILE="$CONFIG_DIR/minddy.env"
 STATE_DIR=${MINDDY_STATE_DIR:-/var/lib/minddy}
+STATUS_DIR="$STATE_DIR/status"
+PASSPHRASE_FILE="$CONFIG_DIR/backup.passphrase"
+BACKUP_ENV="$CONFIG_DIR/backup.env"
+SYSTEMD_DIR=${MINDDY_SYSTEMD_DIR:-/etc/systemd/system}
+SYSTEMD_RUN=${MINDDY_SYSTEMD_RUN:-/run/systemd/system}
+DEFAULT_BACKUP_TIME=03:30
 DOCKER_MINIMUM=27.0.0
 COMPOSE_MINIMUM=2.29.0
 
@@ -206,6 +214,8 @@ cmd_install() {
   start_stack
   say "→ apply migrations and prepare Storage."
   ops bootstrap
+  ensure_backup_passphrase
+  ensure_backup_schedule
   url=$(sed -n 's/^MINDDY_PUBLIC_APP_URL=//p' "$ENV_FILE" | head -n 1)
   admin=$(sed -n 's/^ADMIN_EMAILS=//p' "$ENV_FILE" | head -n 1 | cut -d, -f1)
   say ""
@@ -264,6 +274,354 @@ cmd_doctor() {
   return "$status"
 }
 
+# --- Backups (MIN-1145) -------------------------------------------------
+
+absolute() {
+  case $1 in
+    /*) printf '%s' "$1" ;;
+    *) printf '%s/%s' "$(pwd -P)" "$1" ;;
+  esac
+}
+
+# Reads a secret from the terminal without echoing it.
+ask_secret() {
+  printf '%s' "$1" > /dev/tty
+  stty -echo < /dev/tty
+  IFS= read -r secret < /dev/tty || secret=""
+  stty echo < /dev/tty
+  printf '\n' > /dev/tty
+  printf '%s' "$secret"
+}
+
+write_secret_file() {
+  ( umask 077 && printf '%s\n' "$2" > "$1.tmp" ) && mv "$1.tmp" "$1"
+}
+
+# 160 random bits as five groups of eight hexadecimal characters.
+generate_passphrase() {
+  od -An -N20 -tx1 /dev/urandom | tr -d ' \n' | sed 's/.\{8\}/&-/g; s/-$//'
+}
+
+ask_new_passphrase() {
+  first=$(ask_secret "$1")
+  [ -n "$first" ] || { printf ''; return 0; }
+  [ "${#first}" -ge 12 ] || fail "the passphrase needs 12 characters or more."
+  again=$(ask_secret "Type it again: ")
+  [ "$again" = "$first" ] || fail "the two passphrases differ. Nothing was changed."
+  printf '%s' "$first"
+}
+
+# Every backup is encrypted with this passphrase; install asks for it once.
+ensure_backup_passphrase() {
+  [ -s "$PASSPHRASE_FILE" ] && return 0
+  passphrase=""
+  if [ -t 0 ] && [ -t 1 ]; then
+    say ""
+    say "Backups are encrypted with a passphrase. Without it, no backup can be read, even by you."
+    passphrase=$(ask_new_passphrase "Backup passphrase (press Enter to generate one): ")
+  fi
+  if [ -n "$passphrase" ]; then
+    write_secret_file "$PASSPHRASE_FILE" "$passphrase"
+    say "→ backup passphrase saved in $PASSPHRASE_FILE. Keep a copy away from this server."
+    return 0
+  fi
+  passphrase=$(generate_passphrase)
+  write_secret_file "$PASSPHRASE_FILE" "$passphrase"
+  if [ -t 1 ]; then
+    say "  Backup passphrase: $passphrase"
+    say "  Write it down away from this server: restoring on a new server needs it."
+  else
+    say "→ a backup passphrase was generated in $PASSPHRASE_FILE. Copy it away from this server: restoring on a new server needs it."
+  fi
+}
+
+cmd_backup_passphrase() {
+  require_root "backup passphrase"
+  [ -t 0 ] || fail "backup passphrase asks in a terminal."
+  passphrase=$(ask_new_passphrase "New backup passphrase (press Enter to generate one): ")
+  [ -n "$passphrase" ] || passphrase=$(generate_passphrase)
+  install -d -m 0700 "$CONFIG_DIR"
+  write_secret_file "$PASSPHRASE_FILE" "$passphrase"
+  say "✓ new backups use this passphrase: $passphrase"
+  say "  Archives made before keep the previous one. Keep both until those archives expire."
+}
+
+backup_dir() {
+  dir=$(read_value "$BACKUP_ENV" MINDDY_BACKUP_DIR)
+  printf '%s' "${dir:-$STATE_DIR/backups}"
+}
+
+# Copies the passphrase to use into PASS_FILE, inside the configuration
+# folder the containers mount: the given file, this server's, or one typed.
+resolve_passphrase() {
+  install -d -m 0700 "$CONFIG_DIR"
+  PASS_FILE="$CONFIG_DIR/.archive-passphrase.$$"
+  if [ -n "$1" ]; then
+    [ -f "$1" ] || fail "$1 does not exist."
+    ( umask 077 && cat "$1" > "$PASS_FILE" )
+  elif [ -s "$PASSPHRASE_FILE" ]; then
+    ( umask 077 && cat "$PASSPHRASE_FILE" > "$PASS_FILE" )
+  else
+    [ -t 0 ] || fail "this server has no backup passphrase: give the archive's with --passphrase-file <file>."
+    write_secret_file "$PASS_FILE" "$(ask_secret "Passphrase of the archive: ")"
+  fi
+}
+
+ensure_ops_image() {
+  docker image inspect "$1" > /dev/null 2>&1 || docker pull --quiet "$1" > /dev/null
+}
+
+record_backup_failure() {
+  grep -q "\"runId\": \"$2\"" "$1" 2> /dev/null && return 0
+  install -d -m 0755 "$(dirname "$1")"
+  printf '{\n  "operation": "backup",\n  "runId": "%s",\n  "ok": false,\n  "finishedAt": "%s",\n  "error": "%s"\n}\n' \
+    "$2" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$3" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+cmd_backup() {
+  require_root backup
+  output=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --output) output=${2:-}; [ -n "$output" ] || fail "--output needs a folder."; shift 2 ;;
+      *) fail "unknown backup option: $1" ;;
+    esac
+  done
+  load_settings
+  [ -n "$output" ] || output=$(backup_dir)
+  output=$(absolute "$output")
+  [ -s "$PASSPHRASE_FILE" ] || fail "$PASSPHRASE_FILE is missing. Set a backup passphrase first: minddyctl backup passphrase"
+  install -d -m 0700 "$output"
+  install -d -m 0755 "$STATUS_DIR"
+  run_id="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+  status_file="$STATUS_DIR/backup.json"
+  set -- --output "$output" --status-file "$status_file" --run-id "$run_id"
+  status=0
+  if [ "$MODE" = full ]; then
+    storage="$SUPABASE_DIR/docker/volumes/storage"
+    [ -d "$storage" ] || fail "$storage is missing: start minddy once (minddyctl up) before backing it up."
+    # Storage files may belong to another user: reading them needs DAC_READ_SEARCH.
+    compose --profile ops run --rm -T --cap-add DAC_READ_SEARCH \
+      --volume "$storage:/srv/minddy-backup/storage:ro" \
+      --volume "$output:$output" --volume "$STATUS_DIR:$STATUS_DIR" \
+      ops backup "$@" --storage /srv/minddy-backup/storage || status=$?
+  else
+    compose --profile ops run --rm -T --volume "$output:$output" --volume "$STATUS_DIR:$STATUS_DIR" \
+      ops backup "$@" || status=$?
+  fi
+  if [ "$status" -ne 0 ]; then
+    record_backup_failure "$status_file" "$run_id" "minddyctl backup stopped with exit $status; see the log above or journalctl -u minddy-backup."
+    fail "the backup failed (exit $status). Its status is in $status_file."
+  fi
+}
+
+cmd_backup_verify() {
+  require_root "backup verify"
+  check_docker
+  archive=${1:-}
+  [ -n "$archive" ] || fail "backup verify needs an archive: minddyctl backup verify <archive>"
+  shift
+  given=""
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --passphrase-file) given=${2:-}; shift 2 ;;
+      *) fail "unknown verify option: $1" ;;
+    esac
+  done
+  archive=$(absolute "$archive")
+  [ -f "$archive" ] || fail "$archive does not exist."
+  ops_image=$(release_value MINDDY_OPS_IMAGE)
+  resolve_passphrase "$given"
+  work="$STATE_DIR/verify-$$"
+  net="minddy-verify-$$"
+  db="minddy-verify-db-$$"
+  # shellcheck disable=SC2329 # Invoked by the trap.
+  cleanup_verify() {
+    docker rm -f "$db" > /dev/null 2>&1 || true
+    docker network rm "$net" > /dev/null 2>&1 || true
+    rm -rf "$work" "$PASS_FILE"
+  }
+  trap cleanup_verify EXIT INT TERM
+  install -d -m 0700 "$work"
+  install -d -m 0755 "$STATUS_DIR"
+  ensure_ops_image "$ops_image"
+  docker network create --internal "$net" > /dev/null
+  set -- --volume "$(dirname "$archive"):/srv/minddy-archive:ro" --volume "$work:$work" \
+    --volume "$STATUS_DIR:$STATUS_DIR" --volume "$CONFIG_DIR:$CONFIG_DIR:ro"
+  # A configuration archive (managed profile) has no database to restore.
+  if ! head -c 4096 "$archive" | grep -q '"scope":"configuration"'; then
+    db_image=$(sed -n 's/^    image: \(supabase\/postgres:[^ ]*\)$/\1/p' "$RELEASE_DIR/compose.full.yml" | head -n 1)
+    [ -n "$db_image" ] || fail "the PostgreSQL image is missing from $RELEASE_DIR/compose.full.yml."
+    password=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+    say "→ start a throwaway database ($db_image)."
+    docker run -d --name "$db" --network "$net" --env POSTGRES_PASSWORD="$password" "$db_image" > /dev/null
+    set -- "$@" --env MINDDY_VERIFY_DB_URL="postgresql://supabase_admin:$password@$db:5432/postgres"
+  fi
+  docker run --rm --network "$net" --read-only --tmpfs /tmp --cap-drop ALL \
+    --security-opt no-new-privileges:true "$@" \
+    "$ops_image" backup-verify "/srv/minddy-archive/$(basename "$archive")" \
+    --work "$work" --passphrase-file "$PASS_FILE" --status-file "$STATUS_DIR/verify.json"
+}
+
+has_systemd() {
+  [ -d "$SYSTEMD_RUN" ] && command -v systemctl > /dev/null 2>&1
+}
+
+backup_command() {
+  command -v minddyctl 2> /dev/null || printf '%s' "$RELEASE_DIR/minddyctl"
+}
+
+install_backup_schedule() {
+  time=$1
+  if ! has_systemd; then
+    say "! this host does not run systemd: run \"$(backup_command) backup\" every day with your own scheduler."
+    return 0
+  fi
+  bin=$(backup_command)
+  cat > "$SYSTEMD_DIR/minddy-backup.service" << EOF
+[Unit]
+Description=minddy backup (minddyctl backup)
+Wants=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=$bin backup
+EOF
+  cat > "$SYSTEMD_DIR/minddy-backup.timer" << EOF
+[Unit]
+Description=Daily minddy backup
+
+[Timer]
+OnCalendar=*-*-* $time:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload
+  systemctl enable --now minddy-backup.timer > /dev/null 2>&1
+  say "✓ minddy is backed up every day at $time (server time) to $(backup_dir)."
+}
+
+# The daily backup of a server that has none yet (installation, restore on a new server).
+ensure_backup_schedule() {
+  [ -f "$SYSTEMD_DIR/minddy-backup.timer" ] && return 0
+  time=$(read_value "$BACKUP_ENV" MINDDY_BACKUP_TIME)
+  install_backup_schedule "${time:-$DEFAULT_BACKUP_TIME}"
+}
+
+cmd_backup_schedule() {
+  require_root "backup schedule"
+  case ${1:-} in
+    ""|--status)
+      has_systemd || fail "this host does not run systemd; minddyctl schedules backups with systemd only."
+      systemctl list-timers --all --no-pager minddy-backup.timer ;;
+    --off)
+      has_systemd || fail "this host does not run systemd."
+      systemctl disable --now minddy-backup.timer > /dev/null 2>&1 || true
+      say "✓ scheduled backups are off. Turn them back on with: minddyctl backup schedule --at $DEFAULT_BACKUP_TIME" ;;
+    --at)
+      time=${2:-}
+      case $time in
+        [01][0-9]:[0-5][0-9]|2[0-3]:[0-5][0-9]) ;;
+        *) fail "--at needs a time as HH:MM, for example $DEFAULT_BACKUP_TIME." ;;
+      esac
+      install_backup_schedule "$time" ;;
+    *) fail "backup schedule takes --at HH:MM, --off or --status." ;;
+  esac
+}
+
+cmd_restore() {
+  require_root restore
+  check_docker
+  archive=${1:-}
+  [ -n "$archive" ] || fail "restore needs an archive: minddyctl restore <archive>"
+  shift
+  given=""
+  confirmed=no
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --passphrase-file) given=${2:-}; shift 2 ;;
+      --yes) confirmed=yes; shift ;;
+      *) fail "unknown restore option: $1" ;;
+    esac
+  done
+  archive=$(absolute "$archive")
+  [ -f "$archive" ] || fail "$archive does not exist."
+  if [ "$confirmed" != yes ]; then
+    [ -t 0 ] || fail "restore replaces this server's data: add --yes to run it without a terminal."
+    say "minddy restore replaces the database, the files and the configuration of this server with the archive's."
+    say "The data it replaces is moved aside, not deleted. minddy is stopped during the restore."
+    printf 'Type RESTORE to continue: '
+    IFS= read -r answer
+    [ "$answer" = RESTORE ] || fail "cancelled. Nothing was changed."
+  fi
+  ops_image=$(release_value MINDDY_OPS_IMAGE)
+  resolve_passphrase "$given"
+  id=$(date -u +%Y%m%dT%H%M%SZ)
+  work="$STATE_DIR/restore-$id"
+  # The opened archive holds the data and keys in clear: it never outlives the command.
+  # shellcheck disable=SC2329 # Invoked by the trap.
+  cleanup_restore() { rm -rf "$work" "$PASS_FILE"; }
+  trap cleanup_restore EXIT INT TERM
+  install -d -m 0700 "$work"
+  ensure_ops_image "$ops_image"
+  say "→ open the archive and check every file."
+  # Restored Storage files keep their owner: extracting them needs CHOWN and FOWNER.
+  summary=$(docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL \
+    --cap-add CHOWN --cap-add FOWNER --cap-add DAC_OVERRIDE --security-opt no-new-privileges:true \
+    --volume "$(dirname "$archive"):/srv/minddy-archive:ro" --volume "$work:$work" \
+    --volume "$CONFIG_DIR:$CONFIG_DIR:ro" \
+    "$ops_image" backup-open "/srv/minddy-archive/$(basename "$archive")" \
+    --into "$work/archive" --passphrase-file "$PASS_FILE" --same-owner) || fail "the archive cannot be restored here. Nothing was changed."
+  printf '%s\n' "$summary" | grep -v -e '^scope=' -e '^mode='
+  scope=$(printf '%s\n' "$summary" | sed -n 's/^scope=//p')
+  if [ -f "$CTL_CONFIG" ]; then load_settings; fi
+  say "→ restore the configuration."
+  OPS_EXTRA_VOLUME="$STATE_DIR:$STATE_DIR" ops_standalone "$ops_image" restore-config "$work/archive" --passphrase-file "$PASS_FILE"
+  load_settings
+  if [ "$scope" = configuration ]; then
+    say "→ start minddy with the restored configuration."
+    start_stack
+    ensure_backup_schedule
+    say "✓ configuration restored. The database and the files stay in your Supabase project (managed profile)."
+    return 0
+  fi
+  [ "$MODE" = full ] || fail "the archive holds a database but this server runs the $MODE profile."
+  say "→ stop minddy and move the current data aside."
+  compose down
+  for part in db/data storage; do
+    current="$SUPABASE_DIR/docker/volumes/$part"
+    if [ -e "$current" ]; then mv "$current" "$current.before-restore-$id"; fi
+  done
+  say "→ start a new database and the Supabase services."
+  render_app_env
+  build_functions
+  services=$(compose config --services | grep -v -x -e minddy -e caddy -e scheduler -e ops)
+  # shellcheck disable=SC2086 # One service name per word.
+  compose up -d --wait --wait-timeout 300 $services
+  say "→ load the archived database."
+  compose --profile ops run --rm -T --volume "$work/archive:$work/archive:ro" ops restore-database "$work/archive"
+  ops bootstrap
+  say "→ put the Storage files back."
+  compose stop storage imgproxy
+  rm -rf "$SUPABASE_DIR/docker/volumes/storage"
+  if [ -d "$work/archive/storage" ]; then
+    mv "$work/archive/storage" "$SUPABASE_DIR/docker/volumes/storage"
+  else
+    install -d "$SUPABASE_DIR/docker/volumes/storage"
+  fi
+  say "→ start minddy."
+  compose up -d --remove-orphans --wait --wait-timeout 300
+  ensure_backup_schedule
+  say ""
+  say "✓ minddy runs on the restored archive $(basename "$archive")."
+  say "  The data it replaced is in $SUPABASE_DIR/docker/volumes/*.before-restore-$id."
+  say "  Delete those folders once you have checked the instance."
+}
+
 cmd_version() {
   say "minddy $(release_value MINDDY_RELEASE)"
   say "release folder: $RELEASE_DIR"
@@ -283,6 +641,15 @@ Usage: minddyctl <command> [options]
                        Apply pending database migrations.
   adopt --mode managed|full [--supabase-dir <dir>] [--env-file <file>]
                        Take over an installation made from the sources.
+  backup [--output <dir>]
+                       Write an encrypted archive while minddy runs.
+  backup verify <archive> [--passphrase-file <file>]
+                       Restore an archive into a throwaway database and check it.
+  backup schedule [--at HH:MM | --off | --status]
+                       Set, stop or show the daily backup.
+  backup passphrase    Choose the passphrase new archives are encrypted with.
+  restore <archive> [--passphrase-file <file>] [--yes]
+                       Replace this server's data with an archive's.
   version              Show the installed release.
 
 Configuration lives in /etc/minddy. minddyctl runs only Docker and Compose.
@@ -302,6 +669,14 @@ case $command in
   doctor) require_root doctor; load_settings; cmd_doctor "$@" ;;
   logs) load_settings; compose logs --tail 200 "$@" ;;
   migrate) require_root migrate; load_settings; ops migrate "$@" ;;
+  backup)
+    case ${1:-} in
+      verify) shift; cmd_backup_verify "$@" ;;
+      schedule) shift; cmd_backup_schedule "$@" ;;
+      passphrase) shift; cmd_backup_passphrase ;;
+      *) cmd_backup "$@" ;;
+    esac ;;
+  restore) cmd_restore "$@" ;;
   version) cmd_version ;;
   help|-h|--help) usage ;;
   *) usage >&2; fail "unknown command: $command" ;;

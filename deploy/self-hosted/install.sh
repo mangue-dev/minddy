@@ -8,10 +8,12 @@
 # minddy release workflow, unpacks it in /opt/minddy and runs minddyctl
 # install. Set MINDDY_VERSION=vX.Y.Z to install a given release instead of the
 # latest one. Options after `sh -s --` go to minddyctl install, except the
-# installer's own two:
+# installer's own options:
 #   --install-docker  installs Docker Engine without asking when it is missing
 #                     (Debian and Ubuntu only);
-#   --adopt           takes over an instance installed from the sources.
+#   --adopt           takes over an instance installed from the sources;
+#   --restore         runs minddyctl restore <archive> instead of install, to
+#                     move an instance to a new server (MIN-1145).
 #
 # To read before running: download this file and its signature from the
 # GitHub release, verify them as the self-hosting guide shows, then run
@@ -63,6 +65,7 @@ for arg do
   shift
   case $arg in
     --adopt) action=adopt ;;
+    --restore) action=restore ;;
     --install-docker) install_docker=yes ;;
     *) set -- "$@" "$arg" ;;
   esac
