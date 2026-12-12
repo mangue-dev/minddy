@@ -189,6 +189,8 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           outputs: type=image,name=${{ needs.authorize.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+          build-args: |
+            MINDDY_GIT_COMMIT_SHA=${{ inputs.sha }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ inputs.sha }}

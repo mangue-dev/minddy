@@ -51,6 +51,7 @@ export function buildStatusView({ cloud, read, pending, history, names, jobs }: 
     generatedAt: state?.generatedAt ?? null,
     release: state?.release ?? null,
     latestRelease: state?.latestRelease ?? null,
+    nextRelease: state?.nextRelease ?? null,
     mode: state?.mode ?? null,
     services: (state?.services ?? []).map((service) => ({
       name: service.Service,
@@ -76,6 +77,18 @@ export function buildStatusView({ cloud, read, pending, history, names, jobs }: 
       finishedAt: state.verify.finishedAt ?? null,
       archive: state.verify.archive ?? null,
       error: state.verify.error ?? null,
+    } : null,
+    update: state?.update ? {
+      from: state.update.from,
+      to: state.update.to,
+      state: state.update.state,
+      // A failed update keeps its step: "rollback" there means the previous
+      // release did not come back either.
+      step: state.update.state === "running" || state.update.state === "failed" ? state.update.step : null,
+      startedAt: state.update.startedAt ?? null,
+      finishedAt: state.update.finishedAt ?? null,
+      error: state.update.error ?? null,
+      archive: state.update.archive ?? null,
     } : null,
     jobs: jobs?.jobs ?? null,
     schedulerReportedAt: jobs?.lastReportAt ?? null,

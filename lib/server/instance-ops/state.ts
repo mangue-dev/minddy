@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 
-import { isInstanceOperation } from "@/lib/instance-ops";
+import { INSTANCE_UPDATE_STEPS, isInstanceOperation } from "@/lib/instance-ops";
 
 /**
  * The state file the host agent writes every minute (MIN-1146), read here
@@ -77,6 +77,23 @@ const operationSchema = z.object({
   message: text(500).nullable().optional(),
 });
 
+/** The status file of `minddyctl update` (MIN-853). */
+const releaseText = z.string().regex(/^\d+\.\d+\.\d+$/);
+const updateSchema = z.object({
+  from: releaseText,
+  to: releaseText,
+  state: z.enum(["running", "succeeded", "failed", "rolled-back"]),
+  step: text(40),
+  startedAt: isoDate.optional(),
+  finishedAt: isoDate.nullable().optional(),
+  error: text(500).nullable().optional(),
+  archive: text(300).nullable().optional(),
+}).transform((value) => ({
+  ...value,
+  // `finished`, `stopped`: the update ended; an unknown step reads as none.
+  step: (INSTANCE_UPDATE_STEPS as readonly string[]).includes(value.step) ? value.step as (typeof INSTANCE_UPDATE_STEPS)[number] : null,
+}));
+
 /** The agent's record of `minddyctl doctor --json` (scripts/self-hosting-doctor.mjs). */
 const doctorSchema = z.object({
   finishedAt: isoDate.optional(),
@@ -94,11 +111,13 @@ const stateSchema = z.object({
   generatedAt: isoDate,
   release: text(40).nullable().optional(),
   latestRelease: text(40).nullable().optional(),
+  nextRelease: text(40).nullable().optional(),
   mode: z.enum(["full", "managed"]).nullable().optional(),
   services: z.unknown().optional(),
   disk: z.unknown().optional(),
   backup: z.unknown().optional(),
   verify: z.unknown().optional(),
+  update: z.unknown().optional(),
   doctor: z.unknown().optional(),
   operations: z.unknown().optional(),
 });
@@ -107,11 +126,13 @@ export interface AgentState {
   generatedAt: string;
   release: string | null;
   latestRelease: string | null;
+  nextRelease: string | null;
   mode: "full" | "managed" | null;
   services: z.infer<typeof serviceSchema>[];
   disk: z.infer<typeof diskSchema> | null;
   backup: z.infer<typeof backupSchema> | null;
   verify: z.infer<typeof verifySchema> | null;
+  update: z.infer<typeof updateSchema> | null;
   doctor: z.infer<typeof doctorSchema> | null;
   operations: z.infer<typeof operationSchema>[];
 }
@@ -145,11 +166,13 @@ export function parseAgentState(raw: unknown): AgentState | null {
     generatedAt: value.generatedAt,
     release: value.release ?? null,
     latestRelease: value.latestRelease ?? null,
+    nextRelease: value.nextRelease ?? null,
     mode: value.mode ?? null,
     services: entries(serviceSchema, value.services, 50),
     disk: part(diskSchema, value.disk),
     backup: part(backupSchema, value.backup),
     verify: part(verifySchema, value.verify),
+    update: part(updateSchema, value.update),
     doctor: part(doctorSchema, value.doctor),
     operations: entries(operationSchema, value.operations, 20),
   };

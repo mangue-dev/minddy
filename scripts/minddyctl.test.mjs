@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -14,10 +14,13 @@ const APP_IMAGE = `ghcr.io/mangue-dev/minddy@sha256:${"b".repeat(64)}`;
  * commands that record every call. The ops `install` call writes the
  * minddyctl settings, as the real image does.
  */
-function sandbox(t, { mode = "full", configured = true, systemd = false, failOps } = {}) {
+function sandbox(t, { mode = "full", configured = true, systemd = false, failOps, prefixed = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "minddyctl-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const release = join(dir, "release");
+  // `prefixed`: the layout install.sh makes, /opt/minddy/releases/v<tag> behind /opt/minddy/current.
+  const prefix = join(dir, "opt");
+  const release = prefixed ? join(prefix, "releases/v0.51.0") : join(dir, "release");
+  const deployDir = prefixed ? join(prefix, "current") : release;
   const config = join(dir, "etc");
   const state = join(dir, "state");
   const bin = join(dir, "bin");
@@ -25,6 +28,7 @@ function sandbox(t, { mode = "full", configured = true, systemd = false, failOps
   const systemdDir = join(dir, "systemd");
   const systemdRun = join(dir, "run-systemd");
   for (const path of [release, config, bin, join(supabase, "docker"), systemdDir]) mkdirSync(path, { recursive: true });
+  if (prefixed) symlinkSync("releases/v0.51.0", deployDir);
   if (systemd) mkdirSync(systemdRun);
   copyFileSync(join(ROOT, "deploy/self-hosted/minddyctl"), join(release, "minddyctl"));
   copyFileSync(join(ROOT, "deploy/self-hosted/compose.full.yml"), join(release, "compose.full.yml"));
@@ -32,7 +36,7 @@ function sandbox(t, { mode = "full", configured = true, systemd = false, failOps
   writeFileSync(join(release, "release.env"), `MINDDY_RELEASE=0.51.0\nMINDDY_IMAGE=${APP_IMAGE}\nMINDDY_OPS_IMAGE=${OPS_IMAGE}\n`);
   writeFileSync(join(supabase, "docker/docker-compose.yml"), "services: {}\n");
   writeFileSync(join(config, "minddy.env"), "MINDDY_PUBLIC_APP_URL=https://tickets.example.com\nADMIN_EMAILS=ops@example.com\n");
-  const settings = `MINDDY_MODE=${mode}\nMINDDY_ENV_FILE=${config}/minddy.env\nMINDDY_DEPLOY_DIR=${release}\n${mode === "full" ? `MINDDY_SUPABASE_DIR=${supabase}\n` : ""}`;
+  const settings = `MINDDY_MODE=${mode}\nMINDDY_ENV_FILE=${config}/minddy.env\nMINDDY_DEPLOY_DIR=${deployDir}\n${mode === "full" ? `MINDDY_SUPABASE_DIR=${supabase}\n` : ""}`;
   writeFileSync(join(dir, "settings"), settings);
   if (configured) writeFileSync(join(config, "minddyctl.conf"), settings);
   const log = join(dir, "calls.log");
@@ -49,27 +53,51 @@ case "$*" in
   *"ps --all --format json"*) printf '%s\\n' '{"Service":"minddy","State":"running","Health":"healthy"}' '{"Service":"db","State":"exited","Health":""}' ;;
   *" ops doctor "*"--json"*) printf '{\\n  "findings": [{ "name": "Container health", "state": "pass", "detail": "all running" }]\\n}\\n' ;;
   *" backup-open "*) echo "✓ archive opened"; echo "scope=complete"; echo "mode=${mode}" ;;
+  *"exec -T minddy node"*) echo "\${SERVED_RELEASE:-}" ;;
+  *" update-check "*) [ -z "\${REFUSE_UPDATE:-}" ] || { echo "minddy-ops: $REFUSE_UPDATE" >&2; exit 1; } ;;
+  *" verify-blob "*) [ -z "\${BAD_SIGNATURE:-}" ] || exit 1 ;;
 ${failOps ? `  *" ops ${failOps} "*) exit 3 ;;
 ` : ""}esac
 exit 0
 `);
-  // GitHub answers the latest release with a redirect to its tag.
-  writeFileSync(join(bin, "curl"), `#!/bin/sh\nprintf 'curl :: %s\\n' "$*" >> "${log}"\nprintf 'HTTP/2 302\\r\\nlocation: https://github.com/mangue-dev/minddy/releases/tag/v0.52.1\\r\\n\\r\\n'\n`);
+  // GitHub answers the latest release with a redirect to its tag, the
+  // production branch with the compatibility table (0.53.0 is not published
+  // yet), and the release downloads with the bundle of UPDATE_BUNDLE.
+  writeFileSync(join(bin, "curl"), `#!/bin/sh
+printf 'curl :: %s\\n' "$*" >> "${log}"
+output=""
+previous=""
+for arg do
+  [ "$previous" = -o ] && output=$arg
+  previous=$arg
+done
+case "$*" in
+  *-fsSI*) printf 'HTTP/2 302\\r\\nlocation: https://github.com/mangue-dev/minddy/releases/tag/v0.52.1\\r\\n\\r\\n' ;;
+  *raw.githubusercontent.com*) printf '{\\n  "entries": [\\n' ; for v in 0.50.0 0.51.0 0.52.0 0.52.1 0.53.0; do printf '    {\\n      "minddyRelease": "%s",\\n      "tag": "v%s"\\n    },\\n' "$v" "$v"; done; printf '  ]\\n}\\n' ;;
+  *.sigstore.json) printf '{}' > "$output" ;;
+  *minddy-self-hosted.tar.gz) [ -n "\${UPDATE_BUNDLE:-}" ] || exit 22; cp "$UPDATE_BUNDLE" "$output" ;;
+esac
+`);
   chmodSync(join(bin, "curl"), 0o755);
+  // A Cosign older than 3 on the host: minddyctl verifies with the pinned image instead.
+  writeFileSync(join(bin, "cosign"), "#!/bin/sh\necho 'GitVersion:    v2.4.0'\n");
+  chmodSync(join(bin, "cosign"), 0o755);
   writeFileSync(join(bin, "systemctl"), `#!/bin/sh\nprintf 'systemctl :: %s\\n' "$*" >> "${log}"\n`);
   chmodSync(join(bin, "systemctl"), 0o755);
   chmodSync(join(bin, "id"), 0o755);
   chmodSync(join(bin, "docker"), 0o755);
-  const run = (...args) => spawnSync("sh", [join(release, "minddyctl"), ...args], {
+  const runWith = (extra, ...args) => spawnSync("sh", [join(deployDir, "minddyctl"), ...args], {
     encoding: "utf8",
     env: {
       ...process.env, PATH: `${bin}:${process.env.PATH}`, MINDDY_CONFIG_DIR: config, MINDDY_STATE_DIR: state,
       MINDDY_SYSTEMD_DIR: systemdDir, MINDDY_SYSTEMD_RUN: systemdRun, MINDDY_APP_UID: String(process.getuid()),
+      MINDDY_PREFIX: prefix, ...extra,
     },
   });
+  const run = (...args) => runWith({}, ...args);
   const calls = () => readFileSync(log, "utf8").trim().split("\n");
   writeFileSync(log, "");
-  return { run, calls, release, config, supabase, state, systemdDir };
+  return { run, runWith, calls, dir, prefix, release, config, supabase, state, systemdDir };
 }
 
 test("version reads the release file", (t) => {
@@ -308,13 +336,18 @@ test("status --json prints the state the admin dashboard reads", (t) => {
   assert.ok(!Number.isNaN(Date.parse(status.generatedAt)));
 });
 
-test("the agent writes its state and asks GitHub for the latest release at most every six hours", (t) => {
+test("the agent writes its state and checks the published releases at most every six hours", (t) => {
   const { run, calls, state } = sandbox(t);
   assert.equal(run("agent").status, 0);
-  assert.equal(readState(state).latestRelease, "0.52.1");
+  const status = readState(state);
+  // 0.53.0 has a row but no published release yet.
+  assert.equal(status.latestRelease, "0.52.1");
+  assert.equal(status.nextRelease, "0.52.0", "one release at a time");
   assert.equal(run("agent").status, 0);
-  assert.equal(calls().filter((line) => line.startsWith("curl ::")).length, 1, "the release check is cached");
-  assert.match(calls().find((line) => line.startsWith("curl ::")), /--proto =https https:\/\/github\.com\/mangue-dev\/minddy\/releases\/latest/);
+  const checks = calls().filter((line) => line.startsWith("curl ::"));
+  assert.equal(checks.length, 2, "the release check is cached");
+  assert.match(checks[0], /--proto =https https:\/\/github\.com\/mangue-dev\/minddy\/releases\/latest/);
+  assert.match(checks[1], /--proto =https https:\/\/raw\.githubusercontent\.com\/mangue-dev\/minddy\/production\/deploy\/self-hosted\/compatibility\.json/);
   assert.equal(statSync(join(state, "ops/requests")).mode & 0o777, 0o700, "only the application user writes requests");
 });
 
@@ -417,4 +450,151 @@ test("agent install turns on the timer and the request watcher", (t) => {
   assert.ok(steps(calls).includes("enable --now minddy-agent.timer minddy-agent.path"));
   assert.equal(run("agent", "remove").status, 0);
   assert.ok(!readdirSync(systemdDir).some((name) => name.startsWith("minddy-agent.")));
+});
+
+const NEXT_APP_IMAGE = `ghcr.io/mangue-dev/minddy@sha256:${"c".repeat(64)}`;
+const NEXT_OPS_IMAGE = `ghcr.io/mangue-dev/minddy-ops@sha256:${"d".repeat(64)}`;
+
+/** The 0.52.0 bundle the release workflow would publish, unsigned: the stub cosign accepts it. */
+function nextBundle(dir, version = "0.52.0") {
+  const root = join(dir, `bundle-${version}`);
+  mkdirSync(join(root, "minddy"), { recursive: true });
+  writeFileSync(join(root, "minddy/release.env"), `MINDDY_RELEASE=${version}\nMINDDY_IMAGE=${NEXT_APP_IMAGE}\nMINDDY_OPS_IMAGE=${NEXT_OPS_IMAGE}\nCADDY_IMAGE=caddy:2.11\nSCHEDULER_IMAGE=node:24\n`);
+  copyFileSync(join(ROOT, "deploy/self-hosted/minddyctl"), join(root, "minddy/minddyctl"));
+  const archive = join(dir, `bundle-${version}.tar.gz`);
+  const tar = spawnSync("tar", ["-czf", archive, "-C", root, "minddy"]);
+  assert.equal(tar.status, 0, String(tar.stderr));
+  return archive;
+}
+
+function updateSandbox(t, options = {}) {
+  const box = sandbox(t, { mode: "managed", prefixed: true, ...options });
+  writeFileSync(join(box.config, "backup.passphrase"), "a long enough passphrase\n");
+  writeFileSync(join(box.config, "minddy.env"), `MINDDY_RELEASE=0.51.0\nMINDDY_IMAGE=${APP_IMAGE}\nMINDDY_PUBLIC_APP_URL=https://tickets.example.com\n`);
+  const bundle = nextBundle(box.dir);
+  const update = (extra, ...args) => box.runWith({ UPDATE_BUNDLE: bundle, SERVED_RELEASE: "0.52.0", ...extra }, "update", ...args);
+  const readUpdate = () => JSON.parse(readFileSync(join(box.state, "status/update.json"), "utf8"));
+  const env = () => readFileSync(join(box.config, "minddy.env"), "utf8");
+  return { ...box, update, readUpdate, env };
+}
+
+test("the bundle signer is the one install.sh checks", () => {
+  const values = (file) => Object.fromEntries(
+    ["SIGNER", "ISSUER", "COSIGN_IMAGE", "BUNDLE", "REPOSITORY"].map((key) => [key, readFileSync(join(ROOT, file), "utf8").match(new RegExp(`^${key}=(.+)$`, "m"))?.[1]]),
+  );
+  assert.deepEqual(values("deploy/self-hosted/minddyctl"), values("deploy/self-hosted/install.sh"));
+});
+
+test("update --check names the next release without changing anything", (t) => {
+  const { update, calls, state } = updateSandbox(t);
+  const result = update({}, "--check");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /minddy 0\.51\.0 runs; 0\.52\.0 is the next release, 0\.52\.1 the newest\./);
+  assert.match(result.stdout, /releases\/tag\/v0\.52\.0/);
+  assert.ok(!steps(calls).some((step) => step && /backup|pull|up -d/.test(step)));
+  assert.equal(existsSync(join(state, "status/update.json")), false);
+});
+
+test("update backs up, pins the new release, migrates, starts and checks the served version", (t) => {
+  const { update, calls, readUpdate, env, prefix, config, state } = updateSandbox(t);
+  const result = update({}, "--yes");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /✓ minddy 0\.52\.0 runs and answers/);
+  const log = calls();
+  const order = [
+    /^curl :: .*releases\/download\/v0\.52\.0\/minddy-self-hosted\.tar\.gz$/,
+    / verify-blob .*--certificate-identity https:\/\/github\.com\/mangue-dev\/minddy\/\.github\/workflows\/release\.yml@refs\/heads\/production/,
+    new RegExp(`--network none .*${NEXT_OPS_IMAGE} update-check --from 0\\.51\\.0$`),
+    new RegExp(`^ops=${OPS_IMAGE} .* ops backup --output `),
+    new RegExp(`^ops=${NEXT_OPS_IMAGE} .* pull --quiet$`),
+    new RegExp(`^ops=${NEXT_OPS_IMAGE} .* ops bootstrap$`),
+    / up -d --remove-orphans --wait/,
+    / exec -T minddy node /,
+  ];
+  let position = -1;
+  for (const pattern of order) {
+    const next = log.findIndex((line, index) => index > position && pattern.test(line));
+    assert.ok(next > position, `${pattern} runs in order`);
+    position = next;
+  }
+  assert.equal(readlinkSync(join(prefix, "current")), "releases/v0.52.0");
+  assert.ok(existsSync(join(prefix, "releases/v0.51.0/minddyctl")), "the previous release stays for rollback");
+  assert.match(env(), new RegExp(`^MINDDY_RELEASE=0\\.52\\.0$`, "m"));
+  assert.ok(env().split("\n").includes(`MINDDY_IMAGE=${NEXT_APP_IMAGE}`), "the new application image is pinned");
+  assert.match(env(), /^CADDY_IMAGE=caddy:2\.11$/m);
+  assert.match(env(), /^MINDDY_PUBLIC_APP_URL=https:\/\/tickets\.example\.com$/m, "the rest of the file is kept");
+  assert.equal(statSync(join(config, "minddy.env")).mode & 0o777, 0o600);
+  assert.match(readFileSync(join(config, "minddy.env.before-update"), "utf8"), /^MINDDY_RELEASE=0\.51\.0$/m);
+  const status = readUpdate();
+  assert.deepEqual([status.from, status.to, status.state], ["0.51.0", "0.52.0", "succeeded"]);
+  assert.ok(Date.parse(status.finishedAt) >= Date.parse(status.startedAt));
+  assert.deepEqual(readdirSync(state).filter((name) => name.startsWith("update")), [], "the work folder and the lock are removed");
+});
+
+test("an update whose new release does not answer as itself goes back to the previous one", (t) => {
+  const { update, calls, readUpdate, env, prefix } = updateSandbox(t);
+  const result = update({ SERVED_RELEASE: "0.51.0" }, "--yes");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /the update to 0\.52\.0 failed and minddy 0\.51\.0 runs again/);
+  assert.equal(readlinkSync(join(prefix, "current")), "releases/v0.51.0");
+  assert.match(env(), /^MINDDY_RELEASE=0\.51\.0$/m);
+  assert.ok(env().includes(`MINDDY_IMAGE=${APP_IMAGE}`));
+  const status = readUpdate();
+  assert.equal(status.state, "rolled-back");
+  assert.match(status.error, /answers as 0\.51\.0 instead of minddy 0\.52\.0/);
+  const starts = calls().filter((line) => / up -d --remove-orphans --wait/.test(line));
+  assert.equal(starts.length, 2, "started on the new release, then on the previous one");
+  assert.ok(starts[1].startsWith(`ops=${OPS_IMAGE} `), "the previous release's tooling starts it again");
+});
+
+test("an update refused by the new release's compatibility table or its signature changes nothing", (t) => {
+  for (const [extra, reason] of [
+    [{ REFUSE_UPDATE: "minddy moves one release at a time: update to 0.51.5 first." }, /update to 0\.51\.5 first/],
+    [{ BAD_SIGNATURE: "1" }, /not signed by the minddy release workflow/],
+  ]) {
+    const { update, calls, readUpdate, env, prefix } = updateSandbox(t);
+    const result = update(extra, "--yes");
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, reason);
+    assert.equal(readlinkSync(join(prefix, "current")), "releases/v0.51.0");
+    assert.match(env(), /^MINDDY_RELEASE=0\.51\.0$/m);
+    assert.ok(!steps(calls).some((step) => step && / ops backup | up -d /.test(step)), "no backup, no restart");
+    assert.equal(readUpdate().state, "failed");
+    assert.match(readUpdate().error, reason);
+  }
+});
+
+test("update moves one release at a time and only forward", (t) => {
+  const { update } = updateSandbox(t);
+  assert.match(update({}, "--to", "0.52.1", "--yes").stderr, /update to 0\.52\.0 first \(sudo minddyctl update --to 0\.52\.0\), then to 0\.52\.1/);
+  assert.match(update({}, "--to", "v0.50.0", "--yes").stderr, /update only moves forward/);
+  assert.match(update({}, "--to", "latest").stderr, /--to needs a release/);
+  assert.match(update({}).stderr, /add --yes to run it without a terminal/);
+});
+
+test("rollback puts the release before the last update back, once", (t) => {
+  const { update, runWith, env, prefix } = updateSandbox(t);
+  assert.equal(update({}, "--yes").status, 0);
+  const result = runWith({}, "rollback", "--yes");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /✓ minddy 0\.51\.0 runs again/);
+  assert.equal(readlinkSync(join(prefix, "current")), "releases/v0.51.0");
+  assert.match(env(), /^MINDDY_RELEASE=0\.51\.0$/m);
+  assert.match(runWith({}, "rollback", "--yes").stderr, /there is no update to undo/);
+});
+
+test("the agent runs an update request with the release it chose itself", (t) => {
+  const { runWith, state, config, prefix } = updateSandbox(t);
+  writeFileSync(join(config, "backup.passphrase"), "a long enough passphrase\n");
+  mkdirSync(join(state, "ops/requests"), { recursive: true });
+  writeFileSync(join(state, `ops/requests/${REQUEST_ID}.json`), requestLine("update"));
+  const bundle = nextBundle(join(state, ".."), "0.52.0");
+  const result = runWith({ UPDATE_BUNDLE: bundle, SERVED_RELEASE: "0.52.0" }, "agent");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readlinkSync(join(prefix, "current")), "releases/v0.52.0");
+  const status = readState(state);
+  assert.equal(status.operations[0].operation, "update");
+  assert.equal(status.operations[0].state, "succeeded");
+  assert.equal(status.update.state, "succeeded");
+  assert.equal(status.release, "0.52.0", "the state names the release the deployment file pins");
 });

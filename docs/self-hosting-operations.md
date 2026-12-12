@@ -191,10 +191,15 @@ service, the free space of the data directory, the last backup and archive
 check, the last diagnostic and the recent results. The scheduled jobs are not
 in it: the scheduler reports each run to the app itself (see
 [scheduled jobs](self-hosting.md#scheduled-jobs)).
-It also carries the latest published release: the agent asks GitHub at most
-every six hours (a `HEAD` request on the latest release page, cached in
-`status/latest-release`). `MINDDY_UPDATE_CHECK=0` in
-`/etc/minddy/minddyctl.conf` turns that request off.
+It also carries the published releases: at most every six hours the agent
+reads the latest release tag from GitHub (a `HEAD` request on the latest
+release page) and the release list of `deploy/self-hosted/compatibility.json`
+on the `production` branch, and caches the result in `status/releases`. The
+state reports `latestRelease` and `nextRelease`, the release after the
+installed one, which the dashboard's **Update** button installs.
+`MINDDY_UPDATE_CHECK=0` in `/etc/minddy/minddyctl.conf` turns these requests
+off. The last update's progress and result, `status/update.json`, is embedded
+as `update`.
 
 ### Threat model
 
@@ -204,14 +209,16 @@ The agent treats each file as hostile:
 - the name must be `<uuid>.json`, the file a regular file (never a symlink),
   at most 200 bytes and one line;
 - the whole line must match the one canonical form
-  `{"id":"<uuid>","operation":"backup|restart|doctor","requestedAt":"<ISO date>"}`,
+  `{"id":"<uuid>","operation":"backup|restart|doctor|update","requestedAt":"<ISO date>"}`,
   with the id equal to the file name, so no parameter reaches a command;
 - at most five requests are read per run and one operation runs at a time;
   dot files (the app's temporary files) are removed after a minute.
 
 A refused request is deleted and logged to journald as
-`minddy-agent: refused <name>: <reason>`; nothing runs. The operations themselves are the `minddyctl backup`, `restart` and
-`doctor` commands, unchanged. The app records who asked for each operation in
+`minddy-agent: refused <name>: <reason>`; nothing runs. The operations themselves are the `minddyctl backup`, `restart`,
+`doctor` and `update --yes` commands, unchanged. No release reaches the agent
+from the app: `update` installs the release after the installed one, which the
+agent computes itself. The app records who asked for each operation in
 `app_config` (`instance_operations_history`, the last 20) after checking the
 administrator session and a recent second factor; the agent never trusts the
 request for identity. Read the agent's log with
@@ -220,6 +227,50 @@ request for identity. Read the agent's log with
 `minddyctl restart` recreates the `minddy` container alone with its rendered
 environment and waits for its health check, which is how a variable that
 applies after a restart takes effect.
+
+## Updates of a minddyctl server
+
+`minddyctl update` moves a server installed with `install.sh` to the next
+published release; the dashboard's **Update** button runs the same command
+through the agent. The public guide is
+[Instance updates](../content/documentation/en/update-an-instance.md#minddyctl).
+The steps, each recorded in `status/update.json` (`download`, `backup`,
+`pull`, `migrate`, `start`, `check`, then `rollback` on failure):
+
+1. download the release bundle and verify its Sigstore signature against the
+   release workflow, with the same signer, issuer and cosign image as
+   `install.sh`;
+2. unpack it into `/opt/minddy/releases/v<target>` (an existing folder is
+   reused only when its `release.env` is identical), pull the target's
+   `minddy-ops` image and run its `update-check`, which refuses a target with
+   no row in its own compatibility table, a skipped release, a move backwards,
+   and, in the full profile, a change of the official Supabase release;
+3. run `minddyctl backup` and record the archive name;
+4. save `minddy.env` as `minddy.env.before-update`, write the target's five
+   pins (`MINDDY_RELEASE`, `MINDDY_IMAGE`, `MINDDY_OPS_IMAGE`, `CADDY_IMAGE`,
+   `SCHEDULER_IMAGE`) into `minddy.env`, point `/opt/minddy/current` at the
+   target and pull the images;
+5. render the application environment and run the target's `bootstrap`
+   (migrations), then start the stack;
+6. ask the running application for `/api/version` from inside its container
+   and compare `release` with the target.
+
+A failure before step 4 changes nothing. A failure from step 4 on restores
+`minddy.env.before-update` and the previous `current` link and starts the
+previous release again, without touching the database: each release's
+migrations stay compatible with the release before it (see
+[database environments](database-environments.md)). `minddyctl rollback` does
+the same by hand while `minddy.env.before-update` exists. When the previous
+release does not start either, the state stays `failed` at step `rollback` and
+the operator restores the pre-update archive.
+
+The application reports its own release in `/api/version` from
+`NEXT_PUBLIC_APP_VERSION`; the release workflow also builds the image with
+`MINDDY_GIT_COMMIT_SHA`, so a self-hosted instance shows the new-version banner
+after an update like the hosted one. A server whose `minddyctl` predates
+`update` moves with `install.sh --update`, which places the target release
+without switching to it and runs that release's `minddyctl update --to
+<target>`.
 
 ## Complete cold backup for the full reference profile
 

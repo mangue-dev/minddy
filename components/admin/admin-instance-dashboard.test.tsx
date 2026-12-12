@@ -72,7 +72,7 @@ const variables = [
 // What the agent reported: one service down, a backup, no operation running.
 let instanceStatus: Record<string, unknown>;
 const agentStatus = () => ({
-  transport: "agent", generatedAt: new Date().toISOString(), release: "v0.51.0", latestRelease: "v0.52.1", mode: "full",
+  transport: "agent", generatedAt: new Date().toISOString(), release: "0.51.0", latestRelease: "0.52.1", nextRelease: "0.52.0", update: null, mode: "full",
   services: [{ name: "minddy", state: "running", health: "healthy" }, { name: "storage", state: "exited", health: "" }],
   disk: { path: "/var/lib/minddy", availableBytes: 40e9, totalBytes: 80e9 },
   backup: { ok: true, finishedAt: new Date().toISOString(), archive: "a.tar.age", bytes: 1e8, scope: "full", error: null, warnings: [] },
@@ -250,7 +250,6 @@ describe("Instance health (MIN-1146)", () => {
   it("shows the services that need attention and links a missing variable to its row", () => {
     expect(host.textContent).toContain("1 service needs attention");
     expect(host.textContent).toContain("storage");
-    expect(host.textContent).toContain("Version v0.52.1 is available.");
     const link = Array.from(host.querySelectorAll("a")).find((a) => a.textContent === "INVITATION_EMAIL_FROM")!;
     expect(link.getAttribute("href")).toBe("#instance-variable-INVITATION_EMAIL_FROM");
     // A variable the tab cannot edit is named, not linked.
@@ -303,6 +302,48 @@ describe("Instance health (MIN-1146)", () => {
     expect(host.textContent).toContain("sudo minddyctl logs scheduler");
   });
 
+  it("offers the next release with its notes, and updates after a confirmation (MIN-853)", async () => {
+    expect(host.textContent).toContain("Update available");
+    expect(host.textContent).toContain("Releases install one at a time. The newest is 0.52.1.");
+    const notes = Array.from(host.querySelectorAll("a")).find((a) => a.textContent === "Release notes")!;
+    expect(notes.getAttribute("href")).toBe("https://github.com/mangue-dev/minddy/releases/tag/v0.52.0");
+    await flush(() => button("Update", host).click());
+    const dialog = document.querySelector('[role="alertdialog"]')!;
+    expect(dialog.textContent).toContain("Update to 0.52.0?");
+    expect(dialog.textContent).toContain("If 0.52.0 doesn’t start, 0.51.0 comes back on its own.");
+    expect(fetchMock.mock.calls.some(([url]) => url === "/api/admin/instance/operations")).toBe(false);
+    await flush(() => button("Update", dialog).click());
+    await flush();
+    const call = fetchMock.mock.calls.find(([url]) => url === "/api/admin/instance/operations")!;
+    expect(JSON.parse(String(call[1]?.body))).toEqual({ operation: "update" });
+  });
+
+  it("says the instance is up to date when there is no next release", async () => {
+    await renderWith({ ...agentStatus(), release: "0.52.1", nextRelease: null });
+    expect(host.textContent).toContain("Up to date");
+    expect(host.textContent).not.toContain("Update available");
+    expect(button("Update", host)).toBeUndefined();
+  });
+
+  it("shows the step of an update under way instead of the button", async () => {
+    const update = { from: "0.51.0", to: "0.52.0", state: "running", step: "migrate", startedAt: new Date().toISOString(), finishedAt: null, error: null, archive: null };
+    await renderWith({ ...agentStatus(), update });
+    expect(host.textContent).toContain("Updating to 0.52.0");
+    expect(host.textContent).toContain("Updating the database.");
+    expect(button("Update", host)).toBeUndefined();
+  });
+
+  it("says when an update went back to the previous release, with minddyctl's reason", async () => {
+    const update = {
+      from: "0.51.0", to: "0.52.0", state: "rolled-back", step: null, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(),
+      error: "the application answers as 0.51.0 instead of minddy 0.52.0.", archive: null,
+    };
+    await renderWith({ ...agentStatus(), update });
+    expect(host.textContent).toContain("Update to 0.52.0 failed");
+    expect(host.textContent).toContain("0.51.0 runs again, with the same data.");
+    expect(host.textContent).toContain("the application answers as 0.51.0 instead of minddy 0.52.0.");
+  });
+
   it("shows the commands to run on the server without an agent", async () => {
     instanceStatus = { ...agentStatus(), transport: "none", generatedAt: null, services: [], disk: null, backup: null, canOperate: false };
     await flush(() => root.unmount());
@@ -313,6 +354,7 @@ describe("Instance health (MIN-1146)", () => {
     expect(host.textContent).toContain("sudo minddyctl agent install");
     expect(host.textContent).toContain("sudo minddyctl backup");
     expect(host.textContent).toContain("sudo minddyctl restart");
+    expect(host.textContent).toContain("sudo minddyctl update");
     expect(button("Back up now")).toBeUndefined();
   });
 });

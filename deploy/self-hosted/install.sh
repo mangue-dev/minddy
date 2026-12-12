@@ -13,7 +13,10 @@
 #                     (Debian and Ubuntu only);
 #   --adopt           takes over an instance installed from the sources;
 #   --restore         runs minddyctl restore <archive> instead of install, to
-#                     move an instance to a new server (MIN-1145).
+#                     move an instance to a new server (MIN-1145);
+#   --update          updates an installed server with the minddyctl of the
+#                     downloaded release, for a server whose minddyctl has no
+#                     update command yet (MIN-853).
 #
 # To read before running: download this file and its signature from the
 # GitHub release, verify them as the self-hosting guide shows, then run
@@ -66,6 +69,7 @@ for arg do
   case $arg in
     --adopt) action=adopt ;;
     --restore) action=restore ;;
+    --update) action=update ;;
     --install-docker) install_docker=yes ;;
     *) set -- "$@" "$arg" ;;
   esac
@@ -198,14 +202,22 @@ case $tag in
   [0-9]*.[0-9]*.[0-9]*) ;;
   *) fail "the bundle does not name its release." ;;
 esac
-# An installed server keeps its release: this script installs, it does not
-# update. Moving to another release migrates the database before the new
-# application starts, which the update procedure does.
+# An installed server keeps its release: installing again does not update it.
+# Moving to another release backs up, migrates the database and can go back,
+# which minddyctl update does. --update hands the server to the update of the
+# downloaded release, whose files are placed without switching to them.
+running=""
 if [ -f "$CONFIG_DIR/minddyctl.conf" ] && [ -f "$PREFIX/current/release.env" ]; then
   running=$(sed -n 's/^MINDDY_RELEASE=//p' "$PREFIX/current/release.env" | head -n 1)
-  if [ "$running" != "$tag" ]; then
-    fail "minddy v$running is installed on this server. To move to v$tag, follow the update procedure: https://www.minddy.app/docs/update-an-instance. Nothing was changed."
+fi
+if [ "$action" = update ]; then
+  [ -n "$running" ] || fail "minddy is not installed on this server: run the installer without --update. Nothing was changed."
+  if [ "$running" = "$tag" ]; then
+    say "✓ minddy v$tag is already installed."
+    exit 0
   fi
+elif [ -n "$running" ] && [ "$running" != "$tag" ]; then
+  fail "minddy v$running is installed on this server. To move to v$tag, run sudo minddyctl update. If minddyctl has no update command, run this installer again with --update. Nothing was changed."
 fi
 target="$PREFIX/releases/v$tag"
 if [ -d "$target" ]; then
@@ -215,15 +227,21 @@ else
   mv "$work/unpacked/minddy" "$target"
   chmod -R go-w "$target"
 fi
-ln -sfn "releases/v$tag" "$PREFIX/current"
-ln -sfn "$PREFIX/current/minddyctl" "$BIN_DIR/minddyctl"
-say "✓ minddy v$tag in $target"
-say ""
+ctl="$PREFIX/current/minddyctl"
+if [ "$action" = update ]; then
+  ctl="$target/minddyctl"
+  set -- --to "$tag" "$@"
+else
+  ln -sfn "releases/v$tag" "$PREFIX/current"
+  ln -sfn "$PREFIX/current/minddyctl" "$BIN_DIR/minddyctl"
+  say "✓ minddy v$tag in $target"
+  say ""
+fi
 rm -rf "$work"
 trap - EXIT INT TERM
 
 # The questions need the terminal even when this script comes from a pipe.
 if [ ! -t 0 ] && has_terminal; then
-  exec "$PREFIX/current/minddyctl" "$action" "$@" < "$TTY"
+  exec "$ctl" "$action" "$@" < "$TTY"
 fi
-exec "$PREFIX/current/minddyctl" "$action" "$@"
+exec "$ctl" "$action" "$@"

@@ -27,6 +27,10 @@ COPY . .
 # Runtime configuration is intentionally not supplied at build time. The
 # application validates operator settings during process startup instead.
 ENV NEXT_TELEMETRY_DISABLED=1
+# The commit the release workflow builds (MIN-853): /api/version reports it and
+# open tabs compare it with their own to offer a reload after an update.
+ARG MINDDY_GIT_COMMIT_SHA=""
+ENV MINDDY_GIT_COMMIT_SHA=$MINDDY_GIT_COMMIT_SHA
 
 RUN pnpm run build
 
@@ -36,6 +40,8 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
+ARG MINDDY_GIT_COMMIT_SHA=""
+ENV MINDDY_GIT_COMMIT_SHA=$MINDDY_GIT_COMMIT_SHA
 
 WORKDIR /app
 

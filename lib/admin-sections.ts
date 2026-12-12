@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Activity, Clock01Icon, DatabaseIcon, Refresh01Icon, ServerStack01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon } from "@hugeicons/core-free-icons";
+import { Activity, Clock01Icon, Download01Icon, DatabaseIcon, Refresh01Icon, ServerStack01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import type { AppIcon } from "@/components/icon";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -28,6 +28,7 @@ export const ADMIN_SECTIONS = {
   modelsDecision: "models-decision",
   modelsByok: "models-byok",
   instanceHealth: "instance-health",
+  instanceUpdates: "instance-updates",
   instanceBackups: "instance-backups",
   instanceJobs: "instance-jobs",
   instanceMaintenance: "instance-maintenance",
@@ -178,7 +179,14 @@ export function useAdminSections(): AdminSection[] {
         tab: "instance",
         icon: Activity,
         title: t("health.title"),
-        keywords: [t("health.features"), t("health.services"), t("health.disk"), t("health.version"), "health", "status", "capabilities", "docker"],
+        keywords: [t("health.features"), t("health.services"), t("health.disk"), "health", "status", "capabilities", "docker"],
+      }),
+      section({
+        id: ADMIN_SECTIONS.instanceUpdates,
+        tab: "instance",
+        icon: Download01Icon,
+        title: t("health.updates"),
+        keywords: [t("health.version"), t("health.updateButton"), t("health.releaseNotes"), "update", "upgrade", "release", "version", "minddyctl"],
       }),
       section({
         id: ADMIN_SECTIONS.instanceBackups,

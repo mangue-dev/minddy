@@ -23,6 +23,9 @@ Sigstore signature before unpacking it. `minddyctl` then runs the installer,
 migrations and doctor in the `minddy-ops` image built from
 [`ops.Dockerfile`](ops.Dockerfile). See
 [docs/self-hosting.md](../../docs/self-hosting.md#installation-one-command-on-a-server).
+`sudo minddyctl update` later moves the server to the next release, with a
+backup first and a return to the previous release on failure; see
+[updates of a minddyctl server](../../docs/self-hosting-operations.md#updates-of-a-minddyctl-server).
 
 From a clone of the release tag, use `pnpm self-host:install`. It makes
 the same configuration explicit, refuses to replace an existing environment

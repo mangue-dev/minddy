@@ -345,6 +345,8 @@ installation wizard and the manual show.
 | `up`, `down`, `status`, `logs` | Compose operations on the installed profile; `up` rewrites `minddy.env.app` and recompiles the Edge Functions bundle |
 | `migrate` | Applies pending migrations from the ops container |
 | `doctor` | Runs the doctor with the Compose state and Docker data-root facts the container cannot see |
+| `update` | Moves to the next published release: verified download, backup, new image pins, migrations, start and check, with an automatic return to the previous release on failure (`--check` only reports the next release) |
+| `rollback` | Returns to the release before the last update, keeping the data |
 | `version` | Prints the installed release |
 
 The ops service never receives the Docker socket. `minddyctl` runs Compose on
@@ -368,9 +370,10 @@ turn `MINDDY_CONFIG_OVERRIDES` on.
 
 The installer does not change the release of an installed server: when
 `/etc/minddy/minddyctl.conf` exists and `/opt/minddy/current` holds another
-release, it stops before unpacking anything. Updates through `minddyctl` are
-a later step; until then, the procedures of the
-[operations runbook](self-hosting-operations.md) apply. Backups and restores
+release, it stops before unpacking anything and points to `minddyctl update`
+(see [updates of a minddyctl server](self-hosting-operations.md#updates-of-a-minddyctl-server)).
+`install.sh --update` covers a server whose `minddyctl` has no `update` yet.
+Backups and restores
 are `minddyctl backup` and `minddyctl restore`: installation asks for the
 backup passphrase and turns on a daily backup, and `install.sh --restore
 <archive>` rebuilds an instance on a new server (see

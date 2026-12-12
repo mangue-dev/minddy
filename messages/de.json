@@ -5380,7 +5380,37 @@
       "noAgentTitle": "Kein Host-Agent auf diesem Server",
       "noAgent": "Installiere ihn, um Dienste, Speicherplatz und Backups hier zu sehen und Vorgänge von dieser Seite aus zu starten:",
       "version": "Version",
-      "versionAvailable": "Version {latest} ist verfügbar.",
+      "updates": "Updates",
+      "upToDate": "Aktuell",
+      "updateAvailable": "Update verfügbar",
+      "updateOneAtATime": "Versionen werden einzeln installiert. Die neueste ist {latest}.",
+      "releaseNotes": "Versionshinweise",
+      "updateButton": "Aktualisieren",
+      "updateConfirmTitle": "Auf {to} aktualisieren?",
+      "updateConfirmDescription": "minddy sichert die Instanz und reagiert dann einige Minuten nicht, während {to} installiert wird. Startet {to} nicht, kehrt {from} von selbst zurück.",
+      "updateConfirmDescriptionUnknown": "minddy sichert die Instanz und reagiert dann einige Minuten nicht, während {to} installiert wird. Startet {to} nicht, kehrt die aktuelle Version von selbst zurück.",
+      "updateStarted": "Update angefordert.",
+      "updateRunning": "Update auf {release}",
+      "updateRunningUnknown": "Update läuft",
+      "updateWaiting": "Warte auf den Host-Agent.",
+      "updateRestarting": "minddy startet neu. Diese Seite prüft alle paar Sekunden erneut.",
+      "updateStep": {
+        "download": "Version wird heruntergeladen und geprüft.",
+        "backup": "Instanz wird gesichert.",
+        "pull": "Neue Images werden heruntergeladen.",
+        "migrate": "Datenbank wird aktualisiert.",
+        "start": "Neue Version wird gestartet.",
+        "check": "Neue Version wird geprüft.",
+        "rollback": "Die neue Version ist nicht gestartet. Zurück zur vorherigen."
+      },
+      "updateLast": "Letztes Update",
+      "updateSucceeded": "{from} auf {to}, {time}",
+      "updateFailed": "Update auf {to} fehlgeschlagen, {time}",
+      "updateRolledBackHint": "{from} läuft wieder, mit denselben Daten.",
+      "updateFailedHint": "Nichts wurde geändert: {from} läuft weiter.",
+      "updateRollbackFailedHint": "Auch die vorherige Version ist nicht gestartet. Führe auf dem Server sudo minddyctl rollback aus oder stelle die Sicherung wieder her.",
+      "updateOnServer": "Nächste Version installieren",
+      "updateLocal": "Die lokale Instanz wird mit der Desktop-App aktualisiert.",
       "services": "Dienste",
       "servicesRunning": "{count, plural, one {# Dienst läuft} other {# Dienste laufen}}",
       "servicesProblems": "{count, plural, one {# Dienst braucht Aufmerksamkeit} other {# Dienste brauchen Aufmerksamkeit}}",
@@ -5467,7 +5497,8 @@
       "operation": {
         "backup": "Backup",
         "restart": "Neustart",
-        "doctor": "Diagnose"
+        "doctor": "Diagnose",
+        "update": "Update"
       },
       "operationState": {
         "pending": "Wartet",
@@ -5482,7 +5513,8 @@
         "agent_unavailable": "Der Host-Agent antwortet nicht. Prüfe ihn auf dem Server und versuche es erneut.",
         "cloud": "minddy Cloud übernimmt diese Vorgänge für dich.",
         "unavailable": "Die Anfrage konnte nicht auf dem Server gespeichert werden. Versuche es erneut.",
-        "unknown_operation": "Diesen Vorgang gibt es nicht."
+        "unknown_operation": "Diesen Vorgang gibt es nicht.",
+        "up_to_date": "Diese Instanz läuft bereits mit der neuesten Version."
       },
       "reauthDescription": "Gib einen Code aus deiner Authentifizierungs-App ein, um diesen Vorgang zu starten.",
       "loadError": "Der Zustand der Instanz konnte nicht geladen werden.",

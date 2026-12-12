@@ -14,6 +14,9 @@
 #   /var/lib/minddy/status/       results of the last backup, verification and agent operations
 #   /var/lib/minddy/ops/          the host agent's channel with the application (MIN-1146):
 #                                 state/ (read-only for the app), requests/ (written by the app)
+#
+# `minddyctl update` (MIN-853) unpacks the next release beside the running one,
+# then moves /opt/minddy/current to it; `minddyctl rollback` moves it back.
 
 set -eu
 
@@ -34,6 +37,15 @@ RESULTS_DIR="$STATUS_DIR/operations"
 # The application image runs as this user (Dockerfile): it writes the requests.
 APP_UID=${MINDDY_APP_UID:-10001}
 REPOSITORY=mangue-dev/minddy
+PREFIX=${MINDDY_PREFIX:-/opt/minddy}
+# The release bundle and its signer: the same values as install.sh
+# (scripts/minddyctl.test.mjs checks that they stay identical).
+BUNDLE=minddy-self-hosted.tar.gz
+SIGNER="https://github.com/mangue-dev/minddy/.github/workflows/release.yml@refs/heads/production"
+ISSUER="https://token.actions.githubusercontent.com"
+COSIGN_IMAGE="ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769"
+# The published releases are the rows of this table, up to the newest GitHub release.
+COMPATIBILITY_URL="https://raw.githubusercontent.com/$REPOSITORY/production/deploy/self-hosted/compatibility.json"
 DOCKER_MINIMUM=27.0.0
 COMPOSE_MINIMUM=2.29.0
 
@@ -686,20 +698,53 @@ disk_json() {
   df -Pk "$root" | awk -v path="$root" 'NR == 2 { printf "{\"path\":\"%s\",\"availableBytes\":%d,\"totalBytes\":%d}", path, $4 * 1024, $2 * 1024 }'
 }
 
-# The newest published release, checked at most every six hours. Off with
-# MINDDY_UPDATE_CHECK=0 in minddyctl.conf.
-latest_release() {
-  cache="$STATUS_DIR/latest-release"
+# The release this server runs: the pin of its deployment file, which
+# `minddyctl update` rewrites. An installation adopted from the sources keeps
+# its own pin there; the release files are only the fallback.
+deployed_release() {
+  value=$(read_value "$ENV_FILE" MINDDY_RELEASE)
+  [ -n "$value" ] || value=$(release_value MINDDY_RELEASE)
+  printf '%s' "$value"
+}
+
+# The published releases, oldest first: the rows of the compatibility table on
+# the production branch, up to the newest GitHub release (a row lands before
+# its release is published). This only names versions: the bundle that update
+# installs is checked against the release workflow's signature.
+fetch_releases() {
+  newest=$(curl -fsSI --max-time 10 --proto '=https' "https://github.com/$REPOSITORY/releases/latest" 2> /dev/null \
+    | sed -n 's|^[Ll]ocation: .*/tag/v\{0,1\}\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*|\1|p' | head -n 1)
+  [ -n "$newest" ] || return 1
+  table=$(curl -fsSL --max-time 20 --proto '=https' "$COMPATIBILITY_URL" 2> /dev/null) || return 1
+  printf '%s\n' "$table" \
+    | sed -n 's/^[[:space:]]*"minddyRelease":[[:space:]]*"\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)".*$/\1/p' \
+    | while IFS= read -r version; do
+        if version_at_least "$newest" "$version"; then printf '%s\n' "$version"; fi
+      done | sort -u -t. -k1,1n -k2,2n -k3,3n
+}
+
+# The same list for the agent's state, fetched at most every six hours. Off
+# with MINDDY_UPDATE_CHECK=0 in minddyctl.conf, for a server without access
+# to github.com.
+cached_releases() {
+  cache="$STATUS_DIR/releases"
   [ "$(read_value "$CTL_CONFIG" MINDDY_UPDATE_CHECK)" = 0 ] && return 0
   if [ -w "$STATUS_DIR" ] && { [ ! -f "$cache" ] || [ -n "$(find "$cache" -mmin +360 2> /dev/null)" ]; }; then
     if command -v curl > /dev/null 2>&1; then
-      tag=$(curl -fsSI --max-time 10 --proto '=https' "https://github.com/$REPOSITORY/releases/latest" 2> /dev/null \
-        | sed -n 's|^[Ll]ocation: .*/tag/v\{0,1\}\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*|\1|p' | head -n 1)
-      if [ -n "$tag" ]; then printf '%s\n' "$tag" > "$cache"; else touch "$cache"; fi
+      if list=$(fetch_releases) && [ -n "$list" ]; then printf '%s\n' "$list" > "$cache"; else touch "$cache"; fi
     fi
   fi
-  [ -f "$cache" ] && sed -n '1{/^[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*$/p;}' "$cache"
+  [ -f "$cache" ] && grep -Ex '[0-9]+\.[0-9]+\.[0-9]+' "$cache"
   return 0
+}
+
+# release_after <release> <list>: the release that follows it, if any.
+release_after() {
+  printf '%s\n' "$2" | awk -v current="$1" 'found { print; exit } $0 == current { found = 1 }'
+}
+
+json_or_null() {
+  if [ -n "$1" ]; then printf '"%s"' "$1"; else printf 'null'; fi
 }
 
 # The agent's results, newest first. Their names are ids the agent checked.
@@ -720,13 +765,18 @@ operations_json() {
 }
 
 state_json() {
-  latest=$(latest_release)
-  printf '{"schema":1,"generatedAt":"%s","release":"%s","image":"%s","mode":"%s","latestRelease":%s,' \
-    "$(now_utc)" "$(release_value MINDDY_RELEASE)" "$(release_value MINDDY_IMAGE)" "$MODE" \
-    "$([ -n "$latest" ] && printf '"%s"' "$latest" || printf 'null')"
+  installed=$(deployed_release)
+  releases=$(cached_releases)
+  latest=$(printf '%s\n' "$releases" | sed -n '$p')
+  next=$(release_after "$installed" "$releases")
+  image=$(read_value "$ENV_FILE" MINDDY_IMAGE)
+  printf '{"schema":1,"generatedAt":"%s","release":"%s","image":"%s","mode":"%s","latestRelease":%s,"nextRelease":%s,' \
+    "$(now_utc)" "$installed" "${image:-$(release_value MINDDY_IMAGE)}" "$MODE" \
+    "$(json_or_null "$latest")" "$(json_or_null "$next")"
   printf '"services":%s,"disk":%s,' "$(services_json)" "$(disk_json)"
   printf '"backup":'; embed_json "$STATUS_DIR/backup.json"
   printf ',"verify":'; embed_json "$STATUS_DIR/verify.json"
+  printf ',"update":'; embed_json "$STATUS_DIR/update.json"
   printf ',"doctor":'; embed_json "$STATUS_DIR/doctor.json"
   printf ',"operations":%s}\n' "$(operations_json)"
 }
@@ -758,7 +808,7 @@ agent_accepts() {
   id=$1
   line=$2
   [ "$(printf '%s' "$line" | wc -l)" -eq 0 ] || return 1
-  printf '%s\n' "$line" | grep -Eqx '\{"id":"'"$id"'","operation":"(backup|restart|doctor)","requestedAt":"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z"\}' || return 1
+  printf '%s\n' "$line" | grep -Eqx '\{"id":"'"$id"'","operation":"(backup|restart|doctor|update)","requestedAt":"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z"\}' || return 1
   printf '%s\n' "$line" | sed -n 's/.*"operation":"\([a-z]*\)".*/\1/p'
 }
 
@@ -767,6 +817,8 @@ agent_operation() {
   case $1 in
     backup) ( cmd_backup ) ;;
     restart) ( cmd_restart ) ;;
+    # The next release, the one the state names: no version crosses from the app.
+    update) ( cmd_update --yes ) ;;
     doctor)
       report="$STATUS_DIR/.doctor-report.json"
       ( cmd_doctor --json ) > "$report" || true
@@ -804,7 +856,7 @@ agent_handle() {
   line=$(cat "$file")
   rm -f "${REQUESTS_DIR:?}/${name:?}"
   if ! operation=$(agent_accepts "$id" "$line") || [ -z "$operation" ]; then
-    agent_log "refused $id: not an operation of the list (backup, restart, doctor)."
+    agent_log "refused $id: not an operation of the list (backup, restart, doctor, update)."
     return 0
   fi
   started=$(now_utc)
@@ -905,7 +957,7 @@ WantedBy=paths.target
 EOF
   systemctl daemon-reload
   systemctl enable --now minddy-agent.timer minddy-agent.path > /dev/null 2>&1
-  say "✓ the host agent runs: the admin dashboard shows minddy's state and can back it up, restart it and check it."
+  say "✓ the host agent runs: the admin dashboard shows minddy's state and can back it up, restart it, check it and update it."
 }
 
 ensure_agent() {
@@ -930,6 +982,287 @@ cmd_agent() {
       say "✓ the host agent is off. The admin dashboard shows the commands to run instead." ;;
     *) fail "agent takes install, remove, or nothing to run one pass." ;;
   esac
+}
+
+# --- Updates (MIN-853) ---------------------------------------------------
+
+UPDATE_STATUS_FILE=update.json
+# The deployment file as it was before the last update, for minddyctl rollback.
+before_update_file() { printf '%s' "$ENV_FILE.before-update"; }
+
+json_text() { printf '%s' "$1" | tr -d '\n\r\t' | sed 's/\\/\\\\/g; s/"/\\"/g' | cut -c 1-500; }
+
+# update_status <state> <step> [error]: what the admin dashboard shows while
+# an update runs, and after. Written beside, then renamed.
+update_status() {
+  install -d -m 0755 "$STATUS_DIR"
+  finished=""
+  [ "$1" = running ] || finished=$(now_utc)
+  printf '{"operation":"update","from":"%s","to":"%s","state":"%s","step":"%s","startedAt":"%s","finishedAt":%s,"error":%s,"archive":%s}\n' \
+    "$UPDATE_FROM" "$UPDATE_TO" "$1" "$2" "$UPDATE_STARTED" "$(json_or_null "$finished")" \
+    "$(json_or_null "$(json_text "${3:-}")")" "$(json_or_null "$(json_text "$UPDATE_ARCHIVE")")" \
+    > "$STATUS_DIR/.$UPDATE_STATUS_FILE.tmp"
+  mv "$STATUS_DIR/.$UPDATE_STATUS_FILE.tmp" "$STATUS_DIR/$UPDATE_STATUS_FILE"
+}
+
+# checked <command…>: runs it in a subshell with set -e in force and leaves
+# its exit status in CHECKED. Inside `a || b` or an if condition, set -e is
+# off for everything `a` runs, so a step there would go on after an error.
+checked() {
+  set +e
+  ( set -e; "$@" )
+  CHECKED=$?
+  set -e
+}
+
+# Writes the reason where the dashboard reads it, then stops the step.
+update_fail() {
+  printf '%s\n' "$1" > "$UPDATE_WORK/error"
+  fail "$1"
+}
+
+download_to() {
+  curl -fsSL --proto '=https' --tlsv1.2 --max-time 300 -o "$2" "$1"
+}
+
+# The release bundle and its Sigstore signature, checked against the minddy
+# release workflow exactly as install.sh checks them.
+fetch_release() {
+  tag=$1
+  into=$2
+  base="https://github.com/$REPOSITORY/releases/download/v$tag"
+  if ! download_to "$base/$BUNDLE" "$into/$BUNDLE" || ! download_to "$base/$BUNDLE.sigstore.json" "$into/$BUNDLE.sigstore.json"; then
+    update_fail "the minddy $tag release could not be downloaded from github.com. Nothing was changed."
+  fi
+  if command -v cosign > /dev/null 2>&1 && cosign version 2> /dev/null | grep -Eq 'GitVersion: +v[3-9]'; then
+    cosign verify-blob --bundle "$into/$BUNDLE.sigstore.json" \
+      --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" "$into/$BUNDLE" > "$into/verify.log" 2>&1 \
+      || { cat "$into/verify.log" >&2; update_fail "the minddy $tag bundle is not signed by the minddy release workflow. Nothing was changed."; }
+  else
+    docker run --rm --network bridge --read-only --user 0:0 --tmpfs /tmp --env HOME=/tmp --env TUF_ROOT=/tmp/sigstore \
+      --cap-drop ALL --security-opt no-new-privileges:true \
+      --volume "$into:/work:ro" "$COSIGN_IMAGE" verify-blob --bundle "/work/$BUNDLE.sigstore.json" \
+      --certificate-identity "$SIGNER" --certificate-oidc-issuer "$ISSUER" "/work/$BUNDLE" > "$into/verify.log" 2>&1 \
+      || { cat "$into/verify.log" >&2; update_fail "the minddy $tag bundle is not signed by the minddy release workflow. Nothing was changed."; }
+  fi
+  mkdir -p "$into/unpacked"
+  tar -xzf "$into/$BUNDLE" -C "$into/unpacked" || update_fail "the minddy $tag bundle could not be unpacked. Nothing was changed."
+  [ "$(read_value "$into/unpacked/minddy/release.env" MINDDY_RELEASE)" = "$tag" ] \
+    || update_fail "the downloaded bundle is not minddy $tag. Nothing was changed."
+}
+
+# set_env_value <file> <key> <value>: replaces the line, or adds it. Values
+# come from a verified release.env, already checked by read_value.
+set_env_value() {
+  awk -v key="$2" -v value="$3" '
+    index($0, key "=") == 1 { if (!done) print key "=" value; done = 1; next }
+    { print }
+    END { if (!done) print key "=" value }' "$1" > "$1.tmp"
+  chmod 0600 "$1.tmp"
+  mv "$1.tmp" "$1"
+}
+
+# The release's image pins go into the deployment file: nothing to edit by hand.
+write_release_pins() {
+  for key in MINDDY_RELEASE MINDDY_IMAGE MINDDY_OPS_IMAGE CADDY_IMAGE SCHEDULER_IMAGE; do
+    value=$(read_value "$1/release.env" "$key")
+    if [ -n "$value" ]; then set_env_value "$ENV_FILE" "$key" "$value"; fi
+  done
+}
+
+# The release the application answers with, from inside its container.
+served_release() {
+  compose exec -T minddy node -e "fetch('http://127.0.0.1:3000/api/version').then((response) => response.json()).then((body) => console.log(body.release || '')).catch(() => process.exit(1))" 2> /dev/null | tr -d '\r' | tail -n 1
+}
+
+# The steps that change nothing yet: download, check, back up. Then the
+# switch to the new release, migrations, start and check. Run in a subshell:
+# a failure stops here and the caller decides whether to roll back.
+update_steps() {
+  update_status running download
+  fetch_release "$UPDATE_TO" "$UPDATE_WORK"
+  target="$PREFIX/releases/v$UPDATE_TO"
+  if [ -d "$target" ]; then
+    cmp -s "$target/release.env" "$UPDATE_WORK/unpacked/minddy/release.env" \
+      || update_fail "$target exists but holds other files than the signed minddy $UPDATE_TO bundle. Move it aside and try again."
+  else
+    install -d -m 0755 "$PREFIX/releases"
+    mv "$UPDATE_WORK/unpacked/minddy" "$target"
+    chmod -R go-w "$target"
+  fi
+  new_ops=$(read_value "$target/release.env" MINDDY_OPS_IMAGE)
+  [ -n "$new_ops" ] || update_fail "MINDDY_OPS_IMAGE is missing from the minddy $UPDATE_TO release."
+  ensure_ops_image "$new_ops"
+  # The new release's own compatibility table decides whether it can follow this one.
+  ops_standalone "$new_ops" update-check --from "$UPDATE_FROM" > "$UPDATE_WORK/check.log" 2>&1 \
+    || { cat "$UPDATE_WORK/check.log" >&2; update_fail "$(sed -n 's/^minddy-ops: //p' "$UPDATE_WORK/check.log" | tail -n 1)"; }
+
+  update_status running backup
+  checked cmd_backup
+  [ "$CHECKED" -eq 0 ] || update_fail "the backup before the update failed, so nothing was changed. See the backup error in the admin dashboard or in $STATUS_DIR/backup.json."
+  UPDATE_ARCHIVE=$(sed -n 's/^[[:space:]]*"archive":[[:space:]]*"\([^"]*\)".*/\1/p' "$STATUS_DIR/backup.json" 2> /dev/null | head -n 1)
+
+  update_status running pull
+  install -m 0600 "$ENV_FILE" "$(before_update_file)"
+  readlink "$PREFIX/current" > "$UPDATE_WORK/previous"
+  : > "$UPDATE_WORK/switched"
+  write_release_pins "$target"
+  ln -sfn "releases/v$UPDATE_TO" "$PREFIX/current"
+  OPS_IMAGE=$new_ops
+  compose pull --quiet || update_fail "the minddy $UPDATE_TO images could not be downloaded."
+
+  update_status running migrate
+  render_app_env
+  ops bootstrap || update_fail "the minddy $UPDATE_TO database migrations failed."
+
+  update_status running start
+  checked start_stack
+  [ "$CHECKED" -eq 0 ] || update_fail "minddy $UPDATE_TO did not start and answer within five minutes."
+
+  update_status running check
+  served=$(served_release || true)
+  [ "$served" = "$UPDATE_TO" ] || update_fail "the application answers as ${served:-an unknown release} instead of minddy $UPDATE_TO."
+}
+
+# Puts the previous release back: its deployment file, its files and its
+# images. The database keeps its migrations, which the previous release
+# reads (each migration stays compatible with the release before it).
+restore_previous_release() {
+  link=$1
+  install -m 0600 "$(before_update_file)" "$ENV_FILE"
+  ln -sfn "$link" "$PREFIX/current"
+  OPS_IMAGE=$(read_value "$PREFIX/$link/release.env" MINDDY_OPS_IMAGE)
+  [ -n "$OPS_IMAGE" ] || OPS_IMAGE=$(release_value MINDDY_OPS_IMAGE)
+  start_stack
+}
+
+run_update() {
+  UPDATE_FROM=$1
+  UPDATE_TO=$2
+  UPDATE_STARTED=$(now_utc)
+  UPDATE_ARCHIVE=""
+  UPDATE_WORK="$STATE_DIR/update-$$"
+  lock="$STATE_DIR/update.lock"
+  install -d -m 0755 "$STATE_DIR"
+  mkdir "$lock" 2> /dev/null || fail "another update runs ($lock exists). If none does, remove that folder and try again."
+  # shellcheck disable=SC2329 # Invoked by the trap.
+  cleanup_update() { rm -rf "$UPDATE_WORK"; rmdir "$lock" 2> /dev/null || true; }
+  trap cleanup_update EXIT INT TERM
+  rm -rf "$UPDATE_WORK"
+  install -d -m 0700 "$UPDATE_WORK"
+  say "→ update minddy $UPDATE_FROM to $UPDATE_TO."
+  checked update_steps
+  status=$CHECKED
+  if [ "$status" -eq 0 ]; then
+    update_status succeeded finished
+    say "✓ minddy $UPDATE_TO runs and answers."
+    say "  The backup taken before is ${UPDATE_ARCHIVE:-in $(backup_dir)}. To go back: sudo minddyctl rollback"
+    return 0
+  fi
+  reason=$(cat "$UPDATE_WORK/error" 2> /dev/null || true)
+  [ -n "$reason" ] || reason="the update stopped (exit $status); see the log above or journalctl -u minddy-agent."
+  if [ ! -f "$UPDATE_WORK/switched" ]; then
+    # The step already printed its reason.
+    update_status failed stopped "$reason"
+    exit 1
+  fi
+  say "! $reason"
+  say "→ put minddy $UPDATE_FROM back."
+  update_status running rollback "$reason"
+  checked restore_previous_release "$(cat "$UPDATE_WORK/previous")"
+  if [ "$CHECKED" -eq 0 ]; then
+    update_status rolled-back finished "$reason"
+    rm -f "$(before_update_file)"
+    fail "the update to $UPDATE_TO failed and minddy $UPDATE_FROM runs again. The backup taken before is ${UPDATE_ARCHIVE:-in $(backup_dir)}."
+  fi
+  update_status failed rollback "$reason The previous release did not start again either."
+  fail "the update to $UPDATE_TO failed and minddy $UPDATE_FROM did not start again. Check with minddyctl doctor; the backup taken before is ${UPDATE_ARCHIVE:-in $(backup_dir)} (minddyctl restore)."
+}
+
+cmd_update() {
+  require_root update
+  wanted=""
+  confirmed=no
+  check_only=no
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --to) wanted=${2:-}; wanted=${wanted#v}; shift 2 ;;
+      --yes) confirmed=yes; shift ;;
+      --check) check_only=yes; shift ;;
+      *) fail "unknown update option: $1" ;;
+    esac
+  done
+  case $wanted in
+    ""|[0-9]*.[0-9]*.[0-9]*) ;;
+    *) fail "--to needs a release such as 0.52.0." ;;
+  esac
+  check_docker
+  load_settings
+  case $DEPLOY_DIR in
+    "$PREFIX/current") ;;
+    *) fail "minddyctl update moves $PREFIX/current, but this installation reads its files from $DEPLOY_DIR. Set MINDDY_DEPLOY_DIR=$PREFIX/current in $CTL_CONFIG first." ;;
+  esac
+  command -v curl > /dev/null 2>&1 || fail "minddyctl update downloads with curl: install it and try again."
+  installed=$(deployed_release)
+  releases=$(fetch_releases) || fail "the list of minddy releases could not be read from github.com. Check this server's access to github.com and try again."
+  printf '%s\n' "$releases" | grep -qx "$installed" \
+    || fail "minddy $installed is not a published release; minddyctl update moves between published releases only."
+  next=$(release_after "$installed" "$releases")
+  newest=$(printf '%s\n' "$releases" | sed -n '$p')
+  if [ -z "$next" ]; then
+    say "✓ minddy $installed is the newest release."
+    return 0
+  fi
+  if [ -n "$wanted" ] && [ "$wanted" != "$next" ]; then
+    if version_at_least "$installed" "$wanted"; then
+      fail "minddy $installed runs: update only moves forward. To return to the release before the last update, run minddyctl rollback."
+    fi
+    fail "minddy moves one release at a time: update to $next first (sudo minddyctl update --to $next), then to $wanted."
+  fi
+  notes="https://github.com/$REPOSITORY/releases/tag/v$next"
+  if [ "$check_only" = yes ]; then
+    say "minddy $installed runs; $next is the next release${newest:+, $newest the newest}."
+    say "Release notes: $notes"
+    return 0
+  fi
+  if [ "$confirmed" != yes ]; then
+    [ -t 0 ] || fail "update stops minddy for a few minutes: add --yes to run it without a terminal."
+    say "minddy $installed will be updated to $next. Release notes: $notes"
+    say "minddyctl backs minddy up first; minddy stops answering for a few minutes."
+    printf 'Continue? [y/N] '
+    IFS= read -r answer
+    case $answer in y|Y|yes|YES|Yes) ;; *) fail "cancelled. Nothing was changed." ;; esac
+  fi
+  run_update "$installed" "$next"
+}
+
+# Goes back to the release before the last update, without touching the data.
+cmd_rollback() {
+  require_root rollback
+  confirmed=no
+  case ${1:-} in
+    "") ;;
+    --yes) confirmed=yes ;;
+    *) fail "rollback takes --yes only." ;;
+  esac
+  check_docker
+  load_settings
+  saved=$(before_update_file)
+  [ -f "$saved" ] || fail "there is no update to undo: $saved is missing."
+  previous=$(read_value "$saved" MINDDY_RELEASE)
+  [ -d "$PREFIX/releases/v$previous" ] || fail "the files of minddy $previous are no longer in $PREFIX/releases."
+  installed=$(deployed_release)
+  if [ "$confirmed" != yes ]; then
+    [ -t 0 ] || fail "rollback restarts minddy: add --yes to run it without a terminal."
+    say "minddy $installed will go back to $previous. The data stays as it is; minddy restarts."
+    printf 'Continue? [y/N] '
+    IFS= read -r answer
+    case $answer in y|Y|yes|YES|Yes) ;; *) fail "cancelled. Nothing was changed." ;; esac
+  fi
+  restore_previous_release "releases/v$previous"
+  rm -f "$saved"
+  say "✓ minddy $previous runs again. The data was kept as it is."
+  say "  If it does not work with that data, restore the backup taken before the update: minddyctl restore <archive>"
 }
 
 cmd_version() {
@@ -962,6 +1295,9 @@ Usage: minddyctl <command> [options]
   backup passphrase    Choose the passphrase new archives are encrypted with.
   restore <archive> [--passphrase-file <file>] [--yes]
                        Replace this server's data with an archive's.
+  update [--to <release>] [--check] [--yes]
+                       Back up, then move to the next published release.
+  rollback [--yes]     Go back to the release before the last update.
   agent [install|remove]
                        Run one pass of the host agent, or turn it on or off.
   version              Show the installed release.
@@ -993,6 +1329,8 @@ case $command in
       *) cmd_backup "$@" ;;
     esac ;;
   restore) cmd_restore "$@" ;;
+  update) cmd_update "$@" ;;
+  rollback) cmd_rollback "$@" ;;
   version) cmd_version ;;
   help|-h|--help) usage ;;
   *) usage >&2; fail "unknown command: $command" ;;
