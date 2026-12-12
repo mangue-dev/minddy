@@ -51,31 +51,51 @@ describe("schedule maths, in UTC", () => {
   });
 });
 
+/** A record whose last run succeeded, unless `ok` is false. */
+const ran = (lastRunAt: string, ok = true) => ({ lastRunAt, lastSuccessAt: ok ? lastRunAt : null });
+
 describe("catching up a missed pass", () => {
   it("runs a daily job once after the machine slept through it, then waits for the next day", () => {
     // Asleep from 1:00 to 9:00: the 3:45 pass was missed.
     const yesterday = "2026-12-11T03:45:00.200Z";
-    expect(isJobDue("45 3 * * *", yesterday, at("2026-12-12T09:00:00Z"))).toBe(true);
+    expect(isJobDue("45 3 * * *", ran(yesterday), at("2026-12-12T09:00:00Z"))).toBe(true);
     // The catch-up run is recorded: due again only after tomorrow's 3:45.
     const caughtUp = "2026-12-12T09:00:00.300Z";
-    expect(isJobDue("45 3 * * *", caughtUp, at("2026-12-12T09:01:00Z"))).toBe(false);
-    expect(isJobDue("45 3 * * *", caughtUp, at("2026-12-13T03:44:00Z"))).toBe(false);
-    expect(isJobDue("45 3 * * *", caughtUp, at("2026-12-13T03:45:00Z"))).toBe(true);
+    expect(isJobDue("45 3 * * *", ran(caughtUp), at("2026-12-12T09:01:00Z"))).toBe(false);
+    expect(isJobDue("45 3 * * *", ran(caughtUp), at("2026-12-13T03:44:00Z"))).toBe(false);
+    expect(isJobDue("45 3 * * *", ran(caughtUp), at("2026-12-13T03:45:00Z"))).toBe(true);
   });
 
   it("covers several missed occurrences with a single run", () => {
     // An hourly job last ran yesterday evening; the laptop was shut all night.
     const last = "2026-12-11T20:25:00.000Z";
     const wake = at("2026-12-12T08:03:00Z");
-    expect(isJobDue("25 * * * *", last, wake)).toBe(true);
-    expect(isJobDue("25 * * * *", wake.toISOString(), at("2026-12-12T08:04:00Z"))).toBe(false);
-    expect(isJobDue("25 * * * *", wake.toISOString(), at("2026-12-12T08:25:00Z"))).toBe(true);
+    expect(isJobDue("25 * * * *", ran(last), wake)).toBe(true);
+    expect(isJobDue("25 * * * *", ran(wake.toISOString()), at("2026-12-12T08:04:00Z"))).toBe(false);
+    expect(isJobDue("25 * * * *", ran(wake.toISOString()), at("2026-12-12T08:25:00Z"))).toBe(true);
   });
 
   it("runs a minute job at every tick and a job that never ran at once", () => {
-    expect(isJobDue("* * * * *", "2026-12-12T09:00:00.100Z", at("2026-12-12T09:01:00Z"))).toBe(true);
-    expect(isJobDue("* * * * *", "2026-12-12T09:01:00.100Z", at("2026-12-12T09:01:30Z"))).toBe(false);
+    expect(isJobDue("* * * * *", ran("2026-12-12T09:00:00.100Z"), at("2026-12-12T09:01:00Z"))).toBe(true);
+    expect(isJobDue("* * * * *", ran("2026-12-12T09:01:00.100Z"), at("2026-12-12T09:01:30Z"))).toBe(false);
     expect(isJobDue("45 3 * * *", null, at("2026-12-12T09:00:00Z"))).toBe(true);
-    expect(isJobDue("45 3 * * *", "not a date", at("2026-12-12T09:00:00Z"))).toBe(true);
+    expect(isJobDue("45 3 * * *", ran("not a date"), at("2026-12-12T09:00:00Z"))).toBe(true);
+  });
+
+  it("retries a failed catch-up later, waiting longer after each failure, until it succeeds", () => {
+    // The laptop woke at 9:00 before its network: the catch-up of 3:45 failed.
+    const failing = (lastRunAt: string) => ({ lastRunAt, lastSuccessAt: "2026-12-11T03:45:00.000Z", failingSince: "2026-12-12T09:00:00.000Z" });
+    expect(isJobDue("45 3 * * *", failing("2026-12-12T09:00:00.000Z"), at("2026-12-12T09:14:00Z"))).toBe(false);
+    expect(isJobDue("45 3 * * *", failing("2026-12-12T09:00:00.000Z"), at("2026-12-12T09:15:00Z"))).toBe(true);
+    // Failing for 30 minutes at 9:30: the next try waits 30 minutes.
+    expect(isJobDue("45 3 * * *", failing("2026-12-12T09:30:00.000Z"), at("2026-12-12T09:59:00Z"))).toBe(false);
+    expect(isJobDue("45 3 * * *", failing("2026-12-12T09:30:00.000Z"), at("2026-12-12T10:00:00Z"))).toBe(true);
+    // Failing for days: the retries of this occurrence start again at 15 minutes.
+    const stuck = { lastRunAt: "2026-12-12T03:45:00.000Z", lastSuccessAt: null, failingSince: "2026-12-01T03:45:00.000Z" };
+    expect(isJobDue("45 3 * * *", stuck, at("2026-12-12T04:00:00Z"))).toBe(true);
+    // A record without failingSince (written before it existed) retries after 15 minutes.
+    expect(isJobDue("45 3 * * *", ran("2026-12-12T09:00:00.000Z", false), at("2026-12-12T09:15:00Z"))).toBe(true);
+    // A success covers the occurrence.
+    expect(isJobDue("45 3 * * *", ran("2026-12-12T09:15:00.000Z"), at("2026-12-12T20:00:00Z"))).toBe(false);
   });
 });

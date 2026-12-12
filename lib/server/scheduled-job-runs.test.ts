@@ -68,11 +68,21 @@ describe("/api/cron/schedule", () => {
     expect((await due()).get("/api/cron/data-retention")).toBe(true);
   });
 
-  it("does not retry a failed run before its next scheduled time", async () => {
+  it("retries a failed run 15 minutes later, then waits as long as it has been failing", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-12T15:30:05Z"));
     await report("/api/cron/fx-rate", "2026-12-12T15:30:00.100Z", 500);
     vi.setSystemTime(new Date("2026-12-12T15:31:00Z"));
+    expect((await due()).get("/api/cron/fx-rate")).toBe(false);
+    vi.setSystemTime(new Date("2026-12-12T15:45:01Z"));
+    expect((await due()).get("/api/cron/fx-rate")).toBe(true);
+    await report("/api/cron/fx-rate", "2026-12-12T15:45:01.000Z", 500);
+    vi.setSystemTime(new Date("2026-12-12T15:59:00Z"));
+    expect((await due()).get("/api/cron/fx-rate")).toBe(false);
+    vi.setSystemTime(new Date("2026-12-12T16:00:02Z"));
+    expect((await due()).get("/api/cron/fx-rate")).toBe(true);
+    await report("/api/cron/fx-rate", "2026-12-12T16:00:02.000Z", 200);
+    vi.setSystemTime(new Date("2026-12-12T20:00:00Z"));
     expect((await due()).get("/api/cron/fx-rate")).toBe(false);
   });
 });

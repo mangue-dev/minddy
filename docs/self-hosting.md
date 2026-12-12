@@ -611,7 +611,9 @@ jobs are due, calls each due path, and reports the run with
 `POST /api/cron/schedule`. A job is due when its latest scheduled time (UTC) is
 later than its last recorded run, so a pass missed while the host slept or the
 scheduler was stopped runs once when it starts again, never once per missed
-occurrence. An occurrence still running is not called twice; a job due every
+occurrence. A failed run does not cover its occurrence: it is retried 15
+minutes later, then after as long as it has been failing (`failingSince` in
+the record), until it succeeds or the next occurrence comes. An occurrence still running is not called twice; a job due every
 minute still gets one call per minute. Runs are recorded per job in
 `app_config` (`scheduled_job_run:<name>`, service role only), which feeds
 **Scheduled jobs** in the admin dashboard. Routines keep their own rule:

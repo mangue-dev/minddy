@@ -356,7 +356,7 @@ export const COMMANDS = {
       });
       if (!complete) console.log("! managed profile: the archive holds the configuration and keys. The database and Storage files belong to your Supabase project and its backups.");
       for (const warning of result.warnings) console.log(`! ${warning}`);
-      const pruned = pruneArchives(resolve(output), settings);
+      const pruned = pruneArchives(resolve(output), { ...settings, protect: result.name });
       let remote = null;
       if (settings.remote) {
         console.log(`→ copy the archive to ${settings.remote.endpoint}/${settings.remote.bucket}.`);

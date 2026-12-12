@@ -173,6 +173,11 @@ describe("instance operations route", () => {
     for (const file of requests()) rmSync(path.join(dir, "requests", file));
     writeState({ operations: [{ id: "0f8b7a52-6c1c-4e7e-9a34-2e1f0d9c8b7a", operation: "backup", state: "running" }] });
     expect((await post({ operation: "restart" })).status).toBe(409);
+
+    // An update started with `sudo minddyctl update` shows only in its own status.
+    writeState({ update: { from: "0.51.0", to: "0.52.0", state: "running", step: "pull", startedAt: new Date().toISOString(), finishedAt: null, error: null, archive: null } });
+    expect((await post({ operation: "restart" })).status).toBe(409);
+    expect(requests()).toEqual([]);
   });
 
   it("sends nothing without an agent that answers", async () => {
