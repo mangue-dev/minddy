@@ -37,17 +37,28 @@ export function resolveAdminTab(value: string | null | undefined): AdminTabId | 
  * ledger, so an instance without a linked OpenRouter key has nothing to
  * show there and the tab disappears.
  */
-export function visibleAdminTabs(
-  managedAiConfigured: boolean | null,
-  instanceOverrides = false,
-): AdminTabId[] {
-  return ADMIN_TABS.filter(
-    (tab) =>
-      (tab !== "costs" || managedAiConfigured !== false) &&
-      // The Instance tab (MIN-847) exists only where the environment file
-      // lets the admin dashboard override variables: never on Minddy Cloud.
-      (tab !== "instance" || instanceOverrides),
-  );
+export function visibleAdminTabs(managedAiConfigured: boolean | null): AdminTabId[] {
+  // The Instance tab shows the instance's health everywhere (MIN-1146); its
+  // variables section is the part that depends on the instance (below).
+  return ADMIN_TABS.filter((tab) => tab !== "costs" || managedAiConfigured !== false);
+}
+
+/** Sections that act on the server itself, which minddy Cloud does not show. */
+const SERVER_SECTIONS = new Set(["instance-backups", "instance-jobs", "instance-maintenance"]);
+
+/**
+ * Whether a search section has a destination: its tab is shown, the instance
+ * variables (MIN-847) exist only where the environment file lets the admin
+ * dashboard override them, and minddy Cloud shows no server operations.
+ */
+export function adminSectionVisible(
+  section: { id: string; tab: AdminTabId },
+  tabs: readonly AdminTabId[],
+  instance: { overrides: boolean; cloud: boolean },
+): boolean {
+  if (!tabs.includes(section.tab)) return false;
+  if (section.id === "instance-variables") return instance.overrides;
+  return !(instance.cloud && SERVER_SECTIONS.has(section.id));
 }
 
 /**

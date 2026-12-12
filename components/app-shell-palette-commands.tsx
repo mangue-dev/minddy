@@ -32,7 +32,7 @@ import { NumoIcon } from "@/components/numo-icon";
 import { openProjectSharePanel } from "@/lib/project-share-panel";
 import { ProjectOrb, projectOrbIcon } from "@/components/project-orb";
 import { ADMIN_SECTION_PARAM, useAdminSections } from "@/lib/admin-sections";
-import { visibleAdminTabs, type AdminTabId } from "@/lib/admin-tabs";
+import { adminSectionVisible, visibleAdminTabs, type AdminTabId } from "@/lib/admin-tabs";
 import { projectPath } from "@/lib/app-urls";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useAuth } from "@/lib/auth-context";
@@ -528,7 +528,7 @@ export function useShellCommandGroups({
   const adminGroups = useMemo<PaletteGroup[]>(() => {
     if (!isAdmin) return [];
     const tabIcons: Record<AdminTabId, AppIcon> = { accounts: UserGroupIcon, costs: DollarCircleIcon, models: BotIcon, instance: ServerStack01Icon };
-    const tabs = visibleAdminTabs(adminCapabilities.configured("managedAi"), adminCapabilities.instanceOverrides);
+    const tabs = visibleAdminTabs(adminCapabilities.configured("managedAi"));
     const tabRows: PaletteItem[] = tabs.map((tab) => ({
       key: `admin-tab-${tab}`,
       label: tAdmin(`tabs.${tab}`),
@@ -538,7 +538,7 @@ export function useShellCommandGroups({
       entityType: "navigation",
       onSelect: () => router.push(`/admin?tab=${tab}`),
     }));
-    const sectionRows: PaletteItem[] = adminSections.filter((section) => tabs.includes(section.tab)).map((section) => {
+    const sectionRows: PaletteItem[] = adminSections.filter((section) => adminSectionVisible(section, tabs, { overrides: adminCapabilities.instanceOverrides, cloud: adminCapabilities.cloud })).map((section) => {
       const href = `/admin?tab=${section.tab}&${ADMIN_SECTION_PARAM}=${section.id}`;
       return {
         key: `admin-section-${section.id}`,

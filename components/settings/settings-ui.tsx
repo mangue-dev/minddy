@@ -231,6 +231,7 @@ function OneLineHint({ hint }: { hint: ReactNode }) {
  */
 export function SettingsRow({
   anchor,
+  id,
   label,
   hint,
   help,
@@ -243,6 +244,8 @@ export function SettingsRow({
   /** Catalog entry for ONE setting (MIN-737): ⌘K and the settings filter can
    *  then land on the row itself rather than on its whole card. */
   anchor?: SettingsSectionId;
+  /** DOM destination outside the settings catalog (an admin row a link points to). */
+  id?: string;
   label: ReactNode;
   hint?: ReactNode;
   help?: ReactNode;
@@ -260,12 +263,12 @@ export function SettingsRow({
   );
   return (
     <div
-      id={anchor ? settingsSectionAnchor(anchor) : undefined}
+      id={anchor ? settingsSectionAnchor(anchor) : id}
       className={cn(
         "flex flex-col gap-2.5 py-3.5",
         // Scroll margin only: a rounded row would bend the separator that
         // `divide-y` draws on its top edge.
-        anchor && "scroll-mt-20",
+        (anchor || id) && "scroll-mt-20",
         className,
       )}
     >

@@ -29,6 +29,7 @@ vi.mock("@/components/ui/dialog", () => {
 });
 vi.mock("@/components/ui/app-tooltip", () => ({
   AppTooltip: ({ children, label }: { children: React.ReactNode; label: React.ReactNode }) => <>{children}<span data-tooltip>{label}</span></>,
+  SelfLabelTooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 // The six-slot code field, reduced to what the dialog relies on: its value
 // and the submit on the sixth digit.
@@ -63,7 +64,27 @@ const variables = [
     key: "MINDDY_PUBLIC_SITE_NAME", theme: "site", kind: "text", applies: "restart",
     source: "file", value: "Acme tickets", fileValue: "Acme tickets", history: [],
   },
+  {
+    key: "INVITATION_EMAIL_FROM", theme: "email", kind: "text", applies: "live",
+    source: "unset", value: null, fileValue: null, history: [],
+  },
 ];
+// What the agent reported: one service down, a backup, no operation running.
+let instanceStatus: Record<string, unknown>;
+const agentStatus = () => ({
+  transport: "agent", generatedAt: new Date().toISOString(), release: "v0.51.0", latestRelease: "v0.52.1", mode: "full",
+  services: [{ name: "minddy", state: "running", health: "healthy" }, { name: "storage", state: "exited", health: "" }],
+  disk: { path: "/var/lib/minddy", availableBytes: 40e9, totalBytes: 80e9 },
+  backup: { ok: true, finishedAt: new Date().toISOString(), archive: "a.tar.age", bytes: 1e8, scope: "full", error: null, warnings: [] },
+  verify: null, jobs: [], doctor: null, operations: [], canOperate: true,
+});
+const capabilities = {
+  transactionalEmail: {
+    id: "transactionalEmail", requirement: "optional", state: "incomplete", configured: false,
+    missing: ["INVITATION_EMAIL_FROM", "RESEND_API_KEY"], diagnostic: "Resend selected but configuration is missing.",
+  },
+  supabase: { id: "supabase", requirement: "required", state: "ready", configured: true, missing: [], diagnostic: "ok" },
+};
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 const fetchMock = vi.fn<typeof fetch>();
 let host: HTMLDivElement;
@@ -80,14 +101,21 @@ const type = async (input: HTMLInputElement, value: string) => flush(() => {
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", fetchMock);
-  fetchMock.mockReset().mockImplementation(async (url, init) =>
-    !init?.method || init.method === "GET" ? json({ status: "enabled", variables }) : json({ key: "x" }));
+  instanceStatus = agentStatus();
+  fetchMock.mockReset().mockImplementation(async (url, init) => {
+    if (String(url) === "/api/admin/capabilities") return json({ capabilities, instanceOverrides: "enabled" });
+    if (String(url) === "/api/admin/instance/status") return json(instanceStatus);
+    if (String(url) === "/api/admin/instance/operations") return json({ id: "op", requestedAt: "2026-12-12T10:00:00Z" }, 202);
+    return !init?.method || init.method === "GET" ? json({ status: "enabled", variables }) : json({ key: "x" });
+  });
   auth.firstTotpFactorId.mockReset().mockResolvedValue("factor-1");
   auth.verifyTotp.mockReset().mockResolvedValue(undefined);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
   await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard /></NextIntlClientProvider></QueryClientProvider>));
+  // The capabilities load first; the variables query waits for them.
+  await flush();
   await flush();
 });
 afterEach(async () => {
@@ -98,7 +126,7 @@ afterEach(async () => {
 
 describe("Instance tab (MIN-847)", () => {
   it("groups the variables by theme, says where each value comes from and hides secrets", () => {
-    expect(host.querySelectorAll("h2")[1]?.textContent).toBe("AI");
+    expect(Array.from(host.querySelectorAll("h2")).map((h) => h.textContent)).toContain("AI");
     expect(host.textContent).toContain("OpenRouter key");
     expect(host.textContent).toContain("Set here, overriding the file");
     expect(host.textContent).toContain("••••6789");
@@ -199,6 +227,7 @@ describe("Instance tab (MIN-847)", () => {
     auth.user = { email: "me@example.com", app_metadata: { role: "admin" } };
     await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard key="role" /></NextIntlClientProvider></QueryClientProvider>));
     await flush();
+    await flush();
     const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("ADMIN_EMAILS"))!;
     expect(button("Remove", row).disabled).toBe(false);
     auth.user = { email: "me@example.com", app_metadata: {} };
@@ -210,5 +239,38 @@ describe("Instance tab (MIN-847)", () => {
     const restores = Array.from(row.querySelectorAll("button")).filter((b) => b.textContent?.trim() === "Restore");
     expect(restores.map((b) => b.disabled)).toEqual([true, false]);
     expect(row.textContent).toContain(messages.Admin.instance.keepOwnAddressRestore);
+  });
+});
+
+describe("Instance health (MIN-1146)", () => {
+  it("shows the services that need attention and links a missing variable to its row", () => {
+    expect(host.textContent).toContain("1 service needs attention");
+    expect(host.textContent).toContain("storage");
+    expect(host.textContent).toContain("Version v0.52.1 is available.");
+    const link = Array.from(host.querySelectorAll("a")).find((a) => a.textContent === "INVITATION_EMAIL_FROM")!;
+    expect(link.getAttribute("href")).toBe("#instance-variable-INVITATION_EMAIL_FROM");
+    // A variable the tab cannot edit is named, not linked.
+    expect(Array.from(host.querySelectorAll("a")).some((a) => a.textContent === "RESEND_API_KEY")).toBe(false);
+    expect(host.textContent).toContain("RESEND_API_KEY");
+  });
+
+  it("asks the agent for a backup", async () => {
+    await flush(() => button("Back up now").click());
+    await flush();
+    const call = fetchMock.mock.calls.find(([url]) => url === "/api/admin/instance/operations")!;
+    expect(JSON.parse(String(call[1]?.body))).toEqual({ operation: "backup" });
+  });
+
+  it("shows the commands to run on the server without an agent", async () => {
+    instanceStatus = { ...agentStatus(), transport: "none", generatedAt: null, services: [], disk: null, backup: null, canOperate: false };
+    await flush(() => root.unmount());
+    root = createRoot(host);
+    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard /></NextIntlClientProvider></QueryClientProvider>));
+    await flush();
+    await flush();
+    expect(host.textContent).toContain("sudo minddyctl agent install");
+    expect(host.textContent).toContain("sudo minddyctl backup");
+    expect(host.textContent).toContain("sudo minddyctl restart");
+    expect(button("Back up now")).toBeUndefined();
   });
 });

@@ -27,6 +27,11 @@ const JOBS = [
 ];
 
 const secret = process.env.CRON_SECRET;
+// Where the last run of each job is recorded for the admin dashboard
+// (MIN-1146); unset, nothing is written.
+const statusFile = process.env.MINDDY_SCHEDULER_STATUS_FILE?.trim() || null;
+// Loaded only to write that record; the file stays a plain script otherwise.
+const fs = () => process.getBuiltinModule("node:fs");
 const baseUrl = process.env.MINDDY_SCHEDULER_URL ?? "http://minddy:3000";
 
 if (!secret || secret.length < 32) {
@@ -72,7 +77,52 @@ function failureReason(error) {
   return detail && detail !== message ? `${message}: ${detail}` : message;
 }
 
-async function run(path) {
+/** Last run of each job, by path; the previous container's record is kept across restarts. */
+const lastRuns = new Map();
+
+function loadLastRuns() {
+  if (!statusFile) return;
+  try {
+    const { jobs } = JSON.parse(fs().readFileSync(statusFile, "utf8"));
+    for (const job of Array.isArray(jobs) ? jobs : []) {
+      if (typeof job?.path === "string" && typeof job.lastRunAt === "string") lastRuns.set(job.path, job);
+    }
+  } catch {
+    // No record yet, or an unreadable one: start afresh.
+  }
+}
+
+function saveLastRuns() {
+  if (!statusFile) return;
+  const jobs = JOBS.map(([schedule, path]) => ({
+    path,
+    schedule,
+    lastRunAt: null,
+    status: null,
+    durationMs: null,
+    error: null,
+    ...lastRuns.get(path),
+  }));
+  try {
+    fs().writeFileSync(`${statusFile}.tmp`, `${JSON.stringify({ jobs }, null, 2)}\n`);
+    fs().renameSync(`${statusFile}.tmp`, statusFile);
+  } catch (error) {
+    console.error(`${new Date().toISOString()} the run record ${statusFile} could not be written: ${error.message}`);
+  }
+}
+
+function record(path, schedule, startedAt, status, error) {
+  lastRuns.set(path, {
+    path,
+    schedule,
+    lastRunAt: new Date(startedAt).toISOString(),
+    status,
+    durationMs: Date.now() - startedAt,
+    error,
+  });
+}
+
+async function run(path, schedule) {
   const startedAt = Date.now();
   try {
     const response = await fetch(new URL(path, baseUrl), {
@@ -82,16 +132,23 @@ async function run(path) {
     const line = `${new Date().toISOString()} ${path} ${response.status} ${Date.now() - startedAt}ms`;
     if (response.status >= 200 && response.status < 300) console.log(line);
     else console.error(line);
+    record(path, schedule, startedAt, response.status, null);
   } catch (error) {
     const elapsed = Date.now() - startedAt;
-    console.error(`${new Date().toISOString()} ${path} failed after ${elapsed}ms: ${failureReason(error)}`);
+    const reason = failureReason(error);
+    console.error(`${new Date().toISOString()} ${path} failed after ${elapsed}ms: ${reason}`);
+    record(path, schedule, startedAt, null, reason);
   }
+  saveLastRuns();
 }
 
 async function tick() {
   const now = new Date();
-  await Promise.all(JOBS.filter(([schedule]) => matchesSchedule(schedule, now)).map(([, path]) => run(path)));
+  await Promise.all(JOBS.filter(([schedule]) => matchesSchedule(schedule, now)).map(([schedule, path]) => run(path, schedule)));
 }
+
+loadLastRuns();
+saveLastRuns();
 
 const initialDelay = 60_000 - (Date.now() % 60_000);
 setTimeout(() => {

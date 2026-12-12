@@ -11,7 +11,10 @@
 #   /etc/minddy/                  configuration (minddy.env, minddy.env.app, minddyctl.conf)
 #   /var/lib/minddy/supabase/     official Supabase files and data (complete profile)
 #   /var/lib/minddy/backups/      encrypted backup archives (MIN-1145)
-#   /var/lib/minddy/status/       results of the last backup and verification
+#   /var/lib/minddy/status/       results of the last backup, verification and agent operations
+#   /var/lib/minddy/ops/          the host agent's channel with the application (MIN-1146):
+#                                 state/ (read-only for the app), requests/ (written by the app),
+#                                 scheduler/ (the scheduler's last runs)
 
 set -eu
 
@@ -25,6 +28,14 @@ BACKUP_ENV="$CONFIG_DIR/backup.env"
 SYSTEMD_DIR=${MINDDY_SYSTEMD_DIR:-/etc/systemd/system}
 SYSTEMD_RUN=${MINDDY_SYSTEMD_RUN:-/run/systemd/system}
 DEFAULT_BACKUP_TIME=03:30
+OPS_DIR="$STATE_DIR/ops"
+AGENT_STATE_DIR="$OPS_DIR/state"
+REQUESTS_DIR="$OPS_DIR/requests"
+SCHEDULER_STATUS_DIR="$OPS_DIR/scheduler"
+RESULTS_DIR="$STATUS_DIR/operations"
+# The application image runs as this user (Dockerfile): it writes the requests.
+APP_UID=${MINDDY_APP_UID:-10001}
+REPOSITORY=mangue-dev/minddy
 DOCKER_MINIMUM=27.0.0
 COMPOSE_MINIMUM=2.29.0
 
@@ -113,10 +124,10 @@ load_settings() {
 # whose deployment file predates it (adopt).
 compose() {
   if [ "$MODE" = full ]; then
-    MINDDY_DEPLOY_DIR=$DEPLOY_DIR MINDDY_OPS_IMAGE=$OPS_IMAGE \
+    MINDDY_DEPLOY_DIR=$DEPLOY_DIR MINDDY_OPS_IMAGE=$OPS_IMAGE MINDDY_STATE_DIR=$STATE_DIR \
       docker compose --env-file "$ENV_FILE" -f "$SUPABASE_DIR/docker/docker-compose.yml" -f "$DEPLOY_DIR/compose.full.yml" "$@"
   else
-    MINDDY_DEPLOY_DIR=$DEPLOY_DIR MINDDY_OPS_IMAGE=$OPS_IMAGE \
+    MINDDY_DEPLOY_DIR=$DEPLOY_DIR MINDDY_OPS_IMAGE=$OPS_IMAGE MINDDY_STATE_DIR=$STATE_DIR \
       docker compose --env-file "$ENV_FILE" -f "$DEPLOY_DIR/compose.managed.yml" "$@"
   fi
 }
@@ -182,6 +193,7 @@ build_functions() {
 }
 
 start_stack() {
+  prepare_ops_dirs
   render_app_env
   if [ "$MODE" = full ]; then
     build_functions
@@ -216,6 +228,7 @@ cmd_install() {
   ops bootstrap
   ensure_backup_passphrase
   ensure_backup_schedule
+  ensure_agent
   url=$(sed -n 's/^MINDDY_PUBLIC_APP_URL=//p' "$ENV_FILE" | head -n 1)
   admin=$(sed -n 's/^ADMIN_EMAILS=//p' "$ENV_FILE" | head -n 1 | cut -d, -f1)
   say ""
@@ -586,6 +599,7 @@ cmd_restore() {
     say "→ start minddy with the restored configuration."
     start_stack
     ensure_backup_schedule
+    ensure_agent
     say "✓ configuration restored. The database and the files stay in your Supabase project (managed profile)."
     return 0
   fi
@@ -597,6 +611,7 @@ cmd_restore() {
     if [ -e "$current" ]; then mv "$current" "$current.before-restore-$id"; fi
   done
   say "→ start a new database and the Supabase services."
+  prepare_ops_dirs
   render_app_env
   build_functions
   services=$(compose config --services | grep -v -x -e minddy -e caddy -e scheduler -e ops)
@@ -616,10 +631,308 @@ cmd_restore() {
   say "→ start minddy."
   compose up -d --remove-orphans --wait --wait-timeout 300
   ensure_backup_schedule
+  ensure_agent
   say ""
   say "✓ minddy runs on the restored archive $(basename "$archive")."
   say "  The data it replaced is in $SUPABASE_DIR/docker/volumes/*.before-restore-$id."
   say "  Delete those folders once you have checked the instance."
+}
+
+# --- Restart and host agent (MIN-1146) -----------------------------------
+
+# Restarts the application alone (variables that apply after a restart) and
+# waits until /api/health answers: the container's health check calls it.
+cmd_restart() {
+  require_root restart
+  load_settings
+  render_app_env
+  compose up -d --no-deps --force-recreate --wait --wait-timeout 180 minddy
+  say "✓ minddy restarted and answers."
+}
+
+# The agent's folders. The application writes its requests as its own user;
+# nothing else of the host is shared with it.
+prepare_ops_dirs() {
+  install -d -m 0755 "$STATE_DIR" "$OPS_DIR" "$AGENT_STATE_DIR" "$SCHEDULER_STATUS_DIR" "$STATUS_DIR" "$RESULTS_DIR"
+  install -d -m 0700 "$REQUESTS_DIR"
+  chown "$APP_UID:$APP_UID" "$REQUESTS_DIR" 2> /dev/null \
+    || say "! $REQUESTS_DIR could not be given to the application user ($APP_UID): the admin dashboard cannot send operations."
+}
+
+now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+
+# The first non-blank character of a file.
+first_char() { sed -n '/[^[:space:]]/{s/^[[:space:]]*\(.\).*/\1/p;q;}' "$1" 2> /dev/null; }
+
+# A JSON file another minddy process wrote, embedded as is; null when absent,
+# empty, too large or not an object. The application validates each part.
+embed_json() {
+  if [ -f "$1" ] && [ ! -L "$1" ] && [ -s "$1" ] && [ "$(wc -c < "$1")" -le 262144 ] && [ "$(first_char "$1")" = "{" ]; then
+    cat "$1"
+  else
+    printf 'null'
+  fi
+}
+
+# `docker compose ps --all --format json` prints one object per container.
+services_json() {
+  printf '['
+  compose ps --all --format json 2> /dev/null | sed -n 's/^[[:space:]]*\({.*}\)[[:space:]]*$/\1/p' | paste -sd, - | tr -d '\n'
+  printf ']'
+}
+
+disk_json() {
+  root=$(docker info --format '{{.DockerRootDir}}' 2> /dev/null || true)
+  case $root in /*) ;; *) printf 'null'; return 0 ;; esac
+  [ -d "$root" ] || { printf 'null'; return 0; }
+  df -Pk "$root" | awk -v path="$root" 'NR == 2 { printf "{\"path\":\"%s\",\"availableBytes\":%d,\"totalBytes\":%d}", path, $4 * 1024, $2 * 1024 }'
+}
+
+# The newest published release, checked at most every six hours. Off with
+# MINDDY_UPDATE_CHECK=0 in minddyctl.conf.
+latest_release() {
+  cache="$STATUS_DIR/latest-release"
+  [ "$(read_value "$CTL_CONFIG" MINDDY_UPDATE_CHECK)" = 0 ] && return 0
+  if [ -w "$STATUS_DIR" ] && { [ ! -f "$cache" ] || [ -n "$(find "$cache" -mmin +360 2> /dev/null)" ]; }; then
+    if command -v curl > /dev/null 2>&1; then
+      tag=$(curl -fsSI --max-time 10 --proto '=https' "https://github.com/$REPOSITORY/releases/latest" 2> /dev/null \
+        | sed -n 's|^[Ll]ocation: .*/tag/v\{0,1\}\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*|\1|p' | head -n 1)
+      if [ -n "$tag" ]; then printf '%s\n' "$tag" > "$cache"; else touch "$cache"; fi
+    fi
+  fi
+  [ -f "$cache" ] && sed -n '1{/^[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*$/p;}' "$cache"
+  return 0
+}
+
+# The agent's results, newest first. Their names are ids the agent checked.
+result_names() {
+  # shellcheck disable=SC2012 # ls -t is the portable sort by age; each name is checked below.
+  ls -t -- "$RESULTS_DIR"/*.json 2> /dev/null | while IFS= read -r path; do
+    name=${path##*/}
+    if printf '%s\n' "$name" | grep -Eqx '[0-9a-f-]{36}\.json'; then printf '%s\n' "$name"; fi
+  done
+}
+
+operations_json() {
+  printf '['
+  result_names | head -n 20 | while IFS= read -r name; do
+    cat "$RESULTS_DIR/$name"
+  done | paste -sd, - | tr -d '\n'
+  printf ']'
+}
+
+state_json() {
+  latest=$(latest_release)
+  printf '{"schema":1,"generatedAt":"%s","release":"%s","image":"%s","mode":"%s","latestRelease":%s,' \
+    "$(now_utc)" "$(release_value MINDDY_RELEASE)" "$(release_value MINDDY_IMAGE)" "$MODE" \
+    "$([ -n "$latest" ] && printf '"%s"' "$latest" || printf 'null')"
+  printf '"services":%s,"disk":%s,' "$(services_json)" "$(disk_json)"
+  printf '"backup":'; embed_json "$STATUS_DIR/backup.json"
+  printf ',"verify":'; embed_json "$STATUS_DIR/verify.json"
+  printf ',"scheduler":'; embed_json "$SCHEDULER_STATUS_DIR/scheduler.json"
+  printf ',"doctor":'; embed_json "$STATUS_DIR/doctor.json"
+  printf ',"operations":%s}\n' "$(operations_json)"
+}
+
+# Written beside, then renamed: the application never reads half a state.
+write_state() {
+  state_json > "$AGENT_STATE_DIR/.status.json.tmp" && chmod 0644 "$AGENT_STATE_DIR/.status.json.tmp" \
+    && mv "$AGENT_STATE_DIR/.status.json.tmp" "$AGENT_STATE_DIR/status.json"
+}
+
+agent_log() { printf 'minddy-agent: %s\n' "$*" >&2; }
+
+# What the agent may print of a name it refused: no control or shell characters.
+safe_name() { printf '%s' "$1" | tr -cd 'A-Za-z0-9._-' | cut -c 1-80; }
+
+# record_result <id> <operation> <state> <startedAt> <finishedAt> <message>
+# Every field is the agent's own: a validated id and operation, a fixed message.
+record_result() {
+  finished=$5
+  printf '{"id":"%s","operation":"%s","state":"%s","startedAt":"%s","finishedAt":%s,"message":%s}\n' \
+    "$1" "$2" "$3" "$4" "$([ -n "$finished" ] && printf '"%s"' "$finished" || printf 'null')" \
+    "$([ -n "$6" ] && printf '"%s"' "$6" || printf 'null')" > "$RESULTS_DIR/.$1.tmp"
+  mv "$RESULTS_DIR/.$1.tmp" "$RESULTS_DIR/$1.json"
+}
+
+# The whole request is one line of fixed shape (lib/server/instance-ops/requests.ts),
+# its id the file's name. Prints the operation; fails on anything else.
+agent_accepts() {
+  id=$1
+  line=$2
+  [ "$(printf '%s' "$line" | wc -l)" -eq 0 ] || return 1
+  printf '%s\n' "$line" | grep -Eqx '\{"id":"'"$id"'","operation":"(backup|restart|doctor)","requestedAt":"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z"\}' || return 1
+  printf '%s\n' "$line" | sed -n 's/.*"operation":"\([a-z]*\)".*/\1/p'
+}
+
+# Runs one accepted operation in a subshell, so a failure ends it alone.
+agent_operation() {
+  case $1 in
+    backup) ( cmd_backup ) ;;
+    restart) ( cmd_restart ) ;;
+    doctor)
+      report="$STATUS_DIR/.doctor-report.json"
+      ( cmd_doctor --json ) > "$report" || true
+      if [ "$(first_char "$report")" = "{" ]; then
+        { printf '{"finishedAt":"%s","report":' "$(now_utc)"; cat "$report"; printf '}\n'; } > "$STATUS_DIR/.doctor.json.tmp"
+        mv "$STATUS_DIR/.doctor.json.tmp" "$STATUS_DIR/doctor.json"
+        rm -f "${report:?}"
+      else
+        rm -f "${report:?}"
+        return 1
+      fi ;;
+  esac
+}
+
+# Handles one entry of the requests folder; the entry is always removed.
+agent_handle() {
+  file=$1
+  name=$(basename "$file")
+  if [ -L "$file" ] || [ ! -f "$file" ]; then
+    rm -rf "${REQUESTS_DIR:?}/${name:?}"
+    agent_log "refused $(safe_name "$name"): not a regular file."
+    return 0
+  fi
+  id=${name%.json}
+  if [ "$id.json" != "$name" ] || ! printf '%s' "$id" | grep -Eqx '[0-9a-f-]{36}'; then
+    rm -f "${REQUESTS_DIR:?}/${name:?}"
+    agent_log "refused $(safe_name "$name"): the name is not a request id."
+    return 0
+  fi
+  if [ "$(wc -c < "$file")" -gt 200 ]; then
+    rm -f "${REQUESTS_DIR:?}/${name:?}"
+    agent_log "refused $id: the request is larger than any valid one."
+    return 0
+  fi
+  line=$(cat "$file")
+  rm -f "${REQUESTS_DIR:?}/${name:?}"
+  if ! operation=$(agent_accepts "$id" "$line") || [ -z "$operation" ]; then
+    agent_log "refused $id: not an operation of the list (backup, restart, doctor)."
+    return 0
+  fi
+  started=$(now_utc)
+  agent_log "run $operation ($id)."
+  record_result "$id" "$operation" running "$started" "" ""
+  write_state
+  # Long operations keep the state fresh while they run.
+  agent_operation "$operation" &
+  pid=$!
+  ticks=0
+  while kill -0 "$pid" 2> /dev/null; do
+    sleep 2
+    ticks=$((ticks + 1))
+    if [ "$ticks" -ge 15 ]; then ticks=0; write_state || true; fi
+  done
+  if wait "$pid"; then
+    record_result "$id" "$operation" succeeded "$started" "$(now_utc)" ""
+    agent_log "$operation ($id) succeeded."
+  else
+    record_result "$id" "$operation" failed "$started" "$(now_utc)" "See journalctl -u minddy-agent on the server."
+    agent_log "$operation ($id) failed."
+  fi
+}
+
+# One pass: write the state, then run the waiting requests one by one.
+cmd_agent_run() {
+  require_root agent
+  load_settings
+  prepare_ops_dirs
+  write_state
+  lock="$OPS_DIR/agent.lock"
+  if command -v flock > /dev/null 2>&1; then
+    exec 9> "$lock"
+    flock -n 9 || return 0
+  else
+    mkdir "$lock.d" 2> /dev/null || return 0
+    trap 'rmdir "$lock.d" 2> /dev/null || true' EXIT INT TERM
+  fi
+  # A request the application never renamed (it stopped mid-write).
+  find "$REQUESTS_DIR" -maxdepth 1 -name '.*' -type f -mmin +1 -exec rm -f {} + 2> /dev/null || true
+  handled=0
+  for file in "$REQUESTS_DIR"/*; do
+    [ -e "$file" ] || [ -L "$file" ] || continue
+    handled=$((handled + 1))
+    if [ "$handled" -gt 5 ]; then
+      name=$(basename "$file")
+      rm -rf "${REQUESTS_DIR:?}/${name:?}"
+      agent_log "refused $(safe_name "$name"): more than five requests at once."
+      continue
+    fi
+    agent_handle "$file"
+  done
+  # Keep the last twenty results.
+  result_names | tail -n +21 | while IFS= read -r old; do
+    rm -f "${RESULTS_DIR:?}/${old:?}"
+  done
+  [ "$handled" -eq 0 ] || write_state
+}
+
+install_agent() {
+  if ! has_systemd; then
+    say "! this host does not run systemd: run \"$(backup_command) agent\" every minute with your own scheduler for the admin dashboard to see and operate minddy."
+    return 0
+  fi
+  bin=$(backup_command)
+  cat > "$SYSTEMD_DIR/minddy-agent.service" << EOF
+[Unit]
+Description=minddy host agent (minddyctl agent): state and admin dashboard requests
+Wants=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=$bin agent
+TimeoutStartSec=6h
+EOF
+  cat > "$SYSTEMD_DIR/minddy-agent.timer" << EOF
+[Unit]
+Description=Write the minddy state every minute
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
+EOF
+  cat > "$SYSTEMD_DIR/minddy-agent.path" << EOF
+[Unit]
+Description=Pick up minddy admin dashboard requests at once
+
+[Path]
+DirectoryNotEmpty=$REQUESTS_DIR
+Unit=minddy-agent.service
+
+[Install]
+WantedBy=paths.target
+EOF
+  systemctl daemon-reload
+  systemctl enable --now minddy-agent.timer minddy-agent.path > /dev/null 2>&1
+  say "✓ the host agent runs: the admin dashboard shows minddy's state and can back it up, restart it and check it."
+}
+
+ensure_agent() {
+  prepare_ops_dirs
+  [ -f "$SYSTEMD_DIR/minddy-agent.timer" ] && return 0
+  install_agent
+}
+
+cmd_agent() {
+  case ${1:-} in
+    "") cmd_agent_run ;;
+    install) require_root "agent install"; load_settings; prepare_ops_dirs; install_agent ;;
+    remove)
+      require_root "agent remove"
+      has_systemd || fail "this host does not run systemd."
+      systemctl disable --now minddy-agent.timer minddy-agent.path > /dev/null 2>&1 || true
+      for unit in minddy-agent.service minddy-agent.timer minddy-agent.path; do
+        rm -f "${SYSTEMD_DIR:?}/$unit"
+      done
+      systemctl daemon-reload
+      rm -f "${AGENT_STATE_DIR:?}/status.json"
+      say "✓ the host agent is off. The admin dashboard shows the commands to run instead." ;;
+    *) fail "agent takes install, remove, or nothing to run one pass." ;;
+  esac
 }
 
 cmd_version() {
@@ -634,7 +947,9 @@ Usage: minddyctl <command> [options]
   install [options]    Ask three questions, start minddy and create its database.
   up                   Start or update the containers of the current release.
   down                 Stop the containers. Data stays in place.
-  status [--json]      Show the containers and their health.
+  status [--json]      Show the containers and their health; --json prints the
+                       state the admin dashboard reads.
+  restart              Restart the application alone and wait until it answers.
   doctor [options]     Check configuration, containers, database and network.
   logs [service…]      Show recent logs (add -f to follow).
   migrate [--status|--dry-run|--include-all]
@@ -650,6 +965,8 @@ Usage: minddyctl <command> [options]
   backup passphrase    Choose the passphrase new archives are encrypted with.
   restore <archive> [--passphrase-file <file>] [--yes]
                        Replace this server's data with an archive's.
+  agent [install|remove]
+                       Run one pass of the host agent, or turn it on or off.
   version              Show the installed release.
 
 Configuration lives in /etc/minddy. minddyctl runs only Docker and Compose.
@@ -665,7 +982,9 @@ case $command in
   down) require_root down; load_settings; compose down ;;
   status)
     load_settings
-    if [ "${1:-}" = --json ]; then compose ps --format json; else compose ps; fi ;;
+    if [ "${1:-}" = --json ]; then state_json; else compose ps; fi ;;
+  restart) cmd_restart ;;
+  agent) cmd_agent "$@" ;;
   doctor) require_root doctor; load_settings; cmd_doctor "$@" ;;
   logs) load_settings; compose logs --tail 200 "$@" ;;
   migrate) require_root migrate; load_settings; ops migrate "$@" ;;

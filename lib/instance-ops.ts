@@ -1,0 +1,127 @@
+/**
+ * Instance operations from the admin dashboard (MIN-1146): the closed list of
+ * what an administrator may ask the host to do, and the view of the instance
+ * the Instance tab shows. Shared by the server routes and the client.
+ *
+ * The application never acts on its containers itself: it reads a state file
+ * that the host agent (`minddyctl agent`) writes, and leaves request files
+ * for that agent. The desktop app's local instance answers the same requests
+ * through its bridge; minddy Cloud shows the state only.
+ */
+
+/** Every operation the agent knows. Nothing outside this list is ever run. */
+export const INSTANCE_OPERATIONS = ["backup", "restart", "doctor"] as const;
+
+export type InstanceOperation = (typeof INSTANCE_OPERATIONS)[number];
+
+export function isInstanceOperation(value: unknown): value is InstanceOperation {
+  return typeof value === "string" && (INSTANCE_OPERATIONS as readonly string[]).includes(value);
+}
+
+/** The command an operator runs on the server when no agent can do it. */
+export const INSTANCE_OPERATION_COMMANDS: Record<InstanceOperation, string> = {
+  backup: "sudo minddyctl backup",
+  restart: "sudo minddyctl restart",
+  doctor: "sudo minddyctl doctor",
+};
+
+/** Turns the host agent on for an installation that predates it. */
+export const INSTANCE_AGENT_COMMAND = "sudo minddyctl agent install";
+
+/**
+ * How the dashboard reaches the host:
+ * - `agent`: a self-hosted server whose agent wrote a recent state;
+ * - `agent-stale`: the agent's last state is older than five minutes;
+ * - `none`: no agent (an installation from the sources, or an older one);
+ * - `cloud`: minddy Cloud, state only.
+ * The desktop app's local instance is chosen on the client, by its bridge.
+ */
+export type InstanceTransport = "agent" | "agent-stale" | "none" | "cloud";
+
+/**
+ * `pending`: the request waits for the agent. `sent`: handed over (to the
+ * desktop app, or to an agent that left no result). The others are the
+ * agent's report.
+ */
+export type InstanceOperationState = "pending" | "sent" | "running" | "succeeded" | "failed" | "refused";
+
+export interface InstanceOperationView {
+  id: string;
+  operation: InstanceOperation;
+  state: InstanceOperationState;
+  requestedAt: string | null;
+  finishedAt: string | null;
+  /** Who asked from this dashboard. */
+  actorName: string | null;
+  /** How it reached the host. */
+  via: "agent" | "desktop";
+  /** The agent's own words for a failure or a refusal. */
+  message: string | null;
+}
+
+export interface InstanceServiceView {
+  name: string;
+  /** Docker's state: running, exited, restarting… */
+  state: string;
+  /** healthy, unhealthy, starting, or empty without a health check. */
+  health: string;
+}
+
+export interface InstanceBackupView {
+  ok: boolean;
+  finishedAt: string | null;
+  archive: string | null;
+  bytes: number | null;
+  scope: string | null;
+  error: string | null;
+  warnings: string[];
+}
+
+export interface InstanceVerifyView {
+  ok: boolean;
+  finishedAt: string | null;
+  archive: string | null;
+  error: string | null;
+}
+
+export interface InstanceJobView {
+  path: string;
+  schedule: string;
+  lastRunAt: string | null;
+  /** HTTP status of the last run; `null` when it never answered. */
+  status: number | null;
+  ok: boolean | null;
+  durationMs: number | null;
+  error: string | null;
+}
+
+export interface InstanceDoctorCheckView {
+  name: string;
+  state: "pass" | "warn" | "fail";
+  detail: string;
+}
+
+export interface InstanceStatusView {
+  transport: InstanceTransport;
+  /** When the agent wrote the state; `null` without one. */
+  generatedAt: string | null;
+  release: string | null;
+  latestRelease: string | null;
+  mode: "full" | "managed" | null;
+  services: InstanceServiceView[];
+  disk: { path: string; availableBytes: number; totalBytes: number | null } | null;
+  backup: InstanceBackupView | null;
+  verify: InstanceVerifyView | null;
+  /** `null` when the scheduler has not reported (yet). */
+  jobs: InstanceJobView[] | null;
+  /** The last `doctor` report, as the agent stored it. */
+  doctor: { finishedAt: string | null; checks: InstanceDoctorCheckView[] } | null;
+  operations: InstanceOperationView[];
+  /** Whether this dashboard may ask for operations (an agent that answers). */
+  canOperate: boolean;
+}
+
+/** An operation still waiting for, or running on, the agent. */
+export function operationInFlight(view: Pick<InstanceStatusView, "operations">): InstanceOperationView | null {
+  return view.operations.find((entry) => entry.state === "pending" || entry.state === "running") ?? null;
+}

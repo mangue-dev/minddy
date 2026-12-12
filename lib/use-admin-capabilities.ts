@@ -44,5 +44,9 @@ export function useAdminCapabilities(options: { enabled?: boolean } = {}) {
    * on few instances, and must not flash on all the others.
    */
   const instanceOverrides = data?.instanceOverrides === "enabled";
-  return { configured, instanceOverrides };
+  /** minddy Cloud: the instance runs no server an administrator operates. */
+  const cloud = data?.instanceOverrides === "cloud";
+  /** Every capability with its state and diagnostic; `null` while loading. */
+  const statuses = data ? data.capabilities : null;
+  return { configured, instanceOverrides, cloud, statuses };
 }

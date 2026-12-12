@@ -105,3 +105,40 @@ test("a rejected or failing pass is logged with its job, duration and reason", a
   await broken.run("/api/cron/fx-rate");
   assert.match(broken.errors[0], /\/api\/cron\/fx-rate 500 200ms$/);
 });
+
+test("each run is recorded for the admin dashboard when a status file is set (MIN-1146)", async () => {
+  const { mkdtempSync, readFileSync: read, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "scheduler-status-"));
+  try {
+    const statusFile = join(dir, "scheduler.json");
+    class Minute extends Date {
+      constructor(...args) { super(...(args.length ? args : ["2026-10-08T12:01:00Z"])); }
+      static now() { return Date.parse("2026-10-08T12:01:00Z"); }
+    }
+    await runInNewContext(`${source}\ntick()`, {
+      process: { env: { CRON_SECRET: secret, MINDDY_SCHEDULER_STATUS_FILE: statusFile }, getBuiltinModule: (name) => process.getBuiltinModule(name) },
+      Date: Minute,
+      URL,
+      AbortSignal,
+      setTimeout: () => {},
+      console: { log: () => {}, error: () => {} },
+      fetch: async (url) => {
+        if (url.pathname === "/api/cron/numo-turns") throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED", message: "connect ECONNREFUSED" } });
+        return { status: url.pathname === "/api/cron/page-materialization" ? 500 : 200 };
+      },
+    });
+    const { jobs } = JSON.parse(read(statusFile, "utf8"));
+    assert.equal(jobs.length, cloudJobs.length, "every job is listed, run or not");
+    const byPath = Object.fromEntries(jobs.map((job) => [job.path, job]));
+    assert.equal(byPath["/api/cron/smart-fill-reevaluation"].status, 200);
+    assert.equal(byPath["/api/cron/smart-fill-reevaluation"].lastRunAt, "2026-10-08T12:01:00.000Z");
+    assert.equal(byPath["/api/cron/page-materialization"].status, 500);
+    assert.equal(byPath["/api/cron/numo-turns"].status, null);
+    assert.match(byPath["/api/cron/numo-turns"].error, /ECONNREFUSED/);
+    assert.equal(byPath["/api/cron/fx-rate"].lastRunAt, null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
