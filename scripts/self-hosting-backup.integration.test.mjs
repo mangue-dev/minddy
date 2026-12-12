@@ -172,7 +172,11 @@ test("a hot backup restores into a new stack and passes verification", { skip: !
   const archives = readdirSync(output).filter((name) => name.endsWith(".minddy-backup"));
   assert.equal(archives.length, 1, "one archive is written");
   const archive = join(output, archives[0]);
-  assert.equal(readFileSync(archive).includes(Buffer.from(email)), false, "the archive does not show its content");
+  // The archive is root's, mode 0600, as on a server: read it from the image.
+  const shown = ops(["-c", 'if grep -qF "$0" "$1"; then echo shown; else echo hidden; fi', email, archive], {
+    volumes: [`${output}:${output}:ro`], entrypoint: "sh",
+  });
+  assert.equal(shown.trim(), "hidden", "the archive does not show its content");
 
   // 3. Lose the instance: the stack and its volumes go.
   supabase(ROOT, ["stop", "--no-backup"]);
