@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, CheckmarkCircle02Icon, Copy01Icon, McpServerIcon } from "@hugeicons/core-free-icons";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -10,12 +10,26 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { writeClipboardText } from "@/lib/clipboard";
 import { WizardDialog, type WizardStep } from "@/components/wizard/wizard-dialog";
-import { MCP_AGENTS, type McpAgent } from "@/lib/mcp-agents";
+import { MCP_AGENTS, mcpAgentSetup, mcpEndpoint, type McpAgent } from "@/lib/mcp-agents";
+import { isLoopbackOrigin } from "@/lib/local-owner-admin";
+import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 import { useOAuthGrantsQuery } from "@/lib/use-oauth-grants-query";
 import { McpAgentLogo } from "@/components/mcp-agent-logo";
 import { useAnalytics } from "@/lib/use-analytics";
 
 type StepId = "install" | "authorize";
+
+/**
+ * Where agents reach this instance, and whether it only answers on this
+ * computer (MIN-859). `endpoint` is read when a gesture needs it: `window`
+ * only exists on the client.
+ */
+function useMcpTarget() {
+  const appUrl = useOptionalRuntimeConfig()?.appUrl;
+  const loopback = isLoopbackOrigin(appUrl);
+  const endpoint = useCallback(() => mcpEndpoint(window.location.origin, appUrl, loopback), [appUrl, loopback]);
+  return { loopback, endpoint };
+}
 
 /**
  * Select an agent, then walk through its connection in a wizard: install
@@ -49,6 +63,7 @@ export function McpConnectPanel({
   const [stepIndex, setStepIndex] = useState(0);
   const cards = layout === "cards";
   const { track } = useAnalytics();
+  const target = useMcpTarget();
 
   /** Which agent people pick, and from where: tells whose setup to document first. */
   const trackPick = (client: string) => {
@@ -67,7 +82,7 @@ export function McpConnectPanel({
   // names the server and how it signs in.
   const copyGenericPrompt = async () => {
     trackPick("other");
-    if (!(await writeClipboardText(t("agentPromptGeneric", { url: `${window.location.origin}/api/mcp` })))) {
+    if (!(await writeClipboardText(t("agentPromptGeneric", { url: target.endpoint() })))) {
       toast.error(tc("copyFailed"));
       return;
     }
@@ -98,6 +113,9 @@ export function McpConnectPanel({
           <span className={cn("min-w-0 truncate", cards && "max-w-full text-center")}>{t("mcpOtherAgent")}</span>
         </button>
       </div>
+      {target.loopback && (
+        <p className="text-sm text-muted-foreground">{t("mcpLocalInstanceNote")}</p>
+      )}
 
       {agent && (
         <McpAgentWizard
@@ -200,14 +218,15 @@ function McpAgentInstall({ agent }: { agent: McpAgent }) {
   const t = useTranslations("Account");
   const tc = useTranslations("Common");
   const { track } = useAnalytics();
+  const target = useMcpTarget();
+  const { kind, hint, build } = mcpAgentSetup(agent, target.loopback);
 
   // window only exists on the client; rendered after mount to avoid any mismatch.
-  const [origin, setOrigin] = useState<string | null>(null);
-  useEffect(() => setOrigin(window.location.origin), []);
-  if (!origin) return null;
-  const endpoint = `${origin}/api/mcp`;
+  const [endpoint, setEndpoint] = useState<string | null>(null);
+  useEffect(() => setEndpoint(target.endpoint()), [target.endpoint]);
+  if (!endpoint) return null;
 
-  const setup = agent.build(endpoint);
+  const setup = build(endpoint);
 
   // The quickest way: the agent installs minddy itself from a prompt that
   // carries the same setup as the manual instructions below.
@@ -225,20 +244,20 @@ function McpAgentInstall({ agent }: { agent: McpAgent }) {
       toast.error(tc("copyFailed"));
       return;
     }
-    track("mcp_install_copied", { client: agent.id, method: agent.kind });
+    track("mcp_install_copied", { client: agent.id, method: kind });
     toast.success(
-      agent.kind === "config"
+      kind === "config"
         ? t("configCopied")
-        : agent.kind === "url"
+        : kind === "url"
           ? t("urlCopied")
           : t("commandCopied")
     );
   };
 
   const actionLabel =
-    agent.kind === "config"
+    kind === "config"
       ? t("copyInstallConfig")
-      : agent.kind === "url"
+      : kind === "url"
         ? t("copyServerUrl")
         : t("copyInstallCommand");
 
@@ -254,7 +273,7 @@ function McpAgentInstall({ agent }: { agent: McpAgent }) {
           <HugeiconsIcon icon={ArrowDown01Icon} className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
         </CollapsibleTrigger>
         <CollapsibleContent className="flex min-w-0 flex-col gap-3 pt-1">
-          <p className="text-sm text-muted-foreground">{t(agent.hint)}</p>
+          <p className="text-sm text-muted-foreground">{t(hint)}</p>
           {/* `w-full min-w-0`: without them, `whitespace-pre` imposes on the
               block its min-content width, that of the whole command on one
               line, and the dialog grows instead of letting it scroll. */}
@@ -281,9 +300,10 @@ function McpAgentInstall({ agent }: { agent: McpAgent }) {
 export function AgentSetupPromptButton({ className }: { className?: string }) {
   const t = useTranslations("Account");
   const tc = useTranslations("Common");
+  const target = useMcpTarget();
 
   const copy = async () => {
-    const prompt = t("agentSetupPrompt", { url: `${window.location.origin}/api/mcp` });
+    const prompt = t("agentSetupPrompt", { url: target.endpoint() });
     if (!(await writeClipboardText(prompt))) {
       toast.error(tc("copyFailed"));
       return;

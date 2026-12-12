@@ -3,6 +3,7 @@ import { registerMinddyTools } from "@/lib/server/mcp/tools";
 import { verifyMcpToken } from "@/lib/server/mcp/auth";
 import { MCP_HANDLER_OPTIONS } from "@/lib/server/mcp/handler-options";
 import { withPrivateNoStore } from "@/lib/server/private-response";
+import { oauthIssuer } from "@/lib/server/oauth/issuer";
 
 /**
  * minddy MCP server — stateless Streamable HTTP (a new McpServer per
@@ -21,7 +22,14 @@ const handler = createMcpHandler(
   MCP_HANDLER_OPTIONS,
 );
 
-const authedHandler = withMcpAuth(handler, verifyMcpToken, { required: true });
+// `resourceUrl` anchors the 401's `resource_metadata` to the issuer, like the
+// `.well-known` routes. Without it mcp-handler reads `x-forwarded-host` or the
+// request URL, a value the caller chooses, and a local instance behind Docker's
+// port mapping could announce an origin no client can reach (MIN-859).
+const authedHandler = withMcpAuth(handler, verifyMcpToken, {
+  required: true,
+  resourceUrl: oauthIssuer(),
+});
 const privateHandler = withPrivateNoStore(authedHandler);
 
 export { privateHandler as GET, privateHandler as POST, privateHandler as DELETE };

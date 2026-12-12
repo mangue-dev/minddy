@@ -7,6 +7,8 @@ import {
   isMcpAgentId,
   mapClientNameToAgent,
   mcpActorLabel,
+  mcpAgentSetup,
+  mcpEndpoint,
 } from "./mcp-agents";
 
 describe("MCP agent registry", () => {
@@ -66,5 +68,30 @@ describe("OAuth client_name attribution", () => {
       "OpenCode"
     );
     expect(mcpActorLabel(null, "some key (proj)", "Someone")).toBe("some key");
+  });
+});
+
+describe("MCP setup on a loopback instance (MIN-859)", () => {
+  it("swaps the Claude Desktop connector for the local mcp-remote bridge", () => {
+    const desktop = getMcpAgent("claude-desktop");
+    expect(mcpAgentSetup(desktop, false)).toBe(desktop);
+    const local = mcpAgentSetup(desktop, true);
+    expect(local.kind).toBe("config");
+    expect(JSON.parse(local.build("http://localhost:6463/api/mcp"))).toEqual({
+      mcpServers: { [MCP_SERVER_NAME]: { command: "npx", args: ["-y", "mcp-remote", "http://localhost:6463/api/mcp"] } },
+    });
+  });
+
+  it("keeps the direct setup of agents that run on the computer", () => {
+    for (const agent of MCP_AGENTS.filter((item) => item.id !== "claude-desktop")) {
+      expect(mcpAgentSetup(agent, true)).toBe(agent);
+    }
+  });
+
+  it("names the configured origin on a loopback instance and the page origin elsewhere", () => {
+    expect(mcpEndpoint("http://127.0.0.1:6463", "http://localhost:6463", true)).toBe("http://localhost:6463/api/mcp");
+    expect(mcpEndpoint("https://preview.example.com", "https://tickets.example.com", false)).toBe(
+      "https://preview.example.com/api/mcp",
+    );
   });
 });

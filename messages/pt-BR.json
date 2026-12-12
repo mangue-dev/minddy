@@ -3218,6 +3218,8 @@
     "mcpHintWindsurf": "Cole em ~/.codeium/windsurf/mcp_config.json (Windsurf → Configurações → MCP) e faça login quando solicitado.",
     "mcpHintCursor": "Cole em ~/.cursor/mcp.json e faça login quando o Cursor solicitar.",
     "mcpHintConnector": "No Claude Desktop ou no claude.ai: Configurações → Conectores → Adicionar conector personalizado; depois, cole esta URL.",
+    "mcpHintClaudeDesktopLocal": "Cole em claude_desktop_config.json (Claude Desktop → Configurações → Desenvolvedor → Editar configuração), reinicie o Claude Desktop e faça login quando o navegador abrir. Requer Node.js.",
+    "mcpLocalInstanceNote": "Esta instância só responde neste computador. Agentes instalados aqui podem se conectar; claude.ai, ChatGPT e outros conectores web não conseguem acessá-la.",
     "commandCopied": "Comando de instalação copiado.",
     "configCopied": "Configuração copiada.",
     "urlCopied": "URL do servidor copiada.",
