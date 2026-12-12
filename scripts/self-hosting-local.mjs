@@ -5,12 +5,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { main as bootstrapSupabase } from "./bootstrap-supabase.mjs";
+import { main as bootstrapSupabase, parseEnv } from "./bootstrap-supabase.mjs";
 
 export const DEFAULT_LOCAL_PORT = 6463;
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD_ID_FILE = resolve(ROOT_DIR, ".next/BUILD_ID");
 const BUILD_STATE_FILE = resolve(ROOT_DIR, ".next/minddy-self-host-build.json");
+const ENV_FILE = resolve(ROOT_DIR, ".env.local");
+const SCHEDULER_SCRIPT = resolve(ROOT_DIR, "deploy/self-hosted/scheduler.mjs");
 
 function fail(message) {
   throw new Error(`Local self-hosting failed: ${message}`);
@@ -119,6 +121,52 @@ export async function waitForHealth(url, { timeoutMs = 120_000, intervalMs = 500
   fail(`minddy did not become healthy within ${Math.ceil(timeoutMs / 1000)} seconds. Check the terminal output above.`);
 }
 
+/**
+ * The scheduler's environment for a local instance (MIN-865), or null when
+ * `.env.local` holds no `CRON_SECRET`. It calls the app on the loopback, the
+ * address `next start` listens on.
+ */
+export function schedulerEnv(envText, port, baseEnv = process.env) {
+  const secret = parseEnv(envText).get("CRON_SECRET")?.trim().replace(/^(["'])(.*)\1$/, "$2");
+  if (!secret) return null;
+  return { ...baseEnv, CRON_SECRET: secret, MINDDY_SCHEDULER_URL: `http://127.0.0.1:${port}` };
+}
+
+/**
+ * Runs the server's scheduled jobs beside it: the same scheduler as the
+ * Compose profiles (`deploy/self-hosted/scheduler.mjs`), which asks the app
+ * what is due, so a pass missed while the computer slept runs once on wake.
+ * The IPC channel lets it stop when this launcher goes, even when killed.
+ */
+export function startScheduler(port, runtimeEnv, { envFile = ENV_FILE, spawner = spawn } = {}) {
+  let envText = "";
+  try {
+    envText = readFileSync(envFile, "utf8");
+  } catch {
+    // No .env.local: the bootstrap above would have failed first.
+  }
+  const env = schedulerEnv(envText, port, runtimeEnv);
+  if (!env) {
+    console.warn("! Scheduled jobs are off: .env.local has no CRON_SECRET.");
+    return null;
+  }
+  const child = spawner(process.execPath, [SCHEDULER_SCRIPT], {
+    stdio: ["ignore", "inherit", "inherit", "ipc"],
+    env,
+  });
+  child.once("error", (error) => console.warn(`! The scheduler could not start: ${error.message}`));
+  child.once("exit", (code, signal) => {
+    if (!child.stopping) console.warn(`! The scheduler stopped (${signal || `code ${code}`}); scheduled jobs wait for the next start.`);
+  });
+  return child;
+}
+
+export function stopScheduler(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  child.stopping = true;
+  child.kill("SIGTERM");
+}
+
 async function runLocalServer(packageRunner, port, runtimeEnv, onReady) {
   const child = spawn(
     packageRunner,
@@ -183,7 +231,8 @@ export async function main(argv = process.argv.slice(2)) {
   }
   const appUrl = `http://localhost:${options.port}`;
   console.log(`→ Preparing minddy for ${appUrl}.`);
-  await bootstrapSupabase(["--minimal", "--app-url", appUrl]);
+  // The scheduler capability gives the instance a CRON_SECRET (MIN-865).
+  await bootstrapSupabase(["--minimal", "--app-url", appUrl, "--enable", "scheduler"]);
 
   const packageRunner = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
   const packageJson = JSON.parse(readFileSync(resolve(ROOT_DIR, "package.json"), "utf8"));
@@ -216,12 +265,15 @@ export async function main(argv = process.argv.slice(2)) {
     return;
   }
   let result;
+  let scheduler = null;
   try {
     result = await runLocalServer(packageRunner, options.port, runtimeEnv, () => {
       console.log(`✓ Local services are ready at ${appUrl}.`);
+      scheduler = startScheduler(options.port, runtimeEnv);
       if (options.open) openDefaultBrowser(`${appUrl}/signup`);
     });
   } finally {
+    stopScheduler(scheduler);
     if (options.stopBackendOnExit) {
       console.log("→ Stopping the local Supabase backend.");
       const stopCode = await run("supabase", ["stop"], runtimeEnv).catch((error) => {

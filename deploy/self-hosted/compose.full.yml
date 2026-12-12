@@ -152,12 +152,9 @@ services:
     environment:
       CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET before enabling scheduled jobs.}
       MINDDY_SCHEDULER_URL: ${MINDDY_SCHEDULER_URL:-http://minddy:3000}
-      # The last run of each job, for the admin dashboard (MIN-1146).
-      MINDDY_SCHEDULER_STATUS_FILE: /var/lib/minddy-scheduler/scheduler.json
     command: ["node", "/scheduler/scheduler.mjs"]
     volumes:
       - ${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}/scheduler.mjs:/scheduler/scheduler.mjs:ro
-      - ${MINDDY_STATE_DIR:-/var/lib/minddy}/ops/scheduler:/var/lib/minddy-scheduler
     networks:
       - private
     healthcheck:

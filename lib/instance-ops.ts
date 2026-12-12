@@ -84,6 +84,7 @@ export interface InstanceVerifyView {
   error: string | null;
 }
 
+/** A scheduled job as the scheduler last reported it (MIN-865). */
 export interface InstanceJobView {
   path: string;
   schedule: string;
@@ -93,6 +94,11 @@ export interface InstanceJobView {
   ok: boolean | null;
   durationMs: number | null;
   error: string | null;
+  /** When its schedule next fires; a missed pass runs as soon as a scheduler ticks. */
+  nextRunAt: string | null;
+  lastFailureAt: string | null;
+  /** What the last failed run said, kept after later successes. */
+  lastFailure: string | null;
 }
 
 export interface InstanceDoctorCheckView {
@@ -112,8 +118,10 @@ export interface InstanceStatusView {
   disk: { path: string; availableBytes: number; totalBytes: number | null } | null;
   backup: InstanceBackupView | null;
   verify: InstanceVerifyView | null;
-  /** `null` when the scheduler has not reported (yet). */
+  /** Every scheduled job, from the runs schedulers reported; `null` on the Cloud or when unreadable. */
   jobs: InstanceJobView[] | null;
+  /** When a scheduler last reported a run; `null` when none ever did. */
+  schedulerReportedAt: string | null;
   /** The last `doctor` report, as the agent stored it. */
   doctor: { finishedAt: string | null; checks: InstanceDoctorCheckView[] } | null;
   operations: InstanceOperationView[];

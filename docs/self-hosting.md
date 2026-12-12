@@ -598,10 +598,33 @@ be recorded in your platform configuration:
 
 ## Scheduled jobs
 
-The reference server installer generates `CRON_SECRET` and starts the scheduler.
-Custom deployments may invoke the paths and schedules in
-[`vercel.json`](../vercel.json) from an equivalent scheduler. Each request must
-include:
+The job list lives in [`lib/scheduled-jobs.ts`](../lib/scheduled-jobs.ts);
+[`vercel.json`](../vercel.json) must match it, which
+`lib/scheduled-jobs.test.ts` checks. The reference server installer generates
+`CRON_SECRET` and starts the scheduler,
+[`deploy/self-hosted/scheduler.mjs`](../deploy/self-hosted/scheduler.mjs). It
+holds no list of its own: every minute it asks `GET /api/cron/schedule` which
+jobs are due, calls each due path, and reports the run with
+`POST /api/cron/schedule`. A job is due when its latest scheduled time (UTC) is
+later than its last recorded run, so a pass missed while the host slept or the
+scheduler was stopped runs once when it starts again, never once per missed
+occurrence. An occurrence still running is not called twice; a job due every
+minute still gets one call per minute. Runs are recorded per job in
+`app_config` (`scheduled_job_run:<name>`, service role only), which feeds
+**Scheduled jobs** in the admin dashboard. Routines keep their own rule:
+`claimRoutine` runs a missed occurrence once and moves on to the next one.
+
+`pnpm self-host:local` passes `--enable scheduler` to the bootstrap, so the
+clone's `.env.local` gets a `CRON_SECRET`, and runs the same scheduler beside
+`next start`, against `http://127.0.0.1:<port>`. It stops with the server, and
+exits on its own when the launcher's IPC channel closes. A local instance
+therefore runs its jobs only while it runs, and catches up once on the next
+start.
+
+Custom deployments may run that script with `CRON_SECRET` and
+`MINDDY_SCHEDULER_URL`, or invoke the paths and schedules of the list from an
+equivalent scheduler, which then catches nothing up and reports nothing to the
+dashboard. Each request must include:
 
 ```text
 Authorization: Bearer <CRON_SECRET>
@@ -693,8 +716,8 @@ encryption off: their bootstrap took the file the installer had already written
 for an earlier installation. At the next start of an instance it installed
 (`.git/minddy-desktop-install`), the app turns encryption on, keeps the saved
 root key, adds a `CRON_SECRET`, and calls `/api/cron/encryption-maintenance`
-in bounded passes until one finds nothing left. A local instance has no
-scheduler, so the app runs these passes at every start; the window stays
+in bounded passes until one finds nothing left. The scheduler runs that job
+once an hour, so the app runs these passes at every start; the window stays
 usable meanwhile, a notification reports the end of the first catch-up, and
 the outcome is kept in `local-encryption.json` in the app's data folder.
 

@@ -129,6 +129,8 @@ export interface RoutineRunSummary {
   subject_id?: string | null;
   subject_type?: "issue" | "page" | "feedback" | null;
   scheduled_for?: string | null;
+  /** A scheduled occurrence that started well after its time, because no scheduler ran then. */
+  ran_late?: boolean;
 }
 
 export async function fetchRoutinesApi(): Promise<{ routines: Routine[] }> {

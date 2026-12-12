@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   RoutineScheduleError,
+  routineRanLate,
   assertSchedule,
   describeSchedule,
   nextRunAt,
@@ -341,5 +342,17 @@ describe("nextRunAt — daylight saving transitions (MIN-707)", () => {
         new Date("2027-03-01T12:00:00Z"),
       ).toISOString(),
     ).toBe("2027-03-14T07:30:00.000Z");
+  });
+});
+
+describe("routineRanLate (MIN-865)", () => {
+  it("flags a scheduled occurrence claimed well after its time, and nothing else", () => {
+    const scheduled = "2026-12-12T09:00:00.000Z";
+    // The routines clock ticks every five minutes: a few minutes is on time.
+    expect(routineRanLate("scheduled", scheduled, "2026-12-12T09:04:59.000Z")).toBe(false);
+    // The computer slept until 11:00; the occurrence ran on the first tick after.
+    expect(routineRanLate("scheduled", scheduled, "2026-12-12T11:00:12.000Z")).toBe(true);
+    expect(routineRanLate("manual", null, "2026-12-12T11:00:12.000Z")).toBe(false);
+    expect(routineRanLate("event", scheduled, "2026-12-12T11:00:12.000Z")).toBe(false);
   });
 });

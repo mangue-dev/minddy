@@ -302,7 +302,8 @@ test("status --json prints the state the admin dashboard reads", (t) => {
   assert.equal(typeof status.disk.availableBytes, "number");
   assert.equal(status.backup.ok, true);
   assert.equal(status.verify, null, "a file that is not a JSON object is left out");
-  assert.equal(status.scheduler, null);
+  // The scheduler reports its runs to the app, not through the agent (MIN-865).
+  assert.equal("scheduler" in status, false);
   assert.deepEqual(status.operations, []);
   assert.ok(!Number.isNaN(Date.parse(status.generatedAt)));
 });

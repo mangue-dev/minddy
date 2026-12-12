@@ -461,3 +461,19 @@ export function browserTimezone(): string {
     return "UTC";
   }
 }
+
+/**
+ * A scheduled occurrence that started this long after its time ran late
+ * because no scheduler ran: the routines clock ticks every five minutes
+ * (MIN-865). It ran once, on the first tick after.
+ */
+export const ROUTINE_LATE_MS = 15 * 60_000;
+
+export function routineRanLate(
+  origin: string | null | undefined,
+  scheduledFor: string | null | undefined,
+  startedAt: string | null | undefined,
+): boolean {
+  if (origin !== "scheduled" || !scheduledFor || !startedAt) return false;
+  return Date.parse(startedAt) - Date.parse(scheduledFor) > ROUTINE_LATE_MS;
+}

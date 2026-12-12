@@ -4,6 +4,7 @@ import { getAuthedUser } from "@/lib/server/api-auth";
 import { getRoutineForUser } from "@/lib/server/routines";
 import { getResolvedBilling } from "@/lib/server/billing-accounts";
 import { routineRunUsagePercent } from "@/lib/routine-run-metrics";
+import { routineRanLate } from "@/lib/routine-schedule";
 import { occurrencesForRoutine } from "@/lib/server/routine-occurrences";
 import { routineOccurrenceSpend } from "@/lib/server/routine-spend";
 import { routineRunStatus } from "@/lib/server/routine-runs";
@@ -93,6 +94,8 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
       subject_id: occurrence.subject_id ?? null,
       subject_type: occurrence.subject_type ?? null,
       scheduled_for: occurrence.scheduled_for,
+      // Claimed well after its time: no scheduler ran then (MIN-865).
+      ran_late: routineRanLate(occurrence.origin, occurrence.scheduled_for, occurrence.created_at),
       conversation_id: occurrence.conversation_id,
       numo_conversation_id: occurrence.conversation_id,
       usage_percent: found.isOwner && turn

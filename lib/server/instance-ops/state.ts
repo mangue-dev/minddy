@@ -68,16 +68,6 @@ const verifySchema = z.object({
   error: text(2000).optional(),
 });
 
-/** What deploy/self-hosted/scheduler.mjs records after each run. */
-const jobSchema = z.object({
-  path: text(200),
-  schedule: text(40),
-  lastRunAt: isoDate.nullable().optional(),
-  status: z.number().int().nullable().optional(),
-  durationMs: z.number().nonnegative().nullable().optional(),
-  error: text(500).nullable().optional(),
-});
-
 const operationSchema = z.object({
   id: z.string().regex(/^[0-9a-f-]{36}$/),
   operation: z.string().refine(isInstanceOperation),
@@ -109,7 +99,6 @@ const stateSchema = z.object({
   disk: z.unknown().optional(),
   backup: z.unknown().optional(),
   verify: z.unknown().optional(),
-  scheduler: z.unknown().optional(),
   doctor: z.unknown().optional(),
   operations: z.unknown().optional(),
 });
@@ -123,7 +112,6 @@ export interface AgentState {
   disk: z.infer<typeof diskSchema> | null;
   backup: z.infer<typeof backupSchema> | null;
   verify: z.infer<typeof verifySchema> | null;
-  jobs: z.infer<typeof jobSchema>[] | null;
   doctor: z.infer<typeof doctorSchema> | null;
   operations: z.infer<typeof operationSchema>[];
 }
@@ -153,9 +141,6 @@ export function parseAgentState(raw: unknown): AgentState | null {
   const envelope = stateSchema.safeParse(raw);
   if (!envelope.success) return null;
   const value = envelope.data;
-  const scheduler = value.scheduler && typeof value.scheduler === "object"
-    ? (value.scheduler as { jobs?: unknown }).jobs
-    : undefined;
   return {
     generatedAt: value.generatedAt,
     release: value.release ?? null,
@@ -165,7 +150,6 @@ export function parseAgentState(raw: unknown): AgentState | null {
     disk: part(diskSchema, value.disk),
     backup: part(backupSchema, value.backup),
     verify: part(verifySchema, value.verify),
-    jobs: Array.isArray(scheduler) ? entries(jobSchema, scheduler, 50) : null,
     doctor: part(doctorSchema, value.doctor),
     operations: entries(operationSchema, value.operations, 20),
   };

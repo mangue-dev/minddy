@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
+import { SCHEDULED_JOBS } from "@/lib/scheduled-jobs";
 
 const state = vi.hoisted(() => ({ materialize: vi.fn(), descriptions: vi.fn() }));
 vi.mock("@/lib/server/pages", () => ({ materializeStalePages: state.materialize }));
@@ -37,6 +38,5 @@ it("materializes stale pending typing every minute, on Vercel and self-hosted", 
   expect(state.descriptions).toHaveBeenCalledTimes(1);
   const config = JSON.parse(readFileSync("vercel.json", "utf8"));
   expect(config.crons).toContainEqual({ path: "/api/cron/page-materialization", schedule: "* * * * *" });
-  const scheduler = readFileSync("deploy/self-hosted/scheduler.mjs", "utf8");
-  expect(scheduler).toContain('["* * * * *", "/api/cron/page-materialization"]');
+  expect(SCHEDULED_JOBS).toContainEqual({ path: "/api/cron/page-materialization", schedule: "* * * * *" });
 });

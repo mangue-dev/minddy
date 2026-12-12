@@ -6,6 +6,7 @@ import { actorNames } from "@/lib/server/instance-variables";
 import { readOperationHistory, type InstanceOperationEntry } from "@/lib/server/instance-ops/history";
 import { pendingRequestIds } from "@/lib/server/instance-ops/requests";
 import { opsDir, readAgentState, type AgentStateRead } from "@/lib/server/instance-ops/state";
+import { jobStates, readJobRuns, type ScheduledJobState } from "@/lib/server/scheduled-job-runs";
 
 /**
  * What the Instance tab shows (MIN-1146): the agent's state when there is
@@ -18,6 +19,8 @@ export interface StatusInputs {
   pending: string[];
   history: InstanceOperationEntry[];
   names: Map<string, string>;
+  /** The scheduled jobs (MIN-865); `null` on the Cloud or when unreadable. */
+  jobs: { jobs: ScheduledJobState[]; lastReportAt: string | null } | null;
 }
 
 function transportOf(cloud: boolean, read: AgentStateRead): InstanceTransport {
@@ -27,7 +30,7 @@ function transportOf(cloud: boolean, read: AgentStateRead): InstanceTransport {
   return "none";
 }
 
-export function buildStatusView({ cloud, read, pending, history, names }: StatusInputs): InstanceStatusView {
+export function buildStatusView({ cloud, read, pending, history, names, jobs }: StatusInputs): InstanceStatusView {
   const state = read.kind === "fresh" || read.kind === "stale" ? read.state : null;
   const results = new Map((state?.operations ?? []).map((entry) => [entry.id, entry]));
   const operations: InstanceOperationView[] = history.map((entry) => {
@@ -74,15 +77,8 @@ export function buildStatusView({ cloud, read, pending, history, names }: Status
       archive: state.verify.archive ?? null,
       error: state.verify.error ?? null,
     } : null,
-    jobs: state?.jobs ? state.jobs.map((job) => ({
-      path: job.path,
-      schedule: job.schedule,
-      lastRunAt: job.lastRunAt ?? null,
-      status: job.status ?? null,
-      ok: job.lastRunAt ? job.status !== null && job.status !== undefined && job.status >= 200 && job.status < 300 : null,
-      durationMs: job.durationMs ?? null,
-      error: job.error ?? null,
-    })) : null,
+    jobs: jobs?.jobs ?? null,
+    schedulerReportedAt: jobs?.lastReportAt ?? null,
     doctor: state?.doctor ? {
       finishedAt: state.doctor.finishedAt ?? null,
       checks: state.doctor.report.findings,
@@ -104,6 +100,13 @@ export async function instanceStatus(): Promise<InstanceStatusView> {
       return [];
     }),
   ]);
-  const names = await actorNames(new Set(history.map((entry) => entry.actorId))).catch(() => new Map<string, string>());
-  return buildStatusView({ cloud, read, pending, history, names });
+  const [names, jobs] = await Promise.all([
+    actorNames(new Set(history.map((entry) => entry.actorId))).catch(() => new Map<string, string>()),
+    // The Cloud's jobs run on Vercel Cron, which reports nothing here.
+    cloud ? Promise.resolve(null) : readJobRuns().then((runs) => jobStates(runs, new Date())).catch((error: Error) => {
+      console.error("[instance-ops] scheduled job runs unreadable:", error.message);
+      return null;
+    }),
+  ]);
+  return buildStatusView({ cloud, read, pending, history, names, jobs });
 }
