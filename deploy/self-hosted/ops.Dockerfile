@@ -50,8 +50,11 @@ FROM node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4f
 ENV NODE_ENV=production
 
 # Only the PostgreSQL client is added. npm, corepack and their binaries go:
-# nothing in this image installs packages at run time.
+# nothing in this image installs packages at run time. The upgrade takes the
+# Debian security fixes published since the pinned base image, which the
+# release scan would otherwise report (glibc, for one).
 RUN apt-get update \
+    && apt-get upgrade --yes --no-install-recommends \
     && apt-get install --yes --no-install-recommends ca-certificates postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/* \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \

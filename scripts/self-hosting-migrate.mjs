@@ -49,6 +49,35 @@ export function listMigrationFiles(directory = DEFAULT_MIGRATIONS_DIR) {
 }
 
 /**
+ * Whether a chunk holds nothing but whitespace and comments. A linear scan
+ * rather than a regular expression: the alternation of whitespace, line and
+ * block comments under a repetition backtracks exponentially on a long run
+ * of comment openers and closers.
+ */
+export function commentsOnly(text) {
+  let index = 0;
+  while (index < text.length) {
+    if (/\s/.test(text[index])) { index += 1; continue; }
+    if (text.startsWith("--", index)) {
+      const end = text.indexOf("\n", index);
+      if (end === -1) return true;
+      index = end + 1;
+      continue;
+    }
+    if (!text.startsWith("/*", index)) return false;
+    let depth = 1;
+    index += 2;
+    while (index < text.length && depth > 0) {
+      if (text.startsWith("/*", index)) { depth += 1; index += 2; }
+      else if (text.startsWith("*/", index)) { depth -= 1; index += 2; }
+      else index += 1;
+    }
+    if (depth > 0) return false;
+  }
+  return true;
+}
+
+/**
  * Splits SQL into statements on the semicolons outside strings, quoted
  * identifiers, dollar quotes and comments, as the CLI does before it records
  * them. `BEGIN ATOMIC … END` bodies stay whole. Execution never depends on
@@ -71,7 +100,7 @@ export function splitStatements(sql) {
   };
   const push = (end) => {
     const text = sql.slice(start, end).trim();
-    if (text && !/^(?:\s|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*$/.test(text)) statements.push(text);
+    if (text && !commentsOnly(text)) statements.push(text);
   };
   while (index < sql.length) {
     const char = sql[index];
