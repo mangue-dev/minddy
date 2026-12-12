@@ -1,0 +1,20 @@
+# Build context of deploy/self-hosted/ops.Dockerfile: only what the image copies.
+*
+!package.json
+!pnpm-lock.yaml
+!deploy/self-hosted/compatibility.json
+!deploy/self-hosted/functions-bundle.json
+!deploy/self-hosted/.env.example
+!supabase/migrations
+!supabase/migrations/**
+!scripts/fetch-official-supabase.mjs
+!scripts/self-hosting-ops.mjs
+!scripts/self-hosting-install.mjs
+!scripts/self-hosting-doctor.mjs
+!scripts/self-hosting-migrate.mjs
+!scripts/self-hosting-encryption.mjs
+!scripts/bootstrap-supabase.mjs
+!scripts/local-supabase-secrets.mjs
+!scripts/prepare-self-hosted-functions.mjs
+!scripts/reconcile-storage-buckets.mjs
+!scripts/verify-supabase-bootstrap.mjs

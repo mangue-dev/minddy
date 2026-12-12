@@ -162,6 +162,14 @@ deepsec scan output under `.deepsec/data/` and capture outputs that are not
 masters. Passing it does
 not make another report, script or image acceptable.
 
+The same CI job runs gitleaks with `.gitleaks.toml`, which also flags email
+addresses and private-network URLs. `npm run work:pr` runs that scan on the
+branch before pushing; `npm run check:secrets` runs it alone (it needs a local
+`gitleaks` or Docker). Synthetic data uses values the policy allows
+everywhere: an address at a `.test`, `.example`, `.invalid` or `.localhost`
+domain or at `example.com`, and `192.168.1.50` for a private-network address.
+Any other value needs a reviewed, exact entry in `.gitleaks.toml`.
+
 ## UI components
 
 Minddy owns its UI primitives: `components/ui/` holds one implementation per
@@ -385,7 +393,9 @@ must be reported separately from the default suite's skipped cases.
 and commands. CI starts its jobs in parallel: the publication and secret guards
 (the pull request's own commits on a pull request, the whole history on
 `main`), lint/typecheck/contract validation, one build-and-start job per
-deployable edition, and four Vitest shards. The required `Tests & typecheck`
+deployable edition, four Vitest shards, and the self-hosting installer job
+(shellcheck, the `minddy-ops` image and the migration runner against a Supabase CLI
+database). The required `Tests & typecheck`
 gate fails unless every one of them succeeds.
 
 ## Database environments and migrations

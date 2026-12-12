@@ -5,7 +5,7 @@ summary: Choose a supported topology, install minddy, configure its services, an
 category: deployment
 audience: both
 tags: [self-hosting, self host, deployment, docker, supabase, installation, local, server, numo]
-lastReviewed: 2026-10-25
+lastReviewed: 2026-12-12
 ---
 
 minddy is open source under the GNU AGPL v3.0 only. The only supported distribution is the public `mangue-dev/minddy` repository and its immutable tagged release assets. Do not use a moving branch, an unofficial deployment repository, or a third-party image. The exact release row in `deploy/self-hosted/compatibility.json` is the source of truth for the supported image tag, Supabase Compose revision, host architectures, and Docker minimums; the immutable image digest comes from the matching GitHub Release manifest.
@@ -37,7 +37,7 @@ Minddy Cloud is not a dependency or fallback. A self-hosted instance does not si
 
 ## Prerequisites and secrets
 
-For a local clone you prepare yourself, install Node.js 24.22.3 or a later 24.x, pnpm 10.28.0 through Corepack, Git, the Supabase CLI, and Docker with a running daemon; the desktop app's **Install on this computer** installs any of them that is missing. For a server, also install `psql` and meet the selected release's Docker Engine and Docker Compose minimums. Keep secrets in a host secret manager or a mode-0600 environment file; never commit `.env.local`, `deploy/self-hosted/.env`, database URLs, service-role keys, private keys, or backups.
+For a local clone you prepare yourself, install Node.js 24.22.3 or a later 24.x, pnpm 10.28.0 through Corepack, Git, the Supabase CLI, and Docker with a running daemon; the desktop app's **Install on this computer** installs any of them that is missing. For a server installed from a clone, also install `psql` and meet the selected release's Docker Engine and Docker Compose minimums. Keep secrets in a host secret manager or a mode-0600 environment file; never commit `.env.local`, `deploy/self-hosted/.env`, database URLs, service-role keys, private keys, or backups.
 
 The deployed application needs these values:
 
@@ -95,7 +95,15 @@ evaluation stack, never for recovery.
 
 ## Server installation
 
-For the normal reference deployment, run `pnpm self-host:install` from the tagged release directory. The guided installer asks for the mode, app origin, administrator, and selected optional capabilities; generates secrets; creates `/etc/minddy/minddy.env` with mode 0600, outside the release directory (create that folder once with `sudo install -d -m 0700 -o "$(id -un)" /etc/minddy`, and install the Supabase CLI and `psql`, which the bootstrap uses); starts the selected Compose profile; and runs the idempotent Supabase bootstrap. Prefer the managed profile when Supabase already exists. Use the complete profile only with the checksum-verified, commit-pinned official Supabase checkout.
+On a Linux server (x86-64 or arm64), one command installs either profile. Docker Engine and the Compose plugin are its only prerequisite; on Debian or Ubuntu, the script offers to install them from Docker's repository when they are missing (`--install-docker` accepts without asking), and on other distributions you install Docker first:
+
+```bash
+curl -fsSL https://www.minddy.app/install.sh | sudo sh
+```
+
+The script verifies the signed release bundle with Cosign before unpacking it in `/opt/minddy`, then asks for the address, the profile (`full` or `managed`) and the administrator email, plus the Supabase details in managed mode. It needs no Git, Node.js, `pnpm`, Supabase CLI or `psql` on the server: the questions, migrations and diagnostics run in the `minddy-ops` image pinned by digest, which never receives the Docker socket. The configuration goes to `/etc/minddy`. Then manage the instance with `sudo minddyctl status`, `logs`, `doctor`, `migrate`, `up` (after editing `/etc/minddy/minddy.env`) and `down`. To verify `install.sh` itself first, download it with its `.sigstore.json` from the release and check it with `cosign verify-blob`; the manual's installation article gives the full command. The installer does not move an installed server to another release. An instance installed from a clone can be taken over with `install.sh --adopt`.
+
+From a clone of the release tag, run `pnpm self-host:install` from the tagged release directory. The guided installer asks for the mode, app origin, administrator, and selected optional capabilities; generates secrets; creates `/etc/minddy/minddy.env` with mode 0600, outside the release directory (create that folder once with `sudo install -d -m 0700 -o "$(id -un)" /etc/minddy`, and install `psql`, which the bootstrap uses); starts the selected Compose profile; and runs the idempotent Supabase bootstrap. Prefer the managed profile when Supabase already exists. Use the complete profile only with the checksum-verified, commit-pinned official Supabase checkout.
 
 For automation, provide every input explicitly. Use the immutable official GHCR digest from the matching GitHub Release manifest, never a moving tag:
 

@@ -26,6 +26,42 @@ export const DEFAULT_DEPLOY_DIR = resolve(ROOT_DIR, "deploy/self-hosted");
  */
 export const DEFAULT_ENV_FILE = "/etc/minddy/minddy.env";
 export const OPTIONAL_CAPABILITIES = ["application-email", "web-push"];
+/**
+ * Where the operations image keeps the official Supabase files of the full
+ * profile. Their `volumes/` folder holds the database and Storage data, so it
+ * lives outside any release folder (MIN-1144).
+ */
+export const OPS_SUPABASE_DIR = "/var/lib/minddy/supabase";
+/**
+ * Values of the deployment file the application never reads: database,
+ * signing, dashboard and storage credentials of the stack, and the database
+ * URL the operations image migrates with. The application container receives
+ * every other value through its own file, `<env file>.app` (MIN-1143, MIN-1144).
+ */
+export const APP_EXCLUDED_KEYS = new Set([
+  "POSTGRES_PASSWORD",
+  "JWT_SECRET",
+  "JWT_KEYS",
+  "JWT_JWKS",
+  "ANON_KEY",
+  "SERVICE_ROLE_KEY",
+  "ANON_KEY_ASYMMETRIC",
+  "SERVICE_ROLE_KEY_ASYMMETRIC",
+  "SUPABASE_SECRET_KEY",
+  "SECRET_KEY_BASE",
+  "VAULT_ENC_KEY",
+  "PG_META_CRYPTO_KEY",
+  "LOGFLARE_PUBLIC_ACCESS_TOKEN",
+  "LOGFLARE_PRIVATE_ACCESS_TOKEN",
+  "DASHBOARD_USERNAME",
+  "DASHBOARD_PASSWORD",
+  "SMTP_PASS",
+  "REALTIME_DB_ENC_KEY",
+  "S3_PROTOCOL_ACCESS_KEY_ID",
+  "S3_PROTOCOL_ACCESS_KEY_SECRET",
+  "MINIO_ROOT_PASSWORD",
+  "MINDDY_DB_URL",
+]);
 
 export function fail(message) {
   throw new Error(`Self-hosted installation failed: ${message}`);
@@ -62,6 +98,8 @@ export function parseArgs(argv) {
     else if (arg === "--service-role-key") options.serviceRoleKey = value();
     else if (arg === "--db-url") options.dbUrl = value();
     else if (arg === "--image") options.image = normalizeImageReference(value());
+    else if (arg === "--ops-image") options.opsImage = normalizeOpsImageReference(value());
+    else if (arg === "--ops") options.ops = true;
     else if (arg === "--supabase-dir") options.supabaseDir = resolve(value());
     else if (arg === "--deploy-dir") options.deployDir = resolve(value());
     else if (arg === "--env-file") options.envFile = resolve(value());
@@ -81,6 +119,13 @@ export function parseArgs(argv) {
   }
   if (options.mode && !["managed", "full"].includes(options.mode)) fail("--mode must be managed or full.");
   if (options.domain && options.appUrl) fail("use either --domain or --app-url, not both.");
+  if (options.ops) {
+    // Inside the operations image: no Docker, so minddyctl starts the stack and
+    // runs the bootstrap once this configuration exists.
+    options.start = false;
+    options.bootstrap = false;
+    options.supabaseDir ??= OPS_SUPABASE_DIR;
+  }
   return options;
 }
 
@@ -102,6 +147,10 @@ Options:
   --supabase-host <hostname> Public API hostname for full HTTPS mode.
   --db-url <postgres-url>   Migration connection for managed mode. Full mode derives it.
   --image <oci-reference>   Verified immutable minddy OCI digest to deploy.
+  --ops-image <oci-reference>
+                            Verified immutable minddy-ops OCI digest (minddyctl).
+  --ops                     Run inside the operations image: write the configuration
+                            only; minddyctl starts the stack and migrates.
   --enable <feature>         Enable application-email or web-push.
                               Repeat for multiple features. Routines are included.
   --encryption enabled|disabled  Encrypt workspace content (default: enabled).
@@ -131,6 +180,14 @@ export function normalizeImageReference(value) {
   const reference = value.trim();
   if (!/^ghcr\.io\/mangue-dev\/minddy@sha256:[a-f0-9]{64}$/.test(reference)) {
     fail("--image must be the verified immutable minddy OCI digest reference ghcr.io/mangue-dev/minddy@sha256:<64 lowercase hex characters> from the release assets.");
+  }
+  return reference;
+}
+
+export function normalizeOpsImageReference(value) {
+  const reference = value.trim();
+  if (!/^ghcr\.io\/mangue-dev\/minddy-ops@sha256:[a-f0-9]{64}$/.test(reference)) {
+    fail("--ops-image must be the verified immutable reference ghcr.io/mangue-dev/minddy-ops@sha256:<64 lowercase hex characters> from the release assets.");
   }
   return reference;
 }
@@ -249,6 +306,37 @@ export function parseEnvironment(text) {
   return values;
 }
 
+/** The application's own environment file, next to the deployment file. */
+export function appEnvironmentPath(envFile) {
+  return `${envFile}.app`;
+}
+
+/**
+ * The deployment file without the values only the stack and the operations
+ * image read. Lines are copied as written, so quoting is preserved.
+ */
+export function renderAppEnvironment(text) {
+  const kept = text.split(/\r?\n/).filter((line) => {
+    const match = /^\s*([A-Z][A-Z0-9_]*)\s*=/.exec(line);
+    return match && !APP_EXCLUDED_KEYS.has(match[1]);
+  });
+  return [
+    "# Generated from the deployment environment file for the minddy container.",
+    "# Edit the deployment file instead, then run minddyctl up (or the installer).",
+    ...kept,
+    "",
+  ].join("\n");
+}
+
+export function writeAppEnvironment(envFile, { dryRun = false } = {}) {
+  const target = appEnvironmentPath(envFile);
+  console.log(`→ write ${target} (mode 0600) without the stack's database, signing and dashboard secrets.`);
+  if (dryRun) return target;
+  writeFileSync(target, renderAppEnvironment(readFileSync(envFile, "utf8")), { encoding: "utf8", mode: 0o600 });
+  chmodSync(target, 0o600);
+  return target;
+}
+
 export function checkpointPath(envFile) {
   return `${envFile}.install-state.json`;
 }
@@ -337,6 +425,9 @@ export function environmentValues(options, generated = generatedValues(options.c
     MINDDY_DEPLOY_DIR: options.deployDir,
     MINDDY_ENV_FILE: options.envFile,
     ...(options.image ? { MINDDY_IMAGE: options.image } : {}),
+    ...(options.opsImage ? { MINDDY_OPS_IMAGE: options.opsImage } : {}),
+    // Managed mode: the operations image migrates through this URL later.
+    ...(!full && options.dbUrl ? { MINDDY_DB_URL: options.dbUrl } : {}),
     MINDDY_HOST: domain,
     MINDDY_SITE_ADDRESS: appUrl.startsWith("http://") ? appUrl : domain,
     SUPABASE_HOST: supabaseHost || `supabase.${domain}`,
@@ -404,14 +495,13 @@ export function ownedPublishedPorts(containers, project) {
 }
 
 export function assertPrerequisites(options, values = {}) {
+  // The operations image has no Docker: minddyctl checks the host itself.
+  if (options.ops) return;
   command("docker", ["info"], { dryRun: options.dryRun });
   command("docker", ["compose", "version"], { dryRun: options.dryRun });
-  // The bootstrap applies migrations with the Supabase CLI and checks the
-  // database with psql: missing either would stop it halfway.
-  if (options.bootstrap) {
-    command("supabase", ["--version"], { dryRun: options.dryRun });
-    command("psql", ["--version"], { dryRun: options.dryRun });
-  }
+  // The bootstrap applies migrations and checks the database with psql
+  // (MIN-1144: no Supabase CLI): missing it would stop the bootstrap halfway.
+  if (options.bootstrap) command("psql", ["--version"], { dryRun: options.dryRun });
   if (options.dryRun || !options.start) return;
   const project = `minddy-${options.mode}`;
   const ids = spawnSync("docker", ["ps", "--filter", `label=com.docker.compose.project=${project}`, "--format", "{{.ID}}"], { encoding: "utf8" });
@@ -464,11 +554,16 @@ export async function collectOptions(options) {
   if (!options.adminEmail) options.adminEmail = await ask("Administrator email", undefined, (value) => assertEmail(value, "administrator email"));
   if (!options.caddyEmail) options.caddyEmail = options.adminEmail;
   if (options.mode === "managed") {
+    if (options.ops && !options.dbUrl) options.dbUrl = await ask("PostgreSQL URL of the Supabase project, for migrations", undefined, (value) => {
+      if (!/^postgres(?:ql)?:\/\//.test(value ?? "")) fail("the PostgreSQL URL must start with postgresql://.");
+      return value;
+    });
     if (!options.supabaseUrl) options.supabaseUrl = await ask("Supabase Cloud project URL", undefined, (value) => value);
     if (!options.anonKey) options.anonKey = await ask("Supabase anon key", undefined, (value) => value);
     if (!options.serviceRoleKey) options.serviceRoleKey = await ask("Supabase service-role key", undefined, (value) => value);
   } else {
     if (!options.supabaseDir) options.supabaseDir = await ask("Pinned upstream Supabase checkout", undefined, (value) => resolve(value));
+    if (options.ops) return options;
     const appUrl = options.appUrl
       ? normalizeAppOrigin(options.appUrl)
       : normalizeAppOrigin(`https://${normalizeHostname(options.domain)}`);
@@ -480,6 +575,9 @@ export async function collectOptions(options) {
     if (!value) fail("a PostgreSQL URL is required unless --skip-bootstrap is used.");
     return value;
   });
+  // The one-command installation asks three questions; the defaults below
+  // stay available as options and from Administration → Instance.
+  if (options.ops) return options;
   if (options.encryption === undefined) {
     options.encryption = await ask("Workspace encryption (enabled/disabled)", "enabled", encryptionChoice);
   }
@@ -516,6 +614,12 @@ export function inferCapabilities(values) {
   return capabilities;
 }
 
+/**
+ * Set by the operations image, which carries the pinned official Supabase
+ * files and copies them into place once the full profile is chosen.
+ */
+export const installHooks = { beforeFullTemplate: null };
+
 function checkConfigFile(options) {
   if (existsSync(options.envFile)) fail(`${options.envFile} already exists. It was not changed; review it or select another --env-file.`);
   const template = resolve(options.deployDir, ".env.example");
@@ -523,6 +627,7 @@ function checkConfigFile(options) {
   const minddyTemplate = readFileSync(template, "utf8");
   if (options.mode !== "full") return minddyTemplate;
   if (!options.supabaseDir) fail("full mode requires --supabase-dir pointing to the pinned upstream checkout.");
+  installHooks.beforeFullTemplate?.(options);
   const upstreamTemplate = resolve(options.supabaseDir, "docker/.env.example");
   if (!existsSync(upstreamTemplate)) fail(`upstream environment template is missing: ${upstreamTemplate}. Run fetch-official-supabase first.`);
   return combineFullEnvironmentTemplates(readFileSync(upstreamTemplate, "utf8"), minddyTemplate);
@@ -547,6 +652,8 @@ export function bootstrapArguments(options, values) {
 }
 
 export function fullMaintenanceApiUrl(values) {
+  // The ops image reaches the gateway through the maintenance network.
+  if (process.env.MINDDY_MAINTENANCE_API_URL) return process.env.MINDDY_MAINTENANCE_API_URL;
   const port = values.MINDDY_SUPABASE_MAINTENANCE_PORT || "8001";
   if (!/^\d{2,5}$/.test(port) || Number(port) > 65535) fail("MINDDY_SUPABASE_MAINTENANCE_PORT must be a TCP port.");
   return `http://127.0.0.1:${port}`;
@@ -558,6 +665,7 @@ function assertRequestedImage(options, values) {
   }
 }
 
+/** Returns the options and environment values it used, for the ops image. */
 export async function main(argv = process.argv.slice(2)) {
   let options = parseArgs(argv);
   if (options.help) return console.log(help());
@@ -604,6 +712,11 @@ export async function main(argv = process.argv.slice(2)) {
     createEnvironmentFile(options.envFile, environment);
   }
   recordCheckpoint(options.envFile, "configuration", options);
+  writeAppEnvironment(options.envFile, options);
+  if (options.ops) {
+    console.log(`✓ Configuration written to ${options.envFile}.`);
+    return { options, values };
+  }
   if (!options.start) return console.log("✓ Configuration created. Start the stack later with pnpm self-host:doctor after it is running.");
   const files = composeFiles(options);
   const compose = ["compose", "--env-file", options.envFile, ...files.flatMap((file) => ["-f", file])];

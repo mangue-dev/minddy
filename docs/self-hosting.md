@@ -118,6 +118,11 @@ integration stays disabled; it does not fall back to Minddy infrastructure.
 
 ## Prerequisites
 
+A server installed with [one command](#installation-one-command-on-a-server)
+needs Linux on x86-64 or arm64, Docker Engine and the Docker Compose plugin at
+the minimums of the [compatibility matrix](../deploy/self-hosted/compatibility.json),
+and nothing else. The installation from a clone and the local topology need:
+
 - Node.js 24.22.3 or a later 24.x and pnpm 10.28.0;
 - Git and the [Supabase CLI](https://supabase.com/docs/guides/local-development);
 - `psql` for remote-stack verification;
@@ -301,6 +306,72 @@ pnpm bootstrap:supabase
 `supabase db reset --local` is destructive. It is not an update or recovery
 procedure for a running instance.
 
+## Installation: one command on a server
+
+`deploy/self-hosted/install.sh`, attached to every release and served at
+`https://www.minddy.app/install.sh` (a redirect to the latest release asset),
+installs either reference profile on a Linux server whose only prerequisite is
+Docker:
+
+```bash
+curl -fsSL https://www.minddy.app/install.sh | sudo sh
+```
+
+When Docker is missing on Debian or Ubuntu, the script offers to install
+Docker Engine from `download.docker.com` with Docker's documented apt
+procedure (`--install-docker` accepts without asking; with neither the flag nor
+a terminal it stops). It checks the repository key against Docker's published
+fingerprint before apt trusts it, and refuses when `docker.io`, Podman, a Snap
+Docker or another conflicting package is installed. Other distributions get
+the link to Docker's installation guide. It never upgrades an existing Docker.
+
+The script checks Docker and Compose, downloads `minddy-self-hosted.tar.gz`
+from the release and verifies its Sigstore bundle with Cosign (the host binary
+when present, otherwise the digest-pinned Cosign image) against the
+`release.yml@refs/heads/production` identity before unpacking it. It places the
+release in `/opt/minddy/releases/v<version>`, points `/opt/minddy/current` and
+`/usr/local/bin/minddyctl` at it, then runs `minddyctl install` with its
+arguments. `MINDDY_VERSION=vX.Y.Z` pins the release; `install.sh` itself has a
+`.sigstore.json` so an operator can verify it before running it, as the
+installation wizard and the manual show.
+
+`minddyctl` is a POSIX shell script; every step that needs Node.js runs in the
+`minddy-ops` image that `release.env` in the bundle pins by digest:
+
+| Command | What it does |
+| --- | --- |
+| `install` | Asks the questions in a networkless ops container, writes `/etc/minddy/minddy.env` (`0600`), `minddy.env.app` and `minddyctl.conf`, pulls the images, starts the stack and runs the bootstrap |
+| `adopt` | Takes over an instance installed from a clone, without changing it (`install.sh --adopt` places the release first) |
+| `up`, `down`, `status`, `logs` | Compose operations on the installed profile; `up` rewrites `minddy.env.app` and recompiles the Edge Functions bundle |
+| `migrate` | Applies pending migrations from the ops container |
+| `doctor` | Runs the doctor with the Compose state and Docker data-root facts the container cannot see |
+| `version` | Prints the installed release |
+
+The ops service never receives the Docker socket. `minddyctl` runs Compose on
+the host and starts the ops container on the `maintenance` network (full
+profile) or `app_egress` (managed profile). The Edge Functions compilation is
+split: the ops container stages the sources, the host runs the pinned
+`edge-runtime bundle` with no network, read-only and without capabilities, and
+the ops container checks and installs the result.
+
+Migrations run through `scripts/self-hosting-migrate.mjs` (`pnpm
+self-host:migrate`), which reads and writes
+`supabase_migrations.schema_migrations` as the Supabase CLI does: each pending
+file runs in one transaction with its history row, so an instance can move
+between the CLI and the runner. `pnpm bootstrap:supabase -- --db-url` uses the
+same runner.
+
+The application container reads `/etc/minddy/minddy.env.app`, which the
+installer and `minddyctl up` derive from `minddy.env` without the database
+password, the PostgreSQL URL and the Supabase-only secrets. New installations
+turn `MINDDY_CONFIG_OVERRIDES` on.
+
+The installer does not change the release of an installed server: when
+`/etc/minddy/minddyctl.conf` exists and `/opt/minddy/current` holds another
+release, it stops before unpacking anything. Updates, backups and
+restores through `minddyctl` are a later step; until then, the procedures of
+the [operations runbook](self-hosting-operations.md) apply.
+
 ## Installation: Supabase Cloud or self-hosted Supabase
 
 ### Guided reference-profile installation
@@ -315,9 +386,8 @@ secrets, creates `/etc/minddy/minddy.env` with mode `0600`, pulls and starts
 the selected stack, and runs the existing idempotent Supabase bootstrap. The
 environment file lives outside the release directory, so every later release
 reads the same file; `--env-file` selects another path. Create its folder once,
-as an administrator. The bootstrap applies migrations with the Supabase CLI and
-checks the database with `psql`: the installer stops before writing anything
-when either is missing.
+as an administrator. The bootstrap applies migrations and checks the database
+with `psql`: the installer stops before writing anything when it is missing.
 
 ```bash
 sudo install -d -m 0700 -o "$(id -un)" /etc/minddy

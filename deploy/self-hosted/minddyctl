@@ -1,0 +1,308 @@
+#!/bin/sh
+# minddyctl: install and operate a self-hosted minddy server (MIN-1144).
+#
+# It runs Docker and Compose only. Everything else (questions, secrets,
+# migrations, diagnosis) happens in the minddy-ops image pinned by this
+# release's release.env, which never receives the Docker socket.
+#
+# Layout:
+#   /opt/minddy/releases/<tag>/   this release (Compose files, Caddyfiles, minddyctl)
+#   /opt/minddy/current           link to the running release
+#   /etc/minddy/                  configuration (minddy.env, minddy.env.app, minddyctl.conf)
+#   /var/lib/minddy/supabase/     official Supabase files and data (complete profile)
+
+set -eu
+
+CONFIG_DIR=${MINDDY_CONFIG_DIR:-/etc/minddy}
+CTL_CONFIG="$CONFIG_DIR/minddyctl.conf"
+DEFAULT_ENV_FILE="$CONFIG_DIR/minddy.env"
+STATE_DIR=${MINDDY_STATE_DIR:-/var/lib/minddy}
+DOCKER_MINIMUM=27.0.0
+COMPOSE_MINIMUM=2.29.0
+
+say() { printf '%s\n' "$*"; }
+fail() { printf 'minddyctl: %s\n' "$*" >&2; exit 1; }
+
+script_dir() {
+  target=$0
+  # Follow /usr/local/bin/minddyctl to the release folder.
+  while [ -L "$target" ]; do
+    link=$(readlink "$target")
+    case $link in
+      /*) target=$link ;;
+      *) target=$(dirname "$target")/$link ;;
+    esac
+  done
+  CDPATH='' cd -- "$(dirname -- "$target")" && pwd -P
+}
+
+RELEASE_DIR=$(script_dir)
+
+# Reads KEY=value from a file without evaluating it. Values may not contain
+# quotes, spaces or shell characters: the writers validate them.
+read_value() {
+  file=$1
+  wanted=$2
+  [ -f "$file" ] || return 0
+  while IFS= read -r line || [ -n "$line" ]; do
+    case $line in
+      "$wanted"=*) value=${line#*=}
+        case $value in
+          *[!A-Za-z0-9._:/@+=-]*) fail "$wanted in $file holds unexpected characters." ;;
+        esac
+        printf '%s' "$value"
+        return 0 ;;
+    esac
+  done < "$file"
+}
+
+release_value() {
+  value=$(read_value "$RELEASE_DIR/release.env" "$1")
+  [ -n "$value" ] || fail "$1 is missing from $RELEASE_DIR/release.env."
+  printf '%s' "$value"
+}
+
+require_root() {
+  [ "$(id -u)" = 0 ] || fail "run minddyctl as root (sudo minddyctl $*)."
+}
+
+version_at_least() {
+  # version_at_least <found> <minimum>, numeric dotted comparison.
+  awk -v found="$1" -v minimum="$2" 'BEGIN {
+    n = split(found, f, "."); split(minimum, m, ".");
+    for (i = 1; i <= 3; i++) { a = f[i] + 0; b = m[i] + 0; if (a > b) exit 0; if (a < b) exit 1 }
+    exit 0 }'
+}
+
+check_docker() {
+  command -v docker > /dev/null 2>&1 || fail "Docker is not installed. Install Docker Engine $DOCKER_MINIMUM or later: https://docs.docker.com/engine/install/"
+  engine=$(docker version --format '{{.Server.Version}}' 2> /dev/null) || fail "Docker is installed but its daemon does not answer. Start it (systemctl start docker) and try again."
+  engine=${engine%%[-+]*}
+  version_at_least "$engine" "$DOCKER_MINIMUM" || fail "Docker Engine $engine is older than $DOCKER_MINIMUM. Update Docker and try again."
+  compose=$(docker compose version --short 2> /dev/null) || fail "the Docker Compose plugin is missing. Install docker-compose-plugin $COMPOSE_MINIMUM or later."
+  compose=${compose#v}
+  compose=${compose%%[-+]*}
+  version_at_least "$compose" "$COMPOSE_MINIMUM" || fail "Docker Compose $compose is older than $COMPOSE_MINIMUM. Update it and try again."
+}
+
+load_settings() {
+  [ -f "$CTL_CONFIG" ] || fail "$CTL_CONFIG is missing. Run minddyctl install, or minddyctl adopt for an installation made from the sources."
+  MODE=$(read_value "$CTL_CONFIG" MINDDY_MODE)
+  ENV_FILE=$(read_value "$CTL_CONFIG" MINDDY_ENV_FILE)
+  DEPLOY_DIR=$(read_value "$CTL_CONFIG" MINDDY_DEPLOY_DIR)
+  SUPABASE_DIR=$(read_value "$CTL_CONFIG" MINDDY_SUPABASE_DIR)
+  case $MODE in managed|full) ;; *) fail "MINDDY_MODE in $CTL_CONFIG must be managed or full." ;; esac
+  OPS_IMAGE=$(release_value MINDDY_OPS_IMAGE)
+  [ -f "$ENV_FILE" ] || fail "$ENV_FILE is missing."
+  [ -d "$DEPLOY_DIR" ] || fail "$DEPLOY_DIR is missing."
+  if [ "$MODE" = full ]; then
+    [ -f "$SUPABASE_DIR/docker/docker-compose.yml" ] || fail "$SUPABASE_DIR/docker/docker-compose.yml is missing."
+  fi
+}
+
+# Shell variables take precedence over --env-file in Compose interpolation:
+# the operations image always matches this release, even for an installation
+# whose deployment file predates it (adopt).
+compose() {
+  if [ "$MODE" = full ]; then
+    MINDDY_DEPLOY_DIR=$DEPLOY_DIR MINDDY_OPS_IMAGE=$OPS_IMAGE \
+      docker compose --env-file "$ENV_FILE" -f "$SUPABASE_DIR/docker/docker-compose.yml" -f "$DEPLOY_DIR/compose.full.yml" "$@"
+  else
+    MINDDY_DEPLOY_DIR=$DEPLOY_DIR MINDDY_OPS_IMAGE=$OPS_IMAGE \
+      docker compose --env-file "$ENV_FILE" -f "$DEPLOY_DIR/compose.managed.yml" "$@"
+  fi
+}
+
+tty_flag() {
+  if [ -t 0 ] && [ -t 1 ]; then printf '%s' "-it"; else printf '%s' "-i"; fi
+}
+
+# The ops service of the Compose profile, attached to its networks.
+ops() {
+  if [ -t 0 ] && [ -t 1 ]; then
+    compose --profile ops run --rm ops "$@"
+  else
+    compose --profile ops run --rm -T ops "$@"
+  fi
+}
+
+# The ops image before Compose can run: no network, only the folders it writes.
+ops_standalone() {
+  image=$1
+  shift
+  # shellcheck disable=SC2046 # tty_flag prints a single flag.
+  docker run --rm $(tty_flag) --network none --read-only --tmpfs /tmp \
+    --cap-drop ALL --security-opt no-new-privileges:true \
+    --env MINDDY_ENV_FILE="${ENV_FILE:-$DEFAULT_ENV_FILE}" \
+    --env MINDDY_DEPLOY_DIR="${DEPLOY_DIR:-/opt/minddy/current}" \
+    --env MINDDY_MODE="${MODE:-}" \
+    --volume "$CONFIG_DIR:$CONFIG_DIR" \
+    --volume "/opt/minddy:/opt/minddy:ro" \
+    ${OPS_EXTRA_VOLUME:+--volume "$OPS_EXTRA_VOLUME"} \
+    "$image" "$@"
+}
+
+render_app_env() {
+  if [ -t 0 ] && [ -t 1 ]; then
+    compose --profile ops run --rm --no-deps ops render-env
+  else
+    compose --profile ops run --rm --no-deps -T ops render-env
+  fi
+}
+
+# Compiles the official Edge Functions entry point offline (complete profile).
+build_functions() {
+  staging="$ENV_FILE.functions-build"
+  rm -rf "$staging"
+  mkdir -m 0700 "$staging"
+  image=$(compose --profile ops run --rm --no-deps -T ops functions-stage "$staging" "$SUPABASE_DIR" | sed -n 's/^image=//p')
+  case $image in
+    supabase/edge-runtime:v[0-9]*) ;;
+    *) rm -rf "$staging"; fail "the Edge Functions compiler image was not reported." ;;
+  esac
+  say "→ compile the official Supabase main function without network."
+  docker run --rm --pull never --network none --read-only --cap-drop ALL \
+    --user 0:0 --security-opt no-new-privileges:true --tmpfs /tmp \
+    --env DENO_DIR=/tmp/deno \
+    --mount "type=bind,src=$staging/input,dst=/input,readonly" \
+    --mount "type=bind,src=$staging/compiled,dst=/output" \
+    --entrypoint edge-runtime "$image" \
+    bundle --entrypoint /input/index.ts --output /output/main.eszip --checksum sha256 --timeout 60 \
+    || { rm -rf "$staging"; fail "the Edge Functions bundle did not compile; the previous one is unchanged."; }
+  compose --profile ops run --rm --no-deps -T ops functions-finish "$staging"
+  rm -rf "$staging"
+}
+
+start_stack() {
+  render_app_env
+  if [ "$MODE" = full ]; then
+    build_functions
+    # A running Edge Runtime keeps the replaced bundle loaded.
+    compose up -d --force-recreate --wait --wait-timeout 180 functions
+  fi
+  compose up -d --remove-orphans --wait --wait-timeout 300
+}
+
+cmd_install() {
+  require_root install
+  check_docker
+  case $(uname -m) in
+    x86_64|amd64|aarch64|arm64) ;;
+    *) fail "minddy server images exist for x86-64 and arm64 only." ;;
+  esac
+  ops_image=$(release_value MINDDY_OPS_IMAGE)
+  app_image=$(release_value MINDDY_IMAGE)
+  install -d -m 0700 "$CONFIG_DIR"
+  install -d -m 0755 "$STATE_DIR"
+  say "→ pull the operations image."
+  docker pull --quiet "$ops_image" > /dev/null
+  if [ ! -f "$CTL_CONFIG" ]; then
+    OPS_EXTRA_VOLUME="$STATE_DIR:$STATE_DIR" ops_standalone "$ops_image" install \
+      --image "$app_image" --ops-image "$ops_image" "$@"
+  fi
+  load_settings
+  say "→ pull the images of the $MODE profile."
+  compose pull --quiet
+  start_stack
+  say "→ apply migrations and prepare Storage."
+  ops bootstrap
+  url=$(sed -n 's/^MINDDY_PUBLIC_APP_URL=//p' "$ENV_FILE" | head -n 1)
+  admin=$(sed -n 's/^ADMIN_EMAILS=//p' "$ENV_FILE" | head -n 1 | cut -d, -f1)
+  say ""
+  say "✓ minddy is running at $url"
+  say "  Create your account with $admin: it becomes the instance administrator."
+  say "  Check the installation any time with: minddyctl doctor"
+}
+
+cmd_adopt() {
+  require_root adopt
+  check_docker
+  ops_image=$(release_value MINDDY_OPS_IMAGE)
+  mode=""
+  supabase_dir=""
+  env_file=$DEFAULT_ENV_FILE
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --mode) mode=${2:-}; shift 2 ;;
+      --supabase-dir) supabase_dir=${2:-}; shift 2 ;;
+      --env-file) env_file=${2:-}; shift 2 ;;
+      *) fail "unknown adopt option: $1" ;;
+    esac
+  done
+  case $mode in managed|full) ;; *) fail "adopt needs --mode managed or --mode full." ;; esac
+  [ -f "$env_file" ] || fail "$env_file is missing."
+  case $(dirname "$env_file") in
+    "$CONFIG_DIR") ;;
+    *) fail "move $env_file into $CONFIG_DIR first (keep mode 0600), then rerun adopt." ;;
+  esac
+  ENV_FILE=$env_file
+  DEPLOY_DIR=/opt/minddy/current
+  MODE=$mode
+  docker pull --quiet "$ops_image" > /dev/null
+  if [ "$mode" = full ]; then
+    [ -n "$supabase_dir" ] || fail "adopt --mode full needs --supabase-dir: the official Supabase checkout that holds docker/volumes."
+    OPS_EXTRA_VOLUME="$supabase_dir:$supabase_dir:ro" ops_standalone "$ops_image" adopt --mode full --supabase-dir "$supabase_dir"
+  else
+    ops_standalone "$ops_image" adopt --mode managed
+  fi
+  say "  Start it with this release's files: minddyctl up"
+}
+
+cmd_doctor() {
+  load_settings
+  report="$CONFIG_DIR/.doctor-compose-ps.json"
+  compose ps --format json > "$report" 2> /dev/null || : > "$report"
+  root=$(docker info --format '{{.DockerRootDir}}' 2> /dev/null || true)
+  available=""
+  if [ -n "$root" ] && [ -d "$root" ]; then
+    available=$(df -Pk "$root" | awk 'NR == 2 { print $4 * 1024 }')
+  fi
+  status=0
+  ops doctor --compose-ps "$report" \
+    ${root:+--docker-root "$root"} ${available:+--docker-root-available "$available"} "$@" || status=$?
+  rm -f "$report"
+  return "$status"
+}
+
+cmd_version() {
+  say "minddy $(release_value MINDDY_RELEASE)"
+  say "release folder: $RELEASE_DIR"
+}
+
+usage() {
+  cat << 'EOF'
+Usage: minddyctl <command> [options]
+
+  install [options]    Ask three questions, start minddy and create its database.
+  up                   Start or update the containers of the current release.
+  down                 Stop the containers. Data stays in place.
+  status [--json]      Show the containers and their health.
+  doctor [options]     Check configuration, containers, database and network.
+  logs [service…]      Show recent logs (add -f to follow).
+  migrate [--status|--dry-run|--include-all]
+                       Apply pending database migrations.
+  adopt --mode managed|full [--supabase-dir <dir>] [--env-file <file>]
+                       Take over an installation made from the sources.
+  version              Show the installed release.
+
+Configuration lives in /etc/minddy. minddyctl runs only Docker and Compose.
+EOF
+}
+
+command=${1:-help}
+[ $# -gt 0 ] && shift
+case $command in
+  install) cmd_install "$@" ;;
+  adopt) cmd_adopt "$@" ;;
+  up) require_root up; check_docker; load_settings; start_stack ;;
+  down) require_root down; load_settings; compose down ;;
+  status)
+    load_settings
+    if [ "${1:-}" = --json ]; then compose ps --format json; else compose ps; fi ;;
+  doctor) require_root doctor; load_settings; cmd_doctor "$@" ;;
+  logs) load_settings; compose logs --tail 200 "$@" ;;
+  migrate) require_root migrate; load_settings; ops migrate "$@" ;;
+  version) cmd_version ;;
+  help|-h|--help) usage ;;
+  *) usage >&2; fail "unknown command: $command" ;;
+esac

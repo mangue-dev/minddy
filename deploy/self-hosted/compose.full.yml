@@ -78,26 +78,13 @@ services:
   minddy:
     image: ${MINDDY_IMAGE:?Set MINDDY_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    # The deployment file also holds the upstream Supabase secrets, which the
+    # application never reads. Its own file, rendered from the deployment file
+    # by the installer and by minddyctl up, leaves them out (MIN-1143, MIN-1144).
     env_file:
-      - ${MINDDY_ENV_FILE:?Set MINDDY_ENV_FILE to the protected deployment environment file.}
-    # The environment file also holds the upstream Supabase secrets, which the
-    # application never reads: blank them so the container does not carry
-    # database, signing or dashboard credentials (MIN-1143).
+      - ${MINDDY_ENV_FILE:?Set MINDDY_ENV_FILE to the protected deployment environment file.}.app
     environment:
       SUPABASE_INTERNAL_URL: http://api-gw:8000
-      POSTGRES_PASSWORD: ""
-      JWT_SECRET: ""
-      SECRET_KEY_BASE: ""
-      VAULT_ENC_KEY: ""
-      PG_META_CRYPTO_KEY: ""
-      LOGFLARE_PUBLIC_ACCESS_TOKEN: ""
-      LOGFLARE_PRIVATE_ACCESS_TOKEN: ""
-      DASHBOARD_PASSWORD: ""
-      SMTP_PASS: ""
-      REALTIME_DB_ENC_KEY: ""
-      S3_PROTOCOL_ACCESS_KEY_ID: ""
-      S3_PROTOCOL_ACCESS_KEY_SECRET: ""
-      MINIO_ROOT_PASSWORD: ""
     expose:
       - "3000"
     depends_on:
@@ -168,6 +155,32 @@ services:
       timeout: 5s
       retries: 3
 
+  # Operations tooling (migrations, bootstrap, diagnosis) for minddyctl. It
+  # starts only on request (`docker compose run --rm ops …`), never receives
+  # the Docker socket, and reaches PostgreSQL and the gateway through the
+  # loopback database proxy on the maintenance network (MIN-1144).
+  ops:
+    image: ${MINDDY_OPS_IMAGE:-ghcr.io/mangue-dev/minddy-ops:v${MINDDY_RELEASE:?Set MINDDY_RELEASE from the matching compatibility row.}}
+    profiles: ["ops"]
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    environment:
+      MINDDY_ENV_FILE: ${MINDDY_ENV_FILE:?Set MINDDY_ENV_FILE to the protected deployment environment file.}
+      MINDDY_DEPLOY_DIR: ${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}
+      MINDDY_MODE: full
+    volumes:
+      - ${MINDDY_CONFIG_DIR:-/etc/minddy}:${MINDDY_CONFIG_DIR:-/etc/minddy}
+      - ${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}:${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}:ro
+    depends_on:
+      database-access:
+        condition: service_healthy
+    networks:
+      - maintenance
+
 volumes:
   caddy_data:
   caddy_config:
@@ -181,8 +194,9 @@ networks:
     internal: true
   edge:
   auth_egress:
-  # Port publishing requires a non-internal attachment. Only the loopback
-  # database proxy joins this network; PostgreSQL itself remains internal.
+  # Port publishing requires a non-internal attachment. The loopback database
+  # proxy and the on-demand ops service join this network; PostgreSQL itself
+  # remains internal.
   maintenance:
   private:
     internal: true

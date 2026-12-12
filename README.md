@@ -134,7 +134,9 @@ PostHog, or managed provider is required. The [edition guide](docs/editions.md)
 explains the choice, data flows, responsibilities, and costs in one place.
 To install your own instance, start with the
 [step-by-step self-hosting installer](https://www.minddy.app/self-hosting/install)
-for this computer or a shared server. On your own computer, the desktop app's
+for this computer or a shared server. On a Linux server with Docker,
+`curl -fsSL https://www.minddy.app/install.sh | sudo sh` verifies the signed
+release bundle and installs an instance. On your own computer, the desktop app's
 **Self-host minddy › Install on this computer** runs the whole local
 installation for you. Use
 [docs/self-hosting.md](docs/self-hosting.md) as the technical reference for

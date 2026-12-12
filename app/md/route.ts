@@ -6,6 +6,7 @@ import { documentationMarkdownResponse } from "@/lib/server/documentation-markdo
 import { resolveDocumentationDelivery } from "@/lib/documentation-delivery";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import { selfHostingRelease } from "@/lib/self-hosting-release";
+import { quickInstallCommand, verifiedInstallCommand } from "@/lib/self-hosting-install-command";
 import { getTranslations } from "next-intl/server";
 import { standaloneMobileInstallGuideCopy } from "@/components/marketing/mobile-install-guide-copy";
 import { locales, defaultLocale, type Locale } from "@/i18n/config";
@@ -690,6 +691,8 @@ async function renderToolList(list: ToolList, locale: Locale, canonical: string)
   ].join("\n\n") + "\n";
 }
 
+const EXAMPLE_INSTALL = { mode: "managed", appOrigin: "https://tickets.example.com", adminEmail: "ops@example.com" } as const;
+
 /** A static reading path through the wizard's choices and authoritative procedures. */
 async function renderSelfHostingInstall(locale: Locale, canonical: string): Promise<string> {
   const t = await getTranslations({ locale, namespace: "SelfHostingInstall" });
@@ -704,9 +707,11 @@ async function renderSelfHostingInstall(locale: Locale, canonical: string): Prom
     `[${t("releaseProcedureGuide")}](${guide("install-locally")})`,
     `### ${t("teamTitle")}`, t("teamBody"), t("privateMcpAccessHelp"),
     `[${t("releaseProcedureGuide")}](${guide("install-a-server")})`,
-    `## ${t("releaseTitle")}`, t("releaseProcedureBody").replaceAll("MINDDY_RELEASE_TAG", selfHostingRelease.tag),
-    `[${t("openRelease")}](${MINDDY_REPOSITORY_URL}/releases/tag/${selfHostingRelease.tag})`,
-    `[${t("verifyRelease")}](${guide("self-hosted-compatibility")})`,
+    `## ${t("installerTitle")}`, t("installerBody"),
+    `\`\`\`bash\n${quickInstallCommand(SITE_URL, EXAMPLE_INSTALL)}\n\`\`\``, t("installerSafe"),
+    `### ${t("installerVerifyTitle")}`, t("installerVerifyBody").replaceAll("MINDDY_RELEASE_TAG", selfHostingRelease.tag),
+    `\`\`\`bash\n${verifiedInstallCommand(MINDDY_REPOSITORY_URL, selfHostingRelease.tag, EXAMPLE_INSTALL)}\n\`\`\``,
+    t("releaseProcedureBody").replaceAll("MINDDY_RELEASE_TAG", selfHostingRelease.tag),
     `## ${t("methodTitle")}`, t("methodBody"),
     `### ${t("methodAgentTitle")}`, t("methodAgentBody"),
     `### ${t("methodManualTitle")}`, t("methodManualBody"),

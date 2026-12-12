@@ -16,10 +16,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 16,
-  "sourceRevision": 15,
+  "revision": 17,
+  "sourceRevision": 16,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-12",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -37,6 +37,9 @@
       "docs/self-hosting-distribution.md",
       "docs/self-hosting.md",
       "scripts/self-hosting-install.mjs",
+      "deploy/self-hosted/install.sh",
+      "deploy/self-hosted/minddyctl",
+      "scripts/self-hosting-ops.mjs",
       "deploy/self-hosted/compose.full.yml",
       "deploy/self-hosted/compose.managed.yml",
       "app/api/mcp/route.ts",
@@ -51,10 +54,10 @@
     ]
   },
   "review": {
-    "revision": 16,
-    "fact": "agent:claude-code (MIN-1143: environment file moved to /etc/minddy/minddy.env and the Supabase CLI and psql prerequisite, checked against scripts/self-hosting-install.mjs; no screenshot in scope; no operator rehearsal); agent:claude-code (MIN-847 installer question checked against scripts/self-hosting-install.mjs and lib/desktop/local-installer.ts); agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 1 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (it/es catalog review recapture of install-a-server-wizard on 2026-10-22 from a local candidate of this branch against the preview demo account; images inspected; no form submitted); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (MIN-788: Supabase self-hosted/v0.8.3 pin, api-gw gateway name and the upstream release change checked against the pinned upstream files and overlay; full profile installed on v0.8.3 and a v0.7.2 instance moved with the documented sequence on a local Docker host, then sign-in, realtime and attachment SHA-256 verified; no screenshot in scope); agent:claude-code (MIN-781 self-hosting from the desktop app: source review of components/desktop/server-choice.tsx, desktop/src/local-installer.ts and desktop/src/local-account.ts; the introduction now points a private instance on your own computer to the desktop app's built-in installer; no installation run, no screenshot recaptured, existing figures carried forward unchanged); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 1 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta; correction applied: the full profile pin moved to Supabase self-hosted/v0.8.4 with PostgreSQL 17.12, checked against deploy/self-hosted/compatibility.json and compose.full.yml; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (it MIN-1143 passages; self-reviewed against the catalog labels; agent review, not human acceptance); agent:claude-code (it MIN-847 sentence; self-reviewed; agent review, not human acceptance); agent:/root/min747 (it translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (it figure update after the catalog review; agent review, not human acceptance); agent:claude-code (it manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-788 changed passages; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-781 changed passages on local instances from the desktop app, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-970 changed passage; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-11"
+    "revision": 17,
+    "fact": "agent:claude-code (MIN-1144: one-command installation checked against deploy/self-hosted/install.sh, minddyctl and scripts/self-hosting-ops.mjs, and the source procedure kept; installer and minddyctl exercised with stub commands only, no server installation run; figures carried forward unchanged, the wizard step they show did not change); agent:claude-code (MIN-1143: environment file moved to /etc/minddy/minddy.env and the Supabase CLI and psql prerequisite, checked against scripts/self-hosting-install.mjs; no screenshot in scope; no operator rehearsal); agent:claude-code (MIN-847 installer question checked against scripts/self-hosting-install.mjs and lib/desktop/local-installer.ts); agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; 1 screenshot(s) recaptured on 2026-10-20 from the local candidate and inspected; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (it/es catalog review recapture of install-a-server-wizard on 2026-10-22 from a local candidate of this branch against the preview demo account; images inspected; no form submitted); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (MIN-788: Supabase self-hosted/v0.8.3 pin, api-gw gateway name and the upstream release change checked against the pinned upstream files and overlay; full profile installed on v0.8.3 and a v0.7.2 instance moved with the documented sequence on a local Docker host, then sign-in, realtime and attachment SHA-256 verified; no screenshot in scope); agent:claude-code (MIN-781 self-hosting from the desktop app: source review of components/desktop/server-choice.tsx, desktop/src/local-installer.ts and desktop/src/local-account.ts; the introduction now points a private instance on your own computer to the desktop app's built-in installer; no installation run, no screenshot recaptured, existing figures carried forward unchanged); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 1 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta; correction applied: the full profile pin moved to Supabase self-hosted/v0.8.4 with PostgreSQL 17.12, checked against deploy/self-hosted/compatibility.json and compose.full.yml; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (it MIN-1144 passages translated from en revision 16, reviewed against docs/localization-and-copy.md; agent review, not human acceptance); agent:claude-code (it MIN-1143 passages; self-reviewed against the catalog labels; agent review, not human acceptance); agent:claude-code (it MIN-847 sentence; self-reviewed; agent review, not human acceptance); agent:/root/min747 (it translation of the release corrections with catalog UI labels; equivalent meaning self-reviewed; agent review, not human acceptance); agent:claude-code (it figure update after the catalog review; agent review, not human acceptance); agent:claude-code (it manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-788 changed passages; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-781 changed passages on local instances from the desktop app, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (it MIN-970 changed passage; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-12"
   },
   "related": [
     "authentication-and-email",
@@ -79,7 +82,7 @@
       "src": "/documentation/it/self-hosted-compatibility-flow.svg",
       "alt": "Schema: Tag sorgente annotato. Asset e SHA256SUMS. Firma e digest OCI ufficiali. Profilo di compatibilità scelto.",
       "caption": "Segui le fasi in questo ordine. Tag sorgente annotato. Asset e `SHA256SUMS`. Firma e digest OCI ufficiali. Profilo di compatibilità scelto.",
-      "revision": 16,
+      "revision": 17,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -111,7 +114,7 @@
       "src": "/documentation/it/install-a-server-flow.svg",
       "alt": "Schema: Release verificata e ambiente protetto. Installer: profilo full di riferimento. Supabase ufficiale, app, scheduler. Verifica account, file e recupero.",
       "caption": "Segui le fasi in questo ordine. Release verificata e ambiente protetto. Installer: profilo full di riferimento. Supabase ufficiale, app, scheduler. Verifica account, file e recupero.",
-      "revision": 16,
+      "revision": 17,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -143,7 +146,7 @@
       "src": "/documentation/it/install-a-server-wizard.webp",
       "alt": "Assistente pubblico di installazione con Supabase sullo stesso server selezionato.",
       "caption": "Il profilo full mantiene applicazione e Supabase sul tuo server. In questo esempio, l’accesso tramite rete privata è limitato alla rete locale.",
-      "revision": 16,
+      "revision": 17,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -160,7 +163,7 @@
       "src": "/documentation/it/managed-or-source-installation-flow.svg",
       "alt": "Schema: Il tuo progetto Supabase gestito. PostgreSQL, Auth, Storage, Realtime. Profilo OCI O applicazione dal tag. Job e backup specifici del profilo.",
       "caption": "La scelta tra immagine OCI e compilazione dai sorgenti cambia la gestione dell’applicazione, mentre il provider gestisce il backend.",
-      "revision": 16,
+      "revision": 17,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -195,7 +198,7 @@
 }
 ---
 
-Per installare minddy sul tuo server, scegli una release verificata e un profilo con Supabase completo, gestito o un’applicazione compilata dai sorgenti. Verifica prima la compatibilità, poi segui la procedura scelta. Prima di accogliere utenti, verifica autenticazione, file e ripristino. Per eseguire invece un’istanza privata sul tuo computer, usa il programma di installazione dell’app desktop descritto in [Istanze locali](/it/documentazione/install-locally#install-locally).
+Per installare minddy sul tuo server, scegli una release verificata e un profilo con Supabase completo, gestito o un’applicazione compilata dai sorgenti. Su un server Linux con Docker basta [un solo comando](#one-command). Verifica prima la compatibilità, poi segui la procedura scelta. Prima di accogliere utenti, verifica autenticazione, file e ripristino. Per eseguire invece un’istanza privata sul tuo computer, usa il programma di installazione dell’app desktop descritto in [Istanze locali](/it/documentazione/install-locally#install-locally).
 
 ## Disponibilità di MCP e accesso alla rete {#mcp-network-access}
 
@@ -267,7 +270,7 @@ I profili pubblicati in v0.11.0 avviano anche un servizio `agent-runner` che fal
 
 ## Installare il profilo server di riferimento {#install-a-server}
 
-Parti da tag verificato e digest immutabile. Linux amd64 e arm64 sono supportati. Riserva 4 GB RAM, due core e 20 GB SSD con Supabase gestito; 8 GB, quattro core e 60 GB se condivide l’host. Il servizio pubblico richiede DNS e HTTPS su origini proprie. HTTP è consentito solo a `localhost` o IPv4 privata. Limitalo a una LAN affidabile senza inoltro porte del router. full espone in questo caso applicazione sulla porta 80 e API su 8000.
+Installa con [un solo comando](#one-command) oppure parti da tag verificato e digest immutabile. Linux amd64 e arm64 sono supportati. Riserva 4 GB RAM, due core e 20 GB SSD con Supabase gestito; 8 GB, quattro core e 60 GB se condivide l’host. Il servizio pubblico richiede DNS e HTTPS su origini proprie. HTTP è consentito solo a `localhost` o IPv4 privata. Limitalo a una LAN affidabile senza inoltro porte del router. full espone in questo caso applicazione sulla porta 80 e API su 8000.
 
 
 ![Schema: Release verificata e ambiente protetto. Installer: profilo full di riferimento. Supabase ufficiale, app, scheduler. Verifica account, file e recupero.](/documentation/it/install-a-server-flow.svg)
@@ -275,9 +278,39 @@ Parti da tag verificato e digest immutabile. Linux amd64 e arm64 sono supportati
 
 ![Assistente pubblico di installazione con Supabase sullo stesso server selezionato.](/documentation/it/install-a-server-wizard.webp)
 
-### Configurare e avviare l’installer {#install}
+### Installare con un solo comando {#one-command}
 
-Esegui `pnpm self-host:install` dalla directory della release. Seleziona il profilo managed o full, l’origine dell’applicazione e l’indirizzo dell’amministratore. Per il profilo full, recupera prima il checkout upstream fissato. Il programma di installazione scrive un file di ambiente con permessi `0600`, genera i segreti mancanti con valori distinti, scarica le immagini del profilo scelto, avvia i servizi ed esegue un bootstrap idempotente. Mantiene il riferimento fissato dell’immagine e i segreti già presenti. Il programma chiede anche se cifrare i contenuti dello spazio di lavoro: `--encryption enabled` (predefinito) o `--encryption disabled` risponde senza interazione e scrive `MINDDY_CONTENT_ENCRYPTION_ENABLED` con una `MINDDY_DATA_ROOT_KEY` indipendente. Una nuova esecuzione mantiene la scelta salvata e rifiuta una scelta diversa; consulta la [crittografia dello spazio di lavoro](/it/documentazione/workspace-encryption#workspace-encryption) prima di modificarla. Chiede anche se gli amministratori possono modificare le variabili dell’istanza dalla dashboard di amministrazione; `--config-overrides enabled` (predefinito) o `--config-overrides disabled` risponde senza interazione e scrive `MINDDY_CONFIG_OVERRIDES`. Vedi [modificare le variabili dell’istanza](/docs/instance-administration#instance-variables). L’esempio usa il digest `IMAGE` verificato nell’articolo sulla compatibilità. Per ricevere davvero le email di Auth, aggiungi inizialmente `--skip-start`, poi configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_ADMIN_EMAIL` e `SMTP_SENDER_NAME` nel file protetto prima di ripetere l’installazione. Mantieni `ENABLE_EMAIL_AUTOCONFIRM=false`. Il valore `supabase-mail` è un segnaposto e non corrisponde a una casella di posta per la produzione.
+Su un server Linux con Docker Engine 27.0.0 o successivo e il plugin Compose 2.29.0 o successivo, esegui come root il comando seguente. Non servono Git, Node.js, `pnpm`, la CLI di Supabase né `psql`. Lo script scarica il bundle dell’ultima release, ne verifica la firma Sigstore rispetto al workflow di release di minddy prima di estrarlo, lo colloca in `/opt/minddy/releases/` e crea il collegamento `/usr/local/bin/minddyctl`. Poi ti fa tre domande: l’indirizzo, il profilo (`full` o `managed`) e l’email dell’amministratore. Per il profilo managed chiede anche l’URL del progetto Supabase, le chiavi e l’URL di PostgreSQL.
+
+```bash
+curl -fsSL https://www.minddy.app/install.sh | sudo sh
+```
+
+Se Docker manca su Debian o Ubuntu, lo script propone di installare Docker Engine dal repository di Docker, dopo aver confrontato la chiave di firma del repository con l’impronta pubblicata da Docker; `--install-docker` accetta senza chiedere. Su un’altra distribuzione, installa prima Docker.
+
+Per controllare prima il programma di installazione stesso, scaricalo dalla release, verificalo con Cosign (qui in un container), poi eseguilo. Imposta `VERSION` sul tag della release che installi; `MINDDY_VERSION` fa scaricare quella release al programma di installazione:
+
+```bash
+VERSION=vX.Y.Z
+curl -fsSLO "https://github.com/mangue-dev/minddy/releases/download/$VERSION/install.sh"
+curl -fsSLO "https://github.com/mangue-dev/minddy/releases/download/$VERSION/install.sh.sigstore.json"
+sudo docker run --rm --user "$(id -u):$(id -g)" --tmpfs /tmp --env HOME=/tmp -v "$PWD:/work:ro" \
+  ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769 \
+  verify-blob --bundle /work/install.sh.sigstore.json \
+  --certificate-identity https://github.com/mangue-dev/minddy/.github/workflows/release.yml@refs/heads/production \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com /work/install.sh
+sudo MINDDY_VERSION=$VERSION sh install.sh
+```
+
+Dopo il comando puoi aggiungere qualsiasi opzione del programma di installazione, per esempio `--mode full --app-url https://tickets.example.com --admin-email ops@example.com`. La crittografia dello spazio di lavoro e le [variabili dell’istanza modificabili dalla dashboard di amministrazione](/docs/instance-administration#instance-variables) sono attive; `--encryption disabled` o `--config-overrides disabled` le disattiva al momento dell’installazione.
+
+Domande, segreti e migrazioni vengono eseguiti nell’immagine `minddy-ops`, fissata per digest nella release, che non riceve mai il socket Docker. La configurazione va in `/etc/minddy`: `minddy.env` con i segreti generati, `minddy.env.app` con le sole variabili lette dall’applicazione e `minddyctl.conf`. Con il profilo full, i file ufficiali di Supabase e i loro dati si trovano in `/var/lib/minddy/supabase`. Il programma di installazione scarica poi le immagini, avvia lo stack, applica le migrazioni e mostra l’indirizzo. Registrati con l’email dell’amministratore: quell’account diventa l’amministratore dell’istanza.
+
+Gestisci l’istanza con `minddyctl`: `status`, `logs`, `doctor`, `migrate`, `up` dopo aver modificato `/etc/minddy/minddy.env`, e `down`. Il programma di installazione non sposta un server installato su un’altra release; vedi [Aggiornamenti dell’istanza](/it/documentazione/update-an-instance#minddyctl).
+
+### Installare dai sorgenti {#install}
+
+Questa procedura richiede sul server Node.js 24, `pnpm`, la CLI di Supabase e `psql`. Esegui `pnpm self-host:install` dalla directory della release. Seleziona il profilo managed o full, l’origine dell’applicazione e l’indirizzo dell’amministratore. Per il profilo full, recupera prima il checkout upstream fissato. Il programma di installazione scrive un file di ambiente con permessi `0600`, genera i segreti mancanti con valori distinti, scarica le immagini del profilo scelto, avvia i servizi ed esegue un bootstrap idempotente. Mantiene il riferimento fissato dell’immagine e i segreti già presenti. Il programma chiede anche se cifrare i contenuti dello spazio di lavoro: `--encryption enabled` (predefinito) o `--encryption disabled` risponde senza interazione e scrive `MINDDY_CONTENT_ENCRYPTION_ENABLED` con una `MINDDY_DATA_ROOT_KEY` indipendente. Una nuova esecuzione mantiene la scelta salvata e rifiuta una scelta diversa; consulta la [crittografia dello spazio di lavoro](/it/documentazione/workspace-encryption#workspace-encryption) prima di modificarla. Chiede anche se gli amministratori possono modificare le variabili dell’istanza dalla dashboard di amministrazione; `--config-overrides enabled` (predefinito) o `--config-overrides disabled` risponde senza interazione e scrive `MINDDY_CONFIG_OVERRIDES`. Vedi [modificare le variabili dell’istanza](/docs/instance-administration#instance-variables). L’esempio usa il digest `IMAGE` verificato nell’articolo sulla compatibilità. Per ricevere davvero le email di Auth, aggiungi inizialmente `--skip-start`, poi configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_ADMIN_EMAIL` e `SMTP_SENDER_NAME` nel file protetto prima di ripetere l’installazione. Mantieni `ENABLE_EMAIL_AUTOCONFIRM=false`. Il valore `supabase-mail` è un segnaposto e non corrisponde a una casella di posta per la produzione.
 
 
 Prima dell’avvio, confronta `MINDDY_RELEASE` e `MINDDY_IMAGE` nel file protetto con la voce di compatibilità scelta e l’asset container verificato. Il programma di installazione copia `MINDDY_RELEASE` dal modello di distribuzione della release e `--image` cambia soltanto il riferimento dell’immagine; non esiste un’opzione `--release`. Il modello di v0.11.0, per esempio, indica ancora 0.10.30. Se il valore differisce dalla release che installi, prepara il file con `--skip-start`, imposta esplicitamente `MINDDY_RELEASE` su quella release e conserva il riferimento immutabile verificato. Non sostituire le credenziali generate né le chiavi di cifratura.

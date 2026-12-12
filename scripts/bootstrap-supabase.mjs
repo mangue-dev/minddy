@@ -29,6 +29,7 @@ import {
   networkBindsLoopback,
   withLocalSupabaseSecrets,
 } from "./local-supabase-secrets.mjs";
+import { migrate, psqlDatabase } from "./self-hosting-migrate.mjs";
 import { chmodSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -573,7 +574,9 @@ export async function main(argv = process.argv.slice(2)) {
 
   const migrations = listMigrations();
   console.log(`→ ${migrations.length} migrations validated, from ${migrations[0]} to ${migrations.at(-1)}.`);
-  run("supabase", ["--version"], { dryRun: options.dryRun });
+  // Remote mode applies migrations itself (MIN-1144): only the local stack
+  // still needs the Supabase CLI.
+  if (options.local) run("supabase", ["--version"], { dryRun: options.dryRun });
 
   let dbUrl;
   let appValues;
@@ -624,10 +627,8 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(added.length === 0 ? `→ ${basename(options.envFile)} is already complete.` : `→ ${basename(options.envFile)} completed: ${added.join(", ")}.`);
   }
 
-  const pushArgs = options.local
-    ? ["db", "push", "--local", "--yes"]
-    : ["db", "push", "--db-url", dbUrl, "--yes"];
-  run("supabase", pushArgs, { dryRun: options.dryRun, env: localEnv });
+  if (options.local) run("supabase", ["db", "push", "--local", "--yes"], { dryRun: options.dryRun, env: localEnv });
+  else migrate({ database: psqlDatabase({ dbUrl }), directory: MIGRATIONS_DIR, dryRun: options.dryRun });
   await reconcileAndVerify({ dbUrl, appValues: { ...appValues, ...(options.supabaseUrl ? { MINDDY_PUBLIC_SUPABASE_URL: options.supabaseUrl } : {}) }, dryRun: options.dryRun, local: options.local });
   console.log("✓ Supabase instance ready: migrations, storage, initial values, and prerequisites verified.");
 }

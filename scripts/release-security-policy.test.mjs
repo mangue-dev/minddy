@@ -223,7 +223,7 @@ test("the required CI gate rejects failed, cancelled, and skipped guard, validat
   assert.ok(gate, "the required check must remain present");
   assert.match(gate, /name: Tests & typecheck/);
   assert.match(gate, /if: always\(\)/);
-  assert.match(gate, /needs: \[guards, validation, editions, tests\]/);
+  assert.match(gate, /needs: \[guards, validation, editions, tests, installer\]/);
   const script = gate.match(/^        run: (.+)$/m)?.[1];
   assert.ok(script, "the gate must execute its dependency result checks");
 
@@ -236,7 +236,7 @@ test("the required CI gate rejects failed, cancelled, and skipped guard, validat
   assert.match(shards, /fail-fast: false/);
 
   const results = ["success", "failure", "cancelled", "skipped"];
-  const jobs = ["GUARDS_RESULT", "VALIDATION_RESULT", "EDITIONS_RESULT", "TEST_RESULT"];
+  const jobs = ["GUARDS_RESULT", "VALIDATION_RESULT", "EDITIONS_RESULT", "TEST_RESULT", "INSTALLER_RESULT"];
   for (const failing of jobs) {
     for (const result of results) {
       const env = Object.fromEntries(jobs.map((job) => [job, job === failing ? result : "success"]));

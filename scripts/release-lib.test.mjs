@@ -77,6 +77,21 @@ test("release compatibility pins the official image and both supported topologie
   );
 });
 
+test("release compatibility pins the operations image to the same tag when the row names it", () => {
+  const publish = (opsImage) => assertReleaseCompatibility(
+    {
+      schemaVersion: 1,
+      entries: [compatibilityEntry({
+        referenceCompose: { minddyImage: "ghcr.io/mangue-dev/minddy:v1.2.3", opsImage },
+      })],
+    },
+    "1.2.3",
+  );
+  assert.equal(publish(undefined).referenceCompose.opsImage, undefined);
+  assert.equal(publish("ghcr.io/mangue-dev/minddy-ops:v1.2.3").referenceCompose.opsImage, "ghcr.io/mangue-dev/minddy-ops:v1.2.3");
+  assert.throws(() => publish("ghcr.io/mangue-dev/minddy-ops:v1.2.2"), /minddy-ops:v1\.2\.3/);
+});
+
 test("release compatibility refuses an official Supabase release with vulnerable Storage or Realtime", () => {
   const publish = (release) => assertReleaseCompatibility(
     { schemaVersion: 1, entries: [compatibilityEntry({ supabase: { completeOfficial: { release } } })] },

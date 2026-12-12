@@ -511,6 +511,14 @@ const nextConfig = {
         permanent: false,
       },
       ...DESKTOP_GUIDE_REDIRECTS,
+      // `curl -fsSL https://www.minddy.app/install.sh | sudo sh` (MIN-1144). The
+      // script itself is a signed release asset, never served from this site;
+      // temporary so each run follows the latest release.
+      {
+        source: "/install.sh",
+        destination: "https://github.com/mangue-dev/minddy/releases/latest/download/install.sh",
+        permanent: false,
+      },
       ...LOCALIZED_SLUG_REDIRECTS.map((rule) => ({ ...rule, permanent: true })),
     ];
   },

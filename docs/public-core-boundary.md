@@ -37,6 +37,14 @@ through a pull request, so the base was already scanned. A pull request that
 changes `.gitleaks.toml` or `scripts/check-public-repo.mjs` rescans the whole
 history, because a new rule must also hold for commits already on `main`.
 
+The gitleaks policy allows two kinds of synthetic values everywhere, so tests
+and guides do not need one entry per file: addresses at domains reserved by
+RFC 2606 and RFC 6761 (`.test`, `.example`, `.invalid`, `.localhost`,
+`example.com`, `.net`, `.org`), which can never receive mail, and the
+illustrative LAN address `192.168.1.50`. Every other address or private URL
+needs an exact, reviewed entry. `npm run work:pr` runs the same scan before
+it pushes, and `npm run check:secrets` runs it alone.
+
 The barrier does not rewrite Git history: before the first release,
 the maintainer must publish a sanitized story (or a new branch) if a
 reachable revision contains a private secret or artifact. The control scans

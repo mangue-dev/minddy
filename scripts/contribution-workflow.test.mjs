@@ -13,10 +13,13 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import test from "node:test";
 import {
+  GITLEAKS_IMAGE,
   hasExpectedSignoff,
   mainBackupName,
   normalizeBranchName,
   parsePullRequestArguments,
+  secretScanCommand,
+  secretScanLogOptions,
 } from "./contribution-workflow.mjs";
 
 test("normalizeBranchName turns a plain work name into a memorable branch", () => {
@@ -334,6 +337,67 @@ process.exit(2);
       "",
     );
     assert.equal(readFileSync(join(repository, "change.txt"), "utf8"), "change\nmore\n");
+  } finally {
+    rmSync(fixtureRoot, { recursive: true, force: true });
+  }
+});
+
+test("the local secret scan reads the commits the CI guard reads, with the same image", () => {
+  assert.equal(secretScanLogOptions("abc123", false), "abc123..HEAD");
+  assert.equal(secretScanLogOptions("abc123", true), "--remotes HEAD");
+
+  const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  assert.ok(ci.includes(GITLEAKS_IMAGE), "the CI guard scans with GITLEAKS_IMAGE");
+
+  const local = secretScanCommand({ gitleaks: true, docker: true, logOptions: "abc123..HEAD", root: "/repo-root" });
+  assert.deepEqual(local, ["gitleaks", ["git", "--config", ".gitleaks.toml", "--no-banner", "--verbose", "--redact=100", "--log-opts=abc123..HEAD"]]);
+  const container = secretScanCommand({ gitleaks: false, docker: true, logOptions: "abc123..HEAD", root: "/repo-root" });
+  assert.equal(container[0], "docker");
+  assert.deepEqual(container[1].slice(0, 7), ["run", "--rm", "--volume", "/repo-root:/repo:ro", "--workdir", "/repo", GITLEAKS_IMAGE]);
+  assert.equal(secretScanCommand({ gitleaks: false, docker: false, logOptions: "x", root: "/r" }), null);
+});
+
+test("work:pr does not push a branch the secret scan rejects", () => {
+  const fixtureRoot = mkdtempSync(join(tmpdir(), "minddy-workflow-secrets-"));
+  const remote = join(fixtureRoot, "origin.git");
+  const repository = join(fixtureRoot, "repository");
+  const bin = join(fixtureRoot, "bin");
+  try {
+    mkdirSync(join(repository, "scripts"), { recursive: true });
+    mkdirSync(bin);
+    run("git", ["init", "--bare", "--initial-branch=main", remote], fixtureRoot);
+    run("git", ["init", "--initial-branch=main"], repository);
+    run("git", ["config", "user.name", "Test Maintainer"], repository);
+    run("git", ["config", "user.email", "maintainer@example.com"], repository);
+    run("git", ["remote", "add", "origin", remote], repository);
+    const workflow = join(repository, "scripts", "contribution-workflow.mjs");
+    copyFileSync(new URL("./contribution-workflow.mjs", import.meta.url), workflow);
+    writeFileSync(join(repository, ".gitleaks.toml"), 'title = "fixture"\n');
+    run("git", ["add", "."], repository);
+    run("git", ["commit", "--signoff", "-m", "Initialize fixture"], repository);
+    run("git", ["push", "--set-upstream", "origin", "main"], repository);
+    const base = run("git", ["rev-parse", "HEAD"], repository).trim();
+
+    run("git", ["switch", "--create", "work/leaky"], repository);
+    writeFileSync(join(repository, "fixture.txt"), "a value the scan rejects\n");
+    run("git", ["add", "fixture.txt"], repository);
+    run("git", ["commit", "--signoff", "-m", "Add a fixture"], repository);
+
+    const scanLog = join(fixtureRoot, "gitleaks.log");
+    writeFileSync(join(bin, "gh"), "#!/bin/sh\nexit 0\n");
+    writeFileSync(join(bin, "gitleaks"), `#!/bin/sh\n[ "$1" = version ] && exit 0\necho "$*" >> "${scanLog}"\nexit 1\n`);
+    chmodSync(join(bin, "gh"), 0o755);
+    chmodSync(join(bin, "gitleaks"), 0o755);
+
+    const result = spawnSync(process.execPath, [workflow, "pr", "Leaky", "-m", "Adds a fixture."], {
+      cwd: repository,
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` },
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /The secret scan found matches/);
+    assert.match(readFileSync(scanLog, "utf8"), new RegExp(`--log-opts=${base}\\.\\.HEAD`));
+    assert.equal(run("git", ["ls-remote", "--heads", "origin", "work/leaky"], repository).trim(), "");
   } finally {
     rmSync(fixtureRoot, { recursive: true, force: true });
   }

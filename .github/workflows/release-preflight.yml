@@ -15,6 +15,9 @@ on:
       # freezes a candidate always runs the preflight.
       - desktop/package.json
       - deploy/self-hosted/compatibility.json
+      - deploy/self-hosted/ops.Dockerfile
+      - deploy/self-hosted/ops.Dockerfile.dockerignore
+      - scripts/build-self-hosted-bundle.mjs
       - scripts/build-release-artifacts.mjs
       - scripts/add-container-release-artifact.mjs
       - scripts/release-lib.mjs
@@ -110,6 +113,28 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: minddy:preflight
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          scanners: vuln
+
+      - name: Build the operations image without publishing it
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/self-hosted/ops.Dockerfile
+          platforms: ${{ matrix.platform }}
+          load: true
+          tags: minddy-ops:preflight
+          provenance: false
+          sbom: false
+
+      - name: Scan the operations image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: minddy-ops:preflight
           format: table
           exit-code: "1"
           ignore-unfixed: true

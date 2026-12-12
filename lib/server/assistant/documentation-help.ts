@@ -16,7 +16,7 @@ const STEP_TITLES: Record<Exclude<SelfHostingHelpStep, "overview">, keyof Wizard
   "migration-choice": "migrateTitle", "migration-export": "exportTitle", "team-access": "accessTitle",
   "team-backend": "backendTitle", capacity: "capacityTeamTitle", method: "methodTitle", agent: "agentTitle",
   "local-app": "localAppTitle", "team-prepare": "prepareTitle",
-  "team-release": "releaseTitle", "team-fetch": "fetchSupabaseTitle", "team-installer": "installerTitle",
+  "team-installer": "installerTitle",
   "team-email": "emailTitle", "local-verify": "verifyLocalTitle", "team-verify": "verifyTeamTitle",
   "team-open": "openTeamTitle", "migration-import": "importTitle", done: "doneTeamTitle",
 };
@@ -30,7 +30,6 @@ export async function buildDocumentationHelpPrompt(locale: string, articleId: st
     const copy = (await loadMessages(resolved)).SelfHostingInstall as WizardCopy;
     const titleKey = selfHosting.stepId === "capacity" && selfHosting.path === "local" ? "capacityLocalTitle"
       : selfHosting.stepId === "done" && selfHosting.path === "local" ? "doneLocalTitle"
-      : selfHosting.stepId === "team-installer" && selfHosting.supabaseMode === "full" ? "fullPreparationTitle"
       : selfHosting.stepId === "overview" ? null : STEP_TITLES[selfHosting.stepId];
     wizardContext = `\n\nThe reader is ${titleKey ? `in the self-hosting installation wizard, currently at step "${copy[titleKey]}" (${selfHosting.stepId})` : "on the self-hosting overview"}.
 Supported release: ${selfHostingRelease.tag}.

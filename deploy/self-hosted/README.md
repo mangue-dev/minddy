@@ -13,7 +13,18 @@ file deliberately contains only deployment settings; use the root
 [`../../.env.example`](../../.env.example) for an exhaustive list of optional
 application integrations.
 
-For the normal first installation, prefer `pnpm self-host:install`. It makes
+On a Linux server with Docker, the normal first installation is one command,
+`curl -fsSL https://www.minddy.app/install.sh | sudo sh`. Each release
+attaches `minddy-self-hosted.tar.gz`, built by
+[`scripts/build-self-hosted-bundle.mjs`](../../scripts/build-self-hosted-bundle.mjs)
+from this directory's runtime files, `minddyctl` and a `release.env` that pins
+the application and `minddy-ops` image digests; `install.sh` verifies its
+Sigstore signature before unpacking it. `minddyctl` then runs the installer,
+migrations and doctor in the `minddy-ops` image built from
+[`ops.Dockerfile`](ops.Dockerfile). See
+[docs/self-hosting.md](../../docs/self-hosting.md#installation-one-command-on-a-server).
+
+From a clone of the release tag, use `pnpm self-host:install`. It makes
 the same configuration explicit, refuses to replace an existing environment
 file, and then starts the profile and bootstrap. Run `pnpm self-host:doctor`
 afterward for a redacted health and configuration report. The manual commands
