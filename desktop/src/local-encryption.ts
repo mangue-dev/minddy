@@ -151,8 +151,9 @@ async function maintenancePass(secret: string, signal: AbortSignal) {
 
 /**
  * Encrypts what the instance still holds in clear, in the background: the
- * window is already usable. A local instance has no scheduler, so this also
- * runs the key rotation and cleanup that the hourly job does on a server.
+ * window is already usable. It also runs the key rotation and cleanup of the
+ * hourly job: the local scheduler (MIN-865) calls that job too, once an hour
+ * while minddy runs, but this loop goes on until nothing is left.
  */
 export function startEncryptionCatchUp(root: string, secret: string): void {
   stopEncryptionCatchUp();

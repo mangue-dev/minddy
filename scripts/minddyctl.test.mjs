@@ -440,6 +440,60 @@ test("the agent removes a link left in the requests folder without following it,
   assert.ok(!steps(calls).some((step) => step.includes(" ops backup ")));
 });
 
+test("the agent removes a request whose name ends in a newline instead of running it on every pass", (t) => {
+  const { run, calls, state } = sandbox(t);
+  const requests = join(state, "ops/requests");
+  mkdirSync(requests, { recursive: true });
+  writeFileSync(join(requests, `${REQUEST_ID}.json\n`), requestLine("restart"));
+  const result = run("agent");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /the name is not a request id/);
+  assert.deepEqual(readdirSync(requests), [], "the entry itself is gone");
+  assert.ok(!steps(calls).some((step) => step.includes("--force-recreate")), "nothing ran");
+});
+
+test("the agent settles an operation its previous pass left running", (t) => {
+  const { run, state } = sandbox(t);
+  mkdirSync(join(state, "status/operations"), { recursive: true });
+  writeFileSync(join(state, `status/operations/${REQUEST_ID}.json`),
+    `{"id":"${REQUEST_ID}","operation":"backup","state":"running","startedAt":"2026-12-12T03:30:00Z","finishedAt":null,"message":null}\n`);
+  const result = run("agent");
+  assert.equal(result.status, 0, result.stderr);
+  const [operation] = readState(state).operations;
+  assert.equal(operation.state, "failed");
+  assert.equal(operation.startedAt, "2026-12-12T03:30:00Z");
+  assert.match(operation.message, /Interrupted before it finished/);
+});
+
+test("the agent refuses an operation while an update started on the server runs", (t) => {
+  const { run, calls, state } = sandbox(t);
+  mkdirSync(join(state, "ops/requests"), { recursive: true });
+  mkdirSync(join(state, "update.lock"));
+  writeFileSync(join(state, "update.lock/pid"), `${process.pid}\n`);
+  writeFileSync(join(state, `ops/requests/${REQUEST_ID}.json`), requestLine("restart"));
+  assert.equal(run("agent").status, 0);
+  assert.ok(!steps(calls).some((step) => step.includes("--force-recreate")), "no restart during the update");
+  const [operation] = readState(state).operations;
+  assert.equal(operation.state, "refused");
+  assert.match(operation.message, /An update runs/);
+});
+
+test("the agent settles an update that died with its host, and frees its lock", (t) => {
+  const { run, state } = sandbox(t);
+  mkdirSync(join(state, "status"), { recursive: true });
+  writeFileSync(join(state, "status/update.json"),
+    '{"operation":"update","from":"0.51.0","to":"0.52.0","state":"running","step":"migrate","startedAt":"2026-12-12T03:00:00Z","finishedAt":null,"error":null,"archive":"/var/lib/minddy/backups/a.minddy-backup"}\n');
+  // A lock whose process is gone (a reboot).
+  mkdirSync(join(state, "update.lock"));
+  writeFileSync(join(state, "update.lock/pid"), "999999\n");
+  assert.equal(run("agent").status, 0);
+  const update = readState(state).update;
+  assert.deepEqual([update.from, update.to, update.state, update.step], ["0.51.0", "0.52.0", "failed", "stopped"]);
+  assert.equal(update.startedAt, "2026-12-12T03:00:00Z");
+  assert.equal(update.archive, "/var/lib/minddy/backups/a.minddy-backup");
+  assert.match(update.error, /stopped before it finished/);
+});
+
 test("agent install turns on the timer and the request watcher", (t) => {
   const { run, calls, systemdDir, state } = sandbox(t, { systemd: true });
   const result = run("agent", "install");
@@ -497,6 +551,8 @@ test("update --check names the next release without changing anything", (t) => {
 
 test("update backs up, pins the new release, migrates, starts and checks the served version", (t) => {
   const { update, calls, readUpdate, env, prefix, config, state } = updateSandbox(t);
+  mkdirSync(join(state, "status"), { recursive: true });
+  writeFileSync(join(state, "status/backup.json"), '{\n  "ok": true,\n  "archive": "20261212T030000Z-0.51.0.minddy-backup"\n}\n');
   const result = update({}, "--yes");
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /✓ minddy 0\.52\.0 runs and answers/);
@@ -509,6 +565,8 @@ test("update backs up, pins the new release, migrates, starts and checks the ser
     new RegExp(`^ops=${NEXT_OPS_IMAGE} .* pull --quiet$`),
     new RegExp(`^ops=${NEXT_OPS_IMAGE} .* ops bootstrap$`),
     / up -d --remove-orphans --wait/,
+    // Their Compose files did not change, but the files they mount did.
+    / up -d --no-deps --force-recreate --wait --wait-timeout 180 caddy scheduler$/,
     / exec -T minddy node /,
   ];
   let position = -1;
@@ -527,6 +585,7 @@ test("update backs up, pins the new release, migrates, starts and checks the ser
   assert.match(readFileSync(join(config, "minddy.env.before-update"), "utf8"), /^MINDDY_RELEASE=0\.51\.0$/m);
   const status = readUpdate();
   assert.deepEqual([status.from, status.to, status.state], ["0.51.0", "0.52.0", "succeeded"]);
+  assert.equal(status.archive, "20261212T030000Z-0.51.0.minddy-backup", "the backup taken before is named");
   assert.ok(Date.parse(status.finishedAt) >= Date.parse(status.startedAt));
   assert.deepEqual(readdirSync(state).filter((name) => name.startsWith("update")), [], "the work folder and the lock are removed");
 });

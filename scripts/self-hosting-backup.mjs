@@ -557,20 +557,28 @@ export async function loadData({ dbUrl, dump, work, log = console.log }) {
   const listFile = join(work, "restore.list");
   writeFileSync(listFile, list, { mode: 0o600 });
   log(`→ load ${tables.length} tables in one transaction.`);
+  // The transaction is opened here and committed only once pg_restore has
+  // exited cleanly: `--single-transaction` would commit at the end of input,
+  // so a pg_restore that died mid-stream would leave a half-loaded database.
+  // A session that ends with the transaction open is rolled back.
   const psql = spawn("psql", [
-    "--no-psqlrc", "--quiet", "--single-transaction", "--set", "ON_ERROR_STOP=1", "--dbname", conninfo, "--file", "-",
+    "--no-psqlrc", "--quiet", "--set", "ON_ERROR_STOP=1", "--dbname", conninfo, "--file", "-",
   ], { stdio: ["pipe", "ignore", "pipe"], env: { ...process.env, ...env, PGAPPNAME: "minddy-restore" } });
   const restore = spawn("pg_restore", ["--data-only", "--use-list", listFile, "--file", "-", dump], { stdio: ["ignore", "pipe", "pipe"] });
   const psqlDone = completion(psql, "psql");
   const restoreDone = completion(restore, "pg_restore");
+  // psql stopped first (a failed statement): pg_restore would block on a full pipe.
+  psqlDone.then(() => { if (restore.exitCode === null && restore.signalCode === null) restore.kill(); }, () => {});
   psql.stdin.on("error", () => {});
-  psql.stdin.write("SET session_replication_role = replica;\nSET statement_timeout = 0;\n");
+  psql.stdin.write("BEGIN;\nSET session_replication_role = replica;\nSET statement_timeout = 0;\n");
   if (tables.length > 0) psql.stdin.write(`TRUNCATE TABLE ${tables.map(quoteTable).join(", ")} CASCADE;\n`);
-  restore.stdout.pipe(psql.stdin);
-  const [restored, loaded] = await Promise.all([restoreDone, psqlDone]);
+  restore.stdout.pipe(psql.stdin, { end: false });
+  const restored = await restoreDone;
+  psql.stdin.end(restored.status === 0 ? "COMMIT;\n" : undefined);
+  const loaded = await psqlDone;
   rmSync(listFile, { force: true });
-  if (restored.status !== 0) fail(`pg_restore could not read the dump: ${restored.stderr || `exit ${restored.status}`}`);
   if (loaded.status !== 0) fail(`the data did not load and nothing was changed: ${loaded.stderr || `exit ${loaded.status}`}`);
+  if (restored.status !== 0) fail(`pg_restore could not read the dump and nothing was changed: ${restored.stderr || `exit ${restored.status}`}`);
   return tables;
 }
 
@@ -671,6 +679,8 @@ export async function createBackup({
     // GNU tar exits 1 when a file changed while it was read: a Storage upload during the backup.
     if (status === 1) warnings.push(`a Storage file changed while it was copied: ${stderr.split("\n").at(-1)}`);
     else if (status !== 0) fail(`tar failed: ${stderr || `exit ${status}`}`);
+    const deleted = manifest.storage ? manifest.storage.entries.filter((entry) => !existsSync(join(storageDir, entry.path))).length : 0;
+    if (deleted > 0) warnings.push(`${deleted} Storage file(s) were deleted while the backup ran; a restore brings back their rows without them.`);
     renameSync(partial, target);
     return { archive: target, name, bytes, sha256: hash.digest("hex"), manifest, warnings };
   } finally {
@@ -711,25 +721,35 @@ export async function openArchive({ archive, passphrase, into, sameOwner = false
   if (!existsSync(manifestFile)) fail("the archive has no manifest.json.");
   const manifest = JSON.parse(readFileSync(manifestFile, "utf8"));
   if (manifest.format !== FORMAT) fail(`the manifest uses format ${manifest.format}; this release reads format ${FORMAT}.`);
-  const problems = await checkFiles(into, manifest);
+  const { problems, storageChanged } = await checkFiles(into, manifest);
   if (problems.length > 0) fail(`the archive does not match its manifest:\n  ${problems.slice(0, 10).join("\n  ")}`);
+  if (storageChanged.length > 0) {
+    log(`! ${storageChanged.length} Storage file(s) changed or were deleted while the backup ran; their rows come back without them:\n  ${storageChanged.slice(0, 10).join("\n  ")}`);
+  }
   log(`✓ archive opened: minddy ${manifest.release}, ${manifest.scope} backup of ${manifest.createdAt}.`);
   return { manifest, header };
 }
 
-/** Sizes and SHA-256 of the dump, the configuration and every Storage file, against the manifest. */
+/**
+ * Sizes and SHA-256 of the dump, the configuration and every Storage file,
+ * against the manifest. Storage files are listed before the database dump and
+ * copied after it, while the instance runs: one deleted or replaced in between
+ * is reported in `storageChanged`, not as a damaged archive. The archive
+ * itself is authenticated, so that difference can only come from the backup.
+ */
 export async function checkFiles(root, manifest) {
   const problems = [];
-  const expect = async (path, size, sha256) => {
+  const storageChanged = [];
+  const expect = async (path, size, sha256, into = problems) => {
     const file = join(root, path);
-    if (!existsSync(file)) return problems.push(`${path}: missing`);
-    if (statSync(file).size !== size) return problems.push(`${path}: size differs`);
-    if (await sha256File(file) !== sha256) problems.push(`${path}: SHA-256 differs`);
+    if (!existsSync(file)) return into.push(`${path}: missing`);
+    if (statSync(file).size !== size) return into.push(`${path}: size differs`);
+    if (await sha256File(file) !== sha256) into.push(`${path}: SHA-256 differs`);
   };
   for (const entry of manifest.config ?? []) await expect(entry.file, entry.size, entry.sha256);
   if (manifest.database) await expect(manifest.database.file, manifest.database.size, manifest.database.sha256);
-  for (const entry of manifest.storage?.entries ?? []) await expect(`storage/${entry.path}`, entry.size, entry.sha256);
-  return problems;
+  for (const entry of manifest.storage?.entries ?? []) await expect(`storage/${entry.path}`, entry.size, entry.sha256, storageChanged);
+  return { problems, storageChanged };
 }
 
 /**
@@ -891,12 +911,15 @@ function isoWeek(time) {
 /**
  * The archives to delete: keep the newest archive of each of the last
  * `keepDaily` days that have one, and of each of the last `keepWeekly` weeks.
+ * The newest archive and `protect` (the one just written) always stay, even
+ * with both counts at 0: an update records that archive as its way back.
  */
-export function expiredArchives(names, { keepDaily = 7, keepWeekly = 4 } = {}) {
+export function expiredArchives(names, { keepDaily = 7, keepWeekly = 4, protect = null } = {}) {
   const archives = names.map((name) => ({ name, parsed: parseArchiveName(name) }))
     .filter((archive) => archive.parsed)
     .sort((a, b) => b.parsed.time - a.parsed.time);
-  const keep = new Set();
+  const keep = new Set(protect ? [protect] : []);
+  if (archives.length > 0) keep.add(archives[0].name);
   const pick = (keyOf, count) => {
     const seen = new Set();
     for (const archive of archives) {

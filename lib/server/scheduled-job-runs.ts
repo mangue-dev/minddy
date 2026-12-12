@@ -42,6 +42,8 @@ const recordSchema = z.object({
   lastFailureAt: isoDate.nullable(),
   /** What the last failed run said, kept after later successes. */
   lastFailure: z.string().nullable(),
+  /** The first of the failed runs since the last success; spaces the retries. */
+  failingSince: isoDate.nullable().optional(),
 });
 
 export type ScheduledJobRun = z.infer<typeof recordSchema>;
@@ -103,6 +105,7 @@ export function nextRecord(
     lastSuccessAt: ok ? lastRunAt : previous?.lastSuccessAt ?? null,
     lastFailureAt: ok ? previous?.lastFailureAt ?? null : lastRunAt,
     lastFailure: ok ? previous?.lastFailure ?? null : error,
+    failingSince: ok ? null : (previous?.error != null && previous.failingSince) || lastRunAt,
   };
 }
 
@@ -133,7 +136,7 @@ export function dueJobs(
 ): Array<{ path: string; due: boolean; occurrence: string | null }> {
   return SCHEDULED_JOBS.map((job) => ({
     path: job.path,
-    due: isJobDue(job.schedule, runs.get(job.path)?.lastRunAt ?? null, now),
+    due: isJobDue(job.schedule, runs.get(job.path) ?? null, now),
     occurrence: previousOccurrence(job.schedule, now)?.toISOString() ?? null,
   }));
 }

@@ -14,8 +14,8 @@ it("schedules encryption maintenance every hour, caught up after a missed hour",
   const job = SCHEDULED_JOBS.find((entry) => entry.path === PATH);
   expect(job?.schedule).toBe("47 * * * *");
   const now = new Date("2026-09-23T02:10:00Z");
-  expect(isJobDue(job!.schedule, "2026-09-23T00:47:05Z", now)).toBe(true);
-  expect(isJobDue(job!.schedule, "2026-09-23T01:47:05Z", now)).toBe(false);
+  expect(isJobDue(job!.schedule, { lastRunAt: "2026-09-23T00:47:05Z", lastSuccessAt: "2026-09-23T00:47:05Z" }, now)).toBe(true);
+  expect(isJobDue(job!.schedule, { lastRunAt: "2026-09-23T01:47:05Z", lastSuccessAt: "2026-09-23T01:47:05Z" }, now)).toBe(false);
 });
 
 it("calls the maintenance route with the cron secret when the app says it is due", async () => {

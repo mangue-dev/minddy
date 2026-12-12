@@ -41,7 +41,10 @@ export async function requestInstanceOperation(
   if (read.kind !== "fresh") return { ok: false, status: 409, reason: "agent_unavailable" };
   // The agent updates to the release its state names; without one there is nothing to do.
   if (operation === "update" && !read.state.nextRelease) return { ok: false, status: 409, reason: "up_to_date" };
-  const running = read.state.operations.some((entry) => entry.state === "running");
+  // An update started on the server (sudo minddyctl update) shows only in its
+  // own status: a restart or a backup now would race its container changes.
+  const running = read.state.operations.some((entry) => entry.state === "running")
+    || read.state.update?.state === "running";
   const written = await writeOperationRequest(dir, operation, { running });
   if (!written.ok) {
     const status = written.reason === "busy" ? 409 : written.reason === "unavailable" ? 503 : 400;

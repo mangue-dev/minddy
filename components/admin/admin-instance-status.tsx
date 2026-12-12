@@ -141,7 +141,11 @@ export function useInstanceOperations(): InstanceOperations {
     if (local) return operation === "restart";
     return status.canOperate;
   }, [local, status]);
-  const canRun = useCallback((operation: InstanceOperation) => supports(operation) && !inFlight, [inFlight, supports]);
+  const updating = status?.update?.state === "running";
+  const canRun = useCallback(
+    (operation: InstanceOperation) => supports(operation) && !inFlight && !updating,
+    [inFlight, supports, updating],
+  );
 
   const run = useCallback(async (operation: InstanceOperation) => {
     const success: Record<InstanceOperation, AdminKey> = {

@@ -33,6 +33,8 @@ DEFAULT_BACKUP_TIME=03:30
 OPS_DIR="$STATE_DIR/ops"
 AGENT_STATE_DIR="$OPS_DIR/state"
 REQUESTS_DIR="$OPS_DIR/requests"
+# Where the agent takes a request before reading it; the application never sees it.
+AGENT_INBOX_DIR="$OPS_DIR/inbox"
 RESULTS_DIR="$STATUS_DIR/operations"
 # The application image runs as this user (Dockerfile): it writes the requests.
 APP_UID=${MINDDY_APP_UID:-10001}
@@ -664,7 +666,7 @@ cmd_restart() {
 # nothing else of the host is shared with it.
 prepare_ops_dirs() {
   install -d -m 0755 "$STATE_DIR" "$OPS_DIR" "$AGENT_STATE_DIR" "$STATUS_DIR" "$RESULTS_DIR"
-  install -d -m 0700 "$REQUESTS_DIR"
+  install -d -m 0700 "$REQUESTS_DIR" "$AGENT_INBOX_DIR"
   chown "$APP_UID:$APP_UID" "$REQUESTS_DIR" 2> /dev/null \
     || say "! $REQUESTS_DIR could not be given to the application user ($APP_UID): the admin dashboard cannot send operations."
 }
@@ -783,6 +785,7 @@ state_json() {
 
 # Written beside, then renamed: the application never reads half a state.
 write_state() {
+  settle_interrupted_update || true
   state_json > "$AGENT_STATE_DIR/.status.json.tmp" && chmod 0644 "$AGENT_STATE_DIR/.status.json.tmp" \
     && mv "$AGENT_STATE_DIR/.status.json.tmp" "$AGENT_STATE_DIR/status.json"
 }
@@ -800,6 +803,23 @@ record_result() {
     "$1" "$2" "$3" "$4" "$([ -n "$finished" ] && printf '"%s"' "$finished" || printf 'null')" \
     "$([ -n "$6" ] && printf '"%s"' "$6" || printf 'null')" > "$RESULTS_DIR/.$1.tmp"
   mv "$RESULTS_DIR/.$1.tmp" "$RESULTS_DIR/$1.json"
+}
+
+settle_interrupted_operations() {
+  settled=0
+  for result in "$RESULTS_DIR"/*.json; do
+    if [ ! -f "$result" ] || ! grep -q '"state":"running"' "$result"; then continue; fi
+    settled=1
+    result_id=$(sed -n 's/^{"id":"\([0-9a-f-]*\)".*/\1/p' "$result")
+    result_operation=$(sed -n 's/.*"operation":"\([a-z]*\)".*/\1/p' "$result")
+    result_started=$(sed -n 's/.*"startedAt":"\([0-9TZ:.-]*\)".*/\1/p' "$result")
+    if [ -n "$result_id" ] && [ "${result##*/}" = "$result_id.json" ]; then
+      record_result "$result_id" "$result_operation" failed "$result_started" "$(now_utc)" "Interrupted before it finished (the server restarted or the agent stopped)."
+      agent_log "$result_operation ($result_id) was interrupted."
+    else
+      rm -f "$result"
+    fi
+  done
 }
 
 # The whole request is one line of fixed shape (lib/server/instance-ops/requests.ts),
@@ -834,29 +854,50 @@ agent_operation() {
 }
 
 # Handles one entry of the requests folder; the entry is always removed.
+# The entry is first moved into a folder only root reaches: the application
+# owns the requests folder and could otherwise swap the file for a link or a
+# pipe between the checks and the read. `${file##*/}` keeps a trailing
+# newline that basename would drop, so such a name is refused, and removed.
 agent_handle() {
   file=$1
-  name=$(basename "$file")
-  if [ -L "$file" ] || [ ! -f "$file" ]; then
-    rm -rf "${REQUESTS_DIR:?}/${name:?}"
+  name=${file##*/}
+  taken="$AGENT_INBOX_DIR/request"
+  rm -rf "${taken:?}"
+  if ! mv -f -- "$file" "$taken" 2> /dev/null; then
+    rm -rf -- "$file" 2> /dev/null || true
+    agent_log "refused $(safe_name "$name"): it could not be taken from the requests folder."
+    return 0
+  fi
+  if [ -L "$taken" ] || [ ! -f "$taken" ]; then
+    rm -rf "${taken:?}"
     agent_log "refused $(safe_name "$name"): not a regular file."
     return 0
   fi
   id=${name%.json}
-  if [ "$id.json" != "$name" ] || ! printf '%s' "$id" | grep -Eqx '[0-9a-f-]{36}'; then
-    rm -f "${REQUESTS_DIR:?}/${name:?}"
+  case $id in
+    *[!0-9a-f-]*) id="" ;;
+  esac
+  if [ "$id.json" != "$name" ] || [ "${#id}" -ne 36 ]; then
+    rm -f "${taken:?}"
     agent_log "refused $(safe_name "$name"): the name is not a request id."
     return 0
   fi
-  if [ "$(wc -c < "$file")" -gt 200 ]; then
-    rm -f "${REQUESTS_DIR:?}/${name:?}"
+  if [ "$(wc -c < "$taken")" -gt 200 ]; then
+    rm -f "${taken:?}"
     agent_log "refused $id: the request is larger than any valid one."
     return 0
   fi
-  line=$(cat "$file")
-  rm -f "${REQUESTS_DIR:?}/${name:?}"
+  line=$(cat "$taken")
+  rm -f "${taken:?}"
   if ! operation=$(agent_accepts "$id" "$line") || [ -z "$operation" ]; then
     agent_log "refused $id: not an operation of the list (backup, restart, doctor, update)."
+    return 0
+  fi
+  # An update started on the server (sudo minddyctl update) holds its own
+  # lock: a restart or a backup now would race its container changes.
+  if update_running; then
+    agent_log "refused $operation ($id): an update runs."
+    record_result "$id" "$operation" refused "$(now_utc)" "$(now_utc)" "An update runs on the server. Try again once it has finished."
     return 0
   fi
   started=$(now_utc)
@@ -895,6 +936,11 @@ cmd_agent_run() {
     mkdir "$lock.d" 2> /dev/null || return 0
     trap 'rmdir "$lock.d" 2> /dev/null || true' EXIT INT TERM
   fi
+  # A result still "running" now that this pass holds the lock: the pass that
+  # ran it died (reboot, timeout, kill). The application would wait for it
+  # and refuse every other operation as busy.
+  settle_interrupted_operations
+  [ "$settled" -eq 0 ] || write_state
   # A request the application never renamed (it stopped mid-write).
   find "$REQUESTS_DIR" -maxdepth 1 -name '.*' -type f -mmin +1 -exec rm -f {} + 2> /dev/null || true
   handled=0
@@ -990,7 +1036,35 @@ UPDATE_STATUS_FILE=update.json
 # The deployment file as it was before the last update, for minddyctl rollback.
 before_update_file() { printf '%s' "$ENV_FILE.before-update"; }
 
-json_text() { printf '%s' "$1" | tr -d '\n\r\t' | sed 's/\\/\\\\/g; s/"/\\"/g' | cut -c 1-500; }
+# Cut before escaping, so the cut never leaves a lone backslash; control
+# characters would make the JSON invalid and the whole state with it.
+json_text() { printf '%s' "$1" | tr -d '\000-\037' | cut -c 1-500 | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+
+update_lock() { printf '%s' "$STATE_DIR/update.lock"; }
+
+# Whether an update holds its lock: the folder exists and the process that
+# took it still runs (its process id is written in the lock).
+# Its variables have names of their own: the agent calls it while it holds `pid`.
+update_running() {
+  update_lock_dir=$(update_lock)
+  [ -d "$update_lock_dir" ] || return 1
+  update_pid=$(cat "$update_lock_dir/pid" 2> /dev/null || true)
+  # A lock without a process id is being taken right now.
+  [ -n "$update_pid" ] || return 0
+  kill -0 "$update_pid" 2> /dev/null
+}
+
+# An update status still "running" with no update behind it: the host
+# rebooted or the process was killed. The dashboard would wait forever.
+settle_interrupted_update() {
+  update_file="$STATUS_DIR/$UPDATE_STATUS_FILE"
+  if [ ! -f "$update_file" ] || ! grep -q '"state":"running"' "$update_file" || update_running; then return 0; fi
+  UPDATE_FROM=$(sed -n 's/.*"from":"\([0-9.]*\)".*/\1/p' "$update_file")
+  UPDATE_TO=$(sed -n 's/.*"to":"\([0-9.]*\)".*/\1/p' "$update_file")
+  UPDATE_STARTED=$(sed -n 's/.*"startedAt":"\([0-9TZ:.-]*\)".*/\1/p' "$update_file")
+  UPDATE_ARCHIVE=$(sed -n 's/.*"archive":"\([^"\\]*\)".*/\1/p' "$update_file")
+  update_status failed stopped "the update stopped before it finished (the server restarted or the process was killed). Run sudo minddyctl doctor; if minddy does not answer, sudo minddyctl rollback."
+}
 
 # update_status <state> <step> [error]: what the admin dashboard shows while
 # an update runs, and after. Written beside, then renamed.
@@ -1101,6 +1175,8 @@ update_steps() {
   checked cmd_backup
   [ "$CHECKED" -eq 0 ] || update_fail "the backup before the update failed, so nothing was changed. See the backup error in the admin dashboard or in $STATUS_DIR/backup.json."
   UPDATE_ARCHIVE=$(sed -n 's/^[[:space:]]*"archive":[[:space:]]*"\([^"]*\)".*/\1/p' "$STATUS_DIR/backup.json" 2> /dev/null | head -n 1)
+  # These steps run in a subshell: the caller reads the archive back from here.
+  printf '%s\n' "$UPDATE_ARCHIVE" > "$UPDATE_WORK/archive"
 
   update_status running pull
   install -m 0600 "$ENV_FILE" "$(before_update_file)"
@@ -1118,6 +1194,8 @@ update_steps() {
   update_status running start
   checked start_stack
   [ "$CHECKED" -eq 0 ] || update_fail "minddy $UPDATE_TO did not start and answer within five minutes."
+  checked recreate_release_mounts
+  [ "$CHECKED" -eq 0 ] || update_fail "the proxy or the scheduler of minddy $UPDATE_TO did not start."
 
   update_status running check
   served=$(served_release || true)
@@ -1134,6 +1212,19 @@ restore_previous_release() {
   OPS_IMAGE=$(read_value "$PREFIX/$link/release.env" MINDDY_OPS_IMAGE)
   [ -n "$OPS_IMAGE" ] || OPS_IMAGE=$(release_value MINDDY_OPS_IMAGE)
   start_stack
+  recreate_release_mounts
+}
+
+# The services that mount a file of the release through $PREFIX/current
+# (Caddyfile, scheduler.mjs, database-proxy.mjs). The link moved, but their
+# Compose configuration did not, so `up` alone keeps them on the files of the
+# release they were created with.
+recreate_release_mounts() {
+  if [ "$MODE" = full ]; then
+    compose up -d --no-deps --force-recreate --wait --wait-timeout 180 database-access caddy scheduler
+  else
+    compose up -d --no-deps --force-recreate --wait --wait-timeout 180 caddy scheduler
+  fi
 }
 
 run_update() {
@@ -1142,17 +1233,33 @@ run_update() {
   UPDATE_STARTED=$(now_utc)
   UPDATE_ARCHIVE=""
   UPDATE_WORK="$STATE_DIR/update-$$"
-  lock="$STATE_DIR/update.lock"
+  lock=$(update_lock)
   install -d -m 0755 "$STATE_DIR"
+  # A lock left by an update that died with its host (reboot, kill -9) is taken over.
+  update_running || rm -rf "$lock"
   mkdir "$lock" 2> /dev/null || fail "another update runs ($lock exists). If none does, remove that folder and try again."
+  # `$$` would name the agent when it runs this in a subshell; this is the
+  # process that runs the update.
+  sh -c 'echo "$PPID"' > "$lock/pid"
   # shellcheck disable=SC2329 # Invoked by the trap.
-  cleanup_update() { rm -rf "$UPDATE_WORK"; rmdir "$lock" 2> /dev/null || true; }
-  trap cleanup_update EXIT INT TERM
+  cleanup_update() { rm -rf "$UPDATE_WORK" "$lock"; }
+  # shellcheck disable=SC2329 # Invoked by the trap.
+  interrupt_update() {
+    if [ -f "$UPDATE_WORK/switched" ]; then
+      update_status failed stopped "the update was interrupted after minddy $UPDATE_TO was set up. Run sudo minddyctl rollback to return to $UPDATE_FROM."
+    else
+      update_status failed stopped "the update was interrupted before minddy changed: $UPDATE_FROM still runs."
+    fi
+    exit 130
+  }
+  trap cleanup_update EXIT
+  trap interrupt_update INT TERM
   rm -rf "$UPDATE_WORK"
   install -d -m 0700 "$UPDATE_WORK"
   say "→ update minddy $UPDATE_FROM to $UPDATE_TO."
   checked update_steps
   status=$CHECKED
+  UPDATE_ARCHIVE=$(cat "$UPDATE_WORK/archive" 2> /dev/null || true)
   if [ "$status" -eq 0 ]; then
     update_status succeeded finished
     say "✓ minddy $UPDATE_TO runs and answers."

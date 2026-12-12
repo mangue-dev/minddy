@@ -117,6 +117,12 @@ test("retention keeps the newest archive of each recent day and week", () => {
   assert.deepEqual(expiredArchives(names.slice(0, 3), { keepDaily: 7, keepWeekly: 4 }).length, 1);
 });
 
+test("retention never removes the newest archive nor the one just written", () => {
+  const names = [0, 1, 2].map((day) => archiveName(backupId(new Date(Date.UTC(2026, 11, 31 - day, 3, 30))), "0.51.0"));
+  assert.deepEqual(expiredArchives(names, { keepDaily: 0, keepWeekly: 0 }), names.slice(1));
+  assert.deepEqual(expiredArchives(names, { keepDaily: 0, keepWeekly: 0, protect: names[2] }), [names[1]]);
+});
+
 test("a backup that would fill its disk is refused before writing", () => {
   const needed = requiredSpace({ databaseBytes: 2 * 1024 ** 3, storageBytes: 5 * 1024 ** 3 });
   assert.equal(needed, 9 * 1024 ** 3 + 256 * 1024 ** 2);
@@ -159,7 +165,11 @@ test("the manifest check names every file whose bytes changed", async (t) => {
     database: null,
     storage: { entries: [{ path: "f", size: 9, sha256: (await walkFiles(join(root, "storage")))[0].sha256 }, { path: "gone", size: 1, sha256: "y" }] },
   };
-  assert.deepEqual(await checkFiles(root, manifest), ["config/minddy.env: SHA-256 differs", "storage/gone: missing"]);
+  assert.deepEqual(await checkFiles(root, manifest), {
+    problems: ["config/minddy.env: SHA-256 differs"],
+    // Deleted while the backup ran: the archive stays restorable.
+    storageChanged: ["storage/gone: missing"],
+  });
 });
 
 test("row counts are read in one statement and compared table by table", () => {

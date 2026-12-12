@@ -135,16 +135,34 @@ export function nextOccurrence(schedule: string, now: Date): Date | null {
   return null;
 }
 
+/** The first retry of a failed run; each later one waits as long as the failures before it. */
+export const JOB_RETRY_MS = 15 * MINUTE_MS;
+
 /**
  * Whether a job should run now: its latest scheduled time is later than its
  * last recorded run, or it never ran. One run covers every occurrence it
  * missed, so a sleeping machine catches up once.
+ *
+ * A run that failed does not cover its occurrence: a machine that wakes
+ * before its network would otherwise lose the day's catch-up. It is retried
+ * 15 minutes later, then after as long as it has been failing for this
+ * occurrence (15 minutes, 30 minutes, 1 hour…), until it succeeds or the
+ * next occurrence comes.
  */
-export function isJobDue(schedule: string, lastRunAt: string | null, now: Date): boolean {
+export function isJobDue(
+  schedule: string,
+  run: { lastRunAt: string | null; lastSuccessAt?: string | null; failingSince?: string | null } | null,
+  now: Date,
+): boolean {
   const occurrence = previousOccurrence(schedule, now);
   if (!occurrence) return false;
-  if (!lastRunAt) return true;
-  const last = Date.parse(lastRunAt);
+  if (!run?.lastRunAt) return true;
+  const last = Date.parse(run.lastRunAt);
   // An unreadable record must not stop the job for good.
-  return Number.isNaN(last) || last < occurrence.getTime();
+  if (Number.isNaN(last) || last < occurrence.getTime()) return true;
+  const success = run.lastSuccessAt ? Date.parse(run.lastSuccessAt) : Number.NaN;
+  if (!Number.isNaN(success) && success >= occurrence.getTime()) return false;
+  const since = run.failingSince ? Date.parse(run.failingSince) : Number.NaN;
+  const failingFrom = Number.isNaN(since) ? last : Math.max(since, occurrence.getTime());
+  return now.getTime() - last >= Math.max(JOB_RETRY_MS, last - failingFrom);
 }

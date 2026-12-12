@@ -158,7 +158,7 @@ throwaway database.
 ## The host agent and the admin dashboard's operations
 
 The admin dashboard's **Instance** tab (MIN-1146) shows the server's state and
-requests three operations: `backup`, `restart` and `doctor`. The app has no
+requests four operations: `backup`, `restart`, `doctor` and `update`. The app has no
 access to Docker, so a host agent installed by `minddyctl` sits between the two.
 `minddyctl install` and `minddyctl restore` install it; on a server installed
 earlier, `sudo minddyctl agent install` adds it and `sudo minddyctl agent
@@ -187,7 +187,7 @@ are kept as `status/operations/<id>.json` (the last 20), and the last
 `minddyctl doctor --json` report as `status/doctor.json`.
 
 The state carries the release and image, `docker compose ps` for every
-service, the free space of the data directory, the last backup and archive
+service, the free space of Docker's data directory, the last backup and archive
 check, the last diagnostic and the recent results. The scheduled jobs are not
 in it: the scheduler reports each run to the app itself (see
 [scheduled jobs](self-hosting.md#scheduled-jobs)).
@@ -206,8 +206,10 @@ as `update`.
 A compromised app can write files in `requests/` and nothing else on the host.
 The agent treats each file as hostile:
 
-- the name must be `<uuid>.json`, the file a regular file (never a symlink),
-  at most 200 bytes and one line;
+- it first moves the entry into `ops/inbox/`, which only root reaches, so the
+  app cannot swap it for a link or a pipe between the checks and the read;
+- the name must be `<uuid>.json` exactly (a trailing newline is refused), the
+  file a regular file (never a symlink), at most 200 bytes and one line;
 - the whole line must match the one canonical form
   `{"id":"<uuid>","operation":"backup|restart|doctor|update","requestedAt":"<ISO date>"}`,
   with the id equal to the file name, so no parameter reaches a command;
@@ -215,7 +217,12 @@ The agent treats each file as hostile:
   dot files (the app's temporary files) are removed after a minute.
 
 A refused request is deleted and logged to journald as
-`minddy-agent: refused <name>: <reason>`; nothing runs. The operations themselves are the `minddyctl backup`, `restart`,
+`minddy-agent: refused <name>: <reason>`; nothing runs. While an update
+started on the server holds `update.lock`, a valid request is refused and its
+result says so (`refused`). A result still `running` when the next pass takes
+the agent's lock, after a reboot or a killed pass, is settled as failed, and an
+`update.json` still `running` with no live process behind its lock is settled
+the same way, so the dashboard never waits forever. The operations themselves are the `minddyctl backup`, `restart`,
 `doctor` and `update --yes` commands, unchanged. No release reaches the agent
 from the app: `update` installs the release after the installed one, which the
 agent computes itself. The app records who asked for each operation in
@@ -251,7 +258,10 @@ The steps, each recorded in `status/update.json` (`download`, `backup`,
    `SCHEDULER_IMAGE`) into `minddy.env`, point `/opt/minddy/current` at the
    target and pull the images;
 5. render the application environment and run the target's `bootstrap`
-   (migrations), then start the stack;
+   (migrations), then start the stack and recreate the services that mount a
+   file of the release through `/opt/minddy/current` (`caddy`, `scheduler`,
+   and `database-access` in the full profile): their Compose configuration
+   does not change, so `up` alone would keep the previous release's files;
 6. ask the running application for `/api/version` from inside its container
    and compare `release` with the target.
 
@@ -262,7 +272,9 @@ migrations stay compatible with the release before it (see
 [database environments](database-environments.md)). `minddyctl rollback` does
 the same by hand while `minddy.env.before-update` exists. When the previous
 release does not start either, the state stays `failed` at step `rollback` and
-the operator restores the pre-update archive.
+the operator restores the pre-update archive. An update interrupted by Ctrl-C
+or `systemctl stop` records `failed` at step `stopped`, with `minddyctl
+rollback` as the way back when the target was already set up.
 
 The application reports its own release in `/api/version` from
 `NEXT_PUBLIC_APP_VERSION`; the release workflow also builds the image with
