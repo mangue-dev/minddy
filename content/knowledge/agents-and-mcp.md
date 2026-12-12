@@ -76,6 +76,18 @@ parameters such as Supabase's project scope. Put credentials in authentication o
 custom headers, never in the URL. Local commands and private network endpoints
 are not supported by this server-side connection flow.
 
+On an instance that runs on the user's computer (the desktop app's local
+instance or `pnpm self-host:local`), connections work the same way: minddy calls
+the MCP servers over the Internet, and none of them needs to reach the instance.
+The OAuth callback URL is then a `http://localhost` address. Every catalog
+service that registers minddy by itself accepts it; Vercel uses that
+registration too, since a metadata document needs an HTTPS address. An OAuth
+app the user registers (Asana, HubSpot, Slack, Google) must accept the
+`localhost` callback. When a provider refuses it, signing in from that instance
+cannot work, and retrying does not help: use an access token where the provider
+offers one. An MCP server on the user's computer or local network cannot be
+connected, even from a local instance.
+
 Use the connection's menu to edit, test, disable or remove it. **Minddy MCP** is
 the separate account tab for connecting external assistants such as Claude or
 Codex to Minddy. Connections for Numo belong to your account and work across

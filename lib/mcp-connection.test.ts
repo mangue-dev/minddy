@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import ts from "typescript-api";
 import { describe, expect, it } from "vitest";
-import { mcpConnectionNeedsAuth, mcpSettingsHref } from "./mcp-connection";
+import { isPrivateNetworkEndpoint, mcpConnectionNeedsAuth, mcpSettingsHref } from "./mcp-connection";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const MCP_CLIENT = join(ROOT, "lib/mcp-client");
@@ -99,6 +99,23 @@ describe("MCP connection helpers", () => {
       mcpConnectionNeedsAuth({ auth_mode: "bearer", oauth_connected: false, has_token: true }),
     ).toBe(false);
     expect(mcpConnectionNeedsAuth({ auth_mode: "none", oauth_connected: false })).toBe(false);
+  });
+
+  it("names endpoints on this computer or a private network", () => {
+    for (const url of [
+      "http://localhost:3000/mcp",
+      "https://127.0.0.1:8443/mcp",
+      "http://[::1]:3000/mcp",
+      "https://192.168.1.50/mcp",
+      "https://host.docker.internal:8080/mcp",
+      "http://mcp-server:8080/mcp",
+    ]) expect(isPrivateNetworkEndpoint(url), url).toBe(true);
+    for (const url of [
+      "https://mcp.linear.app/mcp",
+      "https://172.32.0.1/mcp",
+      "https://8.8.8.8/mcp",
+      "not a url",
+    ]) expect(isPrivateNetworkEndpoint(url), url).toBe(false);
   });
 
   it("links to the MCP settings tab and an optional connection", () => {

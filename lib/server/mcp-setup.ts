@@ -13,6 +13,7 @@ import {
   mcpSettingsHref,
   type McpConnection,
 } from "@/lib/mcp-client";
+import { isPrivateNetworkEndpoint } from "@/lib/mcp-connection";
 import { MCP_SETUP_TOOL_NAMES } from "@/lib/mcp-client-tools";
 import { getServiceClient } from "@/lib/supabase-service";
 import { assertPublicHttpUrl } from "./safe-fetch";
@@ -25,8 +26,10 @@ import {
 import { mcpSettingsUpdate } from "./mcp-settings";
 import {
   McpClientNotApprovedError,
+  McpLocalCallbackRejectedError,
   McpOAuthAppRequiredError,
   mcpOAuthCallback,
+  mcpOAuthCallbackIsLocal,
   startMcpOAuth,
 } from "./mcp-oauth";
 import { mcpConnectionWrite, mcpContentEnabled } from "./mcp-content";
@@ -79,6 +82,20 @@ const configureArgs = z.object({
 
 const AUTHENTICATION_INVALID =
   "Invalid connection details: the URL must be a public HTTPS endpoint without embedded credentials, the name 1–80 characters, and headers a flat object of custom header names.";
+
+/** Why an endpoint was refused, with the local-network case named (MIN-861). */
+function unreachableEndpoint(url: string): string {
+  return isPrivateNetworkEndpoint(url)
+    ? "The endpoint is on this computer or a private network: minddy calls MCP servers from its own server and only reaches public HTTPS endpoints, even on a local instance. Tell the user to use the server's public HTTPS address."
+    : "The endpoint is not reachable: only public HTTPS endpoints are supported.";
+}
+
+/**
+ * On an instance that runs on this computer, the callback a provider's OAuth
+ * app must list is a `http://localhost` address (MIN-861).
+ */
+const LOCAL_CALLBACK_NOTE =
+  "This minddy instance runs on this computer, so its callback URL is a http://localhost address: the provider's console must accept it. If it only accepts HTTPS callbacks, the connection cannot sign in from this instance; use an access token if the provider offers one.";
 
 function presetForUrl(url: string): McpPreset | undefined {
   return MCP_PRESETS.find((preset) => preset.url === url);
@@ -207,6 +224,7 @@ async function authenticationResult(
   let authorizationUrl: string | undefined;
   let clientRejected = false;
   let appRequired = false;
+  let localCallbackRejected = false;
 
   if (row.auth_mode === "oauth" && !row.oauth_connected) {
     try {
@@ -215,8 +233,13 @@ async function authenticationResult(
       // The connection stays saved; the user retries from the settings page.
       clientRejected = err instanceof McpClientNotApprovedError;
       appRequired = err instanceof McpOAuthAppRequiredError;
+      localCallbackRejected = err instanceof McpLocalCallbackRejectedError;
     }
-    if (appRequired) {
+    if (localCallbackRejected) {
+      nextSteps.push(
+        "The provider refused minddy's callback URL because this instance runs on this computer (http://localhost): it only accepts HTTPS callbacks, so retrying will not help. Tell the user this provider cannot be signed in to from a local instance; an access token works if the provider offers one, or a minddy served over HTTPS.",
+      );
+    } else if (appRequired) {
       nextSteps.push(
         "The provider does not let minddy register itself as an OAuth client, so signing in cannot start yet. Tell the user to create an OAuth app in the provider's developer console with the callback URL below, then update this connection with its client id and secret.",
       );
@@ -235,6 +258,9 @@ async function authenticationResult(
     }
     if (preset && preset.setup !== "standard")
       nextSteps.push(SETUP_NOTES[preset.setup]);
+    // A provider that needs an OAuth app of the user's must list the callback.
+    if (!authorizationUrl && !localCallbackRejected && mcpOAuthCallbackIsLocal())
+      nextSteps.push(LOCAL_CALLBACK_NOTE);
   } else if (summary.needs_auth) {
     nextSteps.push(
       row.auth_mode === "bearer"
@@ -302,13 +328,12 @@ async function createConnection(
       : {}),
   };
   const parsed = mcpConnectionInput.safeParse(fields);
-  if (!parsed.success) return failure(AUTHENTICATION_INVALID);
+  if (!parsed.success)
+    return failure(isPrivateNetworkEndpoint(url) ? unreachableEndpoint(url) : AUTHENTICATION_INVALID);
   try {
     await assertPublicHttpUrl(parsed.data.url);
   } catch {
-    return failure(
-      "The endpoint is not reachable: only public HTTPS endpoints are supported.",
-    );
+    return failure(unreachableEndpoint(parsed.data.url));
   }
 
   // One connection per endpoint: point at the existing one instead of piling up duplicates.
@@ -385,14 +410,13 @@ async function updateConnection(
     return authenticationResult(userId, current.id, preset, { updated: false });
   }
   const parsed = mcpConnectionPatch.safeParse(patch);
-  if (!parsed.success) return failure(AUTHENTICATION_INVALID);
+  if (!parsed.success)
+    return failure(args.url && isPrivateNetworkEndpoint(args.url) ? unreachableEndpoint(args.url) : AUTHENTICATION_INVALID);
   if (parsed.data.url && parsed.data.url !== current.url) {
     try {
       await assertPublicHttpUrl(parsed.data.url);
     } catch {
-      return failure(
-        "The endpoint is not reachable: only public HTTPS endpoints are supported.",
-      );
+      return failure(unreachableEndpoint(parsed.data.url));
     }
   }
   let values;

@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   complete: vi.fn(),
   ClientNotApproved: class extends Error {},
   AppRequired: class extends Error {},
+  LocalCallbackRejected: class extends Error {},
 }));
 const ID = "33b8b032-d967-4f06-aabd-dc165e988335";
 vi.mock("./api-auth", () => ({
@@ -52,6 +53,7 @@ vi.mock("./mcp-oauth", () => ({
   completeMcpOAuth: mocks.complete,
   McpClientNotApprovedError: mocks.ClientNotApproved,
   McpOAuthAppRequiredError: mocks.AppRequired,
+  McpLocalCallbackRejectedError: mocks.LocalCallbackRejected,
 }));
 vi.mock("./safe-fetch", () => ({
   assertPublicHttpUrl: async (url: string) => {
@@ -152,13 +154,12 @@ describe("MCP account routes and assistant dispatch", () => {
         )
       ).status,
     ).toBe(400);
-    expect(
-      (
-        await POST(
-          request("POST", { name: "MCP", url: "https://localhost/mcp" }),
-        )
-      ).status,
-    ).toBe(400);
+    const local = await POST(
+      request("POST", { name: "MCP", url: "https://localhost/mcp" }),
+    );
+    expect(local.status).toBe(400);
+    // The settings name the local-network case apart (MIN-861).
+    expect((await local.json()).error).toBe("endpoint_local");
     expect(mocks.calls).toHaveLength(0);
   });
   it("creates under the authenticated identity and returns only the connection id", async () => {
@@ -225,6 +226,9 @@ describe("MCP account routes and assistant dispatch", () => {
     expect(await codeFor(new mocks.AppRequired())).toBe("oauth_app_required");
     expect(await codeFor(new mocks.ClientNotApproved())).toBe(
       "oauth_client_rejected",
+    );
+    expect(await codeFor(new mocks.LocalCallbackRejected())).toBe(
+      "oauth_local_callback_rejected",
     );
     expect(await codeFor(new Error("discovery"))).toBe("oauth");
   });
