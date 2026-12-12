@@ -139,14 +139,16 @@ test("a hot backup restores into a new stack and passes verification", { skip: !
   let keys = stackKeys(ROOT);
   const email = `backup-${randomUUID().slice(0, 8)}@example.test`;
   const password = randomBytes(18).toString("base64url");
-  await api(keys, "/auth/v1/admin/users", {
+  const user = JSON.parse((await api(keys, "/auth/v1/admin/users", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password, email_confirm: true }),
-  });
+  })).toString("utf8"));
+  // The attachments bucket only takes objects under an existing project; an
+  // avatar needs no project, and Storage does not inspect the bytes.
   const file = randomBytes(300 * 1024);
-  const objectPath = `backup-test/${randomUUID()}.bin`;
-  await api(keys, `/storage/v1/object/attachments/${objectPath}`, {
-    method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" },
+  const objectPath = `user-avatars/users/${user.id}.webp`;
+  await api(keys, `/storage/v1/object/${objectPath}`, {
+    method: "POST", body: file, headers: { "Content-Type": "image/webp" },
   });
   const scope = { kind: "system", id: randomUUID() };
   const wrapped = new RootKeyCrypto(rootKey, "content").wrap(scope, randomBytes(32)).toString("base64");
@@ -212,7 +214,7 @@ test("a hot backup restores into a new stack and passes verification", { skip: !
   let downloaded;
   for (let attempt = 0; attempt < 30 && !downloaded; attempt += 1) {
     try {
-      downloaded = await api(keys, `/storage/v1/object/attachments/${objectPath}`);
+      downloaded = await api(keys, `/storage/v1/object/${objectPath}`);
     } catch (error) {
       if (attempt === 29) throw error;
       await new Promise((done) => setTimeout(done, 2000));
