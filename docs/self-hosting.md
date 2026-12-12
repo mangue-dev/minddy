@@ -368,9 +368,13 @@ turn `MINDDY_CONFIG_OVERRIDES` on.
 
 The installer does not change the release of an installed server: when
 `/etc/minddy/minddyctl.conf` exists and `/opt/minddy/current` holds another
-release, it stops before unpacking anything. Updates, backups and
-restores through `minddyctl` are a later step; until then, the procedures of
-the [operations runbook](self-hosting-operations.md) apply.
+release, it stops before unpacking anything. Updates through `minddyctl` are
+a later step; until then, the procedures of the
+[operations runbook](self-hosting-operations.md) apply. Backups and restores
+are `minddyctl backup` and `minddyctl restore`: installation asks for the
+backup passphrase and turns on a daily backup, and `install.sh --restore
+<archive>` rebuilds an instance on a new server (see
+[hot backups and restores](self-hosting-operations.md#hot-backups-and-restores-of-a-minddyctl-server)).
 
 ## Installation: Supabase Cloud or self-hosted Supabase
 

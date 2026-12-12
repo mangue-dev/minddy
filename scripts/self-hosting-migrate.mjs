@@ -288,13 +288,20 @@ export function migrate({
   directory = DEFAULT_MIGRATIONS_DIR,
   includeAll = false,
   dryRun = false,
+  until,
   read = (path) => readFileSync(path, "utf8"),
   log = console.log,
 }) {
   const migrations = listMigrationFiles(directory);
-  const pending = planMigrations(migrations, database.appliedVersions(), { includeAll });
+  // A restore stops at the migration its archive was taken at (MIN-1145).
+  if (until !== undefined && !migrations.some((migration) => migration.version === until)) {
+    fail(`migration ${until} is not in this release. Nothing was changed.`);
+  }
+  const pending = planMigrations(migrations, database.appliedVersions(), { includeAll })
+    .filter((migration) => until === undefined || migration.version <= until);
   if (pending.length === 0) {
-    log(`→ the database is up to date (${migrations.length} migrations, latest ${migrations.at(-1).version}).`);
+    const latest = until ?? migrations.at(-1).version;
+    log(`→ the database is up to date (${migrations.length} migrations, latest ${latest}).`);
     return { pending, applied: [] };
   }
   log(`→ ${pending.length} migration${pending.length === 1 ? "" : "s"} to apply, from ${pending[0].file} to ${pending.at(-1).file}.`);

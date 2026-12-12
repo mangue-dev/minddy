@@ -383,12 +383,13 @@ jobs:
 
   # The one-command server installation: the host scripts stay POSIX sh, the
   # operations image builds and runs, and its migration runner produces the
-  # database the Supabase CLI produces. The scripts use Node built-ins only,
-  # so nothing is installed.
+  # database the Supabase CLI produces, and a hot backup restores into a new
+  # stack and passes verification. The scripts use Node built-ins only, so
+  # nothing is installed.
   installer:
     name: Self-hosting installer & migrations
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -418,6 +419,11 @@ jobs:
         env:
           MINDDY_OPS_TEST_IMAGE: minddy-ops:ci
         run: node --test scripts/self-hosting-migrate.integration.test.mjs
+
+      - name: Backup, restore and verify against the Supabase CLI
+        env:
+          MINDDY_OPS_TEST_IMAGE: minddy-ops:ci
+        run: node --test scripts/self-hosting-backup.integration.test.mjs
 
   # Preserve the required check name. A failed or cancelled guard, validation,
   # edition, shard or installer job must fail this gate; a skipped

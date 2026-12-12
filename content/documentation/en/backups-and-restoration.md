@@ -3,7 +3,7 @@
   "id": "backups-and-restoration",
   "locale": "en",
   "title": "Backups and restoration",
-  "summary": "Preserve database, Storage, configuration and encryption keys, choose a backup method and restore a complete set to a blank target.",
+  "summary": "Back up a minddyctl server while it runs and restore it on the same or a new server, or preserve database, Storage, configuration and keys by hand and restore them to a blank target.",
   "topic": "Operate an instance",
   "type": "guide",
   "audiences": [
@@ -16,10 +16,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 10,
-  "sourceRevision": 10,
+  "revision": 11,
+  "sourceRevision": 11,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-12",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -38,10 +38,10 @@
     ]
   },
   "review": {
-    "revision": 10,
-    "fact": "agent:claude-code (MIN-1143: example MINDDY_ENV_FILE aligned on the installer default /etc/minddy/minddy.env from scripts/self-hosting-install.mjs; command change only; no screenshot in scope); agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; no screenshot in scope; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (MIN-788: Supabase self-hosted/v0.8.3 pin, api-gw gateway name and the upstream release change checked against the pinned upstream files and overlay; full profile installed on v0.8.3 and a v0.7.2 instance moved with the documented sequence on a local Docker host, then sign-in, realtime and attachment SHA-256 verified; no screenshot in scope); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 0 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (en MIN-1143 command path only; no prose changed; agent review, not human acceptance); agent:/root/min747 (en changed passages with catalog UI labels; retained-meaning self-review; agent review, not human acceptance); agent:claude-code (en manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-788 changed passages; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-11"
+    "revision": 11,
+    "fact": "agent:claude-code (MIN-1145: new minddyctl section checked against deploy/self-hosted/minddyctl, install.sh, scripts/self-hosting-ops.mjs and scripts/self-hosting-backup.mjs, their unit tests with stub commands and the CI integration test that backs up, restores and verifies against the Supabase CLI stack; no backup or restore run on a real server; no screenshot in scope); agent:claude-code (MIN-1143: example MINDDY_ENV_FILE aligned on the installer default /etc/minddy/minddy.env from scripts/self-hosting-install.mjs; command change only; no screenshot in scope); agent:/root/min747 (0.20.0 release review: source audit against the v0.11.0..main delta, verified corrections applied; no screenshot in scope; no browser walkthrough of the procedures or operator rehearsal; earlier evidence retained in git history); agent:claude-code (manual figures rebuilt on the Aurora demo, catalog review labels and informal register; figures recaptured on 2026-10-22 from a local candidate against the preview demo account and inspected; no form submitted); agent:claude-code (MIN-788: Supabase self-hosted/v0.8.3 pin, api-gw gateway name and the upstream release change checked against the pinned upstream files and overlay; full profile installed on v0.8.3 and a v0.7.2 instance moved with the documented sequence on a local Docker host, then sign-in, realtime and attachment SHA-256 verified; no screenshot in scope); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 0 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected; no browser walkthrough of the procedures); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (en MIN-1145 new minddyctl section; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1143 command path only; no prose changed; agent review, not human acceptance); agent:/root/min747 (en changed passages with catalog UI labels; retained-meaning self-review; agent review, not human acceptance); agent:claude-code (en manual figures rebuilt on the Aurora demo, catalog review labels and informal register; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-788 changed passages; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-12"
   },
   "related": [
     "update-an-instance"
@@ -53,6 +53,7 @@
     "restore-and-roll-back"
   ],
   "tags": [
+    "Back up and restore a server installed with minddyctl",
     "Create a cold backup of the full filesystem profile",
     "Create a logical or provider-managed backup",
     "Restore a complete set to a blank target"
@@ -64,7 +65,7 @@
       "src": "/documentation/en/restore-and-roll-back-flow.svg",
       "alt": "Diagram: Verified complete off-host backup. Blank isolated target with matching versions. Restore database, raw bytes and keys together. Verify account/content/file bytes before opening.",
       "caption": "Read the stages in order. Verified complete off-host backup. Blank isolated target with matching versions. Restore database, raw bytes and keys together. Verify account/content/file bytes before opening.",
-      "revision": 10,
+      "revision": 11,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -99,9 +100,86 @@
 
 A recoverable backup keeps the database, raw Storage bytes, configuration, encryption keys and application release together. Choose the filesystem, logical or provider procedure for your installed profile, preserve the matching set off-host and rehearse restoration to a blank target before relying on it. Restoring a backup can lose writes made after that backup.
 
+## Back up and restore a server installed with minddyctl {#minddyctl}
+
+A server installed with [one command](/docs/installation#one-command) backs itself up every night without stopping. Each backup is one encrypted archive that holds the database, the Storage files, the configuration in `/etc/minddy` and the keys that open the data: `MINDDY_DATA_ROOT_KEY` and the JWT secret. The database is read from a single snapshot, so your team keeps working during the backup and the archive matches one point in time. The procedures in the later sections remain for instances installed from the sources, and as a last resort.
+
+### Back up now {#minddyctl-backup}
+
+```bash
+sudo minddyctl backup
+```
+
+The archive goes to `/var/lib/minddy/backups`. Its name carries its date and the release that made it, for example `minddy-20261212T033000Z-vX.Y.Z.minddy-backup`. Set `MINDDY_BACKUP_DIR` in `/etc/minddy/backup.env` to write it elsewhere. Before it starts, the backup checks the free space and stops if the disk cannot hold about twice the database plus the Storage files. A failed backup exits with a non-zero code, prints the reason and records it in `/var/lib/minddy/status/backup.json`. Scheduled backups also log to `journalctl -u minddy-backup`.
+
+With the managed profile, the archive holds the configuration and the keys only. The database and the files stay in your Supabase project: rely on its backups for them.
+
+### Keep the passphrase {#minddyctl-passphrase}
+
+Archives are encrypted with a passphrase (AES-256-GCM, with a key derived by scrypt). The installer asks for one, or generates one when you press Enter, and stores it in `/etc/minddy/backup.passphrase` with mode `0600`. Keep a copy away from the server, in a password manager for example. Nobody can read an archive without it, and a restore on a new server needs it. To change it:
+
+```bash
+sudo minddyctl backup passphrase
+```
+
+New archives use the new passphrase. Older archives keep the previous one: keep it until they expire.
+
+### Schedule, retention and a copy off the server {#minddyctl-schedule}
+
+Installation turns on a daily backup at 03:30 with the `minddy-backup.timer` systemd timer. It may start up to 10 minutes later, and it runs at the next boot if the server was off at that time. To change the time, turn it off or see the next run:
+
+```bash
+sudo minddyctl backup schedule --at 02:00
+sudo minddyctl backup schedule --off
+sudo minddyctl backup schedule --status
+```
+
+On a host without systemd, run `minddyctl backup` from your own scheduler. After each backup, minddy keeps the newest archive of each of the last 7 days that have one and of each of the last 4 weeks, and deletes the others. Set `MINDDY_BACKUP_KEEP_DAILY` and `MINDDY_BACKUP_KEEP_WEEKLY` in `/etc/minddy/backup.env` to keep more or fewer.
+
+These archives sit on the server's disk and are lost with it. To copy each archive to an S3-compatible bucket, add the destination to `/etc/minddy/backup.env`:
+
+```bash
+MINDDY_BACKUP_S3_ENDPOINT=https://s3.example.com
+MINDDY_BACKUP_S3_BUCKET=minddy-backups
+MINDDY_BACKUP_S3_REGION=us-east-1
+MINDDY_BACKUP_S3_PREFIX=minddy/
+MINDDY_BACKUP_S3_ACCESS_KEY_ID=YOUR_ACCESS_KEY_ID
+MINDDY_BACKUP_S3_SECRET_ACCESS_KEY=YOUR_SECRET_ACCESS_KEY
+```
+
+The endpoint must use `https://`. A failed copy fails the backup. Retention deletes the archives on the server only: set an expiry rule on the bucket for the copies.
+
+### Check an archive {#minddyctl-verify}
+
+```bash
+sudo minddyctl backup verify /var/lib/minddy/backups/minddy-20261212T033000Z-vX.Y.Z.minddy-backup
+```
+
+Verification decrypts the archive and checks the SHA-256 of every file. It restores the database into a throwaway PostgreSQL container with no network access, compares the tables and their row counts with the archive and checks the last migration. Then it opens a sample of the stored data keys with the archived `MINDDY_DATA_ROOT_KEY`. The running instance is not touched. The result goes to `/var/lib/minddy/status/verify.json`. Check an archive after the first scheduled backup and after each passphrase change.
+
+### Restore on the same server {#minddyctl-restore}
+
+```bash
+sudo minddyctl restore /var/lib/minddy/backups/minddy-20261212T033000Z-vX.Y.Z.minddy-backup
+```
+
+Type `RESTORE` to confirm, or add `--yes` in a script. minddy stops during the restore, and the changes made after the backup are lost. The command checks the archive before it changes anything. It moves the current database and Storage files aside to `/var/lib/minddy/supabase/docker/volumes/*.before-restore-<date>` and keeps the current configuration as `/etc/minddy/minddy.env.before-restore-<date>`. It then starts a new database, applies the migrations up to the archive's last one, loads every row in a single transaction and compares the row counts with the archive. Last, it applies the newer migrations, puts the Storage files back and starts minddy. Delete the `before-restore` folders once you have checked the instance.
+
+The restore refuses an archive made by a newer minddy release or with another Supabase version. Restore it with the release named in its file name, then update.
+
+### Restore on a new server {#minddyctl-new-server}
+
+Use this when the server is lost, or to move minddy to another server. Copy the archive and the passphrase file to the new server, for example to `/root`. Then install the release named in the archive's file name with `--restore` instead of answering the installation questions:
+
+```bash
+curl -fsSL https://www.minddy.app/install.sh | sudo MINDDY_VERSION=vX.Y.Z sh -s -- --restore /root/minddy-20261212T033000Z-vX.Y.Z.minddy-backup --passphrase-file /root/backup.passphrase
+```
+
+The installer checks and places the release as for an installation, then restores the configuration, the database and the files. The passphrase becomes this server's, and the daily backup is turned on. The restored configuration keeps the instance's address: point its DNS name to the new server, and Caddy obtains the certificate once the name resolves. Sign in and download an attachment before you open the instance to your team.
+
 ## Create a cold backup of the full filesystem profile {#back-up-the-reference-instance}
 
-Use this Linux procedure only for the full reference profile with the pinned official Supabase filesystem Storage layout. A physical restore requires the same CPU architecture and exact PostgreSQL image. Managed Supabase, S3 and source deployments use the logical/provider procedure. Announce a write outage and stop external workers. Keep the backup destination encrypted, large enough and outside active data. Never use `down --volumes` on the source. The backup captures database, Auth, Storage records and bytes, migrations, policies, Vault keys, configuration and release identities together.
+On a server installed with minddyctl, use [`minddyctl backup`](#minddyctl-backup) instead: this cold copy is a last resort there. Use this Linux procedure only for the full reference profile with the pinned official Supabase filesystem Storage layout. A physical restore requires the same CPU architecture and exact PostgreSQL image. Managed Supabase, S3 and source deployments use the logical/provider procedure. Announce a write outage and stop external workers. Keep the backup destination encrypted, large enough and outside active data. Never use `down --volumes` on the source. The backup captures database, Auth, Storage records and bytes, migrations, policies, Vault keys, configuration and release identities together.
 
 ### Set the installed Compose context {#context}
 
@@ -291,7 +369,7 @@ Generate and verify `SHA256SUMS` over the complete set, encrypt it, copy it off-
 
 ## Restore a complete set to a blank target {#restore-and-roll-back}
 
-Restoration is destructive for its target and is not a merge. Fetch the sealed off-host backup, verify `SHA256SUMS` and retain the source data unchanged. Keep target public ingress, scheduler and external workers stopped. Full-profile physical restoration needs the saved architecture and exact PostgreSQL image. Obtain the saved source tag and pinned upstream in new directories and install frozen tooling. Confirm no target database data directory, Storage objects or `db-config` volume exists. Do not run ordinary installer/bootstrap over an empty physical restore target.
+Restore an archive made by `minddyctl backup` with [`minddyctl restore`](#minddyctl-restore), on the same server or [on a new one](#minddyctl-new-server). Restoration is destructive for its target and is not a merge. Fetch the sealed off-host backup, verify `SHA256SUMS` and retain the source data unchanged. Keep target public ingress, scheduler and external workers stopped. Full-profile physical restoration needs the saved architecture and exact PostgreSQL image. Obtain the saved source tag and pinned upstream in new directories and install frozen tooling. Confirm no target database data directory, Storage objects or `db-config` volume exists. Do not run ordinary installer/bootstrap over an empty physical restore target.
 
 
 ![Diagram: Verified complete off-host backup. Blank isolated target with matching versions. Restore database, raw bytes and keys together. Verify account/content/file bytes before opening.](/documentation/en/restore-and-roll-back-flow.svg)

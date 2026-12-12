@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1.7
 
 # minddy-ops: the operations image of a self-hosted server (MIN-1144).
-# minddyctl runs it for the installation, migrations, the bootstrap and the
-# diagnosis, so the host needs Docker and nothing else. It never receives the
-# Docker socket; it reaches PostgreSQL over the Compose maintenance network.
+# minddyctl runs it for the installation, migrations, the bootstrap, the
+# diagnosis, and backups and restores (MIN-1145), so the host needs Docker
+# and nothing else. It never receives the Docker socket; it reaches
+# PostgreSQL over the Compose maintenance network.
 #
 # Build from the repository root:
 #   docker build -f deploy/self-hosted/ops.Dockerfile .
@@ -69,13 +70,18 @@ COPY supabase/migrations supabase/migrations
 COPY scripts/self-hosting-ops.mjs scripts/self-hosting-install.mjs scripts/self-hosting-doctor.mjs \
      scripts/self-hosting-migrate.mjs scripts/self-hosting-encryption.mjs scripts/bootstrap-supabase.mjs \
      scripts/local-supabase-secrets.mjs scripts/prepare-self-hosted-functions.mjs \
-     scripts/reconcile-storage-buckets.mjs scripts/verify-supabase-bootstrap.mjs scripts/
+     scripts/reconcile-storage-buckets.mjs scripts/verify-supabase-bootstrap.mjs \
+     scripts/self-hosting-backup.mjs scripts/rewrap-data-root.mjs scripts/
+# The backup verification opens a sample of data keys with the archived root key.
+COPY lib/server/encryption/root-key-crypto.mjs lib/server/encryption/
 COPY --from=inputs /supabase-official supabase-official
 COPY --from=inputs /vendor/node_modules node_modules
 
 # The image must answer before it can be published.
 RUN node scripts/self-hosting-ops.mjs version \
-    && node scripts/self-hosting-migrate.mjs --help > /dev/null
+    && node scripts/self-hosting-migrate.mjs --help > /dev/null \
+    && node --input-type=module -e 'await import("/opt/minddy-ops/scripts/rewrap-data-root.mjs")' \
+    && pg_dump --version && pg_restore --version && tar --version | head -n 1
 
 # Root inside the container, without capabilities: the configuration files
 # it writes in /etc/minddy belong to root with mode 0600, like the host

@@ -84,6 +84,77 @@ the same running Compose project. It recompiles the pinned upstream main Edge
 Function with frozen `jose` dependencies and networking disabled, then restarts
 that stateless service. No JSR registry access is needed during startup.
 
+## Hot backups and restores of a minddyctl server
+
+A server installed with `install.sh` backs itself up with `minddyctl backup`
+(MIN-1145); the public manual's backups article documents the commands, the
+schedule and `/etc/minddy/backup.env`. This section records how they work, for
+diagnosis and for recovery when a restore stops halfway. The cold procedures
+below remain for source installations and as a last resort.
+
+The work runs in the `minddy-ops` image, which never receives the Docker
+socket. `scripts/self-hosting-backup.mjs` holds the archive format and the
+database steps; `scripts/self-hosting-ops.mjs` exposes them as the `backup`,
+`backup-open`, `restore-config`, `restore-database` and `backup-verify`
+commands that `minddyctl` calls.
+
+- **Consistency.** A `REPEATABLE READ` session exports a snapshot with
+  `pg_export_snapshot()`, counts the rows of every table in it, and
+  `pg_dump --snapshot` dumps `public`, `auth`, `storage` and
+  `supabase_migrations` from the same snapshot as `supabase_admin`. Storage
+  files are read afterwards, with `DAC_READ_SEARCH` and their `user.*`
+  extended attributes. An object uploaded or deleted while the backup runs
+  can have its file without its row, or its row without its file; every
+  other object matches.
+- **Archive.** A tar of `manifest.json` (release, Supabase pin, migration
+  head, per-table row counts, SHA-256 of every file), `database/minddy.dump`
+  (custom format), `config/` (`minddy.env`, `minddyctl.conf`, `backup.env`) and
+  `storage/`, encrypted as it is written: a clear header (magic `MINDDYBK`,
+  format, scrypt parameters and salt) authenticated as the data of every
+  AES-256-GCM record of 1 MiB. A truncated, reordered or altered archive fails
+  to open. The pgsodium key in the `db-config` volume is not archived: minddy
+  keeps nothing in Supabase Vault, and the `vault` schema is not dumped.
+- **Status.** `backup` and `backup-verify` write
+  `/var/lib/minddy/status/backup.json` and `verify.json` (`ok`, timings,
+  archive, size, SHA-256, remote copy, error). When the container dies before
+  it can write, `minddyctl` records the failure itself with its run id. These
+  files are what the administration reads (MIN-1146).
+- **Restore (full profile).** `backup-open` decrypts into
+  `/var/lib/minddy/restore-<id>`, checks every hash and refuses a newer release,
+  a migration this release does not ship or another Supabase pin, before
+  anything changes. `restore-config` puts the configuration back and keeps the
+  replaced `minddy.env` as `minddy.env.before-restore-<archive id>`. `minddyctl`
+  then stops the stack, renames `volumes/db/data` and `volumes/storage` to
+  `*.before-restore-<id>`, starts the platform services on an empty data
+  directory and runs `restore-database`: migrations as `postgres` up to the
+  archive's head, then one transaction that sets
+  `session_replication_role = replica`, truncates the archived tables of
+  `public`, `auth` and `storage` and loads their rows with
+  `pg_restore --data-only` (`auth.schema_migrations` and `storage.migrations`
+  belong to the new services and are skipped). The row counts must equal the
+  manifest's before the newer migrations run. `ops bootstrap`, the Storage
+  files and a full `up` finish the restore.
+- **A restore that stops halfway.** Before the stack is stopped, nothing has
+  changed. After that, put the previous instance back by stopping the stack,
+  moving the `*.before-restore-<id>` directories back to `volumes/db/data` and
+  `volumes/storage`, restoring `minddy.env.before-restore-<archive id>` if the
+  configuration changed, and running `minddyctl up`. The opened archive under
+  `/var/lib/minddy/restore-<id>` holds data and keys in clear; `minddyctl`
+  deletes it on exit, including on failure.
+- **Verify.** `backup verify` starts the `supabase/postgres` image of
+  `compose.full.yml` on an internal network, drops its `auth`, `storage`,
+  `supabase_migrations` and `public` schemas, restores the dump with
+  `--no-owner --no-privileges` (publications, event triggers and grants are
+  filtered out), then compares tables, row counts and the migration head with
+  the manifest and unwraps up to 20 `envelope_data_keys` with the archived
+  `MINDDY_DATA_ROOT_KEY`.
+
+CI runs `scripts/self-hosting-backup.integration.test.mjs` in the installer
+job: it backs up a running Supabase CLI stack with the `minddy-ops` image,
+destroys it, restores into a stack started without migrations, checks the
+sign-in, the Storage bytes and the table owners, then verifies the archive in a
+throwaway database.
+
 ## Complete cold backup for the full reference profile
 
 This Linux procedure covers the pinned official Supabase **filesystem Storage**

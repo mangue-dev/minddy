@@ -18,3 +18,6 @@
 !scripts/prepare-self-hosted-functions.mjs
 !scripts/reconcile-storage-buckets.mjs
 !scripts/verify-supabase-bootstrap.mjs
+!scripts/self-hosting-backup.mjs
+!scripts/rewrap-data-root.mjs
+!lib/server/encryption/root-key-crypto.mjs

@@ -136,6 +136,14 @@ test("--adopt places the release and hands the instance to minddyctl adopt", (t)
   assert.equal(readlinkSync(join(paths.prefix, "current")), "releases/v0.51.0");
 });
 
+test("--restore places the release and hands the archive to minddyctl restore", (t) => {
+  const { paths, run, calls } = sandbox(t);
+  const result = run(["--restore", "/root/minddy-20261212T033000Z-v0.51.0.minddy-backup", "--passphrase-file", "/root/passphrase"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(calls().at(-1), "minddyctl restore /root/minddy-20261212T033000Z-v0.51.0.minddy-backup --passphrase-file /root/passphrase");
+  assert.equal(readlinkSync(join(paths.prefix, "current")), "releases/v0.51.0");
+});
+
 test("--install-docker installs Docker Engine from Docker's repository, then installs minddy", (t) => {
   const { paths, run, calls } = sandbox(t, { docker: false });
   const result = run(["--install-docker", "--mode", "managed"]);

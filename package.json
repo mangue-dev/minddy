@@ -49,7 +49,7 @@
     "self-host:update": "node -- scripts/self-hosting-maintenance.mjs update",
     "self-host:backup": "node -- scripts/self-hosting-maintenance.mjs backup",
     "self-host:restore": "node -- scripts/self-hosting-maintenance.mjs restore",
-    "test:self-hosted-tools": "node --test scripts/self-hosting-tools.test.mjs scripts/self-hosting-encryption.test.mjs scripts/prepare-self-hosted-functions.test.mjs scripts/self-hosted-database-proxy.test.mjs scripts/rewrap-data-root.test.mjs scripts/rewrap-data-root.integration.test.mjs scripts/self-hosting-migrate.test.mjs scripts/self-hosting-ops.test.mjs scripts/minddyctl.test.mjs scripts/build-self-hosted-bundle.test.mjs scripts/install-script.test.mjs",
+    "test:self-hosted-tools": "node --test scripts/self-hosting-tools.test.mjs scripts/self-hosting-encryption.test.mjs scripts/prepare-self-hosted-functions.test.mjs scripts/self-hosted-database-proxy.test.mjs scripts/rewrap-data-root.test.mjs scripts/rewrap-data-root.integration.test.mjs scripts/self-hosting-migrate.test.mjs scripts/self-hosting-ops.test.mjs scripts/minddyctl.test.mjs scripts/self-hosting-backup.test.mjs scripts/build-self-hosted-bundle.test.mjs scripts/install-script.test.mjs",
     "test:self-hosted-migrate": "node --test scripts/self-hosting-migrate.integration.test.mjs",
     "test:bootstrap:supabase": "node --test scripts/bootstrap-supabase.test.mjs",
     "validate:self-hosted": "node scripts/self-hosting-clean-room.mjs",
