@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   auth: { user: null as null | { id: string; user_metadata: Record<string, unknown> }, updateUserMetadata: vi.fn() },
   projects: { projects: [] as Array<{ id: string }>, loading: true },
 }));
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock("./auth-context", () => ({ useAuth: () => mocks.auth }));
 vi.mock("./projects-context", () => ({ useProjects: () => mocks.projects }));
 vi.mock("./use-analytics", () => ({ useAnalytics: () => ({ track: vi.fn(), setPersonProperties: vi.fn() }) }));

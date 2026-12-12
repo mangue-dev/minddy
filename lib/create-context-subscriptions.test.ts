@@ -17,6 +17,10 @@ const state = vi.hoisted(() => ({
   preload: vi.fn(),
   hidden: new Set<string>(),
 }));
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
 vi.mock("next/dynamic", () => ({ default: () => {
   const issue = state.dynamicCount++ === 0;

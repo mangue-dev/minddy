@@ -3,6 +3,7 @@ import "server-only";
 import { resolveNumoBackgroundEnabled } from "@/lib/numo-background";
 import { runDecision } from "@/lib/server/decisions/runner";
 import type { DecisionEngine } from "@/lib/server/decisions/types";
+import { hasAi } from "@/lib/server/ai-availability";
 import { hasUsageBudget } from "@/lib/server/usage";
 import { getServiceClient } from "@/lib/supabase-service";
 import type { NumoEventBatch } from "./event-batches";
@@ -56,6 +57,7 @@ export type NumoWake = (request: NumoWakeRequest) => Promise<NumoWakeOutcome>;
 export type NumoTriageOutcome =
   | "empty"
   | "switched_off"
+  | "no_ai"
   | "budget_exhausted"
   | "capped"
   | "no_decision"
@@ -75,6 +77,8 @@ export async function triageNumoEventBatch(
   if (error) throw new Error("Unable to read the account for the wake decision");
   const metadata = (account?.user?.user_metadata ?? {}) as Record<string, unknown>;
   if (!resolveNumoBackgroundEnabled(metadata)) return "switched_off";
+  // Without AI (MIN-851) Numo cannot answer: nothing is decided or paid for.
+  if (!(await hasAi(batch.user_id))) return "no_ai";
   // Past the daily cap no wake can follow: the decision is not even paid for.
   if (!(await hasNumoWakeLeft(batch.user_id))) {
     console.warn(`[numo-wake] batch=${batch.id} skipped: capped`);

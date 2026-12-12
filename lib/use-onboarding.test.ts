@@ -28,6 +28,9 @@ const mocks = vi.hoisted(() => ({
   captureException: vi.fn(),
 }));
 
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/lib/projects-context", () => ({ useProjects: () => mocks.projects }));
 vi.mock("@/lib/use-home-summary-query", () => ({

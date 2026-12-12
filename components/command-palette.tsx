@@ -100,6 +100,7 @@ import {
 } from "@/lib/prompt-copy-auto-start";
 import { useAuth } from "@/lib/auth-context";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { useCreate } from "@/lib/create-context";
 import { useProjects } from "@/lib/projects-context";
 import { smartAssignFillsEmptyAssignee } from "@/lib/smart-assign-config";
@@ -295,6 +296,8 @@ export function CommandPalette({
   const promptLabel = usePromptActionLabel();
   const { projects } = useProjects();
   const assistant = useAssistantPanelActions();
+  // Without AI (MIN-851) the palette offers no way to Numo.
+  const numoAvailable = useNumoAvailable();
   const { openCreateIssue, openCreateObjective } = useCreate();
   // The account theme: the choice is persisted to user_metadata so it
   // follows the account to every device (lib/use-account-theme.ts).
@@ -1015,7 +1018,7 @@ export function CommandPalette({
         execute: () => bulkRequest.onAskNumo(),
       };
       return [
-        askNumo,
+        ...(numoAvailable ? [askNumo] : []),
         ...bulkRequest.actions.map((action): CpPaletteItem => ({
           id: `bulk-${action.id}`,
           title: action.title,
@@ -1047,16 +1050,18 @@ export function CommandPalette({
     });
 
     const list: CpPaletteItem[] = [
-      {
-        id: "bulk-ask-numo",
-        title: tBulk("askNumo"),
-        icon: <NumoActionIcon className="size-4" />,
-        keywords: ["numo", "agent", "ai", "demander"],
-        filterCategory: "bulk",
-        execute: () => {
-          onAskNumo();
-        },
-      },
+      ...(numoAvailable
+        ? [{
+            id: "bulk-ask-numo",
+            title: tBulk("askNumo"),
+            icon: <NumoActionIcon className="size-4" />,
+            keywords: ["numo", "agent", "ai", "demander"],
+            filterCategory: "bulk",
+            execute: () => {
+              onAskNumo();
+            },
+          }]
+        : []),
       // ⇧P on the selection (MIN-539): one combined prompt, copied as a whole.
       ...(onCopyPrompt
         ? [
@@ -1205,7 +1210,7 @@ export function CommandPalette({
     }
 
     return list;
-  }, [bulkRequest, promptLabel, tBulk, tCycles, tIssueUI, tPr]);
+  }, [bulkRequest, numoAvailable, promptLabel, tBulk, tCycles, tIssueUI, tPr]);
 
   // A single group, titled with the number of tickets selected.
   const bulkCategories = useMemo<CategoryDefinition[]>(
@@ -1585,7 +1590,7 @@ export function CommandPalette({
         else toast(message);
       }}
       onHoverPrefetch={handleHoverPrefetch}
-      quickAi={navigationSearch || picker ? undefined : {
+      quickAi={navigationSearch || picker || !numoAvailable ? undefined : {
         icon: <NumoActionIcon className="size-4" />,
         onSelect: (query) => {
           // Filled query → auto-sent to Numo; empty query → the panel just

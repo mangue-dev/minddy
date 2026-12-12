@@ -35,6 +35,7 @@ import { ADMIN_SECTION_PARAM, useAdminSections } from "@/lib/admin-sections";
 import { adminSectionVisible, visibleAdminTabs, type AdminTabId } from "@/lib/admin-tabs";
 import { projectPath } from "@/lib/app-urls";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { useAuth } from "@/lib/auth-context";
 import { useCreate } from "@/lib/create-context";
 import { documentationPath } from "@/lib/documentation-core.mjs";
@@ -112,6 +113,7 @@ export function useShellCommandGroups({
   const { drafts: creationDrafts } = useAllDrafts();
   const { open: openScratchpad } = useScratchpad();
   const openAssistant = useAssistantPanelActions().open;
+  const numoAvailable = useNumoAvailable();
   const { setOpen: setCheatsheetOpen } = useCheatsheet();
   const { agentsAllowed, projectLimitReached } = usePlanGates();
 
@@ -285,19 +287,23 @@ export function useShellCommandGroups({
                 entityType: "navigation",
                 onSelect: () => router.push("/pull-requests"),
               },
-              {
-                // Numo has no page of its own any more (the FAB hosts the whole
-                // conversation): the entry, like its chord, OPENS the panel.
-                key: "go-agents",
-                label: t("agents"),
-                icon: NumoNavIcon,
-                keys: ["G", "J"],
-                keywords: ["numo", "chat", "assistant", "conversation"],
-                onSelect: () => openAssistant(),
-              },
+              // Numo has no page of its own any more (the FAB hosts the whole
+              // conversation): the entry, like its chord, OPENS the panel.
+              // Without AI it is not offered (MIN-851).
+              ...(numoAvailable
+                ? [{
+                    key: "go-agents",
+                    label: t("agents"),
+                    icon: NumoNavIcon,
+                    keys: ["G", "J"],
+                    keywords: ["numo", "chat", "assistant", "conversation"],
+                    onSelect: () => openAssistant(),
+                  }]
+                : []),
               // ROUTINES (MIN-185) live in each project since MIN-1100: the
-              // entry, like its chord, opens the current project's.
-              ...(currentProject
+              // entry, like its chord, opens the current project's. They run
+              // Numo, so not without AI (MIN-851).
+              ...(currentProject && numoAvailable
                 ? [{
                     key: "go-routines",
                     label: tRoutines("title"),
@@ -507,7 +513,7 @@ export function useShellCommandGroups({
     }
 
     return groups;
-  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, agentsAllowed, projectLimitReached, openExport, locale, t, ti, tk, tPages, tScratch, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
+  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, numoAvailable, agentsAllowed, projectLimitReached, openExport, locale, t, ti, tk, tPages, tScratch, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
 
   // ── Settings: one line per CARD, not per tab ───────────────────────
   // A settings tab is a column of cards, and people type the card's words

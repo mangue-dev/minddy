@@ -1,5 +1,6 @@
 "use client";
 
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
 import { Add01Icon, ArrowRight01Icon, ArrowUpDownIcon, Cancel01Icon, Copy01Icon, Delete02Icon, DragDropVerticalIcon, Edit04Icon, File02Icon, FilterIcon, Search01Icon, Settings02Icon, TypeIcon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
@@ -767,6 +768,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const tBulk = useTranslations("BulkActions");
   const { openIntent: openNumo } = useAssistantPanelActions();
   const promotePages = usePromotePages(projectId);
+  const numoAvailable = useNumoAvailable();
   const askNumoAboutEntries = () =>
     openNumo({
       source: "page",
@@ -776,13 +778,14 @@ export const PageDatabaseView = memo(function PageDatabaseView({
     });
   const entryActions: EntityBulkAction[] = canWrite
     ? [
-          {
+          // Promoting hands the entries to Numo: not offered without AI (MIN-851).
+          ...(numoAvailable ? [{
             id: "entries-promote",
             title: tBulk("promoteEntries", { count: selectedRows.length }),
             icon: <NumoIcon animated={false} className="size-4" />,
             keywords: ["promote", "issue", "ticket", "promouvoir"],
             run: () => void promotePages(selectedRows),
-          },
+          }] : []),
           {
             id: "entries-duplicate",
             title: t("duplicate"),

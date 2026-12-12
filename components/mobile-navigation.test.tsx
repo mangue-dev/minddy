@@ -10,6 +10,13 @@ import type { Project } from "@/lib/types";
 import { openMobilePageList } from "@/lib/mobile-menu-launcher";
 
 const navigation = vi.hoisted(() => ({ visit: vi.fn(), mobile: true, pathname: "/projects/aurora" }));
+// With AI unless a test takes it away (MIN-851).
+const ai = vi.hoisted(() => ({ numo: true }));
+vi.mock("@/lib/use-ai-availability", async () => ({
+  ...(await import("@/test/ai-available-mock")).aiAvailableModule,
+  useNumoAvailable: () => ai.numo,
+}));
+
 vi.mock("next/navigation", () => ({ usePathname: () => navigation.pathname, useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/components/app-link", () => ({ default: ({ href, onClick, children, ...props }: {
   href: string; onClick?: () => void; children: ReactNode;
@@ -37,6 +44,7 @@ const activePanel = () => activeElement<HTMLElement>("[data-mobile-sidebar-panel
 let root: ReturnType<typeof createRoot>;
 let container: HTMLDivElement;
 beforeEach(() => {
+  ai.numo = true;
   navigation.visit.mockClear();
   navigation.mobile = true;
   navigation.pathname = "/projects/aurora";
@@ -197,6 +205,16 @@ it("orders the bottom bar as the menu, search, the inbox, Numo and New", async (
     .toEqual(["Go to", "Search", "Inbox — 2 unread items", "Numo", "New"]);
   expect(bar.querySelector('[data-nav-slot="inbox"]')?.hasAttribute("data-nav-badge")).toBe(true);
   expect(bar.querySelector('a[href="/home"]')).toBeNull();
+});
+
+it("leaves Numo out of the bar for an account without AI (MIN-851)", async () => {
+  ai.numo = false;
+  await act(() => root.render(<NextIntlClientProvider locale="en" messages={{ Nav: { goTo: "Go to", home: "Home", inbox: "Inbox", searchPlaceholder: "Search" }, Common: { back: "Back", close: "Close", clearFilter: "Clear filter" }, Settings: { filterPlaceholder: "Filter {count} items" } }}>
+    <MobileNavigation sections={[]} inboxCount={0} inboxBadgeLabel="" onSearch={() => {}} />
+  </NextIntlClientProvider>));
+  const bar = container.querySelector("[data-mobile-navigation]")!;
+  expect([...bar.querySelectorAll("a, button")].map((control) => control.getAttribute("aria-label")))
+    .toEqual(["Go to", "Search", "Inbox", "New"]);
 });
 
 it("leaves the inbox slot without a badge when nothing waits", async () => {

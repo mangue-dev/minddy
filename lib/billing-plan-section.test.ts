@@ -26,6 +26,9 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
   useTranslations: () =>

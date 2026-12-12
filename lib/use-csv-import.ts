@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -107,6 +108,7 @@ export function useCsvImport({
   const onPreparedRef = useRef(onPrepared);
   onPreparedRef.current = onPrepared;
 
+  const aiAvailable = useAiRoleAvailable("llm");
   const reset = useCallback(() => {
     planRequestRef.current += 1;
     readRequestRef.current += 1;
@@ -163,7 +165,8 @@ export function useCsvImport({
       // column that we did not know how to place, a value that we did not know how to translate,
       // a person we didn't recognize. A clean Linear export of a
       // project whose people we already know does not trigger any.
-      if (!mappingHasGaps(stats, base, source)) return;
+      // Without AI (MIN-851) the plan from the headers is the whole answer.
+      if (!aiAvailable || !mappingHasGaps(stats, base, source)) return;
 
       setAiPending(true);
       const proposed = await fetchImportMappingApi(
@@ -184,7 +187,7 @@ export function useCsvImport({
       );
       setAiApplied(true);
     },
-    [projectId, t]
+    [projectId, t, aiAvailable]
   );
 
   // A file entrusted by the caller is analyzed once, to the identity of

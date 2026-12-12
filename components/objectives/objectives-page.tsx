@@ -31,6 +31,7 @@ import {
   useAssistantContext,
   useAssistantPanelActions,
 } from "@/lib/assistant-panel-context";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { usePublishCurrentView } from "@/lib/current-view-context";
 import { buildViewHref } from "@/lib/view-href";
 import { useObjectivesQuery, objectiveProgress } from "@/lib/use-objectives-query";
@@ -443,6 +444,8 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
   // A project browsed from elsewhere waits for the project list.
   const { members } = useMembersQuery(projectId, !!project || projectId === routeProjectId);
   const { open: openAssistant } = useAssistantPanelActions();
+  // Without AI (MIN-851) the empty state does not offer Numo.
+  const numoAvailable = useNumoAvailable();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogMounted, setDialogMounted] = useState(false);
@@ -888,6 +891,7 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
                   </Kbd>
                 </Button>
                 )}
+                {numoAvailable ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -901,6 +905,7 @@ function ObjectivesInner({ projectId: browseProjectId, browse, board }: {
                   <NumoIcon state="idle" className="size-4" />
                   {tSeed("emptyBoardCta")}
                 </Button>
+                ) : null}
               </EmptyScene>
             </div>
           </PageScroll>

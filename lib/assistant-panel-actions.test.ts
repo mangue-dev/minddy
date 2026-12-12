@@ -11,6 +11,9 @@ import {
   type AssistantPanelContextValue,
 } from "./assistant-panel-context";
 
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
 vi.mock("next/navigation", () => ({ usePathname: () => "/all" }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 afterEach(() => vi.unstubAllGlobals());

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canOpenProjectSettingsTab,
+  isSettingsTabShown,
   projectSectionAudience,
   type ProjectSettingsTab,
 } from "./settings-sections";
@@ -42,5 +43,19 @@ describe("project settings access (MIN-962)", () => {
 
   it("keeps an explicit audience, such as Leave for members", () => {
     expect(projectSectionAudience("general", "member")).toBe("member");
+  });
+});
+
+describe("AI settings tabs without AI (MIN-851)", () => {
+  it("hides the tabs of AI features from an account without AI", () => {
+    for (const tab of ["smart-fill", "numo", "smart-assign", "ai-instructions"] as const) {
+      expect(isSettingsTabShown(tab, false)).toBe(false);
+      expect(isSettingsTabShown(tab, true)).toBe(true);
+    }
+  });
+
+  it("keeps the AI tab itself, where a key is added", () => {
+    expect(isSettingsTabShown("ai", false)).toBe(true);
+    expect(isSettingsTabShown("general", false)).toBe(true);
   });
 });

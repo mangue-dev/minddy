@@ -9,6 +9,7 @@ import { AgentBeam } from "@/components/agent-beam";
 import { ScratchpadTrigger } from "@/components/scratchpad/scratchpad-trigger";
 import { DraftsTray } from "@/components/drafts-tray";
 import { useAssistantPanelActions, useAssistantPanel } from "@/lib/assistant-panel-context";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import {
   useAssistantBusy,
   useAssistantUnreadAwaitsAnswer,
@@ -35,6 +36,9 @@ import {
 
 export function AssistantFab() {
   const { toggle, open } = useAssistantPanelActions();
+  // No AI for Numo (MIN-851): no launcher at all, rather than one that opens
+  // onto a "no provider" screen.
+  const numoAvailable = useNumoAvailable();
   // The boolean alone, not the entire conversation context (MIN-323): `state`
   // changes with each SSE token, and the button returns at this rate
   // to read a value that only moves twice per revolution.
@@ -58,7 +62,7 @@ export function AssistantFab() {
 
   return (
     <AnimatePresence>
-      {(
+      {numoAvailable && (
         <motion.div
           key="assistant-fab"
           initial={{ opacity: 0, y: 14, scale: 0.92 }}

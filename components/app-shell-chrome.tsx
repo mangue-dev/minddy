@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { expandParam } from "@/lib/ref-registry";
 import { useCanonicalProjectUrl } from "@/lib/use-canonical-project-url";
 import { issueHref, objectiveHref, pagePath, projectPath } from "@/lib/app-urls";
@@ -286,6 +287,8 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
   const tCommon = useTranslations("Common");
   const notificationPlainText = useNotificationPlainText();
   const { agentsAllowed, projectLimitReached } = usePlanGates();
+  // Routines run Numo: without AI they leave the navigation (MIN-851).
+  const hasAi = useAiRoleAvailable("llm");
   // The sidebar selects a pending destination before the router commits it
   // (MIN-843), so it follows the shown location rather than the committed one.
   const pendingNavigation = usePendingNavigation();
@@ -954,7 +957,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
           ],
         },
         {
-          items: projectNavEntries(currentProject.id, navLocation, triageCounts[currentProject.id]).map(
+          items: projectNavEntries(currentProject.id, navLocation, triageCounts[currentProject.id], { hasAi }).map(
             (entry): AppNavItem => ({
               key: entry.key,
               label: t(entry.labelKey),
@@ -973,7 +976,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         },
       ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentProject, homeSections, navLocation, triageCounts, homeBadge, projectContext.tabActions, agentsAllowed, t, tBilling]);
+  }, [currentProject, homeSections, navLocation, triageCounts, homeBadge, projectContext.tabActions, agentsAllowed, hasAi, t, tBilling]);
 
   // The inbox is a compact top control on desktop and a slot of the bottom
   // bar on a phone: neither lists it among the rows.
@@ -1033,7 +1036,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
         render: (navigation: MobileMenuNavigation) => <MobileProjectMenu {...navigation} projectId={project.id} kind={kind} />,
         backBadge: projectBackBadge(project.id) });
       panels.set(project.id, { key: projectNavKey(project.id), title: project.name, project, sections: [{
-        items: projectNavEntries(project.id, navLocation, triageCounts[project.id]).map((entry) => ({
+        items: projectNavEntries(project.id, navLocation, triageCounts[project.id], { hasAi }).map((entry) => ({
           key: entry.key,
           label: t(entry.labelKey),
           icon: menuIcon(entry.icon),
@@ -1064,7 +1067,7 @@ export function AppShellChrome({ children }: { children: React.ReactNode }) {
     // `homeBadge` is a fresh element each render; `toSortEverywhere` and the
     // Smart Assign warnings it is built from are the real dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projects, switcherProjects, homeDesktopSections, inboxCount, currentProject, pathname, navLocation, triageCounts, projectContext.tabActions, agentsAllowed, t, projectBackBadge, homeBackBadge, homeBadgeLabel, toSortEverywhere, smartAssignWarnings.length]);
+  }, [projects, switcherProjects, homeDesktopSections, inboxCount, currentProject, pathname, navLocation, triageCounts, projectContext.tabActions, agentsAllowed, hasAi, t, projectBackBadge, homeBackBadge, homeBadgeLabel, toSortEverywhere, smartAssignWarnings.length]);
 
   // Opening the palette arms the cross-project index if idle hasn't yet, and
   // revalidates it when the snapshot has aged (no-op while fresh).

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDictationAvailable } from "@/lib/use-ai-availability";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Mic01Icon as Mic } from "@hugeicons/core-free-icons";
 import type { Editor, Extensions, JSONContent } from "@tiptap/react";
@@ -178,8 +179,11 @@ export function ScratchpadEditor({
 
   // The blocks come from the shared catalog, like on a page; the notebook adds
   // the one gesture that is its own: dictating tasks.
+  // Without speech to text (MIN-851) neither "/dictate" nor the phone's
+  // microphone is offered.
+  const dictationAvailable = useDictationAvailable();
   const slashActions = useMemo<PageSlashItem[]>(
-    () => [
+    () => dictationAvailable ? [
       {
         key: "dictate",
         label: t("slashDictate"),
@@ -192,8 +196,8 @@ export function ScratchpadEditor({
           startDictationRef.current();
         },
       },
-    ],
-    [t, tPages]
+    ] : [],
+    [t, tPages, dictationAvailable]
   );
 
   const onChangeRef = useRef(onChange);
@@ -467,7 +471,7 @@ export function ScratchpadEditor({
           immediateRender
           autoFocus
           // The phone toolbar's microphone dictates tasks here, like “/”.
-          onMobileDictate={startMobileDictation}
+          onMobileDictate={dictationAvailable ? startMobileDictation : undefined}
         />
 
         <DictationPill recorder={dictation} />

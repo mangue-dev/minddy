@@ -1,5 +1,7 @@
 "use client";
 
+import { useNumoAvailable } from "@/lib/use-ai-availability";
+import { cn } from "@/lib/utils";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, Upload01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
@@ -37,6 +39,8 @@ export function DatabaseSetupBanner({
   const t = useTranslations("PageDatabase");
   const assistant = useAssistantPanelActions();
   const share = useShare();
+  // Without AI (MIN-851) the import is the one way offered.
+  const numoAvailable = useNumoAvailable();
   const [visible, setVisible] = useState(() => isDatabaseSetupPending(page.id));
   const [importing, setImporting] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -84,7 +88,8 @@ export function DatabaseSetupBanner({
             <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
           </Button></AppTooltip>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className={cn("grid grid-cols-1 gap-3", numoAvailable && "sm:grid-cols-2")}>
+          {numoAvailable ? (
           <Button
             variant="outline"
             className="h-auto min-h-32 w-full flex-col items-start justify-between gap-8 rounded-xl px-5 py-5 text-left whitespace-normal"
@@ -94,6 +99,7 @@ export function DatabaseSetupBanner({
             <NumoIcon animated={false} className="size-5 shrink-0" />
             {t("setupAction")}
           </Button>
+          ) : null}
           <Button
             variant="outline"
             className="h-auto min-h-32 w-full flex-col items-start justify-between gap-8 rounded-xl px-5 py-5 text-left whitespace-normal"

@@ -19,6 +19,10 @@ const h = vi.hoisted(() => ({
   merge: vi.fn<() => Promise<void>>(),
   prepared: vi.fn<() => typeof PrDetail | undefined>(),
 }));
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock("./app-tab-surfaces", async () => ({
   ...await vi.importActual<typeof import("./app-tab-surfaces")>("./app-tab-surfaces"),
   preparedPullRequestDetailSurface: h.prepared,

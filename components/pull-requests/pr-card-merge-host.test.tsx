@@ -11,6 +11,10 @@ const state = vi.hoisted(() => ({
   act: vi.fn(() => Promise.resolve({ pr_state: "merged" })),
   toast: { error: vi.fn(), success: vi.fn() },
 }));
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
 vi.mock("@/components/numo-icon", () => ({ NumoIcon: () => null }));

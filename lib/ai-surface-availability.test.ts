@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAiSurfaceAvailable } from "@/lib/ai-surface-availability";
+import { aiAvailabilitySource, isAiRoleAvailable, isAiSurfaceAvailable } from "@/lib/ai-surface-availability";
 
 describe("isAiSurfaceAvailable", () => {
   it("allows every surface when managed AI is configured", () => {
@@ -19,5 +19,34 @@ describe("isAiSurfaceAvailable", () => {
         { validated_at: "2026-08-20T12:00:00.000Z", enabled_surfaces: ["assistant"] },
       ], "assistant"),
     ).toBe(true);
+  });
+});
+
+describe("aiAvailabilitySource", () => {
+  const validated = "2026-08-20T12:00:00.000Z";
+
+  it("reads the plan first, then a validated routed key", () => {
+    expect(aiAvailabilitySource(true, [])).toBe("plan");
+    expect(aiAvailabilitySource(false, [{ validated_at: validated, enabled_surfaces: ["voice"] }])).toBe("own_key");
+  });
+
+  it("has no AI without a key, or with keys that serve nothing", () => {
+    expect(aiAvailabilitySource(false, [])).toBe("none");
+    expect(aiAvailabilitySource(false, [
+      { validated_at: null, enabled_surfaces: ["assistant"] },
+      { validated_at: validated, enabled_surfaces: [] },
+    ])).toBe("none");
+  });
+});
+
+describe("isAiRoleAvailable", () => {
+  const validated = "2026-08-20T12:00:00.000Z";
+
+  it("reads a role from the surface its routes are stored under", () => {
+    const llmOnly = [{ validated_at: validated, enabled_surfaces: ["assistant" as const] }];
+    expect(isAiRoleAvailable(false, llmOnly, "llm")).toBe(true);
+    expect(isAiRoleAvailable(false, llmOnly, "transcription")).toBe(false);
+    expect(isAiRoleAvailable(false, [{ validated_at: validated, enabled_surfaces: ["voice"] }], "transcription")).toBe(true);
+    expect(isAiRoleAvailable(true, [], "embedding")).toBe(true);
   });
 });

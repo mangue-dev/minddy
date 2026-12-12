@@ -21,6 +21,7 @@ import type { PanelDisplayMode } from "@/components/assistant/panel-geometry";
 import type { ResourceInput } from "@/lib/types";
 import { projectIdFromPath } from "@/lib/project-id-from-path";
 import { trackEvent } from "@/lib/analytics";
+import { useAiAvailability } from "@/lib/use-ai-availability";
 
 export interface OpenAssistantOptions {
   /** Project context attached by this opening; never replaces the conversation. */
@@ -162,7 +163,17 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
     [pathname],
   );
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpenState, setIsOpen] = useState(false);
+  // Without AI for Numo (MIN-851) no entry opens the panel, and a panel left
+  // open when the account's last key went away closes: its "no provider"
+  // screen never shows. While the keys load nothing is refused.
+  const ai = useAiAvailability();
+  const numoBlocked = !ai.loading && !ai.runs("llm");
+  const numoBlockedRef = useRef(numoBlocked);
+  useEffect(() => {
+    numoBlockedRef.current = numoBlocked;
+  }, [numoBlocked]);
+  const isOpen = isOpenState && !numoBlocked;
   const [pendingOptions, setPendingOptions] =
     useState<OpenAssistantOptions | null>(null);
   const [activePageContext, setActivePageContext] =
@@ -217,6 +228,7 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const open = useCallback((opts?: OpenAssistantOptions) => {
+    if (numoBlockedRef.current) return;
     // `prompt` = ouverture programmatique (home, action de ticket) ; sans lui
     // it's a direct click on the panel.
     trackEvent("assistant_opened", {
@@ -253,6 +265,7 @@ export function AssistantPanelProvider({ children }: { children: ReactNode }) {
 
   const toggle = useCallback(() => {
     setIsOpen((prev) => {
+      if (!prev && numoBlockedRef.current) return prev;
       if (prev) {
         trackEvent("assistant_closed", {});
         setActivePageContext(null);

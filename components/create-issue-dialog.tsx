@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import type { JSONContent } from "@tiptap/core";
 
 import { MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
@@ -339,7 +340,9 @@ export function CreateIssueDialog({
    * back while its shortcut has its picker open, and stays once it holds a
    * value set by hand, which Smart-fill then leaves alone (MIN-746).
    */
-  const smartFillAvailable = resolveSmartFill(user?.user_metadata);
+  // Without AI (MIN-851) the toggle does not exist and Smart Fill stays off.
+  const aiAvailable = useAiRoleAvailable("llm");
+  const smartFillAvailable = aiAvailable && resolveSmartFill(user?.user_metadata);
   // Smart Fill links relations only when the account lets it (MIN-717):
   // with "Link related issues" off, relations stay a manual field.
   const smartFillLinksRelations = resolveSmartFillRelations(user?.user_metadata);
@@ -348,7 +351,8 @@ export function CreateIssueDialog({
     (initialStatus ?? DEFAULTS.status) === "triage" ? "triage" : "created",
   );
   const smartFillTouchedRef = useRef(false);
-  const [smartFill, setSmartFill] = useState(smartFillDefault);
+  const [smartFillChoice, setSmartFill] = useState(smartFillDefault);
+  const smartFill = smartFillAvailable && smartFillChoice;
   /**
    * SMART FILL TITLE (MIN-798): unless the account turned it off, and while
    * Smart Fill is on for this issue, the title may stay empty and the server
@@ -974,8 +978,8 @@ export function CreateIssueDialog({
                   <FeatureTutorial
                     id="smart-assign"
                     // Shown where Smart Assign is at work, or to the owner
-                    // who can turn it on.
-                    enabled={open && !!activeProject && (smartAssignOn || ownsActiveProject)}
+                    // who can turn it on; never without AI (MIN-851).
+                    enabled={open && aiAvailable && !!activeProject && (smartAssignOn || ownsActiveProject)}
                     // Behind Smart Fill's, when this dialog shows that one.
                     after={smartFillAvailable ? "smart-fill" : undefined}
                     side="top"

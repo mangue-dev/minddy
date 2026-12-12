@@ -1,5 +1,6 @@
 "use client";
 
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, CommandIcon } from "@hugeicons/core-free-icons";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -276,6 +277,8 @@ export function SelectionPill({
   const reducedMotion = useReducedMotion();
   // An exiting pill still shows the last count, but no longer owns ⌘K.
   const present = useIsPresent();
+  // Without AI (MIN-851) the pill has no Numo button.
+  const numoAvailable = useNumoAvailable();
 
   // ⌘K while something is selected opens these actions, not the search
   // palette: the pill hands its latest gesture to the launcher for as long as
@@ -317,6 +320,7 @@ export function SelectionPill({
         <HugeiconsIcon icon={CommandIcon} className="size-3.5" />
         {t("actions")}
       </Button>
+      {numoAvailable ? (
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -336,6 +340,7 @@ export function SelectionPill({
           <Kbd size="sm">@</Kbd>
         </TooltipContent>
       </Tooltip>
+      ) : null}
       <Button
         type="button"
         variant="ghost"

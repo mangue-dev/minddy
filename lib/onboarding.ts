@@ -29,8 +29,11 @@ export interface OnboardingSignals {
    * the steps it could not do: creating tickets and connecting an agent.
    */
   canContribute?: boolean;
-  /** Accepted for callers resolving historical account signals. Numo needs no BYOK key. */
-  hasAiKey?: boolean;
+  /**
+   * Whether the account has AI (MIN-851). Without it Numo cannot answer, so
+   * its step is left out of the journey.
+   */
+  hasAi?: boolean;
 }
 
 export interface OnboardingStep {
@@ -98,7 +101,7 @@ export function onboardingNeedsIssueCount(
 const CONTRIBUTOR_STEPS: readonly OnboardingStepId[] = ["tickets", "invite", "mcp"];
 
 export function resolveOnboardingState({
-  meta, projectCount, issueCount, canContribute = true,
+  meta, projectCount, issueCount, canContribute = true, hasAi = true,
 }: OnboardingSignals & { meta: Record<string, unknown> | null | undefined }): OnboardingState {
   const acknowledged = readAcknowledgedSteps(meta);
   const completed: Record<OnboardingStepId, boolean> = {
@@ -119,6 +122,7 @@ export function resolveOnboardingState({
 
   const steps = ONBOARDING_STEPS
     .filter((id) => canContribute || !CONTRIBUTOR_STEPS.includes(id))
+    .filter((id) => hasAi || id !== "numo")
     .map((id) => ({ id, completed: completed[id] }));
   const currentIndex = steps.findIndex((step) => !step.completed);
   const completedCount = steps.filter((step) => step.completed).length;

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { useTranslations } from "next-intl";
 import { AiAutoRotateIcon as CycleIcon, GitBranchIcon as GitBranch, InboxIcon as Inbox, LockIcon, PlugIcon as Plug, ShieldCheckIcon as ShieldCheck, SparklesIcon as Sparkles, SlidersHorizontalIcon as SlidersHorizontal, TicketIcon as Ticket, UserIcon as User, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { SMART_FILL_ICON } from "@/components/feature-icons";
@@ -35,6 +36,7 @@ import { AccountNumoSection } from "@/components/settings/account-numo-section";
 import {
   ACCOUNT_SETTINGS_DEFAULT_TAB,
   ACCOUNT_SETTINGS_TAB_ALIASES,
+  isSettingsTabShown,
   type AccountSettingsTab,
 } from "@/lib/settings-sections";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
@@ -48,13 +50,15 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
   // Without that it only exists for those who think to look for it — that is to say
   // for those who don't need it.
   const { status: mfa } = useMfaStatusQuery();
+  // Without AI (MIN-851) the tabs of AI features are left out.
+  const hasAi = useAiRoleAvailable("llm");
 
   // The sections read the account; hold off until it resolves.
   if (!user) return null;
 
   // One tab per subject (MIN-737): each group of related settings lives in
   // one place, and a card is never split across two tabs.
-  const tabs: (SettingsTab & { value: AccountSettingsTab })[] = [
+  const allTabs: (SettingsTab & { value: AccountSettingsTab })[] = [
     // Who I am and what I did: identity, then the personal statistics.
     {
       value: "profile",
@@ -184,6 +188,7 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
       ),
     },
   ];
+  const tabs = allTabs.filter((tab) => isSettingsTabShown(tab.value, hasAi));
 
   return (
     <SettingsShell

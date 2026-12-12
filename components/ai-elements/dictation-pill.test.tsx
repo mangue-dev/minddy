@@ -7,6 +7,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { DictateButton } from "@/components/ai-elements/dictate-button";
 import { DICTATION_DONE_HOLD_MS } from "@/components/ai-elements/dictation-pill";
 
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
 vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 vi.mock("sonner", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

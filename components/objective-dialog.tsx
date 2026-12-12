@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import type { JSONContent } from "@tiptap/core";
 import { useRichDocument } from "@/lib/use-rich-document";
 
@@ -313,10 +314,13 @@ export function ObjectiveDialog({
    * stay empty when the account lets Smart Fill write it from the
    * description.
    */
-  const smartFillAvailable = composerEnabled && resolveSmartFill(user?.user_metadata);
+  // Without AI (MIN-851) the toggle does not exist and Smart Fill stays off.
+  const aiAvailable = useAiRoleAvailable("llm");
+  const smartFillAvailable = aiAvailable && composerEnabled && resolveSmartFill(user?.user_metadata);
   const smartFillDefault = smartFillAvailable && resolveSmartFillObjectives(user?.user_metadata);
   const smartFillTouchedRef = useRef(false);
-  const [smartFill, setSmartFill] = useState(smartFillDefault);
+  const [smartFillChoice, setSmartFill] = useState(smartFillDefault);
+  const smartFill = smartFillAvailable && smartFillChoice;
   useEffect(() => {
     if (!open || smartFillTouchedRef.current) return;
     setSmartFill(smartFillDefault);

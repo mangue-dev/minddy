@@ -1,24 +1,13 @@
 "use client";
 
-import { useCallback, useContext } from "react";
-import { QueryClient, QueryClientContext, useQuery } from "@tanstack/react-query";
-import { fetchAiKeysApi } from "@/lib/agent-keys-api";
-import { isAiSurfaceAvailable } from "@/lib/ai-surface-availability";
+import { useCallback } from "react";
 import { useOptionalAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { normalizeSelectionText } from "@/lib/assistant-selection";
 import type {
   AssistantPageContext,
   NumoIntentSource,
 } from "@/lib/assistant-types";
-import { useAuthOptional } from "@/lib/auth-context";
-import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
-import { aiKeysQueryKey } from "@/lib/use-ai-keys-query";
-
-/**
- * Stand-in client for trees without a QueryClientProvider (public surfaces).
- * Its only query is disabled there, so it never fetches anything.
- */
-const INERT_QUERY_CLIENT = new QueryClient();
+import { useAiAvailability } from "@/lib/use-ai-availability";
 
 /**
  * The entry a surface's ambient context names. The source only records
@@ -50,25 +39,9 @@ export function useAskNumoAboutSelection():
   | ((selection: { text: string }) => void)
   | null {
   const actions = useOptionalAssistantPanelActions();
-  const auth = useAuthOptional();
-  // Optional like the panel: an editor mounted on its own (a test tree)
-  // simply offers no entry.
-  const config = useOptionalRuntimeConfig();
-  const queryClient = useContext(QueryClientContext);
-
-  const managedAi = config?.capabilities.managedAi?.configured === true;
-  const readKeys = !!actions && !!config && !managedAi && !!auth?.user && !!queryClient;
-  // The same cache entry as `useAiKeysQuery`, read only where Numo can exist.
-  const keysQuery = useQuery(
-    { queryKey: aiKeysQueryKey, queryFn: fetchAiKeysApi, enabled: readKeys },
-    queryClient ?? INERT_QUERY_CLIENT,
-  );
+  const ai = useAiAvailability();
   // Unknown while the keys load: keep the entry, the panel still gates sends.
-  const available =
-    managedAi ||
-    (readKeys &&
-      (keysQuery.isPending ||
-        isAiSurfaceAvailable(false, keysQuery.data?.keys ?? [], "assistant")));
+  const available = ai.loading || ai.serves("assistant");
 
   const ask = useCallback(
     (selection: { text: string }) => {

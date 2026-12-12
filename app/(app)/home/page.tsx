@@ -25,8 +25,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { HomeNumoBrief } from "@/components/home/home-numo-brief";
 import { NumoIntro } from "@/components/assistant/numo-intro";
 import { HomeInvitations } from "@/components/home/home-invitations";
-import { HomeSmartAssignWarning } from "@/components/home/home-smart-assign-warning";
-import { HomeAiInstructionProposals } from "@/components/home/home-ai-instruction-proposals";
+import { HomeAiSetupNotice } from "@/components/home/home-ai-setup-notice";
 import { DesktopInstallBanner } from "@/components/home/desktop-install-banner";
 import { MobileInstallHint } from "@/components/home/mobile-install-hint";
 
@@ -264,8 +263,10 @@ function HomeConversation() {
                 {welcome}
                 <div className="flex flex-col gap-3">
                   <HomeInvitations />
-                  <HomeSmartAssignWarning />
-                  <HomeAiInstructionProposals />
+                  {/* Without AI, Smart Assign and instruction proposals
+                      have nothing to act on: a way to add a key replaces
+                      them (MIN-851). */}
+                  <HomeAiSetupNotice />
                   <DesktopInstallBanner />
                   <MobileInstallHint key={user?.id} />
                 </div>

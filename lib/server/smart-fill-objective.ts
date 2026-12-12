@@ -1,5 +1,6 @@
 import "server-only";
 
+import { hasAi } from "@/lib/server/ai-availability";
 import { getServiceClient } from "@/lib/supabase-service";
 import { forcedToolCall } from "@/lib/server/feedback/forced-tool-call";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
@@ -252,6 +253,8 @@ export async function resolveObjectiveSmartFillPayer(input: {
     const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
     if (!resolveSmartFill(meta)) return null;
     if (input.explicit !== true && !resolveSmartFillObjectives(meta)) return null;
+    // Without AI (MIN-851) Smart Fill never starts: no pending state, no call.
+    if (!(await hasAi(input.actorId))) return null;
     return { userId: input.actorId, name: resolveSmartFillObjectiveName(meta) };
   } catch {
     console.error("[smart-fill-objective] payer resolution failed");

@@ -17,6 +17,9 @@ const openIntent = vi.fn<(intent: NumoIntent) => void>();
 const toastError = vi.fn();
 let canWrite = true;
 
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string, values?: Record<string, unknown>) =>
     values ? `${key}:${JSON.stringify(values)}` : key,

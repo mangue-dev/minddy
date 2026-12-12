@@ -1,4 +1,5 @@
 import { categoryStore } from "@/lib/server/category-store";
+import { hasAi } from "@/lib/server/ai-availability";
 import { objectiveStore } from "@/lib/server/objective-store";
 import "server-only";
 
@@ -126,6 +127,8 @@ async function resolveSmartFillPayerUnsafe(
   if (!resolved) return null;
   const { userId, scope, meta } = resolved;
   if (!resolveSmartFill(meta)) return null;
+  // Without AI (MIN-851) Smart Fill never starts: no pending state, no call.
+  if (!(await hasAi(userId))) return null;
   const canOverrideScope =
     input.explicit === true &&
     (!input.ownerBilledTriage || input.actorId === userId);

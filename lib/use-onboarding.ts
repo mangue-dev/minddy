@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiAvailability } from "@/lib/use-ai-availability";
 import { createContext, createElement, useContext, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -83,6 +84,11 @@ export function useOnboarding(): UseOnboardingResult {
   const canContribute = projects.length === 0 ||
     projects.some((project) => capabilitiesForProject(project, user?.id).canWrite);
 
+  // Without AI the Numo step leaves the journey (MIN-851). Kept while the
+  // keys load, which counts as loading below.
+  const ai = useAiAvailability();
+  const hasAi = ai.loading || ai.runs("llm");
+
   const { counts, loading: summaryLoading } = useHomeSummaryQuery({
     enabled: !!user && onboardingNeedsIssueCount(effectiveMeta, projectsLoading ? null : projects.length),
   });
@@ -94,11 +100,12 @@ export function useOnboarding(): UseOnboardingResult {
         projectCount: projects.length,
         issueCount: counts.created,
         canContribute,
+        hasAi,
       }),
-    [effectiveMeta, projects.length, counts.created, canContribute],
+    [effectiveMeta, projects.length, counts.created, canContribute, hasAi],
   );
 
-  const loading = !user || projectsLoading || summaryLoading;
+  const loading = !user || projectsLoading || summaryLoading || ai.loading;
 
   // Stamp eligibility before a project or issue can make the account look established.
   const stampedRef = useRef(false);

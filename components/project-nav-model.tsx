@@ -44,7 +44,10 @@ interface ProjectNavTabSpec {
   contextTab?: ProjectTabKind;
   /** Which half of the project's triage count the row carries. */
   badge?: { half: keyof ProjectTriageCount; labelKey: ProjectNavBadgeKey };
-  /** The row needs a plan that includes agents (routines run Numo). */
+  /**
+   * The row needs a plan that includes agents (routines run Numo), and AI:
+   * an account without AI does not see it (MIN-851).
+   */
   requiresAgents?: true;
 }
 
@@ -96,12 +99,13 @@ export function projectNavEntries(
   projectId: string,
   location: ProjectNavLocation,
   counts: ProjectTriageCount | undefined,
+  { hasAi = true }: { hasAi?: boolean } = {},
 ): ProjectNavEntry[] {
   const { pathname } = location;
   const base = projectPath(projectId);
   // A board filtered by an objective belongs to the Objectives tab.
   const onObjectiveBoard = location.objectiveBoardId != null && location.currentProjectId === projectId;
-  return PROJECT_NAV_TABS.map(({ badge, ...tab }) => {
+  return PROJECT_NAV_TABS.filter((tab) => hasAi || !tab.requiresAgents).map(({ badge, ...tab }) => {
     const href = tab.key === "tickets" ? base : projectPath(projectId, tab.key);
     const active = tab.key === "tickets"
       ? pathname === base && !onObjectiveBoard

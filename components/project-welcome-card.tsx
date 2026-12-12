@@ -9,6 +9,7 @@ import { NumoIcon } from "@/components/numo-icon";
 import { Button } from "@/components/ui/button";
 import { projectPath } from "@/lib/app-urls";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { useAuth } from "@/lib/auth-context";
 import { displayName } from "@/lib/display-name";
 import {
@@ -28,6 +29,7 @@ export function ProjectWelcomeCard({ project }: { project: Pick<Project, "id" | 
   const t = useTranslations("Projects");
   const { user, updateUserMetadata } = useAuth();
   const { open: openAssistant } = useAssistantPanelActions();
+  const numoAvailable = useNumoAvailable();
   const { members, joined, isOwner, myRole, canComment, loading } = useMembersQuery(project.id, true);
   const [closed, setClosed] = useState(false);
   const meta = user?.user_metadata as Record<string, unknown> | undefined;
@@ -70,15 +72,17 @@ export function ProjectWelcomeCard({ project }: { project: Pick<Project, "id" | 
             {t("welcomePages")}
           </Link>
         </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => openAssistant({ projectId: project.id, prompt: t("welcomeNumoPrompt", { project: project.name }) })}
-        >
-          <NumoIcon state="idle" className="size-4" />
-          {t("welcomeNumo")}
-        </Button>
+        {numoAvailable ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => openAssistant({ projectId: project.id, prompt: t("welcomeNumoPrompt", { project: project.name }) })}
+          >
+            <NumoIcon state="idle" className="size-4" />
+            {t("welcomeNumo")}
+          </Button>
+        ) : null}
       </div>
       <Button
         type="button"

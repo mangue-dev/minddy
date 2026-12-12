@@ -1,4 +1,5 @@
 import { projectPath } from "./app-urls";
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import type { AppIcon } from "@/components/icon";
 import { useMemo } from "react";
 import { BrainIcon, Mic01Icon, AppWindowIcon as AppWindow, AiAutoRotateIcon as CycleIcon, Analytics01Icon, BlurIcon, ChartLineData01Icon, Copy01Icon, LaptopIcon, Link01Icon, Moon02Icon, PlayIcon, SearchList01Icon, Sun01Icon, UserCheck01Icon, BellRingIcon as BellRing, CalendarClockIcon, CodeSimpleIcon as Code2, Download, GitBranchIcon as GitBranch, ImportIcon, InboxIcon as Inbox, Keyboard, KeyRoundIcon as KeyRound, Languages, ListPlus, Target01Icon, LockIcon, LogOut, MessageMultiple01Icon as MessagesSquare, Palette, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, ShieldOff, Sparkles, TagsIcon as Tags, TicketIcon as Ticket, Trash2, TriangleAlertIcon, Upload04Icon as Upload, ViewOffIcon, UserGroupIcon as Users, UserIcon as User } from "@hugeicons/core-free-icons";
@@ -77,6 +78,27 @@ export const PROJECT_SETTINGS_MEMBER_TABS: readonly ProjectSettingsTab[] = [
   "general",
   "members",
 ];
+
+/**
+ * The settings tabs of AI features (MIN-851): an account without AI does not
+ * see them, nor their sections in ⌘K. Settings → AI, where a key is added,
+ * always stays.
+ */
+export const AI_ACCOUNT_SETTINGS_TABS: readonly AccountSettingsTab[] = ["smart-fill", "numo"];
+export const AI_PROJECT_SETTINGS_TABS: readonly ProjectSettingsTab[] = ["smart-assign", "ai-instructions"];
+
+/** Sections of AI features on tabs that stay: feedback's review and translation. */
+const AI_SETTINGS_SECTIONS: readonly SettingsSectionId[] = [
+  "project-feedback-review",
+  "project-feedback-translation",
+];
+
+/** Whether a settings tab is shown to an account, given whether it has AI. */
+export function isSettingsTabShown(tab: AccountSettingsTab | ProjectSettingsTab, hasAi: boolean): boolean {
+  return hasAi ||
+    !(AI_ACCOUNT_SETTINGS_TABS as readonly string[]).includes(tab) &&
+    !(AI_PROJECT_SETTINGS_TABS as readonly string[]).includes(tab);
+}
 
 /** Whether the viewer can open a project settings tab. */
 export function canOpenProjectSettingsTab(
@@ -249,6 +271,7 @@ export function useSettingsSections(): SettingsSection[] {
   const desktopMaterialSupported = useDesktopWindowMaterial().state?.supported === true;
   const tStats = useTranslations("Stats");
   const tProjectStats = useTranslations("ProjectStats");
+  const hasAi = useAiRoleAvailable("llm");
 
   return useMemo(() => {
     const accountTabs: Record<AccountSettingsTab, string> = {
@@ -296,7 +319,7 @@ export function useSettingsSections(): SettingsSection[] {
       audience: projectSectionAudience(s.tab, s.audience),
     });
 
-    return [
+    const sections: SettingsSection[] = [
       // ── Account ─────────────────────────────────────────────────────────
       account({
         id: SETTINGS_SECTIONS.accountProfile,
@@ -1009,7 +1032,9 @@ export function useSettingsSections(): SettingsSection[] {
         ],
       }),
     ];
-  }, [
+    return sections.filter((section) =>
+      isSettingsTabShown(section.tab, hasAi) && (hasAi || !AI_SETTINGS_SECTIONS.includes(section.id)));
+  }, [hasAi,
     tAccount,
     tSecurity,
     tData,
