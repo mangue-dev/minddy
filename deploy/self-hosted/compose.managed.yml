@@ -4,8 +4,10 @@ services:
   minddy:
     image: ${MINDDY_IMAGE:?Set MINDDY_IMAGE from the matching compatibility row.}
     restart: unless-stopped
+    # Rendered from the deployment file without the database URL the ops
+    # service migrates with (MIN-1144).
     env_file:
-      - ${MINDDY_ENV_FILE:?Set MINDDY_ENV_FILE to the protected deployment environment file.}
+      - ${MINDDY_ENV_FILE:?Set MINDDY_ENV_FILE to the protected deployment environment file.}.app
     expose:
       - "3000"
     networks:
@@ -66,6 +68,29 @@ services:
       timeout: 5s
       retries: 3
 
+  # Operations tooling (migrations, bootstrap, diagnosis) for minddyctl. It
+  # starts only on request (`docker compose run --rm ops …`) and never
+  # receives the Docker socket. It reaches the Supabase project through
+  # MINDDY_DB_URL in the deployment file (MIN-1144).
+  ops:
+    image: ${MINDDY_OPS_IMAGE:-ghcr.io/mangue-dev/minddy-ops:v${MINDDY_RELEASE:?Set MINDDY_RELEASE from the matching compatibility row.}}
+    profiles: ["ops"]
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    environment:
+      MINDDY_ENV_FILE: ${MINDDY_ENV_FILE:?Set MINDDY_ENV_FILE to the protected deployment environment file.}
+      MINDDY_DEPLOY_DIR: ${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}
+      MINDDY_MODE: managed
+    volumes:
+      - ${MINDDY_CONFIG_DIR:-/etc/minddy}:${MINDDY_CONFIG_DIR:-/etc/minddy}
+      - ${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}:${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}:ro
+    networks:
+      - app_egress
+
 volumes:
   caddy_data:
   caddy_config:
@@ -73,7 +98,8 @@ volumes:
 networks:
   # Caddy alone joins `edge` for ingress and ACME. The application joins
   # `app_egress` for Supabase and operator-selected AI and forge providers.
-  # The scheduler stays on the internal `private` network.
+  # The scheduler stays on the internal `private` network; the on-demand ops
+  # service uses `app_egress` to reach the Supabase project.
   edge:
   private:
     internal: true

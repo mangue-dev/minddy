@@ -33,7 +33,21 @@ compose ps
 ```
 
 For `managed`, set `MODE=managed`; the function then uses only the managed
-profile. Never run bare `docker compose` in the upstream Supabase directory:
+profile.
+
+A server installed with `install.sh` keeps a different layout: the release
+files sit flat in `/opt/minddy/current` (no `deploy/self-hosted/` folder), the
+full profile's upstream directory is `/var/lib/minddy/supabase`, and
+`/etc/minddy/minddyctl.conf` records the mode and both paths. Use `sudo
+minddyctl` for `up`, `down`, `status`, `logs`, `migrate` and `doctor`; it sets
+`MINDDY_DEPLOY_DIR` and `MINDDY_OPS_IMAGE` for Compose. Procedures it does not
+cover yet use the context above with `CURRENT_RELEASE_DIR=/opt/minddy/current`,
+`SUPABASE_DIR=/var/lib/minddy/supabase`, the compose file path without
+`deploy/self-hosted/`, and those two variables exported from
+`minddyctl.conf` and `/opt/minddy/current/release.env`. They run `pnpm`
+scripts from a clone of the same tag. After editing `/etc/minddy/minddy.env`,
+run `sudo minddyctl up`: the application reads `minddy.env.app`, which `up`
+derives from it. Never run bare `docker compose` in the upstream Supabase directory:
 it would omit the generated environment and minddy overlay. The full profile
 uses fixed upstream container names, so two full stacks need separate Docker
 daemons or must be operated sequentially.

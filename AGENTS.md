@@ -385,7 +385,9 @@ must be reported separately from the default suite's skipped cases.
 and commands. CI starts its jobs in parallel: the publication and secret guards
 (the pull request's own commits on a pull request, the whole history on
 `main`), lint/typecheck/contract validation, one build-and-start job per
-deployable edition, and four Vitest shards. The required `Tests & typecheck`
+deployable edition, four Vitest shards, and the self-hosting installer job
+(shellcheck, the `minddy-ops` image and the migration runner against a Supabase CLI
+database). The required `Tests & typecheck`
 gate fails unless every one of them succeeds.
 
 ## Database environments and migrations

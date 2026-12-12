@@ -59,6 +59,24 @@ operator-provided Supabase endpoint. The complete profile is an overlay applied
 to a checksum-verified, commit-pinned checkout of the official Supabase Docker
 directory; this repository never carries a maintained copy of that stack.
 
+Every release also publishes what a server needs to run either profile with
+Docker as its only prerequisite:
+
+- `ghcr.io/mangue-dev/minddy-ops`, built from
+  [`deploy/self-hosted/ops.Dockerfile`](../deploy/self-hosted/ops.Dockerfile)
+  for amd64 and arm64 with the same tag, scan, provenance attestation and
+  keyless signature as the application image. It holds Node.js, `psql`, the
+  installer, the migration runner, the doctor and the migrations, and never
+  receives the Docker socket. Its digest is recorded in the release manifest
+  (`opsContainer`) and in `minddy-v<version>-ops-container.txt`; a
+  compatibility row that names `opsImage` must pin the same tag.
+- `minddy-self-hosted.tar.gz`, a reproducible archive of the runtime files of
+  `deploy/self-hosted/`, `minddyctl` and a `release.env` pinning both image
+  digests, and `install.sh`. Both are signed with `cosign sign-blob` by the
+  release workflow on `production`; their `.sigstore.json` bundles and
+  `SHA256SUMS` entries are release assets. `install.sh` refuses a bundle whose
+  signature does not match that workflow identity.
+
 Public deployments require HTTPS. The documented localhost and private IPv4
 HTTP modes are supported for isolated local or private-network use; they do not
 provide TLS or qualify as public Internet deployments.
@@ -116,7 +134,10 @@ support promise of an already-published tag.
 
 minddy migrations are forward-only. New installations start from
 `20270106090000_baseline.sql` and apply the later versioned files in
-`supabase/migrations/` using `pnpm bootstrap:supabase`. Existing instances with
+`supabase/migrations/` using `pnpm bootstrap:supabase` or, on a server
+installed with `install.sh`, `minddyctl migrate`. Both use
+`scripts/self-hosting-migrate.mjs`, which records each file in
+`supabase_migrations.schema_migrations` like the Supabase CLI. Existing instances with
 pre-baseline history must use the documented
 `pnpm repair:squashed-migrations` procedure before migration.
 

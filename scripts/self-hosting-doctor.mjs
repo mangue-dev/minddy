@@ -90,6 +90,9 @@ export function parseArgs(argv) {
     else if (arg === "--skip-network") options.network = false;
     else if (arg === "--maintenance") options.maintenance = true;
     else if (arg === "--json") options.json = true;
+    else if (arg === "--compose-ps") options.composePs = resolve(value());
+    else if (arg === "--docker-root") options.dockerRoot = value();
+    else if (arg === "--docker-root-available") options.dockerRootAvailable = Number(value());
     else if (arg === "--help" || arg === "-h") options.help = true;
     else throw new Error(`unknown option: ${arg}. See --help.`);
   }
@@ -111,6 +114,10 @@ Options:
   --skip-network             Skip DNS, TLS, and public health checks.
   --maintenance              Require the scheduler to remain stopped during checks.
   --json                     Emit a machine-readable redacted report.
+  --compose-ps <file>        Read \`docker compose ps --format json\` output from a file
+                             instead of running Docker (the ops image has no Docker).
+  --docker-root <path> --docker-root-available <bytes>
+                             Docker data root and its free space, measured on the host.
   -h, --help                 Show this help.`;
 }
 
@@ -354,13 +361,18 @@ function run(command, args, env = {}) {
 }
 
 function composeStatus(options) {
-  let files;
-  try {
-    files = composeFiles(options);
-  } catch (error) {
-    return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+  let result;
+  if (options.composePs) {
+    result = { ok: true, stdout: readFileSync(options.composePs, "utf8") };
+  } else {
+    let files;
+    try {
+      files = composeFiles(options);
+    } catch (error) {
+      return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+    }
+    result = run("docker", ["compose", "--env-file", options.envFile, ...files.flatMap((file) => ["-f", file]), "ps", "--format", "json"]);
   }
-  const result = run("docker", ["compose", "--env-file", options.envFile, ...files.flatMap((file) => ["-f", file]), "ps", "--format", "json"]);
   if (!result.ok) return result;
   try {
     const output = result.stdout.trim();
@@ -432,10 +444,10 @@ const LOW_DISK_GIB = 5;
  * database, Storage and image volumes, and is often on another filesystem
  * than the deployment directory. `measure` returns the available bytes.
  */
-export function diskFindings(deployDir, dockerRoot, measure = availableBytes) {
-  const measured = (name, label, directory) => {
+export function diskFindings(deployDir, dockerRoot, measure = availableBytes, dockerRootAvailable) {
+  const measured = (name, label, directory, measureWith = measure) => {
     try {
-      const gib = measure(directory) / 1024 ** 3;
+      const gib = measureWith(directory) / 1024 ** 3;
       return { name, state: gib < LOW_DISK_GIB ? "warn" : "pass", detail: `${gib.toFixed(1)} GiB available on ${label}.` };
     } catch (error) {
       const absent = error?.code === "ENOENT";
@@ -445,7 +457,8 @@ export function diskFindings(deployDir, dockerRoot, measure = availableBytes) {
   return [
     measured("Disk space", "the deployment filesystem", deployDir),
     dockerRoot
-      ? measured("Docker disk space", `the Docker data root (${dockerRoot}), where the database and Storage volumes grow`, dockerRoot)
+      ? measured("Docker disk space", `the Docker data root (${dockerRoot}), where the database and Storage volumes grow`, dockerRoot,
+        Number.isFinite(dockerRootAvailable) ? () => dockerRootAvailable : measure)
       : { name: "Docker disk space", state: "warn", detail: "Docker did not report its data root (docker info); check free space where its volumes live." },
   ];
 }
@@ -481,6 +494,8 @@ export async function diagnose(options) {
   const findings = [];
   if (!existsSync(options.envFile)) return [{ name: "Configuration", state: "fail", detail: "environment file is missing." }];
   const values = parseEnvironment(readFileSync(options.envFile, "utf8"));
+  // Inside the ops image, the URL reaches PostgreSQL through the maintenance network.
+  options.dbUrl ??= process.env.MINDDY_DB_URL;
   if (options.mode === "full" && !options.dbUrl && values.POSTGRES_PASSWORD) {
     options = { ...options, dbUrl: fullBootstrapDatabaseUrl(values) };
   }
@@ -494,7 +509,7 @@ export async function diagnose(options) {
   findings.push({ name: "Container health", state: status.ok ? "pass" : "fail", detail: status.detail });
   findings.push(verificationFinding(options, values));
   findings.push(schedulerFinding(status.records, options.maintenance));
-  findings.push(...diskFindings(options.deployDir, dockerRootDir()));
+  findings.push(...diskFindings(options.deployDir, options.dockerRoot ?? dockerRootDir(), availableBytes, options.dockerRootAvailable));
   const forge = forgeAccessFinding(values);
   // Only an absent app can come from the database: the instance secrets a
   // failing finding names are never overridable.

@@ -5,7 +5,7 @@ summary: Back up, upgrade, restore, troubleshoot, and understand the lifecycle c
 category: deployment
 audience: developer
 tags: [self-hosting, self host, backup, restore, upgrade, rollback, maintenance, migration, operations]
-lastReviewed: 2026-10-07
+lastReviewed: 2026-12-12
 ---
 
 Use this article after installation. The detailed versioned runbook is `docs/self-hosting-operations.md`; the release's compatibility row and release assets are authoritative for exact versions, image digests, and Supabase revisions. These procedures are for an operator or an agent working with explicit operator-provided infrastructure, not for Minddy Cloud.
@@ -53,6 +53,6 @@ There are no generated down migrations. If a migration is incompatible, roll bac
 
 The reverse proxy must redirect public HTTP to HTTPS and agree with `MINDDY_PUBLIC_APP_URL`, Supabase Auth URLs, OAuth callbacks, and proxy headers. Never expose PostgreSQL, Studio, Supavisor, or internal service ports to the Internet. Keep `CRON_SECRET`, service-role keys, encryption keys, and backup locations out of logs. Disable scheduled jobs during maintenance and restore.
 
-Use `pnpm self-host:doctor` after installation and maintenance. It reports configuration, compatibility, container health, database/migration and Storage verification when supplied a DB URL, scheduler, network/TLS health, Auth email delivery, forge access, optional capabilities, and disk space without printing credentials. Common failures are missing Docker/Supabase CLI, incomplete Supabase API values, Storage API or service-role errors, an app URL mismatch, a missing compatibility entry, unhealthy Compose services, or a missing scheduler container. Correct the underlying configuration and rerun the idempotent bootstrap or diagnostic; never delete a non-empty `avatars` bucket just to clear a warning.
+Use `pnpm self-host:doctor` after installation and maintenance, or `sudo minddyctl doctor` on a server installed with `install.sh`. It reports configuration, compatibility, container health, database/migration and Storage verification when supplied a DB URL, scheduler, network/TLS health, Auth email delivery, forge access, optional capabilities, and disk space without printing credentials. Common failures are a missing Docker or `psql`, incomplete Supabase API values, Storage API or service-role errors, an app URL mismatch, a missing compatibility entry, unhealthy Compose services, or a missing scheduler container. Correct the underlying configuration and rerun the idempotent bootstrap or diagnostic; never delete a non-empty `avatars` bucket just to clear a warning.
 
 Minddy maintainers support the latest public release and its documented previous-release path for the two compatibility-matrix topologies. They do not operate the host, provide an SLA, recover operator data, or support unpinned derivative deployments. Minddy Cloud remains a separate operated service and is never part of a self-hosted recovery path.

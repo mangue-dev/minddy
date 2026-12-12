@@ -34,11 +34,34 @@ test("the full profile keeps application and Supabase traffic on internal networ
   assert.match(profile, /auth:[\s\S]*?networks:\n\s+- default\n\s+- auth_egress/);
 });
 
-test("the full-profile application container does not receive the upstream Supabase secrets", () => {
-  const profile = readFileSync(resolve(root, "deploy/self-hosted/compose.full.yml"), "utf8");
-  const service = /^  minddy:\n([\s\S]*?)\n  [a-z-]+:\n/m.exec(profile)?.[1] ?? "";
-  for (const secret of ["POSTGRES_PASSWORD", "JWT_SECRET", "SECRET_KEY_BASE", "VAULT_ENC_KEY", "PG_META_CRYPTO_KEY", "DASHBOARD_PASSWORD", "SMTP_PASS", "REALTIME_DB_ENC_KEY", "S3_PROTOCOL_ACCESS_KEY_ID", "S3_PROTOCOL_ACCESS_KEY_SECRET", "MINIO_ROOT_PASSWORD"]) {
-    assert.match(service, new RegExp(`\\n      ${secret}: ""\\n`), secret);
+test("the application container reads its own file, which leaves out the stack's secrets", async () => {
+  const { APP_EXCLUDED_KEYS, renderAppEnvironment } = await import("./self-hosting-install.mjs");
+  for (const name of ["managed", "full"]) {
+    const profile = readFileSync(resolve(root, `deploy/self-hosted/compose.${name}.yml`), "utf8");
+    const service = /^  minddy:\n([\s\S]*?)\n  [a-z-]+:\n/m.exec(profile)?.[1] ?? "";
+    assert.match(service, /env_file:\n\s+- \$\{MINDDY_ENV_FILE:\?[^}]*\}\.app\n/, name);
+  }
+  for (const secret of ["POSTGRES_PASSWORD", "JWT_SECRET", "SECRET_KEY_BASE", "VAULT_ENC_KEY", "PG_META_CRYPTO_KEY", "DASHBOARD_PASSWORD", "SMTP_PASS", "REALTIME_DB_ENC_KEY", "S3_PROTOCOL_ACCESS_KEY_ID", "S3_PROTOCOL_ACCESS_KEY_SECRET", "MINIO_ROOT_PASSWORD", "SUPABASE_SECRET_KEY", "JWT_KEYS", "MINDDY_DB_URL"]) {
+    assert.ok(APP_EXCLUDED_KEYS.has(secret), secret);
+  }
+  const rendered = renderAppEnvironment('MINDDY_PUBLIC_APP_URL=https://x.example\nPOSTGRES_PASSWORD=secret\n# comment\nSMTP_HOST=smtp.example\nSUPABASE_SERVICE_ROLE_KEY="a b"\nMINDDY_DB_URL=postgresql://u:p@h/d\n');
+  assert.match(rendered, /^MINDDY_PUBLIC_APP_URL=https:\/\/x\.example$/m);
+  assert.match(rendered, /^SMTP_HOST=smtp\.example$/m);
+  assert.match(rendered, /^SUPABASE_SERVICE_ROLE_KEY="a b"$/m);
+  assert.doesNotMatch(rendered, /POSTGRES_PASSWORD|MINDDY_DB_URL|secret/);
+});
+
+test("the ops service runs only on request, without the Docker socket or privileges", () => {
+  for (const [name, network] of [["managed", "app_egress"], ["full", "maintenance"]]) {
+    const profile = readFileSync(resolve(root, `deploy/self-hosted/compose.${name}.yml`), "utf8");
+    const service = /^  ops:\n([\s\S]*?)\n(?:\S|$)/m.exec(profile)?.[1] ?? "";
+    assert.match(service, /profiles: \["ops"\]/, name);
+    assert.match(service, /read_only: true/, name);
+    assert.match(service, /cap_drop: \["ALL"\]/, name);
+    assert.match(service, /no-new-privileges:true/, name);
+    assert.match(service, new RegExp(`networks:\\n\\s+- ${network}\\n?$`), name);
+    assert.doesNotMatch(service, /docker\.sock|privileged|ports:/, name);
+    assert.match(service, /:ro\n/, `${name}: the release directory is mounted read-only`);
   }
 });
 

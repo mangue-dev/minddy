@@ -14,6 +14,13 @@ import { CopyButton } from "@/components/marketing/copy-button";
 import { CARD_TONES } from "@/components/marketing/card-tones";
 import { useDocumentationWizardContext } from "@/components/documentation/documentation-help-context";
 import type { SelfHostingHelpStep } from "@/lib/self-hosting-help-context";
+import {
+  APPLY_ENVIRONMENT_COMMAND,
+  DOCTOR_COMMAND,
+  quickInstallCommand,
+  verifiedInstallCommand,
+  type InstallChoices,
+} from "@/lib/self-hosting-install-command";
 
 type Path = "local" | "team";
 type SupabaseMode = "managed" | "full";
@@ -29,7 +36,6 @@ export type SelfHostingInstallCopy = Omit<
 interface GuideLinks {
   guide: string;
   download: string;
-  release: string;
   operations: string;
   compatibility?: string;
   encryption: string;
@@ -55,7 +61,8 @@ interface SelfHostingInstallWizardProps {
   emailTemplates: WizardEmailTemplates;
   repositoryUrl: string;
   releaseTag: string;
-  pnpmVersion: string;
+  /** Origin of the public site that serves the /install.sh redirect. */
+  siteUrl: string;
   initialPath?: Path | null;
 }
 
@@ -284,7 +291,6 @@ function smtpFieldsFor(mode: SupabaseMode, copy: SelfHostingInstallCopy) {
     : "SMTP_ADMIN_EMAIL=accounts@example.com\nSMTP_HOST=smtp.example.com\nSMTP_PORT=587\nSMTP_USER=replace-with-smtp-user\nSMTP_PASS=replace-with-smtp-password\nSMTP_SENDER_NAME=minddy";
 }
 
-const FULL_AUTH_RESTART = 'docker compose --env-file /etc/minddy/minddy.env -f /srv/minddy/supabase/docker/docker-compose.yml -f deploy/self-hosted/compose.full.yml up -d --wait auth';
 
 function EmailConfiguration({
   serverOrigin,
@@ -312,7 +318,7 @@ function EmailConfiguration({
           <h3 className="font-medium">{copy.emailSmtpTitle}</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{mode === "managed" ? copy.emailSmtpCloudBody : copy.emailSmtpFullBody}</p>
           <CommandBlock command={smtpFields} copy={copy} />
-          {mode === "full" && <><p className="mt-3 text-xs leading-relaxed text-muted-foreground">{copy.emailRestartTitle}</p><CommandBlock command={FULL_AUTH_RESTART} copy={copy} /></>}
+          {mode === "full" && <><p className="mt-3 text-xs leading-relaxed text-muted-foreground">{copy.emailRestartTitle}</p><CommandBlock command={APPLY_ENVIRONMENT_COMMAND} copy={copy} /></>}
         </section>
       </div>
       <section className={PANEL}>
@@ -440,7 +446,7 @@ export function SelfHostingInstallWizard({
   emailTemplates,
   repositoryUrl,
   releaseTag,
-  pnpmVersion,
+  siteUrl,
   initialPath = null,
 }: SelfHostingInstallWizardProps) {
   const [path, setPath] = useState<Path | null>(initialPath);
@@ -473,24 +479,19 @@ export function SelfHostingInstallWizard({
   const encryptionKeyNote = copy.encryptionReleaseKeyNote;
   const installationGuide = links.serverInstallation;
   const releaseProcedureNote = replaceTokens(copy.releaseProcedureBody, { MINDDY_RELEASE_TAG: releaseTag });
-  const fullPreparationNote = `${copy.fullPreparationBody}\n${copy.releaseProcedureGuide}: ${links.serverInstallation}#install`;
   const releasePrompt = `${releaseProcedureNote}\n${copy.releaseProcedureGuide}: ${installationGuide}`;
   const encryptionPrompt = `${encryptionReleaseNote}\n${encryptionKeyNote}\n${copy.encryptionReleaseGuide}: ${links.encryption}\n${releasePrompt}`;
 
-  const serverClone = `git clone --branch ${releaseTag} --depth 1 ${repositoryUrl}.git minddy\ncd minddy`;
-  const verificationUrl = `${repositoryUrl}/blob/${releaseTag}/docs/container-image.md#verify-a-published-image`;
-  const serverDependencies = `test "$(pnpm --version)" = ${pnpmVersion}\npnpm install --frozen-lockfile`;
-  const fetchSupabase = "node scripts/fetch-official-supabase.mjs --destination /srv/minddy/supabase";
-  const featureFlags = optionalFeatures.map((feature) => ` \\\n  --enable ${feature}`).join("");
-  // The installer writes /etc/minddy/minddy.env, outside the release folder,
-  // so an update reads the same file (MIN-1143). Its folder needs root once.
-  const environmentFolder = `sudo install -d -m 0700 -o "$(id -un)" /etc/minddy\n`;
-  const installServer = environmentFolder + (supabaseMode === "managed"
-    ? `pnpm self-host:install -- --image "$IMAGE" --mode managed \\\n  --app-url ${serverOrigin} \\\n  --admin-email ${adminEmail}${featureFlags}`
-    : `${serverAccess === "public" ? `pnpm self-host:install -- --image "$IMAGE" --mode full --skip-start \\\n  --app-url ${serverOrigin} \\\n  --admin-email ${adminEmail} \\\n  --supabase-host supabase.${host} \\\n  --supabase-dir /srv/minddy/supabase` : `pnpm self-host:install -- --image "$IMAGE" --mode full --skip-start \\\n  --app-url ${serverOrigin} \\\n  --admin-email ${adminEmail} \\\n  --supabase-dir /srv/minddy/supabase`}${featureFlags}`);
-  const doctor = supabaseMode === "managed"
-    ? "pnpm self-host:doctor -- --mode managed"
-    : "pnpm self-host:doctor -- --mode full --supabase-compose /srv/minddy/supabase/docker/docker-compose.yml";
+  const installChoices: InstallChoices = {
+    mode: supabaseMode,
+    appOrigin: serverOrigin,
+    adminEmail,
+    supabaseHost: serverAccess === "public" ? `supabase.${host}` : undefined,
+    features: optionalFeatures,
+  };
+  const installServer = quickInstallCommand(siteUrl, installChoices);
+  const verifiedInstall = verifiedInstallCommand(repositoryUrl, releaseTag, installChoices);
+  const installerVerifyBody = replaceTokens(copy.installerVerifyBody, { MINDDY_RELEASE_TAG: releaseTag });
   const networkSetup = serverAccess === "private"
     ? (supabaseMode === "full" ? copy.networkSetupFullPrivate : copy.networkSetupManagedPrivate)
     : `${copy.networkSetupPublic}${supabaseMode === "full" ? ` ${copy.dnsSupabase}: supabase.${host} → ${copy.dnsTarget}.` : ""}`;
@@ -507,14 +508,13 @@ export function SelfHostingInstallWizard({
     ? `\n\n${copy.selectedServicesPrompt}\n${selectedFeatures.map(({ title, setup }) => `- ${title}: ${setup}`).join("\n")}`
     : "";
   const emailSetupPrompt = path === "team"
-    ? `\n\n${copy.emailAgentInstruction}\n\n${copy.emailUrlsTitle}\n${supabaseMode === "managed" ? copy.emailCloudLocation : copy.emailFullLocation}\n${copy.emailSiteUrlLabel}=${serverOrigin}\n${copy.emailRedirectUrlLabel}=${serverOrigin}/auth/callback\n\n${copy.emailSmtpTitle}\n${supabaseMode === "managed" ? copy.emailSmtpCloudBody : copy.emailSmtpFullBody}\n${smtpFieldsFor(supabaseMode, copy)}${supabaseMode === "full" ? `\n${copy.emailRestartTitle}\n${FULL_AUTH_RESTART}` : ""}\n\n${copy.emailTemplatesTitle}\n${supabaseMode === "managed" ? copy.emailTemplatesManagedBody : copy.emailTemplatesFullBody}\n\n${copy.emailConfirmTitle}\n${copy.emailSubjectLabel}: ${emailTemplates.confirmSignup.subject}\n${copy.emailBodyLabel}:\n${emailTemplates.confirmSignup.body}\n\n${copy.emailResetTitle}\n${copy.emailSubjectLabel}: ${emailTemplates.resetPassword.subject}\n${copy.emailBodyLabel}:\n${emailTemplates.resetPassword.body}`
+    ? `\n\n${copy.emailAgentInstruction}\n\n${copy.emailUrlsTitle}\n${supabaseMode === "managed" ? copy.emailCloudLocation : copy.emailFullLocation}\n${copy.emailSiteUrlLabel}=${serverOrigin}\n${copy.emailRedirectUrlLabel}=${serverOrigin}/auth/callback\n\n${copy.emailSmtpTitle}\n${supabaseMode === "managed" ? copy.emailSmtpCloudBody : copy.emailSmtpFullBody}\n${smtpFieldsFor(supabaseMode, copy)}${supabaseMode === "full" ? `\n${copy.emailRestartTitle}\n${APPLY_ENVIRONMENT_COMMAND}` : ""}\n\n${copy.emailTemplatesTitle}\n${supabaseMode === "managed" ? copy.emailTemplatesManagedBody : copy.emailTemplatesFullBody}\n\n${copy.emailConfirmTitle}\n${copy.emailSubjectLabel}: ${emailTemplates.confirmSignup.subject}\n${copy.emailBodyLabel}:\n${emailTemplates.confirmSignup.body}\n\n${copy.emailResetTitle}\n${copy.emailSubjectLabel}: ${emailTemplates.resetPassword.subject}\n${copy.emailBodyLabel}:\n${emailTemplates.resetPassword.body}`
     : "";
 
   const teamPrompt = replaceTokens(copy.teamPromptTemplate, {
     MINDDY_GUIDE_URL: promptGuide,
     MINDDY_REPOSITORY_URL: repositoryUrl,
     MINDDY_RELEASE_TAG: releaseTag,
-    MINDDY_PNPM_VERSION: pnpmVersion,
     MINDDY_ACCESS_MODE: serverAccess === "private" ? copy.privateAccessTitle : copy.publicAccessTitle,
     MINDDY_APP_ORIGIN: serverOrigin,
     MINDDY_ADMIN_EMAIL: adminEmail,
@@ -522,9 +522,8 @@ export function SelfHostingInstallWizard({
     MINDDY_NETWORK_SETUP: networkSetup,
     MINDDY_DOWNLOAD_URL: links.download,
     MINDDY_SUPABASE_PREPARATION: supabaseMode === "managed" ? copy.teamPromptManagedPreparation.replaceAll("MINDDY_APP_ORIGIN", serverOrigin) : copy.teamPromptFullPreparation,
-    MINDDY_VERIFY_RELEASE: `${copy.releaseVerificationBody}\n${verificationUrl}\n${serverDependencies}`,
-    MINDDY_INSTALL_COMMAND: supabaseMode === "full" ? `${installServer}\n\n${fullPreparationNote}` : installServer,
-    MINDDY_DOCTOR_COMMAND: doctor,
+    MINDDY_INSTALL_COMMAND: verifiedInstall,
+    MINDDY_DOCTOR_COMMAND: DOCTOR_COMMAND,
   }) + `\n\n${encryptionPrompt}` + emailSetupPrompt + selectedFeaturePrompt + `\n\n${copy.serverRoutinesPrompt}` + transferPrompt;
   const toggleFeature = (feature: OptionalFeature) => {
     setOptionalFeatures((current) => current.includes(feature) ? current.filter((item) => item !== feature) : [...current, feature]);
@@ -754,38 +753,33 @@ export function SelfHostingInstallWizard({
         content: (
           <div className={cn("space-y-5", PANEL)}>
             <p className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] p-4 text-sm leading-relaxed text-muted-foreground"><AppIcon icon={ShieldCheck} className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" aria-hidden />{networkSetup}</p>
-            <Checklist items={serverAccess === "private" ? [copy.serverChecklistDocker, copy.serverChecklistTools, networkSetup, copy.serverChecklistSmtp] : [copy.serverChecklistDocker, copy.serverChecklistTools, copy.serverChecklistDns, copy.serverChecklistPorts, copy.serverChecklistSmtp]} />
+            <Checklist items={serverAccess === "private" ? [copy.serverChecklistDocker, networkSetup, copy.serverChecklistSmtp] : [copy.serverChecklistDocker, copy.serverChecklistDns, copy.serverChecklistPorts, copy.serverChecklistSmtp]} />
             {serverAccess === "public" && <div className="rounded-xl border border-border bg-background p-4"><div className="flex items-center gap-2 text-sm font-medium"><AppIcon icon={Globe2} className="h-4 w-4 text-primary" aria-hidden />{copy.dnsTitle}</div><dl className="mt-3 space-y-2 font-mono text-xs"><div className="flex flex-wrap justify-between gap-3"><dt>{copy.dnsApp}</dt><dd className="[overflow-wrap:anywhere]">{host} → {copy.dnsTarget}</dd></div>{supabaseMode === "full" && <div className="flex flex-wrap justify-between gap-3"><dt>{copy.dnsSupabase}</dt><dd className="[overflow-wrap:anywhere]">supabase.{host} → {copy.dnsTarget}</dd></div>}</dl></div>}
             <CompletionNote copy={copy} criterion={copy.prepareDone} />
           </div>
         ),
       },
       {
-        id: "team-release" as const,
-        title: copy.releaseTitle,
-        body: copy.releaseBody.replace("{release}", releaseTag),
-        canContinue: true,
-        continueLabel: copy.confirmRelease,
-        content: (
-          <div className={PANEL}><CommandBlock command={serverClone} copy={copy} /><p className="mt-4 text-sm leading-relaxed text-muted-foreground">{copy.releaseVerificationBody}</p><div className="mt-4 flex flex-wrap gap-2"><ResourceLink href={verificationUrl}>{copy.verifyRelease}</ResourceLink><ResourceLink href={links.release}>{copy.openRelease}</ResourceLink></div><CommandBlock command={serverDependencies} copy={copy} /><CompletionNote copy={copy} criterion={copy.releaseDone} /></div>
-        ),
-      },
-      ...(supabaseMode === "full" ? [{
-        id: "team-fetch" as const,
-        title: copy.fetchSupabaseTitle,
-        body: copy.fetchSupabaseBody,
-        canContinue: true,
-        continueLabel: copy.confirmFetch,
-        content: <div className={PANEL}><CommandBlock command={fetchSupabase} copy={copy} /><CompletionNote copy={copy} criterion={copy.fetchDone} /></div>,
-      }] : []),
-      {
         id: "team-installer" as const,
-        title: supabaseMode === "full" ? copy.fullPreparationTitle : copy.installerTitle,
-        body: supabaseMode === "full" ? copy.fullPreparationBody : copy.installerBody,
+        title: copy.installerTitle,
+        body: copy.installerBody,
         canContinue: true,
-        continueLabel: supabaseMode === "full" ? copy.continueLabel : copy.confirmInstaller,
+        continueLabel: copy.confirmInstaller,
         content: (
-          <div className={HIGHLIGHT_PANEL}>{supabaseMode === "full" && <div className="mb-4"><ResourceLink href={`${links.serverInstallation}#install`}>{copy.releaseProcedureGuide}</ResourceLink></div>}<CommandBlock command={installServer} copy={copy} /><p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><AppIcon icon={ShieldCheck} className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{copy.installerSafe}</p><p className="mt-4 text-sm leading-relaxed text-muted-foreground">{encryptionKeyNote}</p>{selectedFeatures.length > 0 && <div className="mt-4 rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">{copy.selectedServicesPrompt}</p><Checklist items={selectedFeatures.map(({ title, setup }) => `${title}: ${setup}`)} /></div>}<CompletionNote copy={copy} criterion={supabaseMode === "full" ? copy.fullPreparedDone : copy.installerDone} /></div>
+          <div className="space-y-5">
+            <div className={HIGHLIGHT_PANEL}>
+              <CommandBlock command={installServer} copy={copy} />
+              <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><AppIcon icon={ShieldCheck} className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />{copy.installerSafe}</p>
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{encryptionKeyNote}</p>
+              {selectedFeatures.length > 0 && <div className="mt-4 rounded-xl border border-border bg-background p-4"><p className="text-sm font-medium">{copy.selectedServicesPrompt}</p><Checklist items={selectedFeatures.map(({ title, setup }) => `${title}: ${setup}`)} /></div>}
+              <CompletionNote copy={copy} criterion={copy.installerDone} />
+            </div>
+            <section className={PANEL}>
+              <h3 className="font-medium">{copy.installerVerifyTitle}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{installerVerifyBody}</p>
+              <CommandBlock command={verifiedInstall} copy={copy} />
+            </section>
+          </div>
         ),
       },
     ] : []),
@@ -816,7 +810,7 @@ export function SelfHostingInstallWizard({
       body: copy.verifyTeamBody,
       canContinue: true,
       continueLabel: copy.confirmChecks,
-      content: <div className={HIGHLIGHT_PANEL}><CommandBlock command={doctor} copy={copy} /><Checklist items={serverAccess === "private" ? [copy.doctorPass, copy.emailPass, copy.backupPass] : [copy.doctorPass, copy.httpsPass, copy.emailPass, copy.backupPass]} /><CompletionNote copy={copy} criterion={copy.verifyTeamDone} /></div>,
+      content: <div className={HIGHLIGHT_PANEL}><CommandBlock command={DOCTOR_COMMAND} copy={copy} /><Checklist items={serverAccess === "private" ? [copy.doctorPass, copy.emailPass, copy.backupPass] : [copy.doctorPass, copy.httpsPass, copy.emailPass, copy.backupPass]} /><CompletionNote copy={copy} criterion={copy.verifyTeamDone} /></div>,
     }] : []),
     ...(path === "team" && migrate === false ? [{
       id: "team-open" as const,

@@ -52,7 +52,6 @@ export default async function SelfHostingInstallPage({
           mcpAccess: `${documentationPath("minddy-mcp", locale)}#network-access`,
           guide: `${SITE_URL}${localizedHref("/self-hosting/install", locale)}`,
           download: `${SITE_URL}${localizedHref("/download", locale)}`,
-          release: `${MINDDY_REPOSITORY_URL}/releases/tag/${releaseTag}`,
           operations: `${MINDDY_REPOSITORY_URL}/blob/${releaseTag}/docs/self-hosting-operations.md`,
         }}
         emailTemplates={{
@@ -67,7 +66,7 @@ export default async function SelfHostingInstallPage({
         }}
         repositoryUrl={MINDDY_REPOSITORY_URL}
         releaseTag={releaseTag}
-        pnpmVersion={selfHostingRelease.application.pnpm}
+        siteUrl={SITE_URL}
       />
     </div>
   );

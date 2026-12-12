@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 
 export const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?$/;
 
@@ -204,6 +205,12 @@ export function assertReleaseCompatibility(compatibility, version) {
   if (entry.referenceCompose?.minddyImage !== expectedImage) {
     throw new Error(`the self-hosted compatibility row must reference ${expectedImage}`);
   }
+  // Rows from 0.51.0 on name the operations image that minddyctl runs.
+  const opsImage = entry.referenceCompose?.opsImage;
+  const expectedOpsImage = `ghcr.io/mangue-dev/minddy-ops:${tag}`;
+  if (opsImage !== undefined && opsImage !== expectedOpsImage) {
+    throw new Error(`the self-hosted compatibility row must reference ${expectedOpsImage}`);
+  }
 
   const requiredTopologies = ["simple-managed-supabase", "complete-official-supabase"];
   for (const topology of requiredTopologies) {
@@ -219,4 +226,12 @@ export function assertReleaseCompatibility(compatibility, version) {
 
 export async function sha256(path) {
   return createHash("sha256").update(await readFile(path)).digest("hex");
+}
+
+/** Rewrites SHA256SUMS for every other file of a release folder. */
+export async function writeChecksums(output) {
+  const names = (await readdir(output)).filter((name) => name !== "SHA256SUMS").sort();
+  const lines = [];
+  for (const name of names) lines.push(`${await sha256(join(output, name))}  ${name}`);
+  await writeFile(join(output, "SHA256SUMS"), `${lines.join("\n")}\n`);
 }

@@ -57,7 +57,13 @@ export function assertReleaseReferences(entry, environment) {
     throw new Error(`MINDDY_RELEASE must be ${entry.minddyRelease}.`);
   }
   for (const [name, expected] of Object.entries(entry.referenceCompose)) {
-    const variable = name === "minddyImage" ? "MINDDY_IMAGE" : name === "caddyImage" ? "CADDY_IMAGE" : "SCHEDULER_IMAGE";
+    const variable = {
+      minddyImage: "MINDDY_IMAGE",
+      opsImage: "MINDDY_OPS_IMAGE",
+      caddyImage: "CADDY_IMAGE",
+      schedulerImage: "SCHEDULER_IMAGE",
+    }[name];
+    if (!variable) throw new Error(`Unknown reference image ${name} in the compatibility row.`);
     if (environment[variable] !== expected) throw new Error(`${variable} must be pinned to ${expected}.`);
   }
   if (!entry.application.architectures.includes("linux/amd64") || !entry.application.architectures.includes("linux/arm64")) {
@@ -70,6 +76,7 @@ export function createDisposableEnvironment(entry, directory, upstream = {}) {
     ...upstream,
     MINDDY_RELEASE: entry.minddyRelease,
     MINDDY_IMAGE: entry.referenceCompose.minddyImage,
+    ...(entry.referenceCompose.opsImage ? { MINDDY_OPS_IMAGE: entry.referenceCompose.opsImage } : {}),
     CADDY_IMAGE: entry.referenceCompose.caddyImage,
     SCHEDULER_IMAGE: entry.referenceCompose.schedulerImage,
     MINDDY_DEPLOY_DIR: deployDirectory,
@@ -121,6 +128,8 @@ export async function validate({ checkPlatforms = true } = {}) {
   try {
     const managedEnvironment = createDisposableEnvironment(entry, temporaryDirectory);
     await writeFile(join(temporaryDirectory, "deployment.env"), serializeEnvironment(managedEnvironment));
+    // The application reads its own file, rendered from the deployment file.
+    await writeFile(join(temporaryDirectory, "deployment.env.app"), serializeEnvironment(managedEnvironment));
     run("docker", ["compose", "--env-file", join(temporaryDirectory, "deployment.env"), "-f", join(deployDirectory, "compose.managed.yml"), "config", "--quiet"]);
 
     const upstream = entry.supabase.completeOfficial;

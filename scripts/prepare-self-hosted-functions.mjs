@@ -46,40 +46,66 @@ function runDocker(args) {
   }
 }
 
-export function prepareFunctionsBundle({ supabaseDir, envFile, dryRun = false, root = ROOT, run = runDocker }) {
+/**
+ * Writes the verified inputs of the offline compilation into `staging`:
+ * `input/` (read-only for the compiler) and an empty `compiled/`. The
+ * operations image stops here: it has no Docker, so minddyctl runs the
+ * compiler (compileArguments) on the host, then finishFunctionsBundle.
+ */
+export function stageFunctionsBundle({ supabaseDir, staging, root = ROOT }) {
   const inputs = bundleInputs(supabaseDir, root);
+  const input = join(staging, "input");
+  const compiled = join(staging, "compiled");
+  mkdirSync(input, { recursive: true });
+  mkdirSync(compiled, { recursive: true });
+  cpSync(inputs.joseDir, join(input, "vendor/jose"), { recursive: true });
+  for (const file of Object.keys(inputs.pin.upstreamMainFiles)) {
+    writeFileSync(join(input, file), readFileSync(join(inputs.functionsDir, "main", file)));
+  }
+  writeFileSync(join(input, "deno.json"), JSON.stringify({ imports: {
+    [inputs.pin.importSpecifier]: "./vendor/jose/dist/webapi/index.js",
+  } }));
+  writeFileSync(join(staging, "identity.json"), `${JSON.stringify({ ...inputs.pin, image: inputs.image }, null, 2)}\n`);
+  return { input, compiled, image: inputs.image };
+}
+
+/** The hardened `docker run` that compiles the staged function without network. */
+export function compileArguments({ input, compiled, image, user = `${process.getuid?.() ?? 1000}:${process.getgid?.() ?? 1000}` }) {
+  return [
+    "run", "--rm", "--pull", "never", "--network", "none", "--read-only", "--cap-drop", "ALL",
+    "--user", user,
+    "--security-opt", "no-new-privileges:true", "--tmpfs", "/tmp",
+    "--env", "DENO_DIR=/tmp/deno",
+    "--mount", `type=bind,src=${input},dst=/input,readonly`,
+    "--mount", `type=bind,src=${compiled},dst=/output`,
+    "--entrypoint", "edge-runtime", image,
+    "bundle", "--entrypoint", "/input/index.ts",
+    "--output", "/output/main.eszip", "--checksum", "sha256", "--timeout", "60",
+  ];
+}
+
+/** Moves the compiled bundle next to the environment file, with its identity. */
+export function finishFunctionsBundle({ staging, envFile }) {
+  const output = `${resolve(envFile)}.functions`;
+  const compiled = join(staging, "compiled", "main.eszip");
+  const checksum = digest(readFileSync(compiled));
+  const identity = JSON.parse(readFileSync(join(staging, "identity.json"), "utf8"));
+  mkdirSync(output, { recursive: true, mode: 0o700 });
+  renameSync(compiled, join(output, "main.eszip"));
+  writeFileSync(join(output, "identity.json"), `${JSON.stringify({ ...identity, sha256: checksum }, null, 2)}\n`);
+  return output;
+}
+
+export function prepareFunctionsBundle({ supabaseDir, envFile, dryRun = false, root = ROOT, run = runDocker }) {
+  bundleInputs(supabaseDir, root);
   const output = `${resolve(envFile)}.functions`;
   console.log("→ compile the official Supabase main function with locked dependencies (network disabled).");
   if (dryRun) return output;
   const staging = mkdtempSync(`${resolve(envFile)}.functions-build-`);
   try {
-    const input = join(staging, "input");
-    const compiled = join(staging, "compiled");
-    mkdirSync(input);
-    mkdirSync(compiled);
-    cpSync(inputs.joseDir, join(input, "vendor/jose"), { recursive: true });
-    for (const file of Object.keys(inputs.pin.upstreamMainFiles)) {
-      writeFileSync(join(input, file), readFileSync(join(inputs.functionsDir, "main", file)));
-    }
-    writeFileSync(join(input, "deno.json"), JSON.stringify({ imports: {
-      [inputs.pin.importSpecifier]: "./vendor/jose/dist/webapi/index.js",
-    } }));
-    run([
-      "run", "--rm", "--pull", "never", "--network", "none", "--read-only", "--cap-drop", "ALL",
-      "--user", `${process.getuid?.() ?? 1000}:${process.getgid?.() ?? 1000}`,
-      "--security-opt", "no-new-privileges:true", "--tmpfs", "/tmp",
-      "--env", "DENO_DIR=/tmp/deno",
-      "--mount", `type=bind,src=${input},dst=/input,readonly`,
-      "--mount", `type=bind,src=${compiled},dst=/output`,
-      "--entrypoint", "edge-runtime", inputs.image,
-      "bundle", "--entrypoint", "/input/index.ts",
-      "--output", "/output/main.eszip", "--checksum", "sha256", "--timeout", "60",
-    ]);
-    const checksum = digest(readFileSync(join(compiled, "main.eszip")));
-    mkdirSync(output, { recursive: true, mode: 0o700 });
-    renameSync(join(compiled, "main.eszip"), join(output, "main.eszip"));
-    writeFileSync(join(output, "identity.json"), `${JSON.stringify({ ...inputs.pin, image: inputs.image, sha256: checksum }, null, 2)}\n`);
-    return output;
+    const staged = stageFunctionsBundle({ supabaseDir, staging, root });
+    run(compileArguments(staged));
+    return finishFunctionsBundle({ staging, envFile });
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
