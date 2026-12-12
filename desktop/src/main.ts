@@ -1,7 +1,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import {
   BrowserWindow,
   Menu,
@@ -14,6 +14,7 @@ import {
   powerMonitor,
   pushNotifications,
   session,
+  shell,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
 } from "electron";
@@ -94,7 +95,7 @@ import {
   setNativePushAllowed,
 } from "./push-installation-store";
 import { hideWindow } from "./hide-window";
-import { buildAppMenu } from "./menu";
+import { buildAppMenu, type LocalInstanceMenu } from "./menu";
 import { installEditContextMenu } from "./edit-context-menu";
 import { registerServerChoiceScheme, serveServerChoicePage, serverChoiceHandlers } from "./server-choice";
 import { navigationHandlers } from "./navigation-handlers";
@@ -107,20 +108,34 @@ import {
   LOCAL_INSTALL_RELEASE,
   cancelLocalInstall,
   checkLocalPrerequisites,
-  chooseInstallFolder,
-  installFolder,
   localInstallRunning,
   runLocalInstall,
 } from "./local-installer";
 import {
   LOCAL_SELF_HOST_ORIGIN,
+  backUpLocalInstance,
+  isInstanceRoot,
+  localDiagnostic,
+  localRuntimeNeedsStop,
+  localRuntimeStatus,
+  onLocalRuntimeStatus,
   ownsLocalRuntime,
   readLocalRuntimeRoot,
+  restoreLocalInstance,
   startLocalRuntime,
   stopLocalRuntime,
+  uninstallLocalInstance,
   validateLocalRuntimeRoot,
   writeLocalRuntimeRoot,
 } from "./local-runtime";
+import {
+  DEFAULT_INSTANCE_ID,
+  forgetKeys,
+  instanceBackupsDir,
+  readInstance,
+  removeInstanceFolder,
+} from "./local-instance-store";
+import { installToolchain } from "./local-toolchain";
 import {
   readDesktopServerOrigin,
   writeDesktopServerOrigin,
@@ -365,13 +380,14 @@ function setNativeNotificationsAvailable(available: boolean): void {
 
 function rebuildAppMenu(): void {
   if (!mainWindow) return;
+  const localRoot = customServerOrigin === LOCAL_SELF_HOST_ORIGIN ? readLocalRuntimeRoot() : null;
   buildAppMenu(mainWindow, {
     origin,
     isCustom: customServerOrigin !== null,
     // Wrapped: a menu click passes the menu item as first argument.
     choose: () => showServerChoice(),
     useCloud: useMinddyCloud,
-  });
+  }, localRoot && isInstanceRoot(localRoot) ? localInstanceMenu(localRoot) : undefined);
 }
 
 /**
@@ -393,24 +409,40 @@ function serverChoiceIpcHandlers() {
       origin,
       cloudOrigin: DESKTOP_ORIGIN,
       isCustomServer: customServerOrigin !== null,
-      installFolder: installFolder(),
       installRunning: localInstallRunning(),
       release: LOCAL_INSTALL_RELEASE,
+      runtime: localRuntimeStatus(),
     }),
     useCloud: useMinddyCloud,
     connect: setCustomServer,
     useExistingInstallation: useLocalMinddy,
     prerequisites: checkLocalPrerequisites,
-    chooseInstallFolder: () => (mainWindow ? chooseInstallFolder(mainWindow) : Promise.resolve({})),
     install: async (report) => {
       const result = await runLocalInstall(report);
       if (!result.root) return { error: result.error };
-      writeLocalRuntimeRoot(result.root);
       writeDesktopServerOrigin(LOCAL_SELF_HOST_ORIGIN);
-      // The app signs its own account in on the way (`minddy:local-account:session`);
-      // a release without that keeps its usual sign-up.
-      applyServerOrigin(LOCAL_SELF_HOST_ORIGIN, result.managedAccount ? DESKTOP_ENTRY_PATH : "/signup");
+      // The app signs its own account in on the way (`minddy:local-account:session`).
+      applyServerOrigin(LOCAL_SELF_HOST_ORIGIN, DESKTOP_ENTRY_PATH, { keepRuntime: true });
       return {};
+    },
+    retryRuntime: async () => {
+      const root = readLocalRuntimeRoot();
+      if (!root) return { error: installMessage("localStartFailed") };
+      return startLocalInstance(root);
+    },
+    // The fix a failed start offers: Docker started, upgraded, installed or
+    // opened to the account, then the instance started again.
+    fixDocker: async (action) => {
+      const root = readLocalRuntimeRoot();
+      if (!root) return { error: installMessage("localStartFailed") };
+      const step = action === "install" ? "docker" : (`docker-${action}` as const);
+      try {
+        await installToolchain([step], new AbortController().signal, () => {});
+      } catch (error) {
+        const detail = (error as { detail?: InstallMessage }).detail;
+        return { error: detail ?? installMessage("localStartFailed") };
+      }
+      return startLocalInstance(root);
     },
     cancelInstall: cancelLocalInstall,
     openExternal: (url) => void openDesktopExternal(url),
@@ -422,10 +454,46 @@ function serverChoiceIpcHandlers() {
   });
 }
 
-function showLocalRuntimeStatus(message: string): void {
+/**
+ * While the local server starts or updates, the window shows the app's own
+ * page in its person's language (`minddy-app://welcome/`), which follows the
+ * runtime's status (`minddy:server-choice:runtime`).
+ */
+function showLocalRuntimeStatus(): void {
   if (!mainWindow) return;
-  const html = `<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Starting minddy</title><style>body{font:15px system-ui,sans-serif;display:grid;min-height:100vh;margin:0;place-items:center;background:Canvas;color:CanvasText}p{color:GrayText}</style><main><h1>Starting local minddy…</h1><p>${message}</p></main>`;
-  loadDesktopWindow(mainWindow, `data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  if (!isServerChoiceDocument(mainWindow.webContents.getURL())) loadDesktopWindow(mainWindow, serverChoiceUrl(origin));
+  revealWindow(mainWindow);
+}
+
+onLocalRuntimeStatus((status) => {
+  const contents = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
+  if (contents && !contents.isDestroyed() && isServerChoiceDocument(contents.getURL())) {
+    sendDesktopEvent(contents, "minddy:server-choice:runtime", status);
+  }
+});
+
+/**
+ * Starts the instance the app manages and switches the window to it. A
+ * failure stays on the page, which explains it and offers its fix.
+ */
+async function startLocalInstance(root: string): Promise<{ error?: InstallMessage }> {
+  const generation = ++localRuntimeGeneration;
+  showLocalRuntimeStatus();
+  try {
+    await startLocalRuntime(root);
+  } catch (error) {
+    if (generation !== localRuntimeGeneration || quitting) return { error: installMessage("installCanceled") };
+    rebuildAppMenu();
+    const detail = (error as { detail?: InstallMessage }).detail;
+    return { error: detail ?? (error instanceof Error ? { text: error.message } : installMessage("localStartFailed")) };
+  }
+  if (generation !== localRuntimeGeneration || quitting) return { error: installMessage("installCanceled") };
+  rebuildAppMenu();
+  if (mainWindow) {
+    loadDesktopWindow(mainWindow, `${LOCAL_SELF_HOST_ORIGIN}${DESKTOP_ENTRY_PATH}`);
+    revealWindow(mainWindow);
+  }
+  return {};
 }
 
 const useLocalMinddy = createLocalStartupSelection(selectLocalMinddy);
@@ -447,7 +515,7 @@ async function selectLocalMinddy(): Promise<{ error?: InstallMessage }> {
   generation = ++localRuntimeGeneration;
   // From here the window shows the startup status, not the server choice:
   // a failure comes back as a dialog, then the choice again.
-  showLocalRuntimeStatus("Starting Supabase and the app. The first start can take several minutes.");
+  showLocalRuntimeStatus();
   try {
     await startLocalRuntime(root);
   } catch (error) {
@@ -464,9 +532,9 @@ async function selectLocalMinddy(): Promise<{ error?: InstallMessage }> {
   return {};
 }
 
-function applyServerOrigin(next: string | null, entryPath = DESKTOP_ENTRY_PATH): void {
-  localRuntimeGeneration++;
-  if (next !== LOCAL_SELF_HOST_ORIGIN) stopLocalRuntime();
+function applyServerOrigin(next: string | null, entryPath = DESKTOP_ENTRY_PATH, options: { keepRuntime?: boolean } = {}): void {
+  if (!options.keepRuntime) localRuntimeGeneration++;
+  if (next !== LOCAL_SELF_HOST_ORIGIN) void stopLocalRuntime();
   customServerOrigin = next;
   const nextOrigin = next ?? DESKTOP_ORIGIN;
   if (nextOrigin !== origin) localNotifications.clear();
@@ -483,6 +551,131 @@ function applyServerOrigin(next: string | null, entryPath = DESKTOP_ENTRY_PATH):
 function setCustomServer(next: string): void {
   writeDesktopServerOrigin(next);
   applyServerOrigin(next, "/signup");
+}
+
+/**
+ * The local instance's menu (MIN-1147): what a server's administrator does
+ * with `minddyctl`, for the person whose computer runs it. Each action that
+ * replaces or deletes data asks first, and says what it keeps.
+ */
+function localInstanceMenu(root: string): LocalInstanceMenu {
+  const parent = () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined);
+  const message = (options: Electron.MessageBoxOptions) => {
+    const window = parent();
+    return window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options);
+  };
+  const failed = (title: string, error: unknown) => {
+    const detail = (error as { detail?: InstallMessage }).detail;
+    const text = detail && "text" in detail ? detail.text : error instanceof Error ? error.message : String(error);
+    dialog.showErrorBox(title, text);
+  };
+  return {
+    restart: () => void stopLocalRuntime().then(() => startLocalInstance(root)),
+    backUp: async () => {
+      try {
+        const archive = await backUpLocalInstance();
+        const { response } = await message({
+          type: "info",
+          message: "Backup saved",
+          detail: `${path.basename(archive)} holds the database, the files and the keys of your local instance, encrypted.`,
+          buttons: ["OK", "Show in Folder"],
+          defaultId: 0,
+        });
+        if (response === 1) shell.showItemInFolder(archive);
+      } catch (error) {
+        failed("The backup could not be made", error);
+      }
+    },
+    restore: async () => {
+      const window = parent();
+      const options: Electron.OpenDialogOptions = {
+        title: "Restore a Backup",
+        defaultPath: instanceBackupsDir({ id: DEFAULT_INSTANCE_ID }),
+        properties: ["openFile"],
+        filters: [{ name: "minddy backup", extensions: ["minddy-backup"] }],
+      };
+      const selection = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options);
+      const archive = selection.filePaths[0];
+      if (selection.canceled || !archive) return;
+      let passphrase: string | undefined;
+      // An archive made elsewhere (a server's) opens with that server's passphrase.
+      if (path.dirname(archive) !== instanceBackupsDir({ id: DEFAULT_INSTANCE_ID })) {
+        const asked = await message({
+          type: "info",
+          message: "Choose the backup's passphrase file",
+          detail: "An archive made by another minddy opens with its passphrase, the backup.passphrase file next to that server's configuration.",
+          buttons: ["Choose File…", "Cancel"],
+          defaultId: 0,
+          cancelId: 1,
+        });
+        if (asked.response !== 0) return;
+        const file = window
+          ? await dialog.showOpenDialog(window, { properties: ["openFile"] })
+          : await dialog.showOpenDialog({ properties: ["openFile"] });
+        if (file.canceled || !file.filePaths[0]) return;
+        passphrase = readFileSync(file.filePaths[0], "utf8").trim();
+      }
+      const { response } = await message({
+        type: "warning",
+        message: `Restore ${path.basename(archive)}?`,
+        detail: "minddy stops, then starts on the archive's data. The current data is not deleted: it stays in its Docker volumes beside the restored ones.",
+        buttons: ["Restore", "Cancel"],
+        defaultId: 1,
+        cancelId: 1,
+      });
+      if (response !== 0) return;
+      ++localRuntimeGeneration;
+      showLocalRuntimeStatus();
+      try {
+        await restoreLocalInstance(archive, passphrase);
+        if (mainWindow) loadDesktopWindow(mainWindow, `${LOCAL_SELF_HOST_ORIGIN}${DESKTOP_ENTRY_PATH}`);
+      } catch (error) {
+        failed("The backup could not be restored", error);
+      }
+    },
+    showBackups: () => void shell.openPath(instanceBackupsDir({ id: DEFAULT_INSTANCE_ID })),
+    exportDiagnostic: async () => {
+      const window = parent();
+      const options: Electron.SaveDialogOptions = {
+        title: "Export Diagnostic",
+        defaultPath: path.join(app.getPath("downloads"), `minddy-diagnostic-${new Date().toISOString().slice(0, 10)}.txt`),
+      };
+      const target = window ? await dialog.showSaveDialog(window, options) : await dialog.showSaveDialog(options);
+      if (target.canceled || !target.filePath) return;
+      try {
+        writeFileSync(target.filePath, await localDiagnostic(), { encoding: "utf8", mode: 0o600 });
+        shell.showItemInFolder(target.filePath);
+      } catch (error) {
+        failed("The diagnostic could not be saved", error);
+      }
+    },
+    uninstall: async () => {
+      const { response } = await message({
+        type: "warning",
+        message: "Uninstall the local instance?",
+        detail: "Keep the data to install it again later with the same projects and accounts. Deleting the data removes the database, the files and the backups on this computer, and cannot be undone.",
+        buttons: ["Cancel", "Uninstall, Keep the Data", "Uninstall and Delete the Data"],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      if (response === 0) return;
+      const keepData = response === 1;
+      const state = readInstance(DEFAULT_INSTANCE_ID);
+      try {
+        await uninstallLocalInstance({ keepData });
+        if (!keepData && state) {
+          removeInstanceFolder(state.id);
+          forgetKeys(state.projectId);
+        }
+      } catch (error) {
+        failed("The local instance could not be uninstalled", error);
+        return;
+      }
+      writeDesktopServerOrigin(null);
+      applyServerOrigin(null);
+      showServerChoice();
+    },
+  };
 }
 
 function useMinddyCloud(): void {
@@ -1270,9 +1463,11 @@ if (!app.requestSingleInstanceLock()) {
       !backgroundLaunchRequested,
       startupIntegratedChrome(process.platform, rememberedChrome, origin),
     );
-    if (localRoot) {
+    if (localRoot && isInstanceRoot(localRoot)) {
+      void useLocalMinddy.run(() => startLocalInstance(localRoot));
+    } else if (localRoot) {
       const generation = localRuntimeGeneration;
-      showLocalRuntimeStatus("Starting Supabase and the app. The first start can take several minutes.");
+      showLocalRuntimeStatus();
       void useLocalMinddy.run(() => startLocalRuntime(localRoot)
         .then(async () => {
           if (generation !== localRuntimeGeneration || quitting) return { error: installMessage("installCanceled") };
@@ -1328,11 +1523,25 @@ if (!app.requestSingleInstanceLock()) {
     if (process.platform !== "darwin") app.quit();
   });
 
-  /** Close the shell and any desktop-managed self-hosted web process. */
-  app.on("before-quit", () => {
+  /**
+   * Close the shell and stop the local server it started. The instance the
+   * app manages stops its containers first (MIN-1147), within a minute;
+   * Docker itself keeps running for whatever else it serves.
+   */
+  let stoppedForQuit = false;
+  app.on("before-quit", (event) => {
     quitting = true;
     cancelLocalInstall();
-    stopLocalRuntime();
+    if (!stoppedForQuit && localRuntimeNeedsStop()) {
+      event.preventDefault();
+      mainWindow?.hide();
+      void Promise.race([stopLocalRuntime(), new Promise((resolve) => setTimeout(resolve, 60_000))]).finally(() => {
+        stoppedForQuit = true;
+        app.quit();
+      });
+      return;
+    }
+    void stopLocalRuntime();
     const window = mainWindow;
     mainWindow = null;
     window?.destroy();

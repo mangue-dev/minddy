@@ -16,6 +16,9 @@
 
 import { locales, type Locale } from "@/i18n/config";
 import type { AppEnv } from "@/lib/env";
+import type { DockerAction } from "./local-docker";
+import type { InstallMessage } from "./local-installer";
+import type { UpdateStep } from "./local-instance";
 
 export const SERVER_CHOICE_SCHEME = "minddy-app";
 export const SERVER_CHOICE_HOST = "welcome";
@@ -73,12 +76,27 @@ export interface DesktopServerChoiceState {
   /** minddy Cloud's origin, for the links the page opens in the browser. */
   cloudOrigin: string;
   isCustomServer: boolean;
-  /** Shown only; the folder never travels from the page. */
-  installFolder: string;
   /** An installation runs: a reloaded page shows its progress, not a new form. */
   installRunning: boolean;
-  /** The release the installer clones, e.g. `0.20.1`. */
+  /** The release the app installs and updates its instance to, e.g. `0.51.0`. */
   release: string;
+  /** The instance the app manages is starting, updating or failed to (MIN-1147). */
+  runtime: LocalRuntimeStatus | null;
+}
+
+/**
+ * What the window shows while the instance on this computer starts. An update
+ * goes through `UPDATE_STEPS`; a failure carries its message and, when the
+ * app can fix it, the Docker action of its button.
+ */
+export interface LocalRuntimeStatus {
+  phase: "starting" | "updating" | "failed";
+  /** The update step running or failed; absent for a plain start. */
+  step?: UpdateStep;
+  detail?: InstallMessage;
+  fix?: Exclude<DockerAction, "none"> | "retry";
+  /** The release being installed, during an update. */
+  release?: string;
 }
 
 /**

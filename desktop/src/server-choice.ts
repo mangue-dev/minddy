@@ -10,6 +10,7 @@ import {
   type LocalPrerequisiteResult,
 } from "@/lib/desktop/local-installer";
 import { sendDesktopEvent, type DesktopIpcHandlers, type DesktopIpcTarget } from "@/lib/desktop/ipc-main";
+import type { LocalDockerFix } from "@/lib/desktop/ipc-contract";
 import {
   SERVER_CHOICE_FILES,
   SERVER_CHOICE_HOST,
@@ -23,8 +24,9 @@ interface ServerChoiceDependencies {
   connect: (origin: string) => void;
   useExistingInstallation: () => Promise<{ error?: InstallMessage }>;
   prerequisites: () => Promise<LocalPrerequisiteResult[]>;
-  chooseInstallFolder: () => Promise<{ folder?: string; error?: InstallMessage }>;
   install: (report: (progress: LocalInstallProgress) => void) => Promise<{ error?: InstallMessage }>;
+  retryRuntime: () => Promise<{ error?: InstallMessage }>;
+  fixDocker: (action: LocalDockerFix) => Promise<{ error?: InstallMessage }>;
   cancelInstall: () => void;
   openExternal: (url: string) => void;
   close: () => void;
@@ -53,7 +55,9 @@ export function serverChoiceHandlers<E extends { sender: DesktopIpcTarget & { is
     // (`createLocalStartupSelection` behind `useExistingInstallation`).
     "minddy:server-choice:existing": () => deps.useExistingInstallation(),
     "minddy:server-choice:prerequisites": () => deps.prerequisites(),
-    "minddy:server-choice:choose-folder": () => deps.chooseInstallFolder(),
+    "minddy:server-choice:runtime-retry": () => deps.retryRuntime(),
+    "minddy:server-choice:docker-fix": (_event, action) =>
+      action === null ? { error: installMessage("localStartFailed") } : deps.fixDocker(action),
     "minddy:server-choice:install": ({ sender }) =>
       deps.install((progress) => {
         if (!sender.isDestroyed()) sendDesktopEvent(sender, "minddy:server-choice:progress", progress);

@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { latestCompatibilityEntry } from "../lib/self-hosting-release-core.mjs";
+import { assembleKit, desktopServerImages } from "./desktop-self-host-kit.mjs";
 
 /**
  * THE ELECTRON SHELL BUNDLE (MIN-291).
@@ -33,9 +34,12 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * A THIN shell (§1 of docs/desktop-electron.md): main + preload, in bytes.
  * Raised from 200 000 for MIN-1142: the shell must give the instances it
  * installed their own Supabase keys even when their clone predates them, so
- * it carries that logic itself (about 7.5 KB unminified).
+ * it carries that logic itself (about 7.5 KB unminified). Raised again for
+ * MIN-1147: the shell installs, updates, backs up, restores and watches the
+ * local instance itself (its Docker backend, runtime and menu, about 55 KB
+ * unminified), where it used to start a clone's launcher.
  */
-const MAX_BUNDLE_BYTES = 210_000;
+const MAX_BUNDLE_BYTES = 270_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 
@@ -78,14 +82,20 @@ if (desktopPkg.version !== version) {
 }
 
 /**
- * The release the desktop installer clones (MIN-781): the newest published
- * compatibility row, the same one the public installation wizard links to.
- * Injected as a constant so the shell does not bundle the whole table.
+ * The local instance the app runs (MIN-1147): the release's server and
+ * operations images, pinned by digest in a release build, and the kit of
+ * bootstrap scripts and Supabase files it runs against the instance folder.
+ * Injected as constants so the shell does not bundle the compatibility table.
  */
 const compatibility = JSON.parse(
   await readFile(path.join(repo, "deploy", "self-hosted", "compatibility.json"), "utf8")
 );
-const selfHostingRelease = latestCompatibilityEntry(compatibility.entries).minddyRelease;
+const serverImages = desktopServerImages({ version, compatibilityEntry: latestCompatibilityEntry(compatibility.entries) });
+if (!serverImages.pinned) {
+  console.log(`[build:desktop] development build: the local instance runs ${serverImages.server} by tag.`);
+}
+const kit = assembleKit(repo, path.join(OUT_DIR, "self-host"));
+console.log(`[build:desktop] self-hosting kit: ${Object.keys(kit.manifest.files).length} files`);
 
 const result = await build({
   entryPoints: [
@@ -105,7 +115,13 @@ const result = await build({
   // Bundling it here would include it twice — and, most importantly, it reads
   // `app-update.yml` through its own package path.
   external: ["electron", "electron-updater"],
-  define: { __MINDDY_SELF_HOSTING_RELEASE__: JSON.stringify(selfHostingRelease) },
+  define: {
+    __MINDDY_SELF_HOSTING_RELEASE__: JSON.stringify(serverImages.release),
+    __MINDDY_SERVER_IMAGE__: JSON.stringify(serverImages.server),
+    __MINDDY_OPS_IMAGE__: JSON.stringify(serverImages.ops),
+    __MINDDY_SCHEDULER_IMAGE__: JSON.stringify(serverImages.scheduler),
+    __MINDDY_SELF_HOST_KIT_SHA256__: JSON.stringify(kit.sha256),
+  },
   // No minification: when the shell breaks for someone, the call stack is all we have.
   minify: false,
   sourcemap: false,

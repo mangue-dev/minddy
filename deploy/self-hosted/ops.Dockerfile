@@ -71,7 +71,7 @@ COPY scripts/self-hosting-ops.mjs scripts/self-hosting-install.mjs scripts/self-
      scripts/self-hosting-migrate.mjs scripts/self-hosting-encryption.mjs scripts/bootstrap-supabase.mjs \
      scripts/local-supabase-secrets.mjs scripts/prepare-self-hosted-functions.mjs \
      scripts/reconcile-storage-buckets.mjs scripts/verify-supabase-bootstrap.mjs \
-     scripts/self-hosting-backup.mjs scripts/rewrap-data-root.mjs scripts/
+     scripts/self-hosting-backup.mjs scripts/rewrap-data-root.mjs scripts/self-host-root.mjs scripts/
 # The backup verification opens a sample of data keys with the archived root key.
 COPY lib/server/encryption/root-key-crypto.mjs lib/server/encryption/
 COPY --from=inputs /supabase-official supabase-official

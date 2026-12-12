@@ -61,13 +61,20 @@ const SHELL_FILES: Record<string, string> = {
     "downloads, verifies and runs the installers of missing tools; plans, URLs, checksums and scripts live in " +
     "@/lib/desktop/local-toolchain",
   "local-installer.ts":
-    "runs the local installation's commands and folder dialog; probes, steps and parsing live in " +
-    "@/lib/desktop/local-installer",
+    "installs the local instance in the app's data folder; probes, steps and parsing live in " +
+    "@/lib/desktop/local-installer, with regressions in @/lib/desktop/local-installer-runtime.test",
+  "local-instance-store.ts":
+    "reads and writes the instance's files, ports and sealed keys under userData/instances; the state format, " +
+    "ports and key lists live in @/lib/desktop/local-instance",
+  "local-backend.ts":
+    "runs the instance's containers, kit scripts, backups and restores through Docker; container arguments, " +
+    "plans and failure classes live in @/lib/desktop/local-instance and @/lib/desktop/local-docker",
   "local-encryption.ts":
     "writes the instance's encryption settings, keeps the root key copy in safeStorage and drives the maintenance " +
     "passes; parsing and the catch-up loop live in @/lib/desktop/local-encryption",
   "local-runtime.ts":
-    "starts the local self-host launcher and waits for health; its lifecycle lives in " +
+    "starts, updates, watches and stops the local instance, or the launcher of a folder the person owns; update " +
+    "and restart rules live in @/lib/desktop/local-instance, the folder lifecycle in " +
     "@/lib/desktop/local-runtime-lifecycle and @/lib/desktop/local-runtime-platform",
   "local-stack-secrets.ts":
     "writes the managed instance's Supabase keys, creates its loopback Docker network and stops a stack still on the " +

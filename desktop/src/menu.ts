@@ -24,6 +24,16 @@ import { checkForUpdatesManually } from "./updater";
  * minddy Cloud. The menu is REBUILT when the server changes (`rebuildAppMenu`,
  * main.ts) because its labels are set at construction.
  */
+/** The local instance's actions (MIN-1147), when the window shows it. */
+export interface LocalInstanceMenu {
+  restart: () => void;
+  backUp: () => void;
+  restore: () => void;
+  showBackups: () => void;
+  exportDiagnostic: () => void;
+  uninstall: () => void;
+}
+
 export function buildAppMenu(
   window: BrowserWindow,
   server: {
@@ -32,6 +42,7 @@ export function buildAppMenu(
     choose: () => void;
     useCloud: () => void;
   },
+  local?: LocalInstanceMenu,
 ): void {
   const isMac = process.platform === "darwin";
   const serverMenuItems: Electron.MenuItemConstructorOptions[] = [
@@ -50,6 +61,25 @@ export function buildAppMenu(
           {
             label: "Use minddy Cloud",
             click: server.useCloud,
+          },
+        ] as Electron.MenuItemConstructorOptions[])
+      : []),
+    ...(local
+      ? ([
+          {
+            label: "Local Instance",
+            // Wrapped: a menu click passes the menu item as first argument.
+            submenu: [
+              { label: "Restart", click: () => local.restart() },
+              { type: "separator" },
+              { label: "Back Up Now", click: () => local.backUp() },
+              { label: "Restore a Backup…", click: () => local.restore() },
+              { label: "Show Backups", click: () => local.showBackups() },
+              { type: "separator" },
+              { label: "Export Diagnostic…", click: () => local.exportDiagnostic() },
+              { type: "separator" },
+              { label: "Uninstall…", click: () => local.uninstall() },
+            ],
           },
         ] as Electron.MenuItemConstructorOptions[])
       : []),

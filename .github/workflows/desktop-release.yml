@@ -66,6 +66,21 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: npm --prefix desktop ci --ignore-scripts
+
+      - name: Pin the release's server images
+        # MIN-1147: the local instance runs the release's own server and
+        # operations images, pinned by the digests the core release published.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          gh release download "v$RELEASE_VERSION" \
+            --pattern "minddy-v$RELEASE_VERSION-container.txt" \
+            --pattern "minddy-v$RELEASE_VERSION-ops-container.txt" \
+            --dir "$RUNNER_TEMP/release-images"
+          node scripts/desktop-release-images.mjs "$RELEASE_VERSION" "$RUNNER_TEMP/release-images" >> "$GITHUB_ENV"
+
       - name: Install RPM build tooling
         run: sudo apt-get update && sudo apt-get install --yes rpm
 
@@ -189,6 +204,20 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: npm --prefix desktop ci --ignore-scripts
+
+      - name: Pin the release's server images
+        # MIN-1147: the local instance runs the release's own server and
+        # operations images, pinned by the digests the core release published.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          gh release download "v$RELEASE_VERSION" \
+            --pattern "minddy-v$RELEASE_VERSION-container.txt" \
+            --pattern "minddy-v$RELEASE_VERSION-ops-container.txt" \
+            --dir "$RUNNER_TEMP/release-images"
+          node scripts/desktop-release-images.mjs "$RELEASE_VERSION" "$RUNNER_TEMP/release-images" >> "$GITHUB_ENV"
 
       - name: Build unsigned Store submission packages
         env:

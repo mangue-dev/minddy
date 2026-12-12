@@ -1,27 +1,25 @@
 /**
- * The desktop app's local installer, without Electron (MIN-781).
+ * The desktop app's local installer, without Electron (MIN-781, MIN-1147).
  *
- * The app can install self-hosted minddy on the person's computer: check the
- * tools the local profile needs, clone the published release, install its
- * dependencies, record the administrator, then hand over to the existing local
- * runtime (`pnpm self-host:local`): Supabase and the build as their own step,
- * then the start. Last, it creates the account the app signs in with
- * (`local-account.ts`). It runs the documented procedure of the `install-locally` article,
- * not a second one: the same tools, the same release, the same launcher.
+ * The app installs self-hosted minddy on the person's computer with nothing to
+ * set up by hand: it installs Docker and the Supabase CLI when they are
+ * missing, pulls the release's server image (pinned by digest in the app),
+ * prepares the instance's folder (`userData/instances/<id>/`), starts the
+ * database stack and the server, then creates the account the app signs in
+ * with (`local-account.ts`). Nothing is cloned or built on the computer.
  *
  * Everything here is pure so it can be tested; `desktop/src/local-installer.ts`
  * runs it.
  */
 
-import type { ToolchainAction } from "./local-toolchain";
+import { DOCKER_VERSION_PROBE, evaluateDocker } from "./local-docker";
+import { MANAGED_SUPABASE_CLI_VERSION, type ToolchainAction } from "./local-toolchain";
 
-export const MINDDY_REPOSITORY_GIT_URL = "https://github.com/mangue-dev/minddy.git";
-
-/** The tools of the local profile, in the order the window lists them. */
-export const LOCAL_PREREQUISITES = ["git", "node", "pnpm", "supabase", "docker"] as const;
+/** The tools of the local instance, in the order the window lists them. */
+export const LOCAL_PREREQUISITES = ["supabase", "docker"] as const;
 export type LocalPrerequisiteId = (typeof LOCAL_PREREQUISITES)[number];
 
-export type LocalPrerequisiteState = "ready" | "missing" | "outdated" | "stopped";
+export type LocalPrerequisiteState = "ready" | "missing" | "outdated" | "stopped" | "permission";
 
 export interface LocalPrerequisiteResult {
   id: LocalPrerequisiteId;
@@ -36,14 +34,11 @@ export interface ProbeOutput {
   stdout: string;
 }
 
-/** What each tool is called and where to get it. Product names stay untranslated. */
+/** What each tool is called and how the app asks for its version. Product names stay untranslated. */
 export const LOCAL_PREREQUISITE_INFO: Record<
   LocalPrerequisiteId,
   { name: string; url: string; probe: string[] }
 > = {
-  git: { name: "Git", url: "https://git-scm.com/downloads", probe: ["git", "--version"] },
-  node: { name: "Node.js 24", url: "https://nodejs.org/en/download", probe: ["node", "--version"] },
-  pnpm: { name: "pnpm", url: "https://pnpm.io/installation", probe: ["pnpm", "--version"] },
   supabase: {
     name: "Supabase CLI",
     url: "https://supabase.com/docs/guides/local-development/cli/getting-started",
@@ -52,47 +47,36 @@ export const LOCAL_PREREQUISITE_INFO: Record<
   docker: {
     name: "Docker",
     url: "https://www.docker.com/products/docker-desktop/",
-    probe: ["docker", "--version"],
+    probe: DOCKER_VERSION_PROBE,
   },
 };
-
-/** `docker info` answers only when the daemon runs, which `--version` cannot tell. */
-export const DOCKER_DAEMON_PROBE = ["docker", "info", "--format", "{{.ServerVersion}}"];
-
-const MINIMUM_NODE = [24, 22, 3] as const;
 
 function firstVersion(text: string): string | undefined {
   return text.match(/\d+\.\d+(?:\.\d+)?/)?.[0];
 }
 
-/** Node.js 24.22.3 or a later 24.x: the release the local profile is tested on. */
-export function nodeVersionSupported(version: string): boolean {
-  const [major, minor = 0, patch = 0] = version.split(".").map(Number);
-  if (major !== MINIMUM_NODE[0]) return false;
-  if (minor !== MINIMUM_NODE[1]) return minor > MINIMUM_NODE[1];
-  return patch >= MINIMUM_NODE[2];
-}
-
 /**
- * Reads one tool's probe. Docker needs both answers: an installed client with a
- * stopped daemon is the most common failure, and it has its own remedy.
+ * Reads one tool's probe. The Supabase CLI must be the version the app pins:
+ * it decides the images of the database stack, which change only with the
+ * app. Docker is read by `evaluateDocker` (`local-docker.ts`).
  */
 export function evaluatePrerequisite(
   id: LocalPrerequisiteId,
-  probe: ProbeOutput,
-  daemon?: ProbeOutput,
+  probe: ProbeOutput & { output?: string },
 ): LocalPrerequisiteResult {
+  if (id === "docker") {
+    const docker = evaluateDocker(probe);
+    const state = docker.state === "missing" ? "missing" : docker.state;
+    return docker.version ? { id, state, version: docker.version } : { id, state };
+  }
   if (!probe.ok) return { id, state: "missing" };
   const version = firstVersion(probe.stdout);
-  if (id === "node" && (!version || !nodeVersionSupported(version))) {
-    return { id, state: "outdated", version };
-  }
-  if (id === "docker" && !daemon?.ok) return { id, state: "stopped", version };
+  if (version !== MANAGED_SUPABASE_CLI_VERSION) return version ? { id, state: "outdated", version } : { id, state: "outdated" };
   return { id, state: "ready", version };
 }
 
 /** The minddy steps, in the order they run after any tool installation. */
-export const LOCAL_INSTALL_STEPS = ["clone", "dependencies", "configure", "prepare", "start", "account"] as const;
+export const LOCAL_INSTALL_STEPS = ["image", "configure", "prepare", "start", "account"] as const;
 /** A tool installation (`local-toolchain.ts`) or a minddy step. */
 export type LocalInstallStep = ToolchainAction | (typeof LOCAL_INSTALL_STEPS)[number];
 export type LocalInstallStepState = "pending" | "running" | "done" | "skipped" | "failed";
@@ -105,7 +89,6 @@ export type LocalInstallStepState = "pending" | "running" | "done" | "skipped" |
 export const INSTALL_MESSAGE_CODES = [
   "downloadProgress",
   "verifyFailed",
-  "gitWaiting",
   "dockerInstallerOpen",
   "dockerWaiting",
   "dockerTimeout",
@@ -114,13 +97,23 @@ export const INSTALL_MESSAGE_CODES = [
   "linuxSessionRestart",
   "toolStillMissing",
   "installCanceled",
-  "folderNotEmpty",
-  "folderIsInstallation",
   "folderRequired",
   "folderInvalid",
   "serverInvalid",
   "localStartFailed",
   "installBusy",
+  "dockerStopped",
+  "dockerDiskFull",
+  "dockerWslMissing",
+  "dockerPortBusy",
+  "dockerPermission",
+  "dockerOutdated",
+  "dockerPullFailed",
+  "dockerMissing",
+  "noFreePorts",
+  "healthTimeout",
+  "updateRolledBack",
+  "kitInvalid",
 ] as const;
 export type InstallMessageCode = (typeof INSTALL_MESSAGE_CODES)[number];
 export type InstallMessage =
@@ -139,63 +132,12 @@ export interface LocalInstallProgress {
 }
 
 /**
- * What the chosen folder already holds decides where the install starts. An
- * empty or absent folder is cloned; a clone this installer made (a previous
- * attempt that stopped after downloading, marked by `MANAGED_INSTALL_MARKER`)
- * resumes without a second download. A minddy clone the person made
- * themselves is theirs: its branch and `ADMIN_EMAILS` are never touched, it
- * is opened with "Use an existing installation". Anything else is somebody's
- * files and is never written into.
+ * Inside the clone's `.git`: how an installation made by an app before
+ * MIN-1147 (a Git clone) is recognized, so it is adopted as an instance with
+ * the same volumes, data and ports. A clone the person made themselves never
+ * carries it and stays theirs ("Use an existing installation").
  */
-export type LocalInstallFolderState = "absent" | "empty" | "minddy" | "installation" | "occupied";
-
-/** Inside the clone's `.git`, so it never shows as a change in the worktree. */
 export const MANAGED_INSTALL_MARKER = ".git/minddy-desktop-install";
-
-/**
- * Files whose presence tells what the cloned release can do. The installer
- * clones the newest published release, which may predate the steps added
- * with it (MIN-781): without `--prepare-only` the launcher prepares while it
- * starts; without the auto sign-in page the person signs up on the instance.
- */
-export const MANAGED_ACCOUNT_PAGE = "components/auth/desktop-local-sign-in.tsx";
-
-export function launcherSupportsPrepareOnly(launcherSource: string): boolean {
-  return launcherSource.includes('"--prepare-only"');
-}
-
-export function cloneNeeded(folder: LocalInstallFolderState): boolean {
-  return folder === "absent" || folder === "empty";
-}
-
-export function folderAcceptable(folder: LocalInstallFolderState): boolean {
-  return folder === "absent" || folder === "empty" || folder === "minddy";
-}
-
-export function cloneArguments(tag: string, folder: string): string[] {
-  return [
-    "git",
-    "clone",
-    "--depth",
-    "1",
-    "--branch",
-    tag,
-    "--config",
-    "advice.detachedHead=false",
-    MINDDY_REPOSITORY_GIT_URL,
-    folder,
-  ];
-}
-
-export const DEPENDENCIES_ARGUMENTS = ["pnpm", "install", "--frozen-lockfile"];
-
-/**
- * Supabase and the production build, as their own step: a first installation
- * pulls the Supabase images and builds the app, which can outlast the local
- * runtime's readiness deadline. The launcher's `--prepare-only` runs exactly
- * that phase and exits; the runtime then starts in seconds.
- */
-export const PREPARE_ARGUMENTS = ["pnpm", "self-host:local", "--", "--no-open", "--prepare-only"];
 
 /**
  * Sets `ADMIN_EMAILS` in `.env.local`, which the local launcher completes but

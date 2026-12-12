@@ -31,7 +31,12 @@ import {
   type LocalPrerequisiteResult,
 } from "@/lib/desktop/local-installer";
 import { TOOLCHAIN_ACTIONS, type ToolchainAction } from "@/lib/desktop/local-toolchain";
-import { serverGuideUrl, type DesktopServerChoiceState } from "@/lib/desktop/server-choice";
+import { UPDATE_STEPS, type UpdateStep } from "@/lib/desktop/local-instance";
+import {
+  serverGuideUrl,
+  type DesktopServerChoiceState,
+  type LocalRuntimeStatus,
+} from "@/lib/desktop/server-choice";
 import { isPrivateHttpOrigin } from "@/lib/desktop/server-origin";
 import { ENV_LOGO_TINT, type AppEnv } from "@/lib/env";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -42,28 +47,43 @@ type Step = "selfhost" | "existing" | "install" | "progress";
 type T = ReturnType<typeof useTranslations<"DesktopWelcome">>;
 
 const STEP_LABEL: Record<LocalInstallStep, MessageKey<"DesktopWelcome">> = {
-  git: "stepGit",
-  node: "stepNode",
-  pnpm: "stepPnpm",
   supabase: "stepSupabase",
   docker: "stepDocker",
   "docker-start": "stepDockerStart",
-  clone: "stepClone",
-  dependencies: "stepDependencies",
+  "docker-upgrade": "stepDockerUpgrade",
+  "docker-grant": "stepDockerGrant",
+  image: "stepImage",
   configure: "stepConfigure",
   prepare: "stepPrepare",
   start: "stepStart",
   account: "stepAccount",
 };
 
+/** The steps of an update of the local instance (MIN-1147). */
+const UPDATE_STEP_LABEL: Record<UpdateStep, MessageKey<"DesktopWelcome">> = {
+  backup: "updateStepBackup",
+  pull: "stepImage",
+  migrate: "updateStepMigrate",
+  start: "stepStart",
+  check: "updateStepCheck",
+};
+
+/** The button of a start that failed on something the app can fix. */
+const FIX_LABEL: Record<NonNullable<LocalRuntimeStatus["fix"]>, MessageKey<"DesktopWelcome">> = {
+  install: "stepDocker",
+  start: "stepDockerStart",
+  upgrade: "stepDockerUpgrade",
+  grant: "stepDockerGrant",
+  retry: "retry",
+};
+
 /** Where an "Install manually" link sends a failed tool step. */
 const TOOL_DOWNLOAD: Record<ToolchainAction, (typeof LOCAL_PREREQUISITES)[number]> = {
-  git: "git",
-  node: "node",
-  pnpm: "pnpm",
   supabase: "supabase",
   docker: "docker",
   "docker-start": "docker",
+  "docker-upgrade": "docker",
+  "docker-grant": "docker",
 };
 
 function say(t: T, message: InstallMessage | undefined): string {
@@ -201,11 +221,13 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
   /** Numbers each requirements check: only the latest one may answer. */
   const requirementsRequest = useRef(0);
   const [requirements, setRequirements] = useState<LocalPrerequisiteResult[] | null>(null);
-  const [folder, setFolder] = useState("");
-  const [folderMessage, setFolderMessage] = useState("");
   const [progress, setProgress] = useState<Partial<Record<LocalInstallStep, LocalInstallProgress>>>({});
   const [installing, setInstalling] = useState(false);
   const [installError, setInstallError] = useState<InstallMessage | null>(null);
+  // The local instance starting, updating or failed to (MIN-1147). The person
+  // can leave a failure for the other choices; a new status brings it back.
+  const [runtime, setRuntime] = useState<LocalRuntimeStatus | null>(null);
+  const [runtimeDismissed, setRuntimeDismissed] = useState(false);
 
   useEffect(() => {
     const serverChoice = getDesktopBridge()?.serverChoice ?? null;
@@ -214,7 +236,7 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
     void serverChoice.state().then((state) => {
       if (!state) return;
       setChoice(state);
-      setFolder(state.installFolder);
+      setRuntime(state.runtime);
       if (state.isCustomServer) setServerAddress(state.origin);
       // A reload during an installation shows its progress again, with Cancel.
       if (state.installRunning) {
@@ -222,7 +244,7 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
         setInstalling(true);
       }
     });
-    return serverChoice.onInstallProgress((update) => {
+    const stopProgress = serverChoice.onInstallProgress((update) => {
       setProgress((previous) => ({ ...previous, [update.step]: update }));
       // Also ends an installation this page did not start (after a reload).
       if (update.state === "failed") {
@@ -230,6 +252,14 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
         setInstallError(update.detail ?? { code: "localStartFailed" });
       }
     });
+    const stopRuntime = serverChoice.onRuntimeStatus((status) => {
+      setRuntime(status);
+      if (status) setRuntimeDismissed(false);
+    });
+    return () => {
+      stopProgress();
+      stopRuntime();
+    };
   }, []);
 
   const checkRequirements = useCallback(async () => {
@@ -275,6 +305,23 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
   };
   const toolSteps = TOOLCHAIN_ACTIONS.filter((action) => progress[action]);
   const steps: LocalInstallStep[] = [...toolSteps, ...LOCAL_INSTALL_STEPS];
+
+  if (runtime && !runtimeDismissed && !installing) {
+    return (
+      <Frame env={env} crumbs={[{ label: t("runtimeCrumb") }]}>
+        <RuntimeView
+          t={t}
+          status={runtime}
+          release={runtime.release ?? choice?.release ?? ""}
+          bridge={bridge}
+          onOtherOptions={() => {
+            setRuntimeDismissed(true);
+            setStep("selfhost");
+          }}
+        />
+      </Frame>
+    );
+  }
 
   return (
     <Frame
@@ -418,7 +465,9 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
                         ? t("requirementWillReplace", { version: result.version ?? "?" })
                         : result.state === "stopped"
                           ? t("requirementWillStart")
-                          : t("requirementWillInstall");
+                          : result.state === "permission"
+                            ? t("requirementWillGrant")
+                            : t("requirementWillInstall");
                   return (
                     <li key={id} className="flex min-h-10 items-center gap-2.5 border-t border-current/10 px-4 py-1.5 text-sm first:border-t-0">
                       <StateDot state={state} />
@@ -434,35 +483,7 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
             </div>
           </Enter>
           <Enter index={4}>
-            <div className="mt-5 grid gap-4">
-              <div>
-                <span className="text-sm font-medium" id="install-folder-label">
-                  {t("folderLabel")}
-                </span>
-                <div className="mt-1.5 flex gap-2">
-                  <div
-                    aria-labelledby="install-folder-label"
-                    className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md bg-muted px-3 text-sm text-muted-foreground select-text"
-                  >
-                    <HugeiconsIcon icon={Folder01Icon} className="size-4 shrink-0" />
-                    <span className="truncate">{folder}</span>
-                  </div>
-                  <Button
-                    variant="outline"
-                    className="h-10 rounded-full px-4"
-                    onClick={async () => {
-                      const result = await bridge.chooseInstallFolder();
-                      if (result.folder) setFolder(result.folder);
-                      setFolderMessage(say(t, result.error));
-                    }}
-                  >
-                    {t("chooseFolder")}
-                  </Button>
-                </div>
-                {folderMessage && <p role="alert" className="mt-1.5 text-xs text-destructive">{folderMessage}</p>}
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">{t("accountNote")}</p>
-            </div>
+            <p className="mt-5 text-xs leading-relaxed text-muted-foreground">{t("accountNote")}</p>
           </Enter>
           <Enter index={5}>
             <div className="mt-6 flex justify-end">
@@ -544,6 +565,110 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
         </div>
       )}
     </Frame>
+  );
+}
+
+/**
+ * The local instance while it starts or updates, and what to do when it
+ * cannot (MIN-1147): the failure in plain words, the fix the app can run
+ * (start, install or update Docker, give the account access), or a retry.
+ */
+function RuntimeView({
+  t,
+  status,
+  release,
+  bridge,
+  onOtherOptions,
+}: {
+  t: T;
+  status: LocalRuntimeStatus;
+  release: string;
+  bridge: DesktopServerChoiceBridge;
+  onOtherOptions: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<InstallMessage | null>(null);
+  const failed = status.phase === "failed";
+  const updating = status.phase === "updating" || (failed && status.step !== undefined);
+  const current = status.step ? UPDATE_STEPS.indexOf(status.step) : -1;
+  const heading = failed ? t("runtimeFailedHeading") : updating ? t("runtimeUpdatingHeading") : t("runtimeStartingHeading");
+  // Starting says nothing the heading does not: only an update explains itself.
+  const lead = updating && !failed ? t("runtimeUpdatingLead", { version: release }) : undefined;
+  const fix = status.fix;
+  const act = async () => {
+    if (!fix) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = fix === "retry" ? await bridge.retryRuntime() : await bridge.fixDocker(fix);
+      if (result.error) setError(result.error);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div key="runtime">
+      <Enter index={0}>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">{heading}</h1>
+        {lead && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{lead}</p>}
+      </Enter>
+      {updating ? (
+        <Enter index={1}>
+          <ol className="mt-6 grid gap-1" aria-live="polite">
+            {UPDATE_STEPS.map((id, index) => {
+              const state = index < current ? "done" : index > current ? "pending" : failed ? "failed" : "running";
+              return (
+                <li key={id} className="grid grid-cols-[18px_1fr] items-center gap-x-3 py-2.5 text-sm">
+                  <StateDot state={state} />
+                  <span className={cn(state === "pending" && "text-muted-foreground")}>
+                    {t(UPDATE_STEP_LABEL[id], { version: release })}
+                  </span>
+                  {index === current && status.detail && (
+                    <span className={cn("col-start-2 mt-1 text-xs leading-relaxed break-words select-text", failed ? "text-destructive" : "text-muted-foreground")}>
+                      {say(t, status.detail)}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </Enter>
+      ) : (
+        <Enter index={1}>
+          <div className="mt-6 flex min-h-10 items-start gap-3 text-sm" aria-live="polite">
+            {failed ? <StateDot state="failed" /> : <Spinner className="mt-0.5 size-[18px]" />}
+            <span className={cn("leading-relaxed break-words select-text", failed ? "text-destructive" : "text-muted-foreground")}>
+              {say(t, status.detail) || t("startingLocal")}
+            </span>
+          </div>
+        </Enter>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {say(t, error)}
+        </p>
+      )}
+      {failed && (
+        <Enter index={2}>
+          <div className="mt-6 flex justify-end gap-2">
+            <Button variant="outline" className="rounded-full" disabled={busy} onClick={onOtherOptions}>
+              {t("runtimeOtherOptions")}
+            </Button>
+            {fix && (
+              <Button className="rounded-full" disabled={busy} onClick={() => void act()}>
+                {busy && <Spinner className="size-4" />}
+                {t(FIX_LABEL[fix], { version: release })}
+              </Button>
+            )}
+          </div>
+        </Enter>
+      )}
+      {failed && (
+        <Enter index={3}>
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{t("runtimeDiagnosticHint")}</p>
+        </Enter>
+      )}
+    </div>
   );
 }
 

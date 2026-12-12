@@ -212,33 +212,51 @@ corepack prepare pnpm@10.28.0 --activate
 pnpm install --frozen-lockfile
 ```
 
-The desktop app can do these steps itself: choose **Self-host minddy** under
-its sign-in form (or **Connect to a Server…**), then **Install on this
-computer**. It
-checks Git, Node.js 24, pnpm, Supabase CLI and a running Docker daemon and
-installs whatever is missing: Node.js (checksum-verified), pnpm and Supabase CLI
-in an app-owned `toolchain` folder under the app's user data, Git through
-Apple's command line tools dialog (macOS), portable MinGit (Windows) or the
-package manager (Linux), and Docker Desktop (signature-checked, macOS and
-Windows) or Docker Engine (Linux, one `pkexec` prompt; sign out and back in
-afterwards). It asks only for a folder (default `~/minddy`), clones the published
-release tag, runs `pnpm install --frozen-lockfile`, writes `ADMIN_EMAILS` to
-`.env.local`, runs `pnpm self-host:local -- --no-open --prepare-only` (minimal
-Supabase and the production build, without the startup deadline), then starts
-the instance as below. Its last step creates the instance's owner in the local
-Supabase (`owner@local.minddy.app`, administrator through `ADMIN_EMAILS`, named
-after the computer's account) with a generated password kept in the system
-keychain; from then on the app signs that account in by itself whenever the
-window shows this instance, so there is no email or password to type. The
-installer also writes `MINDDY_LOCAL_OWNER_ADMIN=1` (added at the next start to
-an instance installed earlier): the server then waives the second factor for
+The desktop app does not need these steps (MIN-1147): choose **Self-host
+minddy** under its sign-in form (or **Connect to a Server…**), then **Install on
+this computer**. It needs only Docker (Engine 27.0 or later) and the Supabase
+CLI, and installs, updates or starts them: the Supabase CLI binary of the pinned
+version, checked against the SHA-256 the app carries, in an app-owned
+`toolchain` folder under the app's user data, and Docker Desktop
+(signature-checked, macOS and Windows) or Docker Engine (Linux, one `pkexec`
+prompt; sign out and back in afterwards). Nothing is cloned or built. The
+instance lives in `instances/default` under the app's user data (`.env.local`,
+the release's `supabase/` configuration, `instance.json`, logs and backups),
+runs the release's server image pinned by digest in Docker, and has its own
+Supabase project (`minddy_desktop_<8 hex>`), hence its own volumes, and its own
+ports (54321/54322 or the next free block of 100). The bootstrap scripts ship
+inside the app as a kit whose manifest digest the build injects
+(`scripts/desktop-self-host-kit.mjs`); the app runs them in an Electron utility
+process with `MINDDY_SELF_HOST_ROOT` set to the instance folder. Durable keys are
+also sealed with `safeStorage`, so a reinstall over kept volumes reuses them. The
+installer writes `ADMIN_EMAILS`, applies the migrations, starts the server and
+scheduler containers, then creates the instance's owner in the local Supabase
+(`owner@local.minddy.app`, administrator through `ADMIN_EMAILS`, named after the
+computer's account) with a generated password kept in the system keychain; from
+then on the app signs that account in by itself whenever the window shows this
+instance, so there is no email or password to type. The installer also writes
+`MINDDY_LOCAL_OWNER_ADMIN=1`: the server then waives the second factor for
 administrators, but only on the self-hosted edition with a loopback
 `MINDDY_PUBLIC_APP_URL` (`lib/local-owner-admin.ts`), and ignores the marker
 with a warning anywhere else. **Set my password** in the security settings gives
 that account a password for a browser on the same computer and updates the
-keychain copy. A clone
-you prepared yourself keeps its own accounts and normal sign-in. A failed step
-shows its last output line; **Try again** resumes without downloading again.
+keychain copy. A failed step says why in plain words when it recognizes the
+cause (`lib/desktop/local-docker.ts`); **Try again** resumes without downloading
+again.
+
+When the app ships a new release, the next start updates the instance: a
+backup through the ops image (`backup`, the MIN-1145 archive format), the new
+image, the migrations, the start and `/api/health`, and back to the previous
+image if it does not answer. The PostgreSQL major version recorded for the
+instance never changes. The native **minddy > Local Instance** menu restarts,
+backs up, restores (ops image `backup-open` and `restore-database`, into a new
+Supabase project so the current volumes stay), exports a redacted diagnostic
+and uninstalls, keeping or deleting the data. A desktop release build reads the
+pinned images from the release's `minddy-vX-container.txt` and
+`minddy-vX-ops-container.txt` (`scripts/desktop-release-images.mjs`). An
+instance that an app release up to 0.50 installed as a clone is adopted at its
+next start with the same project, ports and keys, and goes through the update
+steps. A clone you prepared yourself keeps its own accounts and normal sign-in.
 
 For a clone you prepared yourself, open the native **minddy** menu, press
 **Alt** first on Windows or Linux, and choose **Connect to a Server… > Use an

@@ -1,70 +1,42 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  cloneArguments,
-  cloneNeeded,
+  LOCAL_INSTALL_STEPS,
   evaluatePrerequisite,
-  folderAcceptable,
-  launcherSupportsPrepareOnly,
   installerCommand,
   lastOutputLine,
   loginShellPathProbe,
-  nodeVersionSupported,
   withAdminEmail,
   withConfigOverrides,
   withLocalOwnerAdmin,
 } from "./local-installer";
+import { MANAGED_SUPABASE_CLI_VERSION } from "./local-toolchain";
 
 describe("local installer prerequisites", () => {
-  it("accepts Node.js 24.22.3 and later 24.x only", () => {
-    expect(nodeVersionSupported("24.22.3")).toBe(true);
-    expect(nodeVersionSupported("24.30.0")).toBe(true);
-    expect(nodeVersionSupported("24.22.2")).toBe(false);
-    expect(nodeVersionSupported("24.22.1")).toBe(false);
-    expect(nodeVersionSupported("22.12.0")).toBe(false);
-    expect(nodeVersionSupported("25.0.0")).toBe(false);
-  });
-
-  it("tells a missing tool, an old Node.js and a stopped Docker daemon apart", () => {
-    expect(evaluatePrerequisite("git", { ok: false, stdout: "" })).toEqual({ id: "git", state: "missing" });
-    expect(evaluatePrerequisite("node", { ok: true, stdout: "v22.12.0\n" })).toEqual({
-      id: "node",
+  it("accepts only the pinned Supabase CLI, and replaces any other", () => {
+    expect(evaluatePrerequisite("supabase", { ok: false, stdout: "" })).toEqual({ id: "supabase", state: "missing" });
+    expect(evaluatePrerequisite("supabase", { ok: true, stdout: `${MANAGED_SUPABASE_CLI_VERSION}\n` }).state).toBe("ready");
+    expect(evaluatePrerequisite("supabase", { ok: true, stdout: "2.90.0\n" })).toEqual({
+      id: "supabase",
       state: "outdated",
-      version: "22.12.0",
+      version: "2.90.0",
     });
-    expect(evaluatePrerequisite("node", { ok: true, stdout: "v24.22.3" }).state).toBe("ready");
-    expect(
-      evaluatePrerequisite("docker", { ok: true, stdout: "Docker version 28.1.1, build 4eba377" }, { ok: false, stdout: "" }),
-    ).toEqual({ id: "docker", state: "stopped", version: "28.1.1" });
-    expect(evaluatePrerequisite("docker", { ok: true, stdout: "Docker version 28.1.1" }, { ok: true, stdout: "28.1.1" }).state).toBe("ready");
   });
 
-
+  it("tells a missing, stopped, refused, old and ready Docker apart", () => {
+    expect(evaluatePrerequisite("docker", { ok: false, stdout: "", output: "docker: command not found" }).state).toBe("missing");
+    expect(
+      evaluatePrerequisite("docker", { ok: false, stdout: "28.1.1|", output: "Cannot connect to the Docker daemon at unix:///var/run/docker.sock" }),
+    ).toMatchObject({ state: "stopped" });
+    expect(evaluatePrerequisite("docker", { ok: true, stdout: "28.1.1|28.1.1" })).toEqual({ id: "docker", state: "ready", version: "28.1.1" });
+    expect(evaluatePrerequisite("docker", { ok: true, stdout: "24.0.7|24.0.7" }).state).toBe("outdated");
+  });
 });
 
 describe("local installer steps", () => {
-  it("clones into an absent or empty folder, resumes a clone, and never writes into other files", () => {
-    expect(cloneNeeded("absent")).toBe(true);
-    expect(cloneNeeded("empty")).toBe(true);
-    expect(cloneNeeded("minddy")).toBe(false);
-    expect(folderAcceptable("minddy")).toBe(true);
-    // A clone the person made is theirs: open it as an existing installation.
-    expect(folderAcceptable("installation")).toBe(false);
-    expect(folderAcceptable("occupied")).toBe(false);
+  it("downloads the image, configures, prepares, starts and signs in, with no folder to choose", () => {
+    expect(LOCAL_INSTALL_STEPS).toEqual(["image", "configure", "prepare", "start", "account"]);
   });
-
-  it("clones the pinned release tag shallowly into the chosen folder", () => {
-    const args = cloneArguments("v0.20.1", "/Users/someone/minddy");
-    expect(args.slice(0, 2)).toEqual(["git", "clone"]);
-    expect(args).toEqual(expect.arrayContaining(["--depth", "1", "--branch", "v0.20.1"]));
-    expect(args.at(-1)).toBe("/Users/someone/minddy");
-  });
-
-  it("adapts to a cloned release that predates its newer steps", () => {
-    expect(launcherSupportsPrepareOnly('} else if (arg === "--prepare-only") {')).toBe(true);
-    expect(launcherSupportsPrepareOnly('} else if (arg === "--keep-backend") {')).toBe(false);
-  });
-
 
   it("records the instance's administrator once", () => {
     expect(withAdminEmail("", "owner@local.minddy.app")).toBe("ADMIN_EMAILS=owner@local.minddy.app\n");
@@ -108,9 +80,9 @@ describe("local installer processes", () => {
   });
 
   it("runs tools directly on POSIX and quotes them for cmd.exe on Windows", () => {
-    expect(installerCommand("darwin", ["git", "clone", "/Users/some one/minddy"])).toEqual({
-      command: "git",
-      args: ["clone", "/Users/some one/minddy"],
+    expect(installerCommand("darwin", ["supabase", "stop", "/Users/some one/minddy"])).toEqual({
+      command: "supabase",
+      args: ["stop", "/Users/some one/minddy"],
     });
     const windows = installerCommand("win32", ["git", "clone", "C:\\Users\\some one\\minddy"]);
     expect(windows.command).toBe("cmd.exe");

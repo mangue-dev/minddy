@@ -181,3 +181,14 @@ export async function setLocalAccountPassword(root: string, password: string): P
     return false;
   }
 }
+
+/**
+ * MIN-1147: the clone the app installed became an instance folder. The
+ * managed account follows it, with the same password, since the data (and
+ * the account in it) is the same.
+ */
+export function moveLocalAccount(from: string, to: string): void {
+  const stored = readStored();
+  if (!stored || path.resolve(stored.root) !== path.resolve(from)) return;
+  writeFileSync(accountFile(), `${JSON.stringify({ ...stored, root: to }, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+}

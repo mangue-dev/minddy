@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /** MIN-379 — Storage buckets: they are not included in a SQL schema dump. */
 import { spawnSync } from "node:child_process";
-import { dirname, resolve } from "node:path";
+import { selfHostRoot } from "./self-host-root.mjs";
+import { dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = resolve(SCRIPT_DIR, "..");
+const ROOT_DIR = selfHostRoot(SCRIPT_DIR);
 const EXPECTED_BUCKETS = {
   attachments: { public: false, file_size_limit: 20 * 1024 * 1024 },
   "project-icons": { public: true, file_size_limit: 25 * 1024 * 1024 },

@@ -20,4 +20,5 @@
 !scripts/verify-supabase-bootstrap.mjs
 !scripts/self-hosting-backup.mjs
 !scripts/rewrap-data-root.mjs
+!scripts/self-host-root.mjs
 !lib/server/encryption/root-key-crypto.mjs

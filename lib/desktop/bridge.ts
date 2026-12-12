@@ -22,14 +22,15 @@ import type {
   LocalPrerequisiteId,
   LocalPrerequisiteResult,
 } from "@/lib/desktop/local-installer";
-import type { DesktopServerChoiceState } from "@/lib/desktop/server-choice";
+import type { LocalDockerFix } from "@/lib/desktop/ipc-contract";
+import type { DesktopServerChoiceState, LocalRuntimeStatus } from "@/lib/desktop/server-choice";
 import type { LocalAccountSession } from "@/lib/desktop/local-account";
 
 /**
  * The self-hosting page's actions (MIN-781). The main process answers them
  * only from the app's own bundled document, `minddy-app://welcome/`. Like every member,
- * they never take a path: the installation folder is chosen in the native
- * dialog and stays in the main process.
+ * they never take a path: the instance lives in the app's own data folder, and
+ * an existing installation is chosen in the native dialog.
  */
 export interface DesktopServerChoiceBridge {
   state(): Promise<DesktopServerChoiceState | null>;
@@ -37,10 +38,14 @@ export interface DesktopServerChoiceBridge {
   connect(origin: string): Promise<{ error?: InstallMessage }>;
   useExistingInstallation(): Promise<{ error?: InstallMessage }>;
   prerequisites(): Promise<LocalPrerequisiteResult[]>;
-  chooseInstallFolder(): Promise<{ folder?: string; error?: InstallMessage }>;
   install(): Promise<{ error?: InstallMessage }>;
   cancelInstall(): void;
   onInstallProgress(handler: (progress: LocalInstallProgress) => void): () => void;
+  /** Starts the local instance again after a failure (MIN-1147). */
+  retryRuntime(): Promise<{ error?: InstallMessage }>;
+  /** Starts, installs, upgrades or opens Docker to the account, then starts the instance again. */
+  fixDocker(action: LocalDockerFix): Promise<{ error?: InstallMessage }>;
+  onRuntimeStatus(handler: (status: LocalRuntimeStatus | null) => void): () => void;
   openToolDownload(tool: LocalPrerequisiteId): void;
   /** Leave the page for the selected server, cancelling an installation in progress. */
   close(): void;
