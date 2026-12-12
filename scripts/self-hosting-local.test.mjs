@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import http from "node:http";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 import {
@@ -11,34 +13,37 @@ import {
   assertPortAvailable,
   browserCommand,
   help,
+  instanceRuntimeEnvironment,
   parseArgs,
+  prepareInstance,
   productionBuildIsCurrent,
+  stackEnvironment,
   schedulerEnv,
   startScheduler,
   stopScheduler,
 } from "./self-hosting-local.mjs";
 
+const DEFAULTS = {
+  port: null,
+  open: true,
+  stopBackendOnExit: true,
+  prepareOnly: false,
+  rebuild: false,
+  instance: null,
+  stop: false,
+  destroy: false,
+  yes: false,
+};
+
 test("the local self-hosting command uses minddy's dedicated port", () => {
-  assert.deepEqual(parseArgs([]), {
-    port: DEFAULT_LOCAL_PORT,
-    open: true,
-    stopBackendOnExit: true,
-    prepareOnly: false,
-    rebuild: false,
-  });
+  assert.deepEqual(parseArgs([]), DEFAULTS);
   assert.equal(DEFAULT_LOCAL_PORT, 6463);
   assert.equal(parseArgs(["--", "--port", "16463"]).port, 16463);
   assert.match(help(), /6463/);
 });
 
 test("the local launcher opens the right client and owns backend shutdown", () => {
-  assert.deepEqual(parseArgs(["--no-open", "--keep-backend"]), {
-    port: DEFAULT_LOCAL_PORT,
-    open: false,
-    stopBackendOnExit: false,
-    prepareOnly: false,
-    rebuild: false,
-  });
+  assert.deepEqual(parseArgs(["--no-open", "--keep-backend"]), { ...DEFAULTS, open: false, stopBackendOnExit: false });
   assert.deepEqual(browserCommand("http://localhost:6463/signup", "darwin"), {
     command: "open",
     args: ["http://localhost:6463/signup"],
@@ -81,13 +86,14 @@ test("an occupied loopback port stops startup with a recovery command", async ()
   }
 });
 
-test("the production build is reused only for the same release and origin", () => {
+test("the production build is reused for the same release, whatever instance serves it", () => {
   const directory = mkdtempSync(join(tmpdir(), "minddy-local-build-"));
   const buildDirectory = join(directory, ".next");
   const buildIdFile = join(buildDirectory, "BUILD_ID");
   const stateFile = join(buildDirectory, "minddy-self-host-build.json");
   mkdirSync(buildDirectory);
   writeFileSync(buildIdFile, "build-id\n", "utf8");
+  // A state written before MIN-858 still carries the address it was built for.
   writeFileSync(
     stateFile,
     `${JSON.stringify({ version: "1.2.3", appUrl: "http://localhost:6463", revision: "abc123" })}\n`,
@@ -95,48 +101,110 @@ test("the production build is reused only for the same release and origin", () =
   );
 
   try {
-    assert.equal(
-      productionBuildIsCurrent({
-        buildIdFile,
-        stateFile,
-        version: "1.2.3",
-        appUrl: "http://localhost:6463",
-        revision: "abc123",
-      }),
-      true,
-    );
+    assert.equal(productionBuildIsCurrent({ buildIdFile, stateFile, version: "1.2.3", revision: "abc123" }), true);
     // A checkout that pulled new commits under the same version rebuilds.
-    assert.equal(
-      productionBuildIsCurrent({
-        buildIdFile,
-        stateFile,
-        version: "1.2.3",
-        appUrl: "http://localhost:6463",
-        revision: "def456",
-      }),
-      false,
-    );
-    assert.equal(
-      productionBuildIsCurrent({
-        buildIdFile,
-        stateFile,
-        version: "1.2.4",
-        appUrl: "http://localhost:6463",
-      }),
-      false,
-    );
-    assert.equal(
-      productionBuildIsCurrent({
-        buildIdFile,
-        stateFile,
-        version: "1.2.3",
-        appUrl: "http://localhost:16463",
-      }),
-      false,
-    );
+    assert.equal(productionBuildIsCurrent({ buildIdFile, stateFile, version: "1.2.3", revision: "def456" }), false);
+    assert.equal(productionBuildIsCurrent({ buildIdFile, stateFile, version: "1.2.4" }), false);
+    rmSync(buildIdFile);
+    assert.equal(productionBuildIsCurrent({ buildIdFile, stateFile, version: "1.2.3", revision: "abc123" }), false);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("a named instance is chosen with --instance, and stopping or deleting needs one (MIN-858)", () => {
+  assert.deepEqual(parseArgs(["--", "--instance", "test", "--port", "7000"]), { ...DEFAULTS, instance: "test", port: 7000 });
+  assert.equal(parseArgs(["--instance", "test", "--stop"]).stop, true);
+  assert.deepEqual(parseArgs(["--instance", "test", "--destroy", "--yes"]), { ...DEFAULTS, instance: "test", destroy: true, yes: true });
+  assert.throws(() => parseArgs(["--stop"]), /--stop needs --instance/);
+  assert.throws(() => parseArgs(["--destroy"]), /--destroy needs --instance/);
+  assert.throws(() => parseArgs(["--instance", "test", "--stop", "--destroy"]), /cannot be combined/);
+  assert.throws(() => parseArgs(["--instance", "test", "--yes"]), /--yes only confirms --destroy/);
+  assert.throws(() => parseArgs(["--instance", "test", "--stop", "--port", "7000"]), /takes no other option/);
+  assert.throws(() => parseArgs(["--instance", "../etc"]), /--instance expects a name/);
+  assert.throws(() => parseArgs(["--instance"]), /--instance expects a name/);
+  assert.match(help(), /--instance <name>/);
+});
+
+test("a named instance gets its own folder, remembers its ports and follows --port", async () => {
+  const repoRoot = mkdtempSync(join(tmpdir(), "minddy-local-instance-"));
+  const repository = fileURLToPath(new URL("..", import.meta.url));
+  const quiet = () => {};
+  try {
+    mkdirSync(join(repoRoot, "supabase", "migrations"), { recursive: true });
+    mkdirSync(join(repoRoot, "supabase", "email-templates"));
+    writeFileSync(join(repoRoot, "supabase", "config.toml"), readFileSync(join(repository, "supabase", "config.toml")));
+    writeFileSync(join(repoRoot, "supabase", "migrations", "fixture-first.sql"), "select 1;\n");
+    writeFileSync(join(repoRoot, "supabase", "email-templates", "confirm-signup.html"), "<p></p>\n");
+
+    const first = await prepareInstance("test", { repoRoot, isFree: async () => true, log: quiet });
+    assert.equal(first.dir, join(repoRoot, ".minddy", "instances", "test"));
+    assert.equal(first.state.projectId, "minddy-test");
+    const config = readFileSync(join(first.dir, "supabase", "config.toml"), "utf8");
+    assert.match(config, /^project_id = "minddy-test"$/m);
+    assert.match(config, new RegExp(`^site_url = "http://localhost:${first.state.ports.app}"$`, "m"));
+    assert.ok(existsSync(join(first.dir, "supabase", "migrations", "fixture-first.sql")));
+    assert.ok(existsSync(join(first.dir, "supabase", "email-templates", "confirm-signup.html")));
+    // The repository's own configuration is never edited.
+    assert.match(readFileSync(join(repoRoot, "supabase", "config.toml"), "utf8"), /^project_id = "minddy"$/m);
+
+    // A new migration reaches the instance; a removed one leaves it.
+    rmSync(join(repoRoot, "supabase", "migrations", "fixture-first.sql"));
+    writeFileSync(join(repoRoot, "supabase", "migrations", "fixture-second.sql"), "select 2;\n");
+    const again = await prepareInstance("test", { repoRoot, isFree: async () => false, log: quiet });
+    assert.deepEqual(again.state, first.state);
+    assert.ok(!existsSync(join(first.dir, "supabase", "migrations", "fixture-first.sql")));
+    assert.ok(existsSync(join(first.dir, "supabase", "migrations", "fixture-second.sql")));
+
+    const moved = await prepareInstance("test", { repoRoot, port: 7100, isFree: async () => true, log: quiet });
+    assert.deepEqual(moved.state.ports, { ...first.state.ports, app: 7100 });
+    assert.match(readFileSync(join(first.dir, "supabase", "config.toml"), "utf8"), /^site_url = "http:\/\/localhost:7100"$/m);
+
+    writeFileSync(join(first.dir, "instance.json"), "{");
+    await assert.rejects(prepareInstance("test", { repoRoot, log: quiet }), /not readable/);
+  } finally {
+    rmSync(repoRoot, { recursive: true, force: true });
+  }
+});
+
+test("a named instance's server reads its own environment, never the clone's .env.local", () => {
+  const env = instanceRuntimeEnvironment(
+    { MINDDY_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55521", CRON_SECRET: "x" },
+    "http://localhost:6475",
+    { PATH: "/bin", MINDDY_PUBLIC_SUPABASE_URL: "https://elsewhere.example" },
+  );
+  assert.equal(env.MINDDY_PUBLIC_SUPABASE_URL, "http://127.0.0.1:55521");
+  assert.equal(env.MINDDY_PUBLIC_APP_URL, "http://localhost:6475");
+  assert.equal(env.PATH, "/bin");
+
+  // The switch Next itself honours: with it set, `.env.local` is not loaded.
+  const project = mkdtempSync(join(tmpdir(), "minddy-next-env-"));
+  try {
+    writeFileSync(join(project, ".env.local"), "MINDDY_TEST_FROM_FILE=leaked\n");
+    const probe = `const { loadEnvConfig } = require(require.resolve("@next/env", { paths: [require.resolve("next/package.json")] })); loadEnvConfig(${JSON.stringify(project)}, false, { info() {}, error() {} }); process.stdout.write(process.env.MINDDY_TEST_FROM_FILE ?? "absent");`;
+    const run = (extra) => spawnSync(process.execPath, ["-e", probe], {
+      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      encoding: "utf8",
+      // Next skips `.env.local` under NODE_ENV=test, which CI sets: the
+      // probe loads it as `next start` does.
+      env: { PATH: process.env.PATH, NODE_ENV: "production", ...extra },
+    });
+    // @next/env is Next's own dependency: pnpm keeps it out of the root node_modules.
+    const loaded = run({});
+    assert.equal(loaded.stdout, "leaked", loaded.stderr);
+    const skipped = run({ __NEXT_PROCESSED_ENV: env.__NEXT_PROCESSED_ENV });
+    assert.equal(skipped.stdout, "absent", skipped.stderr);
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test("the CLI addresses an instance's stack with that instance's keys", () => {
+  const env = stackEnvironment(
+    { SUPABASE_AUTH_JWT_SECRET: "s", SUPABASE_NETWORK_ID: "minddy_local", MINDDY_DATA_ROOT_KEY: "k" },
+    { PATH: "/bin" },
+  );
+  assert.deepEqual(env, { PATH: "/bin", SUPABASE_AUTH_JWT_SECRET: "s", SUPABASE_NETWORK_ID: "minddy_local" });
 });
 
 test("the local scheduler calls the app on the loopback with the instance's CRON_SECRET (MIN-865)", () => {

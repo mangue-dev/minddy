@@ -23,6 +23,7 @@
 
 import { parseEnvFile } from "./local-account";
 import { withEnvValue } from "./local-installer";
+import { tomlValue, withProjectId, withTomlValue } from "../../scripts/supabase-config-toml.mjs";
 
 /** The app port the window's local policy is tied to (`LOCAL_INSTANCE_ORIGIN`). */
 export const LOCAL_APP_PORT = 6463;
@@ -30,7 +31,11 @@ export const LOCAL_APP_PORT = 6463;
 export const CONTAINER_APP_PORT = 3000;
 
 export interface LocalInstancePorts {
-  /** minddy, on the loopback. Fixed until MIN-858 gives a second instance its own origin. */
+  /**
+   * minddy, on the loopback. Fixed: the window's local policy is tied to it. A
+   * second instance beside this one runs from a clone (`pnpm self-host:local --
+   * --instance <name>`, MIN-858), on ports that stay out of the app's first blocks.
+   */
   app: number;
   /** The Supabase API gateway (`[api] port`). */
   api: number;
@@ -169,46 +174,6 @@ export function configPorts(configText: string): Omit<LocalInstancePorts, "app">
   };
 }
 
-function sectionRange(lines: string[], section: string): [number, number] | null {
-  const start = lines.findIndex((line) => line.trim() === `[${section}]`);
-  if (start < 0) return null;
-  let end = start + 1;
-  while (end < lines.length && !/^\s*\[/.test(lines[end])) end += 1;
-  return [start, end];
-}
-
-function tomlValue(text: string, section: string, key: string): string | null {
-  const lines = text.split(/\r?\n/);
-  const range = sectionRange(lines, section);
-  if (!range) return null;
-  for (let index = range[0] + 1; index < range[1]; index += 1) {
-    const match = new RegExp(`^\\s*${key}\\s*=\\s*(.+?)\\s*(?:#.*)?$`).exec(lines[index]);
-    if (match) return match[1];
-  }
-  return null;
-}
-
-/** Sets `key = value` in `[section]`, after its existing keys when it is new. */
-function withTomlValue(text: string, section: string, key: string, value: string): string {
-  const lines = text.split("\n");
-  const range = sectionRange(lines, section);
-  if (!range) {
-    const trimmed = text.replace(/\n*$/, "");
-    return `${trimmed}\n\n[${section}]\n${key} = ${value}\n`;
-  }
-  const pattern = new RegExp(`^(\\s*)${key}\\s*=`);
-  for (let index = range[0] + 1; index < range[1]; index += 1) {
-    if (pattern.test(lines[index])) {
-      lines[index] = `${pattern.exec(lines[index])![1]}${key} = ${value}`;
-      return lines.join("\n");
-    }
-  }
-  let insert = range[1];
-  while (insert > range[0] + 1 && lines[insert - 1].trim() === "") insert -= 1;
-  lines.splice(insert, 0, `${key} = ${value}`);
-  return lines.join("\n");
-}
-
 /**
  * The release's `supabase/config.toml`, rendered for one instance: its
  * project (hence its volumes), its ports, and the PostgreSQL major its data
@@ -216,8 +181,7 @@ function withTomlValue(text: string, section: string, key: string, value: string
  * existing instance: that takes a dump and a restore the person agrees to.
  */
 export function renderSupabaseConfig(template: string, state: LocalInstanceState): string {
-  if (!/^\s*project_id\s*=/m.test(template)) throw new Error("The release's supabase/config.toml has no project_id.");
-  let text = template.replace(/^(\s*)project_id\s*=.*$/m, `$1project_id = "${state.projectId}"`);
+  let text = withProjectId(template, state.projectId);
   text = withTomlValue(text, "api", "port", String(state.ports.api));
   text = withTomlValue(text, "db", "port", String(state.ports.db));
   text = withTomlValue(text, "db", "shadow_port", String(state.ports.shadow));

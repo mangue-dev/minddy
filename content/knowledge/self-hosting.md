@@ -107,6 +107,14 @@ app owns shutdown and later restarts. A terminal-owned `pnpm self-host:local`
 process is a troubleshooting fallback only and must be stopped before the app
 can reclaim the folder.
 
+To run a second instance beside the everyday one, for a test or a branch, run
+`pnpm self-host:local -- --instance <name>` in a clone. It gets its own
+Supabase project (`minddy-<name>`), accounts, data and ports, kept in the
+clone's `.minddy/instances/<name>/` folder, without changing the clone's own
+configuration. `--instance <name> --stop` stops its Supabase stack and keeps the
+data; `--instance <name> --destroy` deletes the instance and its data after the
+name is typed to confirm.
+
 A local instance runs its scheduled jobs (routines, Numo's background work,
 page rewriting, Smart Fill, Smart Assign, search indexing, file cleanup) only
 while it runs: the launcher starts the scheduler with the app and stops it with
