@@ -20,6 +20,7 @@
 // Buttons prevent `pointerdown`/`mousedown`, so a tap never takes the focus
 // away from the editor (which would close the keyboard and the toolbar).
 
+import { useDictationAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
@@ -253,6 +254,8 @@ export function MobileEditorToolbar({
   const tDictate = useTranslations("Dictate");
   // /api/transcribe needs a session: no microphone where nobody is signed in.
   const signedIn = !!useAuthOptional()?.user;
+  // Without speech to text (MIN-851) the microphone is not offered.
+  const dictationAvailable = useDictationAvailable();
   const colorName = useTranslations("Categories.colors");
   const [focused, setFocused] = useState(() => editor.isFocused);
   const [sheet, setSheet] = useState<"blocks" | "mentions" | "color" | null>(null);
@@ -448,7 +451,7 @@ export function MobileEditorToolbar({
             <div ref={carouselRef} onScroll={scrollProps.onScroll}
               className="no-scrollbar flex h-full min-w-0 flex-1 snap-x snap-mandatory items-center overflow-x-auto overflow-y-hidden overscroll-x-contain max-[743px]:px-[10%] max-[743px]:scroll-px-[10%]"
               style={{ touchAction: "pan-x" }}>
-              {signedIn && (
+              {signedIn && dictationAvailable && (
                 <ToolbarButton
                   label={dictation.status === "recording" ? tDictate("stop") : tDictate("start")}
                   active={dictation.status !== "idle"}

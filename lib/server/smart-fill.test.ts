@@ -215,7 +215,8 @@ describe("smartFillAnswersToRaw", () => {
  * only knows this contract.
  */
 
-const { getAppConfigValuesMock, getUserByIdMock, hasUsageBudgetMock, runDecisionMock, fromMock } = vi.hoisted(() => ({
+const { getAppConfigValuesMock, getUserByIdMock, hasUsageBudgetMock, runDecisionMock, fromMock, hasAiMock } = vi.hoisted(() => ({
+  hasAiMock: vi.fn<(userId: string) => Promise<boolean>>(async () => true),
   getAppConfigValuesMock: vi.fn<() => Promise<Record<string, string | null>>>(),
   getUserByIdMock: vi.fn(),
   hasUsageBudgetMock: vi.fn<() => Promise<boolean>>(),
@@ -229,6 +230,7 @@ vi.mock("@/lib/server/app-config", () => ({
 vi.mock("@/lib/server/usage", () => ({
   hasUsageBudget: hasUsageBudgetMock,
 }));
+vi.mock("@/lib/server/ai-availability", () => ({ hasAi: hasAiMock }));
 vi.mock("@/lib/server/decisions/runner", () => ({
   runDecision: runDecisionMock,
 }));
@@ -437,6 +439,12 @@ describe("resolveSmartFillPayer", () => {
       status: "backlog",
       ...overrides,
     });
+
+  it("starts no Smart Fill for an account without AI (MIN-851)", async () => {
+    hasAiMock.mockResolvedValueOnce(false);
+    await expect(resolve()).resolves.toBeNull();
+    expect(hasAiMock).toHaveBeenCalledWith("user-1");
+  });
 
   it("bills direct and Numo-style creations to their actor", async () => {
     await expect(resolve()).resolves.toEqual({ userId: "user-1", scope: "created", title: true });

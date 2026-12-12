@@ -8,6 +8,8 @@ import { useTranslations } from "next-intl";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
 import { SplitButton } from "@/components/ui/split-button";
+import { Button } from "@/components/ui/button";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { NumoIcon } from "@/components/numo-icon";
 import { cn } from "@/lib/utils";
 import { isClosedStatus, issueIdentifier } from "@/lib/issue-constants";
@@ -47,6 +49,8 @@ export const SubIssuesSection = memo(function SubIssuesSection({
   const tIssue = useTranslations("Issue");
   const create = useCreateOptional();
   const { openIntent } = useAssistantPanelActions();
+  // Without AI (MIN-851) there is no "Split with Numo".
+  const numoAvailable = useNumoAvailable();
   const identifier = issueIdentifier(projectKey, issue.number);
   const children = useMemo(
     () =>
@@ -122,7 +126,13 @@ export const SubIssuesSection = memo(function SubIssuesSection({
         </div>
       )}
 
-      {!readOnly && create && (
+      {!readOnly && create && !onAddExisting && !numoAvailable ? (
+        // Nothing left in the menu: the main action alone.
+        <Button variant="outline" size="lg" className="w-full" onClick={createSubIssue}>
+          <HugeiconsIcon icon={Add01Icon} data-icon="inline-start" />
+          {t("createSubIssue")}
+        </Button>
+      ) : !readOnly && create && (
         // The size of a wizard's main button: the section's one action, across its width.
         <SplitButton
           variant="outline"
@@ -148,10 +158,12 @@ export const SubIssuesSection = memo(function SubIssuesSection({
                   {t("addExistingSubIssue")}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem onSelect={splitWithNumo}>
-                <NumoIcon className="size-4" />
-                {t("splitWithNumo")}
-              </DropdownMenuItem>
+              {numoAvailable && (
+                <DropdownMenuItem onSelect={splitWithNumo}>
+                  <NumoIcon className="size-4" />
+                  {t("splitWithNumo")}
+                </DropdownMenuItem>
+              )}
             </>
           }
         >

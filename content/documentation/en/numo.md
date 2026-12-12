@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 49,
-  "sourceRevision": 49,
+  "revision": 50,
+  "sourceRevision": 50,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-12",
+  "updatedAt": "2026-12-13",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -105,14 +105,16 @@
       "lib/server/numo/project-instructions-prompt.ts",
       "lib/server/mcp-oauth.ts",
       "lib/server/mcp-setup.ts",
-      "lib/mcp-connection.ts"
+      "lib/mcp-connection.ts",
+      "components/home/home-ai-setup-notice.tsx",
+      "lib/use-ai-availability.ts"
     ]
   },
   "review": {
-    "revision": 49,
-    "fact": "agent:claude-code (MIN-1105: the invitation line under Numo on Home, written by minddy and not repeated by the summary; checked against components/home/home-invitations.tsx and lib/server/numo/home-brief-prompt.ts; no figure affected); agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1097 Auto router: Numo's model on minddy Cloud follows the sorted difficulty of each request, source audit against lib/server/assistant/conversation-config.ts and lib/server/ai-router.ts; no figure shows this; existing figures kept, not recaptured); agent:claude-code (MIN-1097 tiers: personal-key requests are sorted and run the model and reasoning level of their difficulty, source audit against lib/server/assistant/conversation-config.ts and lib/server/assistant/model-preferences.ts; no figure shows this); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-861: Numo MCP connections on a loopback instance. Measured on 2026-12-12: dynamic registration with http://localhost:6463 and http://127.0.0.1:6463 callbacks accepted by Notion, Linear, Atlassian, PostHog, Canva, Sentry, Supabase, Vercel, Stripe, monday, PayPal, Airtable, Webflow, Wix, Hugging Face and Cloudflare bindings, each authorization page reached without a redirect error; Figma refuses registration (403) whatever the callback; Asana, HubSpot and Slack have no registration endpoint; no sign-in completed, no tool call, no token refresh; consoles of Asana, HubSpot, Slack and Google not checked; error mapping checked against lib/server/mcp-oauth.ts, lib/server/mcp-setup.ts and components/settings/account-mcp-clients.tsx, covered by lib/server/mcp-oauth.test.ts, lib/server/mcp-setup.test.ts and lib/server/mcp-routes.test.ts; no figure affected; agent review, not human acceptance)",
-    "language": "agent:claude-code (en MIN-1105 passages, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1092 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1097 Auto router passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-861 passage written from the code; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-12"
+    "revision": 50,
+    "fact": "agent:claude-code (MIN-1105: the invitation line under Numo on Home, written by minddy and not repeated by the summary; checked against components/home/home-invitations.tsx and lib/server/numo/home-brief-prompt.ts; no figure affected); agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1097 Auto router: Numo's model on minddy Cloud follows the sorted difficulty of each request, source audit against lib/server/assistant/conversation-config.ts and lib/server/ai-router.ts; no figure shows this; existing figures kept, not recaptured); agent:claude-code (MIN-1097 tiers: personal-key requests are sorted and run the model and reasoning level of their difficulty, source audit against lib/server/assistant/conversation-config.ts and lib/server/assistant/model-preferences.ts; no figure shows this); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-861: Numo MCP connections on a loopback instance. Measured on 2026-12-12: dynamic registration with http://localhost:6463 and http://127.0.0.1:6463 callbacks accepted by Notion, Linear, Atlassian, PostHog, Canva, Sentry, Supabase, Vercel, Stripe, monday, PayPal, Airtable, Webflow, Wix, Hugging Face and Cloudflare bindings, each authorization page reached without a redirect error; Figma refuses registration (403) whatever the callback; Asana, HubSpot and Slack have no registration endpoint; no sign-in completed, no tool call, no token refresh; consoles of Asana, HubSpot, Slack and Google not checked; error mapping checked against lib/server/mcp-oauth.ts, lib/server/mcp-setup.ts and components/settings/account-mcp-clients.tsx, covered by lib/server/mcp-oauth.test.ts, lib/server/mcp-setup.test.ts and lib/server/mcp-routes.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-851: features hidden without AI for the account, checked against lib/use-ai-availability.ts, lib/server/ai-availability.ts, lib/settings-sections.ts and the Home notice; not checked in the running app; no figure recaptured)",
+    "language": "agent:claude-code (en MIN-1105 passages, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1092 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1097 Auto router passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-861 passage written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-851 passage with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-13"
   },
   "related": [
     "code-work",
@@ -142,7 +144,7 @@
       "src": "/documentation/en/work-with-numo-workflow.webp",
       "alt": "Numo demonstration conversation with page context, a priority-change request and its saved answer.",
       "caption": "Existing demonstration thread, localized for display. The saved answer names AUR-11 and AUR-7; this capture does not prove a new execution.",
-      "revision": 49,
+      "revision": 50,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -159,7 +161,7 @@
       "src": "/documentation/en/numo-permissions-and-approvals-workflow.svg",
       "alt": "Permission matrix for Numo project actions, personal connections and routines.",
       "caption": "Project access and explicit instructions limit Numo actions; external content cannot grant permission.",
-      "revision": 49,
+      "revision": 50,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -220,7 +222,7 @@
       "src": "/documentation/en/numo-execution-model-flow.svg",
       "alt": "Diagram: Persist the intent, message and request UUID. Claim turn, checkpoint tools and their outcomes. Wait for your answer when input is needed. Replay durable events; reconcile uncertain writes.",
       "caption": "Read the stages in order. Persist the intent, message and request UUID. Claim turn, checkpoint tools and their outcomes. Wait for your answer when input is needed. Replay durable events; reconcile uncertain writes.",
-      "revision": 49,
+      "revision": 50,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -252,7 +254,7 @@
       "src": "/documentation/en/numo-mcp-connections-workflow.webp",
       "alt": "Personal MCP settings, empty connection list and Add another MCP server control.",
       "caption": "Numo connections are personal; project routines use the project owner’s connections.",
-      "revision": 49,
+      "revision": 50,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -269,7 +271,7 @@
       "src": "/documentation/en/numo-mcp-connections-config-workflow.webp",
       "alt": "Notion connection wizard showing the sign-in method known from the catalog.",
       "caption": "Sign-in step for a catalog service. No credentials were entered and no server was contacted.",
-      "revision": 49,
+      "revision": 50,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -378,7 +380,7 @@ When there is no summary, Numo introduces itself under the greeting instead: a s
 
 When a project invitation waits for you, a line under Numo's message says who invites you to which project, with **Join** and **Decline**; **Join** opens the project. minddy writes this line itself, so it is always there while the invitation waits, and Numo's summary does not repeat it. See [Invite people to a project](/docs/projects#project-members).
 
-Once you write, the greeting and the summary stay at the top of the conversation you start under them on **Home**, the summary as Numo's opening message; without a summary, the conversation starts with your message. It is saved as Numo's first message of that conversation: Numo reads it when it answers, as the continuation of what it said, and the panel and the history show it too. Above the composer, up to four suggestions written with the summary replace the usual rows, or none when nothing specific fits. They also serve as quick answers, for example **Yes, do it on your own from now on**, and each one is a complete request. Choosing one fills the composer without sending it. With Numo in the background off, **Home** opens on the greeting, Numo's introduction and the usual rows, with no summary. On an instance without AI, there is no conversation: **Home** shows the greeting and your account notices, such as pending invitations or the desktop app.
+Once you write, the greeting and the summary stay at the top of the conversation you start under them on **Home**, the summary as Numo's opening message; without a summary, the conversation starts with your message. It is saved as Numo's first message of that conversation: Numo reads it when it answers, as the continuation of what it said, and the panel and the history show it too. Above the composer, up to four suggestions written with the summary replace the usual rows, or none when nothing specific fits. They also serve as quick answers, for example **Yes, do it on your own from now on**, and each one is a complete request. Choosing one fills the composer without sending it. With Numo in the background off, **Home** opens on the greeting, Numo's introduction and the usual rows, with no summary. When your account has no AI, there is no conversation: **Home** shows the greeting, your account notices, such as pending invitations or the desktop app, and a link to add a key, or a warning that no AI is configured if you are an administrator. See [Without AI](/docs/ai-settings-and-usage#without-ai).
 
 ### Numo in the background {#background}
 

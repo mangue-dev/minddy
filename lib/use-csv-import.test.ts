@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   mergeMapping: vi.fn(),
 }));
 
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries: vi.fn() }),

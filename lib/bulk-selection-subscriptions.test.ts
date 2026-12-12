@@ -11,6 +11,10 @@ import { useBulkSelectionActions } from "./use-bulk-selection-actions";
 import type { Issue } from "./types";
 
 const chord = vi.hoisted(() => ({ current: null as string | null }));
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock("next/navigation", () => ({ usePathname: () => "/all" }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
 vi.mock("sonner", async (importOriginal) => ({

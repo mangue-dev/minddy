@@ -1,5 +1,6 @@
 "use client";
 
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { projectPath } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Add01Icon, Copy01Icon, Csv01Icon, Delete02Icon, Download01Icon, File02Icon, FileDownloadIcon, Link01Icon, PrinterIcon, Upload06Icon, StarIcon, StarOffIcon, TextAlignLeftIcon } from "@hugeicons/core-free-icons";
@@ -75,6 +76,8 @@ export function usePageDocumentMenu({
   const { canWrite } = useProjectCapabilities(projectId);
   const share = useShare();
   const promotePage = usePromotePage(projectId);
+  // Promoting hands the page to Numo: not offered without AI (MIN-851).
+  const numoAvailable = useNumoAvailable();
   const [target, setTarget] = useState<{ id: string; title: string } | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   // "Move to trash" from any page menu (tree row, right-click, page header)
@@ -312,14 +315,14 @@ export function usePageDocumentMenu({
           onSelect: () => onToggleFavorite(page),
         },
         copyAction,
-        {
-          // The notebook's gesture, for a whole page (MIN-684).
+        // The notebook's gesture, for a whole page (MIN-684).
+        ...(numoAvailable ? [{
           id: "promote-to-issue",
           label: t("promoteToIssue"),
           keywords: ["ticket", "issue", "promote", "promouvoir", "convertir", "convert", "numo"],
           icon: <NumoIcon animated={false} className="size-4" />,
           onSelect: () => void promotePage(page),
-        },
+        }] : []),
         {
           id: "publish",
           label: t("publish"),

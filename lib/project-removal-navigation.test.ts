@@ -22,6 +22,10 @@ const state = vi.hoisted(() => ({
 }));
 const project = { id: "project", owner_id: "owner", name: "Project", key: "PRJ" } as Project;
 state.projects = [project];
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: state.pathname.split("/")[2] }),
   usePathname: () => state.pathname,

@@ -50,6 +50,7 @@ import {
   useAssistantContext,
   useAssistantPanelActions,
 } from "@/lib/assistant-panel-context";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { issuesPageContext } from "@/lib/assistant-issue-context";
 import { NumoIcon } from "@/components/numo-icon";
 import { ProjectWelcomeCard } from "@/components/project-welcome-card";
@@ -158,6 +159,8 @@ function ProjectBoard() {
   // Project readers (MIN-693) browse the board without creating anything.
   const { canWrite } = useProjectCapabilities(projectId);
   const { open: openAssistant, openIntent } = useAssistantPanelActions();
+  // Without AI (MIN-851) the empty board does not offer Numo.
+  const numoAvailable = useNumoAvailable();
   const appTabs = useOptionalAppTabSession();
   // No new tab on the phone (MIN-967): the family entry opens the board here.
   const mobile = useMobileLayout() === true;
@@ -562,7 +565,7 @@ function ProjectBoard() {
                   {t("newIssue")}
                 </Button>
               ) : null}
-              {isOwner && (
+              {isOwner && numoAvailable && (
                 <Button
                   type="button"
                   variant="outline"

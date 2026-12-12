@@ -23,6 +23,7 @@ import {
   PROMPT_ATTACHMENT_COLUMNS,
 } from "./attachment-parts";
 import { commentDisplay, type CommentDisplay } from "./comment-live";
+import { hasAi } from "@/lib/server/ai-availability";
 import { startNumoIntent } from "@/lib/server/numo/start-intent";
 import { executeNumoTurn } from "@/lib/server/numo/turns";
 import {
@@ -200,6 +201,8 @@ async function runSharedSurfaceMention(input: {
   destination: NumoSurfaceDestination;
   createResponse: () => Promise<{ id: string; display: CommentDisplay }>;
 }): Promise<void> {
+  // Without AI (MIN-851) Numo does not answer, and posts no placeholder.
+  if (!(await hasAi(input.actorId))) return;
   let display: CommentDisplay | null = null;
   let eventId: string | null = null;
   try {

@@ -29,6 +29,10 @@ const h = vi.hoisted(() => ({
     model: string | null; default_model: string | null; providers: unknown[];
   },
 }));
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock("@/lib/use-ai-decisions-query", () => ({
   useAiDecisionsQuery: () => ({ data: h.decisions ?? undefined, error: null }),
   useSaveAiDecisions: () => ({ mutate: h.saveDecisions }),

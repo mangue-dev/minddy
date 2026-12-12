@@ -53,8 +53,14 @@ describe("resolveOnboardingState", () => {
     expect(state.visible).toBe(false);
   });
 
-  it("does not treat a BYOK key as Numo discovery", () => {
-    expect(completed(resolve([], { hasAiKey: true }))).toEqual([]);
+  it("does not treat having AI as Numo discovery", () => {
+    expect(completed(resolve([], { hasAi: true }))).toEqual([]);
+  });
+
+  it("leaves the Numo step out of the journey of an account without AI (MIN-851)", () => {
+    const state = resolve(["project", "tickets", "invite", "mcp"], { hasAi: false });
+    expect(state.steps.map((step) => step.id)).not.toContain("numo");
+    expect(state.allComplete).toBe(true);
   });
 
   it("requires explicit Numo discovery even after completing the other new steps", () => {

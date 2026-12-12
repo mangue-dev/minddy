@@ -1899,15 +1899,16 @@
     "greetFridayNoName": "Fin de la semana",
     "greetWeekend": "Que tengas un buen fin de semana, {name}",
     "greetWeekendNoName": "Que tengas un buen fin de semana",
-    "smartAssignWarningTitle": "Smart Assign no está completamente configurado",
-    "smartAssignWarningDesc": "Nunca se elige a un miembro sin regla de asignación: sus incidencias vuelven a ti.",
-    "smartAssignWarningMissing": "{count, plural, one {# miembro de {total} sin una regla} other {# miembros de {total} sin una regla}}",
     "desktopBannerText": "minddy también está disponible como aplicación de escritorio",
     "desktopBannerCta": "Descargar",
     "desktopBannerDismiss": "No volver a mostrar",
     "pwaInstallHint": "Instalar minddy en este dispositivo",
     "pwaInstallTitle": "Instalar minddy",
-    "invitationLine": "<b>{inviter}</b> te invita a unirte a <b>{project}</b>."
+    "invitationLine": "<b>{inviter}</b> te invita a unirte a <b>{project}</b>.",
+    "aiSetupInvite": "Numo y Smart Fill necesitan una clave de API de IA.",
+    "aiSetupCta": "Añadir una clave",
+    "aiSetupWarningTitle": "No hay ninguna IA configurada",
+    "aiSetupWarningDesc": "Numo, Smart Fill y el dictado quedan ocultos para quien no tenga clave. Cada miembro añade la suya en los ajustes de IA."
   },
   "GlobalBoard": {
     "emptyNoProject": "Crea tu primer proyecto"

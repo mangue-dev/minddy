@@ -30,6 +30,7 @@ import { eventKey } from "@/lib/keyboard/event-key";
 import { isTypingTarget } from "@/lib/keyboard/keyboard-context";
 import { innermostHovered } from "@/lib/keyboard/hover-keys";
 import type { Issue } from "@/lib/types";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 
 /**
  * “@” does not live on the same key depending on the layout: Shift+2 in QWERTY
@@ -90,7 +91,10 @@ function createAskNumo<T>() {
       };
     }, []);
 
+    // Without AI (MIN-851) "@" is no shortcut: the key is left alone.
+    const numoAvailable = useNumoAvailable();
     useEffect(() => {
+      if (!numoAvailable) return;
       const onKey = (e: KeyboardEvent) => {
         if (!isAtSign(e)) return;
         // Never during an entry: “@” is a character (a mention, a
@@ -107,7 +111,7 @@ function createAskNumo<T>() {
       };
       window.addEventListener("keydown", onKey, true);
       return () => window.removeEventListener("keydown", onKey, true);
-    }, []);
+    }, [numoAvailable]);
 
     const value = useMemo(() => ({ register }), [register]);
 

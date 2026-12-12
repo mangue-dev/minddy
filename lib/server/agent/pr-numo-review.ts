@@ -12,6 +12,7 @@ import {
   failNumoSurfaceEvent,
   reserveNumoSurfaceEvent,
 } from "@/lib/server/numo/surface-conversations";
+import { hasAi } from "@/lib/server/ai-availability";
 import { executeNumoTurn } from "@/lib/server/numo/turns";
 import { getServiceClient } from "@/lib/supabase-service";
 import type { PrScope } from "./pr-scope";
@@ -39,6 +40,8 @@ export async function startNumoPrReview(input: {
   readOnlyProject?: boolean;
 }): Promise<StartedNumoIntent | null> {
   const { scope, userId, supabase } = input;
+  // The paying account has no AI (MIN-851): Numo does not answer.
+  if (!(await hasAi(userId))) return null;
   const service = getServiceClient();
   let eventId: string | null = null;
   try {

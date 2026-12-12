@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { SecondarySidebarHeader } from "@/components/secondary-sidebar";
 import { matchesFilter } from "@/components/sidebar-filter-field";
 import { MobileCreateButton, MobileNumoButton } from "./mobile-nav-actions";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { Sheet, SheetTitle } from "@/components/ui/sheet";
 import { MobileSheetContent } from "@/components/ui/mobile-sheet";
 import { openInbox } from "@/lib/inbox-launcher";
@@ -89,6 +90,7 @@ export const MobileNavigation = memo(function MobileNavigation({ sections, initi
   onSearch: () => void;
 }) {
   const t = useTranslations("Nav");
+  const numoAvailable = useNumoAvailable();
   const pathname = usePathname();
   const sidebarId = useId();
   const focusTarget = useRef<HTMLElement>(null);
@@ -180,7 +182,11 @@ export const MobileNavigation = memo(function MobileNavigation({ sections, initi
   const pageNavigation: MobileMenuNavigation = { onBrowse: () => {}, onNavigate, headerHost: shownTab === "page" ? headerHost : null };
   return <>
     <nav ref={navRef} aria-label={t("mainNavigation")} data-mobile-navigation data-typing={typing ? "" : undefined} className="fixed inset-x-0 bottom-0 z-40 flex justify-center pb-[max(1rem,env(safe-area-inset-bottom))] app-desktop:hidden">
-      <div className="grid h-12 w-[min(100%-2rem,320px)] grid-cols-5 grid-rows-1 items-center rounded-full border border-border bg-background shadow-lg">
+      {/* Without AI the Numo slot leaves (MIN-851): four slots, as wide each. */}
+      <div className={cn(
+        "grid h-12 grid-rows-1 items-center rounded-full border border-border bg-background shadow-lg",
+        numoAvailable ? "w-[min(100%-2rem,320px)] grid-cols-5" : "w-[min(100%-2rem,256px)] grid-cols-4",
+      )}>
         {/* The menu first: it opens the navigation sheet, where the account
             and every destination live. The inbox takes Home's former slot. */}
         <button data-mobile-menu-trigger data-nav-slot="menu" type="button" aria-label={t("goTo")} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => onOpenChange(true)} className={NAV_SLOT}><AppIcon icon={Menu09Icon} className="size-[22px]" /></button>
@@ -189,7 +195,7 @@ export const MobileNavigation = memo(function MobileNavigation({ sections, initi
           <AppIcon icon={InboxIcon} className="size-[22px]" />
           {inboxCount > 0 && <span aria-hidden className="absolute top-2.5 right-[calc(50%-14px)] size-2 rounded-full bg-primary ring-2 ring-background" />}
         </button>
-        <MobileNumoButton />
+        {numoAvailable ? <MobileNumoButton /> : null}
         <MobileCreateButton />
       </div>
       {/* The progressive blur behind the pill, over what scrolls under it.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDictationAvailable } from "@/lib/use-ai-availability";
 import { PAGE_SCROLL, PAGE_TITLE_FIELD } from "@/components/page-heading";
 import { objectiveBoardHref } from "@/lib/app-urls";
 import type { JSONContent } from "@tiptap/core";
@@ -315,6 +316,8 @@ export function ObjectiveDetail({
   const descriptionEdited = useRef(false);
   /** The microphone, stored in the menu: this is how you turn it on. */
   const dictateRef = useRef<DictateButtonHandle>(null);
+  // Without speech to text (MIN-851) the menu does not offer dictation.
+  const dictationAvailable = useDictationAvailable();
   const mod = useModKey();
   /** The project board, filtered on this objective — the button and ⌘O lead there. */
   const issuesHref = objectiveBoardHref(projectId, objective.id);
@@ -568,13 +571,15 @@ export function ObjectiveDetail({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                disabled={numoBusy}
-                onSelect={() => dictateRef.current?.toggle()}
-              >
-                <HugeiconsIcon icon={Mic01Icon} />
-                {t("dictateEditTooltip")}
-              </DropdownMenuItem>
+              {dictationAvailable && (
+                <DropdownMenuItem
+                  disabled={numoBusy}
+                  onSelect={() => dictateRef.current?.toggle()}
+                >
+                  <HugeiconsIcon icon={Mic01Icon} />
+                  {t("dictateEditTooltip")}
+                </DropdownMenuItem>
+              )}
               {/* Which MODIFIES the objective on one side of the line, which REMOVES it from
  the other: without it, the trash is one step away from dictation,
  in a menu that you open without looking. */}

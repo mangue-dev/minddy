@@ -1,5 +1,6 @@
 "use client";
 
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { FilterMenu, filterFacet, filterToggle } from "@/components/filter-menu";
 import { ObjectivePill } from "@/components/objective-label";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
@@ -638,7 +639,7 @@ export function BoardToolbar({
   onUpdateActiveView,
   onRenameView,
   onDeleteView,
-  withNumo = true,
+  withNumo: withNumoProp = true,
   withShare = true,
   shareProjectId,
   onAskAI,
@@ -699,6 +700,8 @@ export function BoardToolbar({
   /** Deep link for a saved view, or the cycle pill when `view` is null. */
   viewHref: (view: View | null) => string;
 }) {
+  // Without AI (MIN-851) the AI affordances are absent everywhere.
+  const withNumo = useNumoAvailable() && withNumoProp;
   const [createOpen, setCreateOpen] = useState(false);
   // "Save as new view" from the Save split button: same create flow, but the
   // config to save already exists — no Numo description step.

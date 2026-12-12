@@ -8,6 +8,10 @@ import { trackPageCreation } from './page-creation-settlement';
 import { buildOptimisticPage } from './optimistic-page';
 
 const { open, reportError } = vi.hoisted(() => ({ open: vi.fn(), reportError: vi.fn() }));
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@/lib/assistant-panel-context', () => ({ useAssistantPanelActions: () => ({ open }) }));
 vi.mock('@/components/pages/database-import-dialog', () => ({ DatabaseImportDialog: () => createElement('div', { 'data-import-wizard': true }) }));

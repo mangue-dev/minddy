@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert01Icon, ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import {useEffect, useRef, useState} from "react";
@@ -351,8 +352,10 @@ export function NumoReviewGroup({
     setReviewOn(project.feedback_review_enabled !== false);
     setSkipOn(project.feedback_review_skip_over_budget === true);
   }, [project]);
+  // Numo's review is AI: no card without it (MIN-851).
+  const hasAi = useAiRoleAvailable("llm");
 
-  if (!project) return null;
+  if (!project || !hasAi) return null;
 
   const patch = async (
     field: "feedback_review_enabled" | "feedback_review_skip_over_budget",
@@ -448,8 +451,10 @@ export function FeedbackTranslationGroup({
   useEffect(() => {
     if (project) setOn(project.feedback_translate_enabled !== false);
   }, [project]);
+  // Translation is AI: no card without it (MIN-851).
+  const hasAi = useAiRoleAvailable("llm");
 
-  if (!project) return null;
+  if (!project || !hasAi) return null;
 
   // NULL in base = never entered: the review falls back to the local by
   // default of the app, and the selector therefore shows the same thing as it.

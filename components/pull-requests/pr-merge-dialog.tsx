@@ -1,5 +1,6 @@
 "use client";
 
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -60,17 +61,20 @@ export function PrMergeDialog({
 }) {
   const t = useTranslations("PullRequests");
   const tCommon = useTranslations("Common");
-  const [tab, setTab] = useState<"numo" | "manual">("numo");
+  // Without AI (MIN-851) the dialog is the manual merge alone, with no tabs.
+  const withNumo = useNumoAvailable();
+  const firstTab = withNumo ? "numo" : "manual";
+  const [tab, setTab] = useState<"numo" | "manual">(firstTab);
   const [draft, setDraft] = useState<MergeCommitMessageDraft | null>(null);
   const [edited, setEdited] = useState(false);
 
   // Each opening starts on Numo with the forge's commit. Resetting on close
   // too means the next opening never shows the last edit for a frame.
   useEffect(() => {
-    setTab("numo");
+    setTab(firstTab);
     setDraft(null);
     setEdited(false);
-  }, [open]);
+  }, [open, firstTab]);
 
   const shown = edited ? draft : defaultDraft;
   const edit = (patch: Partial<MergeCommitMessageDraft>) => {
@@ -96,6 +100,7 @@ export function PrMergeDialog({
           {/* On a phone the two labels and their icons are wider than the
               sheet: the tabs share its width by their text, without the
               icons, and a label that still does not fit is cut short. */}
+          {withNumo ? (
           <TabsList variant="line" className={cn(TAB_LIST_DENSE, "min-w-0 app-mobile:h-auto app-mobile:min-h-11")}>
             <TabsTrigger value="numo" className={cn(TAB_TRIGGER_DENSE, MERGE_TAB_TRIGGER)}>
               <NumoIcon animated={false} className="app-mobile:hidden" />
@@ -106,6 +111,7 @@ export function PrMergeDialog({
               <span className="min-w-0 text-balance">{t("mergeTabManual")}</span>
             </TabsTrigger>
           </TabsList>
+          ) : null}
           <TabsContent value="numo" className="mt-4 flex flex-col gap-3">
             <p className="text-sm text-muted-foreground">{t("mergeAutoHint")}</p>
             <Button
@@ -117,7 +123,7 @@ export function PrMergeDialog({
               {t("mergeGenerateThenMerge")}
             </Button>
           </TabsContent>
-          <TabsContent value="manual" className="mt-4 flex flex-col gap-3">
+          <TabsContent value="manual" className={cn("flex flex-col gap-3", withNumo && "mt-4")}>
             <p className="text-sm text-muted-foreground">{t("confirmMergeDescription")}</p>
             {shown ? (
               <div className="grid gap-3">

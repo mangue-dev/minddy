@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   runLlmDecision: vi.fn(),
   metadata: { numo_background: true } as Record<string, unknown>,
   hasNumoWakeLeft: vi.fn(),
+  hasAi: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -24,6 +25,7 @@ vi.mock("@/lib/supabase-service", () => ({
 vi.mock("./wake-context", () => ({ loadWakeInput: mocks.loadWakeInput }));
 vi.mock("./wake", () => ({ hasNumoWakeLeft: mocks.hasNumoWakeLeft, numoWake: async () => "started" }));
 vi.mock("@/lib/server/usage", () => ({ hasUsageBudget: mocks.hasUsageBudget }));
+vi.mock("@/lib/server/ai-availability", () => ({ hasAi: mocks.hasAi }));
 vi.mock("@/lib/server/app-config", () => ({ getAppConfigValues: async () => ({}) }));
 vi.mock("@/lib/server/after-safe", () => ({ afterOrNow: () => {} }));
 vi.mock("@/lib/server/decisions/decision-model", () => ({ runModelDecision: mocks.runModelDecision }));
@@ -59,6 +61,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.loadWakeInput.mockResolvedValue(input());
   mocks.hasUsageBudget.mockResolvedValue(true);
+  mocks.hasAi.mockResolvedValue(true);
   mocks.hasNumoWakeLeft.mockResolvedValue(true);
   mocks.metadata = { numo_background: true };
 });
@@ -123,6 +126,15 @@ describe("triageNumoEventBatch", () => {
     });
     const wake = vi.fn(async () => { throw new Error("wake down"); });
     await expect(triageNumoEventBatch(batch, { wake })).resolves.toBe("wake_failed");
+  });
+
+  it("decides nothing for a user without AI (MIN-851)", async () => {
+    mocks.hasAi.mockResolvedValue(false);
+    await expect(triageNumoEventBatch(batch)).resolves.toBe("no_ai");
+    expect(mocks.hasAi).toHaveBeenCalledWith("user-1");
+    expect(mocks.loadWakeInput).not.toHaveBeenCalled();
+    expect(mocks.runModelDecision).not.toHaveBeenCalled();
+    expect(mocks.runLlmDecision).not.toHaveBeenCalled();
   });
 
   it("pays for no decision once the user's daily wakes are spent", async () => {

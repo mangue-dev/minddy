@@ -16,6 +16,10 @@ const mocks = vi.hoisted(() => ({
   saveDraft: vi.fn(), projects: [] as Project[],
   closeDialog: null as { onSave: () => void; onDiscard: () => void } | null,
 }));
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock("@/lib/use-app-router", () => ({ useAppRouter: () => ({ push: mocks.push }) }));
 vi.mock("next-intl", () => ({
   useLocale: () => "en",

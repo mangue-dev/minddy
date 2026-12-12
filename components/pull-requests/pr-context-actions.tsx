@@ -32,6 +32,7 @@ import {
   type PullRequestListItem,
 } from "@/lib/agent-api";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { prReviewCommentsQueryOptions } from "@/lib/pr-activity-query";
 import { buildPullRequestFixPrompt, buildPullRequestNumoFixPrompt } from "@/lib/pr-fix-prompt";
 import { prStateTransitionActions, type EditablePrState } from "@/lib/pr-state-transition";
@@ -100,6 +101,7 @@ export function usePrContextActions({
   const promptLabel = usePromptActionLabel();
   const tCommon = useTranslations("Common");
   const { openIntent } = useAssistantPanelActions();
+  const numoAvailable = useNumoAvailable();
   // The row whose menu is open, and when it opened: only reads answered
   // after that moment count as this opening's own.
   const [menu, setMenu] = useState<{ prId: string; openedAt: number } | null>(null);
@@ -264,7 +266,8 @@ export function usePrContextActions({
           });
           const projectId = pr.project?.id ?? null;
           const head = data?.pr?.head ?? pr.head_branch;
-          actions.push({
+          // Without AI (MIN-851) there is no "Fix with Numo".
+          if (numoAvailable) actions.push({
             id: "pr-fix-numo",
             label: t("fixWithNumo"),
             icon: <NumoIcon className="size-4" />,
@@ -290,7 +293,7 @@ export function usePrContextActions({
       }
       return actions;
     },
-    [acting, menu, onMerge, openIntent, pullRequests, settled, promptDelivery, announcePrompt, promptLabel, t, tCommon],
+    [acting, menu, onMerge, openIntent, numoAvailable, pullRequests, settled, promptDelivery, announcePrompt, promptLabel, t, tCommon],
   );
 
   const dialog = useMemo(() => {

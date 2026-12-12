@@ -1899,15 +1899,16 @@
     "greetFridayNoName": "Ende der Woche",
     "greetWeekend": "Ein schönes Wochenende, {name}",
     "greetWeekendNoName": "Ein schönes Wochenende",
-    "smartAssignWarningTitle": "Smart Assign ist nicht vollständig eingerichtet",
-    "smartAssignWarningDesc": "Ein Mitglied ohne Zuweisungsregel wird nie ausgewählt: Seine Tickets kommen zu dir zurück.",
-    "smartAssignWarningMissing": "{count, plural, one {# Mitglied von {total} ohne eine Regel} other {# Mitglieder von {total} ohne eine Regel}}",
     "desktopBannerText": "minddy gibt es auch als Desktop-App",
     "desktopBannerCta": "Herunterladen",
     "desktopBannerDismiss": "Nicht mehr anzeigen",
     "pwaInstallHint": "minddy auf diesem Gerät installieren",
     "pwaInstallTitle": "minddy installieren",
-    "invitationLine": "<b>{inviter}</b> lädt dich ein, <b>{project}</b> beizutreten."
+    "invitationLine": "<b>{inviter}</b> lädt dich ein, <b>{project}</b> beizutreten.",
+    "aiSetupInvite": "Numo und Smart Fill brauchen einen API-Schlüssel für KI.",
+    "aiSetupCta": "Schlüssel hinzufügen",
+    "aiSetupWarningTitle": "Keine KI eingerichtet",
+    "aiSetupWarningDesc": "Numo, Smart Fill und das Diktieren bleiben ohne Schlüssel ausgeblendet. Jedes Mitglied fügt seinen eigenen in den KI-Einstellungen hinzu."
   },
   "GlobalBoard": {
     "emptyNoProject": "Erstelle dein erstes Projekt"

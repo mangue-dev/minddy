@@ -27,6 +27,7 @@
 // which allows the row field to be THE SAME in the PR panel and in
 // the diff view of a commit.
 
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { focusFieldIn } from "@/lib/focus-field";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -311,12 +312,14 @@ export function ForgeMarkdownField({
     if (editorApiRef.current) editorApiRef.current.focus();
     else pendingFocusRef.current = true;
   }, [focusSignal]);
+  // Without AI (MIN-851) Numo is not offered: it would not answer.
+  const numoAvailable = useNumoAvailable();
   const mentions = useMemo(() => ({
     // The LOGIN, never a displayed name: it is what the text carries and
     // what the forge resolves in notification. Numo leads the list — she is
     // the only mention minddy processes herself.
     options: [
-      { type: "numo" as const, id: NUMO_MENTION_ID, label: "Numo" },
+      ...(numoAvailable ? [{ type: "numo" as const, id: NUMO_MENTION_ID, label: "Numo" }] : []),
       ...members.map((m) => ({
         type: "forge" as const,
         id: m.login,
@@ -326,7 +329,7 @@ export function ForgeMarkdownField({
     ],
     scan: forgeMentionScanner(members),
     onQuery: () => setWantsMentions(true),
-  }), [members]);
+  }), [members, numoAvailable]);
 
   return (
     <DocumentEditor

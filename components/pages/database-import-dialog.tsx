@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Upload01Icon } from "@hugeicons/core-free-icons";
 import { createUuid } from "@/lib/create-uuid";
@@ -69,8 +70,10 @@ export function DatabaseImportDialog({
   const [error, setError] = useState("");
   const mappingTouched = useRef(false);
   const source = prepared?.sources.find((source) => source.id === sourceId);
+  // Without AI (MIN-851) the column types stay the detected ones: no request.
+  const aiAvailable = useAiRoleAvailable("llm");
   useEffect(() => {
-    if (!source || source.native) return;
+    if (!source || source.native || !aiAvailable) return;
     mappingTouched.current = false;
     const abort = new AbortController();
     void fetch("/api/projects/" + projectId + "/pages/import-plan", {
@@ -104,7 +107,7 @@ export function DatabaseImportDialog({
       })
       .catch(() => {});
     return () => abort.abort();
-  }, [source, projectId]);
+  }, [source, projectId, aiAvailable]);
   const changeColumns = (
     update: (columns: ImportColumn[]) => ImportColumn[],
   ) => {

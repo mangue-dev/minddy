@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { Suspense, useState } from "react";
 import { GitBranchIcon as GitBranch, ImportIcon, Link01Icon, MessageMultiple01Icon as MessagesSquare, PlugIcon as Plug, RepeatIcon as Repeat, Settings02Icon as Settings2, TagsIcon as Tags, UserGroupIcon as Users } from "@hugeicons/core-free-icons";
 import { useAppRouter } from "@/lib/use-app-router";
@@ -24,6 +25,7 @@ import { SmartAssignSection } from "@/components/settings/smart-assign-section";
 import {
   PROJECT_SETTINGS_DEFAULT_TAB,
   canOpenProjectSettingsTab,
+  isSettingsTabShown,
   type ProjectSettingsTab,
 } from "@/lib/settings-sections";
 import type { SidebarBrowseTarget } from "@/components/secondary-sidebar";
@@ -67,6 +69,8 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
     id,
     project?.smart_assign_enabled === true && project.owner_id === user?.id,
   );
+  // Without AI (MIN-851) the tabs of AI features are left out.
+  const hasAi = useAiRoleAvailable("llm");
   const smartAssignIncomplete =
     members.length > 1 &&
     userIdsWithoutRule(
@@ -186,7 +190,8 @@ function ProjectSettingsInner({ browse, projectId }: { browse?: SidebarBrowseTar
       content: <ProjectSharesSection projectId={project.id} isOwner={isOwner} />,
     },
   ];
-  const tabs = allTabs.filter((tab) => canOpenProjectSettingsTab(tab.value, isOwner));
+  const tabs = allTabs.filter((tab) =>
+    canOpenProjectSettingsTab(tab.value, isOwner) && isSettingsTabShown(tab.value, hasAi));
 
   return (
     <>

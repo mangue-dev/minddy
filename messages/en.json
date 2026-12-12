@@ -1899,15 +1899,16 @@
     "greetFridayNoName": "End of the week",
     "greetWeekend": "Have a good weekend, {name}",
     "greetWeekendNoName": "Have a good weekend",
-    "smartAssignWarningTitle": "Smart Assign isn't fully set up",
-    "smartAssignWarningDesc": "A member with no assignment rule is never picked: their issues come back to you.",
-    "smartAssignWarningMissing": "{count, plural, one {# member of {total} without a rule} other {# members of {total} without a rule}}",
     "desktopBannerText": "minddy is also available as a desktop app",
     "desktopBannerCta": "Download",
     "desktopBannerDismiss": "Don't show this again",
     "pwaInstallHint": "Install minddy on this device",
     "pwaInstallTitle": "Install minddy",
-    "invitationLine": "<b>{inviter}</b> invites you to join <b>{project}</b>."
+    "invitationLine": "<b>{inviter}</b> invites you to join <b>{project}</b>.",
+    "aiSetupInvite": "Numo and Smart Fill need an AI API key.",
+    "aiSetupCta": "Add a key",
+    "aiSetupWarningTitle": "No AI is configured",
+    "aiSetupWarningDesc": "Numo, Smart Fill and dictation stay hidden for anyone without a key. Each member adds their own in the AI settings."
   },
   "GlobalBoard": {
     "emptyNoProject": "Create your first project"

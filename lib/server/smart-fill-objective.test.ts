@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * written. The model call itself is mocked.
  */
 
-const { forcedToolCall, hasUsageBudget, resolveConfiguredModel, getUserById } = vi.hoisted(() => ({
+const { forcedToolCall, hasUsageBudget, resolveConfiguredModel, getUserById, hasAi } = vi.hoisted(() => ({
+  hasAi: vi.fn(async (_userId: string) => true),
   getUserById: vi.fn(),
   forcedToolCall: vi.fn(),
   hasUsageBudget: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock("@/lib/supabase-service", () => ({
 }));
 vi.mock("@/lib/server/feedback/forced-tool-call", () => ({ forcedToolCall }));
 vi.mock("@/lib/server/usage", () => ({ hasUsageBudget }));
+vi.mock("@/lib/server/ai-availability", () => ({ hasAi }));
 vi.mock("@/lib/server/model-config", () => ({ resolveConfiguredModel }));
 vi.mock("@/lib/server/smart-fill", () => ({ MAX_DESCRIPTION_CHARS: 4000 }));
 
@@ -217,6 +219,12 @@ describe("runObjectiveSmartFill", () => {
 });
 
 describe("resolveObjectiveSmartFillPayer", () => {
+  it("starts no Smart Fill for an account without AI (MIN-851)", async () => {
+    getUserById.mockResolvedValue({ data: { user: { user_metadata: {} } }, error: null });
+    hasAi.mockResolvedValueOnce(false);
+    await expect(resolveObjectiveSmartFillPayer({ actorId: "user-1" })).resolves.toBeNull();
+  });
+
   it("writes names by the objective switch, not by the issue title switch", async () => {
     getUserById.mockResolvedValue({ data: { user: { user_metadata: { smart_fill_title: false } } }, error: null });
     await expect(resolveObjectiveSmartFillPayer({ actorId: "user-1" })).resolves.toEqual({ userId: "user-1", name: true });

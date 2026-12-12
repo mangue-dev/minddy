@@ -7,6 +7,9 @@ import { createPortal } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { DictateButton } from "@/components/ai-elements/dictate-button";
 
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
 vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: () => (key: string) => key }));
 // Use the real Radix popover/tooltip primitives, including their portals and refs.
 vi.mock("sonner", async (importOriginal) => ({

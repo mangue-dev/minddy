@@ -16,6 +16,10 @@ const fixture = vi.hoisted(() => ({
   mobile: false, smartFill: true, smartFillCreated: true, smartFillObjectives: true, smartFillRelations: true, smartFillTitle: true, smartFillObjectiveName: true, queryProjects: [] as (string | null)[],
   editorDocuments: [] as unknown[], editorAutoFocus: [] as boolean[],
 }));
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock("@/lib/use-mobile-layout", () => ({ useMobileLayout: () => fixture.mobile }));
 vi.mock("next-intl", () => ({ useTranslations: (namespace: string) =>
   (key: string, values?: Record<string, string>) => ((namespace.split(".").reduce<unknown>(

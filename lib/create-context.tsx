@@ -1,5 +1,6 @@
 "use client";
 
+import { useDictationAvailable } from "@/lib/use-ai-availability";
 import { expandParam } from "@/lib/ref-registry";
 import { hasVisibleOpenDialog } from "@/lib/visible-overlays";
 import { primeMobileKeyboard } from "@/lib/mobile-sheet-focus";
@@ -354,8 +355,10 @@ export function CreateProvider({ children }: { children: ReactNode }) {
   // the creation dialog itself) listens in the CAPTURE phase and calls
   // `preventDefault`. This listener runs in the bubble phase on the window, so
   // after them, and `defaultPrevented` says a closer microphone answered.
+  // Without speech to text (MIN-851) the shortcut does not exist.
+  const dictationAvailable = useDictationAvailable();
   useEffect(() => {
-    if (projects.length === 0) return;
+    if (projects.length === 0 || !dictationAvailable) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (!matchesModShiftCombo(e, "d")) return;
       if (e.defaultPrevented) return;
@@ -367,7 +370,7 @@ export function CreateProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [projects.length, openCreateIssue]);
+  }, [projects.length, openCreateIssue, dictationAvailable]);
 
   // Only availability changes are render state; every action reads current
   // inputs when invoked, without broadcasting route changes to card pickers.

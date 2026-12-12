@@ -1,5 +1,6 @@
 "use client";
 
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { expandParam } from "@/lib/ref-registry";
 import { isUuid, recordRef } from "@/lib/app-urls";
 import { useMobileCollectionState } from "@/lib/mobile-collection-state";
@@ -294,15 +295,17 @@ function PagesShellInner({ browse }: { browse?: SidebarBrowseTarget }) {
     }
   };
   const promotePages = usePromotePages(projectId);
+  // Promoting hands the pages to Numo: not offered without AI (MIN-851).
+  const numoAvailable = useNumoAvailable();
   const bulkPageActions: EntityBulkAction[] = canWrite
     ? [
-        {
+        ...(numoAvailable ? [{
           id: "pages-promote",
           title: tBulk("promotePages", { count: selectedPages.length }),
           icon: <NumoIcon animated={false} className="size-4" />,
           keywords: ["promote", "issue", "ticket", "promouvoir"],
           run: () => void promotePages(selectedPages),
-        },
+        }] : []),
         ...(notFavorite.length > 0
           ? [{
               id: "pages-favorite",

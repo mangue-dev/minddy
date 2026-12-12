@@ -12,6 +12,7 @@
 // published comment re-infers its pills from it (one rule, lib/mention-scan).
 // It is Markdown, and comments have always been rendered as Markdown.
 
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { cn } from "@/lib/utils";
 import {
@@ -84,7 +85,7 @@ export function CommentEditor({
   onChange,
   members = [],
   mentions,
-  includeNumo = false,
+  includeNumo: includeNumoProp = false,
   onSubmit,
   onEscape,
   focusSignal,
@@ -98,6 +99,8 @@ export function CommentEditor({
   onUploadingChange,
   className,
 }: CommentEditorProps) {
+  // Without AI (MIN-851) Numo is not offered as a mention: it would not answer.
+  const includeNumo = useNumoAvailable() && includeNumoProp;
   // The identity of `members` is not stable across callers (an unanswered
   // query returns a new `[]` on each render): memorize its CONTENT, or the
   // scanner would change constantly and the pills would rest under the caret.

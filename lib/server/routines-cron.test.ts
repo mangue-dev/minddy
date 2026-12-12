@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   start: vi.fn(),
   execute: vi.fn(),
   cleanup: vi.fn(),
+  hasAi: vi.fn(),
 }));
 
 vi.mock("@/lib/server/routine-event-processing", () => ({
@@ -34,6 +35,8 @@ vi.mock("@/lib/server/ai-consent", () => ({
   runAsBackgroundAiWork: (work: () => unknown) => work(),
 }));
 
+vi.mock("@/lib/server/ai-availability", () => ({ hasAi: state.hasAi }));
+
 import { GET } from "@/app/api/cron/routines/route";
 
 const request = () => new NextRequest("http://localhost/api/cron/routines", {
@@ -53,6 +56,7 @@ beforeEach(() => {
   }));
   state.execute.mockReset();
   state.cleanup.mockReset().mockResolvedValue(undefined);
+  state.hasAi.mockReset().mockResolvedValue(true);
 });
 
 // MIN-1008: two weekly routines due at the same time ran one after the other
@@ -75,6 +79,16 @@ it("records a launch failure when the occurrence cannot be admitted", async () =
   expect(body.results[0]).toEqual({ id: "posthog", outcome: "numo_unavailable" });
   expect(state.stamp).toHaveBeenCalledWith("posthog", "launchFailed");
   expect(body.results[1]).toEqual({ id: "supabase", outcome: "queued" });
+});
+
+// MIN-851: an owner without AI is skipped like one who declined it, not failed.
+it("skips the routine of an owner without AI, with no error to show", async () => {
+  state.hasAi.mockImplementation(async (userId: string) => userId !== "owner-without-ai");
+  state.due.mockResolvedValue([{ ...routine("posthog"), owner_id: "owner-without-ai" }]);
+  const body = await (await GET(request())).json();
+  expect(body.results).toEqual([{ id: "posthog", outcome: "noAi" }]);
+  expect(state.start).not.toHaveBeenCalled();
+  expect(state.stamp).not.toHaveBeenCalled();
 });
 
 // MIN-910: the journal cleanup moved here from the end of every write.

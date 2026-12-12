@@ -22,6 +22,10 @@ const h = vi.hoisted(() => ({
   revokeStatus: 204,
 }));
 // The real AuthProvider runs, so the assertion reaches the SDK call itself.
+// With AI, as these suites assume (MIN-851).
+vi.mock("@/lib/use-ai-availability", async () =>
+  (await import("@/test/ai-available-mock")).aiAvailableModule);
+
 vi.mock("@/lib/supabase", () => ({ getSupabase: () => ({ auth: {
   getSession: async () => ({ data: { session: null }, error: null }),
   signOut: h.signOut,

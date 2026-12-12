@@ -16,6 +16,7 @@ import { drainNumoEventBatches } from "@/lib/server/numo/event-batches";
 import { triageNumoEventBatch } from "@/lib/server/numo/wake-triage";
 import { runNumoWatchClock } from "@/lib/server/numo/watch-clock";
 import { aiDeclinedInBackground, runAsBackgroundAiWork } from "@/lib/server/ai-consent";
+import { hasAi } from "@/lib/server/ai-availability";
 
 /**
  * The routines clock (MIN-185). Every five minutes it claims due schedules
@@ -70,6 +71,8 @@ async function runRoutine(routine: Routine): Promise<{ id: string; outcome: stri
   // The owner declined AI in the mobile app (MIN-907): this passage is
   // skipped, with no error to show; the next one runs if they allow it.
   if (await aiDeclinedInBackground(routine.owner_id)) return { id: routine.id, outcome: "aiDeclined" };
+  // The owner has no AI any more (MIN-851): skipped the same way, not failed.
+  if (!(await hasAi(routine.owner_id))) return { id: routine.id, outcome: "noAi" };
 
   try {
     const started = await startRoutineOccurrence({

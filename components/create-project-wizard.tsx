@@ -1,5 +1,6 @@
 "use client";
 
+import { useAiRoleAvailable } from "@/lib/use-ai-availability";
 import { projectPath } from "@/lib/app-urls";
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -195,7 +196,10 @@ export function CreateProjectWizard({
 
   // “Finishing” stage. Smart Assign is proposed ENABLED: this is the setting
   // that we want by default on a new project, and unchecking it remains one click away.
-  const [smartAssignEnabled, setSmartAssignEnabled] = useState(true);
+  const [smartAssignChoice, setSmartAssignEnabled] = useState(true);
+  // Without AI (MIN-851) the switch is not offered and Smart Assign stays off.
+  const aiAvailable = useAiRoleAvailable("llm");
+  const smartAssignEnabled = aiAvailable && smartAssignChoice;
 
   const steps = PROJECT_WIZARD_STEPS;
   const step: ProjectWizardStep = steps[Math.min(stepIndex, steps.length - 1)];
@@ -741,6 +745,7 @@ export function CreateProjectWizard({
               </p>
             </div>
           </div>
+          {aiAvailable ? (
           <label className="flex items-start justify-between gap-4 rounded-2xl border border-border p-4">
             <span className="flex min-w-0 flex-col gap-0.5 text-left">
               <span className="text-sm font-medium">
@@ -755,6 +760,7 @@ export function CreateProjectWizard({
               onCheckedChange={setSmartAssignEnabled}
             />
           </label>
+          ) : null}
         </div>
       ),
     },

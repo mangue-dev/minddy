@@ -22,6 +22,7 @@
 // page which INJECTS this view during assembly (`pageExtensions({ nodeViews })`),
 // as it already does for the mention pill.
 
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CancelCircleIcon as CircleSlash, CircleIcon, MoreHorizontalIcon, PlayIcon, CheckIcon } from "@hugeicons/core-free-icons";
 import { AppIcon } from "@/components/icon";
@@ -129,6 +130,8 @@ export function TaskItemView({
   const editable = useEditorEditable(editor);
   const surface = useTaskSurface();
   const share = useShare();
+  // Promoting hands the task to Numo: not offered without AI (MIN-851).
+  const numoAvailable = useNumoAvailable();
 
   const raw = node.attrs.state;
   const state: PlanTaskState = isPlanTaskState(raw) ? raw : "pending";
@@ -232,7 +235,7 @@ export function TaskItemView({
       })),
     },
     // Issues and Numo are the project's: not offered on a share link (MIN-1065).
-    ...(share ? [] : [{
+    ...(share || !numoAvailable ? [] : [{
       id: "promote",
       label: t("promoteToIssue"),
       keywords: ["ticket", "issue", "promote", "promouvoir", "convertir", "convert", "numo"],

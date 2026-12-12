@@ -7,9 +7,11 @@ import {
   type AgentProviderId,
 } from "@/lib/agent-providers";
 import {
+  AI_MODEL_ROLES,
   BYOK_MODEL_KEYS,
   MINDDY_CLOUD_PROVIDER,
   ROLE_USAGE_KEYS,
+  type AiModelRole,
   roleUsageKey,
   type AiProviderChoice,
   type ByokModelKey,
@@ -152,6 +154,24 @@ export async function routeUnservedUsages(userId: string, provider: AgentProvide
     { onConflict: "user_id,usage_key", ignoreDuplicates: true },
   );
   if (error) throw new DatabaseOperationError("save_ai_route", error, status);
+}
+
+/**
+ * The model roles the account's own credentials serve: a role counts when its
+ * route names a validated credential that can serve it, the same rule
+ * `resolveAiRuntime` follows before it calls a provider.
+ */
+export async function rolesServedByOwnKeys(userId: string): Promise<Set<AiModelRole>> {
+  const [rows, keys] = await Promise.all([readRoutes(userId), readKeys(userId)]);
+  const keyById = new Map(keys.map((key) => [key.id, key]));
+  const served = new Set<AiModelRole>();
+  for (const role of AI_MODEL_ROLES) {
+    const usageKey = ROLE_USAGE_KEYS[role];
+    const route = rows.find((row) => row.usage_key === usageKey);
+    const key = route ? keyById.get(route.ai_key_id) : undefined;
+    if (key && keyServesUsage(key, usageKey)) served.add(role);
+  }
+  return served;
 }
 
 /** The call types each credential serves, for the key list. */
