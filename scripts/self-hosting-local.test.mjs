@@ -181,7 +181,7 @@ test("a named instance's server reads its own environment, never the clone's .en
   const project = mkdtempSync(join(tmpdir(), "minddy-next-env-"));
   try {
     writeFileSync(join(project, ".env.local"), "MINDDY_TEST_FROM_FILE=leaked\n");
-    const probe = `const { loadEnvConfig } = require("@next/env"); loadEnvConfig(${JSON.stringify(project)}, false, { info() {}, error() {} }); process.stdout.write(process.env.MINDDY_TEST_FROM_FILE ?? "absent");`;
+    const probe = `const { loadEnvConfig } = require(require.resolve("@next/env", { paths: [require.resolve("next/package.json")] })); loadEnvConfig(${JSON.stringify(project)}, false, { info() {}, error() {} }); process.stdout.write(process.env.MINDDY_TEST_FROM_FILE ?? "absent");`;
     const run = (extra) => spawnSync(process.execPath, ["-e", probe], {
       cwd: fileURLToPath(new URL("..", import.meta.url)),
       encoding: "utf8",
@@ -189,8 +189,11 @@ test("a named instance's server reads its own environment, never the clone's .en
       // probe loads it as `next start` does.
       env: { PATH: process.env.PATH, NODE_ENV: "production", ...extra },
     });
-    assert.equal(run({}).stdout, "leaked");
-    assert.equal(run({ __NEXT_PROCESSED_ENV: env.__NEXT_PROCESSED_ENV }).stdout, "absent");
+    // @next/env is Next's own dependency: pnpm keeps it out of the root node_modules.
+    const loaded = run({});
+    assert.equal(loaded.stdout, "leaked", loaded.stderr);
+    const skipped = run({ __NEXT_PROCESSED_ENV: env.__NEXT_PROCESSED_ENV });
+    assert.equal(skipped.stdout, "absent", skipped.stderr);
   } finally {
     rmSync(project, { recursive: true, force: true });
   }
