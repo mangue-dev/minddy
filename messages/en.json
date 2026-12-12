@@ -3218,6 +3218,8 @@
     "mcpHintWindsurf": "Paste into ~/.codeium/windsurf/mcp_config.json (Windsurf → Settings → MCP), then sign in when prompted.",
     "mcpHintCursor": "Paste into ~/.cursor/mcp.json, then sign in when Cursor asks.",
     "mcpHintConnector": "In Claude Desktop or claude.ai: Settings → Connectors → Add custom connector, then paste this URL.",
+    "mcpHintClaudeDesktopLocal": "Paste into claude_desktop_config.json (Claude Desktop → Settings → Developer → Edit Config), restart Claude Desktop, then sign in when your browser opens. Needs Node.js.",
+    "mcpLocalInstanceNote": "This instance only answers on this computer. Agents installed here can connect to it; claude.ai, ChatGPT and other web connectors can't reach it.",
     "commandCopied": "Install command copied.",
     "configCopied": "Configuration copied.",
     "urlCopied": "Server URL copied.",

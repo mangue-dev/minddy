@@ -32,6 +32,30 @@ export interface McpAgent {
  two agents with the same `kind` are not configured in the same place. */
   hint: MessageKey<"Account">;
   build: (endpoint: string) => string;
+  /**
+   * The setup to show instead when the instance only answers on this computer
+   * (MIN-859). An agent whose usual route goes through its vendor's servers
+   * cannot reach `localhost`, so it gets one that runs on the computer.
+   */
+  local?: Pick<McpAgent, "kind" | "hint" | "build">;
+}
+
+/** The setup an agent follows: `local` on a loopback instance, the usual one elsewhere. */
+export function mcpAgentSetup(
+  agent: McpAgent,
+  loopback: boolean,
+): Pick<McpAgent, "kind" | "hint" | "build"> {
+  return loopback && agent.local ? agent.local : agent;
+}
+
+/**
+ * The MCP endpoint to give an agent. On a loopback instance it is the
+ * configured origin, the one the OAuth metadata announces: a client given
+ * `127.0.0.1` while the metadata names `localhost` rejects the resource as
+ * someone else's. Elsewhere the page's own origin, as before.
+ */
+export function mcpEndpoint(pageOrigin: string, appUrl: string | undefined, loopback: boolean): string {
+  return `${loopback && appUrl ? new URL(appUrl).origin : pageOrigin}/api/mcp`;
 }
 
 export const MCP_AGENTS: McpAgent[] = [
@@ -57,6 +81,21 @@ export const MCP_AGENTS: McpAgent[] = [
     // Connectors → Add connector), by pasting the URL — the OAuth is
     // managed natively on first use.
     build: (endpoint) => endpoint,
+    // A connector is called from Anthropic's servers, where `localhost` is
+    // their own machine. On a local instance, Claude Desktop starts the
+    // mcp-remote bridge itself (Settings → Developer → Edit Config): it speaks
+    // stdio to Claude and HTTP to the instance, and runs the OAuth sign-in
+    // over a loopback redirect (RFC 8252). Nothing is exposed to the network.
+    local: {
+      kind: "config",
+      hint: "mcpHintClaudeDesktopLocal",
+      build: (endpoint) =>
+        JSON.stringify(
+          { mcpServers: { [MCP_SERVER_NAME]: { command: "npx", args: ["-y", "mcp-remote", endpoint] } } },
+          null,
+          2
+        ),
+    },
   },
   {
     id: "codex",

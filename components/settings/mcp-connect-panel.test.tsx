@@ -9,6 +9,10 @@ import { McpConnectPanel } from "./mcp-connect-panel";
 const h = vi.hoisted(() => ({
   grants: [] as { agent: string | null }[],
   poll: vi.fn(),
+  appUrl: null as string | null,
+}));
+vi.mock("@/lib/runtime-config-provider", () => ({
+  useOptionalRuntimeConfig: () => (h.appUrl ? { appUrl: h.appUrl } : null),
 }));
 vi.mock("@/lib/use-oauth-grants-query", () => ({
   useOAuthGrantsQuery: (options: { refetchInterval?: number | false }) => {
@@ -34,6 +38,7 @@ let root: Root;
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   h.grants = [];
+  h.appUrl = null;
   h.poll.mockReset();
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }));
   host = document.createElement("div");
@@ -87,4 +92,35 @@ it("says the agent is connected once its grant appears", async () => {
   expect(cta().textContent).toContain(messages.Account.mcpDialogDone);
   await act(async () => cta().click());
   expect(onConnected).toHaveBeenCalled();
+});
+
+const openManualSetup = async (label: string) => {
+  const item = [...host.querySelectorAll("button")].find((button) => button.textContent === label)!;
+  await act(async () => item.click());
+  const manual = [...document.body.querySelectorAll("button")].find((button) => button.textContent === messages.Account.manualSetup)!;
+  await act(async () => manual.click());
+};
+
+it("gives Claude Desktop a connector URL on a server instance", async () => {
+  h.appUrl = "https://tickets.example.com";
+  await render();
+  expect(host.textContent).not.toContain(messages.Account.mcpLocalInstanceNote);
+  await openManualSetup("Claude Desktop");
+  expect(document.body.textContent).toContain(messages.Account.mcpHintConnector);
+  expect(document.body.textContent).not.toContain("mcp-remote");
+});
+
+it("gives Claude Desktop the local bridge, on the configured origin, on a loopback instance", async () => {
+  // The page is open on 127.0.0.1 while the OAuth metadata names localhost:
+  // the setup must carry the configured origin (MIN-859).
+  h.appUrl = "http://localhost:6463";
+  vi.stubGlobal("location", { ...window.location, origin: "http://127.0.0.1:6463" });
+  await render();
+  expect(host.textContent).toContain(messages.Account.mcpLocalInstanceNote);
+  await openManualSetup("Claude Desktop");
+  expect(document.body.textContent).toContain(messages.Account.mcpHintClaudeDesktopLocal);
+  const code = document.body.querySelector('[role="dialog"] code')?.textContent ?? "";
+  expect(JSON.parse(code)).toEqual({
+    mcpServers: { minddy: { command: "npx", args: ["-y", "mcp-remote", "http://localhost:6463/api/mcp"] } },
+  });
 });
