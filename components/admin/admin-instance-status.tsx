@@ -33,11 +33,13 @@ import {
   INSTANCE_AGENT_COMMAND,
   INSTANCE_OPERATION_COMMANDS,
   operationInFlight,
+  releaseNotesUrl,
   type InstanceJobView,
   type InstanceOperation,
   type InstanceOperationView,
   type InstanceServiceView,
   type InstanceStatusView,
+  type InstanceUpdateView,
 } from "@/lib/instance-ops";
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
 import { useAdminCapabilities } from "@/lib/use-admin-capabilities";
@@ -54,6 +56,10 @@ import { cn } from "@/lib/utils";
  * the desktop app's local instance through its bridge (restart only), and
  * minddy Cloud shows its features alone. Without an agent each section shows
  * the command to run on the server instead of its button.
+ *
+ * Updates (MIN-853) go one published release at a time: the agent names the
+ * next one, and `minddyctl update` backs up, updates and checks it, going
+ * back to the previous release by itself when the new one does not answer.
  */
 
 type AdminKey = MessageKey<"Admin">;
@@ -66,6 +72,7 @@ const OPERATION_ERRORS: ErrorKeys = {
   cloud: "health.errors.cloud",
   unavailable: "health.errors.unavailable",
   unknown_operation: "health.errors.unknown_operation",
+  up_to_date: "health.errors.up_to_date",
 };
 
 /** The desktop app shows its own local instance: restart goes through its bridge. */
@@ -100,6 +107,8 @@ export interface InstanceOperations {
   supports: (operation: InstanceOperation) => boolean;
   run: (operation: InstanceOperation) => Promise<boolean>;
   inFlight: InstanceOperationView | null;
+  /** The last read worked but the next ones fail: the instance restarts, or is down. */
+  unreachable: boolean;
   local: boolean;
   reauth: ReturnType<typeof useGuardedWrite>["reauth"];
   closeReauth: () => void;
@@ -120,7 +129,7 @@ export function useInstanceOperations(): InstanceOperations {
     staleTime: 15_000,
     refetchInterval: (query) => {
       const data = query.state.data;
-      return data && operationInFlight(data) ? 3_000 : 60_000;
+      return data && (operationInFlight(data) || data.update?.state === "running") ? 3_000 : 60_000;
     },
   });
   const status = statusQuery.data ?? null;
@@ -139,6 +148,7 @@ export function useInstanceOperations(): InstanceOperations {
       backup: "health.backupStarted",
       restart: "health.restartStarted",
       doctor: "health.checkStarted",
+      update: "health.updateStarted",
     };
     return guarded(async () => {
       const bridge = localDesktopBridge();
@@ -153,7 +163,18 @@ export function useInstanceOperations(): InstanceOperations {
     }, t(success[operation]));
   }, [guarded, queryClient, t]);
 
-  return { status, failed: statusQuery.isError && !status, canRun, supports, run, inFlight, local, reauth, closeReauth };
+  return {
+    status,
+    failed: statusQuery.isError && !status,
+    unreachable: statusQuery.isError && status !== null,
+    canRun,
+    supports,
+    run,
+    inFlight,
+    local,
+    reauth,
+    closeReauth,
+  };
 }
 
 /** A command to run on the server, with a copy button. */
@@ -261,6 +282,7 @@ export function AdminInstanceStatus({
   return (
     <>
       <HealthGroup status={status} local={ops.local} />
+      {cloud ? null : <UpdatesGroup status={status} ops={ops} />}
       <FeaturesGroup variableKeys={variableKeys} />
       {cloud ? null : (
         <>
@@ -304,15 +326,6 @@ function HealthGroup({ status, local }: { status: InstanceStatusView; local: boo
           <Command command={INSTANCE_AGENT_COMMAND} />
         </SettingsRow>
       ) : null}
-      {status.release ? (
-        <SettingsRow
-          label={t("health.version")}
-          control={<span className="font-mono text-sm">{status.release}</span>}
-          hint={status.latestRelease && status.latestRelease !== status.release
-            ? t("health.versionAvailable", { latest: status.latestRelease })
-            : undefined}
-        />
-      ) : null}
       {status.services.length > 0 ? (
         <SettingsRow
           label={t("health.services")}
@@ -348,6 +361,194 @@ function HealthGroup({ status, local }: { status: InstanceStatusView; local: boo
           }
         />
       ) : null}
+    </SettingsGroup>
+  );
+}
+
+/** The release this page was built from, for a server whose agent reports none. */
+const BUNDLE_RELEASE = process.env.NEXT_PUBLIC_APP_VERSION ?? "";
+
+/**
+ * The installed release, the next one with its notes and the button that
+ * installs it, the progress of an update under way and the result of the
+ * last one. The desktop app's local instance updates with the app.
+ */
+function UpdatesGroup({ status, ops }: { status: InstanceStatusView; ops: InstanceOperations }) {
+  const t = useTranslations("Admin");
+  const update = status.update;
+  const running = update?.state === "running" || ops.inFlight?.operation === "update";
+  const installed = status.release ?? (BUNDLE_RELEASE || null);
+
+  if (ops.local) return <LocalUpdatesGroup />;
+  return (
+    <SettingsGroup id={adminSectionAnchor(ADMIN_SECTIONS.instanceUpdates)} title={t("health.updates")}>
+      {installed ? (
+        <SettingsRow
+          label={t("health.version")}
+          control={
+            <div className="flex items-center gap-3">
+              {!running && !status.nextRelease && status.latestRelease ? <StateMark tone="ok" label={t("health.upToDate")} /> : null}
+              <span className="font-mono text-sm">{installed}</span>
+            </div>
+          }
+        />
+      ) : null}
+      {running ? (
+        <UpdateProgress
+          release={update?.state === "running" ? update.to : status.nextRelease}
+          step={update?.state === "running" ? update.step : null}
+          unreachable={ops.unreachable}
+        />
+      ) : status.nextRelease ? (
+        <SettingsRow
+          label={t("health.updateAvailable")}
+          hint={status.latestRelease && status.latestRelease !== status.nextRelease
+            ? t("health.updateOneAtATime", { latest: status.latestRelease })
+            : undefined}
+          control={
+            <div className="flex items-center gap-3">
+              <a
+                href={releaseNotesUrl(status.nextRelease)}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {t("health.releaseNotes")}
+              </a>
+              <UpdateButton ops={ops} from={installed ?? ""} to={status.nextRelease} />
+            </div>
+          }
+        />
+      ) : null}
+      {!running && update ? <LastUpdate update={update} /> : null}
+      {ops.supports("update") ? null : (
+        <SettingsRow label={t("health.updateOnServer")} orientation="vertical">
+          <CommandFallback ops={ops} operation="update" />
+        </SettingsRow>
+      )}
+    </SettingsGroup>
+  );
+}
+
+/**
+ * The step under way. While the application restarts, this page's reads
+ * fail: it says so and keeps asking until the new release answers.
+ */
+function UpdateProgress({ release, step, unreachable }: {
+  release: string | null;
+  step: InstanceUpdateView["step"];
+  unreachable: boolean;
+}) {
+  const t = useTranslations("Admin");
+  let hint: string;
+  if (unreachable) hint = t("health.updateRestarting");
+  else if (step) hint = t(`health.updateStep.${step}`);
+  else hint = t("health.updateWaiting");
+  return (
+    <SettingsRow
+      label={release ? t("health.updateRunning", { release }) : t("health.updateRunningUnknown")}
+      hint={hint}
+      control={<Spinner />}
+    />
+  );
+}
+
+function LastUpdate({ update }: { update: InstanceUpdateView }) {
+  const t = useTranslations("Admin");
+  const relative = useRelative();
+  const time = relative(update.finishedAt);
+  if (update.state === "succeeded") {
+    return (
+      <SettingsRow
+        label={t("health.updateLast")}
+        control={<StateMark tone="ok" label={t("health.updateSucceeded", { from: update.from, to: update.to, time })} />}
+      />
+    );
+  }
+  return (
+    <SettingsRow
+      label={t("health.updateLast")}
+      hint={update.state === "rolled-back"
+        ? t("health.updateRolledBackHint", { from: update.from })
+        : update.step === "rollback"
+          ? t("health.updateRollbackFailedHint")
+          : t("health.updateFailedHint", { from: update.from })}
+      control={<StateMark tone="bad" label={t("health.updateFailed", { to: update.to, time })} />}
+    >
+      {update.error ? <p className="font-mono text-xs text-muted-foreground select-text">{update.error}</p> : null}
+    </SettingsRow>
+  );
+}
+
+/**
+ * Update, behind a confirmation that says what happens: a backup first, a
+ * few minutes without minddy, and the way back. The server then asks for a
+ * recent second factor.
+ */
+export function UpdateButton({ ops, from, to }: { ops: InstanceOperations; from: string; to: string }) {
+  const t = useTranslations("Admin");
+  const tCommon = useTranslations("Common");
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <>
+      <OperationControl ops={ops} operation="update" label={t("health.updateButton")} onRun={() => setConfirming(true)} />
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("health.updateConfirmTitle", { to })}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {from ? t("health.updateConfirmDescription", { from, to }) : t("health.updateConfirmDescriptionUnknown", { to })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void ops.run("update")}>
+              {t("health.updateButton")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+/** The desktop app's local instance runs the app's own release. */
+function LocalUpdatesGroup() {
+  const t = useTranslations("Admin");
+  const tAccount = useTranslations("Account");
+  const bridge = getDesktopBridge();
+  const [checking, setChecking] = useState(false);
+  if (!bridge) return null;
+  const check = bridge.checkForUpdates;
+  return (
+    <SettingsGroup id={adminSectionAnchor(ADMIN_SECTIONS.instanceUpdates)} title={t("health.updates")}>
+      <SettingsRow
+        label={t("health.version")}
+        hint={t("health.updateLocal")}
+        control={
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-sm">{BUNDLE_RELEASE || bridge.version}</span>
+            {check ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={checking}
+                onClick={async () => {
+                  setChecking(true);
+                  try {
+                    await check();
+                  } finally {
+                    setChecking(false);
+                  }
+                }}
+              >
+                {tAccount(checking ? "desktopUpdateChecking" : "desktopUpdateCheck")}
+              </Button>
+            ) : null}
+          </div>
+        }
+      />
     </SettingsGroup>
   );
 }

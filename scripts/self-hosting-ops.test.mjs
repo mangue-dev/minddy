@@ -114,3 +114,19 @@ test("adopt refuses an incomplete deployment file without writing anything", asy
   assert.equal(existsSync(join(dir, "minddyctl.conf")), false);
   assert.equal(existsSync(`${envFile}.app`), false);
 });
+
+test("an update moves one published release at a time and never across a Supabase release in the complete profile", async () => {
+  const { updateRefusal } = await import("./self-hosting-ops.mjs");
+  const row = (minddyRelease, supabase = "self-hosted/v0.8.4") => ({ minddyRelease, supabase: { completeOfficial: { release: supabase } } });
+  const entries = [row("0.50.0", "self-hosted/v0.8.3"), row("0.51.0"), row("0.9.0"), row("0.52.0")];
+  // Numeric order, not the order of the file: 0.9.0 comes before 0.50.0.
+  assert.equal(updateRefusal(entries, { from: "0.51.0", to: "0.52.0", mode: "full" }), null);
+  assert.equal(updateRefusal(entries, { from: "0.9.0", to: "0.50.0", mode: "managed" }), null);
+  assert.match(updateRefusal(entries, { from: "0.9.0", to: "0.51.0", mode: "managed" }), /update to 0\.50\.0 first \(sudo minddyctl update --to 0\.50\.0\)/);
+  assert.match(updateRefusal(entries, { from: "0.52.0", to: "0.51.0", mode: "managed" }), /not older than 0\.51\.0/);
+  assert.match(updateRefusal(entries, { from: "0.48.3", to: "0.51.0", mode: "managed" }), /0\.48\.3 is not a published release/);
+  assert.match(updateRefusal(entries, { from: "0.51.0", to: "0.53.0", mode: "managed" }), /0\.53\.0 has no row/);
+  // The managed profile does not run the official Supabase files.
+  assert.equal(updateRefusal(entries, { from: "0.50.0", to: "0.51.0", mode: "managed" }), null);
+  assert.match(updateRefusal(entries, { from: "0.50.0", to: "0.51.0", mode: "full" }), /from self-hosted\/v0\.8\.3 to self-hosted\/v0\.8\.4.*#supabase-release/);
+});

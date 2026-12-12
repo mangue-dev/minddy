@@ -20,7 +20,7 @@ import { opsDir, readAgentState } from "@/lib/server/instance-ops/state";
 
 export type OperationOutcome =
   | { ok: true; id: string; requestedAt: string }
-  | { ok: false; status: number; reason: "unknown_operation" | "cloud" | "agent_unavailable" | "busy" | "unavailable" };
+  | { ok: false; status: number; reason: "unknown_operation" | "cloud" | "agent_unavailable" | "busy" | "unavailable" | "up_to_date" };
 
 export async function requestInstanceOperation(
   operation: unknown,
@@ -29,12 +29,18 @@ export async function requestInstanceOperation(
 ): Promise<OperationOutcome> {
   if (!isInstanceOperation(operation)) return { ok: false, status: 400, reason: "unknown_operation" };
   if (getDeploymentEdition() === "cloud") return { ok: false, status: 409, reason: "cloud" };
-  if (via === "desktop") return record(crypto.randomUUID(), operation, new Date().toISOString(), actorId, "desktop");
+  if (via === "desktop") {
+    // The desktop app's local instance updates with the app itself (MIN-853).
+    if (operation === "update") return { ok: false, status: 400, reason: "unknown_operation" };
+    return record(crypto.randomUUID(), operation, new Date().toISOString(), actorId, "desktop");
+  }
 
   const dir = opsDir();
   if (!dir) return { ok: false, status: 409, reason: "agent_unavailable" };
   const read = await readAgentState(dir);
   if (read.kind !== "fresh") return { ok: false, status: 409, reason: "agent_unavailable" };
+  // The agent updates to the release its state names; without one there is nothing to do.
+  if (operation === "update" && !read.state.nextRelease) return { ok: false, status: 409, reason: "up_to_date" };
   const running = read.state.operations.some((entry) => entry.state === "running");
   const written = await writeOperationRequest(dir, operation, { running });
   if (!written.ok) {

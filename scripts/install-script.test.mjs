@@ -114,17 +114,46 @@ test("a bundle whose signature does not verify installs nothing", (t) => {
   assert.ok(!calls().some((line) => line.startsWith("minddyctl")));
 });
 
-test("an installed server keeps its release: another release goes through the update procedure", (t) => {
-  const { paths, run, calls } = sandbox(t);
-  mkdirSync(join(paths.prefix, "releases/v0.50.0"), { recursive: true });
-  writeFileSync(join(paths.prefix, "releases/v0.50.0/release.env"), "MINDDY_RELEASE=0.50.0\n");
-  symlinkSync("releases/v0.50.0", join(paths.prefix, "current"));
+function installedServer(paths, release = "0.50.0") {
+  mkdirSync(join(paths.prefix, `releases/v${release}`), { recursive: true });
+  writeFileSync(join(paths.prefix, `releases/v${release}/release.env`), `MINDDY_RELEASE=${release}\n`);
+  symlinkSync(`releases/v${release}`, join(paths.prefix, "current"));
   writeFileSync(join(paths.config, "minddyctl.conf"), "MINDDY_MODE=full\n");
+}
+
+test("an installed server keeps its release: another release goes through minddyctl update", (t) => {
+  const { paths, run, calls } = sandbox(t);
+  installedServer(paths);
   const result = run();
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /minddy v0\.50\.0 is installed on this server\. To move to v0\.51\.0, follow the update procedure/);
+  assert.match(result.stderr, /minddy v0\.50\.0 is installed on this server\. To move to v0\.51\.0, run sudo minddyctl update\./);
   assert.equal(readlinkSync(join(paths.prefix, "current")), "releases/v0.50.0");
   assert.equal(existsSync(join(paths.prefix, "releases/v0.51.0")), false);
+  assert.ok(!calls().some((line) => line.startsWith("minddyctl")));
+});
+
+test("--update places the release without switching to it and runs its minddyctl update (MIN-853)", (t) => {
+  const { paths, run, calls } = sandbox(t);
+  installedServer(paths);
+  const result = run(["--update", "--yes"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(calls().at(-1), "minddyctl update --to 0.51.0 --yes");
+  assert.equal(readlinkSync(join(paths.prefix, "current")), "releases/v0.50.0");
+  assert.ok(existsSync(join(paths.prefix, "releases/v0.51.0/release.env")));
+});
+
+test("--update needs an installed server and does nothing on the release it runs", (t) => {
+  const fresh = sandbox(t);
+  const refused = fresh.run(["--update"]);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /minddy is not installed on this server/);
+  assert.equal(existsSync(join(fresh.paths.prefix, "releases")), false);
+
+  const { paths, run, calls } = sandbox(t);
+  installedServer(paths, "0.51.0");
+  const result = run(["--update"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /minddy v0\.51\.0 is already installed\./);
   assert.ok(!calls().some((line) => line.startsWith("minddyctl")));
 });
 

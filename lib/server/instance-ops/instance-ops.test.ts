@@ -102,6 +102,27 @@ describe("readAgentState", () => {
     expect(read.state.services).toHaveLength(1);
     expect(read.state.operations.map((entry) => entry.operation)).toEqual(["backup"]);
   });
+
+  it("reads the last update and the next release, and drops an update report it cannot trust", async () => {
+    const dir = opsFolder();
+    const update = { operation: "update", from: "0.51.0", to: "0.52.0", state: "running", step: "migrate", startedAt: new Date(NOW).toISOString(), finishedAt: null, error: null, archive: null };
+    writeState(dir, { ...baseState(new Date(NOW).toISOString()), nextRelease: "0.52.0", latestRelease: "0.52.1", update });
+    const read = await readAgentState(dir, NOW);
+    if (read.kind !== "fresh") throw new Error(read.kind);
+    expect(read.state.nextRelease).toBe("0.52.0");
+    expect(read.state.update).toMatchObject({ from: "0.51.0", to: "0.52.0", state: "running", step: "migrate" });
+    for (const broken of [{ ...update, to: "latest" }, { ...update, state: "exploded" }]) {
+      writeState(dir, { ...baseState(new Date(NOW).toISOString()), update: broken });
+      const again = await readAgentState(dir, NOW);
+      if (again.kind !== "fresh") throw new Error(again.kind);
+      expect(again.state.update).toBeNull();
+      expect(again.state.backup?.ok).toBe(true);
+    }
+    writeState(dir, { ...baseState(new Date(NOW).toISOString()), update: { ...update, state: "succeeded", step: "finished" } });
+    const ended = await readAgentState(dir, NOW);
+    if (ended.kind !== "fresh") throw new Error(ended.kind);
+    expect(ended.state.update?.step).toBeNull();
+  });
 });
 
 describe("writeOperationRequest", () => {
@@ -116,14 +137,14 @@ describe("writeOperationRequest", () => {
     expect(line).toBe(`{"id":"${result.id}","operation":"backup","requestedAt":"2026-12-12T10:00:00.000Z"}\n`);
     // The pattern minddyctl's agent accepts (deploy/self-hosted/minddyctl, agent_accepts).
     expect(line.trimEnd()).toMatch(
-      /^\{"id":"[0-9a-f-]{36}","operation":"(backup|restart|doctor)","requestedAt":"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z"\}$/,
+      /^\{"id":"[0-9a-f-]{36}","operation":"(backup|restart|doctor|update)","requestedAt":"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z"\}$/,
     );
     expect(await pendingRequestIds(dir)).toEqual([result.id]);
   });
 
   it("refuses an operation outside the list, and anything that is not a name", async () => {
     const dir = opsFolder();
-    for (const operation of ["update", "restore", "sh -c reboot", { operation: "backup" }, ["backup"], null]) {
+    for (const operation of ["upgrade", "restore", "sh -c reboot", { operation: "backup" }, ["backup"], null]) {
       expect(await writeOperationRequest(dir, operation, { running: false })).toEqual({ ok: false, reason: "unknown_operation" });
     }
     expect(readdirSync(path.join(dir, "requests"))).toEqual([]);

@@ -9,8 +9,12 @@
  * through its bridge; minddy Cloud shows the state only.
  */
 
-/** Every operation the agent knows. Nothing outside this list is ever run. */
-export const INSTANCE_OPERATIONS = ["backup", "restart", "doctor"] as const;
+/**
+ * Every operation the agent knows. Nothing outside this list is ever run.
+ * `update` (MIN-853) moves to the next published release, which the agent
+ * chooses itself: no version crosses from the application either.
+ */
+export const INSTANCE_OPERATIONS = ["backup", "restart", "doctor", "update"] as const;
 
 export type InstanceOperation = (typeof INSTANCE_OPERATIONS)[number];
 
@@ -23,6 +27,7 @@ export const INSTANCE_OPERATION_COMMANDS: Record<InstanceOperation, string> = {
   backup: "sudo minddyctl backup",
   restart: "sudo minddyctl restart",
   doctor: "sudo minddyctl doctor",
+  update: "sudo minddyctl update",
 };
 
 /** Turns the host agent on for an installation that predates it. */
@@ -101,6 +106,36 @@ export interface InstanceJobView {
   lastFailure: string | null;
 }
 
+/**
+ * The last `minddyctl update` (MIN-853). `rolled-back`: the new release did
+ * not start or answer as itself, and the previous one runs again.
+ */
+export type InstanceUpdateState = "running" | "succeeded" | "failed" | "rolled-back";
+
+/** Where a running update is: the steps of `minddyctl update`, in order. */
+export const INSTANCE_UPDATE_STEPS = ["download", "backup", "pull", "migrate", "start", "check", "rollback"] as const;
+
+export type InstanceUpdateStep = (typeof INSTANCE_UPDATE_STEPS)[number];
+
+export interface InstanceUpdateView {
+  from: string;
+  to: string;
+  state: InstanceUpdateState;
+  /** The step under way; for a failed update, the step it stopped at ("rollback": the previous release did not come back). */
+  step: InstanceUpdateStep | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  /** minddyctl's own words for a failure. */
+  error: string | null;
+  /** The backup archive taken before the update. */
+  archive: string | null;
+}
+
+/** The release notes of a published release. */
+export function releaseNotesUrl(release: string): string {
+  return `https://github.com/mangue-dev/minddy/releases/tag/v${release}`;
+}
+
 export interface InstanceDoctorCheckView {
   name: string;
   state: "pass" | "warn" | "fail";
@@ -113,11 +148,15 @@ export interface InstanceStatusView {
   generatedAt: string | null;
   release: string | null;
   latestRelease: string | null;
+  /** The release `minddyctl update` moves to: one published release at a time. */
+  nextRelease: string | null;
   mode: "full" | "managed" | null;
   services: InstanceServiceView[];
   disk: { path: string; availableBytes: number; totalBytes: number | null } | null;
   backup: InstanceBackupView | null;
   verify: InstanceVerifyView | null;
+  /** The last update, as minddyctl reported it. */
+  update: InstanceUpdateView | null;
   /** Every scheduled job, from the runs schedulers reported; `null` on the Cloud or when unreadable. */
   jobs: InstanceJobView[] | null;
   /** When a scheduler last reported a run; `null` when none ever did. */

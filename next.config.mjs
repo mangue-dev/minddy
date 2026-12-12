@@ -485,8 +485,9 @@ const nextConfig = {
     // exactly the point: the constant remains that of the version loaded in
     // the tab, when /api/version responds, that of the deployment which is used
     // traffic. Empty locally (and if “Automatically expose System Environment
-    // Variables » is unchecked) → detection turns off by itself.
-    NEXT_PUBLIC_GIT_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA ?? "",
+    // Variables » is unchecked) → detection turns off by itself. A self-hosted
+    // image gets MINDDY_GIT_COMMIT_SHA from the release workflow (Dockerfile).
+    NEXT_PUBLIC_GIT_COMMIT_SHA: process.env.VERCEL_GIT_COMMIT_SHA || process.env.MINDDY_GIT_COMMIT_SHA || "",
     // The number of commits between the current version tag and the commit
     // built — the number displayed behind the version number (0.8.9-3).
     // Measured HERE because this is the only time the repository is there: runtime

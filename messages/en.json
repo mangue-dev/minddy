@@ -5380,7 +5380,37 @@
       "noAgentTitle": "No host agent on this server",
       "noAgent": "Install it to see the services, disk and backups here and to run operations from this page:",
       "version": "Version",
-      "versionAvailable": "Version {latest} is available.",
+      "updates": "Updates",
+      "upToDate": "Up to date",
+      "updateAvailable": "Update available",
+      "updateOneAtATime": "Releases install one at a time. The newest is {latest}.",
+      "releaseNotes": "Release notes",
+      "updateButton": "Update",
+      "updateConfirmTitle": "Update to {to}?",
+      "updateConfirmDescription": "minddy backs up the instance, then stops responding for a few minutes while {to} installs. If {to} doesn’t start, {from} comes back on its own.",
+      "updateConfirmDescriptionUnknown": "minddy backs up the instance, then stops responding for a few minutes while {to} installs. If {to} doesn’t start, the current version comes back on its own.",
+      "updateStarted": "Update requested.",
+      "updateRunning": "Updating to {release}",
+      "updateRunningUnknown": "Updating",
+      "updateWaiting": "Waiting for the host agent.",
+      "updateRestarting": "minddy is restarting. This page checks again every few seconds.",
+      "updateStep": {
+        "download": "Downloading and verifying the release.",
+        "backup": "Backing up the instance.",
+        "pull": "Downloading the new images.",
+        "migrate": "Updating the database.",
+        "start": "Starting the new version.",
+        "check": "Checking the new version.",
+        "rollback": "The new version didn’t start. Going back to the previous one."
+      },
+      "updateLast": "Last update",
+      "updateSucceeded": "{from} to {to}, {time}",
+      "updateFailed": "Update to {to} failed {time}",
+      "updateRolledBackHint": "{from} runs again, with the same data.",
+      "updateFailedHint": "Nothing changed: {from} still runs.",
+      "updateRollbackFailedHint": "The previous release didn’t start either. On the server, run sudo minddyctl rollback, or restore the backup.",
+      "updateOnServer": "Install the next release",
+      "updateLocal": "The local instance updates with the desktop app.",
       "services": "Services",
       "servicesRunning": "{count, plural, one {# service running} other {# services running}}",
       "servicesProblems": "{count, plural, one {# service needs attention} other {# services need attention}}",
@@ -5467,7 +5497,8 @@
       "operation": {
         "backup": "Backup",
         "restart": "Restart",
-        "doctor": "Diagnostic"
+        "doctor": "Diagnostic",
+        "update": "Update"
       },
       "operationState": {
         "pending": "Waiting",
@@ -5482,7 +5513,8 @@
         "agent_unavailable": "The host agent isn’t responding. Check it on the server, then try again.",
         "cloud": "minddy Cloud handles these operations for you.",
         "unavailable": "The request couldn’t be written on the server. Try again.",
-        "unknown_operation": "This operation doesn’t exist."
+        "unknown_operation": "This operation doesn’t exist.",
+        "up_to_date": "This instance already runs the newest release."
       },
       "reauthDescription": "Enter a code from your authenticator app to run this operation.",
       "loadError": "Couldn’t load the instance status.",

@@ -55,6 +55,44 @@ function compatibilityEntry(root = ROOT) {
   return entry;
 }
 
+function compareReleases(left, right) {
+  const a = left.split(".").map(Number);
+  const b = right.split(".").map(Number);
+  for (let index = 0; index < 3; index += 1) {
+    if (a[index] !== b[index]) return a[index] - b[index];
+  }
+  return 0;
+}
+
+/**
+ * Whether the release `to` may update an instance running `from` (MIN-853),
+ * from `to`'s own compatibility table: one published release at a time, and,
+ * in the complete profile, never across a change of the official Supabase
+ * release, which moves the database files by hand. Returns the reason to
+ * refuse, or null.
+ */
+export function updateRefusal(entries, { from, to, mode }) {
+  const releases = entries.map((entry) => entry.minddyRelease).sort(compareReleases);
+  const toIndex = releases.indexOf(to);
+  if (toIndex === -1) return `minddy ${to} has no row in its own compatibility table.`;
+  const fromIndex = releases.indexOf(from);
+  if (fromIndex === -1) return `minddy ${from} is not a published release that ${to} knows. Nothing was changed.`;
+  if (fromIndex >= toIndex) return `minddy ${from} is not older than ${to}. Nothing was changed.`;
+  if (fromIndex + 1 !== toIndex) {
+    const next = releases[fromIndex + 1];
+    return `minddy moves one release at a time: update to ${next} first (sudo minddyctl update --to ${next}). Nothing was changed.`;
+  }
+  if (mode === "full") {
+    const row = (release) => entries.find((entry) => entry.minddyRelease === release);
+    const before = row(from).supabase?.completeOfficial?.release;
+    const after = row(to).supabase?.completeOfficial?.release;
+    if (before && after && before !== after) {
+      return `minddy ${to} moves the official Supabase files from ${before} to ${after}, which minddyctl update does not do yet. Follow https://www.minddy.app/docs/update-an-instance#supabase-release. Nothing was changed.`;
+    }
+  }
+  return null;
+}
+
 /**
  * Copies the pinned official Supabase files to the full profile's directory,
  * once. An existing directory is kept: its `volumes/` holds the database and
@@ -463,6 +501,17 @@ export const COMMANDS = {
     }
   },
 
+  /** Run by minddyctl update with the new release's image, before anything changes. */
+  async "update-check"(args, ctx) {
+    assertOptions(args, ["--from"]);
+    const from = option(args, "--from");
+    if (!from || !/^\d+\.\d+\.\d+$/.test(from)) fail("update-check needs --from <release>.");
+    const matrix = JSON.parse(readFileSync(join(ROOT, "deploy/self-hosted/compatibility.json"), "utf8"));
+    const refusal = updateRefusal(matrix.entries, { from, to: ownRelease(), mode: ctx.mode });
+    if (refusal) fail(refusal);
+    console.log(`✓ minddy ${ownRelease()} can follow ${from}.`);
+  },
+
   async version() {
     const { version } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
     console.log(version);
@@ -489,6 +538,8 @@ Commands:
   restore-database <dir>   Restoration steps around minddyctl restore.
   backup-verify <archive> --work <dir>
                            Check an archive in a throwaway database.
+  update-check --from <release>
+                           Whether this release can update an instance on <release>.
   doctor [options]         Read-only diagnosis.
   functions-stage <dir> [supabase-dir]
   functions-finish <dir>   Edge Functions bundle steps around the host compiler.

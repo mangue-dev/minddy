@@ -152,7 +152,7 @@ describe("instance operations route", () => {
 
   it("refuses an operation outside the list and any extra parameter path", async () => {
     writeState();
-    for (const body of [{ operation: "restore" }, { operation: "update" }, { operation: "backup; reboot" }, { operation: ["backup"] }, {}]) {
+    for (const body of [{ operation: "restore" }, { operation: "upgrade" }, { operation: "backup; reboot" }, { operation: ["backup"] }, {}]) {
       const response = await post(body);
       expect(response.status).toBe(400);
       await expect(response.json()).resolves.toMatchObject({ code: "unknown_operation" });
@@ -189,6 +189,30 @@ describe("instance operations route", () => {
     expect(response.status).toBe(202);
     expect(requests()).toEqual([]);
     expect((await status()).operations[0]).toMatchObject({ operation: "restart", via: "desktop", state: "sent" });
+  });
+
+  it("asks for an update only when the agent names a next release, and never through the desktop app", async () => {
+    writeState({ nextRelease: null });
+    const upToDate = await post({ operation: "update" });
+    expect(upToDate.status).toBe(409);
+    await expect(upToDate.json()).resolves.toMatchObject({ code: "up_to_date" });
+    expect((await post({ operation: "update", via: "desktop" })).status).toBe(400);
+    expect(requests()).toEqual([]);
+    writeState({ nextRelease: "0.52.0" });
+    const response = await post({ operation: "update" });
+    expect(response.status).toBe(202);
+    const { id } = await response.json();
+    // The request carries no version: the agent updates to the release it named itself.
+    expect(readFileSync(path.join(dir, "requests", `${id}.json`), "utf8")).toMatch(/^\{"id":"[0-9a-f-]{36}","operation":"update","requestedAt":"[^"]+"\}\n$/);
+    expect((await status()).nextRelease).toBe("0.52.0");
+  });
+
+  it("shows the update minddyctl reports, with its step while it runs", async () => {
+    writeState({
+      nextRelease: "0.52.0",
+      update: { from: "0.51.0", to: "0.52.0", state: "running", step: "migrate", startedAt: new Date().toISOString(), finishedAt: null, error: null, archive: "minddy-20261212.tar.gz.enc" },
+    });
+    expect((await status()).update).toMatchObject({ from: "0.51.0", to: "0.52.0", state: "running", step: "migrate", archive: "minddy-20261212.tar.gz.enc" });
   });
 
   it("runs nothing on minddy Cloud", async () => {

@@ -5380,7 +5380,37 @@
       "noAgentTitle": "Nenhum agente neste servidor",
       "noAgent": "Instale-o para ver aqui os serviços, o disco e os backups e executar operações a partir desta página:",
       "version": "Versão",
-      "versionAvailable": "A versão {latest} está disponível.",
+      "updates": "Atualizações",
+      "upToDate": "Atualizada",
+      "updateAvailable": "Atualização disponível",
+      "updateOneAtATime": "As versões são instaladas uma de cada vez. A mais recente é a {latest}.",
+      "releaseNotes": "Notas da versão",
+      "updateButton": "Atualizar",
+      "updateConfirmTitle": "Atualizar para a {to}?",
+      "updateConfirmDescription": "O minddy faz backup da instância e depois para de responder por alguns minutos enquanto instala a {to}. Se a {to} não iniciar, a {from} volta sozinha.",
+      "updateConfirmDescriptionUnknown": "O minddy faz backup da instância e depois para de responder por alguns minutos enquanto instala a {to}. Se a {to} não iniciar, a versão atual volta sozinha.",
+      "updateStarted": "Atualização solicitada.",
+      "updateRunning": "Atualizando para a {release}",
+      "updateRunningUnknown": "Atualizando",
+      "updateWaiting": "Aguardando o agente do servidor.",
+      "updateRestarting": "O minddy está reiniciando. Esta página verifica de novo a cada poucos segundos.",
+      "updateStep": {
+        "download": "Baixando e verificando a versão.",
+        "backup": "Fazendo backup da instância.",
+        "pull": "Baixando as novas imagens.",
+        "migrate": "Atualizando o banco de dados.",
+        "start": "Iniciando a nova versão.",
+        "check": "Verificando a nova versão.",
+        "rollback": "A nova versão não iniciou. Voltando para a anterior."
+      },
+      "updateLast": "Última atualização",
+      "updateSucceeded": "Da {from} para a {to}, {time}",
+      "updateFailed": "Falha na atualização para a {to}, {time}",
+      "updateRolledBackHint": "A {from} voltou a funcionar, com os mesmos dados.",
+      "updateFailedHint": "Nada mudou: a {from} continua funcionando.",
+      "updateRollbackFailedHint": "A versão anterior também não iniciou. No servidor, execute sudo minddyctl rollback ou restaure o backup.",
+      "updateOnServer": "Instalar a próxima versão",
+      "updateLocal": "A instância local é atualizada com o app para desktop.",
       "services": "Serviços",
       "servicesRunning": "{count, plural, =0 {Nenhum serviço em execução} one {# serviço em execução} other {# serviços em execução}}",
       "servicesProblems": "{count, plural, =0 {Nenhum serviço precisa de atenção} one {# serviço precisa de atenção} other {# serviços precisam de atenção}}",
@@ -5467,7 +5497,8 @@
       "operation": {
         "backup": "Backup",
         "restart": "Reinício",
-        "doctor": "Diagnóstico"
+        "doctor": "Diagnóstico",
+        "update": "Atualização"
       },
       "operationState": {
         "pending": "Aguardando",
@@ -5482,7 +5513,8 @@
         "agent_unavailable": "O agente do servidor não responde. Confira-o no servidor e tente de novo.",
         "cloud": "O minddy Cloud cuida dessas operações para você.",
         "unavailable": "Não foi possível gravar a solicitação no servidor. Tente de novo.",
-        "unknown_operation": "Esta operação não existe."
+        "unknown_operation": "Esta operação não existe.",
+        "up_to_date": "Esta instância já usa a versão mais recente."
       },
       "reauthDescription": "Digite um código do seu app autenticador para executar esta operação.",
       "loadError": "Não foi possível carregar o estado da instância.",
