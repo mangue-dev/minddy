@@ -706,8 +706,11 @@ latest_release() {
 
 # The agent's results, newest first. Their names are ids the agent checked.
 result_names() {
-  # shellcheck disable=SC2012 # Names are uuids the agent validated.
-  ls -t "$RESULTS_DIR" 2> /dev/null | grep -E '^[0-9a-f-]{36}\.json$' || true
+  # shellcheck disable=SC2012 # ls -t is the portable sort by age; each name is checked below.
+  ls -t -- "$RESULTS_DIR"/*.json 2> /dev/null | while IFS= read -r path; do
+    name=${path##*/}
+    if printf '%s\n' "$name" | grep -Eqx '[0-9a-f-]{36}\.json'; then printf '%s\n' "$name"; fi
+  done
 }
 
 operations_json() {
