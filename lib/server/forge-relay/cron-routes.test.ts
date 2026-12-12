@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { readFileSync } from "node:fs";
+import { SCHEDULED_JOBS } from "@/lib/scheduled-jobs";
 import { GET as deliver, POST as deliverPost } from "@/app/api/cron/forge-relay-deliveries/route";
 import { GET as maintain, POST as maintainPost } from "@/app/api/cron/forge-relay-maintenance/route";
 
@@ -47,7 +48,6 @@ it("runs retention separately every hour without processing deliveries", async (
   const config = JSON.parse(readFileSync("vercel.json", "utf8"));
   expect(config.crons).toContainEqual({ path: "/api/cron/forge-relay-deliveries", schedule: "* * * * *" });
   expect(config.crons).toContainEqual({ path: "/api/cron/forge-relay-maintenance", schedule: "35 * * * *" });
-  const scheduler = readFileSync("deploy/self-hosted/scheduler.mjs", "utf8");
-  expect(scheduler).toContain('["* * * * *", "/api/cron/forge-relay-deliveries"]');
-  expect(scheduler).toContain('["35 * * * *", "/api/cron/forge-relay-maintenance"]');
+  expect(SCHEDULED_JOBS).toContainEqual({ path: "/api/cron/forge-relay-deliveries", schedule: "* * * * *" });
+  expect(SCHEDULED_JOBS).toContainEqual({ path: "/api/cron/forge-relay-maintenance", schedule: "35 * * * *" });
 });

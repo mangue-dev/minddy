@@ -580,12 +580,10 @@ function JobsGroup({ status, local }: { status: InstanceStatusView; local: boole
                         ) : null}
                       </span>
                     </div>
-                    <span className="text-muted-foreground">
-                      {[
-                        // `relative` reads a future instant as now: the next run is ahead.
-                        job.nextRunAt ? t("health.jobNext", { time: format.relativeTime(new Date(job.nextRunAt), now) }) : null,
-                        job.ok && job.lastFailureAt ? t("health.jobLastFailure", { time: relative(job.lastFailureAt) }) : null,
-                      ].filter(Boolean).join(" · ")}
+                    <span className="flex flex-wrap gap-x-3 text-muted-foreground">
+                      {/* `relative` reads a future instant as now: the next run is ahead. */}
+                      {job.nextRunAt ? <span>{t("health.jobNext", { time: format.relativeTime(new Date(job.nextRunAt), now) })}</span> : null}
+                      {job.ok && job.lastFailureAt ? <span>{t("health.jobLastFailure", { time: relative(job.lastFailureAt) })}</span> : null}
                     </span>
                     {job.ok === false && job.error ? (
                       <p className="font-mono text-muted-foreground select-text">{job.error}</p>
