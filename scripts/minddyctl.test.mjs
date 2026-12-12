@@ -520,7 +520,7 @@ test("update backs up, pins the new release, migrates, starts and checks the ser
   assert.equal(readlinkSync(join(prefix, "current")), "releases/v0.52.0");
   assert.ok(existsSync(join(prefix, "releases/v0.51.0/minddyctl")), "the previous release stays for rollback");
   assert.match(env(), new RegExp(`^MINDDY_RELEASE=0\\.52\\.0$`, "m"));
-  assert.match(env(), new RegExp(`^MINDDY_IMAGE=${NEXT_APP_IMAGE.replace(/[.]/g, "\\.")}$`, "m"));
+  assert.ok(env().split("\n").includes(`MINDDY_IMAGE=${NEXT_APP_IMAGE}`), "the new application image is pinned");
   assert.match(env(), /^CADDY_IMAGE=caddy:2\.11$/m);
   assert.match(env(), /^MINDDY_PUBLIC_APP_URL=https:\/\/tickets\.example\.com$/m, "the rest of the file is kept");
   assert.equal(statSync(join(config, "minddy.env")).mode & 0o777, 0o600);
