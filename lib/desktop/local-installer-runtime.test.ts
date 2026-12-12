@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -6,21 +7,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseEnvFile } from "./local-account";
 
 /**
- * `desktop/src/local-installer.ts` with its processes, runtime and account
- * mocked: what it runs, in which order, and how it adapts to the release it
- * cloned (which may predate `--prepare-only` and the auto sign-in page).
+ * `desktop/src/local-installer.ts` with Docker, the runtime and the account
+ * mocked (MIN-1147): what it installs, in which order, where, and which data
+ * a reinstall takes up again. The instance store, the encryption choice and
+ * the stack keys run for real against a temporary app data folder.
  */
 const mocks = vi.hoisted(() => ({
   runTool: vi.fn(),
+  installToolchain: vi.fn(),
   startLocalRuntime: vi.fn(),
   stopLocalRuntime: vi.fn(),
+  writeLocalRuntimeInstance: vi.fn(),
   ensureLocalAccount: vi.fn(),
-  home: "",
+  backendInstall: vi.fn(),
+  backendMigrate: vi.fn(),
+  userData: "",
+  appPath: "",
 }));
 vi.mock("../../desktop/node_modules/electron", () => ({
-  app: { getPath: () => mocks.home },
-  dialog: {},
-  // A keychain that seals visibly, so the stored root key copy can be read back.
+  app: { getPath: () => mocks.userData, isPackaged: false, getAppPath: () => mocks.appPath },
+  Notification: { isSupported: () => false },
+  // A keychain that seals visibly, so the stored copies can be read back.
   safeStorage: {
     isAsyncEncryptionAvailable: async () => true,
     encryptStringAsync: async (value: string) => Buffer.from(`sealed:${value}`),
@@ -29,108 +36,134 @@ vi.mock("../../desktop/node_modules/electron", () => ({
 }));
 vi.mock("../../desktop/src/local-toolchain", async () => {
   const actual = await vi.importActual<typeof import("../../desktop/src/local-toolchain")>("../../desktop/src/local-toolchain");
-  return {
-    InstallFailure: actual.InstallFailure,
-    installToolchain: vi.fn(),
-    macGitStubOnly: vi.fn().mockResolvedValue(false),
-    runTool: mocks.runTool,
-  };
+  return { InstallFailure: actual.InstallFailure, installToolchain: mocks.installToolchain, runTool: mocks.runTool };
 });
 vi.mock("../../desktop/src/local-runtime", () => ({
   startLocalRuntime: mocks.startLocalRuntime,
   stopLocalRuntime: mocks.stopLocalRuntime,
-  validateLocalRuntimeRoot: (root: string) => {
-    if (!existsSync(path.join(root, "package.json"))) throw new Error("not a clone");
-    return root;
+  writeLocalRuntimeInstance: mocks.writeLocalRuntimeInstance,
+  markManaged: (dir: string) => {
+    mkdirSync(path.join(dir, ".git"), { recursive: true });
+    writeFileSync(path.join(dir, ".git", "minddy-desktop-install"), "");
   },
 }));
-vi.mock("../../desktop/src/local-account", () => ({ ensureLocalAccount: mocks.ensureLocalAccount }));
-vi.stubGlobal("__MINDDY_SELF_HOSTING_RELEASE__", "0.20.1");
-
-let home: string;
-let folder: string;
-
-function clone({ managed, prepareOnly, accountPage }: { managed: boolean; prepareOnly: boolean; accountPage: boolean }) {
-  mkdirSync(path.join(folder, ".git"), { recursive: true });
-  mkdirSync(path.join(folder, "scripts"), { recursive: true });
-  writeFileSync(path.join(folder, "package.json"), "{}");
-  writeFileSync(
-    path.join(folder, "scripts", "self-hosting-local.mjs"),
-    prepareOnly ? '} else if (arg === "--prepare-only") {' : '} else if (arg === "--keep-backend") {',
-  );
-  if (managed) writeFileSync(path.join(folder, ".git", "minddy-desktop-install"), "");
-  if (accountPage) {
-    mkdirSync(path.join(folder, "components", "auth"), { recursive: true });
-    writeFileSync(path.join(folder, "components", "auth", "desktop-local-sign-in.tsx"), "");
+vi.mock("../../desktop/src/local-backend", async () => {
+  const { installMessage } = await import("./local-installer");
+  class BackendFailure extends Error {
+    constructor(readonly detail: ReturnType<typeof installMessage>) {
+      super("failure");
+    }
   }
-}
+  return {
+    BackendFailure,
+    SERVER_RELEASE: "0.51.0",
+    dockerCliBackend: { install: mocks.backendInstall, migrate: mocks.backendMigrate },
+  };
+});
+vi.mock("../../desktop/src/local-account", () => ({ ensureLocalAccount: mocks.ensureLocalAccount }));
+
+const MANIFEST = '{"files":{}}';
+vi.stubGlobal("__MINDDY_SELF_HOST_KIT_SHA256__", createHash("sha256").update(MANIFEST).digest("hex"));
+
+let root: string;
+const instance = () => path.join(mocks.userData, "instances", "default");
+const env = () => parseEnvFile(readFileSync(path.join(instance(), ".env.local"), "utf8"));
+const state = () => JSON.parse(readFileSync(path.join(instance(), "instance.json"), "utf8")) as { projectId: string; postgresMajor: number };
 
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
-  home = mkdtempSync(path.join(tmpdir(), "minddy-install-home-"));
-  mocks.home = home;
-  folder = path.join(home, "minddy");
+  root = mkdtempSync(path.join(tmpdir(), "minddy-install-"));
+  mocks.userData = path.join(root, "userData");
+  mocks.appPath = path.join(root, "app");
+  mkdirSync(mocks.userData, { recursive: true });
+  // The kit the app ships: an empty manifest and the release's configuration.
+  const kit = path.join(mocks.appPath, "dist", "self-host");
+  mkdirSync(path.join(kit, "supabase"), { recursive: true });
+  writeFileSync(path.join(kit, "kit-manifest.json"), MANIFEST);
+  writeFileSync(path.join(kit, "supabase", "config.toml"), 'project_id = "minddy"\n\n[db]\nmajor_version = 17\n');
   mocks.runTool.mockImplementation(async (argv: string[]) => ({
-    ok: true,
-    stdout: argv[0] === "node" ? "v24.22.3" : "1.0.0",
+    ok: argv[0] !== "docker" || argv[1] !== "volume",
+    stdout: argv[0] === "supabase" ? "2.115.0" : "28.1.1|28.1.1",
     output: "",
   }));
+  mocks.installToolchain.mockResolvedValue(undefined);
   mocks.startLocalRuntime.mockResolvedValue(undefined);
+  mocks.stopLocalRuntime.mockResolvedValue(undefined);
+  mocks.backendInstall.mockResolvedValue(undefined);
+  mocks.backendMigrate.mockResolvedValue(undefined);
   mocks.ensureLocalAccount.mockResolvedValue(undefined);
 });
-afterEach(() => rmSync(home, { recursive: true, force: true }));
+afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 async function install() {
-  // `installFolder()` defaults to <home>/minddy, the folder each test prepares.
   const installer = await import("../../desktop/src/local-installer");
   const steps: string[] = [];
   const result = await installer.runLocalInstall((progress) => {
     if (progress.state !== "running") steps.push(`${progress.step}:${progress.state}`);
   });
-  return { result, steps, commands: mocks.runTool.mock.calls.map(([argv]) => (argv as string[]).join(" ")) };
+  return { result, steps };
 }
 
-describe("local installer flow", () => {
-  it("resumes its own clone and uses every step of a release that has them", async () => {
-    clone({ managed: true, prepareOnly: true, accountPage: true });
-    const { result, steps, commands } = await install();
-    expect(result).toEqual({ root: folder, managedAccount: true });
-    expect(steps).toEqual(["clone:skipped", "dependencies:done", "configure:done", "prepare:done", "start:done", "account:done"]);
-    expect(commands).toContain("pnpm self-host:local -- --no-open --prepare-only");
-    expect(readFileSync(path.join(folder, ".env.local"), "utf8")).toContain("ADMIN_EMAILS=owner@local.minddy.app");
-    expect(mocks.stopLocalRuntime).toHaveBeenCalled();
+describe("local installer flow (MIN-1147)", () => {
+  it("installs an instance of its own in the app's data folder, with nothing to clone or choose", async () => {
+    const { result, steps } = await install();
+    expect(result).toEqual({ root: instance() });
+    expect(steps).toEqual(["image:done", "configure:done", "prepare:done", "start:done", "account:done"]);
+    // Its own project: a developer's `minddy` stack is never touched.
+    expect(state().projectId).toMatch(/^minddy_desktop_[0-9a-f]{8}$/);
+    expect(state().postgresMajor).toBe(17);
+    expect(existsSync(path.join(instance(), ".git", "minddy-desktop-install"))).toBe(true);
+    expect(env()).toMatchObject({
+      ADMIN_EMAILS: "owner@local.minddy.app",
+      MINDDY_CONFIG_OVERRIDES: "1",
+      MINDDY_LOCAL_OWNER_ADMIN: "1",
+      MINDDY_CONTENT_ENCRYPTION_ENABLED: "true",
+    });
+    // Its own Supabase keys, never the CLI's public ones (MIN-1142).
+    expect(env().SUPABASE_AUTH_JWT_SECRET).toBeTruthy();
+    expect(mocks.stopLocalRuntime.mock.invocationCallOrder[0]).toBeLessThan(mocks.backendInstall.mock.invocationCallOrder[0]);
+    expect(mocks.backendMigrate).toHaveBeenCalledOnce();
+    expect(mocks.writeLocalRuntimeInstance).toHaveBeenCalledWith("default");
+    expect(mocks.startLocalRuntime).toHaveBeenCalledWith(instance());
+    expect(mocks.ensureLocalAccount).toHaveBeenCalledWith(instance());
   });
 
-  it("writes encryption on before the bootstrap and reuses the root key on a reinstall (MIN-1141)", async () => {
-    clone({ managed: true, prepareOnly: true, accountPage: true });
+  it("installs again in place, with the same project and root key (MIN-1141)", async () => {
     await install();
-    const first = parseEnvFile(readFileSync(path.join(folder, ".env.local"), "utf8"));
-    expect(first.MINDDY_CONTENT_ENCRYPTION_ENABLED).toBe("true");
-    expect(first.MINDDY_DATA_ROOT_KEY).toMatch(/^[a-f0-9]{64}$/);
-
-    // The Supabase volumes outlive the folder: a fresh file must get the same key.
-    rmSync(path.join(folder, ".env.local"));
+    const first = { projectId: state().projectId, key: env().MINDDY_DATA_ROOT_KEY };
+    expect(first.key).toMatch(/^[a-f0-9]{64}$/);
+    rmSync(path.join(instance(), ".env.local"));
     await install();
-    const second = parseEnvFile(readFileSync(path.join(folder, ".env.local"), "utf8"));
-    expect(second.MINDDY_DATA_ROOT_KEY).toBe(first.MINDDY_DATA_ROOT_KEY);
+    expect(state().projectId).toBe(first.projectId);
+    expect(env().MINDDY_DATA_ROOT_KEY).toBe(first.key);
   });
 
-  it("skips the steps a release predates and keeps its usual sign-up", async () => {
-    clone({ managed: true, prepareOnly: false, accountPage: false });
-    const { result, steps, commands } = await install();
-    expect(result).toEqual({ root: folder, managedAccount: false });
-    expect(steps).toContain("prepare:skipped");
-    expect(steps).toContain("account:skipped");
-    expect(commands.some((command) => command.includes("--prepare-only"))).toBe(false);
-    expect(mocks.ensureLocalAccount).not.toHaveBeenCalled();
-    expect(existsSync(path.join(folder, ".env.local"))).toBe(false);
+  it("takes up the data an uninstall kept, with the keys it was encrypted with", async () => {
+    const projectId = "minddy_desktop_deadbeef";
+    const key = "ab".repeat(32);
+    mkdirSync(path.join(mocks.userData, "instance-keys"), { recursive: true });
+    writeFileSync(
+      path.join(mocks.userData, "instance-keys", `${projectId}.json`),
+      JSON.stringify({ sealed: Buffer.from(`sealed:${JSON.stringify({ MINDDY_DATA_ROOT_KEY: key })}`).toString("base64") }),
+    );
+    mocks.runTool.mockImplementation(async (argv: string[]) => ({
+      ok: true,
+      stdout: argv[0] === "supabase" ? "2.115.0" : "28.1.1|28.1.1",
+      output: "",
+    }));
+    await install();
+    expect(mocks.runTool).toHaveBeenCalledWith(["docker", "volume", "inspect", `supabase_db_${projectId}`], expect.anything());
+    expect(state().projectId).toBe(projectId);
+    expect(env().MINDDY_DATA_ROOT_KEY).toBe(key);
   });
 
-  it("never takes over a clone the person made", async () => {
-    clone({ managed: false, prepareOnly: true, accountPage: true });
-    const { result, commands } = await install();
-    expect(result).toEqual({ error: { code: "folderIsInstallation" } });
-    expect(commands.filter((command) => command.startsWith("pnpm"))).toEqual([]);
+  it("reports the step that failed, in the page's words", async () => {
+    const { BackendFailure } = await import("../../desktop/src/local-backend");
+    mocks.backendInstall.mockRejectedValue(new BackendFailure({ code: "dockerPullFailed" }));
+    const { result, steps } = await install();
+    expect(result).toEqual({ error: { code: "dockerPullFailed" } });
+    expect(steps).toEqual(["image:failed"]);
+    expect(mocks.startLocalRuntime).not.toHaveBeenCalled();
   });
 });

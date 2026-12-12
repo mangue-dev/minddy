@@ -8,7 +8,6 @@ import { pipeline } from "node:stream/promises";
 import { app } from "electron";
 
 import {
-  DOCKER_DAEMON_PROBE,
   installerCommand,
   lastOutputLine,
   installMessage,
@@ -19,19 +18,22 @@ import {
 } from "@/lib/desktop/local-installer";
 import { localRuntimeStopSpec, posixQuote } from "@/lib/desktop/local-runtime-platform";
 import {
+  DOCKER_START_TIMEOUT_MS,
+  DOCKER_VERSION_PROBE,
+  dockerAction,
+  dockerStartCommands,
+  evaluateDocker,
+  type DockerStatus,
+} from "@/lib/desktop/local-docker";
+import {
   DOCKER_CODE_REQUIREMENT,
   DOCKER_LINUX_SCRIPT_URL,
-  MANAGED_PNPM_VERSION,
   MANAGED_SUPABASE_CLI_VERSION,
-  MINGIT_RELEASE_API,
-  NODE_SHASUMS_URL,
   dockerDesktopUrl,
   downloadPercent,
   linuxPrivilegedScript,
-  minGitAsset,
-  nodeArchiveFromShasums,
-  nodeArchiveUrl,
   signedByDocker,
+  supabaseCliAsset,
   toolchainArch,
   toolchainPathEntries,
   type ToolchainAction,
@@ -70,7 +72,7 @@ function resolveLoginPath(): Promise<string | undefined> {
 }
 
 /** The environment of every installer command: managed tools first on PATH. */
-async function toolEnvironment(): Promise<NodeJS.ProcessEnv> {
+export async function toolEnvironment(): Promise<NodeJS.ProcessEnv> {
   const base = await resolveLoginPath();
   const env: NodeJS.ProcessEnv = { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: "0", FORCE_COLOR: "0" };
   // `cmd.exe` would otherwise run a `git.exe` planted in the working folder
@@ -94,11 +96,13 @@ export async function runTool(
     timeoutMs?: number;
     signal?: AbortSignal;
     onOutput?: (line: string) => void;
+    /** Added to the tools' environment: a value that must stay off the command line. */
+    env?: Record<string, string | undefined>;
   } = {},
 ): Promise<RunResult> {
   // A cancel that landed between two steps starts nothing.
   if (options.signal?.aborted) return { ok: false, stdout: "", output: "" };
-  const env = await toolEnvironment();
+  const env = { ...(await toolEnvironment()), ...options.env };
   const spec = installerCommand(process.platform, argv);
   return new Promise((resolve) => {
     let stdout = "";
@@ -150,20 +154,6 @@ export async function runTool(
     child.once("error", () => finish(false));
     child.once("close", (code) => finish(code === 0));
   });
-}
-
-/**
- * macOS ships `/usr/bin/git` as a stub that opens the command line tools
- * dialog when run. Probing it would pop that dialog during a mere check, so
- * on macOS Git counts as missing when the stub is all there is.
- */
-export async function macGitStubOnly(): Promise<boolean> {
-  if (process.platform !== "darwin") return false;
-  if ((await runTool(["xcode-select", "-p"], { timeoutMs: 10_000 })).ok) return false;
-  const env = await toolEnvironment();
-  const dirs = (env.PATH ?? "").split(path.delimiter).filter(Boolean);
-  const found = dirs.map((dir) => path.join(dir, "git")).find((candidate) => existsSync(candidate));
-  return !found || found === "/usr/bin/git";
 }
 
 /** A failure the page can show: a catalog code, or the command's own line. */
@@ -225,9 +215,6 @@ interface Context {
   temp: string;
   /** Live detail for the running step. */
   detail: (message: InstallMessage) => void;
-  /** Linux: the privileged script already ran for this attempt. */
-  linuxDone: Set<ToolchainAction>;
-  plan: readonly ToolchainAction[];
 }
 
 async function must(result: Promise<RunResult>, fallback: InstallMessageCode): Promise<RunResult> {
@@ -261,30 +248,20 @@ async function extractInto(ctx: Context, archive: string, target: string): Promi
   return target;
 }
 
-async function installNode(ctx: Context): Promise<void> {
-  const shasums = await fetchText(NODE_SHASUMS_URL, ctx.signal);
-  const archive = nodeArchiveFromShasums(shasums, process.platform, toolchainArch(process.arch));
-  if (!archive) throw fail("verifyFailed");
-  // A fixed local name: nothing read from the network reaches a command line.
-  const file = path.join(ctx.temp, process.platform === "win32" ? "node.zip" : "node.tar.gz");
-  await downloadVerified(ctx, nodeArchiveUrl(archive.file), file, archive.sha256);
-  await extractInto(ctx, file, path.join(toolchainRoot(), "node"));
-}
-
-async function installWithNpm(ctx: Context, args: string[]): Promise<void> {
-  await must(
-    runTool(["npm", ...args, "--no-audit", "--no-fund", "--loglevel", "error"], { signal: ctx.signal, onOutput: outputLine(ctx) }),
-    "localStartFailed",
-  );
-}
-
-async function installWindowsGit(ctx: Context): Promise<void> {
-  const release: unknown = JSON.parse(await fetchText(MINGIT_RELEASE_API, ctx.signal, "application/vnd.github+json"));
-  const asset = minGitAsset(release, toolchainArch(process.arch));
+/** The pinned Supabase CLI, from its GitHub release, checked against the digest the app carries. */
+async function installSupabaseCli(ctx: Context): Promise<void> {
+  const asset = supabaseCliAsset(process.platform, process.arch);
   if (!asset) throw fail("verifyFailed");
-  const file = path.join(ctx.temp, "mingit.zip");
+  const file = path.join(ctx.temp, "supabase.tar.gz");
   await downloadVerified(ctx, asset.url, file, asset.sha256);
-  await extractInto(ctx, file, path.join(toolchainRoot(), "git"));
+  const target = path.join(toolchainRoot(), "supabase", MANAGED_SUPABASE_CLI_VERSION);
+  await extractInto(ctx, file, target);
+  if (!existsSync(path.join(target, asset.executable))) throw fail("verifyFailed");
+  // Earlier versions, and the npm-installed CLI of the releases before MIN-1147.
+  for (const entry of readdirSync(path.join(toolchainRoot(), "supabase"))) {
+    if (entry !== MANAGED_SUPABASE_CLI_VERSION) rmSync(path.join(toolchainRoot(), "supabase", entry), { recursive: true, force: true });
+  }
+  for (const legacy of ["node", "pnpm", "git"]) rmSync(path.join(toolchainRoot(), legacy), { recursive: true, force: true });
 }
 
 async function waitFor(ctx: Context, check: () => Promise<boolean>, timeoutMs: number, message: InstallMessageCode): Promise<boolean> {
@@ -298,20 +275,14 @@ async function waitFor(ctx: Context, check: () => Promise<boolean>, timeoutMs: n
   return false;
 }
 
-async function installMacGit(ctx: Context): Promise<void> {
-  // Opens Apple's own dialog; the person confirms, macOS installs.
-  await runTool(["xcode-select", "--install"], { signal: ctx.signal });
-  const installed = await waitFor(
-    ctx,
-    async () => !(await macGitStubOnly()) && (await runTool(["git", "--version"], { timeoutMs: 10_000 })).ok,
-    45 * 60_000,
-    "gitWaiting",
-  );
-  if (!installed) throw fail("gitWaiting");
+async function dockerResponds(): Promise<RunResult> {
+  return runTool(DOCKER_VERSION_PROBE, { timeoutMs: 15_000 });
 }
 
-async function dockerResponds(): Promise<RunResult> {
-  return runTool(DOCKER_DAEMON_PROBE, { timeoutMs: 15_000 });
+/** Docker as it is now: missing, stopped, refused, too old or ready. */
+export async function dockerStatus(): Promise<DockerStatus> {
+  const probe = await dockerResponds();
+  return evaluateDocker({ ok: probe.ok, stdout: probe.stdout, output: probe.output });
 }
 
 async function waitForDocker(ctx: Context): Promise<void> {
@@ -320,10 +291,11 @@ async function waitForDocker(ctx: Context): Promise<void> {
     ctx,
     async () => {
       const result = await dockerResponds();
+      const status = evaluateDocker({ ok: result.ok, stdout: result.stdout, output: result.output });
       // On Linux a refused socket will not change before a new sign-in:
       // say so now rather than after twenty minutes.
-      denied = process.platform === "linux" && /permission denied/i.test(result.output);
-      return result.ok || denied;
+      denied = status.state === "permission";
+      return status.state === "ready" || status.state === "outdated" || denied;
     },
     20 * 60_000,
     "dockerWaiting",
@@ -333,13 +305,16 @@ async function waitForDocker(ctx: Context): Promise<void> {
   throw fail("dockerTimeout");
 }
 
-function startDockerDesktop(): void {
-  if (process.platform === "darwin") {
-    spawn("open", ["-a", "Docker"], { stdio: "ignore", detached: true }).on("error", () => {}).unref();
-  } else if (process.platform === "win32") {
-    spawn("C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe", [], { stdio: "ignore", detached: true })
-      .on("error", () => {})
-      .unref();
+/**
+ * Starts Docker without showing its window: `docker desktop start` where
+ * Docker Desktop has it, else the app opened hidden; on Linux the service,
+ * through the system's consent when it needs one.
+ */
+async function startDockerInBackground(signal?: AbortSignal): Promise<void> {
+  for (const argv of dockerStartCommands(process.platform)) {
+    if (signal?.aborted) return;
+    const result = await runTool(argv, { timeoutMs: 60_000, signal });
+    if (result.ok) return;
   }
 }
 
@@ -368,7 +343,7 @@ async function installMacDocker(ctx: Context): Promise<void> {
   } finally {
     await runTool(["hdiutil", "detach", mount, "-quiet"]);
   }
-  startDockerDesktop();
+  await startDockerInBackground(ctx.signal);
   await waitForDocker(ctx);
 }
 
@@ -396,55 +371,52 @@ async function installWindowsDocker(ctx: Context): Promise<void> {
     ),
     "dockerTimeout",
   );
-  startDockerDesktop();
+  await startDockerInBackground(ctx.signal);
   await waitForDocker(ctx);
 }
 
-/** Linux: Git, Docker Engine and its service in one `pkexec` prompt. */
-async function linuxPrivileged(ctx: Context): Promise<void> {
-  const needs = (action: ToolchainAction) => ctx.plan.includes(action);
+/** Linux: Docker Engine, its service and this account's access, in one `pkexec` prompt. */
+async function linuxPrivileged(ctx: Context, installDocker: boolean): Promise<void> {
   let dockerScript = "";
-  if (needs("docker")) {
+  if (installDocker) {
     dockerScript = path.join(ctx.temp, "get-docker.sh");
     writeFileSync(dockerScript, await fetchText(DOCKER_LINUX_SCRIPT_URL, ctx.signal), { mode: 0o700 });
   }
   const script = path.join(ctx.temp, "minddy-system-tools.sh");
   writeFileSync(
     script,
-    linuxPrivilegedScript({
-      git: needs("git"),
-      docker: needs("docker"),
-      startDocker: needs("docker-start"),
-      user: os.userInfo().username,
-      dockerScript,
-    }),
+    linuxPrivilegedScript({ docker: installDocker, user: os.userInfo().username, dockerScript }),
     { mode: 0o700 },
   );
   ctx.detail(installMessage("systemPasswordPrompt"));
   await must(runTool(["pkexec", "sh", script], { signal: ctx.signal, onOutput: outputLine(ctx) }), "linuxManual");
-  for (const action of ["git", "docker", "docker-start"] as const) ctx.linuxDone.add(action);
+}
+
+/** Docker Desktop's installer, which also upgrades an older Docker Desktop in place. */
+async function installDockerDesktop(ctx: Context): Promise<void> {
+  if (process.platform === "darwin") {
+    // Replacing a running Docker.app would leave it half old, half new.
+    await runTool(["docker", "desktop", "stop"], { timeoutMs: 120_000 });
+    await runTool(["osascript", "-e", 'quit app "Docker"'], { timeoutMs: 60_000 });
+    return installMacDocker(ctx);
+  }
+  return installWindowsDocker(ctx);
 }
 
 async function installAction(action: ToolchainAction, ctx: Context): Promise<void> {
-  const root = toolchainRoot();
-  if (process.platform === "linux" && (action === "git" || action === "docker" || action === "docker-start")) {
-    if (!ctx.linuxDone.has(action)) await linuxPrivileged(ctx);
-    if (action !== "git") await waitForDocker(ctx);
-    return;
+  if (action === "supabase") return installSupabaseCli(ctx);
+  if (process.platform === "linux") {
+    // Installing, upgrading, starting and granting are one prompt on Linux.
+    await linuxPrivileged(ctx, action === "docker" || action === "docker-upgrade");
+    return waitForDocker(ctx);
   }
   switch (action) {
-    case "node":
-      return installNode(ctx);
-    case "pnpm":
-      return installWithNpm(ctx, ["install", "--global", `pnpm@${MANAGED_PNPM_VERSION}`, "--prefix", path.join(root, "pnpm")]);
-    case "supabase":
-      return installWithNpm(ctx, ["install", `supabase@${MANAGED_SUPABASE_CLI_VERSION}`, "--prefix", path.join(root, "supabase")]);
-    case "git":
-      return process.platform === "win32" ? installWindowsGit(ctx) : installMacGit(ctx);
     case "docker":
-      return process.platform === "win32" ? installWindowsDocker(ctx) : installMacDocker(ctx);
+    case "docker-upgrade":
+      return installDockerDesktop(ctx);
     case "docker-start":
-      startDockerDesktop();
+    case "docker-grant":
+      await startDockerInBackground(ctx.signal);
       return waitForDocker(ctx);
   }
 }
@@ -463,15 +435,12 @@ export async function installToolchain(
   // On the same volume as the toolchain: the extracted folders are moved in
   // with a rename, which fails across volumes (a tmpfs `/tmp` on Linux).
   const temp = mkdtempSync(path.join(toolchainRoot(), ".tmp-"));
-  const linuxDone = new Set<ToolchainAction>();
   try {
     for (const action of plan) {
       let last = 0;
       const ctx: Context = {
         signal,
         temp,
-        plan,
-        linuxDone,
         detail: (message) => {
           // Raw output is throttled (npm prints hundreds of lines a second);
           // what the step waits for always shows.
@@ -493,4 +462,28 @@ export async function installToolchain(
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
+}
+
+/**
+ * Before the instance starts (MIN-1147): Docker running, started in the
+ * background when it is not, without its window. Resolves with what is still
+ * wrong, for the page to explain, or null when Docker answers. Installing or
+ * upgrading Docker is the person's choice, through a button, never silent.
+ */
+export async function ensureDockerRunning(
+  signal: AbortSignal,
+  onWaiting: () => void = () => {},
+): Promise<DockerStatus | null> {
+  let status = await dockerStatus();
+  if (dockerAction(status.state) === "start") {
+    onWaiting();
+    await startDockerInBackground(signal);
+    const deadline = Date.now() + DOCKER_START_TIMEOUT_MS;
+    while (Date.now() < deadline && !signal.aborted) {
+      status = await dockerStatus();
+      if (status.state !== "stopped") break;
+      await new Promise((resolve) => setTimeout(resolve, 2_000));
+    }
+  }
+  return status.state === "ready" ? null : status;
 }

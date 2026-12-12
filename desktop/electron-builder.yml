@@ -34,6 +34,8 @@ files:
   - "!tsconfig.json"
   - "!electron-builder.yml"
   - "!release/**"
+  # The self-hosting kit ships once, as a resource below, outside the asar.
+  - "!dist/self-host/**"
 
 # Shell-owned recovery documents cannot fetch the product font from an
 # unavailable server. Package the same Inter Latin subset used by Next so the
@@ -41,6 +43,12 @@ files:
 extraResources:
   - from: ../app/fonts/inter-latin.woff2
     to: fonts/inter-latin.woff2
+  # MIN-1147: the bootstrap scripts and Supabase files of the local instance,
+  # assembled by `scripts/build-desktop.mjs` with their manifest. They run in an
+  # Electron utility process against the instance folder; the app checks them
+  # against the manifest's digest built into the main bundle first.
+  - from: dist/self-host
+    to: self-host
 
 # Electron fuses (MIN-1106). The defaults let any local process start the
 # signed binary as a plain Node interpreter or under an inspector, and run its

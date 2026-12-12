@@ -155,8 +155,18 @@ macOS job. Publish macOS once the core release exists:
    fingerprints the working tree, and the application must carry the tagged
    sources.
 2. Export `MINDDY_DESKTOP_FEED_URL` and `APPLE_KEYCHAIN_PROFILE` (the
-   `notarytool` profile), then run `npm --prefix desktop run dist:mac`. It
-   signs, notarizes and staples both architectures.
+   `notarytool` profile) and the release's server images, which the local
+   instance runs pinned by digest:
+
+   ```bash
+   gh release download "v$VERSION" --pattern "minddy-v$VERSION-*container.txt" --dir "$TMPDIR/release-images"
+   export $(node scripts/desktop-release-images.mjs "$VERSION" "$TMPDIR/release-images" | xargs)
+   ```
+
+   Then run `npm --prefix desktop run dist:mac`. It signs, notarizes and
+   staples both architectures. Skip the export and the build falls back to the
+   newest compatible release by tag, which is only right for a development
+   build.
 3. Run `node scripts/publish-desktop.mjs --verify-only`, then the same command
    without the flag and with `BLOB_READ_WRITE_TOKEN` set. It checks the
    signature, the stapled ticket and the manifest before the first byte, and

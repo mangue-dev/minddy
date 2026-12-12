@@ -30,13 +30,16 @@ import {
   withLocalSupabaseSecrets,
 } from "./local-supabase-secrets.mjs";
 import { migrate, psqlDatabase } from "./self-hosting-migrate.mjs";
+import { reconcileBuckets } from "./reconcile-storage-buckets.mjs";
+import { selfHostRoot } from "./self-host-root.mjs";
+import { verifyInstance } from "./verify-supabase-bootstrap.mjs";
 import { chmodSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
-export const ROOT_DIR = resolve(SCRIPT_DIR, "..");
+export const ROOT_DIR = selfHostRoot(SCRIPT_DIR);
 export const MIGRATIONS_DIR = resolve(ROOT_DIR, "supabase/migrations");
 const DEFAULT_ENV_FILE = resolve(ROOT_DIR, ".env.local");
 const CONFIG_FILE = resolve(ROOT_DIR, "supabase/config.toml");
@@ -547,17 +550,33 @@ function remoteAppValues(env = process.env) {
 }
 
 async function reconcileAndVerify({ dbUrl, appValues, dryRun, local }) {
-  const reconcile = resolve(SCRIPT_DIR, "reconcile-storage-buckets.mjs");
-  const verify = resolve(SCRIPT_DIR, "verify-supabase-bootstrap.mjs");
-  // URLs and the service key stay in the subprocess environment, never in the
-  // command line (which is visible to other processes on some systems).
-  const env = {
-    MDY_BOOTSTRAP_SUPABASE_URL: appValues.MINDDY_PUBLIC_SUPABASE_URL,
-    MDY_BOOTSTRAP_SERVICE_ROLE_KEY: appValues.SUPABASE_SERVICE_ROLE_KEY,
+  // In this process rather than as child scripts: the desktop app runs the
+  // bootstrap in an Electron utility process (MIN-1147), whose executable is
+  // not a plain Node. The URLs and the service key never reach a command line.
+  const options = {
+    supabaseUrl: appValues.MINDDY_PUBLIC_SUPABASE_URL,
+    serviceRoleKey: appValues.SUPABASE_SERVICE_ROLE_KEY,
+    ...(local ? { local: true } : { dbUrl }),
+    dryRun,
   };
-  if (!local) env.MDY_BOOTSTRAP_DB_URL = dbUrl;
-  run(process.execPath, [reconcile, "--from-bootstrap-env"], { dryRun, env });
-  run(process.execPath, [verify, "--from-bootstrap-env", ...(local ? ["--local"] : [])], { dryRun, env });
+  await reconcileBuckets(options);
+  await verifyInstance(options);
+}
+
+/**
+ * MIN-1147: starts the local stack alone, without applying migrations. The
+ * desktop app's restore starts a new, empty database this way, then loads the
+ * archive into it, which applies the migrations the archive was made with.
+ */
+export async function startStack(argv = []) {
+  const options = parseArgs(argv);
+  const { secrets } = prepareLocalStackSecrets(options.envFile, { dryRun: options.dryRun });
+  const stackEnv = Object.fromEntries(LOCAL_STACK_KEYS.map((key) => [key, secrets[key]]));
+  ensureLoopbackNetwork(stackEnv[NETWORK_ID_KEY], { dryRun: options.dryRun });
+  const startArgs = ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")];
+  run("supabase", startArgs, { dryRun: options.dryRun, env: stackEnv });
+  reconcileLocalStack({ startArgs, dryRun: options.dryRun, jwtSecret: secrets[JWT_SECRET_KEY], env: stackEnv });
+  console.log("✓ Supabase stack started.");
 }
 
 export async function main(argv = process.argv.slice(2)) {

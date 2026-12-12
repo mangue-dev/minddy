@@ -8,7 +8,8 @@ interface LocalDependencies {
   ownsRuntime: (root: string) => boolean;
   accountSession: (root: string) => Promise<LocalAccountSession | null>;
   setAccountPassword: (root: string, password: string) => Promise<boolean>;
-  stopRuntime: () => void;
+  /** Resolves once the server has stopped, so the start that follows never races it. */
+  stopRuntime: () => Promise<void> | void;
   startRuntime: (root: string) => Promise<void>;
   reloadWindow: () => void;
 }
@@ -46,7 +47,7 @@ export function localHandlers<E>(deps: LocalDependencies): Pick<DesktopIpcHandle
     "minddy:local-runtime:restart": async () => {
       const root = ownedRoot();
       if (!root) return false;
-      deps.stopRuntime();
+      await deps.stopRuntime();
       await deps.startRuntime(root);
       deps.reloadWindow();
       return true;

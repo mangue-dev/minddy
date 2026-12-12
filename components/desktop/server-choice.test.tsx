@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
 import type { DesktopServerChoiceBridge } from "@/lib/desktop/bridge";
 import type { LocalInstallProgress } from "@/lib/desktop/local-installer";
+import type { DesktopServerChoiceState, LocalRuntimeStatus } from "@/lib/desktop/server-choice";
 import { DesktopServerChoice } from "./server-choice";
 
 const state = vi.hoisted(() => ({ bridge: null as Record<string, unknown> | null }));
@@ -15,32 +16,38 @@ vi.mock("@/lib/desktop/bridge", () => ({ getDesktopBridge: () => state.bridge })
 let container: HTMLDivElement;
 let root: Root;
 let progress: ((update: LocalInstallProgress) => void) | null;
+let runtime: ((status: LocalRuntimeStatus | null) => void) | null;
+
+const choiceState = (overrides: Partial<DesktopServerChoiceState> = {}): DesktopServerChoiceState => ({
+  origin: "https://www.minddy.app",
+  cloudOrigin: "https://www.minddy.app",
+  isCustomServer: false,
+  installRunning: false,
+  release: "0.51.0",
+  runtime: null,
+  ...overrides,
+});
 
 function serverChoice(overrides: Partial<DesktopServerChoiceBridge> = {}): DesktopServerChoiceBridge {
   return {
-    state: vi.fn().mockResolvedValue({
-      origin: "https://www.minddy.app",
-      cloudOrigin: "https://www.minddy.app",
-      isCustomServer: false,
-      installFolder: "/Users/camille/minddy",
-      installRunning: false,
-      release: "0.20.1",
-    }),
+    state: vi.fn().mockResolvedValue(choiceState()),
     useCloud: vi.fn().mockResolvedValue(undefined),
     connect: vi.fn().mockResolvedValue({ error: { code: "serverInvalid" } }),
     useExistingInstallation: vi.fn().mockResolvedValue({}),
     prerequisites: vi.fn().mockResolvedValue([
-      { id: "git", state: "ready", version: "2.50.1" },
-      { id: "node", state: "outdated", version: "22.12.0" },
-      { id: "pnpm", state: "ready" },
-      { id: "supabase", state: "missing" },
+      { id: "supabase", state: "outdated", version: "2.90.0" },
       { id: "docker", state: "stopped" },
     ]),
-    chooseInstallFolder: vi.fn().mockResolvedValue({ folder: "/Users/camille/minddy" }),
     install: vi.fn(() => new Promise<{ error?: never }>(() => {})),
     cancelInstall: vi.fn(),
     onInstallProgress: vi.fn((handler) => {
       progress = handler;
+      return () => {};
+    }),
+    retryRuntime: vi.fn().mockResolvedValue({}),
+    fixDocker: vi.fn().mockResolvedValue({}),
+    onRuntimeStatus: vi.fn((handler) => {
+      runtime = handler;
       return () => {};
     }),
     openToolDownload: vi.fn(),
@@ -70,6 +77,7 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   progress = null;
+  runtime = null;
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 });
 afterEach(() => {
@@ -191,10 +199,10 @@ describe("DesktopServerChoice", () => {
     state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
     await render();
     await click(messages.DesktopWelcome.installTitle);
-    expect(container.textContent).toContain("Version 22.12.0 found. Node.js 24 will be installed for minddy");
-    expect(container.textContent).toContain(messages.DesktopWelcome.requirementWillInstall);
+    expect(container.textContent).toContain("Version 2.90.0 found, will be updated");
     expect(container.textContent).toContain(messages.DesktopWelcome.requirementWillStart);
-    expect(container.textContent).not.toContain("Download");
+    // Nothing to choose: the instance lives in the app's own data folder.
+    expect(container.textContent).not.toContain("Choose");
 
     // No email: the app creates and signs in its own local account.
     expect(container.querySelector('input[type="email"]')).toBeNull();
@@ -202,26 +210,19 @@ describe("DesktopServerChoice", () => {
     await click(messages.DesktopWelcome.install);
     expect(bridge.install).toHaveBeenCalledWith();
     await act(async () => {
-      progress?.({ step: "node", state: "done" });
+      progress?.({ step: "supabase", state: "done" });
       progress?.({ step: "docker-start", state: "failed", detail: { code: "dockerTimeout" } });
     });
-    expect(container.textContent).toContain(messages.DesktopWelcome.stepNode);
+    expect(container.textContent).toContain(messages.DesktopWelcome.stepSupabase);
     expect(container.textContent).toContain(messages.DesktopWelcome.dockerTimeout);
-    expect(container.textContent).not.toContain(messages.DesktopWelcome.stepGit);
+    expect(container.textContent).toContain("Download minddy 0.51.0");
     await click(messages.DesktopWelcome.installManually);
     expect(bridge.openToolDownload).toHaveBeenCalledWith("docker");
   });
 
   it("shows a running installation again after a reload, with Cancel", async () => {
     const bridge = serverChoice({
-      state: vi.fn().mockResolvedValue({
-        origin: "https://www.minddy.app",
-        cloudOrigin: "https://www.minddy.app",
-        isCustomServer: false,
-        installFolder: "/Users/camille/minddy",
-        installRunning: true,
-        release: "0.20.1",
-      }),
+      state: vi.fn().mockResolvedValue(choiceState({ installRunning: true })),
     });
     state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
     await render();
@@ -234,11 +235,44 @@ describe("DesktopServerChoice", () => {
   });
 
   it("says why an installation was refused before any step", async () => {
-    const bridge = serverChoice({ install: vi.fn().mockResolvedValue({ error: { code: "folderIsInstallation" } }) });
+    const bridge = serverChoice({ install: vi.fn().mockResolvedValue({ error: { code: "installBusy" } }) });
     state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
     await render();
     await click(messages.DesktopWelcome.installTitle);
     await click(messages.DesktopWelcome.install);
-    expect(container.textContent).toContain(messages.DesktopWelcome.folderIsInstallation);
+    expect(container.textContent).toContain(messages.DesktopWelcome.installBusy);
+  });
+
+  it("follows an update of the local instance step by step (MIN-1147)", async () => {
+    const bridge = serverChoice({
+      state: vi.fn().mockResolvedValue(choiceState({ runtime: { phase: "updating", step: "migrate", release: "0.51.0" } })),
+    });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    expect(container.textContent).toContain(messages.DesktopWelcome.runtimeUpdatingHeading);
+    expect(container.textContent).toContain(messages.DesktopWelcome.updateStepBackup);
+    expect(container.textContent).toContain(messages.DesktopWelcome.updateStepMigrate);
+    // No way out while the data is being changed.
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.runtimeOtherOptions);
+    await act(async () => runtime?.(null));
+    expect(container.textContent).toContain(messages.DesktopWelcome.selfHostHeading);
+  });
+
+  it("explains a failed start and runs the fix it offers", async () => {
+    const bridge = serverChoice();
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    await act(async () => runtime?.({ phase: "failed", detail: { code: "dockerStopped" }, fix: "start" }));
+    expect(container.textContent).toContain(messages.DesktopWelcome.runtimeFailedHeading);
+    expect(container.textContent).toContain(messages.DesktopWelcome.dockerStopped);
+    await click(messages.DesktopWelcome.stepDockerStart);
+    expect(bridge.fixDocker).toHaveBeenCalledWith("start");
+
+    await act(async () => runtime?.({ phase: "failed", detail: { code: "healthTimeout" }, fix: "retry" }));
+    await click(messages.DesktopWelcome.retry);
+    expect(bridge.retryRuntime).toHaveBeenCalledOnce();
+
+    await click(messages.DesktopWelcome.runtimeOtherOptions);
+    expect(container.textContent).toContain(messages.DesktopWelcome.selfHostHeading);
   });
 });
