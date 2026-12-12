@@ -1,6 +1,6 @@
 import "server-only";
 
-import { resolveCapabilities } from "@/lib/capabilities";
+import { resolveCapabilities, resolvePublicReachability } from "@/lib/capabilities";
 import type { PublicRuntimeConfig } from "@/lib/public-runtime-config";
 import { declaredSupabaseProjectRef } from "@/lib/supabase-project-ref";
 
@@ -129,6 +129,7 @@ export function resolveRuntimeConfig(env: RuntimeConfigEnvironment): RuntimeConf
         cookieless: env.MINDDY_PUBLIC_POSTHOG_COOKIELESS === "1",
       },
       vapidPublicKey: env.MINDDY_PUBLIC_VAPID_PUBLIC_KEY?.trim() || null,
+      publicReachability: resolvePublicReachability(env),
       capabilities: Object.fromEntries(
         Object.entries(capabilities).map(([id, capability]) => [id, {
           state: capability.state,

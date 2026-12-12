@@ -192,3 +192,31 @@ describe("integration prompt — webhook section", () => {
     expect(announcement).toContain("tous les tickets du projet");
   });
 });
+
+describe("integration prompt — reachability (MIN-867)", () => {
+  const modes = ["board", "api", "issues"] as const;
+
+  it("is unchanged on a public instance", () => {
+    for (const mode of modes) {
+      const input = { ...BASE, mode, boardUrl: `${BASE.origin}/f/abc` };
+      expect(buildIntegrationPrompt({ ...input, reachability: "public" })).toBe(buildIntegrationPrompt(input));
+    }
+  });
+
+  for (const locale of locales) {
+    it(`ends with how far a local or private instance answers (${locale})`, () => {
+      for (const mode of modes) {
+        const input = { ...BASE, locale, mode, origin: "http://localhost:6463", boardUrl: "http://localhost:6463/f/abc" };
+        const plain = buildIntegrationPrompt(input);
+        const local = buildIntegrationPrompt({ ...input, reachability: "local" });
+        const network = buildIntegrationPrompt({ ...input, reachability: "network" });
+        expect(local.startsWith(plain)).toBe(true);
+        expect(network.startsWith(plain)).toBe(true);
+        const localSection = local.slice(plain.length);
+        expect(localSection).toMatch(/^\n\n## /);
+        expect(localSection).toContain("http://localhost:6463");
+        expect(network.slice(plain.length)).not.toBe(localSection);
+      }
+    });
+  }
+});

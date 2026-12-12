@@ -2,6 +2,11 @@ import "server-only";
 
 import { SITE_URL } from "@/lib/site";
 import { feedbackBoardUrl } from "@/lib/feedback/board-url";
+import {
+  boardReachability,
+  type IntegrationReachabilityDoc,
+} from "@/lib/feedback/integration-contract";
+import { publicReachability } from "@/lib/server/capabilities";
 import { boardServesFeedback } from "@/lib/feedback/board-state";
 import {
   enableBoardForProject,
@@ -43,6 +48,11 @@ export interface FeedbackBoardConfig {
   show_pages: boolean;
   /** The pages and databases whose link has a tab on the board. */
   visible_page_ids: string[];
+  /**
+   * Present only when the instance is not public (MIN-867): how far
+   * public_url opens, for the agent to tell the user.
+   */
+  reachability?: IntegrationReachabilityDoc;
 }
 
 const NO_BOARD: FeedbackBoardConfig = {
@@ -80,7 +90,13 @@ export async function getFeedbackBoardConfig(
     visible_view_ids: viewIds,
     show_pages: pageIds.length > 0,
     visible_page_ids: pageIds,
+    ...reachabilityField(),
   };
+}
+
+function reachabilityField(): { reachability?: IntegrationReachabilityDoc } {
+  const reachability = boardReachability(publicReachability());
+  return reachability ? { reachability } : {};
 }
 
 export type ConfigureBoardResult =

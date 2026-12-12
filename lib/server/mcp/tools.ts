@@ -140,6 +140,7 @@ import {
 import { decodeIntegrationField } from "@/lib/server/integration-content";
 import { WEBHOOK_EVENTS, WEBHOOK_SCOPES } from "@/lib/server/webhooks";
 import { SITE_URL } from "@/lib/site";
+import { publicReachability } from "@/lib/server/capabilities";
 import {
   downloadAttachment,
   signedAttachmentUrl,
@@ -5536,7 +5537,7 @@ export function registerMinddyTools(
           objective_id: created.integration.objective_id,
         },
         key: created.key,
-        usage: integrationUsage(args.kind, SITE_URL),
+        usage: integrationUsage(args.kind, SITE_URL, publicReachability()),
       });
     },
   );

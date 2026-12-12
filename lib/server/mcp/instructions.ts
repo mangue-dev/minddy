@@ -260,7 +260,10 @@ export const MCP_FULL_USAGE_GUIDE =
       "headers, HMAC verification, payload, delivery guarantees. " +
       "minddy_list_integrations shows what already exists (never a key, but the " +
       "webhook setup and its last delivery status), minddy_revoke_integration " +
-      "kills one for good. " +
+      "kills one for good. When the created key's `usage` or the board setup " +
+      "carries a `reachability` object, this instance only answers on one " +
+      "computer or a private network: tell the user before wiring an app that " +
+      "runs elsewhere, because it will not reach the instance. " +
       "A project can also carry ROUTINES: private Numo conversations started on " +
       "a schedule or event — project triage every Monday, an issue entering review, " +
       "feedback received or a new database entry. minddy_create_routine creates one (owner only), " +

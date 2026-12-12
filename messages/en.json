@@ -8106,5 +8106,13 @@
     "metaTitle": "Issue tracker for Windsurf, connected over MCP",
     "metaDescription": "Connect Windsurf to minddy by pasting one block into its settings. It reads your issues, writes implementation plans and checks off tasks in the open-source tracker.",
     "setupBody": "Windsurf has no command for this. Paste the block into ~/.codeium/windsurf/mcp_config.json (Windsurf → Settings → MCP), then sign in to minddy when Windsurf asks."
+  },
+  "Reachability": {
+    "link_local": "This instance only answers on this computer, so this link only opens here.",
+    "link_network": "This instance only answers on your network or VPN, so this link only opens on devices connected to it.",
+    "integration_local": "This instance only answers on this computer. An app running here can send to it; a deployed app or an online service can't reach it.",
+    "integration_network": "This instance only answers on your network or VPN. Apps connected to it can send to it; a deployed app or an online service can't reach it.",
+    "feedback_local": "This instance only answers on this computer. Visitors can't open the board, and only an app running here can submit feedback.",
+    "feedback_network": "This instance only answers on your network or VPN. Only people connected to it can open the board, and only apps connected to it can submit feedback."
   }
 }

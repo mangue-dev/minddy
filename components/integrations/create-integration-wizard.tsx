@@ -29,6 +29,7 @@ const MessageMultipleSceneIcon = sceneIcon(MessageMultiple01Icon);
 const WebhookSceneIcon = sceneIcon(WebhookIcon);
 const ClockSceneIcon = sceneIcon(Clock01Icon);
 import { DictateButton } from "@/components/ai-elements/dictate-button";
+import { ReachabilityNote } from "@/components/reachability-note";
 import {
   WizardDialog,
   type WizardStep,
@@ -239,25 +240,30 @@ export function CreateIntegrationWizard({
       subtitle: t("integrationWizardKindDesc"),
       wide: true,
       content: (
-        <div
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-          role="radiogroup"
-          aria-label={t("integrationKindLabel")}
-        >
-          <WizardChoiceCard
-            selected={kind === "issues"}
-            icon={AddToListSceneIcon}
-            label={t("integrationKind_issues")}
-            description={t("integrationKindIssuesDesc")}
-            onSelect={() => setKind("issues")}
-          />
-          <WizardChoiceCard
-            selected={kind === "feedback"}
-            icon={MessageMultipleSceneIcon}
-            label={t("integrationKind_feedback")}
-            description={t("integrationKindFeedbackDesc")}
-            onSelect={() => setKind("feedback")}
-          />
+        <div className="flex flex-col gap-4">
+          <div
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+            role="radiogroup"
+            aria-label={t("integrationKindLabel")}
+          >
+            <WizardChoiceCard
+              selected={kind === "issues"}
+              icon={AddToListSceneIcon}
+              label={t("integrationKind_issues")}
+              description={t("integrationKindIssuesDesc")}
+              onSelect={() => setKind("issues")}
+            />
+            <WizardChoiceCard
+              selected={kind === "feedback"}
+              icon={MessageMultipleSceneIcon}
+              label={t("integrationKind_feedback")}
+              description={t("integrationKindFeedbackDesc")}
+              onSelect={() => setKind("feedback")}
+            />
+          </div>
+          {/* An integration calls this instance: say how far it reaches
+              before a key is made for an app that cannot (MIN-867). */}
+          <ReachabilityNote subject="integration" />
         </div>
       ),
     },

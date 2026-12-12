@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
+import { publicReachability } from "@/lib/server/capabilities";
 import type { Locale } from "@/i18n/config";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
@@ -85,6 +86,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     placement,
     origin: canonicalAppOrigin(),
     webhook,
+    reachability: publicReachability(),
   });
   return NextResponse.json({ prompt });
 }

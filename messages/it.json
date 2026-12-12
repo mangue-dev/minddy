@@ -8106,5 +8106,13 @@
     "metaTitle": "Issue tracker per Windsurf, collegato via MCP",
     "metaDescription": "Collega Windsurf a minddy incollando un blocco nelle impostazioni. Legge i tuoi ticket, scrive i piani di implementazione e spunta le attività nel tracker open source.",
     "setupBody": "Windsurf non ha un comando per questo. Incolla il blocco in ~/.codeium/windsurf/mcp_config.json (Windsurf → Impostazioni → MCP), poi accedi a minddy quando Windsurf lo chiede."
+  },
+  "Reachability": {
+    "link_local": "Questa istanza risponde solo su questo computer, quindi questo link si apre solo qui.",
+    "link_network": "Questa istanza risponde solo sulla tua rete o VPN, quindi questo link si apre solo sui dispositivi connessi.",
+    "integration_local": "Questa istanza risponde solo su questo computer. Un'app in esecuzione qui può inviarle dati; un'app pubblicata o un servizio online non possono raggiungerla.",
+    "integration_network": "Questa istanza risponde solo sulla tua rete o VPN. Le app connesse possono inviarle dati; un'app pubblicata o un servizio online non possono raggiungerla.",
+    "feedback_local": "Questa istanza risponde solo su questo computer. I visitatori non possono aprire la bacheca e solo un'app in esecuzione qui può inviare feedback.",
+    "feedback_network": "Questa istanza risponde solo sulla tua rete o VPN. Solo le persone connesse possono aprire la bacheca e solo le app connesse possono inviare feedback."
   }
 }

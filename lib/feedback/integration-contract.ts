@@ -17,6 +17,7 @@
  * routes of `app/api/v1/`.
  */
 
+import type { PublicReachability } from "@/lib/capabilities";
 import { FEEDBACK_BODY_MAX, FEEDBACK_TITLE_MAX } from "@/lib/feedback/types";
 import { envLine } from "@/lib/feedback/env-lines";
 
@@ -73,6 +74,58 @@ export interface IntegrationUsage {
   webhook?: IntegrationWebhookDoc;
   errors: Array<{ status: number; code: string; meaning: string }>;
   rules: string[];
+  /**
+   * Present only when the instance is not public (MIN-867): the endpoints
+   * above answer on this computer, or on a private network, and nowhere else.
+   */
+  reachability?: IntegrationReachabilityDoc;
+}
+
+export interface IntegrationReachabilityDoc {
+  scope: Exclude<PublicReachability, "public">;
+  note: string;
+}
+
+const REACHABILITY_NOTE: Record<IntegrationReachabilityDoc["scope"], string> = {
+  local:
+    "This minddy instance only answers on the computer that runs it. These endpoints work " +
+    "from code running on that same computer (an app in development, a local script); a " +
+    "deployed app, a browser on another device or an online service cannot reach them. " +
+    "Tell the user before wiring an app that runs elsewhere: the instance must first be " +
+    "exposed behind a public address (a reverse proxy, a tunnel or a VPN).",
+  network:
+    "This minddy instance only answers on a private network or VPN. These endpoints work " +
+    "from devices and servers connected to it; a deployed app or an online service outside " +
+    "that network cannot reach them. Tell the user before wiring an app that runs elsewhere.",
+};
+
+const BOARD_REACHABILITY_NOTE: Record<IntegrationReachabilityDoc["scope"], string> = {
+  local:
+    "This minddy instance only answers on the computer that runs it: public_url opens on " +
+    "that computer and nowhere else. Visitors on other devices cannot reach the board, so " +
+    "tell the user before putting the link in an app that runs elsewhere: the instance must " +
+    "first be exposed behind a public address (a reverse proxy, a tunnel or a VPN).",
+  network:
+    "This minddy instance only answers on a private network or VPN: public_url opens only on " +
+    "devices connected to it. Tell the user before putting the link in an app used outside it.",
+};
+
+/** The reachability section of a contract, absent on a public instance. */
+export function integrationReachability(
+  reachability: PublicReachability,
+): IntegrationReachabilityDoc | undefined {
+  return reachability === "public"
+    ? undefined
+    : { scope: reachability, note: REACHABILITY_NOTE[reachability] };
+}
+
+/** The same section for the feedback board's public_url, absent on a public instance. */
+export function boardReachability(
+  reachability: PublicReachability,
+): IntegrationReachabilityDoc | undefined {
+  return reachability === "public"
+    ? undefined
+    : { scope: reachability, note: BOARD_REACHABILITY_NOTE[reachability] };
 }
 
 /**
@@ -224,10 +277,13 @@ function sharedErrors(kind: IntegrationKind) {
  */
 export function integrationUsage(
   kind: IntegrationKind,
-  origin: string
+  origin: string,
+  reachability: PublicReachability = "public",
 ): IntegrationUsage {
   const base = origin.replace(/\/$/, "");
-  return kind === "feedback" ? feedbackUsage(base) : issuesUsage(base);
+  const usage = kind === "feedback" ? feedbackUsage(base) : issuesUsage(base);
+  const reach = integrationReachability(reachability);
+  return reach ? { ...usage, reachability: reach } : usage;
 }
 
 const IDENTITY_FIELD =

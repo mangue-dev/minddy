@@ -2,8 +2,10 @@ import "server-only";
 
 import {
   resolveCapabilities,
+  resolvePublicReachability,
   type CapabilityId,
   type CapabilityStatus,
+  type PublicReachability,
 } from "@/lib/capabilities";
 
 export function capabilities(): ReturnType<typeof resolveCapabilities> {
@@ -12,6 +14,11 @@ export function capabilities(): ReturnType<typeof resolveCapabilities> {
 
 export function capability(id: CapabilityId): CapabilityStatus {
   return capabilities()[id];
+}
+
+/** Who can open this instance's public address (MIN-867). */
+export function publicReachability(): PublicReachability {
+  return resolvePublicReachability(process.env);
 }
 
 export class CapabilityUnavailableError extends Error {

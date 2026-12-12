@@ -45,6 +45,7 @@ import { ssoEnvLine } from "@/lib/feedback/env-lines";
 import { integrationKeyEnvLine } from "@/lib/feedback/integration-contract";
 import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
+import { ReachabilityNote } from "@/components/reachability-note";
 
 /**
  * The returns configuration wizard — THE entry point to the tab
@@ -344,25 +345,30 @@ export function FeedbackSetupWizard({
       subtitle: t("feedbackWizardTypeDesc"),
       wide: true,
       content: (
-        <div
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
-          role="radiogroup"
-          aria-label={t("feedbackWizardTypeTitle")}
-        >
-          <WizardChoiceCard
-            selected={mode === "board"}
-            icon={GlobeSceneIcon}
-            label={t("feedbackWizardTypeBoard")}
-            description={t("feedbackWizardTypeBoardDesc")}
-            onSelect={() => setMode("board")}
-          />
-          <WizardChoiceCard
-            selected={mode === "api"}
-            icon={PlugSceneIcon}
-            label={t("feedbackWizardTypeApi")}
-            description={t("feedbackWizardTypeApiDesc")}
-            onSelect={() => setMode("api")}
-          />
+        <div className="flex flex-col gap-4">
+          <div
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+            role="radiogroup"
+            aria-label={t("feedbackWizardTypeTitle")}
+          >
+            <WizardChoiceCard
+              selected={mode === "board"}
+              icon={GlobeSceneIcon}
+              label={t("feedbackWizardTypeBoard")}
+              description={t("feedbackWizardTypeBoardDesc")}
+              onSelect={() => setMode("board")}
+            />
+            <WizardChoiceCard
+              selected={mode === "api"}
+              icon={PlugSceneIcon}
+              label={t("feedbackWizardTypeApi")}
+              description={t("feedbackWizardTypeApiDesc")}
+              onSelect={() => setMode("api")}
+            />
+          </div>
+          {/* Both doors need the instance reached from outside: say how far
+              it reaches before either is chosen (MIN-867). */}
+          <ReachabilityNote subject="feedback" />
         </div>
       ),
     },

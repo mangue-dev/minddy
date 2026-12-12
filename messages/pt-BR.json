@@ -8106,5 +8106,13 @@
     "metaTitle": "Gerenciador de tickets para Windsurf, via MCP",
     "metaDescription": "Conecte o Windsurf ao minddy colando um bloco na configuração MCP dele. Ele lê seus tickets, escreve planos de implementação e marca as tarefas no rastreador open source.",
     "setupBody": "O Windsurf não tem um comando para isso. Cole o bloco em ~/.codeium/windsurf/mcp_config.json (Windsurf → Configurações → MCP) e faça login no minddy quando o Windsurf pedir."
+  },
+  "Reachability": {
+    "link_local": "Esta instância só responde neste computador, então este link só abre aqui.",
+    "link_network": "Esta instância só responde na sua rede ou VPN, então este link só abre nos dispositivos conectados a ela.",
+    "integration_local": "Esta instância só responde neste computador. Um aplicativo rodando aqui pode enviar dados a ela; um aplicativo publicado ou um serviço online não consegue acessá-la.",
+    "integration_network": "Esta instância só responde na sua rede ou VPN. Aplicativos conectados a ela podem enviar dados; um aplicativo publicado ou um serviço online não consegue acessá-la.",
+    "feedback_local": "Esta instância só responde neste computador. Visitantes não conseguem abrir o quadro, e só um aplicativo rodando aqui pode enviar feedback.",
+    "feedback_network": "Esta instância só responde na sua rede ou VPN. Só pessoas conectadas a ela podem abrir o quadro, e só aplicativos conectados a ela podem enviar feedback."
   }
 }

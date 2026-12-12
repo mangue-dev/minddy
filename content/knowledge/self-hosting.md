@@ -122,6 +122,19 @@ the app. When the computer sleeps or the app is closed, nothing runs; on the
 next start each job that missed its time runs once, and a routine run that
 started late says so in its runs.
 
+A local instance answers on this computer only, so nothing outside it can reach
+it. An integration key works from code running on the same computer, such as an
+app in development, but not from a deployed app, another device or an online
+service. The collaboration board, shared pages, databases and views, invitation
+links and password reset links open on this computer only. minddy says so in
+the integration and feedback setup and under each of these links, where the
+button copies the link instead of opening the share sheet; a key created
+through MCP or Numo returns a `reachability` note in its `usage`. On a self-hosted
+server whose address is on a private network or VPN, the same notes say that
+only connected devices can reach it. Outgoing webhooks and Numo's connections
+to online services still work. To receive integrations or visitors, run minddy
+on a server with an address they can reach; the desktop app opens no tunnel.
+
 `supabase db reset --local` destroys local data and is only for resetting an
 evaluation stack, never for recovery.
 

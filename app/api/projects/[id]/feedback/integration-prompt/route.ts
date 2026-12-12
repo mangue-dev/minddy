@@ -11,6 +11,7 @@ import {
   type IntegrationPromptMode,
 } from "@/lib/server/integration-prompt";
 import { canonicalAppOrigin } from "@/lib/server/app-origin";
+import { publicReachability } from "@/lib/server/capabilities";
 import type { Locale } from "@/i18n/config";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       origin,
       boardUrl: `${origin}/f/${board.token}`,
       sso: !!ssoSecret,
+      reachability: publicReachability(),
     });
     return NextResponse.json({
       prompt,
@@ -109,6 +111,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     projectName,
     placement,
     origin,
+    reachability: publicReachability(),
   });
   return NextResponse.json({ prompt, key_created: true, api_key: created.key });
 }
