@@ -166,9 +166,10 @@ regexTarget = "secret"
 regexes = ['''^192\.168\.1\.50(?:[^0-9]|$)''']
 
 [[rules.allowlists]]
-description = "Documented self-hosting examples, focused SSRF test fixtures and the desktop private-origin warning test."
+description = "Documented self-hosting examples, focused SSRF test fixtures, the desktop private-origin warning test and the public-reachability classifier test (MIN-867), which needs one address per private range."
 paths = [
   '''(?:^|/)docs/self-hosting\.md$''',
+  '''(?:^|/)lib/capabilities\.test\.ts$''',
   '''(?:^|/)scripts/self-hosting-install\.mjs$''',
   '''(?:^|/)scripts/self-hosting-tools\.test\.mjs$''',
   '''(?:^|/)lib/(?:desktop/(?:local-models|server-origin)|server/(?:agent/(?:vm/opencode-permissions|origin)|forge-relay/webhook-secret-route|link-preview|safe-fetch|ssrf-surfaces)|session-cookies)\.test\.ts$''',
