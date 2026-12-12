@@ -98,6 +98,19 @@ async function api(keys, path, { method = "GET", body, headers = {}, key = keys.
   return bytes;
 }
 
+/** Retries a call to the restored stack for a minute: its gateway and services may still settle. */
+async function eventually(label, call) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await call();
+    } catch (error) {
+      process.stdout.write(`  ${label}, attempt ${attempt}: ${error.message}${error.cause ? ` (${error.cause.message})` : ""}\n`);
+      if (attempt === 30) throw error;
+      await new Promise((done) => setTimeout(done, 2000));
+    }
+  }
+}
+
 test("a hot backup restores into a new stack and passes verification", { skip: !OPS_IMAGE && "set MINDDY_OPS_TEST_IMAGE to a built minddy-ops image", timeout: 40 * 60 * 1000 }, async (t) => {
   const workdir = mkdtempSync(join(tmpdir(), "minddy-restore-"));
   const scratch = mkdtempSync(join(tmpdir(), "minddy-backup-"));
@@ -206,26 +219,17 @@ test("a hot backup restores into a new stack and passes verification", { skip: !
     volumes: [`${work}:${work}:ro`, `${restoredVolume}:/srv/storage`],
     caps: ["CHOWN", "FOWNER", "DAC_OVERRIDE"], entrypoint: "sh",
   });
-  execFileSync("docker", ["restart", STORAGE_CONTAINER], { stdio: "ignore" });
 
   // 5. The instance is back: rows, the owner of the restored objects, the user, the file.
   assert.equal(sql(counted), before, "users, Storage objects and data keys are all back");
   assert.equal(sql("SELECT tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename = 'envelope_data_keys'"), "postgres",
     "restored application tables keep the owner minddyctl migrate gives them");
-  const session = JSON.parse((await api(keys, "/auth/v1/token?grant_type=password", {
+  const session = JSON.parse((await eventually("sign-in", () => api(keys, "/auth/v1/token?grant_type=password", {
     method: "POST", key: keys.ANON_KEY, headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
-  })).toString("utf8"));
+  }))).toString("utf8"));
   assert.ok(session.access_token, "the archived user signs in on the restored instance");
-  let downloaded;
-  for (let attempt = 0; attempt < 30 && !downloaded; attempt += 1) {
-    try {
-      downloaded = await api(keys, `/storage/v1/object/${objectPath}`);
-    } catch (error) {
-      if (attempt === 29) throw error;
-      await new Promise((done) => setTimeout(done, 2000));
-    }
-  }
+  const downloaded = await eventually("download", () => api(keys, `/storage/v1/object/${objectPath}`));
   assert.ok(downloaded.equals(file), "the restored Storage file has the uploaded bytes");
 
   // 6. backup verify: the same archive in a throwaway database of the instance's image.
