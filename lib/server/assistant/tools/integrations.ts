@@ -5,6 +5,7 @@ import { decodeIntegrationField } from "@/lib/server/integration-content";
 import { normalizeWebhookStatus, WEBHOOK_EVENTS, WEBHOOK_SCOPES } from "@/lib/server/webhooks";
 import { integrationUsage, integrationWebhookDoc, isIntegrationKind } from "@/lib/feedback/integration-contract";
 import { SITE_URL } from "@/lib/site";
+import { publicReachability } from "@/lib/server/capabilities";
 import { toolError, settingsError } from "./helpers";
 import { defineNumoTool } from "../tool-registry";
 
@@ -105,7 +106,7 @@ export const INTEGRATIONS_NUMO_TOOLS = [
           // browser gets it live, the history never does.
           key: result.key,
           // …and a key is useless without the format that goes with it.
-          usage: integrationUsage(kind, SITE_URL),
+          usage: integrationUsage(kind, SITE_URL, publicReachability()),
         },
         secrets: [result.key],
         success: true,

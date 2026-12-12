@@ -15,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { type SceneIcon } from "@/components/illustrations/iso-icon";
+import { ReachabilityNote, usePublicReachability } from "@/components/reachability-note";
 import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -159,7 +160,10 @@ export function ShareLinkButton({
   const tc = useTranslations("Common");
   const linkCopy = useCopyFeedback();
   const nativeShare = useNativeShare();
-  const canShare = nativeShare.canShare;
+  // A link that only opens on this computer has nowhere to be sent (MIN-867):
+  // copying it is the button, the share sheet stays out.
+  const local = usePublicReachability() === "local";
+  const canShare = nativeShare.canShare && !local;
   return (
     <>
       <SplitButton
@@ -216,7 +220,10 @@ export function ShareLinkButton({
   );
 }
 
-/** The link, readable and selectable, next to the button that hands it over. */
+/**
+ * The link, readable and selectable, next to the button that hands it over,
+ * and under them how far it opens when the instance is not public (MIN-867).
+ */
 export function ShareLinkField({ url, title, onShared }: {
   url: string;
   title: string;
@@ -224,15 +231,18 @@ export function ShareLinkField({ url, title, onShared }: {
 }) {
   const t = useTranslations("PublishPage");
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Input
-        readOnly
-        aria-label={t("linkTitle")}
-        value={url}
-        onFocus={(event) => event.currentTarget.select()}
-        className="min-w-40 flex-1 font-mono text-xs"
-      />
-      <ShareLinkButton url={url} title={title} className="shrink-0" onShared={onShared} />
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          readOnly
+          aria-label={t("linkTitle")}
+          value={url}
+          onFocus={(event) => event.currentTarget.select()}
+          className="min-w-40 flex-1 font-mono text-xs"
+        />
+        <ShareLinkButton url={url} title={title} className="shrink-0" onShared={onShared} />
+      </div>
+      <ReachabilityNote subject="link" />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { PublicReachability } from "@/lib/capabilities";
 import { SSO_ENV_VAR } from "@/lib/feedback/env-lines";
 import { INTEGRATION_ENV_VAR } from "@/lib/feedback/integration-contract";
 import type { Locale } from "@/i18n/config";
@@ -67,9 +68,21 @@ export interface IntegrationPromptInput {
   sso?: boolean;
   /** API modes: the receive route to write, if a webhook is configured. */
   webhook?: IntegrationPromptWebhook | null;
+  /** Who can open `origin` (MIN-867); public when absent. */
+  reachability?: PublicReachability;
 }
 
 export function buildIntegrationPrompt(input: IntegrationPromptInput): string {
+  const body = promptBody(input);
+  const reachability = input.reachability ?? "public";
+  // An instance that only answers on one computer or network is said last,
+  // once the agent knows what it is wiring (MIN-867).
+  return reachability === "public"
+    ? body
+    : `${body}\n\n${REACHABILITY_SECTION[input.locale][reachability](input.origin)}`;
+}
+
+function promptBody(input: IntegrationPromptInput): string {
   const placement = input.placement.trim();
   const builders = PROMPT_BUILDERS[input.locale];
   if (input.mode === "board") {
@@ -87,6 +100,64 @@ export function buildIntegrationPrompt(input: IntegrationPromptInput): string {
   return `${body}\n\n${builders.webhook(input.webhook, envVar)
   }`;
 }
+
+type ReachabilitySection = (origin: string) => string;
+
+/**
+ * What a coding agent must know when the instance is not public: the
+ * requests it writes, or the board link it places, only reach as far as the
+ * instance's address does.
+ */
+const REACHABILITY_SECTION: Record<Locale, Record<"local" | "network", ReachabilitySection>> = {
+  en: {
+    local: (origin) => `## This minddy instance only answers on this computer
+
+${origin} is reachable from this computer and nowhere else. What is described above works from code running here, such as the app in development. Once the app is deployed, or opened on another device, it will not reach minddy. Before wiring anything that runs elsewhere, tell me: the instance first needs a public address (a reverse proxy, a tunnel or a VPN).`,
+    network: (origin) => `## This minddy instance only answers on a private network
+
+${origin} is reachable from devices connected to this network or VPN, and nowhere else. What is described above works from apps and servers on that network. An app deployed outside it will not reach minddy: tell me before wiring one.`,
+  },
+  fr: {
+    local: (origin) => `## Cette instance minddy ne répond que sur cet ordinateur
+
+${origin} est joignable depuis cet ordinateur et nulle part ailleurs. Ce qui est décrit plus haut fonctionne depuis du code qui tourne ici, comme l’app en développement. Une fois l’app déployée, ou ouverte sur un autre appareil, elle ne joindra pas minddy. Avant de brancher quoi que ce soit qui tourne ailleurs, préviens-moi : l’instance doit d’abord avoir une adresse publique (un reverse proxy, un tunnel ou un VPN).`,
+    network: (origin) => `## Cette instance minddy ne répond que sur un réseau privé
+
+${origin} est joignable depuis les appareils connectés à ce réseau ou à ce VPN, et nulle part ailleurs. Ce qui est décrit plus haut fonctionne depuis les apps et les serveurs de ce réseau. Une app déployée en dehors ne joindra pas minddy : préviens-moi avant d’en brancher une.`,
+  },
+  de: {
+    local: (origin) => `## Diese minddy-Instanz antwortet nur auf diesem Computer
+
+${origin} ist von diesem Computer aus erreichbar und sonst nirgends. Was oben beschrieben ist, funktioniert aus Code, der hier läuft, etwa der App in der Entwicklung. Sobald die App bereitgestellt oder auf einem anderen Gerät geöffnet wird, erreicht sie minddy nicht. Bevor du etwas anbindest, das woanders läuft, sag mir Bescheid: Die Instanz braucht zuerst eine öffentliche Adresse (einen Reverse Proxy, einen Tunnel oder ein VPN).`,
+    network: (origin) => `## Diese minddy-Instanz antwortet nur in einem privaten Netzwerk
+
+${origin} ist von Geräten erreichbar, die mit diesem Netzwerk oder VPN verbunden sind, und sonst nirgends. Was oben beschrieben ist, funktioniert aus Apps und Servern in diesem Netzwerk. Eine App, die außerhalb bereitgestellt wird, erreicht minddy nicht: Sag mir Bescheid, bevor du eine anbindest.`,
+  },
+  es: {
+    local: (origin) => `## Esta instancia de minddy solo responde en este ordenador
+
+${origin} es accesible desde este ordenador y desde ningún otro sitio. Lo descrito arriba funciona desde código que se ejecuta aquí, como la aplicación en desarrollo. Cuando la aplicación esté desplegada, o se abra en otro dispositivo, no llegará a minddy. Antes de conectar algo que se ejecute en otro lugar, avísame: la instancia necesita primero una dirección pública (un proxy inverso, un túnel o una VPN).`,
+    network: (origin) => `## Esta instancia de minddy solo responde en una red privada
+
+${origin} es accesible desde los dispositivos conectados a esta red o VPN, y desde ningún otro sitio. Lo descrito arriba funciona desde las aplicaciones y los servidores de esa red. Una aplicación desplegada fuera de ella no llegará a minddy: avísame antes de conectar una.`,
+  },
+  it: {
+    local: (origin) => `## Questa istanza di minddy risponde solo su questo computer
+
+${origin} è raggiungibile da questo computer e da nessun altro posto. Quanto descritto sopra funziona da codice in esecuzione qui, come l'app in sviluppo. Una volta pubblicata, o aperta su un altro dispositivo, l'app non raggiungerà minddy. Prima di collegare qualcosa che gira altrove, avvisami: l'istanza ha prima bisogno di un indirizzo pubblico (un reverse proxy, un tunnel o una VPN).`,
+    network: (origin) => `## Questa istanza di minddy risponde solo su una rete privata
+
+${origin} è raggiungibile dai dispositivi connessi a questa rete o VPN, e da nessun altro posto. Quanto descritto sopra funziona da app e server di quella rete. Un'app pubblicata al di fuori non raggiungerà minddy: avvisami prima di collegarne una.`,
+  },
+  "pt-BR": {
+    local: (origin) => `## Esta instância do minddy só responde neste computador
+
+${origin} pode ser acessado deste computador e de nenhum outro lugar. O que está descrito acima funciona a partir de código rodando aqui, como o aplicativo em desenvolvimento. Depois que o aplicativo for publicado, ou aberto em outro dispositivo, ele não vai alcançar o minddy. Antes de conectar qualquer coisa que rode em outro lugar, me avise: a instância precisa primeiro de um endereço público (um proxy reverso, um túnel ou uma VPN).`,
+    network: (origin) => `## Esta instância do minddy só responde em uma rede privada
+
+${origin} pode ser acessado pelos dispositivos conectados a esta rede ou VPN, e de nenhum outro lugar. O que está descrito acima funciona a partir de aplicativos e servidores dessa rede. Um aplicativo publicado fora dela não vai alcançar o minddy: me avise antes de conectar um.`,
+  },
+};
 
 const FEEDBACK_OBJECTIVE_RULE: Record<Locale, string> = {
   "en": "Feedback inherits the optional objective configured on this integration in Settings → Integrations. Do not send objective_id in the API payload. Numo review never chooses an objective; analyze false also preserves the integration default. The 201 response includes objective_id. Promotion inherits the objective and feedback categories. Merges require the same objective. If the API returns 422 objective_not_found, choose an active objective or clear the default in minddy.",

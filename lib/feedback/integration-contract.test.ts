@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   WEBHOOK_SIGNATURE_HEADER,
+  boardReachability,
   integrationUsage,
   integrationWebhookDoc,
   type IntegrationKind,
@@ -162,5 +163,27 @@ describe("integrationUsage", () => {
     expect(feedback.endpoints.map((e) => e.url)).not.toEqual(
       issues.endpoints.map((e) => e.url)
     );
+  });
+});
+
+describe("integrationUsage reachability (MIN-867)", () => {
+  it("adds nothing on a public instance", () => {
+    expect(integrationUsage("issues", ORIGIN)).not.toHaveProperty("reachability");
+    expect(integrationUsage("feedback", ORIGIN, "public")).not.toHaveProperty("reachability");
+    expect(boardReachability("public")).toBeUndefined();
+  });
+
+  it("tells the agent how far a local or private-network instance answers", () => {
+    const local = integrationUsage("issues", "http://localhost:6463", "local");
+    expect(local.reachability?.scope).toBe("local");
+    expect(local.reachability?.note).toMatch(/only answers on the computer that runs it/);
+    // The endpoints themselves stay those of the instance: code on the same
+    // computer can call them.
+    expect(local.endpoints[0].url.startsWith("http://localhost:6463/api/v1/")).toBe(true);
+
+    const network = integrationUsage("feedback", "http://192.168.1.50", "network");
+    expect(network.reachability?.scope).toBe("network");
+    expect(network.reachability?.note).toMatch(/private network or VPN/);
+    expect(boardReachability("local")?.note).toMatch(/public_url opens on that computer/);
   });
 });

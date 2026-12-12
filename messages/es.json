@@ -8106,5 +8106,13 @@
     "metaTitle": "Gestor de incidencias para Windsurf, conectado por MCP",
     "metaDescription": "Conecta Windsurf a minddy pegando un bloque en sus ajustes. Lee tus incidencias, escribe planes de implementación y marca las tareas en el gestor de código abierto.",
     "setupBody": "Windsurf no tiene un comando para esto. Pega el bloque en ~/.codeium/windsurf/mcp_config.json (Windsurf → Settings → MCP) e inicia sesión en minddy cuando Windsurf te lo pida."
+  },
+  "Reachability": {
+    "link_local": "Esta instancia solo responde en este ordenador, así que este enlace solo se abre aquí.",
+    "link_network": "Esta instancia solo responde en tu red o VPN, así que este enlace solo se abre en los dispositivos conectados a ella.",
+    "integration_local": "Esta instancia solo responde en este ordenador. Una aplicación que se ejecute aquí puede enviarle datos; una aplicación desplegada o un servicio en línea no puede llegar a ella.",
+    "integration_network": "Esta instancia solo responde en tu red o VPN. Las aplicaciones conectadas a ella pueden enviarle datos; una aplicación desplegada o un servicio en línea no puede llegar a ella.",
+    "feedback_local": "Esta instancia solo responde en este ordenador. Los visitantes no pueden abrir el tablero y solo una aplicación que se ejecute aquí puede enviar sugerencias.",
+    "feedback_network": "Esta instancia solo responde en tu red o VPN. Solo las personas conectadas a ella pueden abrir el tablero y solo las aplicaciones conectadas a ella pueden enviar sugerencias."
   }
 }

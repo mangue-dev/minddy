@@ -89,6 +89,14 @@ describe("resolveRuntimeConfig", () => {
     expect(serialized).not.toContain(baseEnvironment.OPENROUTER_API_KEY);
   });
 
+  it("tells the browser how far the instance's address reaches (MIN-867)", () => {
+    expect(resolveRuntimeConfig(baseEnvironment).public.publicReachability).toBe("public");
+    expect(resolveRuntimeConfig({
+      ...baseEnvironment,
+      MINDDY_PUBLIC_APP_URL: "http://localhost:6463",
+    }).public.publicReachability).toBe("local");
+  });
+
   it("keeps the public link fallback when the feedback integration is disabled", () => {
     const config = resolveRuntimeConfig({
       ...baseEnvironment,

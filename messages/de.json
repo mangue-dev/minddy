@@ -8106,5 +8106,13 @@
     "metaTitle": "Ticket-Tracker für Windsurf, per MCP verbunden",
     "metaDescription": "Verbinde Windsurf über einen Block in seiner MCP-Konfiguration mit minddy. Es liest deine Tickets, schreibt Umsetzungspläne und hakt Aufgaben im Open-Source-Tracker ab.",
     "setupBody": "Windsurf hat dafür keinen Befehl. Füge den Block in ~/.codeium/windsurf/mcp_config.json ein (Windsurf → Einstellungen → MCP) und melde dich bei minddy an, wenn Windsurf danach fragt."
+  },
+  "Reachability": {
+    "link_local": "Diese Instanz antwortet nur auf diesem Computer, daher öffnet sich dieser Link nur hier.",
+    "link_network": "Diese Instanz antwortet nur in deinem Netzwerk oder VPN, daher öffnet sich dieser Link nur auf Geräten, die damit verbunden sind.",
+    "integration_local": "Diese Instanz antwortet nur auf diesem Computer. Eine App, die hier läuft, kann Daten an sie senden; eine bereitgestellte App oder ein Onlinedienst erreicht sie nicht.",
+    "integration_network": "Diese Instanz antwortet nur in deinem Netzwerk oder VPN. Damit verbundene Apps können Daten an sie senden; eine bereitgestellte App oder ein Onlinedienst erreicht sie nicht.",
+    "feedback_local": "Diese Instanz antwortet nur auf diesem Computer. Besucher können das Board nicht öffnen, und nur eine App, die hier läuft, kann Feedback senden.",
+    "feedback_network": "Diese Instanz antwortet nur in deinem Netzwerk oder VPN. Nur damit verbundene Personen können das Board öffnen, und nur damit verbundene Apps können Feedback senden."
   }
 }

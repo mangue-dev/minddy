@@ -11,6 +11,7 @@ import {
   useFeedbackBoardSettings,
 } from "@/components/feedback/feedback-settings-shared";
 import { ShareLinkButton } from "@/components/pages/share-choices";
+import { ReachabilityNote } from "@/components/reachability-note";
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
 import { projectPath } from "@/lib/app-urls";
 import { fetchProjectShares, projectSharesKey } from "@/lib/project-shares";
@@ -100,7 +101,10 @@ export function CollaborationBoardGroup({
               label={t("feedbackUrl")}
               hint={<span className="font-mono">{publicUrl.replace(/^https?:\/\//, "")}</span>}
               control={<ShareLinkButton url={publicUrl} title={t("boardTitle")} size="sm" />}
-            />
+            >
+              {/* The board reaches no further than the instance does (MIN-867). */}
+              <ReachabilityNote subject="link" className="text-xs leading-relaxed" />
+            </SettingsRow>
           )}
           <SettingsRow
             label={t("boardFeedbackTab")}

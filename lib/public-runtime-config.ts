@@ -1,3 +1,5 @@
+import type { PublicReachability } from "@/lib/capabilities";
+
 /** Public settings supplied by the running minddy instance to every browser. */
 export interface PublicRuntimeConfig {
   appUrl: string;
@@ -19,5 +21,10 @@ export interface PublicRuntimeConfig {
     cookieless?: boolean;
   };
   vapidPublicKey: string | null;
+  /**
+   * Who can open `appUrl` (MIN-867). Absent from an instance older than this
+   * field, which the interface reads as public.
+   */
+  publicReachability?: PublicReachability;
   capabilities: Record<string, { state: string; configured: boolean }>;
 }

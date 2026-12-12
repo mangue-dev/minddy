@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveCapabilities } from "@/lib/capabilities";
+import {
+  originReachability,
+  resolveCapabilities,
+  resolvePublicReachability,
+  type PublicReachability,
+} from "@/lib/capabilities";
 
 const core = {
   MINDDY_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
@@ -331,5 +336,53 @@ describe("authEmail (MIN-855)", () => {
   it("follows an explicit MINDDY_AUTH_EMAIL over the inference", () => {
     expect(authEmail({ MINDDY_AUTH_EMAIL: "1" })).toBe(true);
     expect(authEmail({ SMTP_HOST: "smtp.example.test", MINDDY_AUTH_EMAIL: "0" })).toBe(false);
+  });
+});
+
+describe("publicReachability (MIN-867)", () => {
+  it("reads who can open an origin from its host name alone", () => {
+    const cases: Array<[string | undefined, PublicReachability]> = [
+      ["http://localhost:6463", "local"],
+      ["http://127.0.0.1:6463", "local"],
+      ["http://[::1]:6463", "local"],
+      ["http://0.0.0.0:6463", "local"],
+      ["http://192.168.1.50", "network"],
+      ["http://10.0.4.2:3000", "network"],
+      ["http://172.20.0.9", "network"],
+      ["http://100.101.102.103", "network"],
+      ["http://[fd12:3456::1]", "network"],
+      ["http://nas:8080", "network"],
+      ["https://minddy.home.arpa", "network"],
+      ["http://tickets.lan", "network"],
+      ["https://tickets.example.com", "public"],
+      ["http://172.32.0.1", "public"],
+      ["https://[2001:db8::1]", "public"],
+      ["not a url", "public"],
+      [undefined, "public"],
+    ];
+    for (const [origin, expected] of cases) {
+      expect(originReachability(origin), String(origin)).toBe(expected);
+    }
+  });
+
+  it("applies to a self-hosted instance only", () => {
+    expect(resolvePublicReachability({ MINDDY_PUBLIC_APP_URL: "http://localhost:6463" })).toBe("local");
+    expect(resolvePublicReachability({
+      MINDDY_EDITION: "self-hosted",
+      MINDDY_PUBLIC_APP_URL: "http://192.168.1.50",
+    })).toBe("network");
+    expect(resolvePublicReachability({
+      MINDDY_EDITION: "self-hosted",
+      MINDDY_PUBLIC_APP_URL: "https://tickets.example.com",
+    })).toBe("public");
+    // A Cloud development server runs on localhost but stands for the hosted service.
+    expect(resolvePublicReachability({
+      MINDDY_EDITION: "cloud",
+      MINDDY_PUBLIC_APP_URL: "http://localhost:3000",
+    })).toBe("public");
+    expect(resolvePublicReachability({
+      MINDDY_EDITION: "bogus",
+      MINDDY_PUBLIC_APP_URL: "http://localhost:3000",
+    })).toBe("public");
   });
 });

@@ -38,6 +38,78 @@ import {
   isForgeRelayOptedOut,
   resolveForgeRelayConfig,
 } from "@/lib/forge-relay";
+import { isLoopbackOrigin } from "@/lib/local-owner-admin";
+
+/**
+ * Who can open the instance's public address (MIN-867): only this computer
+ * (`local`), the devices of a private network or VPN (`network`), or anyone
+ * (`public`). Inbound integrations and every link the instance hands out (the
+ * collaboration board, a shared page or view, an invitation) only reach as far
+ * as this address does.
+ */
+export type PublicReachability = "local" | "network" | "public";
+
+const PRIVATE_HOST_SUFFIXES = [
+  ".local",
+  ".lan",
+  ".home",
+  ".internal",
+  ".intranet",
+  ".localdomain",
+  ".home.arpa",
+];
+
+function isPrivateIpv4(hostname: string): boolean {
+  const match = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(hostname);
+  if (!match) return false;
+  const [a, b] = [Number(match[1]), Number(match[2])];
+  return (
+    a === 10 ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254) ||
+    // Carrier-grade NAT space, which Tailscale and other VPNs hand out.
+    (a === 100 && b >= 64 && b <= 127)
+  );
+}
+
+/**
+ * The reach of an origin, read from its host name alone: no DNS lookup and no
+ * network call. A name that resolves to a private address but looks public
+ * counts as public, so the interface never hides what might work.
+ */
+export function originReachability(value: string | undefined): PublicReachability {
+  if (isLoopbackOrigin(value)) return "local";
+  let hostname: string;
+  try {
+    hostname = new URL(value?.trim() ?? "").hostname.toLowerCase();
+  } catch {
+    return "public";
+  }
+  if (hostname === "0.0.0.0") return "local";
+  if (isPrivateIpv4(hostname)) return "network";
+  if (hostname.startsWith("[")) {
+    // Unique local (fc00::/7) and link-local (fe80::/10) IPv6 addresses.
+    return /^\[(f[cd][0-9a-f]{0,2}|fe[89ab][0-9a-f]?):/.test(hostname) ? "network" : "public";
+  }
+  if (!hostname.includes(".")) return "network";
+  return PRIVATE_HOST_SUFFIXES.some((suffix) => hostname.endsWith(suffix)) ? "network" : "public";
+}
+
+/**
+ * The reach of this instance. The Cloud edition is always public: its
+ * development servers run on localhost but stand for the hosted service. An
+ * invalid edition reads as public too, since startup refuses it anyway.
+ */
+export function resolvePublicReachability(env: CapabilityEnvironment): PublicReachability {
+  let edition: ReturnType<typeof resolveDeploymentEdition>;
+  try {
+    edition = resolveDeploymentEdition(env);
+  } catch {
+    return "public";
+  }
+  return edition === "self-hosted" ? originReachability(env.MINDDY_PUBLIC_APP_URL) : "public";
+}
 
 const present = (env: CapabilityEnvironment, key: string): boolean =>
   Boolean(env[key]?.trim());
