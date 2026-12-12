@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const PROTECTED_BRANCHES = new Set(["main", "production"]);
+// The image the CI "Publication & secret guards" job scans with; a test keeps
+// it equal to .github/workflows/ci.yml.
+export const GITLEAKS_IMAGE =
+  "ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f";
+// Changing one of these makes the CI guard rescan every published commit.
+const SECRET_POLICY_FILES = [".gitleaks.toml", "scripts/check-public-repo.mjs"];
 
 function commandError(command, args, result) {
   const detail = result.stderr?.trim() || result.stdout?.trim();
@@ -177,6 +183,69 @@ function repairSignoffs() {
   return true;
 }
 
+/**
+ * The commits the CI secret scan reads: the branch's own commits, or every
+ * published commit when the branch changes the scan policy. Local-only refs
+ * such as stashes stay out, as they never reach the CI checkout.
+ */
+export function secretScanLogOptions(base, policyChanged) {
+  return policyChanged ? "--remotes HEAD" : `${base}..HEAD`;
+}
+
+/** The local gitleaks binary when there is one, otherwise the CI's image. */
+export function secretScanCommand({ gitleaks, docker, logOptions, root }) {
+  const scan = ["--no-banner", "--verbose", "--redact=100", `--log-opts=${logOptions}`];
+  if (gitleaks) return ["gitleaks", ["git", "--config", ".gitleaks.toml", ...scan]];
+  if (docker) {
+    return ["docker", [
+      "run", "--rm", "--volume", `${root}:/repo:ro`, "--workdir", "/repo", GITLEAKS_IMAGE,
+      "git", "--config", "/repo/.gitleaks.toml", ...scan,
+    ]];
+  }
+  return null;
+}
+
+function commandAvailable(command, args) {
+  const result = spawnSync(command, args, { cwd: ROOT_DIR, stdio: "ignore" });
+  return !result.error && result.status === 0;
+}
+
+/**
+ * Runs the CI's secret and publication-marker scan on the commits about to be
+ * pushed, so a fixture address or a private URL fails here rather than in CI.
+ */
+function scanSecrets({ required = false } = {}) {
+  if (!existsSync(resolve(ROOT_DIR, ".gitleaks.toml"))) return;
+  const base = git(["merge-base", "HEAD", "origin/main"], { capture: true });
+  const policyChanged = Boolean(
+    git(["diff", "--name-only", base, "HEAD", "--", ...SECRET_POLICY_FILES], { capture: true }),
+  );
+  const command = secretScanCommand({
+    gitleaks: commandAvailable("gitleaks", ["version"]),
+    docker: commandAvailable("docker", ["version", "--format", "{{.Server.Version}}"]),
+    logOptions: secretScanLogOptions(base, policyChanged),
+    root: ROOT_DIR,
+  });
+  if (!command) {
+    const hint = "Install gitleaks (brew install gitleaks) or start Docker to run the CI secret scan locally.";
+    if (required) throw new Error(hint);
+    console.warn(`Secret scan skipped. ${hint}`);
+    return;
+  }
+  console.log(policyChanged
+    ? "Scanning every published commit for secrets (the scan policy changed)..."
+    : "Scanning the branch's commits for secrets and publication markers...");
+  const result = spawnSync(command[0], command[1], { cwd: ROOT_DIR, stdio: "inherit" });
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      "The secret scan found matches; the CI \"Publication & secret guards\" job would fail. " +
+      "For a synthetic value, use an address at a .test, .example or .invalid domain or at " +
+      "example.com, and 192.168.1.50 for a private-network address. Otherwise remove the value, " +
+      "or add a reviewed entry to .gitleaks.toml.",
+    );
+  }
+}
+
 function startWork(args) {
   if (args.length !== 1) {
     throw new Error(
@@ -257,6 +326,7 @@ function publishPullRequest(args) {
   const existedRemotely = remoteBranchExists(branch);
   const rewritten = repairSignoffs();
   git(["diff", "--check", "origin/main...HEAD"]);
+  scanSecrets();
 
   console.log("Pushing the work branch...");
   const pushArgs = ["push", "--set-upstream", "origin", "HEAD"];
@@ -386,6 +456,7 @@ function printHelp() {
   npm run work:start -- "short work name"  Start from the latest origin/main
   npm run work:pr "Title" -m "Description"  Push and open or update the pull request
   npm run work:done                       Return to a clean main after the merge
+  npm run check:secrets                   Run the CI secret scan on this branch
 
 Give the pull request a real title and a complete description with -m. Repeat
 -m for several paragraphs. When creating a pull request, running work:pr without
@@ -410,6 +481,9 @@ export function main(argv = process.argv.slice(2)) {
     publishPullRequest(args);
   } else if (action === "done") {
     finishWork(args);
+  } else if (action === "secrets") {
+    git(["fetch", "origin", "main", "--prune"]);
+    scanSecrets({ required: true });
   } else if (action === "signoff-head") {
     signoffCurrentCommit();
   } else {

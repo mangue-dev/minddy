@@ -162,6 +162,14 @@ deepsec scan output under `.deepsec/data/` and capture outputs that are not
 masters. Passing it does
 not make another report, script or image acceptable.
 
+The same CI job runs gitleaks with `.gitleaks.toml`, which also flags email
+addresses and private-network URLs. `npm run work:pr` runs that scan on the
+branch before pushing; `npm run check:secrets` runs it alone (it needs a local
+`gitleaks` or Docker). Synthetic data uses values the policy allows
+everywhere: an address at a `.test`, `.example`, `.invalid` or `.localhost`
+domain or at `example.com`, and `192.168.1.50` for a private-network address.
+Any other value needs a reviewed, exact entry in `.gitleaks.toml`.
+
 ## UI components
 
 Minddy owns its UI primitives: `components/ui/` holds one implementation per

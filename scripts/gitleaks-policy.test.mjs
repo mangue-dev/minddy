@@ -33,7 +33,7 @@ test("CI scans Git history with the checked-in policy and redacts findings", () 
 });
 
 
-test("documentation exceptions detect changed values and values outside their exact paths", (context) => {
+test("reserved example values pass everywhere; near misses and other exceptions stay scoped", (context) => {
   const probe = spawnSync("gitleaks", ["version"], { encoding: "utf8" });
   if (probe.error?.code === "ENOENT") {
     context.skip("Gitleaks is unavailable; CI runs the pinned history scanner separately.");
@@ -41,41 +41,46 @@ test("documentation exceptions detect changed values and values outside their ex
   }
   assert.equal(probe.status, 0);
   const directory = mkdtempSync(join(tmpdir(), "minddy-documentation-secret-policy-"));
-  const fixtures = new Map();
-  const add = (path, content) => fixtures.set(path, content);
-  const address = ["demo", "example.invalid"].join("@");
+  // Values are assembled so this file itself carries none of them.
+  const at = (user, domain) => [user, domain].join("@");
+  const lan = (...octets) => "http://" + octets.join(".");
   const sentinel = ["scheduler-test-", "secret-with-32-characters"].join("");
   const counterexample = ["min664-synthetic-", "k9RwB72P5nMxQ38v"].join("");
-  const origin = "http://" + [192, 168, 1, 50].join(".");
-  const changedOrigin = "http://" + [192, 168, 1, 51].join(".");
-  const changedEmail = ["another", "fixture.invalid"].join("@");
-  add("captures/shots/documentation-auth/shot.mjs", `const email = "${address}";\nconst other = "${changedEmail}";`);
-  add("scripts/self-hosted-scheduler.test.mjs", `const secret = "${sentinel}";\nconst other_secret = "${counterexample}";`);
-  for (const locale of ["en", "fr", "de", "es", "it", "pt-BR"]) {
-    add(`content/documentation/${locale}/install-a-server.md`, `${origin}\n${changedOrigin}`);
-    for (const article of ["install-locally", "installation", "minddy-mcp"]) {
-      add(`content/documentation/${locale}/${article}.md`, [
-        `Example origin: \`${origin}\`.`,
-        `MCP endpoint: \`${origin}/api/mcp\`.`,
-        `Inline endpoint: \`${origin}/api/mcp\``,
-        `Inline endpoint with comma: \`${origin}/api/mcp\`, then continue.`,
-        `Plain endpoint: ${origin}/api/mcp`,
-        `Changed address: ${changedOrigin}/api/mcp`,
-        `Undocumented path: ${origin}/private-records`,
-      ].join("\n"));
-    }
-  }
-  for (const name of ["public-wizard-published-parser-check", "public-wizard-release-boundary-2026-10-08"]) {
-    add(`content/documentation/reviews/${name}.json`, JSON.stringify({
-      origin,
-      callback: `${origin}/auth/callback,`,
-      health: `${origin}/api/health,`,
-      nextStep: `${origin}/auth/callback\n\n2. Prepare Auth.`,
-      changedAddress: changedOrigin,
-      undocumentedPath: `${origin}/private-records`,
-    }, null, 2));
-  }
-  add("docs/unrelated-publication-probe.txt", `const email = "${address}";\nconst secret = "${sentinel}";\n${origin}`);
+  const allowed = [
+    at("demo", "example.invalid"),
+    at("ops", "example.test"),
+    at("someone", "mail.example.com"),
+    at("team", "example.org"),
+    at("local", "machine.localhost"),
+    `postgresql://postgres:secret@${["db", "example"].join(".")}:5432/postgres`,
+    `postgresql://u:p%40ss@${["db", "example"].join(".")}/postgres`,
+    lan(192, 168, 1, 50),
+    `${lan(192, 168, 1, 50)}:3000/api/mcp`,
+    `\`${lan(192, 168, 1, 50)}/api/health\`,`,
+  ];
+  const rejected = [
+    at("person", "example.co"),
+    at("ops", "test.com"),
+    at("team", "example.org.uk"),
+    at("ops", "examples.com"),
+    lan(192, 168, 1, 51),
+    lan(192, 168, 1, 5),
+    `${lan(192, 168, 1, 501)}/`,
+    `${lan(10, 0, 0, 5)}:8080/`,
+    `${lan(172, 16, 0, 1)}/`,
+  ];
+  const fixtures = new Map([
+    ["docs/reserved-values.txt", allowed.join("\n")],
+    ["docs/near-misses.txt", rejected.join("\n")],
+    ["scripts/self-hosted-scheduler.test.mjs", `const secret = "${sentinel}";\nconst other_secret = "${counterexample}";`],
+    ["docs/unrelated-publication-probe.txt", `const secret = "${sentinel}";`],
+  ]);
+  const expected = new Map([
+    ["docs/reserved-values.txt", 0],
+    ["docs/near-misses.txt", rejected.length],
+    ["scripts/self-hosted-scheduler.test.mjs", 1],
+    ["docs/unrelated-publication-probe.txt", 1],
+  ]);
   for (const [path, content] of fixtures) {
     const target = join(directory, path);
     mkdirSync(dirname(target), { recursive: true });
@@ -88,7 +93,6 @@ test("documentation exceptions detect changed values and values outside their ex
   ], { encoding: "utf8" });
   assert.equal(result.status, 1, "The scanner must reject the counterexamples.");
   const findings = JSON.parse(readFileSync(report, "utf8"));
-  assert.equal(findings.length, 51);
   const counts = new Map();
   for (const finding of findings) {
     assert.equal(finding.Secret, "REDACTED");
@@ -96,9 +100,5 @@ test("documentation exceptions detect changed values and values outside their ex
     assert.ok(path, "Every finding belongs to a deliberate counterexample.");
     counts.set(path, (counts.get(path) ?? 0) + 1);
   }
-  for (const path of fixtures.keys()) {
-    const networkGuide = /\/(?:install-locally|installation|minddy-mcp)\.md$/.test(path);
-    const expected = path.endsWith(".json") || networkGuide ? 2 : path.endsWith(".txt") ? 3 : 1;
-    assert.equal(counts.get(path), expected, path);
-  }
+  for (const [path, count] of expected) assert.equal(counts.get(path) ?? 0, count, path);
 });
