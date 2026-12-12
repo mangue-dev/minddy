@@ -200,31 +200,41 @@ export function loginShellPathProbe(
 }
 
 /**
- * Windows starts `pnpm`, `supabase` and Corepack shims through `cmd.exe`,
- * which needs the arguments quoted. POSIX runs the executable directly.
+ * How a tool is started. Every tool the app runs is an executable (`docker`,
+ * `supabase`, `powershell`, `tar`), so no platform goes through a shell:
+ * Node quotes each argument for the program itself, and an argument may hold
+ * quotes, `%`, `!` or newlines (the server's health command, the scheduler's
+ * script). On Windows the executable is looked up on PATH here, never in the
+ * working folder, where `CreateProcess` would look first.
  */
 export function installerCommand(
   platform: NodeJS.Platform,
   argv: readonly string[],
-): { command: string; args: string[]; windowsVerbatimArguments?: boolean } {
-  if (platform !== "win32") return { command: argv[0], args: argv.slice(1) };
-  // `cmd.exe` still expands `%VAR%` and `!VAR!` and ends a quoted argument at
-  // `"`, even inside the quotes below. No fixed argument contains them, so
-  // one that does can only be a folder name: refuse it rather than let the
-  // shell read it.
-  const unsafe = argv.find((argument) => /["%!]/.test(argument));
-  if (unsafe !== undefined) throw new Error("This folder name cannot be used on Windows. Choose a folder without \", % or !.");
-  const line = argv.map(quoteWindowsArgument).join(" ");
-  return {
-    command: "cmd.exe",
-    args: ["/d", "/s", "/c", `"${line}"`],
-    windowsVerbatimArguments: true,
-  };
+  resolveExecutable: (name: string) => string | null = () => null,
+): { command: string; args: string[] } {
+  const command = platform === "win32" ? resolveExecutable(argv[0]) ?? argv[0] : argv[0];
+  return { command, args: argv.slice(1) };
 }
 
-function quoteWindowsArgument(argument: string): string {
-  if (/^[\w./:=@{}\\-]+$/.test(argument)) return argument;
-  return `"${argument.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, "$1$1")}"`;
+/**
+ * The first `<name>.exe` (or `name` itself when it has an extension) in the
+ * PATH folders, or null. Relative PATH entries are skipped: they would
+ * resolve against the working folder.
+ */
+export function findWindowsExecutable(
+  name: string,
+  pathValue: string | undefined,
+  isFile: (candidate: string) => boolean,
+): string | null {
+  if (/[\\/]/.test(name)) return name;
+  const file = /\.[a-z0-9]+$/i.test(name) ? name : `${name}.exe`;
+  for (const folder of (pathValue ?? "").split(";")) {
+    const directory = folder.trim().replace(/^"(.*)"$/, "$1");
+    if (!/^(?:[a-z]:[\\/]|\\\\)/i.test(directory)) continue;
+    const candidate = `${directory.replace(/[\\/]+$/, "")}\\${file}`;
+    if (isFile(candidate)) return candidate;
+  }
+  return null;
 }
 
 /** The last meaningful line of a command's output, for the progress list. */

@@ -22,6 +22,7 @@ import {
   startScheduler,
   stopScheduler,
 } from "./self-hosting-local.mjs";
+import { preferredBlock } from "./local-instance.mjs";
 
 const DEFAULTS = {
   port: null,
@@ -137,7 +138,7 @@ test("a named instance gets its own folder, remembers its ports and follows --po
     writeFileSync(join(repoRoot, "supabase", "migrations", "fixture-first.sql"), "select 1;\n");
     writeFileSync(join(repoRoot, "supabase", "email-templates", "confirm-signup.html"), "<p></p>\n");
 
-    const first = await prepareInstance("test", { repoRoot, isFree: async () => true, log: quiet });
+    const first = await prepareInstance("test", { repoRoot, isFree: async () => true, hasData: () => false, log: quiet });
     assert.equal(first.dir, join(repoRoot, ".minddy", "instances", "test"));
     assert.equal(first.state.projectId, "minddy-test");
     const config = readFileSync(join(first.dir, "supabase", "config.toml"), "utf8");
@@ -159,6 +160,22 @@ test("a named instance gets its own folder, remembers its ports and follows --po
     const moved = await prepareInstance("test", { repoRoot, port: 7100, isFree: async () => true, log: quiet });
     assert.deepEqual(moved.state.ports, { ...first.state.ports, app: 7100 });
     assert.match(readFileSync(join(first.dir, "supabase", "config.toml"), "utf8"), /^site_url = "http:\/\/localhost:7100"$/m);
+
+    // A stopped instance binds nothing, yet a second one never takes its
+    // ports, even when its name starts the search at the same block.
+    const twin = Array.from({ length: 2_000 }, (_, index) => `twin${index}`).find((name) => preferredBlock(name) === preferredBlock("test"));
+    assert.ok(twin);
+    const other = await prepareInstance(twin, { repoRoot, isFree: async () => true, hasData: () => false, log: quiet });
+    for (const port of Object.values(other.state.ports)) {
+      assert.ok(!Object.values(moved.state.ports).includes(port), `port ${port} is given twice`);
+    }
+    // Data Docker already holds under the same project (another clone's
+    // instance of that name) is never adopted.
+    await assert.rejects(
+      prepareInstance("third", { repoRoot, isFree: async () => true, hasData: (id) => id === "minddy-third", log: quiet }),
+      /already holds data for the Supabase project minddy-third/,
+    );
+    assert.ok(!existsSync(join(repoRoot, ".minddy", "instances", "third", "instance.json")));
 
     writeFileSync(join(first.dir, "instance.json"), "{");
     await assert.rejects(prepareInstance("test", { repoRoot, log: quiet }), /not readable/);

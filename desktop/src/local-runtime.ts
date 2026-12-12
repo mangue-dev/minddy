@@ -226,8 +226,9 @@ async function waitForHealth(state: LocalInstanceState, signal: AbortSignal): Pr
     signal.throwIfAborted();
     if (await isHealthy(signal)) return;
     const { app: container } = await backend.status(state);
-    // A server that stopped will not answer: say so now, with its last lines.
-    if (container && !container.running && container.healthy !== null) {
+    // A server that stopped, or crashes in a loop, will not answer: say so
+    // now, with its last lines.
+    if (container?.stopped) {
       const logs = await runTool(["docker", "logs", "--tail", "40", containerName(state, "app")], { timeoutMs: 20_000 });
       log(state, `the server stopped:\n${logs.output}`);
       throw new BackendFailure(installMessage("localStartFailed"), logs.output);
@@ -278,15 +279,17 @@ async function updateInstance(state: LocalInstanceState, signal: AbortSignal): P
   step("migrate");
   await backend.migrate(state, signal, report("migrate"));
 
-  step("start");
-  await backend.start(state, signal, report("start"), { image: SERVER_IMAGE });
-
-  step("check");
   try {
+    step("start");
+    await backend.start(state, signal, report("start"), { image: SERVER_IMAGE });
+    step("check");
     await waitForHealth(state, signal);
   } catch (error) {
+    // A cancel (quit, restart, another server) is not a failed update: the
+    // stop that follows takes the instance down, and the next start resumes.
+    if (signal.aborted) throw error;
     if (state.image && state.image !== SERVER_IMAGE) {
-      log(state, `the new server did not answer; starting ${state.image} again.`);
+      log(state, `the new server did not start or answer; starting ${state.image} again.`);
       await backend.start(state, signal, report("check"), { image: state.image }).catch(() => undefined);
       throw new BackendFailure(installMessage("updateRolledBack", { release: SERVER_RELEASE }), error instanceof BackendFailure ? error.output : "");
     }
@@ -355,6 +358,14 @@ function watchInstance(id: string, controller: AbortController): void {
           });
         }
       }
+    } else if (failures >= 2 && attempts >= MAX_AUTOMATIC_RESTARTS && !starting && !stopping) {
+      // The automatic restarts are spent: show the error screen and its
+      // retry, rather than leave the window on a page that no longer answers.
+      const state = readInstance(id);
+      // `running` stays set: quitting still stops the instance.
+      if (state) log(state, `no answer after ${attempts} restarts: giving up`);
+      setStatus({ phase: "failed", detail: installMessage("localStartFailed"), fix: "retry" });
+      return;
     }
     if (!controller.signal.aborted) watcher = setTimeout(() => void tick(), WATCH_INTERVAL_MS);
   };

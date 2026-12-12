@@ -443,6 +443,15 @@ describe("configure_mcp_connection — creation", () => {
       { name: "LAN", url: "https://192.168.1.50/mcp" },
     );
     expect(JSON.stringify(privateHost.result)).toMatch(/this computer or a private network/);
+
+    // Another field refused next to a private URL is not blamed on the URL.
+    const badName = await executeMcpSetupTool(
+      USER,
+      "configure_mcp_connection",
+      { name: "x".repeat(81), url: "https://192.168.1.50/mcp" },
+    );
+    expect(badName).toMatchObject({ success: false });
+    expect(JSON.stringify(badName.result)).not.toMatch(/this computer/);
   });
 
   it("refuses without a preset when the name or the url is missing", async () => {

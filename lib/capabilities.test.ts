@@ -346,6 +346,13 @@ describe("publicReachability (MIN-867)", () => {
       ["http://127.0.0.1:6463", "local"],
       ["http://[::1]:6463", "local"],
       ["http://0.0.0.0:6463", "local"],
+      ["http://minddy.localhost:6463", "local"],
+      ["http://localhost.:6463", "local"],
+      ["http://[::]:6463", "local"],
+      ["http://[::ffff:127.0.0.1]:6463", "local"],
+      ["http://[::ffff:192.168.1.50]", "network"],
+      ["http://minddy.local.", "network"],
+      ["http://[fe80::1]", "network"],
       ["http://192.168.1.50", "network"],
       ["http://10.0.4.2:3000", "network"],
       ["http://172.20.0.9", "network"],
@@ -357,6 +364,9 @@ describe("publicReachability (MIN-867)", () => {
       ["https://tickets.example.com", "public"],
       ["http://172.32.0.1", "public"],
       ["https://[2001:db8::1]", "public"],
+      ["https://[::ffff:8.8.8.8]", "public"],
+      // `fc::1` is 0x00fc, outside fc00::/7.
+      ["http://[fc::1]", "public"],
       ["not a url", "public"],
       [undefined, "public"],
     ];

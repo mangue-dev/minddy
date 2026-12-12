@@ -467,8 +467,13 @@ function showLocalRuntimeStatus(): void {
 
 onLocalRuntimeStatus((status) => {
   const contents = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
-  if (contents && !contents.isDestroyed() && isServerChoiceDocument(contents.getURL())) {
+  if (!contents || contents.isDestroyed()) return;
+  if (isServerChoiceDocument(contents.getURL())) {
     sendDesktopEvent(contents, "minddy:server-choice:runtime", status);
+  } else if (status?.phase === "failed" && new URL(contents.getURL() || "about:blank").origin === LOCAL_SELF_HOST_ORIGIN) {
+    // The running instance stopped answering for good: its page would stay
+    // blank. The status page explains it and offers the retry.
+    showLocalRuntimeStatus();
   }
 });
 

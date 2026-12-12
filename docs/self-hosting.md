@@ -329,13 +329,22 @@ repository ([`scripts/local-instance.mjs`](../scripts/local-instance.mjs)):
   bootstrap, as the desktop app does, so the Supabase CLI works there.
 - Its Supabase project is `minddy-<name>`: the hyphen keeps it apart from a
   clone's `minddy` and from the desktop app's `minddy_desktop_<8 hex>`, so it
-  never shares their containers or volumes.
+  never shares their containers or volumes. The name alone makes the project,
+  and volumes belong to the whole machine: a new instance is refused when
+  Docker already holds volumes of its project, such as another clone's or
+  worktree's instance of the same name.
 - Its ports are chosen at the first start and kept: a block of three Supabase
   ports (shadow, API, database) from 55320 upwards, starting at a block derived
   from the name, plus an app port of 6463 plus the block's index, or `--port`.
   The desktop app fills blocks from 54320 upwards, so the two rarely meet; a
-  block is kept only when its ports are free. `auth.site_url` follows the app
+  block is kept only when its ports are free, and never when another instance
+  of the clone recorded them, even stopped. `auth.site_url` follows the app
   port.
+- Its server pins the session cookie to the project
+  (`MINDDY_PUBLIC_SUPABASE_PROJECT_REF=minddy-<name>`, unless its `.env.local`
+  sets one). Browsers ignore the port, so every instance on `127.0.0.1` would
+  otherwise share `sb-127-auth-token`, and signing in to one would sign the
+  other out.
 - The server runs with the instance's `.env.local` only. `next start` would also
   load the clone's `.env.local`, usually a developer's, pointing at another
   database; the launcher sets `__NEXT_PROCESSED_ENV`, Next's own marker for an
@@ -344,10 +353,12 @@ repository ([`scripts/local-instance.mjs`](../scripts/local-instance.mjs)):
 
 `--instance <name> --stop` stops a stack left running with `--keep-backend`.
 `--instance <name> --destroy` asks for the name (or `--yes`), runs
-`supabase stop --no-backup`, removes any volume of the project that remains,
+`supabase stop --project-id minddy-<name> --no-backup`, removes any volume of the project that remains,
 then deletes the folder; it keeps the folder when a volume could not be
-removed, so the keys never go while data written with them stays. Neither
-option touches a stack that has no name.
+removed, so the keys never go while data written with them stays. Both name
+the project: without it, the CLI takes the first `supabase/config.toml` it
+finds upwards, the clone's own when the instance's is missing. Neither option
+touches a stack that has no name.
 
 To reset an evaluation stack, explicitly destroy its local data and bootstrap it
 again:

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   LOCAL_INSTALL_STEPS,
   evaluatePrerequisite,
+  findWindowsExecutable,
   installerCommand,
   lastOutputLine,
   loginShellPathProbe,
@@ -79,23 +80,33 @@ describe("local installer processes", () => {
     expect(loginShellPathProbe("win32")).toBeNull();
   });
 
-  it("runs tools directly on POSIX and quotes them for cmd.exe on Windows", () => {
+  it("runs tools directly, with no shell, on every platform", () => {
     expect(installerCommand("darwin", ["supabase", "stop", "/Users/some one/minddy"])).toEqual({
       command: "supabase",
       args: ["stop", "/Users/some one/minddy"],
     });
-    const windows = installerCommand("win32", ["git", "clone", "C:\\Users\\some one\\minddy"]);
-    expect(windows.command).toBe("cmd.exe");
-    expect(windows.windowsVerbatimArguments).toBe(true);
-    expect(windows.args.at(-1)).toBe('"git clone "C:\\Users\\some one\\minddy""');
+    // The server's health command and the scheduler's script hold quotes,
+    // `!` and newlines: they reach `docker` as they are.
+    const health = 'node -e "fetch(\'http://127.0.0.1:3000/api/health\').then((r) => process.exit(r.ok ? 0 : 1))"';
+    const script = 'const ok = !process.env.X;\nconsole.log("50% done");';
+    const windows = installerCommand("win32", ["docker", "run", "--health-cmd", health, "--eval", script], (name) =>
+      name === "docker" ? "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe" : null,
+    );
+    expect(windows).toEqual({
+      command: "C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe",
+      args: ["run", "--health-cmd", health, "--eval", script],
+    });
   });
 
-  it("refuses on Windows an argument cmd.exe would still interpret", () => {
-    for (const folder of ["C:\\Users\\%USERPROFILE%\\minddy", 'C:\\a"&calc&"', "C:\\Users\\wow!\\minddy"]) {
-      expect(() => installerCommand("win32", ["git", "clone", folder])).toThrow(/cannot be used on Windows/);
-    }
-    // POSIX runs without a shell: the same names are plain arguments.
-    expect(installerCommand("linux", ["git", "clone", "/tmp/50%!"]).args.at(-1)).toBe("/tmp/50%!");
+  it("finds a Windows executable on absolute PATH folders only", () => {
+    const files = new Set(["C:\\tools\\supabase.exe", "D:\\bin\\docker.exe"]);
+    const isFile = (candidate: string) => files.has(candidate);
+    const pathValue = '.;bin;"C:\\tools\\";D:\\bin';
+    expect(findWindowsExecutable("supabase", pathValue, isFile)).toBe("C:\\tools\\supabase.exe");
+    expect(findWindowsExecutable("docker", pathValue, isFile)).toBe("D:\\bin\\docker.exe");
+    // A relative entry would resolve against the working folder.
+    expect(findWindowsExecutable("supabase", ".;bin", () => true)).toBeNull();
+    expect(findWindowsExecutable("git", pathValue, isFile)).toBeNull();
   });
 
   it("keeps the last readable output line, without colours and bounded", () => {

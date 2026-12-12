@@ -133,13 +133,23 @@ describe("containers", () => {
     const [found] = parseContainerListing(
       JSON.stringify({ Names: "minddy_app_x", State: "running", Status: "Up 3 minutes (healthy)", Image: state.image, Labels: "a=b,app.minddy.desktop.release=0.51.0" }),
     );
-    expect(found).toEqual({ name: "minddy_app_x", running: true, healthy: true, image: state.image, release: "0.51.0" });
+    expect(found).toEqual({ name: "minddy_app_x", running: true, stopped: false, healthy: true, image: state.image, release: "0.51.0" });
     expect(serverContainerPlan(found, state.image!)).toBe("adopt");
     expect(serverContainerPlan({ ...found, healthy: false }, state.image!)).toBe("replace");
     expect(serverContainerPlan({ ...found, running: false }, state.image!)).toBe("replace");
     expect(serverContainerPlan(found, "ghcr.io/mangue-dev/minddy:v0.52.0")).toBe("replace");
     expect(serverContainerPlan(undefined, state.image!)).toBe("create");
     expect(parseContainerListing("not json\n\n")).toEqual([]);
+  });
+
+  it("tells a server that stopped or crashes in a loop from one still starting", () => {
+    const listing = (State: string, Status: string) =>
+      parseContainerListing(JSON.stringify({ Names: "minddy_app_x", State, Status, Image: state.image }))[0];
+    // No health status in either: the stop must not hang on one.
+    expect(listing("exited", "Exited (1) 3 seconds ago")).toMatchObject({ running: false, stopped: true, healthy: null });
+    expect(listing("restarting", "Restarting (1) 2 seconds ago")).toMatchObject({ running: false, stopped: true });
+    expect(listing("running", "Up 4 seconds (health: starting)")).toMatchObject({ running: true, stopped: false, healthy: null });
+    expect(listing("created", "Created")).toMatchObject({ running: false, stopped: false });
   });
 });
 

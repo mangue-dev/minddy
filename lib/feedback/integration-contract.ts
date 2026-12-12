@@ -91,8 +91,8 @@ const REACHABILITY_NOTE: Record<IntegrationReachabilityDoc["scope"], string> = {
     "This minddy instance only answers on the computer that runs it. These endpoints work " +
     "from code running on that same computer (an app in development, a local script); a " +
     "deployed app, a browser on another device or an online service cannot reach them. " +
-    "Tell the user before wiring an app that runs elsewhere: the instance must first be " +
-    "exposed behind a public address (a reverse proxy, a tunnel or a VPN).",
+    "Tell the user before wiring an app that runs elsewhere: minddy must first run on a " +
+    "server whose address that app can reach (MINDDY_PUBLIC_APP_URL).",
   network:
     "This minddy instance only answers on a private network or VPN. These endpoints work " +
     "from devices and servers connected to it; a deployed app or an online service outside " +
@@ -103,8 +103,8 @@ const BOARD_REACHABILITY_NOTE: Record<IntegrationReachabilityDoc["scope"], strin
   local:
     "This minddy instance only answers on the computer that runs it: public_url opens on " +
     "that computer and nowhere else. Visitors on other devices cannot reach the board, so " +
-    "tell the user before putting the link in an app that runs elsewhere: the instance must " +
-    "first be exposed behind a public address (a reverse proxy, a tunnel or a VPN).",
+    "tell the user before putting the link in an app that runs elsewhere: minddy must first " +
+    "run on a server whose address its visitors can reach (MINDDY_PUBLIC_APP_URL).",
   network:
     "This minddy instance only answers on a private network or VPN: public_url opens only on " +
     "devices connected to it. Tell the user before putting the link in an app used outside it.",

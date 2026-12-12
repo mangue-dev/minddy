@@ -97,6 +97,15 @@ function unreachableEndpoint(url: string): string {
 const LOCAL_CALLBACK_NOTE =
   "This minddy instance runs on this computer, so its callback URL is a http://localhost address: the provider's console must accept it. If it only accepts HTTPS callbacks, the connection cannot sign in from this instance; use an access token if the provider offers one.";
 
+/**
+ * Whether the URL itself is what the input check refused: an invalid header
+ * or name next to a private URL must not read as "the endpoint is on this
+ * computer".
+ */
+function urlRefused(error: { issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey> }> }): boolean {
+  return error.issues.some((issue) => issue.path[0] === "url");
+}
+
 function presetForUrl(url: string): McpPreset | undefined {
   return MCP_PRESETS.find((preset) => preset.url === url);
 }
@@ -329,7 +338,7 @@ async function createConnection(
   };
   const parsed = mcpConnectionInput.safeParse(fields);
   if (!parsed.success)
-    return failure(isPrivateNetworkEndpoint(url) ? unreachableEndpoint(url) : AUTHENTICATION_INVALID);
+    return failure(urlRefused(parsed.error) && isPrivateNetworkEndpoint(url) ? unreachableEndpoint(url) : AUTHENTICATION_INVALID);
   try {
     await assertPublicHttpUrl(parsed.data.url);
   } catch {
@@ -411,7 +420,9 @@ async function updateConnection(
   }
   const parsed = mcpConnectionPatch.safeParse(patch);
   if (!parsed.success)
-    return failure(args.url && isPrivateNetworkEndpoint(args.url) ? unreachableEndpoint(args.url) : AUTHENTICATION_INVALID);
+    return failure(
+      args.url && urlRefused(parsed.error) && isPrivateNetworkEndpoint(args.url) ? unreachableEndpoint(args.url) : AUTHENTICATION_INVALID,
+    );
   if (parsed.data.url && parsed.data.url !== current.url) {
     try {
       await assertPublicHttpUrl(parsed.data.url);

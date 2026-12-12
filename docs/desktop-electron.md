@@ -443,8 +443,15 @@ progress.
 
 The runtime starts the instance, updates it when the app ships another release
 (backup through the ops image, pull, migrations, start, `/api/health`, back to
-the previous image on failure), checks it every minute and restarts it after two
-failed checks with a growing delay, at most five times in a row. Quitting the
+the previous image when the new server fails to start or to answer; a cancel
+such as quitting rolls nothing back), checks it every minute and restarts it
+after two failed checks with a growing delay, at most five times in a row; then
+the window returns to the status page with its retry. A server container that
+exits or restarts in a loop ends the health wait at once. Every
+`supabase stop` names the instance's project, so a restore that fails before
+its new project starts can never stop, or delete, the current one. Tools run
+without a shell on every platform; on Windows each is looked up on absolute
+`PATH` folders. Quitting the
 app awaits the stop of the containers and of the Supabase stack, never Docker
 itself. The **Local Instance** submenu (`desktop/src/menu.ts`) restarts, backs
 up, restores, exports a redacted diagnostic and uninstalls. A folder the person

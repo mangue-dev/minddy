@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
@@ -8,6 +8,7 @@ import { pipeline } from "node:stream/promises";
 import { app } from "electron";
 
 import {
+  findWindowsExecutable,
   installerCommand,
   lastOutputLine,
   installMessage,
@@ -75,8 +76,8 @@ function resolveLoginPath(): Promise<string | undefined> {
 export async function toolEnvironment(): Promise<NodeJS.ProcessEnv> {
   const base = await resolveLoginPath();
   const env: NodeJS.ProcessEnv = { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: "0", FORCE_COLOR: "0" };
-  // `cmd.exe` would otherwise run a `git.exe` planted in the working folder
-  // (the parent of the chosen install folder) before the one on PATH.
+  // A tool that starts another one (the Supabase CLI starting `docker`) would
+  // otherwise look in its working folder before PATH.
   if (process.platform === "win32") env.NoDefaultCurrentDirectoryInExePath = "1";
   // Windows names it `Path`; a second `PATH` key would leave the child guessing.
   const key = Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
@@ -88,7 +89,7 @@ export interface RunResult extends ProbeOutput {
   output: string;
 }
 
-/** Runs one tool without a shell (POSIX) and collects its output tail. */
+/** Runs one tool, without a shell, and collects its output tail. */
 export async function runTool(
   argv: readonly string[],
   options: {
@@ -103,7 +104,16 @@ export async function runTool(
   // A cancel that landed between two steps starts nothing.
   if (options.signal?.aborted) return { ok: false, stdout: "", output: "" };
   const env = { ...(await toolEnvironment()), ...options.env };
-  const spec = installerCommand(process.platform, argv);
+  const pathKey = Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
+  const spec = installerCommand(process.platform, argv, (name) =>
+    findWindowsExecutable(name, env[pathKey], (candidate) => {
+      try {
+        return statSync(candidate).isFile();
+      } catch {
+        return false;
+      }
+    }),
+  );
   return new Promise((resolve) => {
     let stdout = "";
     let output = "";
@@ -120,7 +130,6 @@ export async function runTool(
       env,
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
-      windowsVerbatimArguments: spec.windowsVerbatimArguments,
       // Its own process group on POSIX, so a cancel stops what it started too
       // (`supabase start`, `next build` under the launcher), not just itself.
       detached: process.platform !== "win32",
