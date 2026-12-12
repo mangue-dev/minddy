@@ -178,7 +178,6 @@ Everything lives under `$MINDDY_STATE_DIR/ops` (`/var/lib/minddy/ops`):
 | --- | --- | --- |
 | `state/status.json` | the agent, root, `0644`, atomic rename | `/var/lib/minddy-ops/state`, read-only |
 | `requests/` | the app (uid `10001`, directory `0700`) | `/var/lib/minddy-ops/requests`, read-write |
-| `scheduler/scheduler.json` | the scheduler container after each job | not mounted; the agent copies it into the state |
 
 The app finds them through `MINDDY_OPS_DIR=/var/lib/minddy-ops`, which both
 Compose profiles set. Without it, or when `status.json` is older than five
@@ -189,7 +188,9 @@ are kept as `status/operations/<id>.json` (the last 20), and the last
 
 The state carries the release and image, `docker compose ps` for every
 service, the free space of the data directory, the last backup and archive
-check, the scheduler's last runs, the last diagnostic and the recent results.
+check, the last diagnostic and the recent results. The scheduled jobs are not
+in it: the scheduler reports each run to the app itself (see
+[scheduled jobs](self-hosting.md#scheduled-jobs)).
 It also carries the latest published release: the agent asks GitHub at most
 every six hours (a `HEAD` request on the latest release page, cached in
 `status/latest-release`). `MINDDY_UPDATE_CHECK=0` in

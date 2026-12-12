@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +13,9 @@ import {
   help,
   parseArgs,
   productionBuildIsCurrent,
+  schedulerEnv,
+  startScheduler,
+  stopScheduler,
 } from "./self-hosting-local.mjs";
 
 test("the local self-hosting command uses minddy's dedicated port", () => {
@@ -132,5 +136,97 @@ test("the production build is reused only for the same release and origin", () =
     );
   } finally {
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("the local scheduler calls the app on the loopback with the instance's CRON_SECRET (MIN-865)", () => {
+  const secret = "c".repeat(64);
+  assert.deepEqual(
+    schedulerEnv(`# generated\nCRON_SECRET=${secret}\nOTHER=1\n`, 6463, { PATH: "/bin" }),
+    { PATH: "/bin", CRON_SECRET: secret, MINDDY_SCHEDULER_URL: "http://127.0.0.1:6463" },
+  );
+  assert.equal(schedulerEnv(`CRON_SECRET="${secret}"`, 6463, {}).CRON_SECRET, secret);
+  assert.equal(schedulerEnv("OTHER=1\n", 6463, {}), null);
+});
+
+/** A stand-in app: one due job, and the runs the scheduler reports. */
+async function fakeApp(secret) {
+  const seen = { jobCalls: 0, reports: [] };
+  const server = http.createServer((request, response) => {
+    if (request.headers.authorization !== `Bearer ${secret}`) {
+      response.writeHead(401).end();
+      return;
+    }
+    if (request.url === "/api/cron/schedule" && request.method === "GET") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ jobs: [{ path: "/api/cron/data-retention", due: seen.reports.length === 0, occurrence: "2026-12-12T03:45:00.000Z" }] }));
+      return;
+    }
+    if (request.url === "/api/cron/schedule" && request.method === "POST") {
+      let body = "";
+      request.on("data", (chunk) => { body += chunk; });
+      request.on("end", () => {
+        seen.reports.push(JSON.parse(body));
+        response.writeHead(200).end("{}");
+      });
+      return;
+    }
+    if (request.url === "/api/cron/data-retention") {
+      seen.jobCalls += 1;
+      response.writeHead(200).end("{}");
+      return;
+    }
+    response.writeHead(404).end();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { server, seen, port: server.address().port };
+}
+
+async function until(condition, timeoutMs = 10_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error("timed out");
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
+
+test("the local scheduler catches up at start and stops with the launcher", async () => {
+  const secret = "d".repeat(64);
+  const dir = mkdtempSync(join(tmpdir(), "minddy-local-scheduler-"));
+  const envFile = join(dir, ".env.local");
+  writeFileSync(envFile, `CRON_SECRET=${secret}\n`);
+  const { server, seen, port } = await fakeApp(secret);
+  try {
+    const child = startScheduler(port, { PATH: process.env.PATH }, { envFile });
+    assert.ok(child);
+    // A missed daily pass runs at start, once, and is reported.
+    await until(() => seen.reports.length === 1);
+    assert.equal(seen.jobCalls, 1);
+    assert.equal(seen.reports[0].path, "/api/cron/data-retention");
+    assert.equal(seen.reports[0].status, 200);
+    const exited = new Promise((resolve) => child.once("exit", (code, signal) => resolve({ code, signal })));
+    stopScheduler(child);
+    assert.deepEqual(await exited, { code: null, signal: "SIGTERM" });
+  } finally {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the local scheduler exits when its launcher's channel closes, as when the launcher is killed", async () => {
+  const secret = "e".repeat(64);
+  const dir = mkdtempSync(join(tmpdir(), "minddy-local-scheduler-"));
+  const envFile = join(dir, ".env.local");
+  writeFileSync(envFile, `CRON_SECRET=${secret}\n`);
+  const { server, port } = await fakeApp(secret);
+  try {
+    const child = startScheduler(port, { PATH: process.env.PATH }, { envFile });
+    const exited = new Promise((resolve) => child.once("exit", (code) => resolve(code)));
+    child.stopping = true;
+    child.disconnect();
+    assert.equal(await exited, 0);
+  } finally {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
   }
 });

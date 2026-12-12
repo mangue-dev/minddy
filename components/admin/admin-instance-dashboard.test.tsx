@@ -76,7 +76,11 @@ const agentStatus = () => ({
   services: [{ name: "minddy", state: "running", health: "healthy" }, { name: "storage", state: "exited", health: "" }],
   disk: { path: "/var/lib/minddy", availableBytes: 40e9, totalBytes: 80e9 },
   backup: { ok: true, finishedAt: new Date().toISOString(), archive: "a.tar.age", bytes: 1e8, scope: "full", error: null, warnings: [] },
-  verify: null, jobs: [], doctor: null, operations: [], canOperate: true,
+  verify: null, jobs: [], schedulerReportedAt: null, doctor: null, operations: [], canOperate: true,
+});
+const job = (path: string, fields: Record<string, unknown> = {}) => ({
+  path, schedule: "0 * * * *", lastRunAt: null, status: null, ok: null, durationMs: null, error: null,
+  nextRunAt: null, lastFailureAt: null, lastFailure: null, ...fields,
 });
 const capabilities = {
   transactionalEmail: {
@@ -259,6 +263,44 @@ describe("Instance health (MIN-1146)", () => {
     await flush();
     const call = fetchMock.mock.calls.find(([url]) => url === "/api/admin/instance/operations")!;
     expect(JSON.parse(String(call[1]?.body))).toEqual({ operation: "backup" });
+  });
+
+  async function renderWith(status: Record<string, unknown>) {
+    instanceStatus = status;
+    await flush(() => root.unmount());
+    root = createRoot(host);
+    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard /></NextIntlClientProvider></QueryClientProvider>));
+    await flush();
+    await flush();
+  }
+
+  it("lists each scheduled job with its next run and the failure it keeps (MIN-865)", async () => {
+    const recent = new Date(Date.now() - 30_000).toISOString();
+    const soon = new Date(Date.now() + 5 * 60_000).toISOString();
+    const earlier = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    await renderWith({
+      ...agentStatus(),
+      schedulerReportedAt: recent,
+      jobs: [
+        job("/api/cron/fx-rate", { lastRunAt: recent, status: 500, ok: false, error: "HTTP 500", nextRunAt: soon }),
+        job("/api/cron/issue-index", { lastRunAt: recent, status: 200, ok: true, nextRunAt: soon, lastFailureAt: earlier, lastFailure: "no answer" }),
+      ],
+    });
+    expect(host.textContent).toContain("1 failed");
+    await flush(() => button("Show the 2 jobs").click());
+    expect(host.textContent).toContain("Error 500");
+    expect(host.textContent).toContain("HTTP 500");
+    expect(host.textContent).toContain("Next in 5 minutes");
+    expect(host.textContent).toContain("Last failed 2 hours ago");
+    expect(host.textContent).not.toContain("No scheduler is running");
+  });
+
+  it("says no scheduler runs when nothing reported for a while", async () => {
+    const old = new Date(Date.now() - 3 * 3_600_000).toISOString();
+    await renderWith({ ...agentStatus(), schedulerReportedAt: old, jobs: [job("/api/cron/fx-rate", { lastRunAt: old, status: 200, ok: true })] });
+    expect(host.textContent).toContain("No scheduler is running");
+    expect(host.textContent).toContain("The last run was 3 hours ago.");
+    expect(host.textContent).toContain("sudo minddyctl logs scheduler");
   });
 
   it("shows the commands to run on the server without an agent", async () => {

@@ -42,7 +42,8 @@ import {
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
 import { useAdminCapabilities } from "@/lib/use-admin-capabilities";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
-import { useTimeAgo } from "@/lib/use-live-now";
+import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
+import { SCHEDULER_SILENT_MS } from "@/lib/scheduled-jobs";
 import { cn } from "@/lib/utils";
 
 /**
@@ -264,7 +265,7 @@ export function AdminInstanceStatus({
       {cloud ? null : (
         <>
           <BackupsGroup status={status} ops={ops} />
-          {ops.local ? null : <JobsGroup status={status} />}
+          <JobsGroup status={status} local={ops.local} />
           <MaintenanceGroup status={status} ops={ops} />
           <ActivityGroup operations={status.operations} />
         </>
@@ -521,22 +522,38 @@ function jobFailed(job: InstanceJobView): boolean {
   return job.lastRunAt !== null && job.ok === false;
 }
 
-function JobsGroup({ status }: { status: InstanceStatusView }) {
+/**
+ * The scheduled jobs (MIN-865), from the runs the scheduler reported to the
+ * app: last run, next run and last failure of each. When nothing reported for
+ * a while, no scheduler runs, and the row says how to find out why.
+ */
+function JobsGroup({ status, local }: { status: InstanceStatusView; local: boolean }) {
   const t = useTranslations("Admin");
   const relative = useRelative();
+  const format = useFormatter();
+  const now = useLiveNow();
   const [open, setOpen] = useState(false);
   const jobs = status.jobs;
-  const failed = (jobs ?? []).filter(jobFailed);
-  const ran = (jobs ?? []).filter((job) => job.lastRunAt !== null);
-  const sorted = [...(jobs ?? [])].sort((a, b) => Number(jobFailed(b)) - Number(jobFailed(a)));
+  if (!jobs) return null;
+  const failed = jobs.filter(jobFailed);
+  const reportedAt = status.schedulerReportedAt;
+  const silent = reportedAt === null || now.getTime() - Date.parse(reportedAt) > SCHEDULER_SILENT_MS;
+  const sorted = [...jobs].sort((a, b) => Number(jobFailed(b)) - Number(jobFailed(a)));
 
   return (
     <SettingsGroup id={adminSectionAnchor(ADMIN_SECTIONS.instanceJobs)} title={t("health.jobs")}>
-      {!jobs || ran.length === 0 ? (
-        <SettingsRow label={t("health.jobsNone")} hint={t("health.jobsNoneHint")} orientation="vertical">
-          <Command command="sudo minddyctl logs scheduler" />
+      {silent ? (
+        <SettingsRow
+          label={reportedAt ? t("health.jobsSilent") : t("health.jobsNone")}
+          hint={reportedAt
+            ? t(local ? "health.jobsSilentLocal" : "health.jobsSilentServer", { time: relative(reportedAt) })
+            : t(local ? "health.jobsNoneLocal" : "health.jobsNoneHint")}
+          orientation="vertical"
+        >
+          {local ? null : <Command command="sudo minddyctl logs scheduler" />}
         </SettingsRow>
-      ) : (
+      ) : null}
+      {reportedAt ? (
         <SettingsRow
           label={t("health.jobsLast")}
           control={failed.length > 0
@@ -549,25 +566,37 @@ function JobsGroup({ status }: { status: InstanceStatusView }) {
               <HugeiconsIcon icon={ArrowDown01Icon} className={cn("size-3.5 transition-transform", open && "rotate-180")} />
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <ul className="mt-2 flex flex-col gap-1.5 text-xs">
+              <ul className="mt-2 flex flex-col gap-2 text-xs">
                 {sorted.map((job) => (
-                  <li key={job.path} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                    <code className="font-mono text-foreground/80">{job.path.replace(/^\/api\/cron\//, "")}</code>
-                    <span className="flex items-center gap-3 text-muted-foreground">
-                      {job.lastRunAt ? relative(job.lastRunAt) : t("health.jobNeverRan")}
-                      {job.lastRunAt ? (
-                        job.ok
-                          ? <StateMark tone="ok" label={t("health.jobOk")} />
-                          : <StateMark tone="bad" label={job.status !== null ? t("health.jobError", { status: job.status }) : t("health.jobNoAnswer")} />
-                      ) : null}
+                  <li key={job.path} className="flex flex-col gap-0.5">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+                      <code className="font-mono text-foreground/80">{job.path.replace(/^\/api\/cron\//, "")}</code>
+                      <span className="flex items-center gap-3 text-muted-foreground">
+                        {job.lastRunAt ? relative(job.lastRunAt) : t("health.jobNeverRan")}
+                        {job.lastRunAt ? (
+                          job.ok
+                            ? <StateMark tone="ok" label={t("health.jobOk")} />
+                            : <StateMark tone="bad" label={job.status !== null ? t("health.jobError", { status: job.status }) : t("health.jobNoAnswer")} />
+                        ) : null}
+                      </span>
+                    </div>
+                    <span className="text-muted-foreground">
+                      {[
+                        // `relative` reads a future instant as now: the next run is ahead.
+                        job.nextRunAt ? t("health.jobNext", { time: format.relativeTime(new Date(job.nextRunAt), now) }) : null,
+                        job.ok && job.lastFailureAt ? t("health.jobLastFailure", { time: relative(job.lastFailureAt) }) : null,
+                      ].filter(Boolean).join(" · ")}
                     </span>
+                    {job.ok === false && job.error ? (
+                      <p className="font-mono text-muted-foreground select-text">{job.error}</p>
+                    ) : null}
                   </li>
                 ))}
               </ul>
             </CollapsibleContent>
           </Collapsible>
         </SettingsRow>
-      )}
+      ) : null}
     </SettingsGroup>
   );
 }

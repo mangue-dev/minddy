@@ -13,8 +13,7 @@
 #   /var/lib/minddy/backups/      encrypted backup archives (MIN-1145)
 #   /var/lib/minddy/status/       results of the last backup, verification and agent operations
 #   /var/lib/minddy/ops/          the host agent's channel with the application (MIN-1146):
-#                                 state/ (read-only for the app), requests/ (written by the app),
-#                                 scheduler/ (the scheduler's last runs)
+#                                 state/ (read-only for the app), requests/ (written by the app)
 
 set -eu
 
@@ -31,7 +30,6 @@ DEFAULT_BACKUP_TIME=03:30
 OPS_DIR="$STATE_DIR/ops"
 AGENT_STATE_DIR="$OPS_DIR/state"
 REQUESTS_DIR="$OPS_DIR/requests"
-SCHEDULER_STATUS_DIR="$OPS_DIR/scheduler"
 RESULTS_DIR="$STATUS_DIR/operations"
 # The application image runs as this user (Dockerfile): it writes the requests.
 APP_UID=${MINDDY_APP_UID:-10001}
@@ -653,7 +651,7 @@ cmd_restart() {
 # The agent's folders. The application writes its requests as its own user;
 # nothing else of the host is shared with it.
 prepare_ops_dirs() {
-  install -d -m 0755 "$STATE_DIR" "$OPS_DIR" "$AGENT_STATE_DIR" "$SCHEDULER_STATUS_DIR" "$STATUS_DIR" "$RESULTS_DIR"
+  install -d -m 0755 "$STATE_DIR" "$OPS_DIR" "$AGENT_STATE_DIR" "$STATUS_DIR" "$RESULTS_DIR"
   install -d -m 0700 "$REQUESTS_DIR"
   chown "$APP_UID:$APP_UID" "$REQUESTS_DIR" 2> /dev/null \
     || say "! $REQUESTS_DIR could not be given to the application user ($APP_UID): the admin dashboard cannot send operations."
@@ -729,7 +727,6 @@ state_json() {
   printf '"services":%s,"disk":%s,' "$(services_json)" "$(disk_json)"
   printf '"backup":'; embed_json "$STATUS_DIR/backup.json"
   printf ',"verify":'; embed_json "$STATUS_DIR/verify.json"
-  printf ',"scheduler":'; embed_json "$SCHEDULER_STATUS_DIR/scheduler.json"
   printf ',"doctor":'; embed_json "$STATUS_DIR/doctor.json"
   printf ',"operations":%s}\n' "$(operations_json)"
 }

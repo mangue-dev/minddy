@@ -4,51 +4,18 @@ import { runInNewContext } from "node:vm";
 import test from "node:test";
 
 const source = readFileSync(new URL("../deploy/self-hosted/scheduler.mjs", import.meta.url), "utf8");
-const cloudJobs = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")).crons;
 const secret = "scheduler-test-secret-with-32-characters";
+const BASE = "http://instance.test:3000";
 
-test("self-hosted scheduling covers the Cloud job contract without omissions", () => {
-  const jobs = runInNewContext(`${source}\nJOBS`, {
-    process: { env: { CRON_SECRET: secret } },
-    setTimeout: () => {},
-  });
-  assert.deepEqual(
-    Array.from(jobs, ([schedule, path]) => `${path}:${schedule}`).sort(),
-    cloudJobs.map(({ schedule, path }) => `${path}:${schedule}`).sort(),
-  );
-});
-
-test("the minute tick drains persisted Numo turns with the configured authentication", async () => {
-  const requests = [];
-  class Minute extends Date {
-    constructor() { super("2026-10-08T12:01:00Z"); }
-    static now() { return new Minute().getTime(); }
-  }
-  await runInNewContext(`${source}\ntick()`, {
-    process: { env: { CRON_SECRET: secret, MINDDY_SCHEDULER_URL: "http://instance.test:3000" } },
-    Date: Minute,
-    URL,
-    AbortSignal,
-    setTimeout: () => {},
-    console: { log: () => {} },
-    fetch: async (url, options) => {
-      requests.push({ url: url.href, authorization: options.headers.Authorization });
-      return { status: 200 };
-    },
-  });
-  assert.ok(requests.some(request => request.url === "http://instance.test:3000/api/cron/numo-turns"));
-  // Every minute: Numo turns, forge-relay deliveries, page materialization
-  // and Smart Fill re-evaluation.
-  assert.ok(requests.some(request => request.url === "http://instance.test:3000/api/cron/page-materialization"));
-  assert.ok(requests.some(request => request.url === "http://instance.test:3000/api/cron/smart-fill-reevaluation"));
-  assert.equal(requests.length, 4);
-  assert.ok(requests.every(request => request.authorization === `Bearer ${secret}`));
-});
-
-// A virtual clock: each fetch advances it by the time the route takes, so a
-// 60-second pass is measured without waiting for it.
-function virtualRun(fetchFor) {
-  let now = Date.parse("2026-10-08T12:01:00Z");
+/**
+ * The scheduler in a sandbox, on a virtual clock: each job call advances the
+ * clock by its duration, so a five-minute pass is measured without waiting.
+ * `due` answers `/api/cron/schedule`; `job` answers each job's route.
+ */
+function scheduler({ due, job = () => ({ duration: 100, status: 200 }), start = "2026-10-08T12:01:00Z" }) {
+  let now = Date.parse(start);
+  const calls = [];
+  const reports = [];
   const logs = [];
   const errors = [];
   const timeouts = [];
@@ -56,89 +23,122 @@ function virtualRun(fetchFor) {
     constructor(...args) { super(...(args.length ? args : [now])); }
     static now() { return now; }
   }
-  const run = runInNewContext(`${source}\nrun`, {
-    process: { env: { CRON_SECRET: secret } },
+  const sandbox = runInNewContext(`${source}\n({ tick, run })`, {
+    process: { env: { CRON_SECRET: secret, MINDDY_SCHEDULER_URL: BASE } },
     Date: Clock,
     URL,
+    JSON,
     AbortSignal: { timeout: (ms) => { timeouts.push(ms); return undefined; } },
     setTimeout: () => {},
+    setInterval: () => {},
     console: { log: (line) => logs.push(line), error: (line) => errors.push(line) },
-    fetch: async (url) => {
-      const { duration, status, error } = fetchFor(url.pathname);
+    fetch: async (url, options = {}) => {
+      assert.equal(options.headers.Authorization, `Bearer ${secret}`);
+      if (url.pathname === "/api/cron/schedule") {
+        if (options.method === "POST") {
+          reports.push(JSON.parse(options.body));
+          return { status: 200 };
+        }
+        const answer = due(new Date(now));
+        if (answer instanceof Error) throw answer;
+        return { status: 200, json: async () => ({ jobs: answer }) };
+      }
+      calls.push(url.href);
+      const { duration, status, error, wait } = job(url.pathname);
+      if (wait) await wait;
       now += duration;
       if (error) throw error;
       return { status };
     },
   });
-  return { run, logs, errors, timeouts };
+  return { ...sandbox, calls, reports, logs, errors, timeouts, advance: (ms) => { now += ms; } };
 }
 
-test("a pass that takes a minute is waited for and logged as a success", async () => {
-  const { run, logs, errors, timeouts } = virtualRun(() => ({ duration: 60_000, status: 200 }));
-  await run("/api/cron/numo-turns");
-  assert.ok(timeouts.every((ms) => ms >= 300_000), "the scheduler waits at least the routes' maxDuration");
-  assert.deepEqual(errors, []);
-  assert.equal(logs.length, 1);
-  assert.match(logs[0], /\/api\/cron\/numo-turns 200 60000ms$/);
+const dueJob = (path, occurrence = "2026-10-08T12:01:00.000Z") => ({ path, due: true, occurrence });
+
+test("a tick runs the jobs the app says are due, and only those, then reports each run", async () => {
+  const s = scheduler({
+    due: () => [
+      dueJob("/api/cron/numo-turns"),
+      dueJob("/api/cron/data-retention", "2026-10-08T03:45:00.000Z"),
+      { path: "/api/cron/fx-rate", due: false, occurrence: "2026-10-07T15:30:00.000Z" },
+    ],
+  });
+  await s.tick();
+  assert.deepEqual(s.calls.sort(), [`${BASE}/api/cron/data-retention`, `${BASE}/api/cron/numo-turns`]);
+  assert.deepEqual(s.reports.map((report) => report.path).sort(), ["/api/cron/data-retention", "/api/cron/numo-turns"]);
+  const report = s.reports.find((entry) => entry.path === "/api/cron/numo-turns");
+  assert.equal(report.status, 200);
+  assert.equal(report.error, null);
+  assert.equal(typeof report.durationMs, "number");
+  assert.ok(!Number.isNaN(Date.parse(report.startedAt)));
 });
 
-test("a rejected or failing pass is logged with its job, duration and reason", async () => {
+test("an occurrence still running is not called again, while a minute job gets its next minute", async () => {
+  let release;
+  const hanging = new Promise((resolve) => { release = resolve; });
+  let minute = "2026-10-08T12:01:00.000Z";
+  const s = scheduler({
+    due: () => [dueJob("/api/cron/issue-index", "2026-10-08T11:25:00.000Z"), dueJob("/api/cron/numo-turns", minute)],
+    // The hourly job hangs until released; the minute job answers at once.
+    job: (path) => (path.endsWith("/issue-index") ? { duration: 0, status: 200, wait: hanging } : { duration: 100, status: 200 }),
+  });
+  const first = s.tick();
+  await new Promise((resolve) => setImmediate(resolve));
+  minute = "2026-10-08T12:02:00.000Z";
+  await s.tick();
+  assert.equal(s.calls.filter((url) => url.endsWith("/issue-index")).length, 1, "the hourly occurrence runs once");
+  assert.equal(s.calls.filter((url) => url.endsWith("/numo-turns")).length, 2, "the minute job runs each minute");
+  release();
+  await first;
+  assert.equal(s.reports.filter((report) => report.path === "/api/cron/issue-index").length, 1);
+});
+
+test("the app out of reach means no job runs this minute, and says so", async () => {
+  const s = scheduler({ due: () => new TypeError("fetch failed", { cause: { code: "ECONNREFUSED", message: "connect ECONNREFUSED" } }) });
+  await s.tick();
+  assert.deepEqual(s.calls, []);
+  assert.match(s.errors[0], /\/api\/cron\/schedule failed: fetch failed: connect ECONNREFUSED; no job runs this minute$/);
+});
+
+test("a pass that takes a minute is waited for and logged as a success", async () => {
+  const s = scheduler({ due: () => [], job: () => ({ duration: 60_000, status: 200 }) });
+  await s.run(dueJob("/api/cron/numo-turns"));
+  assert.ok(s.timeouts.some((ms) => ms >= 300_000), "the scheduler waits at least the routes' maxDuration");
+  assert.deepEqual(s.errors, []);
+  assert.match(s.logs[0], /\/api\/cron\/numo-turns 200 60000ms$/);
+  assert.equal(s.reports[0].durationMs, 60_000);
+});
+
+test("a rejected or failing pass is logged and reported with its reason", async () => {
   // Node's fetch rejects with "fetch failed" and puts the network error in `cause`.
   const connection = Object.assign(new Error("connect ECONNREFUSED 172.18.0.4:3000"), { code: "ECONNREFUSED" });
-  const refused = virtualRun(() => ({ duration: 1_500, error: new TypeError("fetch failed", { cause: connection }) }));
-  await refused.run("/api/cron/routines");
+  const refused = scheduler({ due: () => [], job: () => ({ duration: 1_500, error: new TypeError("fetch failed", { cause: connection }) }) });
+  await refused.run(dueJob("/api/cron/routines"));
   assert.deepEqual(refused.logs, []);
   assert.match(refused.errors[0], /\/api\/cron\/routines failed after 1500ms: fetch failed: connect ECONNREFUSED 172\.18\.0\.4:3000$/);
+  assert.equal(refused.reports[0].status, null);
+  assert.match(refused.reports[0].error, /ECONNREFUSED/);
 
   const timeout = Object.assign(new Error("aborted"), { name: "TimeoutError" });
-  const slow = virtualRun(() => ({ duration: 300_000, error: timeout }));
-  await slow.run("/api/cron/issue-index");
+  const slow = scheduler({ due: () => [], job: () => ({ duration: 300_000, error: timeout }) });
+  await slow.run(dueJob("/api/cron/issue-index"));
   assert.match(slow.errors[0], /issue-index failed after 300000ms: no response within 300 s/);
 
   // undici's own deadline for the response headers, also 300 seconds.
   const headers = Object.assign(new Error("Headers Timeout Error"), { code: "UND_ERR_HEADERS_TIMEOUT" });
-  const silent = virtualRun(() => ({ duration: 300_000, error: new TypeError("fetch failed", { cause: headers }) }));
-  await silent.run("/api/cron/data-retention");
+  const silent = scheduler({ due: () => [], job: () => ({ duration: 300_000, error: new TypeError("fetch failed", { cause: headers }) }) });
+  await silent.run(dueJob("/api/cron/data-retention"));
   assert.match(silent.errors[0], /data-retention failed after 300000ms: no response within 300 s/);
 
-  const broken = virtualRun(() => ({ duration: 200, status: 500 }));
-  await broken.run("/api/cron/fx-rate");
+  const broken = scheduler({ due: () => [], job: () => ({ duration: 200, status: 500 }) });
+  await broken.run(dueJob("/api/cron/fx-rate"));
   assert.match(broken.errors[0], /\/api\/cron\/fx-rate 500 200ms$/);
+  assert.equal(broken.reports[0].status, 500);
 });
 
-test("each run is recorded for the admin dashboard when a status file is set (MIN-1146)", async () => {
-  const { mkdtempSync, readFileSync: read, rmSync } = await import("node:fs");
-  const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
-  const dir = mkdtempSync(join(tmpdir(), "scheduler-status-"));
-  try {
-    const statusFile = join(dir, "scheduler.json");
-    class Minute extends Date {
-      constructor(...args) { super(...(args.length ? args : ["2026-10-08T12:01:00Z"])); }
-      static now() { return Date.parse("2026-10-08T12:01:00Z"); }
-    }
-    await runInNewContext(`${source}\ntick()`, {
-      process: { env: { CRON_SECRET: secret, MINDDY_SCHEDULER_STATUS_FILE: statusFile }, getBuiltinModule: (name) => process.getBuiltinModule(name) },
-      Date: Minute,
-      URL,
-      AbortSignal,
-      setTimeout: () => {},
-      console: { log: () => {}, error: () => {} },
-      fetch: async (url) => {
-        if (url.pathname === "/api/cron/numo-turns") throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED", message: "connect ECONNREFUSED" } });
-        return { status: url.pathname === "/api/cron/page-materialization" ? 500 : 200 };
-      },
-    });
-    const { jobs } = JSON.parse(read(statusFile, "utf8"));
-    assert.equal(jobs.length, cloudJobs.length, "every job is listed, run or not");
-    const byPath = Object.fromEntries(jobs.map((job) => [job.path, job]));
-    assert.equal(byPath["/api/cron/smart-fill-reevaluation"].status, 200);
-    assert.equal(byPath["/api/cron/smart-fill-reevaluation"].lastRunAt, "2026-10-08T12:01:00.000Z");
-    assert.equal(byPath["/api/cron/page-materialization"].status, 500);
-    assert.equal(byPath["/api/cron/numo-turns"].status, null);
-    assert.match(byPath["/api/cron/numo-turns"].error, /ECONNREFUSED/);
-    assert.equal(byPath["/api/cron/fx-rate"].lastRunAt, null);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
+test("a placeholder or short CRON_SECRET stops the scheduler before any call", () => {
+  for (const value of ["short", "replace-with-a-long-random-value-of-64-characters-xxxxxxxxxx"]) {
+    assert.throws(() => runInNewContext(source, { process: { env: { CRON_SECRET: value } }, setTimeout: () => {} }), /CRON_SECRET/);
   }
 });

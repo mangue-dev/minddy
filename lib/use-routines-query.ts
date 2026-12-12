@@ -5,6 +5,7 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { fetchRoutineRunsApi, fetchRoutinesApi, type Routine } from "./routines-api";
 import { refetchOnRevealWhenStale } from "./reveal-freshness";
 import { useOptionalRuntimeConfig } from "./runtime-config-provider";
+import { isLoopbackOrigin } from "./local-owner-admin";
 
 /**
  * ROUTINES (MIN-185) on the client side.
@@ -29,6 +30,17 @@ import { useOptionalRuntimeConfig } from "./runtime-config-provider";
  */
 export function useRoutineSchedulingConfigured(): boolean {
   return useOptionalRuntimeConfig()?.capabilities.scheduler?.configured === true;
+}
+
+/**
+ * Whether scheduled routines run on this computer (MIN-865): the instance is
+ * served from a loopback address and schedules routines. They then run only
+ * while the computer is awake and minddy runs, and a missed one runs once
+ * when it starts again.
+ */
+export function useRoutinesRunOnThisComputer(): boolean {
+  const config = useOptionalRuntimeConfig();
+  return config?.capabilities.scheduler?.configured === true && isLoopbackOrigin(config.appUrl);
 }
 
 export function routinesQueryKey() {

@@ -49,7 +49,7 @@ The installer generates `GIT_STATE_SECRET`, `GIT_TOKEN_ENCRYPTION_SECRET`, `AI_K
 
 ## Numo and routines
 
-The reference server profiles include Numo conversations and scheduled routines. The `scheduler` container calls the authenticated cron routes with `CRON_SECRET`, which the installer generates. Numo works on tracker content and connected forges; it does not run code, so the profiles contain no container runner and no service receives the Docker socket. No Vercel account or desktop computer needs to remain online.
+The reference server profiles include Numo conversations and scheduled routines. The `scheduler` container calls the authenticated cron routes with `CRON_SECRET`, which the installer generates; a job missed while the server was stopped runs once when the scheduler starts again. Numo works on tracker content and connected forges; it does not run code, so the profiles contain no container runner and no service receives the Docker socket. No Vercel account or desktop computer needs to remain online.
 
 An instance upgraded from an earlier release may still contain `AGENT_EXECUTION_BACKEND`, `AGENT_RUNNER_URL`, `AGENT_RUNNER_SECRET`, or `AGENT_CONTROL_ORIGIN`. The application ignores them; remove them from the environment file and start the profile with `--remove-orphans` so Compose deletes the retired `agent-runner` container.
 
@@ -89,6 +89,13 @@ clone you prepared keeps its own accounts and normal sign-in. In both cases the
 app owns shutdown and later restarts. A terminal-owned `pnpm self-host:local`
 process is a troubleshooting fallback only and must be stopped before the app
 can reclaim the folder.
+
+A local instance runs its scheduled jobs (routines, Numo's background work,
+page rewriting, Smart Fill, Smart Assign, search indexing, file cleanup) only
+while it runs: the launcher starts the scheduler with the app and stops it with
+the app. When the computer sleeps or the app is closed, nothing runs; on the
+next start each job that missed its time runs once, and a routine run that
+started late says so in its runs.
 
 `supabase db reset --local` destroys local data and is only for resetting an
 evaluation stack, never for recovery.

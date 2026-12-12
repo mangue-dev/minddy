@@ -15,6 +15,7 @@ import {
   type RoutineFrequency,
   type RoutineSchedule,
 } from "@/lib/routine-schedule";
+import { useRoutinesRunOnThisComputer } from "@/lib/use-routines-query";
 import { useWeekStart } from "@/lib/use-week-start";
 import { orderedWeekdays } from "@/lib/week-start";
 
@@ -59,6 +60,7 @@ export function RoutineScheduleFields({
   const t = useTranslations("Routines");
   const locale = useLocale();
   const weekStart = useWeekStart();
+  const runsOnThisComputer = useRoutinesRunOnThisComputer();
 
   const patch = (fields: Partial<RoutineSchedule>) => onChange({ ...value, ...fields });
 
@@ -214,6 +216,11 @@ export function RoutineScheduleFields({
           />
         </label>
       </div>
+
+      {/* An instance on this computer misses what falls while it sleeps (MIN-865). */}
+      {runsOnThisComputer ? (
+        <p className="text-xs text-muted-foreground">{t("localScheduleNote")}</p>
+      ) : null}
     </div>
   );
 }

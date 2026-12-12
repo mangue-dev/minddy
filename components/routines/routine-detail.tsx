@@ -428,7 +428,7 @@ export function RoutineDetail({
                                       <span className="block text-[0.6875rem] text-muted-foreground">
                                         {t(
                                           run.origin === "scheduled"
-                                            ? "runOriginScheduled"
+                                            ? run.ran_late ? "runOriginScheduledLate" : "runOriginScheduled"
                                             : run.origin === "manual" ? "runOriginManual" : run.origin === "database" ? "trigger_database" : "eventRun",
                                         )}
                                       </span>
