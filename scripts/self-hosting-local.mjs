@@ -1,29 +1,69 @@
 #!/usr/bin/env node
 import net from "node:net";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { main as bootstrapSupabase, parseEnv } from "./bootstrap-supabase.mjs";
+import {
+  DEFAULT_APP_PORT,
+  chooseInstancePorts,
+  instanceDir,
+  instanceName,
+  instanceProjectId,
+  parseInstanceFile,
+  renderInstanceConfig,
+  renderInstanceFile,
+} from "./local-instance.mjs";
+import { LOCAL_STACK_KEYS } from "./local-supabase-secrets.mjs";
+import { parseEnvironment } from "./self-hosting-install.mjs";
 
-export const DEFAULT_LOCAL_PORT = 6463;
+// `bootstrap-supabase.mjs` and the scripts it imports settle the folder they
+// work in when they load (`MINDDY_SELF_HOST_ROOT`), so they are imported only
+// once a named instance has pointed that variable at its own folder.
+
+export const DEFAULT_LOCAL_PORT = DEFAULT_APP_PORT;
 const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD_ID_FILE = resolve(ROOT_DIR, ".next/BUILD_ID");
 const BUILD_STATE_FILE = resolve(ROOT_DIR, ".next/minddy-self-host-build.json");
 const ENV_FILE = resolve(ROOT_DIR, ".env.local");
 const SCHEDULER_SCRIPT = resolve(ROOT_DIR, "deploy/self-hosted/scheduler.mjs");
+/** What a named instance takes from the repository's `supabase/` folder. */
+const INSTANCE_SUPABASE_FOLDERS = ["migrations", "email-templates"];
 
 function fail(message) {
   throw new Error(`Local self-hosting failed: ${message}`);
 }
 
 export function parseArgs(argv) {
-  const options = { port: DEFAULT_LOCAL_PORT, open: true, stopBackendOnExit: true, prepareOnly: false, rebuild: false };
+  const options = {
+    port: null,
+    open: true,
+    stopBackendOnExit: true,
+    prepareOnly: false,
+    rebuild: false,
+    instance: null,
+    stop: false,
+    destroy: false,
+    yes: false,
+  };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--") continue;
-    if (arg === "--port") {
+    if (arg === "--instance") {
+      try {
+        options.instance = instanceName(argv[++index]);
+      } catch (error) {
+        fail(error.message);
+      }
+    } else if (arg === "--stop") {
+      options.stop = true;
+    } else if (arg === "--destroy") {
+      options.destroy = true;
+    } else if (arg === "--yes") {
+      options.yes = true;
+    } else if (arg === "--port") {
       const value = argv[++index];
       const port = Number(value);
       if (!Number.isInteger(port) || port < 1024 || port > 65535) {
@@ -44,25 +84,45 @@ export function parseArgs(argv) {
       fail(`unknown option: ${arg}. See --help.`);
     }
   }
+  if ((options.stop || options.destroy) && !options.instance) {
+    fail(`${options.stop ? "--stop" : "--destroy"} needs --instance <name>: it never touches the repository's own stack.`);
+  }
+  if (options.stop && options.destroy) fail("--stop and --destroy cannot be combined.");
+  if (options.yes && !options.destroy) fail("--yes only confirms --destroy.");
+  if ((options.stop || options.destroy) && (options.prepareOnly || options.rebuild || options.port !== null)) {
+    fail(`${options.stop ? "--stop" : "--destroy"} takes no other option than --instance${options.destroy ? " and --yes" : ""}.`);
+  }
   return options;
 }
 
 export function help() {
   return `Usage: pnpm self-host:local [-- --port <port>] [--no-open] [--keep-backend] [--prepare-only] [--rebuild]
+       pnpm self-host:local -- --instance <name> [options]
+       pnpm self-host:local -- --instance <name> --stop
+       pnpm self-host:local -- --instance <name> --destroy [--yes]
 
 Starts minddy's minimal local stack and binds the app to localhost only.
 
 Options:
-  --port <port>   Local app port (default: ${DEFAULT_LOCAL_PORT}).
-  --no-open       Do not open the sign-up page in the default browser.
-  --keep-backend  Keep Supabase running after minddy stops.
-  --prepare-only  Prepare Supabase and build the app, then exit without
-                  starting minddy. Supabase keeps running.
-  --rebuild       Build the app again even when the last build looks current.
-  -h, --help      Shows this help.`;
+  --port <port>      Local app port (default: ${DEFAULT_LOCAL_PORT}; for a named
+                     instance, the one chosen when it was created).
+  --no-open          Do not open the sign-up page in the default browser.
+  --keep-backend     Keep Supabase running after minddy stops.
+  --prepare-only     Prepare Supabase and build the app, then exit without
+                     starting minddy. Supabase keeps running.
+  --rebuild          Build the app again even when the last build looks current.
+  --instance <name>  Run a separate instance beside the others (the desktop
+                     app's, this clone's own): its own Supabase project
+                     (minddy-<name>), ports, accounts and data, kept in
+                     .minddy/instances/<name>/.
+  --stop             With --instance: stop that instance's Supabase stack.
+                     Its data stays.
+  --destroy          With --instance: delete that instance, its data and its
+                     folder. Asks to type the name unless --yes is given.
+  -h, --help         Shows this help.`;
 }
 
-export function assertPortAvailable(port) {
+export function assertPortAvailable(port, retry = "pnpm self-host:local -- --port <another-port>") {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
     server.unref();
@@ -70,7 +130,7 @@ export function assertPortAvailable(port) {
       if (error && typeof error === "object" && "code" in error && error.code === "EADDRINUSE") {
         reject(
           new Error(
-            `port ${port} is already in use. Stop that process or run \`pnpm self-host:local -- --port <another-port>\`.`,
+            `port ${port} is already in use. Stop that process or run \`${retry}\`.`,
           ),
         );
         return;
@@ -83,9 +143,9 @@ export function assertPortAvailable(port) {
   });
 }
 
-function run(command, args, env) {
+function run(command, args, env, cwd = undefined) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: "inherit", env });
+    const child = spawn(command, args, { stdio: "inherit", env, cwd });
     child.once("error", reject);
     child.once("exit", (code, signal) => {
       if (signal) reject(new Error(`${command} stopped after signal ${signal}.`));
@@ -127,7 +187,7 @@ export async function waitForHealth(url, { timeoutMs = 120_000, intervalMs = 500
  * address `next start` listens on.
  */
 export function schedulerEnv(envText, port, baseEnv = process.env) {
-  const secret = parseEnv(envText).get("CRON_SECRET")?.trim().replace(/^(["'])(.*)\1$/, "$2");
+  const secret = parseEnvironment(envText).CRON_SECRET?.trim().replace(/^(["'])(.*)\1$/, "$2");
   if (!secret) return null;
   return { ...baseEnv, CRON_SECRET: secret, MINDDY_SCHEDULER_URL: `http://127.0.0.1:${port}` };
 }
@@ -207,14 +267,144 @@ export function sourceRevision(root = ROOT_DIR) {
   return result.status === 0 ? result.stdout.trim() || null : null;
 }
 
-export function productionBuildIsCurrent({ buildIdFile, stateFile, version, appUrl, revision = null }) {
+/**
+ * Whether `.next` already holds the build of this release. The build does not
+ * depend on the address it is served at (the release image runs one build at
+ * any address), so every instance of a clone shares it.
+ */
+export function productionBuildIsCurrent({ buildIdFile, stateFile, version, revision = null }) {
   if (!existsSync(buildIdFile) || !existsSync(stateFile)) return false;
   try {
     const state = JSON.parse(readFileSync(stateFile, "utf8"));
-    return state.version === version && state.appUrl === appUrl && (state.revision ?? null) === revision;
+    return state.version === version && (state.revision ?? null) === revision;
   } catch {
     return false;
   }
+}
+
+/** Whether nothing listens on `port` on the loopback. */
+export function isPortFree(port) {
+  return assertPortAvailable(port).then(
+    () => true,
+    () => false,
+  );
+}
+
+/**
+ * Creates or refreshes a named instance's folder: `instance.json` with its
+ * ports (chosen once, then kept), and a `supabase/` folder the CLI works in,
+ * with the repository's migrations and email templates and a configuration
+ * rendered for the instance's project, ports and address. `--port` moves the
+ * app, and the address Auth redirects to follows it.
+ */
+export async function prepareInstance(name, { port = null, repoRoot = ROOT_DIR, isFree = isPortFree, log = console.log } = {}) {
+  const dir = instanceDir(repoRoot, name);
+  const stateFile = resolve(dir, "instance.json");
+  let state = existsSync(stateFile) ? parseInstanceFile(readFileSync(stateFile, "utf8"), name) : null;
+  if (existsSync(stateFile) && !state) {
+    fail(`${stateFile} is not readable. Restore it, or delete the instance with --destroy.`);
+  }
+  if (!state) {
+    const ports = await chooseInstancePorts(name, isFree, { appPort: port });
+    if (!ports) fail("no free block of ports was found between 55320 and 59222.");
+    state = { format: 1, name, projectId: instanceProjectId(name), ports };
+    log(`→ New instance ${name}: Supabase project ${state.projectId}, app port ${ports.app}, API ${ports.api}, database ${ports.db}.`);
+  } else if (port !== null && port !== state.ports.app) {
+    state = { ...state, ports: { ...state.ports, app: port } };
+    log(`→ Instance ${name} moves to port ${port}.`);
+  }
+  mkdirSync(resolve(dir, "supabase"), { recursive: true });
+  for (const folder of INSTANCE_SUPABASE_FOLDERS) {
+    const target = resolve(dir, "supabase", folder);
+    rmSync(target, { recursive: true, force: true });
+    cpSync(resolve(repoRoot, "supabase", folder), target, { recursive: true });
+  }
+  const template = readFileSync(resolve(repoRoot, "supabase", "config.toml"), "utf8");
+  writeFileSync(resolve(dir, "supabase", "config.toml"), renderInstanceConfig(template, state));
+  writeFileSync(stateFile, renderInstanceFile(state));
+  return { dir, state };
+}
+
+/** A named instance that must already exist (`--stop`, `--destroy`). */
+function existingInstance(name, repoRoot = ROOT_DIR) {
+  const dir = instanceDir(repoRoot, name);
+  const stateFile = resolve(dir, "instance.json");
+  const state = existsSync(stateFile) ? parseInstanceFile(readFileSync(stateFile, "utf8"), name) : null;
+  if (!state) fail(`there is no instance named ${name} in ${resolve(repoRoot, ".minddy", "instances")}.`);
+  return { dir, state };
+}
+
+function readEnvFile(file) {
+  return existsSync(file) ? parseEnvironment(readFileSync(file, "utf8")) : {};
+}
+
+/** The stack's keys and network, which the CLI needs to address the right stack. */
+export function stackEnvironment(envValues, baseEnv = process.env) {
+  const env = { ...baseEnv };
+  for (const key of LOCAL_STACK_KEYS) {
+    if (envValues[key]) env[key] = envValues[key];
+  }
+  return env;
+}
+
+/**
+ * The server's environment for a named instance: its own `.env.local`, over
+ * the shell's. `next start` would also load the clone's `.env.local`, usually
+ * a developer's, pointing at another database; `__NEXT_PROCESSED_ENV` is how
+ * Next tells its own workers that the environment is already loaded, and it
+ * keeps every `.env*` file of the clone out.
+ */
+export function instanceRuntimeEnvironment(envValues, appUrl, baseEnv = process.env) {
+  return { ...baseEnv, ...envValues, MINDDY_PUBLIC_APP_URL: appUrl, __NEXT_PROCESSED_ENV: "true" };
+}
+
+function volumesOf(projectId) {
+  const result = spawnSync("docker", ["volume", "ls", "--quiet", "--filter", `label=com.supabase.cli.project=${projectId}`], {
+    encoding: "utf8",
+  });
+  if (result.error || result.status !== 0) fail("Docker did not list the instance's volumes. Start Docker, then try again.");
+  return result.stdout.split(/\s+/).filter(Boolean);
+}
+
+async function stopInstance(name) {
+  const { dir, state } = existingInstance(name);
+  const env = stackEnvironment(readEnvFile(resolve(dir, ".env.local")));
+  console.log(`→ Stopping instance ${name} (${state.projectId}). Its data stays.`);
+  const code = await run("supabase", ["stop"], env, dir);
+  if (code !== 0) fail(`supabase stop exited with code ${code}.`);
+  console.log(`✓ Instance ${name} is stopped. Start it again with \`pnpm self-host:local -- --instance ${name}\`.`);
+}
+
+async function confirmDestroy(name, yes) {
+  if (yes) return;
+  if (!process.stdin.isTTY) fail("--destroy deletes the instance's data. Run it in a terminal, or add --yes.");
+  const prompt = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    const answer = await prompt.question(
+      `This deletes instance ${name}: its accounts, its data and its folder. Type ${name} to confirm: `,
+    );
+    if (answer.trim() !== name) fail("nothing was deleted.");
+  } finally {
+    prompt.close();
+  }
+}
+
+async function destroyInstance(name, yes) {
+  const { dir, state } = existingInstance(name);
+  await confirmDestroy(name, yes);
+  const env = stackEnvironment(readEnvFile(resolve(dir, ".env.local")));
+  // `--no-backup` removes the project's volumes: the data itself. Volumes that
+  // outlive it are removed by name, and the folder goes last, so its keys are
+  // never lost while data written with them remains.
+  const code = await run("supabase", ["stop", "--no-backup"], env, dir);
+  if (code !== 0) fail(`supabase stop exited with code ${code}; the instance was kept.`);
+  const left = volumesOf(state.projectId);
+  if (left.length > 0) {
+    const removed = spawnSync("docker", ["volume", "rm", ...left], { encoding: "utf8" });
+    if (removed.status !== 0) fail(`Docker kept the volumes ${left.join(", ")}; the instance folder was kept.`);
+  }
+  rmSync(dir, { recursive: true, force: true });
+  console.log(`✓ Instance ${name} is deleted.`);
 }
 
 export async function main(argv = process.argv.slice(2)) {
@@ -223,20 +413,35 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(help());
     return;
   }
+  if (options.stop) return stopInstance(options.instance);
+  if (options.destroy) return destroyInstance(options.instance, options.yes);
+
+  let instance = null;
+  if (options.instance) {
+    instance = await prepareInstance(options.instance, { port: options.port });
+    process.env.MINDDY_SELF_HOST_ROOT = instance.dir;
+  }
+  const port = instance ? instance.state.ports.app : (options.port ?? DEFAULT_LOCAL_PORT);
+  const envFile = instance ? resolve(instance.dir, ".env.local") : ENV_FILE;
 
   // Preparing binds no port: the desktop installer may run it while a local
   // instance it manages is still up.
   if (!options.prepareOnly) {
-    await assertPortAvailable(options.port).catch((error) => fail(error instanceof Error ? error.message : String(error)));
+    const retry = `pnpm self-host:local -- ${instance ? `--instance ${options.instance} ` : ""}--port <another-port>`;
+    await assertPortAvailable(port, retry).catch((error) => fail(error instanceof Error ? error.message : String(error)));
   }
-  const appUrl = `http://localhost:${options.port}`;
-  console.log(`→ Preparing minddy for ${appUrl}.`);
+  const appUrl = `http://localhost:${port}`;
+  console.log(`→ Preparing minddy${instance ? ` instance ${options.instance}` : ""} for ${appUrl}.`);
+  const { main: bootstrapSupabase } = await import("./bootstrap-supabase.mjs");
   // The scheduler capability gives the instance a CRON_SECRET (MIN-865).
   await bootstrapSupabase(["--minimal", "--app-url", appUrl, "--enable", "scheduler"]);
 
   const packageRunner = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
   const packageJson = JSON.parse(readFileSync(resolve(ROOT_DIR, "package.json"), "utf8"));
-  const runtimeEnv = { ...process.env, MINDDY_PUBLIC_APP_URL: appUrl };
+  const envValues = instance ? readEnvFile(envFile) : null;
+  const runtimeEnv = instance
+    ? instanceRuntimeEnvironment(envValues, appUrl)
+    : { ...process.env, MINDDY_PUBLIC_APP_URL: appUrl };
   const revision = sourceRevision();
   if (
     options.rebuild ||
@@ -244,7 +449,6 @@ export async function main(argv = process.argv.slice(2)) {
       buildIdFile: BUILD_ID_FILE,
       stateFile: BUILD_STATE_FILE,
       version: packageJson.version,
-      appUrl,
       revision,
     })
   ) {
@@ -253,7 +457,7 @@ export async function main(argv = process.argv.slice(2)) {
     if (buildCode !== 0) fail(`the production build exited with code ${buildCode}.`);
     writeFileSync(
       BUILD_STATE_FILE,
-      `${JSON.stringify({ version: packageJson.version, appUrl, revision }, null, 2)}\n`,
+      `${JSON.stringify({ version: packageJson.version, revision }, null, 2)}\n`,
       "utf8",
     );
   }
@@ -267,16 +471,17 @@ export async function main(argv = process.argv.slice(2)) {
   let result;
   let scheduler = null;
   try {
-    result = await runLocalServer(packageRunner, options.port, runtimeEnv, () => {
+    result = await runLocalServer(packageRunner, port, runtimeEnv, () => {
       console.log(`✓ Local services are ready at ${appUrl}.`);
-      scheduler = startScheduler(options.port, runtimeEnv);
+      scheduler = startScheduler(port, runtimeEnv, { envFile });
       if (options.open) openDefaultBrowser(`${appUrl}/signup`);
     });
   } finally {
     stopScheduler(scheduler);
     if (options.stopBackendOnExit) {
       console.log("→ Stopping the local Supabase backend.");
-      const stopCode = await run("supabase", ["stop"], runtimeEnv).catch((error) => {
+      const stopEnv = instance ? stackEnvironment(envValues, runtimeEnv) : runtimeEnv;
+      const stopCode = await run("supabase", ["stop"], stopEnv, instance?.dir).catch((error) => {
         console.warn(`Could not stop Supabase automatically: ${error instanceof Error ? error.message : error}`);
         return 0;
       });

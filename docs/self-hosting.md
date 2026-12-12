@@ -309,9 +309,45 @@ installation › On this computer**; the desktop app refuses to claim a server o
 process. `--keep-backend` deliberately leaves Supabase allocated and is not part
 of the normal desktop flow.
 
-The launcher builds the app again when the version, the app URL or, in a Git
-checkout, the commit changes. Local edits that are not committed keep the
-previous build; `--rebuild` forces a new one.
+The launcher builds the app again when the version or, in a Git checkout, the
+commit changes. The build does not depend on the address it is served at (the
+release image runs one build anywhere), so every instance of a clone shares
+`.next`. Local edits that are not committed keep the previous build;
+`--rebuild` forces a new one.
+
+### A second instance from a clone
+
+`pnpm self-host:local -- --instance <name>` (MIN-858) runs a separate instance
+beside the clone's own stack and the desktop app's, without editing the
+repository ([`scripts/local-instance.mjs`](../scripts/local-instance.mjs)):
+
+- Its folder is `.minddy/instances/<name>/` in the clone, ignored by Git. It
+  holds `instance.json` (the ports), the instance's `.env.local`, and a
+  `supabase/` folder with the repository's migrations and email templates,
+  copied at each start, and `config.toml` rendered for the instance. The
+  launcher sets `MINDDY_SELF_HOST_ROOT` to the folder before it loads the
+  bootstrap, as the desktop app does, so the Supabase CLI works there.
+- Its Supabase project is `minddy-<name>`: the hyphen keeps it apart from a
+  clone's `minddy` and from the desktop app's `minddy_desktop_<8 hex>`, so it
+  never shares their containers or volumes.
+- Its ports are chosen at the first start and kept: a block of three Supabase
+  ports (shadow, API, database) from 55320 upwards, starting at a block derived
+  from the name, plus an app port of 6463 plus the block's index, or `--port`.
+  The desktop app fills blocks from 54320 upwards, so the two rarely meet; a
+  block is kept only when its ports are free. `auth.site_url` follows the app
+  port.
+- The server runs with the instance's `.env.local` only. `next start` would also
+  load the clone's `.env.local`, usually a developer's, pointing at another
+  database; the launcher sets `__NEXT_PROCESSED_ENV`, Next's own marker for an
+  already loaded environment, which keeps every `.env*` file of the clone out.
+  A tooling test checks that `@next/env` still honours it.
+
+`--instance <name> --stop` stops a stack left running with `--keep-backend`.
+`--instance <name> --destroy` asks for the name (or `--yes`), runs
+`supabase stop --no-backup`, removes any volume of the project that remains,
+then deletes the folder; it keeps the folder when a volume could not be
+removed, so the keys never go while data written with them stays. Neither
+option touches a stack that has no name.
 
 To reset an evaluation stack, explicitly destroy its local data and bootstrap it
 again:

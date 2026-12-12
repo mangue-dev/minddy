@@ -93,3 +93,6 @@ supabase/.branches/
 # local-only Claude skill, not meant for the repository
 /.claude/skills/minddy-full-release/
 opencode.json
+
+# Named local instances (pnpm self-host:local -- --instance <name>, MIN-858)
+/.minddy/
