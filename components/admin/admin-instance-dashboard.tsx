@@ -2,11 +2,10 @@
 
 import { PageHeading } from "@/components/page-heading";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon, Cancel01Icon, Clock01Icon, PencilEdit02Icon, Refresh01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, Cancel01Icon, Clock01Icon, PencilEdit02Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +13,14 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ReauthDialog, SaveError, useGuardedWrite } from "@/components/admin/admin-guarded-write";
+import {
+  AdminInstanceStatus,
+  RestartButton,
+  RestartFallback,
+  useInstanceOperations,
+  variableRowId,
+  type InstanceOperations,
+} from "@/components/admin/admin-instance-status";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,21 +29,23 @@ import { Textarea } from "@/components/ui/textarea";
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
-import { getDesktopBridge } from "@/lib/desktop/bridge";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { INSTANCE_VARIABLE_THEMES, adminListIncludes, type InstanceVariableTheme } from "@/lib/instance-variables";
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
+import { useAdminCapabilities } from "@/lib/use-admin-capabilities";
 import { isImeComposing } from "@/lib/keyboard/ime";
 
 /**
- * `/admin` → “Instance” (MIN-847): the instance variables an administrator
- * overrides from here, grouped by theme. A value set here WINS over the
- * environment file; removing it brings the file value back. Secrets are never
- * sent back to the browser — only their last characters.
+ * `/admin` → “Instance”: the instance's health and operations first
+ * (admin-instance-status.tsx, MIN-1146), then the instance variables an
+ * administrator overrides from here, grouped by theme (MIN-847). A value set
+ * here WINS over the environment file; removing it brings the file value
+ * back. Secrets are never sent back to the browser, only their last
+ * characters.
  *
- * The tab exists only on a self-hosted instance whose environment file sets
- * `MINDDY_CONFIG_OVERRIDES=1` (lib/admin-tabs.ts); every request is checked
- * again on the server.
+ * The variables exist only on a self-hosted instance whose environment file
+ * sets `MINDDY_CONFIG_OVERRIDES=1`; every request is checked again on the
+ * server.
  */
 
 type AdminKey = MessageKey<"Admin">;
@@ -107,11 +116,8 @@ const INSTANCE_VARIABLES_QUERY_KEY = ["admin", "instance-variables"] as const;
 
 export function AdminInstanceDashboard() {
   const t = useTranslations("Admin");
-  const queryClient = useQueryClient();
-  const [restartNeeded, setRestartNeeded] = useState(false);
-  const [query, setQuery] = useState("");
-  const { run, reauth, closeReauth } = useGuardedWrite(ERROR_KEYS);
-
+  const { instanceOverrides, cloud } = useAdminCapabilities();
+  const ops = useInstanceOperations();
   const variablesQuery = useQuery({
     queryKey: INSTANCE_VARIABLES_QUERY_KEY,
     queryFn: async (): Promise<VariableView[]> => {
@@ -120,7 +126,43 @@ export function AdminInstanceDashboard() {
       return ((await res.json()) as { variables: VariableView[] }).variables;
     },
     staleTime: 60 * 1000,
+    enabled: instanceOverrides,
   });
+  const variableKeys = useMemo(
+    () => new Set((variablesQuery.data ?? []).map((variable) => variable.key)),
+    [variablesQuery.data],
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeading as="h2" title={t("tabs.instance")} description={t("health.subtitle")} />
+      <AdminInstanceStatus ops={ops} variableKeys={variableKeys} />
+      {instanceOverrides ? (
+        <InstanceVariables variablesQuery={variablesQuery} ops={ops} />
+      ) : cloud ? null : (
+        <SettingsGroup
+          id={adminSectionAnchor(ADMIN_SECTIONS.instanceVariables)}
+          title={t("instance.title")}
+        >
+          <SettingsRow label={t("health.variablesOff")} hint={t("health.variablesOffHint")} orientation="vertical" />
+        </SettingsGroup>
+      )}
+    </div>
+  );
+}
+
+function InstanceVariables({
+  variablesQuery,
+  ops,
+}: {
+  variablesQuery: UseQueryResult<VariableView[]>;
+  ops: InstanceOperations;
+}) {
+  const t = useTranslations("Admin");
+  const queryClient = useQueryClient();
+  const [restartNeeded, setRestartNeeded] = useState(false);
+  const [query, setQuery] = useState("");
+  const { run, reauth, closeReauth } = useGuardedWrite(ERROR_KEYS);
   const variables = variablesQuery.data ?? null;
   const failed = variablesQuery.isError;
   // Resolves once the refetch has landed, so a write is reported done only
@@ -159,14 +201,11 @@ export function AdminInstanceDashboard() {
   }, [load, run]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeading
-        as="h2"
-        id={adminSectionAnchor(ADMIN_SECTIONS.instanceVariables)}
-        className="scroll-mt-20 rounded-lg"
-        title={t("instance.title")}
-        description={t("instance.subtitle")}
-      />
+    <>
+      <header id={adminSectionAnchor(ADMIN_SECTIONS.instanceVariables)} className="mt-4 flex scroll-mt-20 flex-col gap-2 rounded-lg">
+        <h3 className="text-lg font-semibold">{t("instance.title")}</h3>
+        <p className="text-sm text-muted-foreground">{t("instance.subtitle")}</p>
+      </header>
 
       <div className="relative max-w-sm">
         <HugeiconsIcon icon={Search01Icon} className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -195,7 +234,7 @@ export function AdminInstanceDashboard() {
         ) : null}
       </div>
 
-      {restartNeeded ? <RestartNotice /> : null}
+      {restartNeeded ? <RestartNotice ops={ops} /> : null}
 
       {failed ? (
         <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
@@ -225,7 +264,7 @@ export function AdminInstanceDashboard() {
       )}
 
       <ReauthDialog request={reauth} onClose={closeReauth} errorKeys={ERROR_KEYS} />
-    </div>
+    </>
   );
 }
 
@@ -270,6 +309,7 @@ function VariableRow({
 
   return (
     <SettingsRow
+      id={variableRowId(variable.key)}
       label={
         <span className="flex flex-wrap items-center gap-2">
           {label}
@@ -509,34 +549,18 @@ function EditDialog({
 }
 
 /**
- * A change that applies after a restart. In the desktop app running the
- * local instance, one click restarts it; elsewhere, the operator does.
+ * A change that applies after a restart: the Maintenance section's restart,
+ * or the command to run on the server.
  */
-function RestartNotice() {
+function RestartNotice({ ops }: { ops: InstanceOperations }) {
   const t = useTranslations("Admin");
-  const [restarting, setRestarting] = useState(false);
-  const bridge = typeof window === "undefined" ? null : getDesktopBridge();
-  const canRestart = typeof bridge?.restartLocalInstance === "function";
-
-  const restart = async () => {
-    if (!bridge?.restartLocalInstance) return;
-    setRestarting(true);
-    try {
-      if (!(await bridge.restartLocalInstance())) toast.error(t("instance.restartFailed"));
-    } finally {
-      setRestarting(false);
-    }
-  };
-
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm">
-      <span>{canRestart ? t("instance.restartNeededDesktop") : t("instance.restartNeeded")}</span>
-      {canRestart ? (
-        <Button size="sm" variant="outline" onClick={() => void restart()} disabled={restarting}>
-          {restarting ? <Spinner /> : <HugeiconsIcon icon={Refresh01Icon} className="size-3.5" />}
-          {t("instance.restartNow")}
-        </Button>
-      ) : null}
+    <div role="status" className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-surface-warning px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span>{t("instance.restartNeeded")}</span>
+        <RestartButton ops={ops} />
+      </div>
+      <RestartFallback ops={ops} />
     </div>
   );
 }

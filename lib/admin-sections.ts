@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Activity, ServerStack01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon } from "@hugeicons/core-free-icons";
+import { Activity, Clock01Icon, DatabaseIcon, Refresh01Icon, ServerStack01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import type { AppIcon } from "@/components/icon";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -27,6 +27,10 @@ export const ADMIN_SECTIONS = {
   modelsVoice: "models-voice",
   modelsDecision: "models-decision",
   modelsByok: "models-byok",
+  instanceHealth: "instance-health",
+  instanceBackups: "instance-backups",
+  instanceJobs: "instance-jobs",
+  instanceMaintenance: "instance-maintenance",
   instanceVariables: "instance-variables",
 } as const;
 
@@ -169,6 +173,34 @@ export function useAdminSections(): AdminSection[] {
         keywords: [t("modelsFile.export"), t("modelsFile.import"), "export", "import", "json", "file"],
       }),
       ...modelSections,
+      section({
+        id: ADMIN_SECTIONS.instanceHealth,
+        tab: "instance",
+        icon: Activity,
+        title: t("health.title"),
+        keywords: [t("health.features"), t("health.services"), t("health.disk"), t("health.version"), "health", "status", "capabilities", "docker"],
+      }),
+      section({
+        id: ADMIN_SECTIONS.instanceBackups,
+        tab: "instance",
+        icon: DatabaseIcon,
+        title: t("health.backups"),
+        keywords: [t("health.backupNow"), "backup", "archive", "restore"],
+      }),
+      section({
+        id: ADMIN_SECTIONS.instanceJobs,
+        tab: "instance",
+        icon: Clock01Icon,
+        title: t("health.jobs"),
+        keywords: ["cron", "scheduler", "jobs"],
+      }),
+      section({
+        id: ADMIN_SECTIONS.instanceMaintenance,
+        tab: "instance",
+        icon: Refresh01Icon,
+        title: t("health.maintenance"),
+        keywords: [t("health.restart"), t("health.check"), "restart", "doctor", "minddyctl"],
+      }),
       section({
         id: ADMIN_SECTIONS.instanceVariables,
         tab: "instance",

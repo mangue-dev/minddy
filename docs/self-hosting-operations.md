@@ -155,6 +155,71 @@ destroys it, restores into a stack started without migrations, checks the
 sign-in, the Storage bytes and the table owners, then verifies the archive in a
 throwaway database.
 
+## The host agent and the admin dashboard's operations
+
+The admin dashboard's **Instance** tab (MIN-1146) shows the server's state and
+requests three operations: `backup`, `restart` and `doctor`. The app has no
+access to Docker, so a host agent installed by `minddyctl` sits between the two.
+`minddyctl install` and `minddyctl restore` install it; on a server installed
+earlier, `sudo minddyctl agent install` adds it and `sudo minddyctl agent
+remove` takes it away.
+
+The agent is three systemd units that call `minddyctl agent`:
+`minddy-agent.timer` runs it every minute, `minddy-agent.path` runs it as soon
+as a request lands, and `minddy-agent.service` is the oneshot run itself. Each
+run takes a lock (`flock`, or a lock directory without it), writes the state,
+handles the waiting requests and writes the state again. An operation runs in
+the background while the run keeps refreshing the state about every 30
+seconds, so the dashboard sees it go from running to its result.
+
+Everything lives under `$MINDDY_STATE_DIR/ops` (`/var/lib/minddy/ops`):
+
+| Path | Written by | Mounted in the app |
+| --- | --- | --- |
+| `state/status.json` | the agent, root, `0644`, atomic rename | `/var/lib/minddy-ops/state`, read-only |
+| `requests/` | the app (uid `10001`, directory `0700`) | `/var/lib/minddy-ops/requests`, read-write |
+| `scheduler/scheduler.json` | the scheduler container after each job | not mounted; the agent copies it into the state |
+
+The app finds them through `MINDDY_OPS_DIR=/var/lib/minddy-ops`, which both
+Compose profiles set. Without it, or when `status.json` is older than five
+minutes, the tab shows the command to run on the server instead of a button.
+`minddyctl status --json` prints the same state document on demand. Results
+are kept as `status/operations/<id>.json` (the last 20), and the last
+`minddyctl doctor --json` report as `status/doctor.json`.
+
+The state carries the release and image, `docker compose ps` for every
+service, the free space of the data directory, the last backup and archive
+check, the scheduler's last runs, the last diagnostic and the recent results.
+It also carries the latest published release: the agent asks GitHub at most
+every six hours (a `HEAD` request on the latest release page, cached in
+`status/latest-release`). `MINDDY_UPDATE_CHECK=0` in
+`/etc/minddy/minddyctl.conf` turns that request off.
+
+### Threat model
+
+A compromised app can write files in `requests/` and nothing else on the host.
+The agent treats each file as hostile:
+
+- the name must be `<uuid>.json`, the file a regular file (never a symlink),
+  at most 200 bytes and one line;
+- the whole line must match the one canonical form
+  `{"id":"<uuid>","operation":"backup|restart|doctor","requestedAt":"<ISO date>"}`,
+  with the id equal to the file name, so no parameter reaches a command;
+- at most five requests are read per run and one operation runs at a time;
+  dot files (the app's temporary files) are removed after a minute.
+
+A refused request is deleted and logged to journald as
+`minddy-agent: refused <name>: <reason>`; nothing runs. The operations themselves are the `minddyctl backup`, `restart` and
+`doctor` commands, unchanged. The app records who asked for each operation in
+`app_config` (`instance_operations_history`, the last 20) after checking the
+administrator session and a recent second factor; the agent never trusts the
+request for identity. Read the agent's log with
+`journalctl -u minddy-agent.service`.
+
+`minddyctl restart` recreates the `minddy` container alone with its rendered
+environment and waits for its health check, which is how a variable that
+applies after a restart takes effect.
+
 ## Complete cold backup for the full reference profile
 
 This Linux procedure covers the pinned official Supabase **filesystem Storage**

@@ -187,7 +187,7 @@ const shown = (variable: InstanceVariable, value: string | undefined | null) =>
   value ? (variable.kind === "secret" ? secretHint(value) : value) : null;
 
 /** Display names of the administrators in the history; unknown accounts read as `null`. */
-async function actorNames(ids: Set<string>): Promise<Map<string, string>> {
+export async function actorNames(ids: Set<string>): Promise<Map<string, string>> {
   const service = getServiceClient();
   const names = new Map<string, string>();
   await Promise.all([...ids].map(async (id) => {

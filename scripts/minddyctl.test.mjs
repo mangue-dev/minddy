@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -46,11 +46,16 @@ case "$*" in
   *" install --image "*) cp "${join(dir, "settings")}" "${join(config, "minddyctl.conf")}" ;;
   *" functions-stage "*) echo "image=supabase/edge-runtime:v1.77.9" ;;
   *"config --services"*) printf 'db\\nauth\\nstorage\\nimgproxy\\nminddy\\ncaddy\\nscheduler\\n' ;;
+  *"ps --all --format json"*) printf '%s\\n' '{"Service":"minddy","State":"running","Health":"healthy"}' '{"Service":"db","State":"exited","Health":""}' ;;
+  *" ops doctor "*"--json"*) printf '{\\n  "findings": [{ "name": "Container health", "state": "pass", "detail": "all running" }]\\n}\\n' ;;
   *" backup-open "*) echo "✓ archive opened"; echo "scope=complete"; echo "mode=${mode}" ;;
 ${failOps ? `  *" ops ${failOps} "*) exit 3 ;;
 ` : ""}esac
 exit 0
 `);
+  // GitHub answers the latest release with a redirect to its tag.
+  writeFileSync(join(bin, "curl"), `#!/bin/sh\nprintf 'curl :: %s\\n' "$*" >> "${log}"\nprintf 'HTTP/2 302\\r\\nlocation: https://github.com/mangue-dev/minddy/releases/tag/v0.52.1\\r\\n\\r\\n'\n`);
+  chmodSync(join(bin, "curl"), 0o755);
   writeFileSync(join(bin, "systemctl"), `#!/bin/sh\nprintf 'systemctl :: %s\\n' "$*" >> "${log}"\n`);
   chmodSync(join(bin, "systemctl"), 0o755);
   chmodSync(join(bin, "id"), 0o755);
@@ -59,7 +64,7 @@ exit 0
     encoding: "utf8",
     env: {
       ...process.env, PATH: `${bin}:${process.env.PATH}`, MINDDY_CONFIG_DIR: config, MINDDY_STATE_DIR: state,
-      MINDDY_SYSTEMD_DIR: systemdDir, MINDDY_SYSTEMD_RUN: systemdRun,
+      MINDDY_SYSTEMD_DIR: systemdDir, MINDDY_SYSTEMD_RUN: systemdRun, MINDDY_APP_UID: String(process.getuid()),
     },
   });
   const calls = () => readFileSync(log, "utf8").trim().split("\n");
@@ -268,4 +273,147 @@ test("restore opens the archive, moves the current data aside and rebuilds the i
   assert.match(result.stdout, /Delete those folders once you have checked the instance/);
   assert.match(readFileSync(join(systemdDir, "minddy-backup.timer"), "utf8"), /OnCalendar=\*-\*-\* 03:30:00/,
     "a server restored from an archive backs up every day too");
+});
+
+// --- Host agent (MIN-1146) ---------------------------------------------------
+
+const REQUEST_ID = "0f8b7a52-6c1c-4e7e-9a34-2e1f0d9c8b7a";
+/** The line lib/server/instance-ops/requests.ts writes. */
+const requestLine = (operation, id = REQUEST_ID) =>
+  `{"id":"${id}","operation":"${operation}","requestedAt":"2026-12-12T10:00:00.000Z"}\n`;
+
+function readState(state) {
+  return JSON.parse(readFileSync(join(state, "ops/state/status.json"), "utf8"));
+}
+
+test("status --json prints the state the admin dashboard reads", (t) => {
+  const { run, state } = sandbox(t);
+  mkdirSync(join(state, "status"), { recursive: true });
+  writeFileSync(join(state, "status/backup.json"), '{\n  "operation": "backup",\n  "ok": true,\n  "finishedAt": "2026-12-12T03:31:00.000Z"\n}\n');
+  writeFileSync(join(state, "status/verify.json"), "not json");
+  const result = run("status", "--json");
+  assert.equal(result.status, 0, result.stderr);
+  const status = JSON.parse(result.stdout);
+  assert.equal(status.schema, 1);
+  assert.equal(status.release, "0.51.0");
+  assert.equal(status.image, APP_IMAGE);
+  assert.equal(status.mode, "full");
+  assert.deepEqual(status.services.map((service) => `${service.Service}:${service.State}`), ["minddy:running", "db:exited"]);
+  assert.equal(typeof status.disk.availableBytes, "number");
+  assert.equal(status.backup.ok, true);
+  assert.equal(status.verify, null, "a file that is not a JSON object is left out");
+  assert.equal(status.scheduler, null);
+  assert.deepEqual(status.operations, []);
+  assert.ok(!Number.isNaN(Date.parse(status.generatedAt)));
+});
+
+test("the agent writes its state and asks GitHub for the latest release at most every six hours", (t) => {
+  const { run, calls, state } = sandbox(t);
+  assert.equal(run("agent").status, 0);
+  assert.equal(readState(state).latestRelease, "0.52.1");
+  assert.equal(run("agent").status, 0);
+  assert.equal(calls().filter((line) => line.startsWith("curl ::")).length, 1, "the release check is cached");
+  assert.match(calls().find((line) => line.startsWith("curl ::")), /--proto =https https:\/\/github\.com\/mangue-dev\/minddy\/releases\/latest/);
+  assert.equal(statSync(join(state, "ops/requests")).mode & 0o777, 0o700, "only the application user writes requests");
+});
+
+test("the agent runs a valid request once, then reports its result", (t) => {
+  const { run, calls, config, supabase, state } = sandbox(t);
+  writeFileSync(join(config, "backup.passphrase"), "a long enough passphrase\n");
+  mkdirSync(join(supabase, "docker/volumes/storage"), { recursive: true });
+  assert.equal(run("agent").status, 0);
+  writeFileSync(join(state, `ops/requests/${REQUEST_ID}.json`), requestLine("backup"));
+  const result = run("agent");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, new RegExp(`minddy-agent: run backup \\(${REQUEST_ID}\\)`));
+  assert.ok(steps(calls).some((step) => step.includes(" ops backup --output ")));
+  assert.deepEqual(readdirSync(join(state, "ops/requests")), [], "the request is consumed");
+  const [operation] = readState(state).operations;
+  assert.equal(operation.id, REQUEST_ID);
+  assert.equal(operation.operation, "backup");
+  assert.equal(operation.state, "succeeded");
+  assert.ok(Date.parse(operation.finishedAt) >= Date.parse(operation.startedAt));
+});
+
+test("restart recreates the application alone and waits for its health check", (t) => {
+  const { run, calls, state } = sandbox(t);
+  mkdirSync(join(state, "ops/requests"), { recursive: true });
+  writeFileSync(join(state, `ops/requests/${REQUEST_ID}.json`), requestLine("restart"));
+  assert.equal(run("agent").status, 0);
+  const log = steps(calls);
+  const restart = log.find((step) => step.includes("up -d --no-deps --force-recreate"));
+  assert.match(restart, /--wait --wait-timeout 180 minddy$/);
+  assert.ok(log.findIndex((step) => step.includes("render-env")) < log.indexOf(restart), "the application file is rendered first");
+  assert.equal(readState(state).operations[0].state, "succeeded");
+});
+
+test("doctor keeps its report for the dashboard", (t) => {
+  const { run, state } = sandbox(t);
+  mkdirSync(join(state, "ops/requests"), { recursive: true });
+  writeFileSync(join(state, `ops/requests/${REQUEST_ID}.json`), requestLine("doctor"));
+  assert.equal(run("agent").status, 0);
+  const status = readState(state);
+  assert.equal(status.doctor.report.findings[0].name, "Container health");
+  assert.ok(!Number.isNaN(Date.parse(status.doctor.finishedAt)));
+  assert.equal(status.operations[0].state, "succeeded");
+});
+
+test("a failed operation is reported as failed", (t) => {
+  const { run, state } = sandbox(t, { failOps: "backup" });
+  mkdirSync(join(state, "ops/requests"), { recursive: true });
+  writeFileSync(join(state, `ops/requests/${REQUEST_ID}.json`), requestLine("backup"));
+  assert.equal(run("agent").status, 0, "the agent itself keeps running");
+  const [operation] = readState(state).operations;
+  assert.equal(operation.state, "failed");
+  assert.match(operation.message, /journalctl -u minddy-agent/);
+});
+
+test("the agent refuses and logs anything but a request of the list, and runs none of it", (t) => {
+  const { run, calls, state } = sandbox(t);
+  const requests = join(state, "ops/requests");
+  mkdirSync(requests, { recursive: true });
+  const ids = Array.from({ length: 6 }, (_, index) => `0f8b7a52-6c1c-4e7e-9a34-2e1f0d9c8b7${index}`);
+  writeFileSync(join(requests, `${ids[0]}.json`), requestLine("restore", ids[0]));
+  // The id inside must be the file's.
+  writeFileSync(join(requests, `${ids[1]}.json`), requestLine("backup", ids[5]));
+  writeFileSync(join(requests, `${ids[2]}.json`), `${requestLine("backup", ids[2])}x\n`);
+  writeFileSync(join(requests, `${ids[3]}.json`), `{"id":"${ids[3]}","operation":"backup","requestedAt":"2026-12-12T10:00:00.000Z","args":"--output /"}\n`);
+  writeFileSync(join(requests, "backup; reboot.json"), requestLine("backup"));
+  const result = run("agent");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr.match(/minddy-agent: refused /g)?.length, 5, result.stderr);
+  assert.match(result.stderr, /refused backupreboot\.json: the name is not a request id/);
+  for (const id of ids.slice(0, 4)) assert.match(result.stderr, new RegExp(`refused ${id}: not an operation of the list`));
+  assert.deepEqual(readdirSync(requests), []);
+  assert.ok(!steps(calls).some((step) => / ops (backup|doctor) |--force-recreate/.test(step)), "nothing ran");
+  assert.deepEqual(readState(state).operations, []);
+});
+
+test("the agent removes a link left in the requests folder without following it, and caps a burst", (t) => {
+  const { run, calls, state } = sandbox(t);
+  const requests = join(state, "ops/requests");
+  mkdirSync(requests, { recursive: true });
+  const target = join(state, "kept.json");
+  writeFileSync(target, requestLine("backup"));
+  symlinkSync(target, join(requests, `${REQUEST_ID}.json`));
+  for (let index = 0; index < 6; index += 1) writeFileSync(join(requests, `${index}.json`), "{}");
+  const result = run("agent");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, new RegExp(`refused ${REQUEST_ID}\\.json: not a regular file`));
+  assert.match(result.stderr, /more than five requests at once/);
+  assert.deepEqual(readdirSync(requests), []);
+  assert.equal(readFileSync(target, "utf8"), requestLine("backup"), "the link target is untouched");
+  assert.ok(!steps(calls).some((step) => step.includes(" ops backup ")));
+});
+
+test("agent install turns on the timer and the request watcher", (t) => {
+  const { run, calls, systemdDir, state } = sandbox(t, { systemd: true });
+  const result = run("agent", "install");
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(readFileSync(join(systemdDir, "minddy-agent.service"), "utf8"), /ExecStart=\S+minddyctl agent$/m);
+  assert.match(readFileSync(join(systemdDir, "minddy-agent.timer"), "utf8"), /OnCalendar=minutely/);
+  assert.ok(readFileSync(join(systemdDir, "minddy-agent.path"), "utf8").includes(`DirectoryNotEmpty=${state}/ops/requests`));
+  assert.ok(steps(calls).includes("enable --now minddy-agent.timer minddy-agent.path"));
+  assert.equal(run("agent", "remove").status, 0);
+  assert.ok(!readdirSync(systemdDir).some((name) => name.startsWith("minddy-agent.")));
 });

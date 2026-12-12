@@ -85,6 +85,14 @@ services:
       - ${MINDDY_ENV_FILE:?Set MINDDY_ENV_FILE to the protected deployment environment file.}.app
     environment:
       SUPABASE_INTERNAL_URL: http://api-gw:8000
+      MINDDY_OPS_DIR: /var/lib/minddy-ops
+    # The host agent's channel (MIN-1146): the state minddyctl's agent writes
+    # every minute, read-only, and the folder where the admin dashboard
+    # leaves its requests. The agent runs a closed list of operations; the
+    # application never receives the Docker socket.
+    volumes:
+      - ${MINDDY_STATE_DIR:-/var/lib/minddy}/ops/state:/var/lib/minddy-ops/state:ro
+      - ${MINDDY_STATE_DIR:-/var/lib/minddy}/ops/requests:/var/lib/minddy-ops/requests
     expose:
       - "3000"
     depends_on:
@@ -144,9 +152,12 @@ services:
     environment:
       CRON_SECRET: ${CRON_SECRET:?Set CRON_SECRET before enabling scheduled jobs.}
       MINDDY_SCHEDULER_URL: ${MINDDY_SCHEDULER_URL:-http://minddy:3000}
+      # The last run of each job, for the admin dashboard (MIN-1146).
+      MINDDY_SCHEDULER_STATUS_FILE: /var/lib/minddy-scheduler/scheduler.json
     command: ["node", "/scheduler/scheduler.mjs"]
     volumes:
       - ${MINDDY_DEPLOY_DIR:?Set MINDDY_DEPLOY_DIR to this release directory.}/scheduler.mjs:/scheduler/scheduler.mjs:ro
+      - ${MINDDY_STATE_DIR:-/var/lib/minddy}/ops/scheduler:/var/lib/minddy-scheduler
     networks:
       - private
     healthcheck:

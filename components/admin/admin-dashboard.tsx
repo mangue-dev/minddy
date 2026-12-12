@@ -20,6 +20,7 @@ import { useAdminCapabilities } from "@/lib/use-admin-capabilities";
 import { useAssistantContext } from "@/lib/assistant-panel-context";
 import {
   DEFAULT_ADMIN_TAB,
+  adminSectionVisible,
   resolveAdminTab,
   visibleAdminTabs,
   type AdminTabId,
@@ -162,9 +163,10 @@ export function AdminDashboard() {
   const rawTab = searchParams.get("tab");
   const requested = resolveAdminTab(rawTab);
   const instanceOverrides = capabilities.instanceOverrides;
+  const cloudInstance = capabilities.cloud;
   const visibleTabs = useMemo(
-    () => visibleAdminTabs(openRouterLinked, instanceOverrides),
-    [openRouterLinked, instanceOverrides],
+    () => visibleAdminTabs(openRouterLinked),
+    [openRouterLinked],
   );
   const active: AdminTab = requested && visibleTabs.includes(requested) ? requested : DEFAULT_TAB;
 
@@ -198,8 +200,8 @@ export function AdminDashboard() {
 
   const sections = useAdminSections();
   const searchableSections = useMemo(
-    () => sections.filter((section) => visibleTabs.includes(section.tab)),
-    [sections, visibleTabs],
+    () => sections.filter((section) => adminSectionVisible(section, visibleTabs, { overrides: instanceOverrides, cloud: cloudInstance })),
+    [sections, visibleTabs, instanceOverrides, cloudInstance],
   );
   const matches = useMemo(() => {
     if (!query.trim()) return [];

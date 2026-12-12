@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { giftSectionVisible, resolveAdminTab, visibleAdminTabs } from "./admin-tabs";
+import { adminSectionVisible, giftSectionVisible, resolveAdminTab, visibleAdminTabs } from "./admin-tabs";
 
 describe("visibleAdminTabs", () => {
   it("shows every tab while the capabilities are unknown", () => {
-    expect(visibleAdminTabs(null)).toEqual(["accounts", "costs", "models"]);
+    expect(visibleAdminTabs(null)).toEqual(["accounts", "costs", "models", "instance"]);
   });
 
   it("keeps costs when OpenRouter is linked", () => {
@@ -12,15 +12,33 @@ describe("visibleAdminTabs", () => {
   });
 
   it("drops the costs tab without an OpenRouter key", () => {
-    expect(visibleAdminTabs(false)).toEqual(["accounts", "models"]);
+    expect(visibleAdminTabs(false)).toEqual(["accounts", "models", "instance"]);
   });
 });
 
-describe("Instance tab (MIN-847)", () => {
-  it("exists only where the environment file allows the overrides", () => {
-    expect(visibleAdminTabs(true, true)).toEqual(["accounts", "costs", "models", "instance"]);
-    expect(visibleAdminTabs(true, false)).not.toContain("instance");
-    expect(visibleAdminTabs(true)).not.toContain("instance");
+describe("Instance tab (MIN-847, MIN-1146)", () => {
+  it("always exists: it shows the instance's health", () => {
+    expect(visibleAdminTabs(true)).toEqual(["accounts", "costs", "models", "instance"]);
+  });
+
+  it("lists the variables section only where the environment file allows the overrides", () => {
+    const tabs = visibleAdminTabs(true);
+    const variables = { id: "instance-variables", tab: "instance" as const };
+    const health = { id: "instance-health", tab: "instance" as const };
+    const selfHosted = { overrides: false, cloud: false };
+    expect(adminSectionVisible(variables, tabs, { overrides: true, cloud: false })).toBe(true);
+    expect(adminSectionVisible(variables, tabs, selfHosted)).toBe(false);
+    expect(adminSectionVisible(health, tabs, selfHosted)).toBe(true);
+    expect(adminSectionVisible({ id: "costs-summary", tab: "costs" }, visibleAdminTabs(false), selfHosted)).toBe(false);
+  });
+
+  it("keeps the health but not the server operations on minddy Cloud", () => {
+    const tabs = visibleAdminTabs(true);
+    const cloud = { overrides: false, cloud: true };
+    expect(adminSectionVisible({ id: "instance-health", tab: "instance" }, tabs, cloud)).toBe(true);
+    expect(adminSectionVisible({ id: "instance-backups", tab: "instance" }, tabs, cloud)).toBe(false);
+    expect(adminSectionVisible({ id: "instance-maintenance", tab: "instance" }, tabs, cloud)).toBe(false);
+    expect(adminSectionVisible({ id: "instance-backups", tab: "instance" }, tabs, { overrides: false, cloud: false })).toBe(true);
   });
 });
 
