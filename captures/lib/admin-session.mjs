@@ -1,13 +1,18 @@
 /**
- * captures/ — capture admin session, preview only.
+ * captures/ — capture admin session, never production.
  *
  * Signs the capture admin in ONCE through the real interface — password, then
  * the TOTP challenge the admin console requires — and saves the browser state
  * to `captures/.auth/admin.json`. Shots then open it with
- * `openPage({ session: "admin" })`. Credentials come from `.env` only
+ * `openPage({ session: "admin" })`. Credentials come from `.env`
  * (`captures/world/admin-account.mjs` writes them) and are never printed.
  *
  *   CAPTURE_BASE_URL=https://preview.minddy.app node captures/lib/admin-session.mjs
+ *
+ * For a disposable local self-hosted instance, the `CAPTURES_ADMIN_*` values
+ * of its own administrator come from the environment (they win over `.env`)
+ * and `CAPTURE_ADMIN_AUTH_STATE` names a separate file, so the preview
+ * session stays untouched.
  */
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";

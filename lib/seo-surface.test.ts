@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { locales } from "@/i18n/config";
 import { PUBLIC_ROUTES, routeByKey } from "@/lib/public-routes";
 import de from "@/messages/de.json";
@@ -12,6 +12,9 @@ import { getPublishedDocumentation } from "@/lib/server/documentation";
 import { getChangelogIndex } from "@/lib/server/changelog";
 
 const CATALOGS = { en, fr, de, "pt-BR": ptBR, it: itMessages, es } as const;
+
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("public SEO surface", () => {
   it("gives every indexable route a unique, search-sized title and description", () => {
@@ -74,6 +77,7 @@ describe("public SEO surface", () => {
   });
 
   it("lists every locale variant once with reciprocal sitemap alternates", async () => {
+    vi.stubEnv("MINDDY_EDITION", "cloud");
     const entries = await sitemap();
     const releases = (await getChangelogIndex()).length;
     expect(releases).toBeGreaterThan(0);
@@ -86,6 +90,14 @@ describe("public SEO surface", () => {
       expect(Object.keys(languages ?? {})).toHaveLength(locales.length + 1);
       expect(languages?.["x-default"]).toBeDefined();
     }
+  });
+
+  it("lists only the documentation on a self-hosted instance (MIN-1158)", async () => {
+    vi.stubEnv("MINDDY_EDITION", "self-hosted");
+    const entries = await sitemap();
+    const documentationRoutes = PUBLIC_ROUTES.filter((route) => route.key === "documentation").length;
+    expect(entries).toHaveLength((documentationRoutes + getPublishedDocumentation("en").length) * locales.length);
+    expect(entries.some(({ url }) => new URL(url).pathname === "/pricing")).toBe(false);
   });
 
   it("keeps every catalog in the supported locale set", () => {

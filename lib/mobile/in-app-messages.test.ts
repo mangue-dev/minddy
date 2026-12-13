@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inAppMessages } from "@/i18n/in-app-messages";
+import { inAppMessages, requestMessages } from "@/i18n/in-app-messages";
 import de from "@/messages/de.json";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
@@ -33,6 +33,14 @@ describe("inAppMessages", () => {
     for (const [key, text] of Object.entries(catalog.InAppApiErrors)) {
       expect(text, key).not.toMatch(UPGRADE);
     }
+  });
+
+  it("drops the calls to upgrade for the app and for an instance that sells no plan (MIN-1157)", () => {
+    const quotaFull = (options: { mobileApp: boolean; sellsPlans: boolean }) =>
+      (requestMessages(en, options).ApiErrors as Record<string, string>).storageQuotaFull;
+    expect(quotaFull({ mobileApp: false, sellsPlans: true })).toBe(en.ApiErrors.storageQuotaFull);
+    expect(quotaFull({ mobileApp: true, sellsPlans: true })).toBe(en.InAppApiErrors.storageQuotaFull);
+    expect(quotaFull({ mobileApp: false, sellsPlans: false })).toBe(en.InAppApiErrors.storageQuotaFull);
   });
 
   it("swaps the plan-limit errors and keeps every other message", () => {

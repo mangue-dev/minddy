@@ -1407,19 +1407,17 @@
       "functionReferences": []
     },
     "storage_quota_ok_for(uuid)": {
-      "sha256": "80aeb8b55b7c1d0ec61dd62434633fb5a94dd065220c338e6ebb6ecea29e7a3d",
+      "sha256": "18c88602f211b3d63c2b9c866e22de2b551103a107aff2dea825c272672ebdeb",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
       ],
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "plan_storage_quotas"
-      ],
+      "relations": [],
       "protectedRelations": [],
       "functionReferences": [
-        "effective_plan_id",
-        "account_storage_bytes"
+        "account_storage_bytes",
+        "account_storage_limit_bytes"
       ]
     },
     "upsert_issue_commit(jsonb)": {
@@ -4694,19 +4692,17 @@
       "functionReferences": []
     },
     "account_storage_quota_allows(uuid,bigint)": {
-      "sha256": "39a7a290d7f12b19ffe0f9e5e868172243efe006bc964881bc03960910293b72",
+      "sha256": "ecce7aafb1775212f190b15559a8bebe456e4046608d3a336c8863d063ed12e5",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""
       ],
       "acl": "{postgres=X/postgres,service_role=X/postgres}",
-      "relations": [
-        "plan_storage_quotas"
-      ],
+      "relations": [],
       "protectedRelations": [],
       "functionReferences": [
-        "effective_plan_id",
-        "account_storage_bytes"
+        "account_storage_bytes",
+        "account_storage_limit_bytes"
       ]
     },
     "activate_ai_decision_evaluation_content()": {
@@ -8224,6 +8220,22 @@
         "github_issue_comment_syncs"
       ],
       "functionReferences": []
+    },
+    "account_storage_limit_bytes(uuid)": {
+      "sha256": "9103ecf24c77ecd227d7db5559d05892f6a047a7e7d96b62de96a00047483b42",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "plan_storage_quotas",
+        "instance_storage_policy"
+      ],
+      "protectedRelations": [],
+      "functionReferences": [
+        "effective_plan_id"
+      ]
     }
   },
   "triggers": {

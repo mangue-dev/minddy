@@ -8,8 +8,10 @@ function cookieDomainMatchesHost(domain, host) {
   return host === parent || host.endsWith(`.${parent}`);
 }
 
+// The cookie names its project: a hosted ref, the API host's first label
+// (`sb-127-…`), or a named local instance's project (`sb-minddy-doc-capture-…`).
 function isSupabaseSessionCookie(name) {
-  return /^sb-[a-z0-9]+-auth-token(?:\.\d+)?$/i.test(String(name ?? ""));
+  return /^sb-[a-z0-9][a-z0-9-]*-auth-token(?:\.\d+)?$/i.test(String(name ?? ""));
 }
 
 export function authStateCoversUrl(state, rawUrl) {

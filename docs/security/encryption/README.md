@@ -3087,3 +3087,25 @@ schema record come from `scripts/encryption-schema-audit.sql` run on the
 preview database after the migration; other records were left as they were.
 The migration is additive: the previous release neither writes nor reads the
 table or calls the functions.
+
+## Storage policy of an instance that sells no plan (MIN-1157)
+
+Migration `20270109200235` adds `instance_storage_policy`, a singleton
+(`singleton` is its primary key and always true) whose `account_quota_bytes`
+(nullable) is the storage limit of every account of an instance that sells no
+plan, and `updated_at`. All three are clear: bounded metadata and a timestamp,
+instance configuration that the quota functions must read in SQL, where the
+encrypted `app_config` rows cannot be read. The table has row-level security
+on, no grant to `anon` or `authenticated`, and only the server writes it with
+the service key, once, when a self-hosted server starts.
+
+`account_storage_limit_bytes(uuid)` is new: the row's limit when the row
+exists, else the account's plan quota as before. `storage_quota_ok_for(uuid)`
+and `account_storage_quota_allows(uuid,bigint)` keep their signatures and
+grants and now read it; a NULL limit admits every write. All three are
+`SECURITY DEFINER` with a fixed `search_path` and `service_role` as their
+only grantee. Their inventory records and the table's schema record come from
+`scripts/encryption-schema-audit.sql` run on the preview database after the
+migration; other records were left as they were. The migration is additive
+and compatible with the previous release, which never writes the table: a
+database without the row keeps the plan quotas.

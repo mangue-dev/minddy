@@ -13,6 +13,7 @@ import { Github } from "@/components/git/provider-icons";
 import { MinddyLogo } from "@/components/minddy-logo";
 import { IsoIcon } from "@/components/illustrations/iso-icon";
 import { localizedHref } from "@/lib/locale-href";
+import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 import type { Locale } from "@/i18n/config";
 import { getAppEnv, ENV_LOGO_TINT } from "@/lib/env";
 import { MIN_PASSWORD_LENGTH, checkPassword } from "@/lib/password-policy";
@@ -239,14 +240,19 @@ export function LegalLink({
 }
 
 /**
- * The mention of information at the point of collection (GDPR art. 13, MIN-119). She
- * lives under the REGISTRATION button and nowhere else: this is where
- * data is collected for the first time, a connection does not collect anything
- * de neuf.
+ * The information notice at the point of collection (GDPR art. 13, MIN-119).
+ * It lives under the sign-up button and nowhere else: this is where data is
+ * collected for the first time; signing in collects nothing new.
+ *
+ * Its terms and privacy policy are minddy Cloud's. On a self-hosted instance
+ * the operator is the controller and minddy's terms do not apply, so the
+ * notice is not shown there (MIN-1158).
  */
 export function SignupLegalNotice({ external }: { external: boolean }) {
   const t = useTranslations("Auth");
   const locale = useLocale() as Locale;
+  const edition = useOptionalRuntimeConfig()?.edition ?? "cloud";
+  if (edition === "self-hosted") return null;
   return (
     <p className="text-center text-xs leading-relaxed text-muted-foreground">
       {t.rich("signupLegalNotice", {

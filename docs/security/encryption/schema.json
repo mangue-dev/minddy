@@ -12364,5 +12364,28 @@
         "targetColumn": "id"
       }
     ]
+  },
+  "instance_storage_policy": {
+    "columns": {
+      "singleton": {
+        "type": "boolean",
+        "nullable": false,
+        "generated": false
+      },
+      "updated_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "account_quota_bytes": {
+        "type": "bigint",
+        "nullable": true,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "singleton"
+    ],
+    "foreignKeys": []
   }
 }

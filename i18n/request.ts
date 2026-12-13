@@ -3,7 +3,8 @@ import { getRequestConfig } from "next-intl/server";
 import { detectFromAcceptLanguage } from "../lib/accept-language";
 import { defaultLocale, supportedLocaleForTag, type Locale } from "./config";
 import { isMobileAppUserAgent } from "../lib/mobile/app-request";
-import { inAppMessages } from "./in-app-messages";
+import { isManagedBillingEnabled } from "../lib/managed-services";
+import { requestMessages } from "./in-app-messages";
 import { loadMessages } from "./messages";
 
 /**
@@ -52,7 +53,10 @@ export default getRequestConfig(async ({ locale: requested }) => {
   const messages = await loadMessages(locale);
   return {
     locale,
-    messages: isMobileAppUserAgent(headerStore.get("user-agent")) ? inAppMessages(messages) : messages,
+    messages: requestMessages(messages, {
+      mobileApp: isMobileAppUserAgent(headerStore.get("user-agent")),
+      sellsPlans: isManagedBillingEnabled(),
+    }),
   };
 });
 

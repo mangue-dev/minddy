@@ -6,6 +6,7 @@ import { getPublishedDocumentation } from "@/lib/server/documentation";
 import { documentationPath } from "@/lib/documentation-core.mjs";
 import { locales } from "@/i18n/config";
 import { changelogVersionPath } from "@/lib/changelog-routes";
+import { getDeploymentEdition } from "@/lib/env";
 
 /**
  * Sitemap for every explicit public locale URL (MIN-88). `/login` and
@@ -27,7 +28,11 @@ export const revalidate = 60;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const releases = await getChangelogIndex();
   const latestRelease = releases[0]?.publishedAt;
-  const publicPages = PUBLIC_ROUTES.flatMap((route) => {
+  // A self-hosted instance serves only the documentation of minddy's public
+  // site (MIN-1158): the other pages open on www.minddy.app.
+  const selfHosted = getDeploymentEdition() === "self-hosted";
+  const served = selfHosted ? PUBLIC_ROUTES.filter((route) => route.key === "documentation") : PUBLIC_ROUTES;
+  const publicPages = served.flatMap((route) => {
     const variants = publicRouteVariants(route);
     const languages = Object.fromEntries(
       variants.map(({ locale, path }) => [locale, `${SITE_URL}${path}`]),
@@ -60,5 +65,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return locales.map(locale => ({ url: `${SITE_URL}${changelogVersionPath(version, locale)}`,
       lastModified: publishedAt, changeFrequency: "yearly" as const, priority: 0.5, alternates: { languages } }));
   });
-  return [...publicPages, ...articles, ...versions];
+  return [...publicPages, ...articles, ...(selfHosted ? [] : versions)];
 }

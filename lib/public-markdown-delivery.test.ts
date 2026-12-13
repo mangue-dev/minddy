@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { PUBLIC_ROUTES, publicRouteVariants } from "@/lib/public-routes";
 import { publicMarkdownPath, resolvePublicMarkdownDelivery } from "@/lib/public-markdown-delivery";
@@ -11,6 +11,8 @@ const request = (path: string, accept?: string) => new NextRequest(`https://www.
   headers: { host: "www.minddy.app", ...(accept ? { accept } : {}),
     "accept-language": "fr", "x-minddy-route": "home", "x-minddy-locale": "fr" },
 });
+// minddy Cloud's site: a self-hosted instance sends these pages to it (MIN-1158).
+beforeEach(() => vi.stubEnv("MINDDY_EDITION", "cloud"));
 afterEach(() => vi.unstubAllEnvs());
 
 describe("public site Markdown delivery", () => {
