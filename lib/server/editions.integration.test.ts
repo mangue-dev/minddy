@@ -6,6 +6,8 @@ const edition = process.env.MINDDY_TEST_EDITION;
 const byok = process.env.MINDDY_TEST_BYOK === "1";
 const expectBilling = process.env.MINDDY_TEST_EXPECT_BILLING === "1";
 const expectAi = process.env.MINDDY_TEST_EXPECT_AI === "1";
+// A self-hosted instance whose operator set OPENROUTER_API_KEY (MIN-860).
+const expectInstanceAi = process.env.MINDDY_TEST_EXPECT_INSTANCE_AI === "1";
 
 const getResolvedBilling = vi.fn(async (userId: string) => ({
   plan: {
@@ -91,6 +93,9 @@ matrix(`edition matrix: ${edition ?? "no fixture"}`, () => {
     const capabilities = resolveCapabilities(process.env);
     expect(capabilities.managedBilling.configured).toBe(expectBilling);
     expect(capabilities.managedAi.configured).toBe(expectAi);
+    // The instance AI is never Cloud's plan AI: no quota, billing or Cloud key.
+    expect(managedServices().sharedAi).toBe(expectAi ? "cloud_plan" : expectInstanceAi ? "instance" : null);
+    expect(capabilities.instanceAi.configured).toBe(expectInstanceAi);
 
     // The managed-forge fixture is a SELF-HOSTED instance using the relay:
     // it operates no managed service itself, but its git providers are
@@ -156,6 +161,12 @@ matrix(`edition matrix: ${edition ?? "no fixture"}`, () => {
       await expect(runtime).resolves.toMatchObject({
         mode: "platform",
         apiKey: expectBilling ? "fake-minddy-account-key" : "fake-minddy-platform-key",
+      });
+    } else if (expectInstanceAi) {
+      // The instance AI pays with the operator's own key, never a Cloud one.
+      await expect(runtime).resolves.toMatchObject({
+        mode: "platform",
+        apiKey: "fake-instance-ai-key",
       });
     } else {
       await expect(runtime).rejects.toMatchObject({ name: "ManagedAiUnavailableError" });
