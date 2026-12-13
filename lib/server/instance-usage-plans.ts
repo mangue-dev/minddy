@@ -288,4 +288,3 @@ export async function effectiveInstanceUsagePlan(userId: string): Promise<Instan
   if (insertError) console.error("[usage-plans] could not record the plan of a new account:", insertError.message);
   return plan;
 }
-
