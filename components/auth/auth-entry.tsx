@@ -15,6 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { RedirectingScreen } from "@/components/auth/redirecting-screen";
 import { MobileWelcome } from "@/components/auth/mobile-welcome";
 import { MfaChallenge } from "@/components/auth/mfa-challenge";
+import { ServerBadge } from "@/components/auth/server-badge";
 import {
   AUTH_SUBMIT_CLASS,
   AuthBackButton,
@@ -433,6 +434,8 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
             <AuthBackButton onClick={backToEmail} disabled={busy} />
             {creating && <SignupLegalNotice external={inDesktopApp} />}
           </div>
+          {/* The password goes to this server: it stays named (MIN-849). */}
+          <ServerBadge className="mx-auto w-fit" />
         </form>
       </AuthColumn>
     );
@@ -550,7 +553,12 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
           </>
         )}
 
-        <SelfHostButton />
+        {/* A self-hosted instance names itself beside the way to change
+            server (MIN-849). */}
+        <div className="flex flex-wrap items-center justify-center gap-x-2">
+          <SelfHostButton />
+          <ServerBadge />
+        </div>
       </div>
     </AuthColumn>
   );

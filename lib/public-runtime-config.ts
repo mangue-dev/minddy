@@ -1,8 +1,14 @@
 import type { PublicReachability } from "@/lib/capabilities";
+import type { DeploymentEdition } from "@/lib/env";
 
 /** Public settings supplied by the running minddy instance to every browser. */
 export interface PublicRuntimeConfig {
   appUrl: string;
+  /**
+   * minddy Cloud or a self-hosted instance (MIN-849): the auth screens name
+   * the server they sign in to everywhere but on minddy Cloud.
+   */
+  edition: DeploymentEdition;
   supabaseUrl: string;
   supabaseAnonKey: string;
   /** Declared Supabase project ref for a custom API domain (MIN-960), or null. */

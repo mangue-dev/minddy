@@ -1137,6 +1137,7 @@
     "resetExpiredBody": "Er wurde bereits verwendet oder es ist zu viel Zeit vergangen. Fordere einen neuen an – er kommt in wenigen Sekunden an.",
     "resetExpiredCta": "Neuen Link anfordern",
     "localSignIn": "Dein minddy wird geöffnet…",
+    "connectedServer": "Verbunden mit {host}",
     "acquisitionLabel": "Wie hast du von minddy erfahren? (optional)",
     "acquisitionPlaceholder": "Antwort auswählen",
     "acquisition_search": "Suchmaschine",

@@ -109,6 +109,7 @@ describe("ByokConnectPanel", () => {
           children: createElement(RuntimeConfigProvider, {
             config: {
               appUrl: "https://www.minddy.app",
+              edition: "cloud",
               supabaseUrl: "https://supabase.example.com",
               supabaseAnonKey: "anon-key",
               supabaseProjectRef: null,
