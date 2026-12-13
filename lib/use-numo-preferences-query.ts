@@ -24,7 +24,8 @@ export type NumoTierPreference = {
  * `default_model` and `reasoning_level` are the standard tier's.
  */
 export type NumoPreferences = {
-  provider: AiProviderChoice;
+  /** Null on an instance without shared AI where no credential serves Numo yet. */
+  provider: AiProviderChoice | null;
   default_model: string | null;
   /** Null follows the instance's reasoning level. */
   reasoning_level: ReasoningLevel | null;
@@ -35,7 +36,8 @@ export type NumoPreferences = {
   providers: AiProviderOption[];
 };
 /** Without `tier`, the standard tier's choice; a provider change resets every tier. */
-export type NumoPreferencesPatch = Pick<NumoPreferences, "provider" | "default_model" | "reasoning_level"> & {
+export type NumoPreferencesPatch = Pick<NumoPreferences, "default_model" | "reasoning_level"> & {
+  provider: AiProviderChoice;
   tier?: AiTaskTier;
 };
 

@@ -143,9 +143,11 @@ export async function resolveNumoTurnConfiguration(input: {
   // On the instance's provider, the administrator's model and reasoning
   // apply (MIN-954). A choice stored before is ignored rather than migrated,
   // so the previous release still reads the same rows.
+  // An account with no provider at all (MIN-862) takes the shared path,
+  // which refuses the turn with `ManagedAiUnavailableError` (MIN-851).
   const effectiveProvider = input.managedOnly
     ? SHARED_AI_PROVIDER
-    : persistedProvider ?? await getNumoProvider(input.userId);
+    : persistedProvider ?? await getNumoProvider(input.userId) ?? SHARED_AI_PROVIDER;
   let modelLocked = numoModelIsInstanceDefined(effectiveProvider);
   let persistedModel = modelLocked ? null : requestedModel;
   let persistedReasoningLevel = modelLocked ? null : requestedReasoning;

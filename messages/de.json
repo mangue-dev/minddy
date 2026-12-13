@@ -3268,6 +3268,8 @@
     "aiProviderMinddy": "minddy Cloud",
     "aiProviderInstance": "Instanz-KI",
     "aiProviderNone": "Kein Anbieter",
+    "aiProviderChoose": "Anbieter wählen",
+    "aiNoProviderEmpty": "Kein KI-Anbieter verbunden. Füge einen API-Schlüssel hinzu, um Numo und die KI-Funktionen zu nutzen.",
     "aiProviderMinddyHint": "Nutzt deinen minddy-Cloud-Plan. Es ist kein API-Schlüssel erforderlich.",
     "aiProviderInstanceHint": "Wird von der Administration dieser Instanz bereitgestellt. Es ist kein API-Schlüssel erforderlich.",
     "aiProviderGeneric": "Generisch (OpenAI-kompatibel)",

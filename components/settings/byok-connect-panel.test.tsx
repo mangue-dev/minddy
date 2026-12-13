@@ -16,7 +16,10 @@ vi.mock("@/lib/agent-keys-api", () => ({ addAiKeyApi: h.add, deleteAiKeyApi: h.r
 vi.mock("@/lib/runtime-config-provider", () => ({ useRuntimeConfig: () => ({ capabilities: h.capabilities }) }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: h.invalidate }) }));
 vi.mock("@/components/model-logo", () => ({ ProviderLogo: () => null }));
-vi.mock("./settings-ui", () => ({ SettingsRow: ({ label, control }: { label: ReactNode; control: ReactNode }) => <div>{label}{control}</div> }));
+vi.mock("./settings-ui", () => ({
+  SettingsRow: ({ label, control }: { label: ReactNode; control: ReactNode }) => <div>{label}{control}</div>,
+  SettingsEmpty: ({ children }: { children: ReactNode }) => <p>{children}</p>,
+}));
 // Stubs for the UI primitives the component under test renders.
 const uiStubs = vi.hoisted(() => {
   let value: Promise<Record<string, unknown>> | undefined;
@@ -138,6 +141,11 @@ it("names the shared provider after the instance AI on a self-hosted instance (M
   await render("settings");
   expect(host.textContent).toContain(messages.Account.aiProviderInstanceIncluded);
   expect(host.textContent).not.toContain("minddy Cloud");
+  // The administrator's provider is not the account's to edit or remove (MIN-862).
+  const buttons = Array.from(host.querySelectorAll("button")).map((button) => button.textContent);
+  expect(buttons).not.toContain(messages.Common.edit);
+  expect(buttons).not.toContain(messages.Account.aiKeyRemove);
+  expect(host.textContent).not.toContain(messages.Account.aiNoProviderEmpty);
 });
 it("offers no shared provider on an instance without one", async () => {
   h.capabilities = { managedAi: { configured: false }, instanceAi: { configured: false } };
@@ -146,4 +154,19 @@ it("offers no shared provider on an instance without one", async () => {
   await render("settings");
   expect(host.textContent).not.toContain(messages.Account.aiProviderInstance);
   expect(host.textContent).not.toContain(messages.Account.aiProviderMinddy);
+});
+it("says nothing can run yet above the add action, on an instance without shared AI or key (MIN-862)", async () => {
+  h.capabilities = { managedAi: { configured: false }, instanceAi: { configured: false } };
+  await render("settings");
+  expect(host.textContent).toContain(messages.Account.aiNoProviderEmpty);
+  expect(host.textContent).toContain(messages.Account.aiAddProvider);
+  await click("Anthropic");
+  expect(host.textContent).not.toContain(messages.Account.aiNoProviderEmpty);
+  h.keys = [key("anthropic")];
+  await render("settings");
+  expect(host.textContent).not.toContain(messages.Account.aiNoProviderEmpty);
+});
+it("shows no empty state on minddy Cloud", async () => {
+  await render("settings");
+  expect(host.textContent).not.toContain(messages.Account.aiNoProviderEmpty);
 });

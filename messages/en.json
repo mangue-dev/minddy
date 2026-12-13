@@ -3268,6 +3268,8 @@
     "aiProviderMinddy": "minddy Cloud",
     "aiProviderInstance": "Instance AI",
     "aiProviderNone": "No provider",
+    "aiProviderChoose": "Choose a provider",
+    "aiNoProviderEmpty": "No AI provider is connected. Add an API key to use Numo and the AI features.",
     "aiProviderMinddyHint": "Uses your minddy Cloud plan. No API key is needed.",
     "aiProviderInstanceHint": "Provided by the administrator of this instance. No API key is needed.",
     "aiProviderGeneric": "Generic (OpenAI-compatible)",
