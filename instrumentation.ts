@@ -38,6 +38,10 @@ export async function register() {
   // when the environment file has none (MIN-856).
   const { startInstanceVapid } = await import("@/lib/server/push/instance-vapid");
   await startInstanceVapid();
+  // A self-hosted instance sells no plan: its accounts get no storage quota
+  // instead of the Free plan's (MIN-1157).
+  const { startInstanceStoragePolicy } = await import("@/lib/server/instance-storage-policy");
+  await startInstanceStoragePolicy();
   assertRuntimeConfig();
   assertSecretsAreStrong();
 

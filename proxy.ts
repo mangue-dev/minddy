@@ -8,6 +8,8 @@ import { isPrimaryHost, normalizeHost } from "@/lib/public-hosts";
 import { documentationPath, resolveDocumentationPath } from "@/lib/documentation-core.mjs";
 import { documentationMarkdownPath, prefersDocumentationMarkdown, resolveDocumentationDelivery } from "@/lib/documentation-delivery";
 import { publicMarkdownPath, resolvePublicMarkdownDelivery } from "@/lib/public-markdown-delivery";
+import { selfHostedPublicRedirect } from "@/lib/self-hosted-public-routes";
+import { getDeploymentEdition } from "@/lib/env";
 import { resolveChangelogVersionPath, type ChangelogVersionMatch } from "@/lib/changelog-routes";
 import { detectFromAcceptLanguage } from "@/lib/accept-language";
 import {
@@ -431,6 +433,16 @@ async function routeRequest(request: NextRequest) {
       }
     }
     return serveLocalizedPublicRoute(request, pathname);
+  }
+
+  // A self-hosted instance serves none of minddy Cloud's public site, its
+  // terms included (MIN-1158): its root opens the app, the other pages open
+  // on www.minddy.app.
+  if (getDeploymentEdition() === "self-hosted") {
+    const target = selfHostedPublicRedirect(pathname, request.nextUrl.search);
+    if (target) {
+      return NextResponse.redirect(new URL(target, process.env.MINDDY_PUBLIC_APP_URL || request.url), 307);
+    }
   }
 
   // Changelog version pages are public and session-free, like the changelog.

@@ -12,12 +12,15 @@ import {
   DEFAULT_LOCAL_PORT,
   assertPortAvailable,
   browserCommand,
+  cloneRuntimeEnvironment,
   help,
   instanceRuntimeEnvironment,
   parseArgs,
   prepareInstance,
+  prepareStandaloneServer,
   productionBuildIsCurrent,
   stackEnvironment,
+  standaloneServerInvocation,
   schedulerEnv,
   startScheduler,
   stopScheduler,
@@ -110,6 +113,55 @@ test("the production build is reused for the same release, whatever instance ser
     assert.equal(productionBuildIsCurrent({ buildIdFile, stateFile, version: "1.2.3", revision: "abc123" }), false);
   } finally {
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("the launcher serves the standalone server on the loopback, as the release image does (MIN-848)", () => {
+  const invocation = standaloneServerInvocation(6464, { A: "1" }, { standaloneDir: "/clone/.next/standalone", node: "/bin/node" });
+  assert.equal(invocation.command, "/bin/node");
+  assert.deepEqual(invocation.args, ["/clone/.next/standalone/server.js"]);
+  assert.equal(invocation.options.cwd, "/clone/.next/standalone");
+  assert.equal(invocation.options.env.HOSTNAME, "127.0.0.1");
+  assert.equal(invocation.options.env.PORT, "6464");
+  assert.equal(invocation.options.env.A, "1");
+});
+
+test("the standalone server gets the build's static assets and public files, replacing stale ones", () => {
+  const root = mkdtempSync(join(tmpdir(), "minddy-standalone-"));
+  try {
+    assert.equal(prepareStandaloneServer(root), false, "no build, nothing to prepare");
+    mkdirSync(join(root, ".next/standalone/.next/static/old"), { recursive: true });
+    writeFileSync(join(root, ".next/standalone/server.js"), "");
+    writeFileSync(join(root, ".next/standalone/.next/static/old/stale.js"), "");
+    mkdirSync(join(root, ".next/static/chunks"), { recursive: true });
+    writeFileSync(join(root, ".next/static/chunks/app.js"), "chunk");
+    mkdirSync(join(root, "public"), { recursive: true });
+    writeFileSync(join(root, "public/icon.svg"), "<svg/>");
+
+    assert.equal(prepareStandaloneServer(root), true);
+    assert.equal(readFileSync(join(root, ".next/standalone/.next/static/chunks/app.js"), "utf8"), "chunk");
+    assert.equal(readFileSync(join(root, ".next/standalone/public/icon.svg"), "utf8"), "<svg/>");
+    assert.equal(existsSync(join(root, ".next/standalone/.next/static/old/stale.js")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the clone's server reads its .env files in Next's order, under the shell's values", () => {
+  const root = mkdtempSync(join(tmpdir(), "minddy-clone-env-"));
+  try {
+    writeFileSync(join(root, ".env"), "ONLY_ENV=env\nSHARED=env\nFROM_SHELL=env\n");
+    writeFileSync(join(root, ".env.local"), "SHARED=local\nCRON_SECRET=\"quoted\"\n");
+    const env = cloneRuntimeEnvironment("http://localhost:6464", { root, baseEnv: { FROM_SHELL: "shell" } });
+    assert.equal(env.ONLY_ENV, "env");
+    assert.equal(env.SHARED, "local");
+    assert.equal(env.CRON_SECRET, "quoted");
+    assert.equal(env.FROM_SHELL, "shell");
+    assert.equal(env.MINDDY_PUBLIC_APP_URL, "http://localhost:6464");
+    // The copies of .env in .next/standalone must not load over these.
+    assert.equal(env.__NEXT_PROCESSED_ENV, "true");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 

@@ -80,6 +80,8 @@ function forwardedHeaders(response: { headers: Headers }): Record<string, string
 }
 
 beforeEach(() => {
+  // minddy Cloud's site: a self-hosted instance sends its public pages to it (MIN-1158).
+  vi.stubEnv("MINDDY_EDITION", "cloud");
   vi.stubEnv("MINDDY_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
   vi.stubEnv("MINDDY_PUBLIC_SUPABASE_ANON_KEY", "anon-key");
   refreshed = [];

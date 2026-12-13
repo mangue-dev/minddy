@@ -69,6 +69,16 @@ instance's server makes no request to Minddy Cloud and the page loads nothing
 from it. `documentationHref` in `lib/documentation-core.mjs` builds these links
 and keeps them relative on Minddy Cloud.
 
+A self-hosted instance serves none of minddy Cloud's public site either
+(MIN-1158): its landing, pricing, legal texts, changelog and comparison pages
+present minddy Cloud and bind minddy, not the operator. The proxy sends the
+instance's root to `/home` (sign-in for a visitor) and every other page of
+`lib/public-routes.ts`, text versions included, to the same path on
+`https://www.minddy.app` (`lib/self-hosted-public-routes.ts`); the sitemap
+lists only the documentation. The sign-up form no longer asks to accept
+minddy's terms and privacy policy there: the operator is the controller and
+gives its own information to the people who sign up.
+
 This includes AI, email, GitHub/GitLab, web push, analytics, and any external
 object storage. A self-hosted operator should review each provider's data terms
 before enabling it. The configuration and doctor commands report incomplete

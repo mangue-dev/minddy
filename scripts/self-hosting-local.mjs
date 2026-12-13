@@ -28,6 +28,10 @@ const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD_ID_FILE = resolve(ROOT_DIR, ".next/BUILD_ID");
 const BUILD_STATE_FILE = resolve(ROOT_DIR, ".next/minddy-self-host-build.json");
 const ENV_FILE = resolve(ROOT_DIR, ".env.local");
+/** The server `output: "standalone"` builds, as the release image runs it. */
+const STANDALONE_DIR = resolve(ROOT_DIR, ".next/standalone");
+/** The files `next start` loads, highest priority first. */
+const NEXT_PRODUCTION_ENV_FILES = [".env.production.local", ".env.local", ".env.production", ".env"];
 const SCHEDULER_SCRIPT = resolve(ROOT_DIR, "deploy/self-hosted/scheduler.mjs");
 /** What a named instance takes from the repository's `supabase/` folder. */
 const INSTANCE_SUPABASE_FOLDERS = ["migrations", "email-templates"];
@@ -184,7 +188,7 @@ export async function waitForHealth(url, { timeoutMs = 120_000, intervalMs = 500
 /**
  * The scheduler's environment for a local instance (MIN-865), or null when
  * `.env.local` holds no `CRON_SECRET`. It calls the app on the loopback, the
- * address `next start` listens on.
+ * address the server listens on.
  */
 export function schedulerEnv(envText, port, baseEnv = process.env) {
   const secret = parseEnvironment(envText).CRON_SECRET?.trim().replace(/^(["'])(.*)\1$/, "$2");
@@ -227,12 +231,53 @@ export function stopScheduler(child) {
   child.kill("SIGTERM");
 }
 
-async function runLocalServer(packageRunner, port, runtimeEnv, onReady) {
-  const child = spawn(
-    packageRunner,
-    ["exec", "next", "start", "--hostname", "127.0.0.1", "--port", String(port)],
-    { stdio: "inherit", env: runtimeEnv },
-  );
+/**
+ * Puts the static assets next to the standalone server, where the release
+ * image copies them (`Dockerfile`): the build leaves `.next/static` and
+ * `public/` out of `.next/standalone`, and the server answers 404 for every
+ * asset without them. Copied at each start, so a build made before this
+ * layout still serves its assets.
+ */
+export function prepareStandaloneServer(root = ROOT_DIR) {
+  const standalone = resolve(root, ".next/standalone");
+  if (!existsSync(resolve(standalone, "server.js"))) return false;
+  for (const [from, to] of [
+    [resolve(root, ".next/static"), resolve(standalone, ".next/static")],
+    [resolve(root, "public"), resolve(standalone, "public")],
+  ]) {
+    rmSync(to, { recursive: true, force: true });
+    if (existsSync(from)) cpSync(from, to, { recursive: true });
+  }
+  return true;
+}
+
+/**
+ * The server's environment for the clone's own instance: the shell's, then
+ * the clone's `.env*` files in the order `next start` reads them. The
+ * standalone server reads none of them (it loads only the `.env` and
+ * `.env.production` copied into `.next/standalone`), so the launcher does,
+ * and `__NEXT_PROCESSED_ENV` keeps those copies out.
+ */
+export function cloneRuntimeEnvironment(appUrl, { root = ROOT_DIR, baseEnv = process.env } = {}) {
+  const fileValues = {};
+  for (const name of [...NEXT_PRODUCTION_ENV_FILES].reverse()) {
+    Object.assign(fileValues, readEnvFile(resolve(root, name)));
+  }
+  return { ...fileValues, ...baseEnv, MINDDY_PUBLIC_APP_URL: appUrl, __NEXT_PROCESSED_ENV: "true" };
+}
+
+/** How the launcher starts the standalone server on the loopback. */
+export function standaloneServerInvocation(port, runtimeEnv, { standaloneDir = STANDALONE_DIR, node = process.execPath } = {}) {
+  return {
+    command: node,
+    args: [resolve(standaloneDir, "server.js")],
+    options: { stdio: "inherit", cwd: standaloneDir, env: { ...runtimeEnv, HOSTNAME: "127.0.0.1", PORT: String(port) } },
+  };
+}
+
+async function runLocalServer(port, runtimeEnv, onReady) {
+  const invocation = standaloneServerInvocation(port, runtimeEnv);
+  const child = spawn(invocation.command, invocation.args, invocation.options);
   const forwardInterrupt = () => {
     if (!child.killed) child.kill("SIGINT");
   };
@@ -395,8 +440,8 @@ export function stackEnvironment(envValues, baseEnv = process.env) {
 
 /**
  * The server's environment for a named instance: its own `.env.local`, over
- * the shell's. `next start` would also load the clone's `.env.local`, usually
- * a developer's, pointing at another database; `__NEXT_PROCESSED_ENV` is how
+ * the shell's. The build would also load the clone's `.env.local`, usually a
+ * developer's, pointing at another database; `__NEXT_PROCESSED_ENV` is how
  * Next tells its own workers that the environment is already loaded, and it
  * keeps every `.env*` file of the clone out.
  */
@@ -494,10 +539,13 @@ export async function main(argv = process.argv.slice(2)) {
       // the API's hostname names (`sb-127-auth-token`): browsers ignore the
       // port, so signing in to one signed the other out.
       instanceRuntimeEnvironment({ MINDDY_PUBLIC_SUPABASE_PROJECT_REF: instance.state.projectId, ...envValues }, appUrl)
-    : { ...process.env, MINDDY_PUBLIC_APP_URL: appUrl };
+    : cloneRuntimeEnvironment(appUrl);
   const revision = sourceRevision();
   if (
     options.rebuild ||
+    // A build from before the standalone server (or with `VERCEL=1`) has no
+    // `server.js` to start.
+    !existsSync(resolve(STANDALONE_DIR, "server.js")) ||
     !productionBuildIsCurrent({
       buildIdFile: BUILD_ID_FILE,
       stateFile: BUILD_STATE_FILE,
@@ -514,6 +562,7 @@ export async function main(argv = process.argv.slice(2)) {
       "utf8",
     );
   }
+  if (!prepareStandaloneServer()) fail("the production build has no standalone server (.next/standalone/server.js).");
   if (options.prepareOnly) {
     // The desktop installer runs this phase as its own step: on a first
     // installation, image pulls and the build can outlast the launcher's
@@ -524,7 +573,7 @@ export async function main(argv = process.argv.slice(2)) {
   let result;
   let scheduler = null;
   try {
-    result = await runLocalServer(packageRunner, port, runtimeEnv, () => {
+    result = await runLocalServer(port, runtimeEnv, () => {
       console.log(`✓ Local services are ready at ${appUrl}.`);
       scheduler = startScheduler(port, runtimeEnv, { envFile });
       if (options.open) openDefaultBrowser(`${appUrl}/signup`);

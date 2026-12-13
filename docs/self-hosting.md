@@ -220,6 +220,21 @@ analytics, Edge Functions, image transformation, the pooler, and other unused
 containers. Database, attachments, and backup storage grow over time; keep
 restorable backups on separate storage.
 
+### Storage quota
+
+A self-hosted instance sells no plan, so its accounts have no storage quota
+(MIN-1157); the per-file limits and the server's disk are what bound uploads.
+The quota functions (`storage_quota_ok_for`, `account_storage_quota_allows`)
+read `public.instance_storage_policy`: without a row they apply the plan
+quotas, as minddy Cloud does; with a row every account's limit is its
+`account_quota_bytes`, NULL for no limit. The server inserts that row, with no
+limit, when it starts with `MINDDY_EDITION=self-hosted`
+([`lib/server/instance-storage-policy.ts`](../lib/server/instance-storage-policy.ts)),
+and never changes a row that exists. An instance updated from an earlier
+release gets it at its first start. Never start a self-hosted server against
+a minddy Cloud database (production or preview): the row would lift its
+quotas until it is deleted.
+
 ### Numo conversations and routines
 
 The reference server installation includes interactive Numo conversations and
@@ -358,8 +373,16 @@ installation › On this computer**; the desktop app refuses to claim a server o
 process. `--keep-backend` deliberately leaves Supabase allocated and is not part
 of the normal desktop flow.
 
+The launcher serves the build as the release image does: it copies
+`.next/static` and `public/` into `.next/standalone` and runs
+`node .next/standalone/server.js` on `127.0.0.1`. That server reads no `.env*`
+file of the clone, so the launcher loads them itself, in the order
+`next start` uses (`.env.production.local`, `.env.local`, `.env.production`,
+`.env`, under the shell's values), and sets `__NEXT_PROCESSED_ENV` so the
+copies in `.next/standalone` stay out.
+
 The launcher builds the app again when the version or, in a Git checkout, the
-commit changes. The build does not depend on the address it is served at (the
+commit changes, or when `.next` holds no standalone server. The build does not depend on the address it is served at (the
 release image runs one build anywhere), so every instance of a clone shares
 `.next`. Local edits that are not committed keep the previous build;
 `--rebuild` forces a new one.
@@ -394,7 +417,7 @@ repository ([`scripts/local-instance.mjs`](../scripts/local-instance.mjs)):
   sets one). Browsers ignore the port, so every instance on `127.0.0.1` would
   otherwise share `sb-127-auth-token`, and signing in to one would sign the
   other out.
-- The server runs with the instance's `.env.local` only. `next start` would also
+- The server runs with the instance's `.env.local` only. The build would also
   load the clone's `.env.local`, usually a developer's, pointing at another
   database; the launcher sets `__NEXT_PROCESSED_ENV`, Next's own marker for an
   already loaded environment, which keeps every `.env*` file of the clone out.
@@ -735,7 +758,7 @@ minute still gets one call per minute. Runs are recorded per job in
 
 `pnpm self-host:local` passes `--enable scheduler` to the bootstrap, so the
 clone's `.env.local` gets a `CRON_SECRET`, and runs the same scheduler beside
-`next start`, against `http://127.0.0.1:<port>`. It stops with the server, and
+the server, against `http://127.0.0.1:<port>`. It stops with the server, and
 exits on its own when the launcher's IPC channel closes. A local instance
 therefore runs its jobs only while it runs, and catches up once on the next
 start.
