@@ -158,6 +158,20 @@ describe("the address step", () => {
     expect(host.querySelector("#email")).not.toBeNull();
   });
 
+  // A self-hosted instance often enables no sign-in service: the step then
+  // offers the address alone, with no divider and no service named (MIN-850).
+  it("offers the address alone when the server has no sign-in service", async () => {
+    state.oauthProviders = [];
+    state.runtimeConfig = { edition: "self-hosted", appUrl: "https://minddy.example.com" };
+    await render();
+    expect(host.querySelector("h1")?.textContent).toBe(messages.Auth.entryTitle);
+    expect(host.querySelector("#email")).not.toBeNull();
+    expect(host.querySelector("[data-oauth]")).toBeNull();
+    expect(host.querySelector("hr")).toBeNull();
+    expect(host.querySelector("[data-methods-loading]")).toBeNull();
+    expect(host.textContent).not.toMatch(/Google|GitHub|Apple/);
+  });
+
   it("shows a refused lookup on the address step", async () => {
     state.lookupAccount.mockResolvedValue({ failure: "errorRateLimited" });
     await render();
