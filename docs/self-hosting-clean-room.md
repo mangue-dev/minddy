@@ -422,6 +422,13 @@ Path(sys.argv[2]).write_text(json.dumps(records, indent=2) + "\n")
 PYTHON
 ```
 
+Do not open the manual from the app during the capture window: its links lead
+to the official manual on `www.minddy.app` in a new tab, a navigation the person
+chooses rather than traffic of the instance (see
+[Self-hosted data flows](editions.md#self-hosted-data-flows)). If a tab on
+`www.minddy.app` shows up in the export, record it as that navigation and keep
+it out of the instance's destinations.
+
 Compare browser destinations with the container capture. List every observed
 external host and its owning service, including Auth's required password-check
 service. Keep blocked attempts as findings even when no connection succeeds.

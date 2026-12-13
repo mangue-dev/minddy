@@ -29,8 +29,8 @@ import { getMobileBridge } from "@/lib/mobile/bridge";
 import { useDisplayedPathname, useDisplayedSearchParam } from "@/lib/pending-navigation";
 import { objectiveIdFromBoardLocation } from "@/lib/objective-board-route";
 import { animate, motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { useLocale, useTranslations } from "next-intl";
-import { documentationPath } from "@/lib/documentation-core.mjs";
+import { useTranslations } from "next-intl";
+import { useDocumentationHref } from "@/lib/use-documentation-href";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -1045,7 +1045,7 @@ function ChangelogButton({
   const tk = useTranslations("Keyboard");
   // The keyboard shortcuts panel, also opened by `?` and the palette.
   const { setOpen: openCheatsheet } = useCheatsheet();
-  const documentationHref = documentationPath(null, useLocale());
+  const documentationHref = useDocumentationHref();
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogMounted, setDialogMounted] = useState(false);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
   Add01Icon,
   AiAutoRotateIcon as CycleIcon,
@@ -38,7 +38,7 @@ import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { useAuth } from "@/lib/auth-context";
 import { useCreate } from "@/lib/create-context";
-import { documentationPath } from "@/lib/documentation-core.mjs";
+import { useDocumentationHref } from "@/lib/use-documentation-href";
 import { openInbox } from "@/lib/inbox-launcher";
 import { useCheatsheet } from "@/lib/keyboard/keyboard-context";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
@@ -95,7 +95,7 @@ export function useShellCommandGroups({
   openExport,
 }: ShellCommandInput): PaletteGroup[] {
   const t = useTranslations("Nav");
-  const locale = useLocale();
+  const documentationHref = useDocumentationHref();
   const ti = useTranslations("Issue");
   const tk = useTranslations("Keyboard");
   const tScratch = useTranslations("Scratchpad");
@@ -265,7 +265,7 @@ export function useShellCommandGroups({
       items: [
         { key: "go-documentation", label: t("documentation"), icon: Book02Icon,
           keywords: ["documentation", "docs", "help"],
-          onSelect: () => window.open(documentationPath(null, locale), "_blank", "noopener,noreferrer") },
+          onSelect: () => window.open(documentationHref, "_blank", "noopener,noreferrer") },
         { key: "go-home", label: t("home"), icon: Home01Icon, href: "/home", keys: ["G", "H"], entityType: "navigation", onSelect: () => router.push("/home") },
         { key: "go-inbox", label: t("inbox"), icon: InboxIcon, keys: ["G", "I"], onSelect: openInbox },
         {
@@ -513,7 +513,7 @@ export function useShellCommandGroups({
     }
 
     return groups;
-  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, numoAvailable, agentsAllowed, projectLimitReached, openExport, locale, t, ti, tk, tPages, tScratch, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
+  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, numoAvailable, agentsAllowed, projectLimitReached, openExport, documentationHref, t, ti, tk, tPages, tScratch, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
 
   // ── Settings: one line per CARD, not per tab ───────────────────────
   // A settings tab is a column of cards, and people type the card's words
