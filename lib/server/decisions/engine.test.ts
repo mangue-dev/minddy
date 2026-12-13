@@ -15,6 +15,9 @@ const h = vi.hoisted(() => ({
   managed: true,
   instance: false,
   llmProvider: "minddy",
+  // The account's usage plan on a self-hosted instance (MIN-864).
+  planAccess: true,
+  planBudget: true,
 }));
 
 vi.mock("@/lib/server/app-config", () => ({
@@ -35,6 +38,10 @@ vi.mock("@/lib/server/assistant/model-preferences", () => ({
 }));
 vi.mock("@/lib/server/ai-routes", () => ({
   getAiRoutes: async () => ({ assistant_model: h.llmProvider }),
+  sharedAiServesAccount: async () => !h.instance || h.planAccess,
+}));
+vi.mock("@/lib/server/usage", () => ({
+  hasInstancePlanBudget: async () => !h.instance || h.planBudget,
 }));
 vi.mock("@/lib/server/agent/models-catalog", () => ({
   getActiveByokModelCatalog: async () => ({ models: h.catalog }),
@@ -82,6 +89,8 @@ beforeEach(() => {
   h.managed = true;
   h.instance = false;
   h.llmProvider = "minddy";
+  h.planAccess = true;
+  h.planBudget = true;
 });
 
 const CONTEXT = {
@@ -135,6 +144,20 @@ describe("resolveDecisionRoute", () => {
     await expect(resolveDecisionRoute(null)).resolves.toEqual({ engine: "llm", provider: null, model: null });
   });
 
+  it("leaves the instance AI out once the account's usage plan has no budget left (MIN-864)", async () => {
+    h.instance = true;
+    h.llmProvider = "anthropic";
+    await expect(resolveDecisionRoute("user-1")).resolves.toMatchObject({ engine: "model", provider: "minddy" });
+    h.planBudget = false;
+    // Its own OpenRouter key answers instead; without one, nobody does.
+    await expect(resolveDecisionRoute("user-1")).resolves.toMatchObject({ provider: "openrouter" });
+    h.keys = [{ provider: "anthropic", validated_at: "2026-11-01" }];
+    await expect(resolveDecisionRoute("user-1")).resolves.toMatchObject({ provider: null });
+    // A language model the account chose on the instance AI moves to its own key.
+    h.preference = { engine: "llm", provider: "minddy", model: null, model_engine: null };
+    await expect(resolveDecisionRoute("user-1")).resolves.toMatchObject({ engine: "llm", provider: "anthropic" });
+  });
+
   it("only counts validated keys", async () => {
     h.preference = { engine: "llm", provider: "openai", model: null, model_engine: null };
     await expect(resolveDecisionRoute("user-1")).resolves.toMatchObject({ provider: "minddy" });
@@ -148,6 +171,14 @@ describe("decision settings", () => {
     const asLlm = await updateDecisionSettings("user-1", { engine: "llm" });
     expect(asLlm.providers.map((option) => option.id)).toEqual(["minddy", "openrouter", "anthropic"]);
     expect(asLlm.engine).toBe("llm");
+  });
+
+  it("does not offer the instance AI to an account whose usage plan has no access", async () => {
+    h.instance = true;
+    h.planAccess = false;
+    const settings = await getDecisionSettings("user-1");
+    expect(settings.providers.map((option) => option.id)).toEqual(["openrouter"]);
+    expect(settings.provider).toBe("openrouter");
   });
 
   it("refuses a provider that cannot answer the engine", async () => {

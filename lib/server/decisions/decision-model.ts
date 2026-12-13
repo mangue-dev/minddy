@@ -19,6 +19,7 @@ import { DECISION_MODEL_CONFIG_KEY } from "@/lib/ai-model-config";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
 import { clamp01, type DecisionAnswer, type DecisionAnswers, type DecisionSpec } from "@/lib/server/decisions/types";
 import { aiDeclinedInBackground } from "@/lib/server/ai-consent";
+import { hasInstancePlanBudget } from "@/lib/server/usage";
 import {
   billedUserIdOf,
   resolveDecisionRoute,
@@ -100,6 +101,11 @@ export interface DecisionCallContext {
  * instance's; on minddy Cloud, or when no provider of the account can answer,
  * the platform key carries it. A platform-paid call always uses the platform
  * key and the instance's model.
+ *
+ * On a self-hosted instance the platform key is the instance AI, which the
+ * account's usage plan caps (MIN-864) even when its own keys serve the
+ * caller's budget check: without budget left there is no key, and the
+ * runner falls back to the language model on the account's own route.
  */
 async function resolveDecisionApiKey(billTo: AiUsageBillTo, route?: DecisionRoute): Promise<{
   apiKey: string;
@@ -127,6 +133,7 @@ async function resolveDecisionApiKey(billTo: AiUsageBillTo, route?: DecisionRout
       }
     }
   }
+  if (billedUserId && !(await hasInstancePlanBudget(billedUserId))) return null;
   // A call that bills no account pays with the public key on Cloud.
   const platform = await resolvePlatformApiKey(billedUserId).catch((err: Error) => {
     console.error("[decisions-model] managed key unavailable:", err.message);

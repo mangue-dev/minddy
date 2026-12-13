@@ -51,6 +51,9 @@ vi.mock("@/lib/server/ai-runtime", () => ({
   handleManagedKeyRejection: handleManagedKeyRejectionMock,
 }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
+// The usage plan of a self-hosted instance (MIN-864): budget left unless a test says otherwise.
+const hasInstancePlanBudgetMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/server/usage", () => ({ hasInstancePlanBudget: hasInstancePlanBudgetMock }));
 
 const { callDecisionModel, probeDecisionModel, runModelDecision, DECISION_MODEL_PROBE_SPEC } =
   await import("./decision-model");
@@ -87,6 +90,7 @@ beforeEach(() => {
   getUserByokForProviderMock.mockReset().mockResolvedValue(null);
   resolveDecisionRouteMock.mockReset().mockResolvedValue({ engine: "model", provider: null, model: null });
   resolvePlatformApiKeyMock.mockReset().mockResolvedValue({ apiKey: "platform-key" });
+  hasInstancePlanBudgetMock.mockReset().mockResolvedValue(true);
   handleManagedKeyRejectionMock.mockReset().mockResolvedValue(undefined);
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -238,6 +242,21 @@ describe("the account's decision route (MIN-980)", () => {
     const init = fetchAiProviderMock.mock.calls[0][2] as RequestInit;
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer platform-key");
     expect(JSON.parse(String(init.body))).toMatchObject({ model: "liquid/d1" });
+  });
+
+  it("leaves the instance AI alone when the payer's usage plan refuses it (MIN-864)", async () => {
+    hasInstancePlanBudgetMock.mockResolvedValue(false);
+    resolveDecisionRouteMock.mockResolvedValue({ engine: "model", provider: "minddy", model: null });
+    await expect(callDecisionModel(SPEC, CTX)).resolves.toEqual({ ok: false, reason: "no_key" });
+    expect(hasInstancePlanBudgetMock).toHaveBeenCalledWith("user-1");
+    expect(resolvePlatformApiKeyMock).not.toHaveBeenCalled();
+    expect(fetchAiProviderMock).not.toHaveBeenCalled();
+
+    // The account's own OpenRouter key is not the instance AI: the plan does not apply.
+    resolveDecisionRouteMock.mockResolvedValue({ engine: "model", provider: "openrouter", model: null });
+    getUserByokForProviderMock.mockResolvedValue(openrouterKey);
+    fetchAiProviderMock.mockResolvedValue(answered());
+    await expect(callDecisionModel(SPEC, CTX)).resolves.toMatchObject({ ok: true });
   });
 
   it("uses the route the runner already read instead of reading it again", async () => {

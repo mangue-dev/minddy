@@ -748,7 +748,7 @@ export function CreateProjectWizard({
               <TruncatedText text={name} className="truncate text-sm font-medium" />
               <p className="truncate text-xs text-muted-foreground">
                 <span className="mr-2 font-mono">{key}</span>{" "}
-                {repo ? repo.fullName : t("wizardNoRepo")}
+                {repo ? repo.fullName : gitAvailable ? t("wizardNoRepo") : null}
               </p>
             </div>
           </div>

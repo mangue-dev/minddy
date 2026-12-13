@@ -346,6 +346,7 @@ export function ProjectMembers({
   // account through its Inbox and anyone else through the invite link: the
   // form says so, and "resend" only extends the invitation.
   const emailAvailable = useCapability("transactionalEmail") === "available";
+  const billingAvailable = useCapability("managedBilling") === "available";
   const purchasesHidden = usePurchasesHidden();
   const { user } = useAuth();
   const {
@@ -957,8 +958,9 @@ export function ProjectMembers({
             <span className="flex list-disc flex-col gap-1.5 pl-5" role="list">
               <span role="listitem" className="list-item">{t("transferBecomeMember")}</span>
               <span role="listitem" className="list-item">{t("transferRoutinesPaused")}</span>
-              <span role="listitem" className="list-item">{t("transferPlanFollows")}</span>
-              <span role="listitem" className="list-item">{t("transferPersonalStays")}</span>
+              {/* Plans and subscriptions exist only with minddy Cloud's billing (MIN-1151). */}
+              {billingAvailable && <span role="listitem" className="list-item">{t("transferPlanFollows")}</span>}
+              <span role="listitem" className="list-item">{t(billingAvailable ? "transferPersonalStays" : "transferKeysStay")}</span>
             </span>
           </span>
         }

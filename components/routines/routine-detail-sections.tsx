@@ -19,6 +19,7 @@ import { useDescriptionCollaboration } from "@/lib/use-description-collaboration
 import { useMembersQuery } from "@/lib/use-members-query";
 import { DEFAULT_MAX_SPEND_PERCENT } from "@/lib/routine-budget";
 import { SpendCapSelect } from "@/components/routines/spend-cap-select";
+import { useRoutineSpendCapAvailable } from "@/lib/use-routine-spend-cap-available";
 import { parseRoutineTrigger, type RoutineTrigger } from "@/lib/routine-triggers";
 import { describeSchedule, weekdayName, type RoutineSchedule } from "@/lib/routine-schedule";
 import type { Routine } from "@/lib/routines-api";
@@ -154,6 +155,7 @@ export function RoutineSettings({
   const pending = useRef<number | null>(null);
   const saving = useRef(0);
   const [spendCap, setSpendCap] = useState(routine.max_spend_percent ?? DEFAULT_MAX_SPEND_PERCENT);
+  const spendCapAvailable = useRoutineSpendCapAvailable();
   // The saved values are adopted only when they CHANGE, and never while a
   // local change waits or writes: a refresh carrying the previous values
   // made the fields jump back before the save landed.
@@ -297,7 +299,7 @@ export function RoutineSettings({
           </div>
         </CollapsibleContent>
       </Collapsible>
-      <div className="flex items-center gap-3 px-4 py-3">
+      {spendCapAvailable && <div className="flex items-center gap-3 px-4 py-3">
         <div className="min-w-0 flex-1">
           <label htmlFor={`routine-spend-cap-${routine.id}`} className="text-sm font-medium">
             {t("spendCapLabel")}
@@ -313,7 +315,7 @@ export function RoutineSettings({
           }}
           disabled={!isOwner}
         />
-      </div>
+      </div>}
     </div>
   );
 }

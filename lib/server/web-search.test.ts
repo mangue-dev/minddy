@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   platformKey: vi.fn(),
   providerFetch: vi.fn(),
   record: vi.fn(),
+  planBudget: vi.fn(),
 }));
 
 vi.mock("@/lib/server/ai-runtime", () => ({
@@ -25,6 +26,9 @@ vi.mock("@/lib/server/ai-usage", () => ({
     promptTokens: 10, completionTokens: 5, totalTokens: 15, cost: 0.005, cachedTokens: null, cacheWriteTokens: null,
   }),
 }));
+
+// The usage plan of a self-hosted instance (MIN-864); always true on minddy Cloud.
+vi.mock("@/lib/server/usage", () => ({ hasInstancePlanBudget: h.planBudget }));
 
 import { parseAnthropicWebSearch, runWebSearchTool } from "./web-search";
 
@@ -59,6 +63,7 @@ beforeEach(() => {
   h.platformKey.mockReset().mockResolvedValue({ apiKey: "cloud-key", managedKeyOwner: "user-1" });
   h.providerFetch.mockReset();
   h.record.mockReset();
+  h.planBudget.mockReset().mockResolvedValue(true);
   openRouterFetch.mockReset().mockResolvedValue(json({
     id: "gen-1",
     model: "cloud/search-model",
@@ -198,6 +203,19 @@ describe("web search on a personal key (MIN-1021)", () => {
     expect(openRouterFetch).toHaveBeenCalledOnce();
     expect(outcome).toMatchObject({ success: true, result: { answer: "Cloud answer" } });
     expect(h.record).toHaveBeenCalledWith(expect.objectContaining({ keyMode: "platform", routineId: "routine-1" }));
+  });
+
+  it("does not fall back to the instance AI once the account's usage plan has none left (MIN-864)", async () => {
+    h.runtime.mockResolvedValue(byok("deepseek", "deepseek-chat", "https://api.deepseek.com/v1"));
+    h.planBudget.mockResolvedValue(false);
+
+    const outcome = await search();
+
+    expect(h.planBudget).toHaveBeenCalledWith("user-1");
+    expect(outcome).toMatchObject({ success: false, result: { error: expect.stringContaining("usage plan") } });
+    expect(h.platformKey).not.toHaveBeenCalled();
+    expect(openRouterFetch).not.toHaveBeenCalled();
+    expect(h.record).not.toHaveBeenCalled();
   });
 
   it("runs the OpenRouter plugin on an OpenRouter key with the account's model", async () => {

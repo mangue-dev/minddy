@@ -25,6 +25,7 @@ import {
   resolveUnbilledAiRuntime,
 } from "@/lib/server/ai-runtime";
 import { polishDictationTranscript } from "@/lib/server/dictation-polish";
+import { hasAi } from "@/lib/server/ai-availability";
 import { getServiceClient } from "@/lib/supabase-service";
 import type { ByokModelKey } from "@/lib/ai-surfaces";
 import { responseLanguageInstruction } from "@/lib/locale-language";
@@ -58,6 +59,36 @@ export const FEEDBACK_VOICE_MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 
 const MAX_TRANSCRIPT_CHARS = 20_000;
 
+async function projectOwnerId(projectId: string): Promise<string | null> {
+  const { data } = await getServiceClient()
+    .from("projects")
+    .select("owner_id")
+    .eq("id", projectId)
+    .maybeSingle();
+  return (data as { owner_id?: string } | null)?.owner_id ?? null;
+}
+
+/**
+ * Whether the public board can offer dictation (MIN-851). The board owner
+ * pays for it, so the owner's AI decides, never the visitor's: speech to text
+ * for the take and the LLM for its cleanup. Only this boolean reaches the
+ * board, nothing about where the owner's AI comes from.
+ */
+export async function boardOwnerCanDictate(projectId: string): Promise<boolean> {
+  try {
+    const ownerId = await projectOwnerId(projectId);
+    if (!ownerId) return false;
+    const [transcription, llm] = await Promise.all([
+      hasAi(ownerId, "transcription"),
+      hasAi(ownerId, "llm"),
+    ]);
+    return transcription && llm;
+  } catch {
+    console.error("[feedback-voice] availability_unreadable");
+    return false;
+  }
+}
+
 async function feedbackRuntime(
   billTo: AiUsageBillTo,
   projectId: string,
@@ -65,12 +96,7 @@ async function feedbackRuntime(
 ) {
   let userId = "userId" in billTo ? billTo.userId : null;
   if (!userId && "projectOwner" in billTo) {
-    const { data } = await getServiceClient()
-      .from("projects")
-      .select("owner_id")
-      .eq("id", projectId)
-      .maybeSingle();
-    userId = (data as { owner_id?: string } | null)?.owner_id ?? null;
+    userId = await projectOwnerId(projectId);
   }
   return userId
     ? resolveAiRuntime({ userId, modelKey, surface: "feedback" })

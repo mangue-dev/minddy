@@ -19,6 +19,7 @@ import {
 import { sharedAiSource } from "@/lib/managed-services";
 import { providerServesModelKey } from "@/lib/model-catalog-capability";
 import { DatabaseOperationError } from "@/lib/server/failure-diagnostics";
+import { effectiveInstanceUsagePlan } from "@/lib/server/instance-usage-plans";
 import type { AiProviderOption } from "@/lib/ai-provider-options";
 
 /**
@@ -35,13 +36,31 @@ import type { AiProviderOption } from "@/lib/ai-provider-options";
  * text): the role's call type holds the row, and every call type of the role
  * follows it. Rows saved for other call types before are ignored.
  *
- * On an instance with no shared AI, a call type with no route has no
- * provider: its route reads `null`, never the shared provider, so no screen
- * offers a provider that does not exist (MIN-862). A credential takes those
+ * On an instance with no shared AI, or for an account whose usage plan has
+ * no access to it (MIN-864), a call type with no route has no provider: its
+ * route reads `null`, never the shared provider, so no screen offers a
+ * provider the account cannot use (MIN-862). A credential takes those
  * call types when it is connected (`routeUnservedUsages`).
  */
 
 export type AiRoutes = Record<ByokModelKey, AiProviderChoice | null>;
+
+/**
+ * Whether the shared AI serves this account. On a self-hosted instance a
+ * usage plan without access to the instance AI (MIN-864) takes it away: the
+ * account then has only its own keys, as on an instance without shared AI. A
+ * plan that cannot be read leaves the instance AI in place, as budget checks do.
+ */
+export async function sharedAiServesAccount(userId: string): Promise<boolean> {
+  const shared = sharedAiSource();
+  if (shared !== "instance") return shared !== null;
+  try {
+    return (await effectiveInstanceUsagePlan(userId))?.aiAccess !== false;
+  } catch (err) {
+    console.error("[ai-routes] usage plan unreadable, keeping the instance AI:", (err as Error).message);
+    return true;
+  }
+}
 
 interface KeyRow {
   id: string;
@@ -71,12 +90,12 @@ async function readRoutes(userId: string): Promise<Array<{ usage_key: ByokModelK
 
 /**
  * The provider of every call type: the shared AI where no route exists, or
- * `null` on an instance that has none.
+ * `null` when the account has none (`sharedAiServesAccount`).
  */
 export async function getAiRoutes(userId: string): Promise<AiRoutes> {
-  const [rows, keys] = await Promise.all([readRoutes(userId), readKeys(userId)]);
+  const [rows, keys, shared] = await Promise.all([readRoutes(userId), readKeys(userId), sharedAiServesAccount(userId)]);
   const providerByKey = new Map(keys.map((key) => [key.id, key.provider]));
-  const unrouted = sharedAiSource() ? SHARED_AI_PROVIDER : null;
+  const unrouted = shared ? SHARED_AI_PROVIDER : null;
   const routes = Object.fromEntries(
     BYOK_MODEL_KEYS.map((usageKey) => [usageKey, unrouted]),
   ) as AiRoutes;
@@ -98,9 +117,9 @@ function sharedAiProviderLabel(): string {
   return sharedAiSource() === "cloud_plan" ? "minddy Cloud" : "Instance AI";
 }
 
-function optionsFor(keys: KeyRow[], usageKey: ByokModelKey): AiProviderOption[] {
+function optionsFor(keys: KeyRow[], usageKey: ByokModelKey, shared: boolean): AiProviderOption[] {
   return [
-    ...(sharedAiSource() ? [{ id: SHARED_AI_PROVIDER, label: sharedAiProviderLabel() }] : []),
+    ...(shared ? [{ id: SHARED_AI_PROVIDER, label: sharedAiProviderLabel() }] : []),
     ...keys.filter((key) => keyServesUsage(key, usageKey)).map((key) => ({
       id: key.provider as AgentProviderId,
       label: getAgentProvider(key.provider)?.label ?? key.provider,
@@ -113,13 +132,14 @@ export async function getAiProviderOptions(
   userId: string,
   usageKey: ByokModelKey,
 ): Promise<AiProviderOption[]> {
-  return optionsFor(await readKeys(userId), usageKey);
+  const [keys, shared] = await Promise.all([readKeys(userId), sharedAiServesAccount(userId)]);
+  return optionsFor(keys, usageKey, shared);
 }
 
 /** Providers the account can choose for every call type, from one key read. */
 export async function getAllAiProviderOptions(userId: string): Promise<Record<ByokModelKey, AiProviderOption[]>> {
-  const keys = await readKeys(userId);
-  return Object.fromEntries(BYOK_MODEL_KEYS.map((usageKey) => [usageKey, optionsFor(keys, usageKey)])) as
+  const [keys, shared] = await Promise.all([readKeys(userId), sharedAiServesAccount(userId)]);
+  return Object.fromEntries(BYOK_MODEL_KEYS.map((usageKey) => [usageKey, optionsFor(keys, usageKey, shared)])) as
     Record<ByokModelKey, AiProviderOption[]>;
 }
 
@@ -140,6 +160,9 @@ export async function setAiRoute(
   const service = getServiceClient();
   if (provider === SHARED_AI_PROVIDER) {
     if (!sharedAiSource()) throw new AiRouteError("This instance has no shared AI.");
+    if (!(await sharedAiServesAccount(userId))) {
+      throw new AiRouteError("Your usage plan does not include the instance AI.");
+    }
     const { error, status } = await service.from("user_ai_usage_routes")
       .delete().eq("user_id", userId).eq("usage_key", usageKey);
     if (error) throw new DatabaseOperationError("delete_ai_route", error, status);
@@ -155,13 +178,13 @@ export async function setAiRoute(
 }
 
 /**
- * On an instance without shared AI, a call type with no route has no
- * provider at all: a newly connected credential takes every call type still
- * unrouted that it can serve. With shared AI nothing moves until the account
- * chooses.
+ * Without shared AI for the account (none on the instance, or a usage plan
+ * without access), a call type with no route has no provider at all: a newly
+ * connected credential takes every call type still unrouted that it can
+ * serve. With shared AI nothing moves until the account chooses.
  */
 export async function routeUnservedUsages(userId: string, provider: AgentProviderId): Promise<void> {
-  if (sharedAiSource()) return;
+  if (await sharedAiServesAccount(userId)) return;
   const [routes, keys] = await Promise.all([getAiRoutes(userId), readKeys(userId)]);
   const key = keys.find((entry) => entry.provider === provider);
   if (!key) return;

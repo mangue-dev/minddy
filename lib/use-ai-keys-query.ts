@@ -22,5 +22,6 @@ export function useAiKeysQuery({ enabled = true }: { enabled?: boolean } = {}) {
     queryFn: fetchAiKeysApi,
     enabled,
   });
-  return { keys: data?.keys ?? [], loading: enabled && isPending };
+  // `sharedAi`: whether the shared AI serves this account (MIN-864), unknown until read.
+  return { keys: data?.keys ?? [], sharedAi: data?.shared_ai, loading: enabled && isPending };
 }

@@ -8,6 +8,8 @@
  * flicker on first paint, and the server re-checks every route anyway.
  */
 
+import type { CapabilityId } from "@/lib/capabilities";
+
 export type AdminTabId = "accounts" | "costs" | "ai" | "instance";
 
 export const ADMIN_TABS: AdminTabId[] = ["accounts", "costs", "ai", "instance"];
@@ -76,4 +78,21 @@ export function giftSectionVisible(
   hasOverride: boolean,
 ): boolean {
   return managedBillingConfigured !== false || hasOverride;
+}
+
+const INSTANCE_FEATURES: CapabilityId[] = [
+  "supabase", "storage", "scheduler", "authEmail", "transactionalEmail", "managedAi", "instanceAi", "github", "gitlab",
+  "webPush", "apns", "wns", "analytics", "managedBilling",
+];
+
+/**
+ * The features the Instance tab's health lists, in order. One shared AI per
+ * edition (MIN-860): minddy Cloud's included AI, or the instance AI of a
+ * self-hosted instance. A self-hosted instance can never turn on minddy's
+ * billing or reach the iOS, macOS and Windows apps (APNs and WNS need
+ * minddy's own credentials), so it doesn't list them as off (MIN-1151).
+ */
+export function instanceFeatureOrder(cloud: boolean): CapabilityId[] {
+  const hidden: CapabilityId[] = cloud ? ["instanceAi"] : ["managedAi", "managedBilling", "apns", "wns"];
+  return INSTANCE_FEATURES.filter((id) => !hidden.includes(id));
 }

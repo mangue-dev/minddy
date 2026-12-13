@@ -23,7 +23,9 @@ import {
   NO_SPEND_CAP_PERCENT,
   clampSpendPercent,
 } from "@/lib/routine-budget";
-import { generateShortTitle } from "@/lib/server/short-title";
+import { generateShortTitle, SHORT_TITLE_MODEL_KEY } from "@/lib/server/short-title";
+import { hasInstancePlanBudget } from "@/lib/server/usage";
+import { surfaceForModelKey } from "@/lib/ai-surfaces";
 import {
   RoutineScheduleError,
   isRoutineFrequency,
@@ -210,19 +212,24 @@ function toSchedule(input: {
  * does.
  *
  * Fallback if the model does not respond: the first sentence of the instruction,
- * cut off. An untitled routine has no readable line in the column.
+ * cut off. An untitled routine has no readable line in the column. The same
+ * fallback, without a call, when the account's usage plan on a self-hosted
+ * instance leaves it no instance AI for the title (MIN-864).
  */
 async function titleFor(prompt: string, userId: string, projectId: string): Promise<string> {
   // Typed mentions (MIN-872) read as the names their author sees.
   const text = mentionPlainText(await markdownForReader(userId, prompt));
-  const generated = await generateShortTitle({
-    text,
-    kind: "note",
-    // The language of the title is that of the instruction, without having to
-    // know here — this is the person who wrote it.
-    locale: "auto",
-    usage: { feature: "routine_code", userId, projectId },
-  }).catch(() => null);
+  const budget = await hasInstancePlanBudget(userId, surfaceForModelKey(SHORT_TITLE_MODEL_KEY), SHORT_TITLE_MODEL_KEY);
+  const generated = budget
+    ? await generateShortTitle({
+        text,
+        kind: "note",
+        // The language of the title is that of the instruction, without having to
+        // know here — this is the person who wrote it.
+        locale: "auto",
+        usage: { feature: "routine_code", userId, projectId },
+      }).catch(() => null)
+    : null;
   if (generated?.trim()) return generated.trim().slice(0, MAX_TITLE_LENGTH);
   const first = text.trim().split(/[.\n!?]/)[0]?.trim() ?? "";
   return (first || text.trim()).slice(0, MAX_TITLE_LENGTH);

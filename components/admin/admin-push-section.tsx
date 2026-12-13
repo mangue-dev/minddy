@@ -126,10 +126,12 @@ export function AdminPushSection() {
             <code className="self-start font-mono text-xs text-foreground/80 select-text">{push.subject}</code>
           </SettingsRow>
         ) : null}
-        {push.canRegenerate && push.source === "instance" ? (
+        {/* `none` with `canRegenerate`: the stored pair can't be read, and
+            replacing it is the only way back (MIN-1151). */}
+        {push.canRegenerate && (push.source === "instance" || push.source === "none") ? (
           <SettingsRow
             label={t("push.regenerateLabel")}
-            hint={t("push.regenerateHint")}
+            hint={t(push.source === "none" ? "push.replaceUnreadableHint" : "push.regenerateHint")}
             control={
               <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setConfirming(true)}>
                 {busy ? <Spinner className="size-3.5" /> : null}

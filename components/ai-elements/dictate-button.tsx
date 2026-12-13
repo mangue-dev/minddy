@@ -44,6 +44,13 @@ export interface DictateButtonProps {
   /** Optional usage-ledger attribution for a specialized dictation surface. */
   feature?: "feedback_voice";
   /**
+   * Whether dictation is available, when someone other than the current
+   * account pays for it: the public feedback board passes whether the board
+   * OWNER can transcribe. Left out, the current account's speech to text
+   * decides (MIN-851).
+   */
+  available?: boolean;
+  /**
    * Overrides the default sending to `/api/transcribe`. Receives the plug and
    * local, makes the transcribed text — or `null` when the caller has already said
    * failure in its own way (the button then goes silent).
@@ -158,11 +165,13 @@ function parseShortcut(spec?: string): ParsedShortcut | null {
 /**
  * Dictation transcribes through the account's AI budget: a share guest
  * (MIN-1065) has no account, so the control is not offered on a share link.
- * Nor is it to an account without speech to text (MIN-851).
+ * Nor is it to an account without speech to text (MIN-851), unless the
+ * caller says who pays with `available`.
  */
-export function DictateButton(props: DictateButtonProps) {
+export function DictateButton({ available: availableOverride, ...props }: DictateButtonProps) {
   const share = useShare();
-  const available = useDictationAvailable();
+  const accountAvailable = useDictationAvailable();
+  const available = availableOverride ?? accountAvailable;
   if (!share && available) return <AccountDictateButton {...props} />;
   // The button sets the height of the composer row it sits in: its place is
   // kept, at no width, so a guest's composer is as tall as a member's.

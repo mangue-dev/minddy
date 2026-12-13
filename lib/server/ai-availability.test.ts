@@ -14,6 +14,8 @@ const h = vi.hoisted(() => ({
   managed: false,
   instance: false,
   plans: {} as Record<string, { aiAccess: boolean } | Error>,
+  // Accounts whose routed key cannot name a model (a generic endpoint without one).
+  noModel: new Set<string>(),
 }));
 
 function table(name: string) {
@@ -40,6 +42,9 @@ vi.mock("@/lib/server/instance-usage-plans", () => ({
     return plan ?? null;
   },
 }));
+vi.mock("@/lib/server/byok-usage", () => ({
+  usesByokForSurface: async (userId: string) => !h.noModel.has(userId),
+}));
 vi.mock("@/lib/server/ai-runtime", () => ({
   ManagedAiUnavailableError: class ManagedAiUnavailableError extends Error {},
 }));
@@ -57,6 +62,7 @@ beforeEach(() => {
   h.managed = false;
   h.instance = false;
   h.plans = {};
+  h.noModel = new Set();
   h.tables = {
     // Alice has her own Anthropic key for the LLM; Bob, on the same instance, has none.
     user_ai_keys: [key("alice", "anthropic")],
@@ -85,6 +91,15 @@ describe("aiAvailabilityFor", () => {
     h.tables.user_ai_keys = [key("alice", "anthropic")];
     h.tables.user_ai_usage_routes = [];
     expect(await aiAvailabilityFor("alice")).toBe("none");
+  });
+
+  it("does not count a routed key that names no model for the role", async () => {
+    h.tables.user_ai_keys = [key("alice", "generic")];
+    h.tables.user_ai_usage_routes = [route("alice", "assistant_model", "generic")];
+    h.noModel.add("alice");
+    expect(await aiAvailabilityFor("alice")).toBe("none");
+    h.noModel.clear();
+    expect(await aiAvailabilityFor("alice")).toBe("own_key");
   });
 
   it("gives every account AI when the administrator shares an instance AI (MIN-860)", async () => {

@@ -240,6 +240,7 @@ function KeyModel({ aiKey, usageKey, label }: { aiKey: AiKey; usageKey: ByokMode
     const previous = queryClient.getQueryData<{ keys: AiKey[] }>(aiKeysQueryKey);
     const featureModels = { ...aiKey.feature_models, [usageKey]: model };
     queryClient.setQueryData<{ keys: AiKey[] }>(aiKeysQueryKey, (data) => data && {
+      ...data,
       keys: data.keys.map((entry) => entry.id === aiKey.id ? { ...entry, feature_models: featureModels } : entry),
     });
     try {

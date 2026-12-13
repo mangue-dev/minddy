@@ -134,8 +134,9 @@ export async function createFeedbackPost(input: {
   // Review before publication (MIN-54): board/API submissions await
   // pass IA (moderation + categorization) before appearing on the board; there
   // internal entry (trusted team) is published immediately. If the magazine is
-  // disarmed — instance kill-switch or project setting — retain posts
-  // would make no sense: no one would come and publish them.
+  // disarmed — instance kill-switch, project setting, or an owner without AI
+  // (MIN-851) — retain posts would make no sense: no one would come and
+  // publish them.
   //
   // `analyze: false` (MIN-106) joins this case by a third door: the
   // client has his own classifier and refuses ours FOR THIS POST.

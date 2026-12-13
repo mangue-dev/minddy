@@ -1,10 +1,10 @@
 import "server-only";
 
-import type { AiModelRole } from "@/lib/ai-surfaces";
+import { ROLE_USAGE_KEYS, surfaceForModelKey, type AiModelRole } from "@/lib/ai-surfaces";
 import { sharedAiSource } from "@/lib/managed-services";
-import { rolesServedByOwnKeys } from "@/lib/server/ai-routes";
+import { rolesServedByOwnKeys, sharedAiServesAccount } from "@/lib/server/ai-routes";
 import { ManagedAiUnavailableError } from "@/lib/server/ai-runtime";
-import { effectiveInstanceUsagePlan } from "@/lib/server/instance-usage-plans";
+import { usesByokForSurface } from "@/lib/server/byok-usage";
 
 /**
  * Where an account's AI comes from (MIN-851): the plan's managed AI on
@@ -24,6 +24,10 @@ export type AiAvailabilitySource = "plan" | "instance" | "own_key" | "none";
  * A usage plan without access to the instance AI (MIN-864) takes the
  * instance AI away from the account: it keeps only its own keys. A plan
  * that cannot be read leaves the instance AI in place, as budget checks do.
+ *
+ * A key counts once its route names it and it can name a model for the
+ * role: a generic endpoint without a chosen model leaves the call on the
+ * shared AI (`resolveAiRuntime`), so it gives no AI of its own.
  */
 export async function aiAvailabilityFor(
   userId: string,
@@ -31,18 +35,11 @@ export async function aiAvailabilityFor(
 ): Promise<AiAvailabilitySource> {
   const shared = sharedAiSource();
   if (shared === "cloud_plan") return "plan";
-  if (shared === "instance" && (await instanceAiAllowed(userId))) return "instance";
+  if (shared === "instance" && (await sharedAiServesAccount(userId))) return "instance";
   const served = await rolesServedByOwnKeys(userId);
-  return served.has(role) ? "own_key" : "none";
-}
-
-async function instanceAiAllowed(userId: string): Promise<boolean> {
-  try {
-    return (await effectiveInstanceUsagePlan(userId))?.aiAccess !== false;
-  } catch (err) {
-    console.error("[ai-availability] usage plan unreadable, keeping the instance AI:", (err as Error).message);
-    return true;
-  }
+  if (!served.has(role)) return "none";
+  const usageKey = ROLE_USAGE_KEYS[role];
+  return (await usesByokForSurface(userId, surfaceForModelKey(usageKey), usageKey)) ? "own_key" : "none";
 }
 
 /** True when the account has any AI for this role. */

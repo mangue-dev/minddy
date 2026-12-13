@@ -21,6 +21,7 @@ import type { BoardSettings } from "@/components/feedback/feedback-settings-shar
 import { SettingsRow } from "@/components/settings/settings-ui";
 import { ssoEnvLine } from "@/lib/feedback/env-lines";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
+import { useCapability } from "@/lib/use-capability";
 
 /** Visitor identity (MIN-37). The hint says which mode is in force; the
  * owner enables SSO from the row, and once it is on manages it from a menu
@@ -47,6 +48,7 @@ export function FeedbackSsoRow({
   const [reveal, setReveal] = useState(false);
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const emailAvailable = useCapability("transactionalEmail") === "available";
 
   // Read on the client only: the row sits behind a loaded query.
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -103,8 +105,12 @@ export function FeedbackSsoRow({
   return (
     <SettingsRow
       label={t("feedbackIdentityTitle")}
-      help={t("feedbackIdentityHelp")}
-      hint={board.sso_configured ? t("feedbackIdentitySso") : t("feedbackIdentityEmail")}
+      // Without application email, visitors get no code (MIN-863): without SSO
+      // the board is read only.
+      help={emailAvailable ? t("feedbackIdentityHelp") : t("feedbackNoEmailNote")}
+      hint={board.sso_configured
+        ? t("feedbackIdentitySso")
+        : emailAvailable ? t("feedbackIdentityEmail") : t("feedbackIdentityReadOnly")}
       control={control}
     >
       {envLine && (

@@ -15,6 +15,8 @@ const h = vi.hoisted(() => ({
   managed: true,
   // A self-hosted instance whose administrator shares a key (MIN-860).
   instance: false,
+  // The usage plan of the account on a self-hosted instance (MIN-864).
+  plan: null as { aiAccess: boolean } | null,
 }));
 
 function table(name: string) {
@@ -61,6 +63,7 @@ vi.mock("@/lib/managed-services", () => {
   return { isManagedAiEnabled: () => h.managed, sharedAiSource, isSharedAiEnabled: () => sharedAiSource() !== null };
 });
 vi.mock("@/lib/server/safe-fetch", () => ({ assertPublicHttpUrl: async () => {} }));
+vi.mock("@/lib/server/instance-usage-plans", () => ({ effectiveInstanceUsagePlan: async () => h.plan }));
 
 const { getUserByok, getUserByokForProvider } = await import("./agent/model");
 const {
@@ -81,6 +84,7 @@ beforeEach(() => {
   h.tables = { user_ai_keys: [key("anthropic"), key("openai")], user_ai_usage_routes: [] };
   h.managed = true;
   h.instance = false;
+  h.plan = null;
 });
 
 const ids = (options: Array<{ id: string }>) => options.map((option) => option.id);
@@ -156,6 +160,21 @@ describe("call-type routes", () => {
     // A new credential takes nothing over: the instance AI serves every role.
     await routeUnservedUsages("user", "anthropic");
     expect(h.tables.user_ai_usage_routes).toEqual([]);
+  });
+
+  it("treats an account whose usage plan has no instance AI as an instance without one (MIN-864)", async () => {
+    h.managed = false;
+    h.instance = true;
+    h.plan = { aiAccess: false };
+    expect(ids(await getAiProviderOptions("user", "assistant_model"))).toEqual(["anthropic", "openai"]);
+    expect((await getAiRoutes("user")).assistant_model).toBeNull();
+    await expect(setAiRoute("user", "assistant_model", "minddy")).rejects.toBeInstanceOf(AiRouteError);
+    // Its first credential takes the roles it can serve, as it would without shared AI.
+    await routeUnservedUsages("user", "anthropic");
+    expect((await getAiRoutes("user")).assistant_model).toBe("anthropic");
+    // A plan with access gives the instance AI back.
+    h.plan = { aiAccess: true };
+    expect(ids(await getAiProviderOptions("user", "assistant_model"))).toContain("minddy");
   });
 
   it("keeps the minddy Cloud name on Minddy Cloud only", async () => {

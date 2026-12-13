@@ -122,4 +122,4 @@ Ein geplanter Termin startet nur, solange der Scheduler der Instanz läuft. War 
 
 Projektautomatisierungen aus früheren Versionen laufen nicht mehr und werden nicht in Routinen umgewandelt. Im [Übergangsleitfaden](/docs/automation-settings) liest du, wie du einen Workflow als Routine neu erstellst.
 
-Das Limit gilt bei verfügbarem enthaltenem Monatsbudget; ein unbeschränkter Modus mit persönlichem Schlüssel erhält kein künstliches Monatsbudget.
+Das Limit gilt bei verfügbarem enthaltenem Monatsbudget; ein unbeschränkter Modus mit persönlichem Schlüssel erhält kein künstliches Monatsbudget. Eine selbstgehostete Instanz hat kein enthaltenes Budget, daher zeigen ihre Routinen keine **Ausgabenobergrenze**.

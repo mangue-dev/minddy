@@ -149,8 +149,9 @@ OpenRouter catalog (`lib/server/ai-cost-estimate.ts`).
 The instance AI reuses the shared provider of the code (`SHARED_AI_PROVIDER`,
 stored as `"minddy"`), but never Minddy Cloud's plan semantics:
 `resolveManagedServices` reports it as `sharedAi: "instance"` while `ai`, the
-flag every budget check reads, stays off. It has no plan, quota or billing,
-and calls that bill no account (the public dictation demo, FAQ answers) never
+flag every budget check reads, stays off. It has no Stripe billing; an
+administrator may cap accounts with usage plans (MIN-864,
+`lib/server/usage.ts`), and calls that bill no account (the public dictation demo, FAQ answers) never
 spend its keys. Only Minddy Cloud's included AI is named "minddy Cloud" in the
 interface; the capability catalog reports it as `managedAi` and the instance
 AI as `instanceAi`.

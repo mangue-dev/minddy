@@ -1,5 +1,7 @@
 import "server-only";
 import { DOCUMENTATION_HELP_ORIGIN } from "@/lib/documentation-help-links";
+import { OFFICIAL_DOCUMENTATION_ORIGIN } from "@/lib/documentation-core.mjs";
+import { getDeploymentEdition } from "@/lib/env";
 import { resolveApplicationLocale } from "@/lib/locale-language";
 import { attachmentOffset, attachmentReadLimit, listConversationAttachments, readConversationAttachment, createGeneratedFile, viewDocumentImage } from "../conversation-attachments";
 import { GeneratedFileError } from "../generated-files";
@@ -9,6 +11,17 @@ import { buildInboxToolResult, type InboxReadCategory, type InboxReadState, INBO
 import { GENERATED_FILE_FORMATS } from "@/lib/generated-files";
 import { toolError, readHiddenProjects, accessibleProjects } from "./helpers";
 import { defineNumoTool } from "../tool-registry";
+
+/**
+ * Where Numo's citation of a manual article leads: the public manual for the
+ * documentation helper, the page served next to the app on minddy Cloud, and
+ * the official manual on a self-hosted instance, whose own copy is frozen at
+ * its release or absent (MIN-866).
+ */
+function citedSourceUrl(path: string, mode: string): string {
+  if (mode === "documentation") return new URL(path, DOCUMENTATION_HELP_ORIGIN).href;
+  return getDeploymentEdition() === "cloud" ? path : new URL(path, OFFICIAL_DOCUMENTATION_ORIGIN).href;
+}
 
 
 export const PERSONAL_NUMO_TOOLS = [
@@ -74,9 +87,7 @@ export const PERSONAL_NUMO_TOOLS = [
       const topic = typeof args.topic === "string" ? args.topic : "";
       const article = getKnowledgeArticle(topic, resolveApplicationLocale(ctx.locale));
       return article
-        ? { result: ctx.mode.kind === "documentation" && article.sourceUrl
-            ? { ...article, sourceUrl: new URL(article.sourceUrl, DOCUMENTATION_HELP_ORIGIN).href }
-            : article, success: true }
+        ? { result: article.sourceUrl ? { ...article, sourceUrl: citedSourceUrl(article.sourceUrl, ctx.mode.kind) } : article, success: true }
         : {
             result: {
               error: `No knowledge article found for "${topic}".`,

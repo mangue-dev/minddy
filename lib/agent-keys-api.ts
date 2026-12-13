@@ -53,7 +53,16 @@ export interface AiKey {
   resolved_feature_models?: ByokFeatureModels;
 }
 
-export async function fetchAiKeysApi(): Promise<{ keys: AiKey[] }> {
+export interface AiKeysResponse {
+  keys: AiKey[];
+  /**
+   * Whether the shared AI serves this account: false on a self-hosted
+   * instance whose usage plan gives the account no instance AI (MIN-864).
+   */
+  shared_ai?: boolean;
+}
+
+export async function fetchAiKeysApi(): Promise<AiKeysResponse> {
   return parseJson(await fetch("/api/account/ai-keys"));
 }
 
