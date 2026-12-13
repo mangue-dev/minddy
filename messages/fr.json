@@ -1021,7 +1021,7 @@
     "addContextLoading": "Chargement…",
     "contextAdminAccounts": "Admin : Comptes",
     "contextAdminCosts": "Admin : Coûts",
-    "contextAdminModels": "Admin : Modèles",
+    "contextAdminAi": "Admin : IA",
     "contextAdminTooltip": "Tableau d’administration de l’instance en contexte",
     "contextAdminInstance": "Admin : Instance",
     "contextFeedbackSelected": "{count, plural, one {# retour sélectionné} other {# retours sélectionnés}}",
@@ -5097,7 +5097,7 @@
     "pageTitle": "Administration",
     "filterPlaceholder": "Filtrer {count, plural, =0 {les sections} one {la section} other {les # sections}}…",
     "tabs": {
-      "models": "Modèles",
+      "ai": "IA",
       "accounts": "Comptes",
       "costs": "Coûts",
       "instance": "Instance"
@@ -5133,7 +5133,7 @@
       "stopGift": "Reprendre le plan réel",
       "saved": "Plan mis à jour."
     },
-    "title": "Modèles IA",
+    "title": "IA",
     "subtitle": "Chaque carte fixe les modèles d’un type de travail, pour toute l’instance. Chaque choix s’applique tout de suite.",
     "loadError": "Impossible de charger la configuration.",
     "saved": "Réglage enregistré",
@@ -5210,7 +5210,8 @@
       "catalog_unavailable": "Le catalogue des modèles de décision est indisponible. Le modèle actuel est conservé.",
       "not_a_decision_model": "Ce modèle n'est pas un modèle de décision. Le modèle actuel est conservé.",
       "compatibility_check_failed": "Ce modèle a échoué à la décision de test (refus, réponse invalide ou plus de 5 secondes). Le modèle actuel est conservé.",
-      "capability_mismatch": "Ce modèle ne correspond pas à ce champ (par exemple un modèle de chat dans un champ d'embeddings). Le modèle actuel est conservé."
+      "capability_mismatch": "Ce modèle ne correspond pas à ce champ (par exemple un modèle de chat dans un champ d'embeddings). Le modèle actuel est conservé.",
+      "provider_mismatch": "Ce modèle appartient à un autre fournisseur que celui de ce rôle. Le modèle actuel est conservé."
     },
     "quotas": {
       "usersDescription": "Chaque utilisateur est limité par le budget mensuel de son offre, toutes fonctionnalités IA confondues. La remise à zéro fait repartir le décompte à partir de maintenant ; aucune dépense n'est effacée.",
@@ -5366,7 +5367,12 @@
         "classified": "{count, plural, one {# demande à Numo classée} other {# demandes à Numo classées}}",
         "requestCount": "{count, plural, one {# demande} other {# demandes}}",
         "classifierCost": "Appels de classement"
-      }
+      },
+      "facetProvider": "Fournisseur",
+      "topProvidersTitle": "Fournisseurs les plus coûteux",
+      "unknownCostCalls": "Les dépenses n’incluent pas {count, plural, one {# appel} other {# appels}} dont le prix est inconnu.",
+      "computedCostCalls": "{count, plural, one {# appel est facturé} other {# appels sont facturés}} par minddy d’après les jetons utilisés, et non par le fournisseur.",
+      "unknownCost": "Prix inconnu"
     },
     "accounts": {
       "countLabel": "Comptes",
@@ -5555,10 +5561,6 @@
       "clearSearch": "Effacer la recherche",
       "searchEmpty": "Aucune variable ne correspond à « {query} ».",
       "themes": {
-        "ai": {
-          "title": "IA",
-          "desc": "La clé du fournisseur sur laquelle tournent les fonctionnalités IA."
-        },
         "administrators": {
           "title": "Administrateurs",
           "desc": "Qui peut ouvrir cette administration. Chaque changement ici est annoncé à tous les administrateurs."
@@ -5654,10 +5656,6 @@
       "emailSubject": "Une variable de l’instance a été modifiée",
       "emailBody": "{actor} a modifié une variable de votre instance minddy. Consultez le changement dans l’administration : {link}\n\nSi vous n’attendiez pas ce changement, vérifiez l’historique et sécurisez les comptes administrateurs.",
       "vars": {
-        "OPENROUTER_API_KEY": {
-          "label": "IA de l’instance (facultatif)",
-          "desc": "Une clé OpenRouter partagée avec tous les comptes de cette instance. Sans elle, chaque personne ajoute sa propre clé de fournisseur dans Paramètres → IA, ce qu’elle peut aussi faire avec elle."
-        },
         "ADMIN_EMAILS": {
           "label": "Adresses des administrateurs",
           "desc": "Adresses confirmées qui peuvent ouvrir cette administration, séparées par des virgules. Chacune exige encore l’authentification à deux facteurs."
@@ -5797,6 +5795,23 @@
       "offTitle": "Désactiver le relais de minddy ?",
       "offDescription": "Les comptes GitHub et GitLab connectés par le relais ne fonctionneront plus tant que vous n'aurez pas configuré votre propre application et ne les aurez pas reconnectés.",
       "offConfirm": "Désactiver"
+    },
+    "providerSelectLabel": "Fournisseur de {role}",
+    "providerFieldLabel": "Fournisseur de {role}",
+    "providerUnavailable": "{provider} n’est plus un fournisseur de cette instance : ce rôle tourne donc sur {fallback}, avec son modèle par défaut.",
+    "aiProviders": {
+      "title": "Fournisseurs",
+      "desc": "Les fournisseurs d’IA sur lesquels tourne l’IA de l’instance, pour tous les comptes. Chaque compte peut toujours ajouter sa propre clé dans Paramètres → IA.",
+      "fileSource": "Défini dans le fichier de configuration",
+      "empty": "Aucun fournisseur pour l’instant. Tant que vous n’en ajoutez pas, chaque compte ajoute sa propre clé dans Paramètres → IA.",
+      "removeDescription": "Retirer {provider} de l’IA de l’instance ? Les modèles qu’il fait tourner passent sur un autre fournisseur, ou s’arrêtent s’il n’en reste aucun.",
+      "unconfirmed": "Le fournisseur n’a pas répondu : une clé n’est pas encore confirmée. L’IA de l’instance l’utilise quand même ; si ses appels échouent, vérifiez la clé.",
+      "footer": "Les clés sont stockées chiffrées. Chaque fournisseur facture les appels de cette instance au compte auquel appartient la clé.",
+      "added": "{provider} ajouté : {text, plural, =0 {aucun modèle de langage} one {# modèle de langage} other {# modèles de langage}}, {embedding, plural, =0 {aucun modèle d’embeddings} one {# modèle d’embeddings} other {# modèles d’embeddings}}, {transcription, plural, =0 {aucun modèle de transcription} one {# modèle de transcription} other {# modèles de transcription}}.",
+      "removed": "{provider} retiré.",
+      "roleProvider": "Fournisseur",
+      "roleUnserved": "Aucun fournisseur de cette instance ne propose ce type de modèle. Ajoutez-en un qui le fait dans Fournisseurs.",
+      "reauthDescription": "Saisissez le code de votre application d’authentification pour modifier les fournisseurs de l’IA de l’instance."
     }
   },
   "Legal": {

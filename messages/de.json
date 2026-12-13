@@ -1021,7 +1021,7 @@
     "addContextLoading": "Wird geladen…",
     "contextAdminAccounts": "Admin: Konten",
     "contextAdminCosts": "Admin: Kosten",
-    "contextAdminModels": "Admin: Modelle",
+    "contextAdminAi": "Admin: KI",
     "contextAdminTooltip": "Admin-Dashboard der Instanz im Kontext",
     "contextAdminInstance": "Admin: Instanz",
     "contextFeedbackSelected": "{count, plural, one {# Feedback ausgewählt} other {# Feedbacks ausgewählt}}",
@@ -5097,7 +5097,7 @@
     "pageTitle": "Administration",
     "filterPlaceholder": "{count, plural, =0 {Admin-Bereiche} one {# Admin-Bereich} other {# Admin-Bereiche}} filtern…",
     "tabs": {
-      "models": "Modelle",
+      "ai": "KI",
       "accounts": "Konten",
       "costs": "Kosten",
       "instance": "Instanz"
@@ -5133,7 +5133,7 @@
       "stopGift": "Echten Plan wiederherstellen",
       "saved": "Plan aktualisiert."
     },
-    "title": "KI-Modelle",
+    "title": "KI",
     "subtitle": "Jede Karte legt die Modelle für eine Art von Arbeit fest, für die ganze Instanz. Jede Auswahl gilt sofort.",
     "loadError": "Die Konfiguration konnte nicht geladen werden.",
     "saved": "Einstellung gespeichert",
@@ -5210,7 +5210,8 @@
       "catalog_unavailable": "Der Katalog der Entscheidungsmodelle ist nicht verfügbar. Das aktuelle Modell bleibt erhalten.",
       "not_a_decision_model": "Dieses Modell ist kein Entscheidungsmodell. Das aktuelle Modell bleibt erhalten.",
       "compatibility_check_failed": "Dieses Modell hat die Testentscheidung nicht bestanden (abgelehnt, ungültig oder langsamer als 5 Sekunden). Das aktuelle Modell bleibt erhalten.",
-      "capability_mismatch": "Dieses Modell passt nicht zu diesem Feld (zum Beispiel ein Chatmodell in einem Embedding-Feld). Das aktuelle Modell wurde beibehalten."
+      "capability_mismatch": "Dieses Modell passt nicht zu diesem Feld (zum Beispiel ein Chatmodell in einem Embedding-Feld). Das aktuelle Modell wurde beibehalten.",
+      "provider_mismatch": "Dieses Modell gehört zu einem anderen Anbieter als dem dieser Rolle. Das aktuelle Modell wurde beibehalten."
     },
     "quotas": {
       "usersDescription": "Das monatliche Budget des Plans begrenzt die Nutzung jedes Nutzers über alle KI-Funktionen hinweg. Beim Zurücksetzen beginnt die Zählung ab diesem Zeitpunkt neu; bisherige Nutzung wird nicht gelöscht.",
@@ -5366,7 +5367,12 @@
         "classified": "{count, plural, one {# Numo-Anfrage eingeordnet} other {# Numo-Anfragen eingeordnet}}",
         "requestCount": "{count, plural, one {# Anfrage} other {# Anfragen}}",
         "classifierCost": "Einordnungsaufrufe"
-      }
+      },
+      "facetProvider": "Anbieter",
+      "topProvidersTitle": "Teuerste Anbieter",
+      "unknownCostCalls": "Die Ausgaben enthalten {count, plural, one {# Aufruf} other {# Aufrufe}} mit unbekanntem Preis nicht.",
+      "computedCostCalls": "{count, plural, one {# Aufruf wird} other {# Aufrufe werden}} von minddy anhand der verwendeten Tokens berechnet, nicht vom Anbieter.",
+      "unknownCost": "Preis unbekannt"
     },
     "accounts": {
       "countLabel": "Konten",
@@ -5555,10 +5561,6 @@
       "clearSearch": "Suche löschen",
       "searchEmpty": "Keine Variable passt zu „{query}“.",
       "themes": {
-        "ai": {
-          "title": "KI",
-          "desc": "Der Anbieterschlüssel, mit dem die KI-Funktionen laufen."
-        },
         "administrators": {
           "title": "Administratoren",
           "desc": "Wer dieses Dashboard öffnen darf. Jede Änderung hier wird allen Administratoren angekündigt."
@@ -5654,10 +5656,6 @@
       "emailSubject": "Eine Variable der Instanz wurde geändert",
       "emailBody": "{actor} hat eine Variable deiner minddy-Instanz geändert. Sieh dir die Änderung im Admin-Dashboard an: {link}\n\nWenn du diese Änderung nicht erwartet hast, prüfe dort den Verlauf und sichere die Administratorkonten.",
       "vars": {
-        "OPENROUTER_API_KEY": {
-          "label": "Instanz-KI (optional)",
-          "desc": "Ein OpenRouter-Schlüssel, den alle Konten dieser Instanz nutzen. Ohne ihn fügt jede Person in Einstellungen → KI ihren eigenen Anbieterschlüssel hinzu, was auch mit ihm möglich bleibt."
-        },
         "ADMIN_EMAILS": {
           "label": "Administratoradressen",
           "desc": "Bestätigte Adressen, die dieses Dashboard öffnen dürfen, durch Kommas getrennt. Jede braucht weiterhin die Zwei-Faktor-Authentifizierung."
@@ -5797,6 +5795,23 @@
       "offTitle": "Relay von minddy ausschalten?",
       "offDescription": "Über das Relay verbundene GitHub- und GitLab-Konten funktionieren nicht mehr, bis du deine eigene App eingerichtet und sie neu verbunden hast.",
       "offConfirm": "Ausschalten"
+    },
+    "providerSelectLabel": "Anbieter für {role}",
+    "providerFieldLabel": "Anbieter für {role}",
+    "providerUnavailable": "{provider} ist kein Anbieter dieser Instanz mehr, daher läuft diese Rolle über {fallback} mit dessen Standardmodell.",
+    "aiProviders": {
+      "title": "Anbieter",
+      "desc": "Die KI-Anbieter, über die die Instanz-KI für alle Konten läuft. Jedes Konto kann weiterhin unter Einstellungen → KI einen eigenen Schlüssel hinzufügen.",
+      "fileSource": "In der Konfigurationsdatei festgelegt",
+      "empty": "Noch kein Anbieter. Solange du keinen hinzufügst, fügt jedes Konto unter Einstellungen → KI einen eigenen Schlüssel hinzu.",
+      "removeDescription": "{provider} aus der Instanz-KI entfernen? Die Modelle, die darüber laufen, wechseln zu einem anderen Anbieter oder stoppen, wenn keiner mehr übrig ist.",
+      "unconfirmed": "Der Anbieter hat nicht geantwortet, daher ist ein Schlüssel noch nicht bestätigt. Die Instanz-KI nutzt ihn trotzdem: Wenn ihre Aufrufe fehlschlagen, prüfe den Schlüssel.",
+      "footer": "Schlüssel werden verschlüsselt gespeichert. Jeder Anbieter rechnet die Aufrufe dieser Instanz über das Konto ab, dem der Schlüssel gehört.",
+      "added": "{provider} hinzugefügt: {text, plural, =0 {kein Sprachmodell} one {# Sprachmodell} other {# Sprachmodelle}}, {embedding, plural, =0 {kein Embedding-Modell} one {# Embedding-Modell} other {# Embedding-Modelle}}, {transcription, plural, =0 {kein Spracherkennungsmodell} one {# Spracherkennungsmodell} other {# Spracherkennungsmodelle}}.",
+      "removed": "{provider} entfernt.",
+      "roleProvider": "Anbieter",
+      "roleUnserved": "Kein Anbieter dieser Instanz bietet diese Art von Modell an. Füge unter Anbieter einen hinzu, der das kann.",
+      "reauthDescription": "Gib den Code aus deiner Authenticator-App ein, um die Anbieter der Instanz-KI zu ändern."
     }
   },
   "Legal": {

@@ -143,7 +143,7 @@ describe("PATCH /api/admin/app-config — embedding models (MIN-717)", () => {
   it("stores an issue embedding model that matches its capability", async () => {
     const response = await patch({ key: "issue_embedding_model", value: "openai/text-embedding-3-large" });
     expect(response.status).toBe(200);
-    expect(validateCatalogCapabilityChoice).toHaveBeenCalledWith("openai/text-embedding-3-large", "embedding");
+    expect(validateCatalogCapabilityChoice).toHaveBeenCalledWith("openai/text-embedding-3-large", "embedding", undefined, "openrouter");
     expect(setAppConfigValue).toHaveBeenCalledWith("issue_embedding_model", "openai/text-embedding-3-large");
   });
 
@@ -159,6 +159,44 @@ describe("PATCH /api/admin/app-config — embedding models (MIN-717)", () => {
     await patch({ key: "llm_model_standard", value: "deepseek/deepseek-v4-flash" });
     expect(validateCatalogCapabilityChoice).not.toHaveBeenCalled();
     expect(setAppConfigValue).toHaveBeenCalledWith("llm_model_standard", "deepseek/deepseek-v4-flash");
+  });
+});
+
+describe("PATCH /api/admin/app-config — a role's provider (MIN-852)", () => {
+  it("stores a shared provider and refuses any other", async () => {
+    expect((await patch({ key: "llm_provider", value: "openai" })).status).toBe(200);
+    expect(setAppConfigValue).toHaveBeenCalledWith("llm_provider", "openai");
+    // Every provider an account can connect is one (MIN-852), but only for a role it serves.
+    expect((await patch({ key: "llm_provider", value: "anthropic" })).status).toBe(200);
+    const unknown = await patch({ key: "llm_provider", value: "lmstudio" });
+    expect(unknown.status).toBe(400);
+    await expect(unknown.json()).resolves.toMatchObject({ code: "invalid_provider" });
+    const unserved = await patch({ key: "issue_embedding_model_provider", value: "anthropic" });
+    expect(unserved.status).toBe(400);
+    await expect(unserved.json()).resolves.toMatchObject({ code: "invalid_provider" });
+  });
+
+  it("checks a role's model in the catalog of its provider", async () => {
+    getAppConfigValues.mockResolvedValue({ llm_provider: "openai" });
+    expect((await patch({ key: "llm_model_light", value: "gpt-5.2-mini" })).status).toBe(200);
+    expect(validateCatalogCapabilityChoice).toHaveBeenCalledWith("gpt-5.2-mini", "text", undefined, "openai");
+
+    validateCatalogCapabilityChoice.mockResolvedValue({ ok: false, code: "capability_mismatch" });
+    expect((await patch({ key: "llm_model_light", value: "gpt-9" })).status).toBe(400);
+    expect(setAppConfigValue).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses another provider's model id and keeps its provider row on save", async () => {
+    getAppConfigValues.mockResolvedValue({ llm_provider: "openai" });
+    const openRouterId = await patch({ key: "llm_model_light", value: "openai/gpt-5.2-mini" });
+    expect(openRouterId.status).toBe(400);
+    await expect(openRouterId.json()).resolves.toMatchObject({ code: "provider_mismatch" });
+
+    getAppConfigValues.mockResolvedValue({});
+    const nativeId = await patch({ key: "llm_model_light", value: "gpt-5.2-mini" });
+    expect(nativeId.status).toBe(400);
+    await expect(nativeId.json()).resolves.toMatchObject({ code: "provider_mismatch" });
+    expect(clearAppConfigValue).not.toHaveBeenCalledWith("llm_provider");
   });
 });
 

@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import React, { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextIntlClientProvider } from "next-intl";
+import messages from "@/messages/en.json";
+
+const patch = vi.hoisted(() => vi.fn<(key: string, value: string) => Promise<void>>());
+vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("@/components/model-logo", () => ({ ProviderLogo: () => null }));
+vi.mock("@/components/settings/settings-ui", () => ({
+  SettingsRow: ({ label, hint, control }: { label: React.ReactNode; hint: React.ReactNode; control: React.ReactNode }) => (
+    <div data-row>{label}<p data-hint>{hint}</p>{control}</div>
+  ),
+}));
+// The Radix select, as a native one: its options and its change.
+vi.mock("@/components/ui/select", () => {
+  const Ctx = React.createContext<{ value: string; onValueChange: (value: string) => void; label?: string }>({
+    value: "",
+    onValueChange: () => {},
+  });
+  return {
+    Select: ({ value, onValueChange, children }: { value: string; onValueChange: (value: string) => void; children: React.ReactNode }) => (
+      <Ctx.Provider value={{ value, onValueChange }}>{children}</Ctx.Provider>
+    ),
+    SelectTrigger: () => null,
+    SelectValue: () => null,
+    SelectContent: ({ children }: { children: React.ReactNode }) => {
+      const ctx = React.useContext(Ctx);
+      return (
+        <select aria-label="provider" value={ctx.value} onChange={(event) => ctx.onValueChange(event.target.value)}>
+          {children}
+        </select>
+      );
+    },
+    SelectItem: ({ value, disabled }: { value: string; disabled?: boolean }) => (
+      <option value={value} disabled={disabled}>{value}</option>
+    ),
+  };
+});
+vi.mock("@/components/admin/admin-models-shared", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/components/admin/admin-models-shared")>()),
+  patchConfig: patch,
+}));
+
+import { RoleProviderRow } from "./admin-models-rows";
+import { roleProviderState } from "./admin-models-shared";
+import { getAiConfigField, type AiConfigField } from "@/lib/ai-model-config";
+
+const field = (key: string): AiConfigField => {
+  const found = getAiConfigField(key);
+  if (!found) throw new Error(key);
+  return found;
+};
+const tiers = ["llm_model_light", "llm_model_standard", "llm_model_complex"].map(field);
+
+let root: Root;
+let container: HTMLDivElement;
+beforeEach(() => {
+  patch.mockReset().mockResolvedValue(undefined);
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+function render(node: React.ReactNode) {
+  act(() => {
+    root.render(<NextIntlClientProvider locale="en" messages={messages}>{node}</NextIntlClientProvider>);
+  });
+}
+
+describe("roleProviderState (MIN-852)", () => {
+  it("offers only the providers that serve the role", () => {
+    const state = roleProviderState("issue_embedding_model", {}, ["anthropic", "openai"]);
+    expect(state).toMatchObject({ serving: ["openai"], listed: "openai", unavailable: false });
+  });
+
+  it("runs a role whose provider left on the default one", () => {
+    const state = roleProviderState("llm_model_light", { llm_provider: "google" }, ["anthropic"]);
+    expect(state).toMatchObject({ chosen: "google", listed: "anthropic", unavailable: true });
+  });
+});
+
+describe("RoleProviderRow (MIN-852)", () => {
+  it("moves the three language-model tiers together and clears their models", async () => {
+    const saved: Record<string, string> = {};
+    render(
+      <RoleProviderRow
+        modelFields={tiers}
+        roleLabel="Language models"
+        values={{ llm_provider: "openrouter", llm_model_standard: "openai/gpt-5.5" }}
+        providers={["openrouter", "anthropic"]}
+        onSaved={(key, value) => { saved[key] = value; }}
+      />,
+    );
+    const select = container.querySelector("select") as HTMLSelectElement;
+    expect([...select.options].map((option) => option.value)).toEqual(["openrouter", "anthropic"]);
+
+    await act(async () => {
+      select.value = "anthropic";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(patch.mock.calls).toEqual([["llm_provider", "anthropic"], ["llm_model_standard", ""]]);
+    expect(saved).toEqual({ llm_provider: "anthropic", llm_model_standard: "" });
+  });
+
+  it("says what to add when no provider of the instance serves the role", () => {
+    render(
+      <RoleProviderRow
+        modelFields={[field("issue_embedding_model")]}
+        roleLabel="Embeddings"
+        values={{}}
+        providers={["anthropic"]}
+        onSaved={() => {}}
+      />,
+    );
+    expect(container.querySelector("select")).toBeNull();
+    expect(container.textContent).toContain(messages.Admin.aiProviders.roleUnserved);
+  });
+});

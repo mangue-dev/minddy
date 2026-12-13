@@ -15,9 +15,10 @@ import {
   fetchAdminUserDetails,
   setAdminPlanOverride,
 } from "@/lib/server/admin-users";
-import { AI_MODEL_CONFIG_FIELDS } from "@/lib/ai-model-config";
+import { AI_MODEL_CONFIG_FIELDS, getAiConfigField } from "@/lib/ai-model-config";
 import { buildModelConfigFile } from "@/lib/ai-model-config-file";
 import { getFinanceSummary } from "@/lib/server/finance";
+import { sharedAiProviders } from "@/lib/managed-services";
 import {
   ADMIN_COST_GROUPS,
   costGroupOf,
@@ -126,7 +127,10 @@ const MODEL_KEYS_HINT =
   "llm_model_complex), a tier reasoning level (llm_reasoning_level_light, _standard, _complex), a role model " +
   "(issue_embedding_model, transcription_model, jev_model), decision_engine (model or llm), numo_wake_daily_limit " +
   "or a provider default for personal keys (byok_default_<provider>_llm_model_<tier>, " +
-  "byok_default_<provider>_llm_reasoning_level_<tier> for OpenAI, Anthropic and Google, other byok_default_* models).";
+  "byok_default_<provider>_llm_reasoning_level_<tier> for OpenAI, Anthropic and Google, other byok_default_* models). " +
+  "On a self-hosted instance, <role>_provider (llm_model_light_provider, issue_embedding_model_provider…) says which " +
+  "shared provider runs the role (openrouter or openai, among shared_ai_providers); an OpenRouter model id names its " +
+  "vendor (openai/gpt-5.2), an OpenAI one does not (gpt-5.2). Set the provider and the model in the same change.";
 
 export const ADMIN_ASSISTANT_TOOLS: AssistantToolDef[] = [
   {
@@ -187,13 +191,14 @@ export const ADMIN_ASSISTANT_TOOLS: AssistantToolDef[] = [
     function: {
       name: "admin_get_costs",
       description:
-        `INSTANCE ADMIN. Read what the AI providers cost this instance, the same figures as the admin Costs tab: totals in USD (spend, requests, tokens, cost per million tokens, cache hit rate) with their change against the previous period of the same length, the most expensive features and models, spend per feature family, and the spend per day. Optional filters narrow everything like the tab's menus: a feature family (${ADMIN_COST_GROUPS.join(", ")}) or a model id. Calls made with members' personal keys are never recorded, so they are not part of these figures. Aggregates only: no account, project or prompt. Read-only.`,
+        `INSTANCE ADMIN. Read what the AI providers cost this instance, the same figures as the admin Costs tab: totals in USD (spend, requests, tokens, cost per million tokens, cache hit rate) with their change against the previous period of the same length, the most expensive features, models and providers, spend per feature family, and the spend per day. \`unknown_cost_requests\` counts requests whose price is unknown, left out of the spend; \`computed_cost_requests\` those priced from their tokens rather than by the provider. Optional filters narrow everything like the tab's menus: a feature family (${ADMIN_COST_GROUPS.join(", ")}), a model id or a provider id. Calls made with members' personal keys are never recorded, so they are not part of these figures. Aggregates only: no account, project or prompt. Read-only.`,
       parameters: {
         type: "object",
         properties: {
           days: { type: "integer", minimum: 1, maximum: 365, description: "Period length in days, ending today (default 30)." },
           family: { type: "string", enum: ADMIN_COST_GROUPS, description: "Only this feature family." },
           model: { type: "string", description: "Only this model id (as returned in top_models)." },
+          provider: { type: "string", description: "Only this provider id (as returned in by_provider), such as openrouter or openai." },
         },
       },
     },
@@ -313,7 +318,10 @@ async function readModels(): Promise<AdminToolResult> {
     value: values[field.key] ?? null,
     default: field.fallback || null,
   }));
-  return { result: { settings, file: buildModelConfigFile(values) }, success: true };
+  return {
+    result: { settings, shared_ai_providers: sharedAiProviders(), file: buildModelConfigFile(values) },
+    success: true,
+  };
 }
 
 const round = (value: number | null, digits = 4) =>
@@ -329,6 +337,7 @@ async function readCosts(args: Record<string, unknown>): Promise<AdminToolResult
   const filters: CostFilters = {
     group: family,
     model: typeof args.model === "string" && args.model.trim() ? args.model.trim() : "all",
+    provider: typeof args.provider === "string" && args.provider.trim() ? args.provider.trim() : "all",
   };
   const summary = await getFinanceSummary({ days });
   const { current, previous } = splitPeriods(filterCostRows(summary.breakdown, filters), summary.windowStartDay);
@@ -340,6 +349,8 @@ async function readCosts(args: Record<string, unknown>): Promise<AdminToolResult
     tokens: value.tokens,
     cost_per_million_tokens_usd: round(value.costPerMillion),
     cache_hit_rate: round(value.cacheHitRate, 3),
+    unknown_cost_requests: value.unknownCostCalls,
+    computed_cost_requests: value.computedCostCalls,
   });
   const change = (now: number | null, then: number | null) =>
     previous.length > 0 ? round(relativeChange(now, then), 3) : null;
@@ -349,7 +360,7 @@ async function readCosts(args: Record<string, unknown>): Promise<AdminToolResult
   return {
     result: {
       period: { days: summary.windowDays, from: summary.windowStartDay, to: dayList[dayList.length - 1] },
-      filters: { family, model: filters.model },
+      filters: { family, model: filters.model, provider: filters.provider },
       currency: "USD",
       totals: totalsOut(totals),
       previous_period: previous.length > 0 ? totalsOut(before) : null,
@@ -378,6 +389,12 @@ async function readCosts(args: Record<string, unknown>): Promise<AdminToolResult
         spend_usd: round(entry.costUsd),
         share: share(entry.costUsd),
       })),
+      by_provider: rankBy(current, (row) => row.provider).map((entry) => ({
+        provider: entry.key || null,
+        spend_usd: round(entry.costUsd),
+        share: share(entry.costUsd),
+        requests: entry.calls,
+      })),
       // Days without a call are zeros; a long period stays short enough to read.
       spend_per_day_usd: dayList.map((day, index) => ({ day, spend: round(perDay[index]) })),
     },
@@ -396,13 +413,20 @@ async function updateModels(args: Record<string, unknown>): Promise<AdminToolRes
     changes.push({ key, value });
   }
   // Every value is checked before the first write: one refusal changes nothing.
+  // A role's model is checked against the provider the same batch sets.
+  const pending = Object.fromEntries(changes.map((change) => [change.key, change.value.trim()]));
   for (const change of changes) {
-    const check = await checkAiConfigValue(change.key, change.value);
+    const check = await checkAiConfigValue(change.key, change.value, { pending });
     if (!check.ok) return adminError(`${change.key}: ${check.error}`);
   }
+  // Provider rows first, so each model is written next to its provider.
+  const ordered = [
+    ...changes.filter((change) => getAiConfigField(change.key)?.kind === "provider"),
+    ...changes.filter((change) => getAiConfigField(change.key)?.kind !== "provider"),
+  ];
   const applied: Array<{ key: string; value: string | null }> = [];
-  for (const change of changes) {
-    const write = await writeAiConfigValue(change.key, change.value);
+  for (const change of ordered) {
+    const write = await writeAiConfigValue(change.key, change.value, { pending });
     if (!write.ok) return adminError(`${change.key}: ${write.error}`);
     applied.push({ key: write.key, value: write.value || null });
   }

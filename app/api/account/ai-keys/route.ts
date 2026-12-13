@@ -6,21 +6,15 @@ import { randomUUID } from "node:crypto";
 
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { getServiceClient } from "@/lib/supabase-service";
-import { assertPublicHttpUrl } from "@/lib/server/safe-fetch";
 import { encryptUserAiKey, keyPrefix } from "@/lib/server/agent/byok-credentials";
 import { decodeUserAiKeyRow, encodeUserAiKeyRow,
   shouldProtectUserAiKeys, type UserAiKeyRow } from
   "@/lib/server/user-ai-key-content";
 import {
-  BYOK_PROBE_RETRY_AFTER_SECONDS,
-  probeByokKey,
-} from "@/lib/server/agent/byok-validate";
-import {
-  getAgentProvider,
-  isKnownAgentProvider,
-  normalizeBaseUrl,
-  resolveProviderBaseUrl,
-} from "@/lib/agent-providers";
+  probeProviderCredential,
+  readProviderCredentialInput,
+} from "@/lib/server/ai-provider-credential-input";
+import { isKnownAgentProvider } from "@/lib/agent-providers";
 import { parseByokFeatureModels } from "@/lib/ai-surfaces";
 import { BYOK_MODEL_KEYS } from "@/lib/ai-surfaces";
 import { resolveByokFeatureDefaultModel } from "@/lib/server/model-defaults";
@@ -55,9 +49,6 @@ import { getActiveByokModelCatalog } from "@/lib/server/agent/models-catalog";
 const STORED =
   "id, user_id, provider, key_encrypted, key_prefix, base_url, created_at, updated_at, last_used_at, validated_at, feature_models, encrypted_content, encryption_version, content_revision";
 
-// Wide bounds: an actual API key and base URL fit well below.
-const MAX_KEY_LENGTH = 1024;
-const MAX_BASE_URL_LENGTH = 2048;
 
 interface SanitizedAiKeyRow {
   id: string;
@@ -131,17 +122,6 @@ async function decorateAiKey(
   };
 }
 
-function isHttpEndpointUrl(raw: string): boolean {
-  try {
-    const url = new URL(raw);
-    return (
-      (url.protocol === "http:" || url.protocol === "https:") && !!url.hostname
-    );
-  } catch {
-    return false;
-  }
-}
-
 export async function GET(request: NextRequest) {
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
@@ -196,67 +176,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const key = typeof body.key === "string" ? body.key.trim() : "";
-  const provider =
-    typeof body.provider === "string" ? body.provider.trim() : "";
-  if (!isKnownAgentProvider(provider)) {
-    return NextResponse.json(
-      { error: "Unsupported provider" },
-      { status: 400 },
-    );
-  }
-  if (!key)
-    return NextResponse.json({ error: "Missing key" }, { status: 400 });
-  if (key.length > MAX_KEY_LENGTH) {
-    return NextResponse.json({ error: "Invalid key" }, { status: 400 });
-  }
-
-  // The generic provider needs a base URL, held to the anti-SSRF guard.
-  const def = getAgentProvider(provider)!;
-  let baseUrl: string | null = null;
-  if (def.requiresBaseUrl) {
-    const raw = typeof body.base_url === "string" ? body.base_url.trim() : "";
-    if (raw.length > MAX_BASE_URL_LENGTH || !isHttpEndpointUrl(raw)) {
-      return NextResponse.json({ error: "Invalid base URL" }, { status: 400 });
-    }
-    try {
-      await assertPublicHttpUrl(raw);
-    } catch {
-      return NextResponse.json({ error: "Invalid base URL" }, { status: 400 });
-    }
-    baseUrl = normalizeBaseUrl(raw);
-  }
+  // The same checks as the instance AI's providers (MIN-852).
+  const input = await readProviderCredentialInput(body);
+  if (!input.ok) return input.response;
+  const { provider, key, baseUrl } = input.value;
 
   // The key is presented to the provider before being stored (MIN-344): its
-  // mere presence lifts the usage ceiling. A clear refusal (401/403) goes back
-  // to the user at once, since a dead key helps nobody. An `unknown` verdict
-  // (provider unreachable) stores the key without a validation date: it lifts
-  // nothing, and `getUserByok` tries again on first use.
-  const effectiveBaseUrl = resolveProviderBaseUrl(provider, baseUrl);
-  const verdict = effectiveBaseUrl
-    ? await probeByokKey({
-        provider,
-        apiKey: key,
-        baseUrl: effectiveBaseUrl,
-        rateLimitKey: auth.user.id,
-      })
-    : "unknown";
-  if (verdict === "rate_limited") {
-    return NextResponse.json(
-      {
-        error: "Too many provider validation requests",
-        retry_after: BYOK_PROBE_RETRY_AFTER_SECONDS,
-      },
-      {
-        status: 429,
-        headers: { "Retry-After": String(BYOK_PROBE_RETRY_AFTER_SECONDS) },
-      },
-    );
-  }
-  if (verdict === "invalid") {
-    const t = await getTranslations("ApiErrors");
-    return NextResponse.json({ error: t("aiKeyRejected") }, { status: 400 });
-  }
+  // mere presence lifts the usage ceiling. An `unknown` verdict (provider
+  // unreachable) stores the key without a validation date: it lifts nothing,
+  // and `getUserByok` tries again on first use.
+  const probe = await probeProviderCredential(input.value, auth.user.id);
+  if (!probe.ok) return probe.response;
+  const verdict = probe.value;
 
   const service = getServiceClient();
   let data: UserAiKeyRow | null = null;

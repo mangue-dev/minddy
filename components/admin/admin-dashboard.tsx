@@ -70,7 +70,7 @@ const AdminCostsDashboard = dynamic(
  * settings. The filter searches the sections inside those tabs, then opens
  * and highlights the selected section.
  *
- * The current tab lives in the URL (`?tab=`) — a link to `/admin?tab=models`
+ * The current tab lives in the URL (`?tab=`) — a link to `/admin?tab=ai`
  * reopens the correct view.
  *
  * Access locked on the server side by `app/(app)/admin/layout.tsx`.
@@ -82,7 +82,7 @@ const DEFAULT_TAB: AdminTab = DEFAULT_ADMIN_TAB;
 const ICONS: Record<AdminTab, AppIcon> = {
   accounts: UserGroupIcon,
   costs: CircleDollarSign,
-  models: BotIcon,
+  ai: BotIcon,
   instance: ServerStack01Icon,
 };
 
@@ -345,7 +345,7 @@ export function AdminDashboard() {
             <AdminHeaderSlotContext.Provider value={headerHost}>
               {active === "accounts" && <AdminAccountsDashboard />}
               {active === "costs" && <AdminCostsDashboard />}
-              {active === "models" && <AdminModelsDashboard />}
+              {active === "ai" && <AdminModelsDashboard />}
               {active === "instance" && <AdminInstanceDashboard />}
             </AdminHeaderSlotContext.Provider>
           </div>

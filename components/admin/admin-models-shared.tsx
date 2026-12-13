@@ -4,8 +4,19 @@ import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MessageKey } from "@/lib/i18n-keys";
-import type { AiConfigField } from "@/lib/ai-model-config";
+import {
+  getAiConfigField,
+  providerConfigKey,
+  providerDefaultModelKey,
+  type AiConfigField,
+} from "@/lib/ai-model-config";
+import {
+  defaultInstanceAiProvider,
+  isInstanceAiProvider,
+  type InstanceAiProviderId,
+} from "@/lib/instance-ai-providers";
 import type { ModelConfigFileError } from "@/lib/ai-model-config-file";
+import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
 
 export type ConfigValues = Record<string, string | null>;
 
@@ -42,7 +53,56 @@ export const DECISION_MODEL_ERROR_KEYS: Record<string, AdminKey> = {
   compatibility_check_failed: "decisionModelErrors.compatibility_check_failed",
   // Embedding and transcription fields are checked against their catalog family (MIN-717).
   capability_mismatch: "decisionModelErrors.capability_mismatch",
+  // A model of another provider than the role's (MIN-852).
+  provider_mismatch: "decisionModelErrors.provider_mismatch",
 };
+
+/**
+ * Where a role's model runs on a self-hosted instance (MIN-852), read the
+ * way the runtime reads it (`resolveFromValues`).
+ */
+export interface RoleProviderState {
+  /** The provider row as stored (`llm_provider` for the language models); `null` when unset. */
+  stored: InstanceAiProviderId | null;
+  /** The provider the role is set to: its row, else OpenRouter for a set model, else the default. */
+  chosen: InstanceAiProviderId;
+  /** The provider whose catalog the picker lists, and that runs the role. */
+  listed: InstanceAiProviderId;
+  /** The providers of the instance that offer this kind of model. */
+  serving: InstanceAiProviderId[];
+  /** Set when `chosen` is not a provider of the instance: the role runs on `listed` with its default model. */
+  unavailable: boolean;
+}
+
+export function roleProviderState(
+  modelKey: string,
+  values: ConfigValues,
+  providers: readonly InstanceAiProviderId[],
+): RoleProviderState {
+  const raw = values[providerConfigKey(modelKey)]?.trim() ?? "";
+  const stored = isInstanceAiProvider(raw) ? raw : null;
+  const serving = providers.filter((provider) => providerSupportsModelKey(provider, modelKey));
+  const fallback = defaultInstanceAiProvider(providers, modelKey);
+  const chosen = stored ?? (values[modelKey]?.trim() ? "openrouter" : fallback);
+  // Without any shared provider there is nothing to fall back on.
+  const unavailable = providers.length > 0 && !serving.includes(chosen);
+  return { stored, chosen, listed: unavailable ? fallback : chosen, serving, unavailable };
+}
+
+/**
+ * The model a role runs by default on a provider: the role's built-in model
+ * on OpenRouter, the provider's own default otherwise (MIN-852).
+ */
+export function roleDefaultModel(
+  field: AiConfigField,
+  provider: InstanceAiProviderId,
+  values: ConfigValues,
+): string | null {
+  if (provider === "openrouter") return field.fallback || null;
+  const key = providerDefaultModelKey(provider, field.key);
+  if (!key) return null;
+  return values[key]?.trim() || getAiConfigField(key)?.fallback || null;
+}
 
 /** Import refusals — typed table, no key assembled at runtime. */
 export const FILE_ERROR_KEYS: Record<ModelConfigFileError | "refused", AdminKey> = {
@@ -62,6 +122,12 @@ export function useFieldLabel() {
   return useCallback(
     (field: AiConfigField): string => {
       if (field.adminLabel) return field.adminLabel;
+      // A role's provider (MIN-852) is named after its role.
+      const modelField = field.kind === "provider" && field.modelKey ? getAiConfigField(field.modelKey) : undefined;
+      if (modelField) {
+        const roleKey = `fields.${modelField.key}.label` as AdminKey;
+        return t("providerFieldLabel", { role: t.has(roleKey) ? t(roleKey) : modelField.key });
+      }
       const key = `fields.${field.key}.label` as AdminKey;
       return t.has(key) ? t(key) : field.key;
     },

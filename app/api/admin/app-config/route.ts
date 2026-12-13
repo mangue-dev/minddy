@@ -5,6 +5,7 @@ import {
   readAiConfigValues,
   writeAiConfigValue,
 } from "@/lib/server/admin-model-config";
+import { sharedAiProviders } from "@/lib/managed-services";
 
 const PRIVATE_HEADERS = { "Cache-Control": "private, no-store" };
 
@@ -37,7 +38,11 @@ export async function GET(request: NextRequest) {
   if (denied) return denied;
   // Routing suffixes (MIN-263) are keys in their own right: the dashboard
   // reads them in the same object as the model they accompany.
-  return NextResponse.json({ values: await readAiConfigValues() }, { headers: PRIVATE_HEADERS });
+  // `providers`: what the shared AI runs on, so each role offers those (MIN-852).
+  return NextResponse.json(
+    { values: await readAiConfigValues(), providers: sharedAiProviders() },
+    { headers: PRIVATE_HEADERS },
+  );
 }
 
 /**

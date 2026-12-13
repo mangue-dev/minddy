@@ -1,6 +1,11 @@
 import { resolveDeploymentEdition } from "@/lib/env";
 import { readPlatformApiKey } from "@/lib/platform-key";
 import type { SharedAiSource } from "@/lib/shared-ai";
+import {
+  INSTANCE_AI_PROVIDERS_ENV,
+  instanceAiProvidersIn,
+  type InstanceAiProviderId,
+} from "@/lib/instance-ai-providers";
 
 export type { SharedAiSource };
 
@@ -11,7 +16,8 @@ export type { SharedAiSource };
  * or uses an OpenRouter key for its own purposes should not start
  * serving minddy quota or billing without a decision explicit. A
  * self-hosted key only ever becomes the instance AI (MIN-860): a shared
- * provider with no plan, quota or billing attached.
+ * provider with no plan, quota or billing attached. Its keys may come from
+ * several providers (MIN-852, `lib/instance-ai-providers.ts`).
  */
 export interface ManagedServiceEnvironment {
   [key: string]: string | undefined;
@@ -25,6 +31,9 @@ export interface ManagedServiceEnvironment {
   STRIPE_PRICE_ID_CLOUD?: string;
   STRIPE_PRICE_ID_CLOUD_YEARLY?: string;
   OPENROUTER_API_KEY?: string;
+  /** A key of the instance AI on a self-hosted instance (MIN-852); unused on Cloud. */
+  /** Providers added in Administration → AI (`MINDDY_INSTANCE_AI_PROVIDERS`). */
+  MINDDY_INSTANCE_AI_PROVIDERS?: string;
   OPENROUTER_MANAGEMENT_KEY?: string;
   /** Former name of the management key, still read so a deployment keeps working. */
   OPENROUTER_PROVISIONING_KEY?: string;
@@ -47,6 +56,12 @@ export interface ManagedServices {
   ai: boolean;
   /** The shared AI of the instance, if any: the plan AI or the instance AI. */
   sharedAi: SharedAiSource | null;
+  /**
+   * The providers the shared AI runs on, in preference order (MIN-852): the
+   * plan AI's OpenRouter, or each provider of the instance AI whose key is
+   * set. Empty without shared AI.
+   */
+  aiProviders: InstanceAiProviderId[];
   forge: boolean;
   /** Meaningful only when `ai` is on. */
   aiKeyMode: ManagedAiKeyMode;
@@ -73,14 +88,17 @@ export function resolveManagedServices(env: ManagedServiceEnvironment): ManagedS
     env.OPENROUTER_MANAGEMENT_KEY?.trim() || env.OPENROUTER_PROVISIONING_KEY?.trim(),
   );
   const planAi = cloud && enabled(env.MINDDY_MANAGED_AI) && Boolean(env.OPENROUTER_API_KEY);
-  // On a self-hosted instance the key is the decision: an administrator sets
-  // it (in the environment file or Administration → Instance) to share AI
-  // with every account. Without it, each account brings its own provider.
-  const instanceAi = !cloud && Boolean(env.OPENROUTER_API_KEY?.trim());
+  // On a self-hosted instance a provider is the decision: an administrator
+  // adds one or more in Administration → AI (or OpenRouter's key in the
+  // environment file) to share AI with every account. Without any, each account brings its own
+  // provider.
+  const instanceProviders = cloud ? [] : instanceAiProvidersIn(env);
+  const instanceAi = instanceProviders.length > 0;
   return {
     billing,
     ai: planAi,
     sharedAi: planAi ? "cloud_plan" : instanceAi ? "instance" : null,
+    aiProviders: planAi ? ["openrouter"] : instanceProviders,
     // Billed plans always use per-account keys: without a management key the
     // billed calls fail closed rather than fall back to the uncapped shared
     // key. A management key alone (preview) opts into the same mode.
@@ -105,6 +123,7 @@ export function managedServices(): ManagedServices {
     STRIPE_PRICE_ID_CLOUD: process.env.STRIPE_PRICE_ID_CLOUD,
     STRIPE_PRICE_ID_CLOUD_YEARLY: process.env.STRIPE_PRICE_ID_CLOUD_YEARLY,
     OPENROUTER_API_KEY: readPlatformApiKey(),
+    [INSTANCE_AI_PROVIDERS_ENV]: process.env[INSTANCE_AI_PROVIDERS_ENV],
     OPENROUTER_MANAGEMENT_KEY: process.env.OPENROUTER_MANAGEMENT_KEY,
     OPENROUTER_PROVISIONING_KEY: process.env.OPENROUTER_PROVISIONING_KEY,
   });
@@ -124,6 +143,11 @@ export function sharedAiSource(): SharedAiSource | null {
 }
 
 /** True when every account is offered a shared provider: plan AI or instance AI. */
+/** The providers the shared AI runs on, in preference order (MIN-852). */
+export function sharedAiProviders(): InstanceAiProviderId[] {
+  return managedServices().aiProviders;
+}
+
 export function isSharedAiEnabled(): boolean {
   return managedServices().sharedAi !== null;
 }

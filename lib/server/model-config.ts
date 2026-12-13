@@ -5,11 +5,22 @@ import { isPlanLimitError } from "@/lib/server/plan-limit-error";
 import { getAppConfigValues } from "@/lib/server/app-config";
 import {
   aiModelFallback,
+  getAiConfigField,
   legacyKeysOf,
+  providerConfigKey,
+  providerDefaultModelKey,
   roleModelKey,
   stripModelSuffix,
 } from "@/lib/ai-model-config";
 import type { AiTaskTier } from "@/lib/ai-router";
+import {
+  defaultInstanceAiProvider,
+  INSTANCE_AI_PROVIDER_IDS,
+  isInstanceAiProvider,
+  type InstanceAiProviderId,
+} from "@/lib/instance-ai-providers";
+import { sharedAiProviders } from "@/lib/managed-services";
+import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
 
 /**
  * Resolving a model setting: the id the administrator chose for the key's
@@ -17,11 +28,23 @@ import type { AiTaskTier } from "@/lib/ai-router";
  * OpenRouter routing shortcuts; a stored shortcut row is ignored. An id typed
  * with one (`…:nitro`) is still sent as is, and replayed bare when refused
  * (`withModelSuffixFallback`).
+ *
+ * Each role's model runs on a provider of the shared AI (MIN-852), stored
+ * beside it (`providerConfigKey`: one for the three language-model tiers, one
+ * each for embeddings and speech to text): a model saved without one is an
+ * OpenRouter id, and a role left at its default takes the default provider
+ * (`defaultInstanceAiProvider`) with that provider's default model. A role
+ * whose provider was removed runs on the default provider instead, so a
+ * removed provider never stops every AI feature; the AI tab says so.
  */
 
 export interface ResolvedModel {
-  /** The id to send. */
+  /** The id to send, in the namespace of `provider`. */
   model: string;
+  /** The shared AI provider that runs it; OpenRouter for a role without a provider. */
+  provider: InstanceAiProviderId;
+  /** The chosen provider has no key: the role fell back to the default provider. */
+  providerUnavailable?: true;
 }
 
 /**
@@ -49,21 +72,57 @@ export function resolveFromValues(
   key: string,
   values: Record<string, string | null | undefined>,
   tier?: AiTaskTier | null,
+  configured: readonly InstanceAiProviderId[] = sharedAiProviders(),
 ): ResolvedModel {
   // Every key runs its role's model (MIN-954), a text call type the model of
   // its task tier (MIN-1097): a task's own historical row is no longer read.
   // A row left empty still reads its retired rows, so an instance keeps the
   // model it ran.
   const roleKey = roleModelKey(key, tier);
-  let model = values[roleKey]?.trim() || "";
-  for (const legacy of legacyKeysOf(roleKey)) model ||= values[legacy]?.trim() || "";
-  return { model: model || aiModelFallback(roleKey) };
+  let model = firstValue(values, [roleKey, ...legacyKeysOf(roleKey)]);
+  if (!getAiConfigField(providerConfigKey(roleKey))) {
+    return { model: model || aiModelFallback(roleKey), provider: "openrouter" };
+  }
+  const stored = values[providerConfigKey(roleKey)]?.trim();
+  let provider: InstanceAiProviderId = isInstanceAiProvider(stored)
+    ? stored
+    : model ? "openrouter" : defaultInstanceAiProvider(configured, roleKey);
+  let providerUnavailable = false;
+  if (configured.length > 0 && (!configured.includes(provider) || !providerSupportsModelKey(provider, roleKey))) {
+    provider = defaultInstanceAiProvider(configured, roleKey);
+    model = "";
+    providerUnavailable = true;
+  }
+  if (!model && provider !== "openrouter") {
+    const defaultKey = providerDefaultModelKey(provider, roleKey);
+    if (defaultKey) model = firstValue(values, [defaultKey, ...legacyKeysOf(defaultKey)]) || aiModelFallback(defaultKey);
+  }
+  return {
+    model: model || aiModelFallback(roleKey),
+    provider,
+    ...(providerUnavailable ? { providerUnavailable: true as const } : {}),
+  };
+}
+
+function firstValue(values: Record<string, string | null | undefined>, keys: readonly string[]): string {
+  for (const key of keys) {
+    const value = values[key]?.trim();
+    if (value) return value;
+  }
+  return "";
 }
 
 /** The keys to request from `getAppConfigValues` to resolve `key` in full. */
 export function modelConfigKeys(key: string, tier?: AiTaskTier | null): string[] {
   const roleKey = roleModelKey(key, tier);
-  return [roleKey, ...legacyKeysOf(roleKey)];
+  const keys = [roleKey, ...legacyKeysOf(roleKey)];
+  if (!getAiConfigField(providerConfigKey(roleKey))) return keys;
+  keys.push(providerConfigKey(roleKey));
+  for (const provider of INSTANCE_AI_PROVIDER_IDS) {
+    const defaultKey = providerDefaultModelKey(provider, roleKey);
+    if (defaultKey) keys.push(defaultKey, ...legacyKeysOf(defaultKey));
+  }
+  return keys;
 }
 
 /**

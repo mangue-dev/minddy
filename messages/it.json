@@ -1021,7 +1021,7 @@
     "addContextLoading": "Caricamento…",
     "contextAdminAccounts": "Admin: Account",
     "contextAdminCosts": "Admin: Costi",
-    "contextAdminModels": "Admin: Modelli",
+    "contextAdminAi": "Admin: IA",
     "contextAdminTooltip": "Dashboard di amministrazione dell’istanza nel contesto",
     "contextAdminInstance": "Admin: Istanza",
     "contextFeedbackSelected": "{count, plural, one {# feedback selezionato} other {# feedback selezionati}}",
@@ -5097,7 +5097,7 @@
     "pageTitle": "Amministrazione",
     "filterPlaceholder": "Filtra {count, plural, =0 {sezioni di amministrazione} one {# sezione di amministrazione} other {# sezioni di amministrazione}}…",
     "tabs": {
-      "models": "Modelli",
+      "ai": "IA",
       "accounts": "Account",
       "costs": "Costi",
       "instance": "Istanza"
@@ -5133,7 +5133,7 @@
       "stopGift": "Ripristina il piano reale",
       "saved": "Piano aggiornato."
     },
-    "title": "Modelli di IA",
+    "title": "IA",
     "subtitle": "Ogni scheda imposta i modelli di un tipo di lavoro, per tutta l’istanza. Ogni scelta si applica subito.",
     "loadError": "Impossibile caricare la configurazione.",
     "saved": "Impostazione salvata",
@@ -5210,7 +5210,8 @@
       "catalog_unavailable": "Il catalogo dei modelli di decisione non è disponibile. Il modello attuale è stato mantenuto.",
       "not_a_decision_model": "Questo modello non è un modello di decisione. Il modello attuale è stato mantenuto.",
       "compatibility_check_failed": "Questo modello non ha superato la decisione di prova (rifiutata, non valida o più lenta di 5 secondi). Il modello attuale è stato mantenuto.",
-      "capability_mismatch": "Questo modello non corrisponde a questo campo (ad esempio un modello di chat in un campo di embedding). Il modello attuale è stato mantenuto."
+      "capability_mismatch": "Questo modello non corrisponde a questo campo (ad esempio un modello di chat in un campo di embedding). Il modello attuale è stato mantenuto.",
+      "provider_mismatch": "Questo modello appartiene a un fornitore diverso da quello di questo ruolo. Il modello attuale è stato mantenuto."
     },
     "quotas": {
       "usersDescription": "Ogni utente è limitato dal budget mensile del suo piano, su tutte le funzionalità di IA. Un azzeramento fa ripartire il conteggio da adesso; nessuna spesa viene cancellata.",
@@ -5366,7 +5367,12 @@
         "classified": "{count, plural, one {# richiesta a Numo classificata} other {# richieste a Numo classificate}}",
         "requestCount": "{count, plural, one {# richiesta} other {# richieste}}",
         "classifierCost": "Chiamate di classificazione"
-      }
+      },
+      "facetProvider": "Fornitore",
+      "topProvidersTitle": "Fornitori più costosi",
+      "unknownCostCalls": "La spesa non include {count, plural, one {# chiamata} other {# chiamate}} dal prezzo sconosciuto.",
+      "computedCostCalls": "Il prezzo di {count, plural, one {# chiamata} other {# chiamate}} è calcolato da minddy in base ai token usati, non dal fornitore.",
+      "unknownCost": "Prezzo sconosciuto"
     },
     "accounts": {
       "countLabel": "Account",
@@ -5555,10 +5561,6 @@
       "clearSearch": "Cancella la ricerca",
       "searchEmpty": "Nessuna variabile corrisponde a «{query}».",
       "themes": {
-        "ai": {
-          "title": "IA",
-          "desc": "La chiave del fornitore su cui funzionano le funzioni IA."
-        },
         "administrators": {
           "title": "Amministratori",
           "desc": "Chi può aprire questa dashboard. Ogni modifica qui viene annunciata a tutti gli amministratori."
@@ -5654,10 +5656,6 @@
       "emailSubject": "Una variabile dell’istanza è stata modificata",
       "emailBody": "{actor} ha modificato una variabile della tua istanza minddy. Guarda la modifica nella dashboard di amministrazione: {link}\n\nSe non ti aspettavi questa modifica, controlla la cronologia e metti in sicurezza gli account amministratori.",
       "vars": {
-        "OPENROUTER_API_KEY": {
-          "label": "IA dell’istanza (facoltativa)",
-          "desc": "Una chiave OpenRouter condivisa con tutti gli account di questa istanza. Senza, ogni persona aggiunge la propria chiave del fornitore in Impostazioni → IA, cosa che può fare anche con questa."
-        },
         "ADMIN_EMAILS": {
           "label": "Indirizzi degli amministratori",
           "desc": "Indirizzi confermati che possono aprire questa dashboard, separati da virgole. Ognuno richiede comunque l’autenticazione a due fattori."
@@ -5797,6 +5795,23 @@
       "offTitle": "Disattivare il relay di minddy?",
       "offDescription": "Gli account GitHub e GitLab collegati tramite il relay smetteranno di funzionare finché non configuri la tua app e li ricolleghi.",
       "offConfirm": "Disattiva"
+    },
+    "providerSelectLabel": "Fornitore per {role}",
+    "providerFieldLabel": "Fornitore per {role}",
+    "providerUnavailable": "{provider} non è più un fornitore di questa istanza, quindi questo ruolo usa {fallback} con il suo modello predefinito.",
+    "aiProviders": {
+      "title": "Fornitori",
+      "desc": "I fornitori di IA su cui funziona l’IA dell’istanza, per tutti gli account. Ogni account può comunque aggiungere la propria chiave in Impostazioni → IA.",
+      "fileSource": "Impostato nel file di configurazione",
+      "empty": "Ancora nessun fornitore. Finché non ne aggiungi uno, ogni account aggiunge la propria chiave in Impostazioni → IA.",
+      "removeDescription": "Rimuovere {provider} dall’IA dell’istanza? I modelli che esegue passano a un altro fornitore, o si fermano se non ne resta nessuno.",
+      "unconfirmed": "Il fornitore non ha risposto, quindi una chiave non è ancora confermata. L’IA dell’istanza la usa comunque: se le sue chiamate falliscono, controlla la chiave.",
+      "footer": "Le chiavi sono salvate cifrate. Ogni fornitore addebita le chiamate di questa istanza all’account a cui appartiene la chiave.",
+      "added": "{provider} aggiunto: {text, plural, =0 {nessun modello linguistico} one {# modello linguistico} other {# modelli linguistici}}, {embedding, plural, =0 {nessun modello di embedding} one {# modello di embedding} other {# modelli di embedding}}, {transcription, plural, =0 {nessun modello di trascrizione} one {# modello di trascrizione} other {# modelli di trascrizione}}.",
+      "removed": "{provider} rimosso.",
+      "roleProvider": "Fornitore",
+      "roleUnserved": "Nessun fornitore di questa istanza offre questo tipo di modello. Aggiungine uno che lo offra in Fornitori.",
+      "reauthDescription": "Inserisci il codice della tua app di autenticazione per modificare i fornitori dell’IA dell’istanza."
     }
   },
   "Legal": {

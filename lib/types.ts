@@ -1703,11 +1703,17 @@ export interface AdminCostRow {
   feature: string;
   /** Empty when the ledger did not record it (machine time, for example). */
   model: string;
+  /** Who served the calls (`openrouter`, `openai`…); empty on rows older than the column. */
+  provider: string;
   costUsd: number;
   calls: number;
   promptTokens: number;
   completionTokens: number;
   cachedTokens: number;
+  /** Calls whose cost is unknown: the provider returned none and the model has no published price. */
+  unknownCostCalls: number;
+  /** Calls whose cost minddy computed from their tokens instead of reading it from the provider. */
+  computedCostCalls: number;
 }
 
 export interface AdminFinance {

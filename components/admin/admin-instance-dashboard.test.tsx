@@ -49,7 +49,7 @@ import { AdminInstanceDashboard } from "./admin-instance-dashboard";
 
 const variables = [
   {
-    key: "OPENROUTER_API_KEY", theme: "ai", kind: "secret", applies: "live", sensitive: true,
+    key: "GITHUB_APP_CLIENT_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true,
     source: "both", value: "••••6789", fileValue: "••••", history: [],
   },
   {
@@ -139,24 +139,24 @@ afterEach(async () => {
 
 describe("Instance tab (MIN-847)", () => {
   it("groups the variables by theme, says where each value comes from and hides secrets", () => {
-    expect(Array.from(host.querySelectorAll("h2")).map((h) => h.textContent)).toContain("AI");
-    expect(host.textContent).toContain("Instance AI (optional)");
+    expect(Array.from(host.querySelectorAll("h2")).map((h) => h.textContent)).toContain("GitHub and GitLab");
+    expect(host.textContent).toContain("GitHub App client secret");
     expect(host.textContent).toContain("Set here, overriding the file");
     expect(host.textContent).toContain("••••6789");
     expect(host.textContent).toContain("From the file");
-    expect(host.textContent).not.toMatch(/sk-or/);
+    expect(host.textContent).not.toMatch(/gh-secret/);
   });
 
   it("never pre-fills a secret and saves what is typed", async () => {
-    const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("OPENROUTER_API_KEY"))!;
+    const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("GITHUB_APP_CLIENT_SECRET"))!;
     await flush(() => button("Edit", row).click());
     const input = document.querySelector('[role="dialog"] input') as HTMLInputElement;
     expect(input.value).toBe("");
     expect(input.type).toBe("password");
-    await type(input, "sk-or-v1-new");
+    await type(input, "gh-secret-new");
     await flush(() => button("Save", document.querySelector('[role="dialog"]')!).click());
     const write = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")!;
-    expect(JSON.parse(String(write[1]!.body))).toEqual({ key: "OPENROUTER_API_KEY", value: "sk-or-v1-new" });
+    expect(JSON.parse(String(write[1]!.body))).toEqual({ key: "GITHUB_APP_CLIENT_SECRET", value: "gh-secret-new" });
   });
 
   it("asks for a fresh second factor, then replays the same save", async () => {
@@ -164,13 +164,13 @@ describe("Instance tab (MIN-847)", () => {
     fetchMock.mockImplementation(async (_url, init) => {
       if (init?.method === "PATCH") {
         attempts += 1;
-        return attempts === 1 ? json({ code: "reauth_required", error: "too old" }, 403) : json({ key: "OPENROUTER_API_KEY" });
+        return attempts === 1 ? json({ code: "reauth_required", error: "too old" }, 403) : json({ key: "GITHUB_APP_CLIENT_SECRET" });
       }
       return json({ status: "enabled", variables });
     });
-    const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("OPENROUTER_API_KEY"))!;
+    const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("GITHUB_APP_CLIENT_SECRET"))!;
     await flush(() => button("Edit", row).click());
-    await type(document.querySelector('[role="dialog"] input') as HTMLInputElement, "sk-or-v1-new");
+    await type(document.querySelector('[role="dialog"] input') as HTMLInputElement, "gh-secret-new");
     await flush(() => button("Save", document.querySelector('[role="dialog"]')!).click());
     expect(document.body.textContent).toContain("Confirm it’s you");
     const dialogs = document.querySelectorAll('[role="dialog"]');
@@ -187,16 +187,16 @@ describe("Instance tab (MIN-847)", () => {
 
   it("finds a variable by its name, label or help, ignoring case and accents", async () => {
     const search = host.querySelector('input[type="search"]') as HTMLInputElement;
-    await type(search, "openrouter_api");
-    expect(host.textContent).toContain("OPENROUTER_API_KEY");
+    await type(search, "github_app_client");
+    expect(host.textContent).toContain("GITHUB_APP_CLIENT_SECRET");
     expect(host.textContent).not.toContain("MINDDY_PUBLIC_SITE_NAME");
     await type(search, "INSTÀNCE NAME");
     expect(host.textContent).toContain("MINDDY_PUBLIC_SITE_NAME");
-    expect(host.textContent).not.toContain("OPENROUTER_API_KEY");
+    expect(host.textContent).not.toContain("GITHUB_APP_CLIENT_SECRET");
     await type(search, "nothing like this");
     expect(host.textContent).toContain("No variable matches “nothing like this”.");
     await flush(() => host.querySelector<HTMLButtonElement>('button[aria-label="Clear search"]')!.click());
-    expect(host.textContent).toContain("OPENROUTER_API_KEY");
+    expect(host.textContent).toContain("GITHUB_APP_CLIENT_SECRET");
     expect(host.textContent).toContain("MINDDY_PUBLIC_SITE_NAME");
   });
 
@@ -207,9 +207,9 @@ describe("Instance tab (MIN-847)", () => {
   });
 
   it("asks for confirmation before removing an override", async () => {
-    const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("OPENROUTER_API_KEY"))!;
+    const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("GITHUB_APP_CLIENT_SECRET"))!;
     await flush(() => button("Remove", row).click());
-    expect(document.querySelector('[role="alertdialog"]')?.textContent).toBe("Remove the value of Instance AI (optional)?");
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toBe("Remove the value of GitHub App client secret?");
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
   });
 
@@ -232,7 +232,7 @@ describe("Instance tab (MIN-847)", () => {
   it("will not remove an override when the file list does not name you", () => {
     const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("ADMIN_EMAILS"))!;
     expect(button("Remove", row).disabled).toBe(true);
-    const other = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("OPENROUTER_API_KEY"))!;
+    const other = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("GITHUB_APP_CLIENT_SECRET"))!;
     expect(button("Remove", other).disabled).toBe(false);
   });
 

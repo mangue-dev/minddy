@@ -13,7 +13,8 @@
  * returns to its default. Applying a file therefore gives the instance
  * exactly what the exporting one had, never a mix of both.
  */
-import { AI_MODEL_CONFIG_FIELDS } from "@/lib/ai-model-config";
+import { AI_MODEL_CONFIG_FIELDS, providerConfigKey } from "@/lib/ai-model-config";
+import { isInstanceAiProvider } from "@/lib/instance-ai-providers";
 import { isReasoningLevel } from "@/lib/agent-reasoning";
 import {
   AI_TASK_TIERS,
@@ -31,12 +32,25 @@ export const MODEL_CONFIG_FILE_FORMAT = "minddy.instance-models";
  * routing shortcuts or recommended models.
  * 3 (MIN-1097): the single language model becomes three task tiers, each
  * with its reasoning level and, per personal-key provider, its default.
+ * 4 (MIN-852): a role names the shared provider that runs it, on a
+ * self-hosted instance that shares several. A role without one runs on
+ * OpenRouter, as every role of an earlier file did.
  */
-export const MODEL_CONFIG_FILE_VERSION = 3;
+export const MODEL_CONFIG_FILE_VERSION = 4;
 
-/** A model choice. */
+/**
+ * The oldest version with the current shape: 3 → 4 only adds an optional
+ * field, so a version 3 file is written for a configuration without
+ * providers and is not reported as upgraded.
+ */
+const OLDEST_CURRENT_VERSION = 3;
+
+/** A model choice: the model, and the shared provider that runs it. */
 export interface ModelChoice {
-  model: string;
+  /** Absent: the provider's default model. */
+  model?: string;
+  /** Absent: OpenRouter for a set model, else the instance's default provider. */
+  provider?: string;
 }
 
 export interface ModelConfigFile {
@@ -84,7 +98,8 @@ export function buildModelConfigFile(
   const tasks: ModelConfigFile["tasks"] = {};
   for (const field of TASK_FIELDS) {
     const model = values[field.key]?.trim();
-    if (model) tasks[field.key] = { model };
+    const provider = values[providerConfigKey(field.key)]?.trim();
+    if (model || provider) tasks[field.key] = { ...(model ? { model } : {}), ...(provider ? { provider } : {}) };
   }
   const providerDefaults: ModelConfigFile["providerDefaults"] = {};
   for (const field of [...PROVIDER_FIELDS, ...PROVIDER_REASONING_FIELDS]) {
@@ -98,7 +113,10 @@ export function buildModelConfigFile(
   }
   return {
     format: MODEL_CONFIG_FILE_FORMAT,
-    version: MODEL_CONFIG_FILE_VERSION,
+    // A file without providers is a version 3 file: an instance that has not
+    // updated yet still imports it (Minddy Cloud's recommended models, which
+    // run on OpenRouter alone, included).
+    version: Object.values(tasks).some((choice) => choice.provider) ? MODEL_CONFIG_FILE_VERSION : OLDEST_CURRENT_VERSION,
     exportedAt: now.toISOString(),
     tasks,
     reasoningLevels,
@@ -182,6 +200,9 @@ const UPGRADES: Record<number, (file: Record<string, unknown>) => Record<string,
     }
     return { ...rest, tasks, reasoningLevels, providerDefaults };
   },
+  // 3 → 4 (MIN-852): no change. A role without a provider runs on
+  // OpenRouter, which is what every role of a version 3 file ran on.
+  3: (file) => file,
 };
 
 /** Reads a file (its text, or its already-parsed JSON). */
@@ -223,6 +244,7 @@ export function parseModelConfigFile(input: string | unknown): ParsedModelConfig
 
   const tasks = file.tasks ?? {};
   if (!isRecord(tasks)) return fail("tasks must be an object");
+  const providedBy = new Map<string, string>();
   for (const [key, choice] of Object.entries(tasks)) {
     if (!TASK_FIELDS.some((field) => field.key === key)) {
       ignored.push(`tasks.${key}`);
@@ -233,6 +255,21 @@ export function parseModelConfigFile(input: string | unknown): ParsedModelConfig
       return fail(`${key}.model must be a model id`);
     }
     if (typeof choice.model === "string") values[key] = choice.model.trim();
+    if (choice.provider !== undefined && choice.provider !== null) {
+      if (typeof choice.provider !== "string" || !isInstanceAiProvider(choice.provider)) {
+        return fail(`${key}.provider is not a known AI provider`);
+      }
+      const providerKey = providerConfigKey(key);
+      // The three language-model tiers share one provider (MIN-852).
+      if (providedBy.has(providerKey) && providedBy.get(providerKey) !== choice.provider) {
+        return fail(`${key}.provider differs from the other language-model tiers`);
+      }
+      // A role whose model has no provider (the decision model) only ever runs on OpenRouter.
+      if (providerKey in values) {
+        values[providerKey] = choice.provider;
+        providedBy.set(providerKey, choice.provider);
+      } else ignored.push(`tasks.${key}.provider`);
+    }
     if (choice.suffix !== undefined) ignored.push(`tasks.${key}.suffix`);
   }
 
@@ -274,7 +311,7 @@ export function parseModelConfigFile(input: string | unknown): ParsedModelConfig
   // The admin no longer sets the picker's shortlist (MIN-954).
   if (file.recommendedModels !== undefined && file.recommendedModels !== null) ignored.push("recommendedModels");
 
-  return { ok: true, values, version, upgraded: version < MODEL_CONFIG_FILE_VERSION, ignored };
+  return { ok: true, values, version, upgraded: version < OLDEST_CURRENT_VERSION, ignored };
 }
 
 export interface ModelConfigChange {

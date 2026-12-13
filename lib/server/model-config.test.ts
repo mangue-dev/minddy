@@ -22,6 +22,7 @@ const {
   fetchOpenRouterWithSuffixFallback,
   modelConfigKeys,
   resolveConfiguredModel,
+  resolveFromValues,
   withModelSuffixFallback,
 } = await import("./model-config");
 const { aiModelFallback } = await import("@/lib/ai-model-config");
@@ -75,9 +76,16 @@ describe("one model per task tier (MIN-954, MIN-1097)", () => {
   });
 
   it("reads a tier's row and its retired rows in one batch", () => {
-    expect(modelConfigKeys("smart_fill_model")).toEqual(["llm_model_light", "assistant_model", "category_assistant_model"]);
-    expect(modelConfigKeys("faq_ask_model")).toEqual(["llm_model_standard"]);
-    expect(modelConfigKeys("transcription_model")).toEqual(["transcription_model"]);
+    expect(modelConfigKeys("smart_fill_model").slice(0, 3)).toEqual(["llm_model_light", "assistant_model", "category_assistant_model"]);
+    expect(modelConfigKeys("faq_ask_model")[0]).toBe("llm_model_standard");
+    expect(modelConfigKeys("transcription_model")[0]).toBe("transcription_model");
+    // The same batch reads the role's provider and each provider's default (MIN-852).
+    expect(modelConfigKeys("smart_fill_model")).toEqual(expect.arrayContaining([
+      "llm_provider",
+      "byok_default_openai_llm_model_light",
+    ]));
+    expect(modelConfigKeys("transcription_model")).toContain("transcription_model_provider");
+    expect(modelConfigKeys("jev_model")).toEqual(["jev_model"]);
   });
 
   it("keeps the former single model on the light tier while that tier is unset", async () => {
@@ -242,5 +250,64 @@ describe("key refusals (MIN-761)", () => {
     });
     await expect(withModelSuffixFallback("openai/gpt-5:exacto", run)).rejects.toBeInstanceOf(PlanLimitError);
     expect(run).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the shared provider of a role (MIN-852)", () => {
+  const openAiLight = aiModelFallback("byok_default_openai_llm_model_light");
+
+  it("runs every role on OpenRouter when it is the only shared key", () => {
+    expect(resolveFromValues("smart_fill_model", {}, null, ["openrouter"]))
+      .toEqual({ model: aiModelFallback("llm_model_light"), provider: "openrouter" });
+  });
+
+  it("runs a role at its default on OpenAI's default model when OpenAI is the only shared key", () => {
+    expect(resolveFromValues("smart_fill_model", {}, null, ["openai"])).toEqual({ model: openAiLight, provider: "openai" });
+    expect(resolveFromValues("smart_fill_model", { byok_default_openai_llm_model_light: "gpt-5.2-nano" }, null, ["openai"]))
+      .toEqual({ model: "gpt-5.2-nano", provider: "openai" });
+  });
+
+  it("keeps OpenRouter as the default with both keys, and follows a role set to OpenAI", () => {
+    expect(resolveFromValues("smart_fill_model", {}, null, ["openrouter", "openai"]).provider).toBe("openrouter");
+    expect(resolveFromValues(
+      "smart_fill_model",
+      { llm_model_light: "gpt-5.2-mini", llm_provider: "openai" },
+      null,
+      ["openrouter", "openai"],
+    )).toEqual({ model: "gpt-5.2-mini", provider: "openai" });
+  });
+
+  it("reads a model saved without a provider as an OpenRouter id", () => {
+    expect(resolveFromValues("smart_fill_model", { llm_model_light: "openai/gpt-5-mini" }, null, ["openrouter", "openai"]))
+      .toEqual({ model: "openai/gpt-5-mini", provider: "openrouter" });
+  });
+
+  it("moves a role whose provider lost its key to the default provider's default model", () => {
+    expect(resolveFromValues("smart_fill_model", { llm_model_light: "openai/gpt-5-mini" }, null, ["openai"]))
+      .toEqual({ model: openAiLight, provider: "openai", providerUnavailable: true });
+    expect(resolveFromValues(
+      "smart_fill_model",
+      { llm_model_light: "gpt-5.2-mini", llm_provider: "openai" },
+      null,
+      ["openrouter"],
+    )).toEqual({ model: aiModelFallback("llm_model_light"), provider: "openrouter", providerUnavailable: true });
+  });
+
+  it("keeps the decision model on OpenRouter", () => {
+    expect(resolveFromValues("jev_model", {}, null, ["openai"]).provider).toBe("openrouter");
+  });
+
+  it("shares one provider between the three language-model tiers", () => {
+    const values = { llm_provider: "anthropic" };
+    for (const tier of ["light", "standard", "complex"] as const) {
+      expect(resolveFromValues("assistant_model", values, tier, ["openrouter", "anthropic"]).provider).toBe("anthropic");
+    }
+  });
+
+  it("gives a role only to a provider that serves it", () => {
+    // Anthropic lists no embedding model: embeddings stay on OpenRouter.
+    expect(resolveFromValues("issue_embedding_model", {}, null, ["anthropic", "openrouter"]).provider).toBe("openrouter");
+    expect(resolveFromValues("issue_embedding_model", { issue_embedding_model_provider: "anthropic" }, null, ["anthropic", "openrouter"]))
+      .toMatchObject({ provider: "openrouter", providerUnavailable: true });
   });
 });

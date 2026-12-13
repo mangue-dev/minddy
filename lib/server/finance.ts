@@ -5,7 +5,7 @@ import type { AdminCostRow, AdminFinance } from "@/lib/types";
 
 /**
  * Cost tracking of the instance (MIN-92, MIN-829): the AI ledger aggregated
- * per day, feature and model, over the chosen window and the one
+ * per day, feature, model and provider (MIN-852), over the chosen window and the one
  * before it. The Costs tab filters and charts it on the client. Revenue, MRR,
  * margin and the key caps left with the commercial dashboard.
  */
@@ -49,11 +49,14 @@ export async function getFinanceSummary(options: {
     day: String(row.day),
     feature: String(row.feature),
     model: String(row.model ?? ""),
+    provider: String(row.provider ?? ""),
     costUsd: Number(row.cost_usd) || 0,
     calls: Number(row.calls) || 0,
     promptTokens: Number(row.prompt_tokens) || 0,
     completionTokens: Number(row.completion_tokens) || 0,
     cachedTokens: Number(row.cached_tokens) || 0,
+    unknownCostCalls: Number(row.unknown_cost_calls) || 0,
+    computedCostCalls: Number(row.computed_cost_calls) || 0,
   }));
 
   const payload: AdminFinance = {

@@ -81,8 +81,8 @@ describe("contextChips — routine", () => {
 
 describe("admin dashboard pill (MIN-829)", () => {
   it("names the admin tab the assistant was opened from", () => {
-    const chips = contextChips({ admin: "models" }, { t });
-    expect(chips.find((c) => c.key === "admin")).toMatchObject({ kind: "admin", label: "contextAdminModels" });
+    const chips = contextChips({ admin: "ai" }, { t });
+    expect(chips.find((c) => c.key === "admin")).toMatchObject({ kind: "admin", label: "contextAdminAi" });
   });
 
   it("drops the admin context when its pill is turned off", () => {

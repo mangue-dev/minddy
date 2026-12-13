@@ -116,7 +116,19 @@ describe("executeAdminTool", () => {
       { userId: USER, adminGrant: grant },
     );
     expect(result.success).toBe(true);
-    expect(h.writeAiConfigValue).toHaveBeenCalledWith("category_automations_model", "openai/gpt-5-mini");
+    expect(h.writeAiConfigValue).toHaveBeenCalledWith("category_automations_model", "openai/gpt-5-mini", expect.anything());
+  });
+
+  it("writes a role's provider before its model, checking the model against it (MIN-852)", async () => {
+    const result = await executeAdminTool(
+      "admin_update_instance_models",
+      { changes: [{ key: "llm_model_light", value: "gpt-5.2-mini" }, { key: "llm_provider", value: "openai" }] },
+      { userId: USER, adminGrant: grant },
+    );
+    expect(result.success).toBe(true);
+    const pending = { llm_model_light: "gpt-5.2-mini", llm_provider: "openai" };
+    expect(h.checkAiConfigValue).toHaveBeenCalledWith("llm_model_light", "gpt-5.2-mini", { pending });
+    expect(h.writeAiConfigValue.mock.calls.map(([key]) => key)).toEqual(["llm_provider", "llm_model_light"]);
   });
 
   it("finds an account only by its complete address", async () => {
@@ -176,6 +188,28 @@ describe("executeAdminTool", () => {
     expect(costs.top_models).toEqual([expect.objectContaining({ model: "a/x", spend_usd: 3 })]);
     expect(costs.by_family.map((entry) => entry.family)).toEqual(["numo"]);
     expect(costs.spend_per_day_usd).toEqual([{ day: "2026-10-28", spend: 3 }, { day: "2026-10-29", spend: 0 }]);
+  });
+
+  it("splits the costs by provider and counts the calls without a known price (MIN-852)", async () => {
+    const row = (provider: string, costUsd: number, unknownCostCalls = 0) => ({
+      day: "2026-10-29", feature: "numo_chat", model: provider === "openai" ? "gpt-5.2" : "a/x", provider, costUsd,
+      calls: 2, promptTokens: 100, completionTokens: 50, cachedTokens: 0, unknownCostCalls, computedCostCalls: 0,
+    });
+    h.getFinanceSummary.mockResolvedValue({
+      windowDays: 2,
+      windowStartDay: "2026-10-28",
+      fetchedAt: "2026-10-29T12:00:00.000Z",
+      breakdown: [row("openrouter", 3), row("openai", 1, 2)],
+    });
+    const all = await executeAdminTool("admin_get_costs", { days: 2 }, { userId: USER, adminGrant: grant });
+    const costs = all.result as {
+      totals: { unknown_cost_requests: number };
+      by_provider: Array<{ provider: string; spend_usd: number }>;
+    };
+    expect(costs.totals.unknown_cost_requests).toBe(2);
+    expect(costs.by_provider.map((entry) => [entry.provider, entry.spend_usd])).toEqual([["openrouter", 3], ["openai", 1]]);
+    const openai = await executeAdminTool("admin_get_costs", { days: 2, provider: "openai" }, { userId: USER, adminGrant: grant });
+    expect((openai.result as { totals: { spend_usd: number } }).totals.spend_usd).toBe(1);
   });
 
   it("never reads the costs without a live administrator session", async () => {

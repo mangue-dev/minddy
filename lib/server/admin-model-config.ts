@@ -8,9 +8,16 @@ import {
 import {
   AI_MODEL_CONFIG_FIELDS,
   AI_MODEL_CONFIG_KEYS,
+  fieldTakesProvider,
   legacyKeysOf,
   getAiConfigField,
+  providerConfigKey,
 } from "@/lib/ai-model-config";
+import {
+  INSTANCE_AI_PROVIDER_IDS,
+  isInstanceAiProvider,
+  type InstanceAiProviderId,
+} from "@/lib/instance-ai-providers";
 import {
   diffModelConfig,
   MODEL_CONFIG_FILE_KEYS,
@@ -19,6 +26,7 @@ import {
   type ModelConfigFileError,
 } from "@/lib/ai-model-config-file";
 import { isReasoningLevel, REASONING_LEVELS } from "@/lib/agent-reasoning";
+import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
 import { DECISION_ENGINES, isDecisionEngine } from "@/lib/decision-engine";
 import { validateDecisionModelChoice } from "@/lib/server/decisions/model-validation";
 import { validateCatalogCapabilityChoice } from "@/lib/server/model-capability-validation";
@@ -50,6 +58,32 @@ export type AiConfigRefusal = {
 export type AiConfigCheck = { ok: true; value: string } | AiConfigRefusal;
 
 /**
+ * Values about to be written with the one checked (an imported file, a batch
+ * of Numo changes): a role's model is checked against the provider the same
+ * write sets, not the stored one.
+ */
+export interface AiConfigContext {
+  pending?: Readonly<Record<string, string>>;
+}
+
+/** Providers whose model ids have a known shape: with a vendor, or without. */
+const NATIVE_ID_SHAPE: ReadonlySet<InstanceAiProviderId> = new Set(["openrouter", "openai", "anthropic", "google"]);
+
+/**
+ * The provider a role runs on (MIN-852): its provider row (`llm_provider`
+ * for the three language-model tiers), pending or stored. A role without
+ * one runs on OpenRouter, as the runtime reads a model saved without one.
+ */
+async function roleProvider(modelKey: string, context?: AiConfigContext): Promise<InstanceAiProviderId> {
+  const key = providerConfigKey(modelKey);
+  const value = context?.pending && key in context.pending
+    ? context.pending[key]
+    : (await getAppConfigValues([key]))[key];
+  const provider = value?.trim();
+  return provider && isInstanceAiProvider(provider) ? provider : "openrouter";
+}
+
+/**
  * Every stored value of the registry and its suffixes, counts included: the
  * models file leaves counts out, the dashboard and the admin tools do not.
  *
@@ -79,7 +113,11 @@ export async function readAiConfigValues(): Promise<Record<string, string | null
  * survive the runtime parser — otherwise we would store a value the picker
  * silently replaces with the built-in defaults.
  */
-export async function checkAiConfigValue(key: string, value: unknown): Promise<AiConfigCheck> {
+export async function checkAiConfigValue(
+  key: string,
+  value: unknown,
+  context?: AiConfigContext,
+): Promise<AiConfigCheck> {
   if (!AI_MODEL_CONFIG_KEYS.has(key)) return { ok: false, status: 400, error: "Invalid key" };
   if (typeof value !== "string") return { ok: false, status: 400, error: "Value must be a string" };
   if (value.length > MAX_VALUE_LENGTH) return { ok: false, status: 400, error: "Value too long" };
@@ -100,6 +138,18 @@ export async function checkAiConfigValue(key: string, value: unknown): Promise<A
       ok: false,
       status: 400,
       error: `Decision engine must be one of: ${DECISION_ENGINES.join(", ")}`,
+    };
+  }
+  // A provider the instance does not share is accepted (an imported file may
+  // name one): the role runs on the default provider until it is added, and
+  // the AI tab says so. A provider that cannot serve the role is not.
+  if (field?.kind === "provider" && (!isInstanceAiProvider(trimmed) ||
+    (field.modelKey && !providerSupportsModelKey(trimmed, field.modelKey)))) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Provider must be one of: ${INSTANCE_AI_PROVIDER_IDS.join(", ")}, and serve this role`,
+      code: "invalid_provider",
     };
   }
   if (field?.kind === "reasoning" && !isReasoningLevel(trimmed)) {
@@ -126,21 +176,37 @@ export async function checkAiConfigValue(key: string, value: unknown): Promise<A
     }
   }
 
-  // Embedding and transcription fields (MIN-717) must name a model of that family in the platform catalog. BYOK
-  // provider defaults (`modelId`) live in a namespace this catalog does not
-  // describe.
-  if (
-    field?.kind === "model" &&
-    (field.catalogCapability === "embedding" || field.catalogCapability === "transcription")
-  ) {
-    const check = await validateCatalogCapabilityChoice(trimmed, field.catalogCapability);
-    if (!check.ok) {
+  if (field && fieldTakesProvider(field)) {
+    const provider = await roleProvider(key, context);
+    // OpenRouter ids name their vendor (`openai/gpt-5.2`); the native APIs'
+    // own ids do not (`gpt-5.2`). The other shape is a model of another
+    // provider. Gateways and generic endpoints name their models freely.
+    if (NATIVE_ID_SHAPE.has(provider) && (provider === "openrouter") !== trimmed.includes("/")) {
       return {
         ok: false,
         status: 400,
-        error: `Model is not a ${field.catalogCapability} model of the platform catalog`,
-        code: check.code,
+        error: `Model is not a ${provider} model id`,
+        code: "provider_mismatch",
       };
+    }
+    // Embedding and transcription fields (MIN-717) must name a model of that
+    // family in the catalog of the role's provider; a text role on a
+    // provider's own key must name one of its models (MIN-852). BYOK
+    // provider defaults (`modelId`) live in a namespace these catalogs do not
+    // describe.
+    const capability = field.catalogCapability ?? "text";
+    if (capability !== "decision" && (capability !== "text" || provider !== "openrouter")) {
+      const check = await validateCatalogCapabilityChoice(trimmed, capability, undefined, provider);
+      if (!check.ok) {
+        return {
+          ok: false,
+          status: 400,
+          error: capability === "text"
+            ? `Model is not in the ${provider} catalog`
+            : `Model is not a ${capability} model of the ${provider} catalog`,
+          code: check.code,
+        };
+      }
     }
   }
 
@@ -192,8 +258,12 @@ export type AiConfigWrite =
   | AiConfigRefusal;
 
 /** Checks then writes one value. */
-export async function writeAiConfigValue(key: string, value: unknown): Promise<AiConfigWrite> {
-  const check = await checkAiConfigValue(key, value);
+export async function writeAiConfigValue(
+  key: string,
+  value: unknown,
+  context?: AiConfigContext,
+): Promise<AiConfigWrite> {
+  const check = await checkAiConfigValue(key, value, context);
   if (!check.ok) return check;
   await store(key, check.value);
   return { ok: true, key, value: check.value };
@@ -223,7 +293,7 @@ export async function importAiConfigFile(input: unknown, apply: boolean): Promis
 
   const checked: Array<{ key: string; value: string }> = [];
   for (const change of changes) {
-    const check = await checkAiConfigValue(change.key, change.to ?? "");
+    const check = await checkAiConfigValue(change.key, change.to ?? "", { pending: parsed.values });
     if (!check.ok) {
       return {
         ok: false,

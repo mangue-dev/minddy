@@ -7645,7 +7645,7 @@
       "functionReferences": []
     },
     "get_ai_cost_breakdown(timestamp with time zone,timestamp with time zone,text)": {
-      "sha256": "0962a178406eb0b1a79f2f516a0906bbc07126915c4fcb0a94f24206cc42ff95",
+      "sha256": "0db9a50f7e7910315c7ef4f7f952f5d81317a2787ed558bd6db36ff1ebb300ec",
       "securityDefiner": true,
       "configuration": [
         "search_path=\"\""

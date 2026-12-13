@@ -150,6 +150,9 @@ describe("resolveCapabilities", () => {
       .toMatchObject({ requirement: "optional", state: "disabled", configured: false });
     const shared = resolveCapabilities({ ...core, MINDDY_EDITION: "self-hosted", OPENROUTER_API_KEY: "or-key" });
     expect(shared.instanceAi).toMatchObject({ state: "ready", configured: true });
+    // A provider added in the AI tab alone is an instance AI too (MIN-852).
+    expect(resolveCapabilities({ ...core, MINDDY_EDITION: "self-hosted", MINDDY_INSTANCE_AI_PROVIDERS: "anthropic" }).instanceAi)
+      .toMatchObject({ state: "ready", configured: true });
     // Never Minddy Cloud's included AI on a self-hosted instance.
     expect(shared.managedAi.configured).toBe(false);
     const cloud = resolveCapabilities({

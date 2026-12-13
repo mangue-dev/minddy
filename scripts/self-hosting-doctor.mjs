@@ -21,6 +21,8 @@ const DEFAULT_DEPLOY_DIR = resolve(ROOT_DIR, "deploy/self-hosted");
 export const OPTIONAL_INTEGRATIONS = [
   { capability: "managedAi", variables: ["MINDDY_MANAGED_AI"] },
   // Optional (MIN-860): without it each account adds its own AI provider key.
+  // The file only holds OpenRouter; every provider, OpenRouter included, can
+  // also be added in Administration → AI, which the file does not show (MIN-852).
   { capability: "instanceAi", variables: ["OPENROUTER_API_KEY"] },
   { capability: "managedBilling", variables: ["MINDDY_MANAGED_BILLING"] },
   { capability: "analytics", variables: ["POSTHOG_API_KEY", "MINDDY_PUBLIC_POSTHOG_KEY"] },
@@ -38,7 +40,6 @@ export const OPTIONAL_INTEGRATIONS = [
  * so the doctor cannot conclude from the file alone that one is missing.
  */
 export const OVERRIDABLE_VARIABLES = [
-  "OPENROUTER_API_KEY",
   "ADMIN_EMAILS",
   "MINDDY_AUTH_EMAIL",
   "EMAIL_PROVIDER",
@@ -64,6 +65,8 @@ export const OVERRIDABLE_VARIABLES = [
   "MINDDY_PUBLISH_MODEL_CONFIG",
 ];
 
+// The instance AI's providers live in the database whatever the overrides switch says (MIN-852).
+const INSTANCE_AI_NOTE = "The instance AI's providers can also be added in Administration → AI, so check there.";
 const OVERRIDES_NOTE = "Instance overrides are enabled (MINDDY_CONFIG_OVERRIDES=1): values set in Administration → Instance win over this file, so check the actual state there.";
 
 export function overridesEnabled(values) {
@@ -174,10 +177,11 @@ export function optionalCapabilitiesFinding(values) {
   const overriddenAway = overridesEnabled(values) && OPTIONAL_INTEGRATIONS.some(
     (integration) => disabled.includes(integration.capability) && overridable(integration.variables),
   );
+  const aiNote = disabled.includes("instanceAi") ? ` ${INSTANCE_AI_NOTE}` : "";
   return {
     name: "Optional capabilities",
     state: "pass",
-    detail: `not configured in the environment file: ${disabled.join(", ")}.${overriddenAway ? ` ${OVERRIDES_NOTE}` : ""}`,
+    detail: `not configured in the environment file: ${disabled.join(", ")}.${aiNote}${overriddenAway ? ` ${OVERRIDES_NOTE}` : ""}`,
   };
 }
 

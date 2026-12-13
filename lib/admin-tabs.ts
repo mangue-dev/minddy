@@ -8,19 +8,21 @@
  * flicker on first paint, and the server re-checks every route anyway.
  */
 
-export type AdminTabId = "accounts" | "costs" | "models" | "instance";
+export type AdminTabId = "accounts" | "costs" | "ai" | "instance";
 
-export const ADMIN_TABS: AdminTabId[] = ["accounts", "costs", "models", "instance"];
+export const ADMIN_TABS: AdminTabId[] = ["accounts", "costs", "ai", "instance"];
 
 export const DEFAULT_ADMIN_TAB: AdminTabId = "accounts";
 
 /**
  * Tab values of earlier releases. `finances` is a CONTRACT: the spend-guard
  * push notification still opens `/admin?tab=finances`, so it must land on the
- * cost tracking that replaced it. Overview and Users merged into Accounts.
+ * cost tracking that replaced it. Overview and Users merged into Accounts;
+ * Models became AI when it took the instance AI's providers (MIN-852).
  */
 const LEGACY_TABS: Record<string, AdminTabId> = {
   finances: "costs",
+  models: "ai",
   overview: "accounts",
   users: "accounts",
 };
@@ -44,7 +46,8 @@ export function visibleAdminTabs(sharedAiConfigured: boolean | null): AdminTabId
 }
 
 /** Sections that act on the server itself, which minddy Cloud does not show. */
-const SERVER_SECTIONS = new Set(["instance-backups", "instance-git", "instance-jobs", "instance-maintenance", "instance-updates"]);
+// The instance AI's providers (MIN-852) are a self-hosted setting too.
+const SERVER_SECTIONS = new Set(["ai-providers", "instance-backups", "instance-git", "instance-jobs", "instance-maintenance", "instance-updates"]);
 
 /**
  * Whether a search section has a destination: its tab is shown, the instance

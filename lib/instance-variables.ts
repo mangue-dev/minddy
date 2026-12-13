@@ -17,10 +17,9 @@
  * like the site name of `lib/site.ts`).
  */
 
-export type InstanceVariableTheme = "ai" | "administrators" | "email" | "forges" | "analytics" | "site";
+export type InstanceVariableTheme = "administrators" | "email" | "forges" | "analytics" | "site";
 
 export const INSTANCE_VARIABLE_THEMES: InstanceVariableTheme[] = [
-  "ai",
   "administrators",
   "email",
   "forges",
@@ -59,8 +58,9 @@ export interface InstanceVariable {
 // `sensitive` also covers values that send a user, a credential or analytics
 // to a third party (the GitHub App slug, the PostHog host, the email
 // provider): a hijacked session must not redirect them unchallenged (MIN-1106).
+// The instance AI's provider keys are not variables: they are added in
+// Administration → AI (lib/server/instance-ai-credentials.ts, MIN-852).
 export const INSTANCE_VARIABLES: InstanceVariable[] = [
-  { key: "OPENROUTER_API_KEY", theme: "ai", kind: "secret", applies: "live", sensitive: true },
   { key: "ADMIN_EMAILS", theme: "administrators", kind: "emailList", applies: "live", sensitive: true },
   // Turning Auth mail off opens sign-up without address confirmation (MIN-855).
   { key: "MINDDY_AUTH_EMAIL", theme: "email", kind: "boolean", applies: "live", sensitive: true },

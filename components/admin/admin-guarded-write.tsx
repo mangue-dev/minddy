@@ -30,6 +30,16 @@ export class SaveError extends Error {
   }
 }
 
+/**
+ * What a successful write says: a fixed message, or one built from the
+ * write's answer once it is known (an instance AI key's models, MIN-852).
+ */
+export type WriteSuccess = string | (() => { title: string });
+
+function announce(success: WriteSuccess): void {
+  toast.success(typeof success === "string" ? success : success().title);
+}
+
 export interface ReauthRequest {
   retry: () => Promise<void>;
   /** Settles the pending write as not done: the dialog was dismissed. */
@@ -47,7 +57,7 @@ export function useGuardedWrite(errorKeys: ErrorKeys = NO_ERROR_KEYS) {
   const { user } = useAuth();
   const email = user?.email;
   const [reauth, setReauth] = useState<ReauthRequest | null>(null);
-  const run = useCallback(async (write: () => Promise<void>, success: string): Promise<boolean> => {
+  const run = useCallback(async (write: () => Promise<void>, success: WriteSuccess): Promise<boolean> => {
     try {
       try {
         await write();
@@ -57,7 +67,7 @@ export function useGuardedWrite(errorKeys: ErrorKeys = NO_ERROR_KEYS) {
         if (!(error instanceof SaveError && error.code === "reauth_required") || !(await replayLocalSignIn(email))) throw error;
         await write();
       }
-      toast.success(success);
+      announce(success);
       return true;
     } catch (error) {
       if (error instanceof SaveError && error.code === "reauth_required") {
@@ -65,7 +75,7 @@ export function useGuardedWrite(errorKeys: ErrorKeys = NO_ERROR_KEYS) {
           setReauth({
             retry: async () => {
               await write();
-              toast.success(success);
+              announce(success);
               resolve(true);
             },
             cancel: () => resolve(false),

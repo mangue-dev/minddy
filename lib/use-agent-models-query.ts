@@ -18,8 +18,9 @@ import { fetchSeeded } from "@/lib/server-seed";
  *   the platform key) and its reasoning default;
  * - `byok` → `/api/account/byok-models`, the active BYOK provider filtered by
  *   runtime capability for account settings;
- * - `platform` → `/api/admin/models-catalog`, the OpenRouter platform key
- * filtered by the requested runtime capability for the config admin (MIN-90).
+ * - `platform` → `/api/admin/models-catalog`, the instance's shared key
+ * (OpenRouter, or the provider passed: MIN-852) filtered by the requested
+ * runtime capability for the config admin (MIN-90).
  * The admin's BYOK has nothing to do there: `app_config` runs on the platform;
  */
 
@@ -53,7 +54,8 @@ export async function fetchAgentModels(
   };
   const params = new URLSearchParams();
   if (scope === "platform" || scope === "byok") params.set("capability", capability);
-  if (provider && (scope === "assistant" || scope === "byok")) params.set("provider", provider);
+  // The platform scope lists one of the instance's shared providers (MIN-852).
+  if (provider) params.set("provider", provider);
   const endpoint = params.size > 0
     ? `${SCOPE_ENDPOINTS[scope]}?${params.toString()}`
     : SCOPE_ENDPOINTS[scope];

@@ -5,26 +5,45 @@ import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ProviderLogo } from "@/components/model-logo";
 import { toast } from "sonner";
 import { SettingsRow } from "@/components/settings/settings-ui";
 import { ModelCombobox } from "@/components/agent/model-combobox";
 import { LlmModelPicker, type LlmChoice } from "@/components/settings/llm-model-picker";
-import type { AiConfigField } from "@/lib/ai-model-config";
+import { providerConfigKey, type AiConfigField } from "@/lib/ai-model-config";
+import { getAgentProvider } from "@/lib/agent-providers";
+import type { InstanceAiProviderId } from "@/lib/instance-ai-providers";
 import { isReasoningLevel, toReasoningLevel } from "@/lib/agent-reasoning";
 import { toDecisionEngine } from "@/lib/decision-engine";
 import { isImeComposing } from "@/lib/keyboard/ime";
-import { ConfigSaveError, patchConfig, DECISION_MODEL_ERROR_KEYS, useFieldLabel, type ConfigValues, type AdminKey, type OnSaved } from "@/components/admin/admin-models-shared";
+import {
+  ConfigSaveError,
+  patchConfig,
+  DECISION_MODEL_ERROR_KEYS,
+  roleDefaultModel,
+  roleProviderState,
+  useFieldLabel,
+  type ConfigValues,
+  type AdminKey,
+  type OnSaved,
+  type RoleProviderState,
+} from "@/components/admin/admin-models-shared";
 
 /** A standalone setting: its label and description come from the catalog. */
 export function ConfigRow({
   field,
-  value,
+  values,
+  providers,
   onSaved,
 }: {
   field: AiConfigField;
-  value: string | null;
+  values: ConfigValues;
+  /** The providers the instance shares (MIN-852). */
+  providers: readonly InstanceAiProviderId[];
   onSaved: OnSaved;
 }) {
+  const value = values[field.key] ?? null;
   const t = useTranslations("Admin");
   const label = useFieldLabel()(field);
   // Optional description: a field whose label is sufficient does not have one.
@@ -35,6 +54,9 @@ export function ConfigRow({
   switch (field.kind) {
     case "reasoning":
       // Set with the language model, in `LlmRow`.
+      return null;
+    case "provider":
+      // Set with the role's model, in `LlmRow` and `ModelRow`.
       return null;
     case "modelId":
       return <ModelIdRow field={field} label={label} desc={desc} value={value} onSaved={onSaved} />;
@@ -48,11 +70,119 @@ export function ConfigRow({
           field={field}
           label={label}
           desc={desc}
-          value={value}
+          values={values}
+          providers={providers}
           onSaved={onSaved}
         />
       );
   }
+}
+
+function providerName(provider: InstanceAiProviderId): string {
+  return getAgentProvider(provider)?.label ?? provider;
+}
+
+/**
+ * Saves a role's model next to its provider (MIN-852): a role without a
+ * provider row reads as OpenRouter, so the row is written first whenever the
+ * picker lists another provider.
+ */
+async function saveRoleModel(
+  field: AiConfigField,
+  state: RoleProviderState,
+  model: string,
+  onSaved: OnSaved,
+): Promise<void> {
+  if (model && (state.stored ?? "openrouter") !== state.listed) {
+    await patchConfig(providerConfigKey(field.key), state.listed);
+    onSaved(providerConfigKey(field.key), state.listed);
+  }
+  await patchConfig(field.key, model);
+  onSaved(field.key, model);
+}
+
+/**
+ * The provider of a role (MIN-852), like an account's provider in its AI
+ * settings: one for the three language-model tiers, one each for embeddings
+ * and speech to text. It offers the instance's providers that serve the role;
+ * moving to another one returns the role's models to that provider's
+ * defaults, since a model id belongs to its provider.
+ */
+export function RoleProviderRow({
+  modelFields,
+  roleLabel,
+  values,
+  providers,
+  onSaved,
+}: {
+  /** The model fields that run on this provider (the three tiers, or one role). */
+  modelFields: readonly AiConfigField[];
+  roleLabel: string;
+  values: ConfigValues;
+  providers: readonly InstanceAiProviderId[];
+  onSaved: OnSaved;
+}) {
+  const t = useTranslations("Admin");
+  const [busy, setBusy] = useState(false);
+  const first = modelFields[0];
+  if (!first) return null;
+  const state = roleProviderState(first.key, values, providers);
+  const label = t("aiProviders.roleProvider");
+  if (state.serving.length === 0) return <SettingsRow label={label} hint={t("aiProviders.roleUnserved")} />;
+  const options = state.unavailable ? [...state.serving, state.chosen] : state.serving;
+
+  const change = async (provider: InstanceAiProviderId) => {
+    if (busy || (provider === state.chosen && state.stored === provider)) return;
+    setBusy(true);
+    try {
+      const key = providerConfigKey(first.key);
+      await patchConfig(key, provider);
+      onSaved(key, provider);
+      for (const field of modelFields) {
+        if (!values[field.key]?.trim()) continue;
+        await patchConfig(field.key, "");
+        onSaved(field.key, "");
+      }
+      toast.success(t("saved"));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SettingsRow
+      label={label}
+      hint={state.unavailable
+        ? t("providerUnavailable", { provider: providerName(state.chosen), fallback: providerName(state.listed) })
+        : undefined}
+      control={
+        <div className="flex items-center gap-2">
+          <Select
+            value={state.unavailable ? state.chosen : state.listed}
+            onValueChange={(next) => void change(next as InstanceAiProviderId)}
+            disabled={busy}
+          >
+            <SelectTrigger className="w-64 max-w-full" aria-label={t("providerSelectLabel", { role: roleLabel })}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((provider) => (
+                <SelectItem key={provider} value={provider} disabled={!state.serving.includes(provider)}>
+                  <span className="inline-flex items-center gap-2">
+                    <ProviderLogo provider={provider} size={14} />
+                    {providerName(provider)}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {busy ? <Spinner className="shrink-0" /> : null}
+        </div>
+      }
+    />
+  );
 }
 
 /**
@@ -122,36 +252,33 @@ export function LlmRow({
   modelField,
   reasoningField,
   values,
+  providers,
   onSaved,
 }: {
   modelField: AiConfigField;
   reasoningField: AiConfigField;
   values: ConfigValues;
+  providers: readonly InstanceAiProviderId[];
   onSaved: OnSaved;
 }) {
   const t = useTranslations("Admin");
   const tAccount = useTranslations("Account");
   const label = useFieldLabel()(modelField);
   const descKey = `fields.${modelField.key}.desc` as AdminKey;
-  const hint = t.has(descKey) ? t(descKey) : "";
-  const savedModel = values[modelField.key]?.trim() || null;
+  const providerState = roleProviderState(modelField.key, values, providers);
+  const hint = t.has(descKey) ? t(descKey) : undefined;
+  // A role whose provider has no key runs its fallback's default model.
+  const savedModel = providerState.unavailable ? null : values[modelField.key]?.trim() || null;
   const storedLevel = values[reasoningField.key];
   const savedLevel = isReasoningLevel(storedLevel) ? storedLevel : null;
   const [busy, setBusy] = useState(false);
 
-  const save = async (next: LlmChoice) => {
+  const run = async (write: () => Promise<void>) => {
     if (busy) return;
-    const changes: [string, string][] = [];
-    if (next.model !== savedModel) changes.push([modelField.key, next.model ?? ""]);
-    if (next.reasoningLevel !== savedLevel) changes.push([reasoningField.key, next.reasoningLevel ?? ""]);
-    if (changes.length === 0) return;
     setBusy(true);
     try {
-      for (const [key, value] of changes) {
-        await patchConfig(key, value);
-        // Only a save the server accepted moves the picker.
-        onSaved(key, value);
-      }
+      // Only a save the server accepted moves the picker.
+      await write();
       toast.success(t("saved"));
     } catch (e) {
       const code = e instanceof ConfigSaveError ? e.code : null;
@@ -162,17 +289,31 @@ export function LlmRow({
     }
   };
 
+  const save = (next: LlmChoice) => {
+    const modelChanged = next.model !== savedModel;
+    const levelChanged = next.reasoningLevel !== savedLevel;
+    if (!modelChanged && !levelChanged) return;
+    void run(async () => {
+      if (modelChanged) await saveRoleModel(modelField, providerState, next.model ?? "", onSaved);
+      if (levelChanged) {
+        await patchConfig(reasoningField.key, next.reasoningLevel ?? "");
+        onSaved(reasoningField.key, next.reasoningLevel ?? "");
+      }
+    });
+  };
+
   return (
     <SettingsRow
       label={label}
-      hint={hint || undefined}
+      hint={hint}
       control={
         <div className="flex min-w-0 items-center gap-2">
           <div className="w-64 min-w-0">
             <LlmModelPicker
               scope="platform"
+              provider={providerState.listed}
               value={{ model: savedModel, reasoningLevel: savedLevel }}
-              applicationModel={modelField.fallback}
+              applicationModel={roleDefaultModel(modelField, providerState.listed, values)}
               defaultReasoning={toReasoningLevel(reasoningField.fallback)}
               onChange={(next) => void save(next)}
               disabled={busy}
@@ -205,33 +346,37 @@ function ModelRow({
   field,
   label,
   desc,
-  value,
+  values,
+  providers,
   onSaved,
 }: {
   field: AiConfigField;
   label: string;
   desc: string | null;
-  value: string | null;
+  values: ConfigValues;
+  providers: readonly InstanceAiProviderId[];
   onSaved: OnSaved;
 }) {
   const t = useTranslations("Admin");
   // The picker labels live in the Agent namespace: it’s the SAME
   // component than that of the agent, all its points of use share them.
   const tAgent = useTranslations("Agent");
-  const saved = value ?? "";
-  const [busy, setBusy] = useState(false);
   // The decision model is validated against its catalog on save (MIN-694):
-  // free entry would only ever offer a value the server refuses.
+  // free entry would only ever offer a value the server refuses. It only
+  // exists on OpenRouter, so it has no provider (MIN-852).
   const isDecision = field.catalogCapability === "decision";
+  const providerState = roleProviderState(field.key, values, isDecision ? ["openrouter"] : providers);
+  const hint = desc ?? undefined;
+  const saved = providerState.unavailable ? "" : values[field.key] ?? "";
+  const [busy, setBusy] = useState(false);
 
-  const select = async (next: string) => {
-    if (busy || next === saved) return;
+  const run = async (write: () => Promise<void>) => {
+    if (busy) return;
     setBusy(true);
     try {
-      await patchConfig(field.key, next);
       // Only a save the server accepted moves the picker: a refused model is
       // never displayed as the one in use.
-      onSaved(field.key, next);
+      await write();
       toast.success(t("saved"));
     } catch (e) {
       const code = e instanceof ConfigSaveError ? e.code : null;
@@ -242,20 +387,26 @@ function ModelRow({
     }
   };
 
+  const select = (next: string) => {
+    if (next === saved) return;
+    void run(() => saveRoleModel(field, providerState, next, onSaved));
+  };
+
   return (
     <SettingsRow
       label={label}
-      hint={desc ?? undefined}
+      hint={hint}
       control={
         <div className="flex min-w-0 items-center gap-2">
           <ModelCombobox
             scope="platform"
             capability={field.catalogCapability ?? "text"}
+            providerChoice={isDecision ? undefined : providerState.listed}
             value={saved}
-            onChange={(next) => void select(next)}
+            onChange={select}
             disabled={busy}
             defaultLabel={t("fieldDefault")}
-            defaultModelId={field.fallback}
+            defaultModelId={roleDefaultModel(field, providerState.listed, values)}
             placeholder={tAgent("modelSearchPlaceholder")}
             emptyLabel={tAgent("modelSearchEmpty")}
             loadingLabel={tAgent("modelSearchLoading")}

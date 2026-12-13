@@ -83,7 +83,10 @@ vi.mock("@/lib/server/ai-provider-request", () => ({
   fetchAiProviderBytes: async () => { throw new Error("offline"); },
 }));
 vi.mock("@/lib/server/app-config", () => ({ getAppConfigValue: async () => null }));
-vi.mock("@/lib/server/model-defaults", () => ({ resolveByokFeatureDefaultModel: async () => "app-model" }));
+vi.mock("@/lib/server/model-defaults", () => ({
+  resolveByokFeatureDefaultModel: async () => "app-model",
+  platformChoice: async () => ({ provider: "openrouter", model: "app-model" }),
+}));
 vi.mock("@/lib/server/assistant/reasoning", () => ({
   getAssistantReasoningLevel: async () => "off",
   getByokDefaultReasoningLevel: async () => null,
@@ -93,6 +96,7 @@ vi.mock("@/lib/managed-services", () => ({
   isManagedAiEnabled: () => true,
   isSharedAiEnabled: () => true,
   sharedAiSource: () => "cloud_plan",
+  sharedAiProviders: () => ["openrouter"],
 }));
 
 vi.stubEnv("OPENROUTER_API_KEY", "platform-key");
