@@ -57,6 +57,31 @@ let unreadable = false;
 let inflight: Promise<boolean> | null = null;
 let lastFailureAt = 0;
 
+/**
+ * Why the last automatic registration failed, for the admin dashboard's Git
+ * section (MIN-854). In-process like the cache: a restart clears it, and the
+ * next connect records it again.
+ * - `blocked`: instance secrets are missing (`missing` names them);
+ * - `unreachable`: the control plane did not answer (no outbound access);
+ * - `refused`: it answered with an error, `status` holds the HTTP code
+ *   (503 when the control plane does not run the relay);
+ * - `storage`: the identity could not be written to the database.
+ */
+type ProvisioningFailureDetail =
+  | { reason: "blocked"; missing: string[] }
+  | { reason: "unreachable" }
+  | { reason: "refused"; status: number }
+  | { reason: "storage" };
+export type ProvisioningFailure = ProvisioningFailureDetail & { at: number };
+
+let lastFailure: ProvisioningFailure | null = null;
+
+class RegistrationError extends Error {
+  constructor(readonly failure: ProvisioningFailureDetail) {
+    super(`relay_registration_${failure.reason}`);
+  }
+}
+
 /** A failed registration is retried at most once per minute (connect-time
  * calls are user-driven, but several may race). */
 const FAILURE_RETRY_DELAY_MS = 60_000;
@@ -143,10 +168,12 @@ export async function ensureForgeRelayProvisioned(): Promise<boolean> {
       try { blockers = await provisioningBlockers(); }
       catch {
         lastFailureAt = Date.now();
+        lastFailure = { reason: "storage", at: lastFailureAt };
         console.error("[forge-relay] automatic registration protection check failed");
         return false;
       }
       if (blockers.length > 0) {
+        lastFailure = { reason: "blocked", missing: blockers, at: Date.now() };
         console.error(
           `[forge-relay] automatic registration blocked, missing or weak instance secrets: ${blockers.join(", ")} — generate them with \`openssl rand -hex 32\``,
         );
@@ -160,10 +187,15 @@ export async function ensureForgeRelayProvisioned(): Promise<boolean> {
           key.bytes.fill(0);
         }
         await registerInstance();
+        lastFailure = null;
         return true;
-      } catch {
+      } catch (error) {
         lastFailureAt = Date.now();
-        console.error("[forge-relay] automatic_registration_failed");
+        const failure: ProvisioningFailureDetail = error instanceof RegistrationError
+          ? error.failure
+          : { reason: "storage" };
+        lastFailure = { ...failure, at: lastFailureAt };
+        console.error("[forge-relay] automatic_registration_failed", { reason: failure.reason });
         return false;
       }
     } finally {
@@ -188,18 +220,23 @@ async function registerInstance(): Promise<void> {
     // The default name is fine when the origin cannot be resolved yet.
   }
 
-  const response = await fetch(`${url}/api/relay/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ publicKey: publicKeyPem, name }),
-    signal: AbortSignal.timeout(15_000),
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${url}/api/relay/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ publicKey: publicKeyPem, name }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new RegistrationError({ reason: "unreachable" });
+  }
   const data = (await response.json().catch(() => null)) as {
     instanceId?: string;
     error?: string;
   } | null;
   if (!response.ok || !data?.instanceId) {
-    throw new Error("relay_registration_refused");
+    throw new RegistrationError({ reason: "refused", status: response.status });
   }
 
   const webhookSecret = crypto.randomBytes(32).toString("hex");
@@ -215,7 +252,7 @@ async function registerInstance(): Promise<void> {
       },
       { onConflict: "id" },
     );
-  if (error) throw new Error("relay_identity_write_failed");
+  if (error) throw new RegistrationError({ reason: "storage" });
 
   cached = {
     url,
@@ -276,10 +313,33 @@ export function getProvisionedWebhookSecret(): string | null {
   return cached?.webhookSecret ?? null;
 }
 
+/** Why the last automatic registration failed, or null (MIN-854). */
+export function getProvisioningFailure(): ProvisioningFailure | null {
+  return lastFailure;
+}
+
+/**
+ * Whether a stored identity exists but cannot be decrypted — the admin
+ * dashboard says so instead of reporting a missing registration.
+ */
+export function isProvisionedIdentityUnreadable(): boolean {
+  return unreadable;
+}
+
+/**
+ * An administrator asked to register again (MIN-854): skips the one-minute
+ * backoff, which protects only against connects racing each other.
+ */
+export async function retryForgeRelayProvisioning(): Promise<boolean> {
+  lastFailureAt = 0;
+  return ensureForgeRelayProvisioned();
+}
+
 /** Clears the in-process cache. Reserved for tests. */
 export function __resetProvisioningCacheForTests(): void {
   cached = null;
   unreadable = false;
   inflight = null;
   lastFailureAt = 0;
+  lastFailure = null;
 }

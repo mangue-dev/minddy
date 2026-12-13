@@ -209,3 +209,40 @@ describe("ensureForgeRelayProvisioned", () => {
     expect(fakeTables["forge_relay_provisioning"] ?? []).toHaveLength(0);
   });
 });
+
+describe("why the last registration failed (MIN-854)", () => {
+  it("tells a control plane that refuses from one that cannot be reached, and forgets both on success", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "off" }), { status: 503 })));
+      expect(await provisioning.ensureForgeRelayProvisioned()).toBe(false);
+      expect(provisioning.getProvisioningFailure()).toMatchObject({ reason: "refused", status: 503 });
+
+      // An administrator's retry skips the one-minute backoff a connect obeys.
+      vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("fetch failed"); }));
+      expect(await provisioning.ensureForgeRelayProvisioned()).toBe(false);
+      expect(provisioning.getProvisioningFailure()).toMatchObject({ reason: "refused" });
+      expect(await provisioning.retryForgeRelayProvisioning()).toBe(false);
+      expect(provisioning.getProvisioningFailure()).toMatchObject({ reason: "unreachable" });
+
+      stubRegistrationFetch();
+      expect(await provisioning.retryForgeRelayProvisioning()).toBe(true);
+      expect(provisioning.getProvisioningFailure()).toBeNull();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("names the missing instance secrets", async () => {
+    vi.stubEnv("GIT_STATE_SECRET", "");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    stubRegistrationFetch();
+    try {
+      expect(await provisioning.ensureForgeRelayProvisioned()).toBe(false);
+      expect(provisioning.getProvisioningFailure()).toMatchObject({ reason: "blocked", missing: ["GIT_STATE_SECRET"] });
+    } finally {
+      log.mockRestore();
+      vi.stubEnv("GIT_STATE_SECRET", "state-secret-0123456789abcdef0123456789abcdef");
+    }
+  });
+});

@@ -65,6 +65,26 @@ export async function decodeRelayInstance(row: RelayInstanceContentRow):
   return decoded;
 }
 
+/** Columns a caller selects to read the label of a sealed instance. */
+export const RELAY_INSTANCE_LABEL_COLUMNS =
+  "name,webhook_url,webhook_secret_encrypted,encrypted_content,encryption_version";
+
+/**
+ * The name the instance's operator chose, for the pages Cloud shows before a
+ * forge step. A protected row keeps it sealed, with `name` left null, so read
+ * it here and never from the plain column. Call it only once the request has
+ * proved it belongs to the instance (a pending claim or a signed state).
+ */
+export async function relayInstanceName(row: RelayInstanceContentRow):
+  Promise<string> {
+  const plain = Number(row.encryption_version ?? 0) > 0
+    ? await decodeRelayInstance(row) : row;
+  if (typeof plain.name !== "string") {
+    throw new Error("Invalid relay instance label");
+  }
+  return plain.name;
+}
+
 export async function encodeRelayInstance(row: RelayInstanceContentRow,
   options: { service?: SupabaseClient; force?: boolean } = {}):
   Promise<RelayInstanceContentRow> {

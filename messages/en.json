@@ -341,7 +341,11 @@
     "transferKeyConflict": "The new owner already has a project with this key. Change the key first.",
     "transferStorageQuota": "The new owner’s storage can’t hold this project’s files.",
     "resourceNameInvalid": "Enter a name for this resource.",
-    "resourceNotRenamable": "A page resource takes the title of its page."
+    "resourceNotRenamable": "A page resource takes the title of its page.",
+    "gitRelayUnavailable": "minddy's relay didn't register this instance, so GitHub and GitLab can't be connected. Let your instance administrator know.",
+    "gitRelayUnavailableAdmin": "minddy's relay didn't register this instance, so GitHub and GitLab can't be connected. The cause and a retry button are in Admin dashboard → Instance → Git.",
+    "gitProviderOff": "GitHub and GitLab are turned off on this instance. Ask your instance administrator to turn them on.",
+    "gitProviderOffAdmin": "GitHub and GitLab are turned off on this instance. Turn them on in Admin dashboard → Instance → Git."
   },
   "InAppApiErrors": {
     "projectLimitReached": "Your plan allows up to {limit} projects.",
@@ -4101,7 +4105,11 @@
     "boardFeedbackOff": "Not on the board.",
     "boardFeedbackSettings": "Feedback settings",
     "boardTabOrder": "Tab order",
-    "boardTabOrderHint": "Drag a tab to move it."
+    "boardTabOrderHint": "Drag a tab to move it.",
+    "gitOpenAdmin": "Open Git settings",
+    "gitAskAdmin": "Ask your instance administrator to turn them on.",
+    "gitRelayNote": "On this instance, GitHub and GitLab connect through minddy's relay. It handles the access tokens and the repository events, and knows which repositories are linked. Your tickets and pages never go through it.",
+    "gitRelayNoteLink": "How the relay works"
   },
   "Seed": {
     "emptyBoardCta": "Chat with Numo",
@@ -5602,7 +5610,8 @@
           "console": "Log only (development)"
         },
         "MINDDY_FORGE_RELAY": {
-          "0": "Off"
+          "0": "Off",
+          "1": "On"
         }
       },
       "saved": "Variable saved",
@@ -5745,6 +5754,47 @@
       "title": "Turn on two-factor authentication to administer this instance",
       "description": "Administrators sign in with a code from an authenticator app on top of their password. Turn it on in your security settings, then come back here.",
       "action": "Open security settings"
+    },
+    "git": {
+      "title": "Git",
+      "help": "How this instance connects to GitHub and GitLab. Your own app wins for new connections; without one, minddy's relay is used unless you turn it off.",
+      "loadError": "The Git settings couldn't be loaded. Reload the page.",
+      "modeOwn": "Your own app",
+      "modeRelay": "minddy's relay",
+      "modeOff": "Off",
+      "relay": "minddy's relay",
+      "relayHint": "Uses minddy's GitHub App and GitLab application, so you don't have to create your own.",
+      "relaySends": "Goes through minddy: this instance's ID and host name, short-lived access tokens, sign-ins to GitHub and GitLab (including GitLab's refresh token), events from linked repositories and the list of linked repositories.",
+      "relayKeeps": "Stays on this instance: tickets, pages, comments and everything else in your projects.",
+      "docsLink": "Read about the relay in the manual",
+      "relayOffInFile": "To turn it off, add this line to the environment file and restart:",
+      "relayOnInFile": "To turn it back on, change this line in the environment file and restart:",
+      "relayTurnedOn": "minddy's relay is on",
+      "relayTurnedOff": "minddy's relay is off",
+      "identity": "Registration with the relay",
+      "identityPinned": "Set by the environment file.",
+      "identityReady": "Registered",
+      "identityIncomplete": "Missing secrets",
+      "identityFailed": "Failed",
+      "identityPending": "Not registered yet. It happens on the first connection to GitHub or GitLab, or now.",
+      "identityUnreadable": "The stored registration can't be decrypted any more, probably because an encryption secret changed. Register again to replace it.",
+      "registerNow": "Register now",
+      "failure": {
+        "blocked": "Instance secrets are missing. Add them to the environment file, then try again.",
+        "unreachable": "minddy's relay didn't answer. Check that this server can reach minddy.app over HTTPS.",
+        "refused": "minddy's relay refused the registration. Try again later.",
+        "notOffered": "minddy's relay isn't accepting instances right now. Try again later, or use your own app.",
+        "storage": "The registration couldn't be saved in this instance's database. Check the server logs, then try again."
+      },
+      "privateTitle": "Live events",
+      "privateState": "Not received",
+      "privateHint": "This instance can't be reached from the internet, so GitHub and GitLab can't send it events. Pull requests refresh when you open them and commits to the default branch every 15 minutes, but synced issues and Numo mentions made on the forge won't arrive.",
+      "ownTitle": "Your own app",
+      "ownHint": "Create a GitHub App or a GitLab application and enter its details. Nothing then goes through minddy for that forge.",
+      "ownLink": "Go to the GitHub and GitLab variables",
+      "offTitle": "Turn off minddy's relay?",
+      "offDescription": "GitHub and GitLab accounts connected through the relay stop working until you set up your own app and reconnect them.",
+      "offConfirm": "Turn off"
     }
   },
   "Legal": {

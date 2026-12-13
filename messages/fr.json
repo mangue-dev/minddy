@@ -341,7 +341,11 @@
     "transferKeyConflict": "Le nouveau propriétaire a déjà un projet avec cette clé. Changez d’abord la clé.",
     "transferStorageQuota": "Le stockage du nouveau propriétaire ne peut pas contenir les fichiers de ce projet.",
     "resourceNameInvalid": "Saisissez un nom pour cette ressource.",
-    "resourceNotRenamable": "Une ressource de page porte le titre de sa page."
+    "resourceNotRenamable": "Une ressource de page porte le titre de sa page.",
+    "gitRelayUnavailable": "Le relais de minddy n'a pas enregistré cette instance : GitHub et GitLab ne peuvent pas être connectés. Prévenez l'administrateur de l'instance.",
+    "gitRelayUnavailableAdmin": "Le relais de minddy n'a pas enregistré cette instance : GitHub et GitLab ne peuvent pas être connectés. La cause et un bouton pour réessayer se trouvent dans Administration → Instance → Git.",
+    "gitProviderOff": "GitHub et GitLab sont désactivés sur cette instance. Demandez à l'administrateur de l'instance de les activer.",
+    "gitProviderOffAdmin": "GitHub et GitLab sont désactivés sur cette instance. Activez-les dans Administration → Instance → Git."
   },
   "InAppApiErrors": {
     "projectLimitReached": "Votre offre est limitée à {limit} projets.",
@@ -4101,7 +4105,11 @@
     "boardFeedbackOff": "Absent du tableau.",
     "boardFeedbackSettings": "Paramètres des retours",
     "boardTabOrder": "Ordre des onglets",
-    "boardTabOrderHint": "Faites glisser un onglet pour le déplacer."
+    "boardTabOrderHint": "Faites glisser un onglet pour le déplacer.",
+    "gitOpenAdmin": "Ouvrir les réglages Git",
+    "gitAskAdmin": "Demandez à l'administrateur de l'instance de les activer.",
+    "gitRelayNote": "Sur cette instance, GitHub et GitLab se connectent par le relais de minddy. Il gère les jetons d'accès et les événements des dépôts, et sait quels dépôts sont liés. Vos tickets et vos pages n'y passent jamais.",
+    "gitRelayNoteLink": "Fonctionnement du relais"
   },
   "Seed": {
     "emptyBoardCta": "Discuter avec Numo",
@@ -5602,7 +5610,8 @@
           "console": "Journal uniquement (développement)"
         },
         "MINDDY_FORGE_RELAY": {
-          "0": "Désactivé"
+          "0": "Désactivé",
+          "1": "Activé"
         }
       },
       "saved": "Variable enregistrée",
@@ -5745,6 +5754,47 @@
       "title": "Activez la double authentification pour administrer cette instance",
       "description": "Les administrateurs se connectent avec un code de leur application d’authentification, en plus du mot de passe. Activez-la dans vos paramètres de sécurité, puis revenez ici.",
       "action": "Ouvrir les paramètres de sécurité"
+    },
+    "git": {
+      "title": "Git",
+      "help": "La façon dont cette instance se connecte à GitHub et à GitLab. Votre propre application passe en premier pour les nouvelles connexions ; sans elle, le relais de minddy est utilisé, sauf si vous le désactivez.",
+      "loadError": "Les réglages Git n'ont pas pu être chargés. Rechargez la page.",
+      "modeOwn": "Votre application",
+      "modeRelay": "Relais de minddy",
+      "modeOff": "Désactivé",
+      "relay": "Relais de minddy",
+      "relayHint": "Utilise l'application GitHub et l'application GitLab de minddy : vous n'avez pas à créer les vôtres.",
+      "relaySends": "Passe par minddy : l'identifiant et le nom d'hôte de cette instance, des jetons d'accès de courte durée, les connexions à GitHub et à GitLab (y compris le jeton de renouvellement de GitLab), les événements des dépôts liés et la liste des dépôts liés.",
+      "relayKeeps": "Reste sur cette instance : les tickets, les pages, les commentaires et tout le reste de vos projets.",
+      "docsLink": "Lire la page du manuel sur le relais",
+      "relayOffInFile": "Pour le désactiver, ajoutez cette ligne au fichier d'environnement, puis redémarrez :",
+      "relayOnInFile": "Pour le réactiver, modifiez cette ligne du fichier d'environnement, puis redémarrez :",
+      "relayTurnedOn": "Le relais de minddy est activé",
+      "relayTurnedOff": "Le relais de minddy est désactivé",
+      "identity": "Enregistrement auprès du relais",
+      "identityPinned": "Défini par le fichier d'environnement.",
+      "identityReady": "Instance enregistrée",
+      "identityIncomplete": "Secrets manquants",
+      "identityFailed": "Échec",
+      "identityPending": "L'instance n'est pas encore enregistrée. L'enregistrement se fait à la première connexion à GitHub ou à GitLab, ou dès maintenant.",
+      "identityUnreadable": "L'enregistrement stocké ne peut plus être déchiffré, sans doute parce qu'un secret de chiffrement a changé. Enregistrez l'instance à nouveau pour le remplacer.",
+      "registerNow": "Enregistrer maintenant",
+      "failure": {
+        "blocked": "Des secrets de l'instance manquent. Ajoutez-les au fichier d'environnement, puis réessayez.",
+        "unreachable": "Le relais de minddy n'a pas répondu. Vérifiez que ce serveur peut joindre minddy.app en HTTPS.",
+        "refused": "Le relais de minddy a refusé l'enregistrement. Réessayez plus tard.",
+        "notOffered": "Le relais de minddy n'accepte pas de nouvelles instances pour le moment. Réessayez plus tard, ou utilisez votre propre application.",
+        "storage": "L'enregistrement n'a pas pu être sauvegardé dans la base de données de l'instance. Consultez les journaux du serveur, puis réessayez."
+      },
+      "privateTitle": "Événements en direct",
+      "privateState": "Non reçus",
+      "privateHint": "Cette instance n'est pas joignable depuis Internet : GitHub et GitLab ne peuvent pas lui envoyer d'événements. Les pull requests se mettent à jour quand vous les ouvrez et les commits de la branche par défaut toutes les 15 minutes, mais les tickets synchronisés et les mentions de Numo faites sur la forge n'arrivent pas.",
+      "ownTitle": "Votre propre application",
+      "ownHint": "Créez une application GitHub ou une application GitLab et saisissez ses informations. Plus rien ne passe alors par minddy pour cette forge.",
+      "ownLink": "Aller aux variables GitHub et GitLab",
+      "offTitle": "Désactiver le relais de minddy ?",
+      "offDescription": "Les comptes GitHub et GitLab connectés par le relais ne fonctionneront plus tant que vous n'aurez pas configuré votre propre application et ne les aurez pas reconnectés.",
+      "offConfirm": "Désactiver"
     }
   },
   "Legal": {

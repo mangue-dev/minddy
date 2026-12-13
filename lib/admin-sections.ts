@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Activity, Clock01Icon, Download01Icon, DatabaseIcon, Refresh01Icon, ServerStack01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon } from "@hugeicons/core-free-icons";
+import { Activity, Clock01Icon, GitBranchIcon, Download01Icon, DatabaseIcon, Refresh01Icon, ServerStack01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import type { AppIcon } from "@/components/icon";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -32,6 +32,7 @@ export const ADMIN_SECTIONS = {
   instanceBackups: "instance-backups",
   instanceJobs: "instance-jobs",
   instanceMaintenance: "instance-maintenance",
+  instanceGit: "instance-git",
   instanceVariables: "instance-variables",
 } as const;
 
@@ -208,6 +209,13 @@ export function useAdminSections(): AdminSection[] {
         icon: Refresh01Icon,
         title: t("health.maintenance"),
         keywords: [t("health.restart"), t("health.check"), "restart", "doctor", "minddyctl"],
+      }),
+      section({
+        id: ADMIN_SECTIONS.instanceGit,
+        tab: "instance",
+        icon: GitBranchIcon,
+        title: t("git.title"),
+        keywords: [t("git.modeRelay"), t("git.modeOwn"), "github", "gitlab", "relay", "forge", "MINDDY_FORGE_RELAY"],
       }),
       section({
         id: ADMIN_SECTIONS.instanceVariables,

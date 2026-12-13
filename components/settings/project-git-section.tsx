@@ -20,6 +20,7 @@ import { DEMO_TEMPLATE_IDS, type DemoTemplateId } from "@/lib/demo-forge-templat
 import { toast } from "sonner";
 import { Github, Gitlab } from "@/components/git/provider-icons";
 import { GitConnectWizard } from "@/components/git/git-connect-wizard";
+import { GitUnavailableAction } from "@/components/git/git-availability";
 import { addDemoPullRequestApi, setGitIssueSyncApi, unlinkGitRepoApi } from "@/lib/git-integration-api";
 import {
   GIT_LINKED_PROJECTS_KEY,
@@ -336,7 +337,10 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
   if (configuredIds.length === 0) {
     return group(
       "block",
-      <SettingsEmpty className="py-0">{t("gitNotConfigured")}</SettingsEmpty>,
+      <div className="flex flex-col items-start gap-3">
+        <SettingsEmpty className="py-0">{t("gitNotConfigured")}</SettingsEmpty>
+        <GitUnavailableAction />
+      </div>,
     );
   }
 

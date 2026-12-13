@@ -38,6 +38,7 @@ import { includesFolded } from "@/lib/search-fold";
 import { cn } from "@/lib/utils";
 import { ALL_PULL_REQUESTS_QUERY_KEY } from "@/lib/pull-request-list-cache";
 import { ACTIVE_PROVIDERS, type RepoProviderId } from "@/lib/repo-providers";
+import { GitRelayNote, GitUnavailableAction } from "@/components/git/git-availability";
 import type { CandidateRepo } from "@/lib/types";
 import { gitConnectionsQueryKey, useGitConnectionsQuery } from "@/lib/use-git-connections-query";
 import {
@@ -307,49 +308,58 @@ export function GitConnectWizard({
         <Skeleton className="h-44 w-full rounded-2xl" />
       </LoadingRegion>
     ) : configured.length === 0 ? (
-      <p className="text-sm text-muted-foreground">{t("gitNotConfigured")}</p>
+      <div className="flex flex-col items-start gap-3">
+        <p className="text-sm text-muted-foreground">{t("gitNotConfigured")}</p>
+        <GitUnavailableAction />
+      </div>
     ) : (
-      <div
-        role="radiogroup"
-        aria-label={t("gitWizardProviderTitle")}
-        aria-busy={connecting !== null}
-        className={configured.length > 1 ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "grid grid-cols-1"}
-      >
-        {configured.map((provider) => {
-          const info = infoOf(provider.id);
-          // Only the forge's demo is available here: the card starts it.
-          const demoOnly = !info?.configured;
-          const login = connections.find((connection) =>
-            connection.provider === provider.id && !connection.demo)?.account_login;
-          return (
-            <div key={provider.id} className="flex flex-col gap-2">
-              <WizardChoiceCard
-                icon={PROVIDER_SCENE[provider.id].icon}
-                tone={PROVIDER_SCENE[provider.id].tone}
-                label={provider.displayName}
-                description={demoOnly
-                  ? t("gitWizardProviderDemoOnly")
-                  : login
-                    ? t("gitWizardProviderConnected", { login })
-                    : t("gitWizardProviderNew", { provider: provider.displayName })}
-                selected={connecting === provider.id}
-                onSelect={() => void connect(provider.id, demoOnly)}
-              />
-              {info?.demo && !demoOnly ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="self-center"
-                  disabled={connecting !== null}
-                  aria-label={t("gitWizardDemoConnectFor", { provider: provider.displayName })}
-                  onClick={() => void connect(provider.id, true)}
-                >
-                  {t("gitWizardDemoConnect")}
-                </Button>
-              ) : null}
-            </div>
-          );
-        })}
+      <div className="flex flex-col gap-4">
+        <div
+          role="radiogroup"
+          aria-label={t("gitWizardProviderTitle")}
+          aria-busy={connecting !== null}
+          className={configured.length > 1 ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "grid grid-cols-1"}
+        >
+          {configured.map((provider) => {
+            const info = infoOf(provider.id);
+            // Only the forge's demo is available here: the card starts it.
+            const demoOnly = !info?.configured;
+            const login = connections.find((connection) =>
+              connection.provider === provider.id && !connection.demo)?.account_login;
+            return (
+              <div key={provider.id} className="flex flex-col gap-2">
+                <WizardChoiceCard
+                  icon={PROVIDER_SCENE[provider.id].icon}
+                  tone={PROVIDER_SCENE[provider.id].tone}
+                  label={provider.displayName}
+                  description={demoOnly
+                    ? t("gitWizardProviderDemoOnly")
+                    : login
+                      ? t("gitWizardProviderConnected", { login })
+                      : t("gitWizardProviderNew", { provider: provider.displayName })}
+                  selected={connecting === provider.id}
+                  onSelect={() => void connect(provider.id, demoOnly)}
+                />
+                {info?.demo && !demoOnly ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="self-center"
+                    disabled={connecting !== null}
+                    aria-label={t("gitWizardDemoConnectFor", { provider: provider.displayName })}
+                    onClick={() => void connect(provider.id, true)}
+                  >
+                    {t("gitWizardDemoConnect")}
+                  </Button>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+        {/* Said before the click that starts the connection (MIN-854). */}
+        {configured.some((provider) => infoOf(provider.id)?.relay && infoOf(provider.id)?.configured)
+          ? <GitRelayNote />
+          : null}
       </div>
     ),
   };

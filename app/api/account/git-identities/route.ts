@@ -1,3 +1,4 @@
+import { gitProviderUnavailable } from "@/lib/server/git/provider-unavailable";
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
@@ -98,10 +99,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: t("gitInvalidProvider") }, { status: 400 });
   }
   if (!isProviderConfigured(provider)) {
-    return NextResponse.json(
-      { error: t("gitProviderNotConfigured") },
-      { status: 503 },
-    );
+    return gitProviderUnavailable(auth);
   }
 
   const rawOrigin = (body as { origin?: unknown }).origin;
@@ -119,10 +117,7 @@ export async function POST(request: NextRequest) {
   // provisioning its identity automatically on first use.
   if (provider === "github" && !isLocalGithubUserAuthConfigured()) {
     if (!isForgeRelayClientConfigured() && !(await ensureForgeRelayProvisioned())) {
-      return NextResponse.json(
-        { error: t("gitProviderNotConfigured") },
-        { status: 503 },
-      );
+      return gitProviderUnavailable(auth);
     }
     const config = forgeRelayConfig();
     const state = signRelayUserState({
@@ -141,10 +136,7 @@ export async function POST(request: NextRequest) {
   // Same precedence rule as the GitHub branch above.
   if (provider === "gitlab" && !isLocalGitlabOAuthConfigured()) {
     if (!isForgeRelayClientConfigured() && !(await ensureForgeRelayProvisioned())) {
-      return NextResponse.json(
-        { error: t("gitProviderNotConfigured") },
-        { status: 503 },
-      );
+      return gitProviderUnavailable(auth);
     }
     const config = forgeRelayConfig();
     const state = signRelayGitlabState({

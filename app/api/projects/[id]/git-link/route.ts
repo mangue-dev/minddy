@@ -1,5 +1,7 @@
 import { projectPath } from "@/lib/app-urls";
 import { after, NextResponse, type NextRequest } from "next/server";
+import { connectsThroughRelay } from "@/lib/server/git/forge-channel";
+import { gitProviderUnavailable } from "@/lib/server/git/provider-unavailable";
 import { getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { getProjectAccess } from "@/lib/server/project-access";
@@ -267,7 +269,13 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
           access.isOwner && configured
             ? await findReusableConnection(auth.user.id, p.id)
             : null;
-        return { id: p.id, configured, connection, demo: isDemoForgeEnabled() };
+        return {
+          id: p.id,
+          configured,
+          connection,
+          demo: isDemoForgeEnabled(),
+          relay: connectsThroughRelay(p.id),
+        };
       }),
     ),
     writeMissing,
@@ -371,10 +379,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
       providerConfigured = await ensureForgeRelayProvisioned();
     }
     if (!providerConfigured) {
-      return NextResponse.json(
-        { error: t("gitProviderNotConfigured") },
-        { status: 503 },
-      );
+      return gitProviderUnavailable(auth);
     }
 
     // Already connected → reuse (no round-trip provider), the UI lists the repositories.
@@ -394,10 +399,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
           ? forgeRelayConfig()
           : null;
         if (!config) {
-          return NextResponse.json(
-            { error: t("gitProviderNotConfigured") },
-            { status: 503 },
-          );
+          return gitProviderUnavailable(auth);
         }
         // Bound to this account: the instance's claim poll refuses any other code.
         const code = generateAccountBoundClaimCode({
@@ -409,10 +411,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
           return NextResponse.json({ mode: "claim", url, code });
         } catch (err) {
           console.error("[projects/git-link] relay claim start failed:", err);
-          return NextResponse.json(
-            { error: t("gitProviderNotConfigured") },
-            { status: 502 },
-          );
+          return gitProviderUnavailable(auth);
         }
       }
       const state = signGitLinkState({
@@ -428,10 +427,7 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
         ? forgeRelayConfig()
         : null;
       if (!config) {
-        return NextResponse.json(
-          { error: t("gitProviderNotConfigured") },
-          { status: 503 },
-        );
+        return gitProviderUnavailable(auth);
       }
       const state = signRelayGitlabState({
         userId: auth.user.id,
