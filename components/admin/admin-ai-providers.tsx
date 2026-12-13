@@ -113,7 +113,7 @@ export function AdminAiProviders({ onChanged }: { onChanged: () => Promise<void>
       help={t("aiProviders.desc")}
     >
       {query.error ? (
-        <p className="py-3 text-sm text-destructive">{t("loadError")}</p>
+        <p role="alert" className="py-3 text-sm text-destructive">{t("loadError")}</p>
       ) : (
         <ProviderCredentialsPanel
           className="max-w-none py-3"
