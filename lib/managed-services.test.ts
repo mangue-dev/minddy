@@ -15,9 +15,23 @@ describe("resolveManagedServices", () => {
       billing: false,
       ai: false,
       sharedAi: "instance",
+      aiProviders: ["openrouter"],
       forge: false,
       aiKeyMode: "shared",
     });
+  });
+
+  it("runs the instance AI on every provider the AI tab added (MIN-852)", () => {
+    expect(resolveManagedServices({ MINDDY_INSTANCE_AI_PROVIDERS: "anthropic" }))
+      .toMatchObject({ sharedAi: "instance", aiProviders: ["anthropic"] });
+    // The environment file's OpenRouter key counts with them, in registry order.
+    expect(resolveManagedServices({ MINDDY_INSTANCE_AI_PROVIDERS: "google,openai", OPENROUTER_API_KEY: "or-key" }))
+      .toMatchObject({ sharedAi: "instance", aiProviders: ["openrouter", "openai", "google"] });
+    // An id outside the registry is no provider.
+    expect(resolveManagedServices({ MINDDY_INSTANCE_AI_PROVIDERS: "lmstudio" }).sharedAi).toBeNull();
+    // Minddy Cloud's plan AI stays on OpenRouter; added providers change nothing there.
+    expect(resolveManagedServices({ MINDDY_EDITION: "cloud", MINDDY_INSTANCE_AI_PROVIDERS: "openai" }))
+      .toMatchObject({ sharedAi: null, aiProviders: [] });
   });
 
   it("shares AI on a self-hosted instance only when an administrator set a key (MIN-860)", () => {
@@ -41,14 +55,14 @@ describe("resolveManagedServices", () => {
         ...stripe,
         OPENROUTER_API_KEY: "or-key",
       }),
-    ).toEqual({ billing: true, ai: true, sharedAi: "cloud_plan", forge: false, aiKeyMode: "per_user" });
+    ).toEqual({ billing: true, ai: true, sharedAi: "cloud_plan", aiProviders: ["openrouter"], forge: false, aiKeyMode: "per_user" });
     expect(
       resolveManagedServices({
         MINDDY_EDITION: "cloud",
         MINDDY_MANAGED_BILLING: "1",
         MINDDY_MANAGED_AI: "1",
       }),
-    ).toEqual({ billing: false, ai: false, sharedAi: null, forge: false, aiKeyMode: "shared" });
+    ).toEqual({ billing: false, ai: false, sharedAi: null, aiProviders: [], forge: false, aiKeyMode: "shared" });
   });
 
   it("does not activate managed services outside the explicit Cloud edition", () => {
@@ -62,7 +76,7 @@ describe("resolveManagedServices", () => {
         ...stripe,
         OPENROUTER_API_KEY: "or-key",
       }),
-    ).toEqual({ billing: false, ai: false, sharedAi: "instance", forge: false, aiKeyMode: "shared" });
+    ).toEqual({ billing: false, ai: false, sharedAi: "instance", aiProviders: ["openrouter"], forge: false, aiKeyMode: "shared" });
   });
 
   it("activates the managed forge relay only with the Cloud flag and a relay URL", () => {
@@ -71,21 +85,21 @@ describe("resolveManagedServices", () => {
         MINDDY_EDITION: "cloud",
         MINDDY_MANAGED_FORGE: "1",
       }),
-    ).toEqual({ billing: false, ai: false, sharedAi: null, forge: false, aiKeyMode: "shared" });
+    ).toEqual({ billing: false, ai: false, sharedAi: null, aiProviders: [], forge: false, aiKeyMode: "shared" });
     expect(
       resolveManagedServices({
         MINDDY_EDITION: "self-hosted",
         MINDDY_MANAGED_FORGE: "1",
         MINDDY_FORGE_RELAY_URL: "https://forge-relay.minddy.app",
       }),
-    ).toEqual({ billing: false, ai: false, sharedAi: null, forge: false, aiKeyMode: "shared" });
+    ).toEqual({ billing: false, ai: false, sharedAi: null, aiProviders: [], forge: false, aiKeyMode: "shared" });
     expect(
       resolveManagedServices({
         MINDDY_EDITION: "cloud",
         MINDDY_MANAGED_FORGE: "1",
         MINDDY_FORGE_RELAY_URL: "https://forge-relay.minddy.app",
       }),
-    ).toEqual({ billing: false, ai: false, sharedAi: null, forge: true, aiKeyMode: "shared" });
+    ).toEqual({ billing: false, ai: false, sharedAi: null, aiProviders: [], forge: true, aiKeyMode: "shared" });
   });
 
   it("pays with per-account keys on Cloud when billing or a management key is set", () => {

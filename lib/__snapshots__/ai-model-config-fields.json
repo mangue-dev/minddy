@@ -1,5 +1,13 @@
 [
   {
+    "key": "llm_provider",
+    "kind": "provider",
+    "fallback": "",
+    "group": "assistant",
+    "modelKey": "llm_model_light",
+    "legacy": []
+  },
+  {
     "key": "llm_model_light",
     "kind": "model",
     "fallback": "deepseek/deepseek-v4-flash",
@@ -59,6 +67,14 @@
     "legacy": []
   },
   {
+    "key": "issue_embedding_model_provider",
+    "kind": "provider",
+    "fallback": "",
+    "group": "embeddings",
+    "modelKey": "issue_embedding_model",
+    "legacy": []
+  },
+  {
     "key": "issue_embedding_model",
     "kind": "model",
     "fallback": "openai/text-embedding-3-small",
@@ -67,6 +83,14 @@
     "legacy": [
       "category_embeddings_model"
     ]
+  },
+  {
+    "key": "transcription_model_provider",
+    "kind": "provider",
+    "fallback": "",
+    "group": "voice",
+    "modelKey": "transcription_model",
+    "legacy": []
   },
   {
     "key": "transcription_model",

@@ -1,7 +1,6 @@
 import "server-only";
 
 import {
-  DEFAULT_AGENT_PROVIDER,
   getAgentProvider,
   resolveProviderBaseUrl,
   type AgentProviderId,
@@ -27,7 +26,12 @@ import {
   providerSupportsModelKey,
 } from "@/lib/model-catalog-capability";
 import { assertAiAllowedInBackground } from "@/lib/server/ai-consent";
-import { platformModel, resolveByokModel } from "@/lib/server/model-defaults";
+import { platformChoice, resolveByokModel } from "@/lib/server/model-defaults";
+import {
+  openRouterModelId,
+  type InstanceAiProviderId,
+} from "@/lib/instance-ai-providers";
+import type { ResolvedModel } from "@/lib/server/model-config";
 import {
   resolvePlatformApiKey,
   sharedPlatformKey,
@@ -130,13 +134,13 @@ export async function resolveAiRuntime(params: {
   const capability = modelCatalogCapabilityForKey(params.modelKey);
   const chosenProvider = params.managedOnly ? SHARED_AI_PROVIDER : params.provider ?? null;
   const routing = routingOf(params.modelKey, params.routing);
-  const [byok, rootModel] = await Promise.all([
+  const [byok, rootChoice] = await Promise.all([
     chosenProvider === SHARED_AI_PROVIDER
       ? Promise.resolve(null)
       : chosenProvider
         ? getUserByokForProvider(params.userId, chosenProvider, { surface, capability })
         : getUserByok(params.userId, surface, capability, params.modelKey),
-    platformModel(params.modelKey, routing?.tier),
+    platformChoice(params.modelKey, routing?.tier),
   ]);
   if (chosenProvider && chosenProvider !== SHARED_AI_PROVIDER &&
     (!byok || !providerSupportsModelKey(byok.provider, params.modelKey))) {
@@ -151,7 +155,7 @@ export async function resolveAiRuntime(params: {
       tier: routing?.tier,
       modelOverride,
       applicationModelDefault: params.applicationModelDefault,
-      platformDefault: rootModel,
+      platformDefault: openRouterModelId(rootChoice.provider, rootChoice.model),
     });
     // A generic endpoint without a reliable model cannot receive an id
     // OpenRouter at random: we keep the feature on the quota until the choice.
@@ -170,10 +174,32 @@ export async function resolveAiRuntime(params: {
     }
   }
 
+  const choice = sharedChoice(rootChoice, modelOverride, params.modelKey, routing?.tier);
   return withRouting(platformRuntime(
-    params.catalogOnly ? sharedPlatformKey() : await resolvePlatformApiKey(params.userId),
-    modelOverride || rootModel || aiModelFallback(params.modelKey, routing?.tier),
+    params.catalogOnly
+      ? sharedPlatformKey(choice.provider)
+      : await resolvePlatformApiKey(params.userId, choice.provider),
+    choice.model,
+    choice.provider,
   ), routing);
+}
+
+/**
+ * The provider and model a shared-AI call runs (MIN-852): the role's choice,
+ * or a conversation's model, which comes from the catalog of the role's
+ * provider and therefore runs on it.
+ */
+function sharedChoice(
+  root: ResolvedModel,
+  modelOverride: string | null,
+  modelKey: ByokModelKey,
+  tier: AiRouting["tier"] | undefined,
+): { provider: InstanceAiProviderId; model: string } {
+  if (modelOverride) return { provider: root.provider, model: modelOverride };
+  if (root.providerUnavailable) {
+    console.warn(`[ai-runtime] ${modelKey}: its provider has no key, running on ${root.provider}`);
+  }
+  return { provider: root.provider, model: root.model || aiModelFallback(modelKey, tier) };
 }
 
 function withRouting(runtime: ResolvedAiRuntime, routing: AiRouting | undefined): ResolvedAiRuntime {
@@ -181,21 +207,29 @@ function withRouting(runtime: ResolvedAiRuntime, routing: AiRouting | undefined)
 }
 
 /**
- * The managed OpenRouter runtime for a key already resolved: the one shape
- * every managed call uses, whether it comes from `resolveAiRuntime` or from a
- * caller that falls back to managed AI itself (`forcedToolCall`).
+ * The shared-AI runtime for a key already resolved: the one shape every
+ * managed call uses, whether it comes from `resolveAiRuntime` or from a
+ * caller that falls back to managed AI itself (`forcedToolCall`). The
+ * provider is OpenRouter unless the instance AI runs the call elsewhere
+ * (MIN-852); its URL and request profile come from the provider registry.
  */
-export function platformRuntime(platformKey: PlatformApiKey | null, model: string): ResolvedAiRuntime {
+export function platformRuntime(
+  platformKey: PlatformApiKey | null,
+  model: string,
+  provider: InstanceAiProviderId = "openrouter",
+): ResolvedAiRuntime {
   if (!platformKey) throw new ManagedAiUnavailableError();
-  const baseUrl = resolveProviderBaseUrl(DEFAULT_AGENT_PROVIDER);
-  if (!baseUrl) throw new Error("OpenRouter base URL not configured");
+  // The same endpoint an account's key of that provider calls.
+  const baseUrl = platformKey.baseUrl ?? resolveProviderBaseUrl(provider);
+  if (!baseUrl) throw new Error(`${provider} base URL not configured`);
   return {
-    ...platformKey,
+    apiKey: platformKey.apiKey,
+    ...(platformKey.managedKeyOwner ? { managedKeyOwner: platformKey.managedKeyOwner } : {}),
     mode: "platform",
-    provider: DEFAULT_AGENT_PROVIDER,
+    provider,
     baseUrl,
     model,
-    requestProfile: getAgentProvider(DEFAULT_AGENT_PROVIDER)
+    requestProfile: getAgentProvider(provider)
       ?.requestProfile ?? {
       outputTokenField: "max_completion_tokens",
     },
@@ -209,9 +243,7 @@ export function platformRuntime(platformKey: PlatformApiKey | null, model: strin
  */
 export async function resolveUnbilledAiRuntime(modelKey: ByokModelKey): Promise<ResolvedAiRuntime> {
   const routing = routingOf(modelKey);
-  const [platformKey, rootModel] = await Promise.all([
-    resolvePlatformApiKey(null),
-    platformModel(modelKey, routing?.tier),
-  ]);
-  return withRouting(platformRuntime(platformKey, rootModel || aiModelFallback(modelKey, routing?.tier)), routing);
+  const choice = sharedChoice(await platformChoice(modelKey, routing?.tier), null, modelKey, routing?.tier);
+  const platformKey = await resolvePlatformApiKey(null, choice.provider);
+  return withRouting(platformRuntime(platformKey, choice.model, choice.provider), routing);
 }

@@ -21,6 +21,7 @@ export const ADMIN_SECTIONS = {
   costsByFeature: "costs-by-feature",
   costsLogs: "costs-logs",
   costsRouting: "costs-routing",
+  aiProviders: "ai-providers",
   modelsFile: "models-file",
   modelsAssistant: "models-assistant",
   modelsEmbeddings: "models-embeddings",
@@ -82,7 +83,7 @@ export function useAdminSections(): AdminSection[] {
     const tabs: Record<AdminTabId, string> = {
       accounts: t("tabs.accounts"),
       costs: t("tabs.costs"),
-      models: t("tabs.models"),
+      ai: t("tabs.ai"),
       instance: t("tabs.instance"),
     };
     const section = (value: Omit<AdminSection, "tabLabel">): AdminSection => ({
@@ -101,7 +102,7 @@ export function useAdminSections(): AdminSection[] {
       const fields = AI_MODEL_CONFIG_FIELDS.filter((field) => field.group === group);
       return section({
         id: meta.id,
-        tab: "models",
+        tab: "ai",
         icon: meta.icon,
         title: t(`groups.${group}.title`),
         keywords: fields.flatMap((field) => [field.key, fieldLabel(field)]),
@@ -168,8 +169,15 @@ export function useAdminSections(): AdminSection[] {
         keywords: ["log", "runs", "calls", "model", "tokens"],
       }),
       section({
+        id: ADMIN_SECTIONS.aiProviders,
+        tab: "ai",
+        icon: KeyRound,
+        title: t("aiProviders.title"),
+        keywords: [t("aiProviders.desc"), "provider", "api key", "OPENROUTER_API_KEY", "openrouter", "openai", "anthropic", "google"],
+      }),
+      section({
         id: ADMIN_SECTIONS.modelsFile,
-        tab: "models",
+        tab: "ai",
         icon: FileExportIcon,
         title: t("modelsFile.title"),
         keywords: [t("modelsFile.export"), t("modelsFile.import"), "export", "import", "json", "file"],
@@ -226,7 +234,6 @@ export function useAdminSections(): AdminSection[] {
           "environment",
           "variables",
           ".env",
-          "OPENROUTER_API_KEY",
           "ADMIN_EMAILS",
           "EMAIL_PROVIDER",
           "GITHUB_APP_ID",

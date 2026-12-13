@@ -25,14 +25,19 @@ import {
   type AgentProviderId,
 } from "@/lib/agent-providers";
 import { SHARED_AI_PROVIDER, type AiProviderChoice, type ByokModelKey } from "@/lib/ai-surfaces";
-import { isSharedAiEnabled } from "@/lib/managed-services";
-import { sharedPlatformApiKey } from "@/lib/server/platform-api-key";
+import { isSharedAiEnabled, sharedAiProviders } from "@/lib/managed-services";
+import {
+  defaultInstanceAiProvider,
+  openRouterModelId,
+  type InstanceAiProviderId,
+} from "@/lib/instance-ai-providers";
+import { sharedPlatformKey } from "@/lib/server/platform-api-key";
 import type {
   AdminCatalogCapability,
   ModelCatalogCapability,
 } from "@/lib/model-catalog-capability";
 import { providerSupportsModelCapability } from "@/lib/model-catalog-capability";
-import { resolveByokFeatureDefaultModel } from "@/lib/server/model-defaults";
+import { platformChoice, resolveByokFeatureDefaultModel } from "@/lib/server/model-defaults";
 
 /**
  * Model catalogs (MIN-46): the provider serving Numo for an account (its BYOK,
@@ -84,11 +89,11 @@ export { getOpenRouterConversationModels } from "./models-listing";
 async function withMultipliers(
   models: AgentModelEntry[],
   baseline: ModelPricing | null,
-  useOpenRouterPricing = true,
+  provider: AgentProviderId = DEFAULT_AGENT_PROVIDER,
 ): Promise<Pick<AgentModelsCatalog, "models" | "recommended">> {
-  const recommended = await resolveRecommended(models, useOpenRouterPricing);
+  const recommended = await resolveRecommended(models, provider === "openrouter");
   if (!baseline) return { models, recommended };
-  return { models: await attachMultipliers(models, baseline), recommended };
+  return { models: await attachMultipliers(models, baseline, provider), recommended };
 }
 
 /**
@@ -103,6 +108,8 @@ async function withMultipliers(
 async function attachMultipliers(
   models: AgentModelEntry[],
   baseline: ModelPricing | null,
+  /** The provider whose ids `models` carry: a native id is priced under `<provider>/<id>`. */
+  provider: AgentProviderId = DEFAULT_AGENT_PROVIDER,
 ): Promise<AgentModelEntry[]> {
   if (!baseline) return models;
   const index = await listOpenRouterIndex();
@@ -110,7 +117,7 @@ async function attachMultipliers(
     index.map((m) => [m.id, m.pricing]),
   );
   return models.map((m) => {
-    const multiplier = modelCostMultiplier(pricing.get(m.id), baseline);
+    const multiplier = modelCostMultiplier(pricing.get(openRouterModelId(provider, m.id)), baseline);
     return multiplier == null ? m : { ...m, multiplier };
   });
 }
@@ -192,7 +199,9 @@ export async function getAssistantModelsForUser(
   let mode: "platform" | "byok" = "platform";
   let endpointConfigured = true;
   try {
-    const endpoint = resolveCatalogEndpoint(byok);
+    // A conversation's model runs on the provider of the language models
+    // (MIN-852), so the shared AI lists that provider's models.
+    const endpoint = resolveCatalogEndpoint(byok, byok ? undefined : (await platformChoice(modelKey)).provider);
     provider = endpoint.provider;
     baseUrl = normalizeBaseUrl(endpoint.baseUrl);
     apiKey = endpoint.apiKey;
@@ -233,7 +242,7 @@ export async function getAssistantModelsForUser(
   if (hit && Date.now() - hit.at < TTL_MS) {
     return {
       ...header,
-      ...(await withMultipliers(hit.models, baseline, provider === "openrouter")),
+      ...(await withMultipliers(hit.models, baseline, provider)),
     };
   }
   try {
@@ -241,16 +250,12 @@ export async function getAssistantModelsForUser(
     if (cacheKey) cache.set(cacheKey, { at: Date.now(), models });
     return {
       ...header,
-      ...(await withMultipliers(models, baseline, provider === "openrouter")),
+      ...(await withMultipliers(models, baseline, provider)),
     };
   } catch {
     return {
       ...header,
-      ...(await withMultipliers(
-        hit?.models ?? [],
-        baseline,
-        provider === "openrouter",
-      )),
+      ...(await withMultipliers(hit?.models ?? [], baseline, provider)),
     };
   }
 }
@@ -328,41 +333,60 @@ export async function getActiveByokModelCatalog(
  */
 export async function getAdminModelCatalog(
   capability: AdminCatalogCapability = "text",
+  provider?: InstanceAiProviderId,
 ): Promise<AgentModelsCatalog> {
-  const models = await getPlatformModelCatalog(capability);
+  const listed = provider ?? defaultInstanceAiProvider(sharedAiProviders());
+  const models = await getPlatformModelCatalog(capability, listed);
   if (capability !== "text") {
     return {
-      provider: DEFAULT_AGENT_PROVIDER,
+      provider: listed,
       defaultModel: null,
       models,
     };
   }
   const baseline = await getBaselinePricing();
   return {
-    provider: DEFAULT_AGENT_PROVIDER,
+    provider: listed,
     defaultModel: null,
-    models: await attachMultipliers(models, baseline),
+    models: await attachMultipliers(models, baseline, listed),
   };
 }
 
+/**
+ * The models the shared AI can run on one provider (MIN-852), listed with
+ * the instance's credential of that provider, the way an account's own key
+ * of it lists them: OpenRouter by default. Empty when the shared AI does not
+ * run on it, when the provider does not serve the capability, or when the
+ * listing fails without a cache.
+ */
 export async function getPlatformModelCatalog(
   capability: AdminCatalogCapability = "text",
+  provider: InstanceAiProviderId = "openrouter",
 ): Promise<AgentModelEntry[]> {
-  if (!isSharedAiEnabled()) return [];
-  const baseUrl = normalizeBaseUrl(
-    resolveProviderBaseUrl(DEFAULT_AGENT_PROVIDER)!,
-  );
-  const apiKey = sharedPlatformApiKey() ?? undefined;
+  if (!isSharedAiEnabled() || !sharedAiProviders().includes(provider)) return [];
+  const credential = sharedPlatformKey(provider);
+  const baseUrl = normalizeBaseUrl(credential?.baseUrl ?? resolveProviderBaseUrl(provider) ?? "");
+  const apiKey = credential?.apiKey;
+  // Decision models only exist on OpenRouter (MIN-980).
+  if (provider !== "openrouter" && (!apiKey || !baseUrl || capability === "decision")) return [];
+  if (capability !== "decision" && !providerSupportsModelCapability(provider, capability)) return [];
 
-  const cacheKey = `platform|${baseUrl}|${capability}`;
+  const cacheKey = `platform|${provider}|${capability}`;
   const hit = cache.get(cacheKey);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.models;
 
   try {
-    const models = await listOpenRouter(apiKey, capability);
+    const models = provider === "openrouter"
+      ? await listOpenRouter(apiKey, capability)
+      : await loadModels(provider, baseUrl, apiKey!, capability);
     cache.set(cacheKey, { at: Date.now(), models });
     return models;
   } catch {
     return hit?.models ?? [];
   }
+}
+
+/** Forgets the shared AI's catalog of a provider, after its key changed. */
+export function clearPlatformModelCatalog(provider: InstanceAiProviderId): void {
+  for (const key of cache.keys()) if (key.startsWith(`platform|${provider}|`)) cache.delete(key);
 }

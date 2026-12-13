@@ -67,6 +67,11 @@ describe("parsePageContext", () => {
     })).toBeNull();
   });
 
+  it("reads the admin tab a page opened before Models became AI (MIN-852)", () => {
+    expect(parsePageContext({ admin: "models" })).toEqual({ admin: "ai" });
+    expect(parsePageContext({ admin: "ai" })).toEqual({ admin: "ai" });
+  });
+
   it("keeps up to 50 strings of a bulk selection", () => {
     const ids = Array.from({ length: 60 }, (_, index) => `issue-${index}`);
     expect(parsePageContext({ issueIds: [...ids, 7, "x".repeat(501)] })?.issueIds).toEqual(ids.slice(0, 50));

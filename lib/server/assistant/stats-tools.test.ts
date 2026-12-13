@@ -228,6 +228,7 @@ describe("readPlanUsageTool", () => {
       billing: true,
       ai: true,
       sharedAi: "cloud_plan",
+      aiProviders: ["openrouter"],
       forge: true,
       aiKeyMode: "per_user",
     });
@@ -260,6 +261,7 @@ describe("readPlanUsageTool", () => {
       billing: true,
       ai: false,
       sharedAi: null,
+      aiProviders: [],
       forge: true,
       aiKeyMode: "per_user",
     });
@@ -288,6 +290,7 @@ describe("readPlanUsageTool", () => {
       billing: true,
       ai: true,
       sharedAi: "cloud_plan",
+      aiProviders: ["openrouter"],
       forge: true,
       aiKeyMode: "per_user",
     });
@@ -317,6 +320,7 @@ describe("readPlanUsageTool", () => {
       billing: true,
       ai: true,
       sharedAi: "cloud_plan",
+      aiProviders: ["openrouter"],
       forge: true,
       aiKeyMode: "per_user",
     });

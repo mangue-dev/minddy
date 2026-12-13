@@ -6809,7 +6809,7 @@
     "type": "function",
     "function": {
       "name": "admin_update_instance_models",
-      "description": "INSTANCE ADMIN. Change AI model settings for the WHOLE instance: every member's Numo, automations, voice and feedback. Keys come from admin_get_instance_models: a task tier model (llm_model_light, llm_model_standard, llm_model_complex), a tier reasoning level (llm_reasoning_level_light, _standard, _complex), a role model (issue_embedding_model, transcription_model, jev_model), decision_engine (model or llm), numo_wake_daily_limit or a provider default for personal keys (byok_default_<provider>_llm_model_<tier>, byok_default_<provider>_llm_reasoning_level_<tier> for OpenAI, Anthropic and Google, other byok_default_* models). An empty value returns a setting to its default. Each value is checked like the admin screen does (a decision model is test-called, an embedding field only takes embedding models); one refusal changes nothing. Always confirm the exact changes with ask_user first.",
+      "description": "INSTANCE ADMIN. Change AI model settings for the WHOLE instance: every member's Numo, automations, voice and feedback. Keys come from admin_get_instance_models: a task tier model (llm_model_light, llm_model_standard, llm_model_complex), a tier reasoning level (llm_reasoning_level_light, _standard, _complex), a role model (issue_embedding_model, transcription_model, jev_model), decision_engine (model or llm), numo_wake_daily_limit or a provider default for personal keys (byok_default_<provider>_llm_model_<tier>, byok_default_<provider>_llm_reasoning_level_<tier> for OpenAI, Anthropic and Google, other byok_default_* models). On a self-hosted instance, <role>_provider (llm_model_light_provider, issue_embedding_model_provider…) says which shared provider runs the role (openrouter or openai, among shared_ai_providers); an OpenRouter model id names its vendor (openai/gpt-5.2), an OpenAI one does not (gpt-5.2). Set the provider and the model in the same change. An empty value returns a setting to its default. Each value is checked like the admin screen does (a decision model is test-called, an embedding field only takes embedding models); one refusal changes nothing. Always confirm the exact changes with ask_user first.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -6873,7 +6873,7 @@
     "type": "function",
     "function": {
       "name": "admin_get_costs",
-      "description": "INSTANCE ADMIN. Read what the AI providers cost this instance, the same figures as the admin Costs tab: totals in USD (spend, requests, tokens, cost per million tokens, cache hit rate) with their change against the previous period of the same length, the most expensive features and models, spend per feature family, and the spend per day. Optional filters narrow everything like the tab's menus: a feature family (numo, routines, automations, dictation, feedback, site, other) or a model id. Calls made with members' personal keys are never recorded, so they are not part of these figures. Aggregates only: no account, project or prompt. Read-only.",
+      "description": "INSTANCE ADMIN. Read what the AI providers cost this instance, the same figures as the admin Costs tab: totals in USD (spend, requests, tokens, cost per million tokens, cache hit rate) with their change against the previous period of the same length, the most expensive features, models and providers, spend per feature family, and the spend per day. `unknown_cost_requests` counts requests whose price is unknown, left out of the spend; `computed_cost_requests` those priced from their tokens rather than by the provider. Optional filters narrow everything like the tab's menus: a feature family (numo, routines, automations, dictation, feedback, site, other), a model id or a provider id. Calls made with members' personal keys are never recorded, so they are not part of these figures. Aggregates only: no account, project or prompt. Read-only.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -6899,6 +6899,10 @@
           "model": {
             "type": "string",
             "description": "Only this model id (as returned in top_models)."
+          },
+          "provider": {
+            "type": "string",
+            "description": "Only this provider id (as returned in by_provider), such as openrouter or openai."
           }
         }
       }

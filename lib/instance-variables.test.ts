@@ -70,8 +70,8 @@ describe("instance variable registry", () => {
   });
 
   it("refuses an empty value and a line break outside a key", () => {
-    expect(checkInstanceVariable("OPENROUTER_API_KEY", "  ")).toEqual({ ok: false, reason: "empty" });
-    expect(checkInstanceVariable("OPENROUTER_API_KEY", "sk-or\nINJECTED=1")).toEqual({ ok: false, reason: "invalid" });
+    expect(checkInstanceVariable("RESEND_API_KEY", "  ")).toEqual({ ok: false, reason: "empty" });
+    expect(checkInstanceVariable("RESEND_API_KEY", "sk-or\nINJECTED=1")).toEqual({ ok: false, reason: "invalid" });
     expect(checkInstanceVariable("GITHUB_APP_PRIVATE_KEY", "-----BEGIN KEY-----\r\nabc\r\n-----END KEY-----").ok).toBe(true);
   });
 

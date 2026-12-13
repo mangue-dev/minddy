@@ -41,16 +41,23 @@ export function costGroupOf(feature: string): AdminCostGroupId {
 export interface CostFilters {
   group: AdminCostGroupId | "all";
   model: string | "all";
+  /** The provider that served the calls (MIN-852): `openrouter`, `openai`… */
+  provider: string | "all";
 }
 
-export const NO_FILTERS: CostFilters = { group: "all", model: "all" };
+export const NO_FILTERS: CostFilters = { group: "all", model: "all", provider: "all" };
 
 export function filterCostRows(rows: AdminCostRow[], filters: CostFilters): AdminCostRow[] {
   return rows.filter(
     (row) =>
       (filters.group === "all" || costGroupOf(row.feature) === filters.group) &&
-      (filters.model === "all" || row.model === filters.model),
+      (filters.model === "all" || row.model === filters.model) &&
+      (filters.provider === "all" || row.provider === filters.provider),
   );
+}
+
+export function hasCostFilters(filters: CostFilters): boolean {
+  return filters.group !== "all" || filters.model !== "all" || filters.provider !== "all";
 }
 
 export interface CostTotals {
@@ -61,6 +68,10 @@ export interface CostTotals {
   cacheHitRate: number | null;
   /** Cost per million tokens; `null` without tokens. */
   costPerMillion: number | null;
+  /** Calls left out of `costUsd`: no cost returned and no published price. */
+  unknownCostCalls: number;
+  /** Calls whose cost was computed from their tokens rather than returned by the provider. */
+  computedCostCalls: number;
 }
 
 export function costTotals(rows: AdminCostRow[]): CostTotals {
@@ -69,12 +80,16 @@ export function costTotals(rows: AdminCostRow[]): CostTotals {
   let prompt = 0;
   let completion = 0;
   let cached = 0;
+  let unknownCostCalls = 0;
+  let computedCostCalls = 0;
   for (const row of rows) {
     costUsd += row.costUsd;
     calls += row.calls;
     prompt += row.promptTokens;
     completion += row.completionTokens;
     cached += row.cachedTokens;
+    unknownCostCalls += row.unknownCostCalls;
+    computedCostCalls += row.computedCostCalls;
   }
   const tokens = prompt + completion;
   return {
@@ -83,6 +98,8 @@ export function costTotals(rows: AdminCostRow[]): CostTotals {
     tokens,
     cacheHitRate: prompt > 0 ? cached / prompt : null,
     costPerMillion: tokens > 0 ? (costUsd / tokens) * 1_000_000 : null,
+    unknownCostCalls,
+    computedCostCalls,
   };
 }
 
@@ -186,8 +203,10 @@ export function dailyValues(rows: AdminCostRow[], days: string[], metric: (row: 
 /**
  * The columns of the Costs export. One table rather than three files: the
  * `section` column says which breakdown a row belongs to, so a spreadsheet
- * filter or pivot separates them. Feature and model are the ledger's stable
- * ids, not translated labels, so two exports compare whatever the language.
+ * filter or pivot separates them. Feature, model and provider are the
+ * ledger's stable ids, not translated labels, so two exports compare whatever
+ * the language. `unknown_cost_requests` counts the requests left out of
+ * `cost_usd` because their price is unknown (MIN-852).
  */
 export const COSTS_CSV_HEADERS = [
   "section",
@@ -195,15 +214,18 @@ export const COSTS_CSV_HEADERS = [
   "feature",
   "family",
   "model",
+  "provider",
   "requests",
   "input_tokens",
   "output_tokens",
   "cached_tokens",
   "cost_usd",
+  "unknown_cost_requests",
 ] as const;
 
 interface CsvTotals {
   calls: number;
+  unknownCostCalls: number;
   promptTokens: number;
   completionTokens: number;
   cachedTokens: number;
@@ -214,8 +236,9 @@ function sumRows(rows: AdminCostRow[], keyOf: (row: AdminCostRow) => string): Ma
   const map = new Map<string, CsvTotals>();
   for (const row of rows) {
     const key = keyOf(row);
-    const entry = map.get(key) ?? { calls: 0, promptTokens: 0, completionTokens: 0, cachedTokens: 0, costUsd: 0 };
+    const entry = map.get(key) ?? { calls: 0, unknownCostCalls: 0, promptTokens: 0, completionTokens: 0, cachedTokens: 0, costUsd: 0 };
     entry.calls += row.calls;
+    entry.unknownCostCalls += row.unknownCostCalls;
     entry.promptTokens += row.promptTokens;
     entry.completionTokens += row.completionTokens;
     entry.cachedTokens += row.cachedTokens;
@@ -237,7 +260,7 @@ function csvUsd(value: number): string {
 /**
  * The Costs tab as a CSV file: the spend per day over the window (a day
  * without calls is a zero row, as on the charts), then the breakdown by
- * feature and by model, most expensive first. `rows` are the rows of the
+ * feature, by model and by provider, most expensive first. `rows` are the rows of the
  * window as the screen shows them, period and filters already applied.
  * BOM and CRLF let Excel open it as is, like the issues export.
  */
@@ -251,19 +274,25 @@ export function buildCostsCsv(rows: AdminCostRow[], days: string[]): string {
     output_tokens: String(totals?.completionTokens ?? 0),
     cached_tokens: String(totals?.cachedTokens ?? 0),
     cost_usd: csvUsd(totals?.costUsd ?? 0),
+    unknown_cost_requests: String(totals?.unknownCostCalls ?? 0),
   });
+  const blank = { day: "", feature: "", family: "", model: "", provider: "" };
 
   const byDay = sumRows(rows, (row) => row.day);
   for (const day of days) {
-    push({ section: "day", day, feature: "", family: "", model: "", ...metrics(byDay.get(day)) });
+    push({ ...blank, section: "day", day, ...metrics(byDay.get(day)) });
   }
   const byFeature = sumRows(rows, (row) => row.feature);
   for (const { key } of rankBy(rows, (row) => row.feature)) {
-    push({ section: "feature", day: "", feature: key, family: costGroupOf(key), model: "", ...metrics(byFeature.get(key)) });
+    push({ ...blank, section: "feature", feature: key, family: costGroupOf(key), ...metrics(byFeature.get(key)) });
   }
   const byModel = sumRows(rows, (row) => row.model);
   for (const { key } of rankBy(rows, (row) => row.model)) {
-    push({ section: "model", day: "", feature: "", family: "", model: key, ...metrics(byModel.get(key)) });
+    push({ ...blank, section: "model", model: key, ...metrics(byModel.get(key)) });
+  }
+  const byProvider = sumRows(rows, (row) => row.provider);
+  for (const { key } of rankBy(rows, (row) => row.provider)) {
+    push({ ...blank, section: "provider", provider: key, ...metrics(byProvider.get(key)) });
   }
   return `﻿${lines.join("\r\n")}\r\n`;
 }

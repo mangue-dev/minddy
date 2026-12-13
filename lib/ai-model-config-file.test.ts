@@ -30,7 +30,8 @@ describe("model configuration file", () => {
     const file = buildModelConfigFile(STORED, new Date("2026-10-29T00:00:00Z"));
     expect(file).toEqual({
       format: MODEL_CONFIG_FILE_FORMAT,
-      version: MODEL_CONFIG_FILE_VERSION,
+      // Without providers, the file keeps the version an older release reads.
+      version: 3,
       exportedAt: "2026-10-29T00:00:00.000Z",
       tasks: {
         llm_model_light: { model: "openai/gpt-5-mini" },
@@ -45,6 +46,42 @@ describe("model configuration file", () => {
         byok_default_openai_llm_reasoning_level_complex: "high",
       },
     });
+  });
+
+  it("carries each role's shared provider (MIN-852)", () => {
+    const stored = {
+      ...STORED,
+      llm_model_light: "gpt-5.2-mini",
+      llm_provider: "openai",
+      issue_embedding_model_provider: "openai",
+    };
+    const file = buildModelConfigFile(stored);
+    expect(file.version).toBe(MODEL_CONFIG_FILE_VERSION);
+    expect(file.tasks.llm_model_light).toEqual({ model: "gpt-5.2-mini", provider: "openai" });
+    // A provider without a model: that provider's default model.
+    expect(file.tasks.issue_embedding_model).toEqual({ model: "google/gemini-embedding-001", provider: "openai" });
+    const parsed = parseModelConfigFile(JSON.stringify(file));
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(diffModelConfig(stored, parsed.values)).toEqual([]);
+    expect(parsed.values.llm_provider).toBe("openai");
+    expect(parseModelConfigFile({ ...file, tasks: { llm_model_light: { provider: "lmstudio" } } }))
+      .toMatchObject({ ok: false, error: "invalid_value" });
+    // The three language-model tiers run on one provider.
+    expect(parseModelConfigFile({
+      ...file,
+      tasks: { llm_model_light: { provider: "openai" }, llm_model_complex: { provider: "anthropic" } },
+    })).toMatchObject({ ok: false, error: "invalid_value" });
+  });
+
+  it("reads a version 3 file's roles as running on OpenRouter (MIN-852)", () => {
+    const parsed = parseModelConfigFile({
+      format: MODEL_CONFIG_FILE_FORMAT,
+      version: 3,
+      tasks: { llm_model_light: { model: "openai/gpt-5-mini" } },
+    });
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.upgraded).toBe(false);
+    expect(parsed.values).toMatchObject({ llm_model_light: "openai/gpt-5-mini", llm_provider: "" });
   });
 
   it("refuses a personal-key reasoning level that is not one (MIN-1097)", () => {

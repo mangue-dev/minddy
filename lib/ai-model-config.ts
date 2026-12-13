@@ -41,6 +41,7 @@ import {
   byokTierReasoningKey,
   defaultTierOfCallKey,
   isLlmCallKey,
+  tierOfModelKey,
   type AiTaskTier,
 } from "@/lib/ai-router";
 import {
@@ -55,12 +56,16 @@ import {
  * `claude-…`): the platform catalog would write invalid ids;
  * `reasoning` → one of the shared Numo reasoning levels;
  * `count` → a whole number from 0 to `max` (a cap, not a model);
- * `engine` → the engine that answers decisions, `model` or `llm` (MIN-980).
+ * `engine` → the engine that answers decisions, `model` or `llm` (MIN-980);
+ * `provider` → the instance AI provider a `model` runs on (MIN-852), stored
+ * beside it under `<model key>_provider` (`providerConfigKey`).
  *
  * There is no on/off switch here: every AI feature is always on (MIN-733).
  */
 export type AiConfigKind =
   | "model"
+  /** The provider of a role's model; empty reads as described in `lib/instance-ai-providers.ts`. */
+  | "provider"
   | "modelId"
   | "reasoning"
   /** A whole number, such as a daily cap. Not part of the models file. */
@@ -97,6 +102,8 @@ export interface AiConfigField {
   adminLabel?: string;
   /** Highest value of a `count`. */
   max?: number;
+  /** For a `provider`: the `model` field whose provider it holds. */
+  modelKey?: string;
 }
 
 /**
@@ -297,6 +304,57 @@ for (const provider of AGENT_PROVIDERS.filter((entry) => entry.id !== "openroute
       adminLabel: `${provider.label} (${modelKey})`,
     });
   }
+}
+
+/**
+ * The provider of the language models: one for the three task tiers, as an
+ * account chooses one provider for its language model (MIN-852).
+ */
+export const LLM_PROVIDER_KEY = "llm_provider";
+
+/**
+ * The key that holds the provider of a role's model (MIN-852): the language
+ * models share one, embeddings and speech to text have their own. A role
+ * whose model is a decision model has none: decision models only exist on
+ * OpenRouter's decisions endpoint.
+ */
+export function providerConfigKey(modelKey: string): string {
+  return tierOfModelKey(modelKey) ? LLM_PROVIDER_KEY : `${modelKey}_provider`;
+}
+
+/**
+ * The `app_config` key of the model a provider runs for a role by default
+ * (MIN-852): the personal-key defaults of that provider, which double as the
+ * instance AI's defaults on it. `null` when the role has no such row
+ * (OpenRouter, whose default is the role's own fallback, or a role the
+ * provider cannot serve).
+ */
+export function providerDefaultModelKey(provider: string, roleKey: string): string | null {
+  const tier = tierOfModelKey(roleKey);
+  const key = tier
+    ? byokTierModelKey(provider, tier)
+    : isByokModelKey(roleKey)
+      ? byokFeatureDefaultModelKey(provider, roleUsageKey(roleKey))
+      : null;
+  return key && getAiConfigField(key) ? key : null;
+}
+
+/** Whether the administrator chooses a provider for this field's model. */
+export function fieldTakesProvider(field: Pick<AiConfigField, "kind" | "catalogCapability">): boolean {
+  return field.kind === "model" && field.catalogCapability !== "decision";
+}
+
+// One provider field per role, right before its first model in the registry.
+for (const field of AI_MODEL_CONFIG_FIELDS.filter(fieldTakesProvider)) {
+  const key = providerConfigKey(field.key);
+  if (AI_MODEL_CONFIG_FIELDS.some((entry) => entry.key === key)) continue;
+  AI_MODEL_CONFIG_FIELDS.splice(AI_MODEL_CONFIG_FIELDS.indexOf(field), 0, {
+    key,
+    kind: "provider",
+    fallback: "",
+    group: field.group,
+    modelKey: field.key,
+  });
 }
 
 /** Display order of the dashboard sections. */

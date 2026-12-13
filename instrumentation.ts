@@ -31,6 +31,9 @@ export async function register() {
   // failed read keeps the file values: it never stops the app from starting.
   const { startInstanceVariables } = await import("@/lib/server/instance-variables");
   await startInstanceVariables();
+  // The instance AI's providers, added in Administration → AI (MIN-852).
+  const { startInstanceAiCredentials } = await import("@/lib/server/instance-ai-credentials");
+  await startInstanceAiCredentials();
   assertRuntimeConfig();
   assertSecretsAreStrong();
 

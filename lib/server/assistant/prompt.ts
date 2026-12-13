@@ -818,11 +818,11 @@ export function buildPageContextBlock(ctx: AssistantPageContext): string {
     );
   }
   if (ctx.admin) {
-    const tab = { accounts: "Accounts", costs: "Costs", models: "Models", instance: "Instance" }[ctx.admin];
+    const tab = { accounts: "Accounts", costs: "Costs", ai: "AI", instance: "Instance" }[ctx.admin];
     lines.push(
       `- The user opened Numo from the ${tab} tab of the instance admin dashboard.`,
-      ctx.admin === "models"
-        ? "When they refer to these settings without another target, they mean the instance AI model configuration: read it with admin_get_instance_models before changing it."
+      ctx.admin === "ai"
+        ? "When they refer to these settings without another target, they mean the instance AI model configuration: read it with admin_get_instance_models before changing it. The tab also holds the instance AI's provider keys: you have no tool that reads or changes them, so let the user add or remove a provider in the tab, which asks for a recent second factor."
         : ctx.admin === "instance"
           ? "This tab edits the instance's environment variables. You have no tool that reads or changes them: explain what a variable does, and let the user change it in the tab, which asks for a recent second factor."
           : ctx.admin === "accounts"

@@ -27,6 +27,8 @@ vi.mock("@/lib/server/ai-consent", () => ({ assertAiAllowedInBackground: vi.fn(a
 const { resolveAiRuntime } = await import("@/lib/server/ai-runtime");
 const { resolveByokFeatureDefaultModel } = await import("@/lib/server/model-defaults");
 const { AGENT_PROVIDERS } = await import("@/lib/agent-providers");
+const { encryptUserAiKey } = await import("@/lib/server/agent/byok-credentials");
+const { hydrateInstanceAiCredentials } = await import("@/lib/server/instance-ai-credentials");
 
 const PROVIDERS = AGENT_PROVIDERS.map((provider) => provider.id);
 const { BYOK_MODEL_KEYS: MODEL_KEYS } = await import("@/lib/ai-surfaces");
@@ -129,5 +131,71 @@ describe("resolveAiRuntime matrix", () => {
       }
     }
     await expect(lines.join("\n") + "\n").toMatchFileSnapshot("./__snapshots__/ai-runtime-feature-defaults.txt");
+  });
+});
+
+describe("the instance AI on its providers (MIN-852)", () => {
+  /** Adds a provider the way Administration → AI stores it. */
+  async function addProvider(provider: string, key: string, baseUrl: string | null = null) {
+    config.set(`instance_ai_provider:${provider}`, JSON.stringify({
+      key_encrypted: encryptUserAiKey(key), base_url: baseUrl, validated_at: null, updated_at: "2026-12-13T00:00:00Z",
+    }));
+    await hydrateInstanceAiCredentials();
+  }
+
+  beforeEach(async () => {
+    config.clear();
+    getUserByok.mockReset().mockResolvedValue(null);
+    getUserByokForProvider.mockReset().mockResolvedValue(null);
+    process.env.MINDDY_EDITION = "self-hosted";
+    // Built at runtime so the secret scan does not read a fixture as a key.
+    process.env.AI_KEY_ENCRYPTION_SECRET = "s".repeat(64);
+    delete process.env.MINDDY_MANAGED_AI;
+    delete process.env.OPENROUTER_API_KEY;
+    await hydrateInstanceAiCredentials();
+  });
+
+  it("runs every call on a native provider's own endpoint and models when it is the only one", async () => {
+    await addProvider("anthropic", "instance-anthropic-key");
+    const runtime = await resolveAiRuntime({ userId: "member", modelKey: "smart_fill_model" });
+    expect(runtime).toMatchObject({ mode: "platform", provider: "anthropic", apiKey: "instance-anthropic-key" });
+    expect(runtime.model).not.toContain("/");
+    expect(runtime.baseUrl).toContain("api.anthropic.com");
+    // Anthropic serves no embeddings: that role has no provider here.
+    await expect(resolveAiRuntime({ userId: "member", modelKey: "issue_embedding_model" })).rejects.toThrow();
+  });
+
+  it("calls a generic provider at the endpoint the AI tab stored", async () => {
+    await addProvider("generic", "instance-local-key", "https://llm.example.com/v1");
+    config.set("llm_provider", "generic");
+    config.set("llm_model_light", "qwen-4");
+    await expect(resolveAiRuntime({ userId: "member", modelKey: "smart_fill_model" })).resolves
+      .toMatchObject({ provider: "generic", apiKey: "instance-local-key", baseUrl: "https://llm.example.com/v1", model: "qwen-4" });
+  });
+
+  it("keeps OpenRouter by default with several providers, and runs the language models on the one chosen", async () => {
+    process.env.OPENROUTER_API_KEY = "instance-openrouter-key";
+    await addProvider("openai", "instance-openai-key");
+    await expect(resolveAiRuntime({ userId: "member", modelKey: "smart_fill_model" }))
+      .resolves.toMatchObject({ provider: "openrouter", apiKey: "instance-openrouter-key" });
+
+    config.set("llm_provider", "openai");
+    config.set("llm_model_light", "gpt-5.2-mini");
+    await expect(resolveAiRuntime({ userId: "member", modelKey: "smart_fill_model" }))
+      .resolves.toMatchObject({ provider: "openai", apiKey: "instance-openai-key", model: "gpt-5.2-mini" });
+    // The three tiers share the provider: the complex tier falls on OpenAI's default.
+    const complex = await resolveAiRuntime({ userId: "member", modelKey: "assistant_model", routing: { tier: "complex", routedBy: "model" } });
+    expect(complex.provider).toBe("openai");
+    expect(complex.model).not.toContain("/");
+  });
+
+  it("runs a conversation's model on the provider of the language models", async () => {
+    process.env.OPENROUTER_API_KEY = "instance-openrouter-key";
+    await addProvider("openai", "instance-openai-key");
+    await expect(resolveAiRuntime({ userId: "member", modelKey: "assistant_model", modelOverride: "anthropic/claude-haiku-5.5" }))
+      .resolves.toMatchObject({ provider: "openrouter", model: "anthropic/claude-haiku-5.5" });
+    config.set("llm_provider", "openai");
+    await expect(resolveAiRuntime({ userId: "member", modelKey: "assistant_model", modelOverride: "gpt-5.2" }))
+      .resolves.toMatchObject({ provider: "openai", model: "gpt-5.2" });
   });
 });

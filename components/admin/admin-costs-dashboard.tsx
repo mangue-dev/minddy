@@ -1,5 +1,6 @@
 "use client";
 
+import { AppTooltip } from "@/components/ui/app-tooltip";
 import { PageHeading } from "@/components/page-heading";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon, Download01Icon, FilterIcon, Globe02Icon, SparklesIcon, WorkHistoryIcon } from "@hugeicons/core-free-icons";
@@ -17,7 +18,7 @@ import { RowsSkeleton } from "@/components/loading-skeletons";
 import { cn } from "@/lib/utils";
 import { AppIcon } from "@/components/icon";
 import { ModelBadge } from "@/components/model-badge";
-import { ModelLogo } from "@/components/model-logo";
+import { ModelLogo, ProviderLogo } from "@/components/model-logo";
 import { EmptyState } from "@/components/empty-state";
 import { SEGMENT_UI } from "@/components/billing/usage-segment-ui";
 import { ChangeBadge, Sparkline, StackedBarChart, type SeriesStyle } from "@/components/admin/cost-charts";
@@ -26,6 +27,7 @@ import { AI_ROUTING_METHODS, AI_TASK_TIERS, type AiRoutingMethod, type AiTaskTie
 import type { AdminFinance } from "@/lib/types";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { formatModelName } from "@/lib/model-display";
+import { getAgentProvider } from "@/lib/agent-providers";
 import {
   ADMIN_COST_GROUPS,
   buildCostsCsv,
@@ -34,6 +36,7 @@ import {
   costTotals,
   dailyValues,
   filterCostRows,
+  hasCostFilters,
   NO_FILTERS,
   OTHER_SERIES,
   rankBy,
@@ -166,6 +169,7 @@ export function AdminCostsDashboard() {
     (model: string) => (model ? formatModelName(model) || model : t("costs.noModel")),
     [t],
   );
+  const providerLabel = useCallback((provider: string) => getAgentProvider(provider)?.label ?? provider, []);
 
   // Cached per window, so coming back to this tab paints at once. The quiet
   // re-read keeps the figures on screen when it fails, and only runs while the
@@ -207,9 +211,13 @@ export function AdminCostsDashboard() {
       previousTotals: costTotals(previous),
       hasPrevious: previous.length > 0,
       models: rankBy(allCurrent, (row) => row.model).map((entry) => entry.key),
+      // Several providers only on an instance that shares more than one key
+      // (MIN-852): the provider menu and ranking stay hidden otherwise.
+      providers: rankBy(allCurrent, (row) => row.provider).map((entry) => entry.key).filter(Boolean),
       modelRank,
       topFeatures: rankBy(current, (row) => row.feature),
       topModels: rankBy(current, (row) => row.model),
+      topProviders: rankBy(current, (row) => row.provider),
       byModel: stackedSeries(current, dayList, (row) => row.model, (row) => row.costUsd, SERIES_LIMIT),
       byGroup: stackedSeries(current, dayList, (row) => costGroupOf(row.feature), (row) => row.costUsd, ADMIN_COST_GROUPS.length),
       requestsByModel: stackedSeries(current, dayList, (row) => row.model, (row) => row.calls, SERIES_LIMIT),
@@ -240,7 +248,8 @@ export function AdminCostsDashboard() {
     [format],
   );
 
-  const filtered = filters.group !== "all" || filters.model !== "all";
+  const filtered = hasCostFilters(filters);
+  const severalProviders = (view?.providers.length ?? 0) > 1;
 
   // Built from the rows on screen (MIN-1076): the file follows the period and
   // the filters exactly, and only an administrator ever received the data
@@ -296,6 +305,18 @@ export function AdminCostsDashboard() {
                 icon: model ? <ModelLogo model={model} size={14} /> : undefined,
                 active: filters.model === model,
                 onToggle: () => setFilters((prev) => ({ ...prev, model: prev.model === model ? "all" : model })),
+              })),
+            })] : []),
+            ...(severalProviders ? [filterFacet({
+              id: "provider",
+              label: t("costs.facetProvider"),
+              count: filters.provider === "all" ? 0 : 1,
+              children: (view?.providers ?? []).map((provider) => filterToggle({
+                id: provider,
+                label: providerLabel(provider),
+                icon: <ProviderLogo provider={provider} size={14} />,
+                active: filters.provider === provider,
+                onToggle: () => setFilters((prev) => ({ ...prev, provider: prev.provider === provider ? "all" : provider })),
               })),
             })] : []),
             { id: "clear", label: t("costs.clearFilters"), separatorBefore: true, disabled: !filtered, onSelect: () => setFilters(NO_FILTERS) },
@@ -384,9 +405,19 @@ export function AdminCostsDashboard() {
                 t={t}
               />
             </div>
+            {view.totals.unknownCostCalls > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {t("costs.unknownCostCalls", { count: view.totals.unknownCostCalls })}
+              </p>
+            ) : null}
+            {view.totals.computedCostCalls > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {t("costs.computedCostCalls", { count: view.totals.computedCostCalls })}
+              </p>
+            ) : null}
           </section>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className={cn("grid grid-cols-1 gap-4", severalProviders ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
             <RankCard
               id={adminSectionAnchor(ADMIN_SECTIONS.costsByFeature)}
               title={t("costs.topFeaturesTitle")}
@@ -417,6 +448,21 @@ export function AdminCostsDashboard() {
                 shareColor: modelStyle(entry.key).color,
               }))}
             />
+            {severalProviders ? (
+              <RankCard
+                title={t("costs.topProvidersTitle")}
+                empty={t("costs.empty")}
+                entries={view.topProviders.slice(0, 6).map((entry, index) => ({
+                  key: entry.key || "none",
+                  leading: entry.key ? <ProviderLogo provider={entry.key} size={16} /> : <span className={cn("size-2.5 rounded-full", OTHER_COLOR)} />,
+                  label: entry.key ? providerLabel(entry.key) : "—",
+                  detail: t("costs.callCount", { count: entry.calls }),
+                  value: fmtCost(entry.costUsd),
+                  share: view.totals.costUsd > 0 ? entry.costUsd / view.totals.costUsd : 0,
+                  shareColor: MODEL_COLORS[index] ?? OTHER_COLOR,
+                }))}
+              />
+            ) : null}
           </div>
 
           <ChartCard id={adminSectionAnchor(ADMIN_SECTIONS.costsChart)} title={t("costs.spendByModelTitle")}>
@@ -891,8 +937,24 @@ function RunRowItem({
                       <td className="py-1 pr-3 text-right tabular-nums text-muted-foreground">{fmtInt(c.prompt_tokens)}</td>
                       <td className="py-1 pr-3 text-right tabular-nums text-muted-foreground">{fmtInt(c.completion_tokens)}</td>
                       <td className="py-1 text-right tabular-nums">
-                        {c.estimated ? "≈ " : ""}
-                        {fmtCost(c.cost)}
+                        {c.cost == null ? (
+                          // No cost returned and no published price (MIN-852):
+                          // unknown, not free.
+                          <AppTooltip label={t("costs.unknownCost")}>
+                            <span
+                              tabIndex={0}
+                              aria-label={t("costs.unknownCost")}
+                              className="cursor-help rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                            >
+                              —
+                            </span>
+                          </AppTooltip>
+                        ) : (
+                          <>
+                            {c.estimated ? "≈ " : ""}
+                            {fmtCost(c.cost)}
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}

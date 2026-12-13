@@ -60,7 +60,7 @@ export function LlmModelPicker({
   defaultReasoning,
 }: {
   scope?: Extract<AgentModelsScope, "assistant" | "platform">;
-  /** The provider whose models are listed; the account's scope only. */
+  /** The provider whose models are listed: a personal key's, or one the instance shares (MIN-852). */
   provider?: AiProviderChoice;
   value: LlmChoice;
   applicationModel: string | null;

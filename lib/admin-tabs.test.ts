@@ -4,7 +4,7 @@ import { adminSectionVisible, giftSectionVisible, resolveAdminTab, visibleAdminT
 
 describe("visibleAdminTabs", () => {
   it("shows every tab while the capabilities are unknown", () => {
-    expect(visibleAdminTabs(null)).toEqual(["accounts", "costs", "models", "instance"]);
+    expect(visibleAdminTabs(null)).toEqual(["accounts", "costs", "ai", "instance"]);
   });
 
   it("keeps costs when OpenRouter is linked", () => {
@@ -12,13 +12,13 @@ describe("visibleAdminTabs", () => {
   });
 
   it("drops the costs tab without an OpenRouter key", () => {
-    expect(visibleAdminTabs(false)).toEqual(["accounts", "models", "instance"]);
+    expect(visibleAdminTabs(false)).toEqual(["accounts", "ai", "instance"]);
   });
 });
 
 describe("Instance tab (MIN-847, MIN-1146)", () => {
   it("always exists: it shows the instance's health", () => {
-    expect(visibleAdminTabs(true)).toEqual(["accounts", "costs", "models", "instance"]);
+    expect(visibleAdminTabs(true)).toEqual(["accounts", "costs", "ai", "instance"]);
   });
 
   it("lists the variables section only where the environment file allows the overrides", () => {
@@ -53,7 +53,9 @@ describe("resolveAdminTab (MIN-829)", () => {
   });
 
   it("keeps current tabs and ignores unknown values", () => {
-    expect(resolveAdminTab("models")).toBe("models");
+    expect(resolveAdminTab("ai")).toBe("ai");
+    // The Models tab of earlier releases (MIN-852).
+    expect(resolveAdminTab("models")).toBe("ai");
     expect(resolveAdminTab("billing")).toBeNull();
     expect(resolveAdminTab(null)).toBeNull();
   });

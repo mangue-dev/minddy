@@ -39,9 +39,10 @@ describe("AI settings registry and i18n catalogs", () => {
     const groups = messages.Admin.groups as Record<string, GroupEntry>;
 
     it(`labels every setting (${locale})`, () => {
-      const missing = AI_MODEL_CONFIG_FIELDS.filter((f) => !f.adminLabel && !fields[f.key]?.label).map(
-        (f) => f.key,
-      );
+      // A role's provider (MIN-852) is named after its role's label.
+      const missing = AI_MODEL_CONFIG_FIELDS.filter(
+        (f) => !f.adminLabel && !(f.kind === "provider" && f.modelKey && fields[f.modelKey]?.label) && !fields[f.key]?.label,
+      ).map((f) => f.key);
       expect(missing).toEqual([]);
     });
 

@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import { formatModelName } from "@/lib/model-display";
 import { getAiConfigField } from "@/lib/ai-model-config";
+import { getAgentProvider } from "@/lib/agent-providers";
 import { buildModelConfigFile, type ModelConfigChange } from "@/lib/ai-model-config-file";
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
 import { FILE_ERROR_KEYS, useFieldLabel, type ConfigValues } from "@/components/admin/admin-models-shared";
@@ -124,7 +125,12 @@ export function ModelsFileActions({
     }
   };
 
-  const shown = (value: string | null) => value ? formatModelName(value) || value : t("modelsFile.defaultValue");
+  // A role's provider (MIN-852) reads as the provider's name, a model as its name.
+  const shown = (key: string, value: string | null) => {
+    if (!value) return t("modelsFile.defaultValue");
+    if (getAiConfigField(key)?.kind === "provider") return getAgentProvider(value)?.label ?? value;
+    return formatModelName(value) || value;
+  };
 
   return (
     <div id={adminSectionAnchor(ADMIN_SECTIONS.modelsFile)} className="flex shrink-0 items-center gap-1 rounded-lg">
@@ -161,7 +167,7 @@ export function ModelsFileActions({
                 <li key={change.key} className="flex flex-col gap-0.5 px-3 py-2">
                   <span className="font-medium">{changeLabel(change.key)}</span>
                   <span className="text-xs text-muted-foreground">
-                    {t("modelsFile.change", { from: shown(change.from), to: shown(change.to) })}
+                    {t("modelsFile.change", { from: shown(change.key, change.from), to: shown(change.key, change.to) })}
                   </span>
                 </li>
               ))}

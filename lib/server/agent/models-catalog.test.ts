@@ -120,6 +120,8 @@ async function freshCatalog(
   }));
   vi.doMock("@/lib/server/model-defaults", () => ({
     resolveByokFeatureDefaultModel: vi.fn(async () => "assistant/chat-default"),
+    // The provider of the instance's language models (MIN-852).
+    platformChoice: vi.fn(async () => ({ provider: "openrouter", model: "assistant/chat-default" })),
   }));
   vi.doMock("./model-plan", () => ({
     // The baseline of the cost scale: the price of Minddy's default.
@@ -148,6 +150,7 @@ async function freshCatalog(
     isManagedAiEnabled: () => true,
     isSharedAiEnabled: () => true,
     sharedAiSource: () => "cloud_plan",
+    sharedAiProviders: () => ["openrouter"],
   }));
   return import("./models-catalog");
 }

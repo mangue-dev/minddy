@@ -50,7 +50,7 @@ beforeEach(() => {
   accounts.roleAdmins = [];
   vi.stubEnv("MINDDY_EDITION", "self-hosted");
   vi.stubEnv("MINDDY_CONFIG_OVERRIDES", "1");
-  vi.stubEnv("OPENROUTER_API_KEY", "file-key");
+  vi.stubEnv("RESEND_API_KEY", "file-key");
   vi.stubEnv("ADMIN_EMAILS", "ops@example.test");
   vi.stubEnv("MINDDY_PUBLIC_SITE_NAME", "");
 });
@@ -63,35 +63,35 @@ describe("instance variable overrides", () => {
   it("lets the database value win over the file, and the file come back on removal", async () => {
     const layer = await load();
     await layer.hydrateInstanceVariables();
-    expect(await layer.setInstanceVariable("OPENROUTER_API_KEY", "db-key-aaaaaaaa6789", ACTOR)).toMatchObject({ ok: true });
-    expect(process.env.OPENROUTER_API_KEY).toBe("db-key-aaaaaaaa6789");
-    expect(await layer.clearInstanceVariable("OPENROUTER_API_KEY", ACTOR)).toMatchObject({ ok: true });
-    expect(process.env.OPENROUTER_API_KEY).toBe("file-key");
+    expect(await layer.setInstanceVariable("RESEND_API_KEY", "db-key-aaaaaaaa6789", ACTOR)).toMatchObject({ ok: true });
+    expect(process.env.RESEND_API_KEY).toBe("db-key-aaaaaaaa6789");
+    expect(await layer.clearInstanceVariable("RESEND_API_KEY", ACTOR)).toMatchObject({ ok: true });
+    expect(process.env.RESEND_API_KEY).toBe("file-key");
   });
 
   it("ignores stored overrides when the file does not turn the layer on", async () => {
-    store.set("instance_variable:OPENROUTER_API_KEY", "db-key");
+    store.set("instance_variable:RESEND_API_KEY", "db-key");
     vi.stubEnv("MINDDY_CONFIG_OVERRIDES", "0");
     const layer = await load();
     await layer.hydrateInstanceVariables();
-    expect(process.env.OPENROUTER_API_KEY).toBe("file-key");
-    expect(await layer.setInstanceVariable("OPENROUTER_API_KEY", "x-aaaaaaaa", ACTOR)).toMatchObject({ ok: false, reason: "disabled" });
+    expect(process.env.RESEND_API_KEY).toBe("file-key");
+    expect(await layer.setInstanceVariable("RESEND_API_KEY", "x-aaaaaaaa", ACTOR)).toMatchObject({ ok: false, reason: "disabled" });
   });
 
   it("never exists on Minddy Cloud, whatever the file says", async () => {
     vi.stubEnv("MINDDY_EDITION", "cloud");
-    store.set("instance_variable:OPENROUTER_API_KEY", "db-key");
+    store.set("instance_variable:RESEND_API_KEY", "db-key");
     const layer = await load();
     expect(layer.instanceOverridesStatus()).toBe("cloud");
     await layer.hydrateInstanceVariables();
-    expect(process.env.OPENROUTER_API_KEY).toBe("file-key");
+    expect(process.env.RESEND_API_KEY).toBe("file-key");
   });
 
   it("keeps the file values when the database cannot be read", async () => {
     const layer = await load();
     fail.read = true;
     await expect(layer.hydrateInstanceVariables()).resolves.toBeUndefined();
-    expect(process.env.OPENROUTER_API_KEY).toBe("file-key");
+    expect(process.env.RESEND_API_KEY).toBe("file-key");
   });
 
   it("never reads a key outside the allowlist, even from a hand-written row", async () => {
@@ -126,15 +126,15 @@ describe("instance variable overrides", () => {
 
   it("lists sources and hides secrets, history included", async () => {
     const layer = await load();
-    await layer.setInstanceVariable("OPENROUTER_API_KEY", "db-key-aaaaaaaa6789", ACTOR);
+    await layer.setInstanceVariable("RESEND_API_KEY", "db-key-aaaaaaaa6789", ACTOR);
     await layer.setInstanceVariable("MINDDY_PUBLIC_SITE_NAME", "Acme tickets", ACTOR);
     const views = await layer.listInstanceVariables();
-    const key = views.find((view) => view.key === "OPENROUTER_API_KEY")!;
+    const key = views.find((view) => view.key === "RESEND_API_KEY")!;
     expect(key).toMatchObject({ source: "both", value: "••••6789", fileValue: "••••" });
     expect(JSON.stringify(key)).not.toContain("db-key");
     expect(key.history[0]).toMatchObject({ action: "set", actorName: "Name admin-1", value: "••••6789" });
     expect(views.find((view) => view.key === "MINDDY_PUBLIC_SITE_NAME")).toMatchObject({ source: "database", value: "Acme tickets" });
-    expect(views.find((view) => view.key === "RESEND_API_KEY")).toMatchObject({ source: "unset", value: null });
+    expect(views.find((view) => view.key === "FEEDBACK_EMAIL_FROM")).toMatchObject({ source: "unset", value: null });
   });
 
   it("records nothing when the saved value is the one already stored", async () => {

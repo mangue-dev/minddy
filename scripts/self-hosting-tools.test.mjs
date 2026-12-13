@@ -284,6 +284,8 @@ test("the doctor reports only keys and redacts connection passwords", () => {
   // The instance AI is optional: reported as not configured, never as missing.
   assert.ok(disabledCapabilities({}).includes("instanceAi"));
   assert.ok(!disabledCapabilities({ OPENROUTER_API_KEY: "sk-or-instance" }).includes("instanceAi"));
+  // Other providers are added in Administration → AI, which the doctor points to (MIN-852).
+  assert.match(optionalCapabilitiesFinding({}).detail, /instanceAi\b.*Administration → AI/);
   assert.ok(!configFindings({ MINDDY_HOST: "host" }).includes("OPENROUTER_API_KEY"));
   assert.ok(disabledCapabilities({ EMAIL_PROVIDER: "console" }).includes("transactionalEmail"));
   assert.ok(!disabledCapabilities({ EMAIL_PROVIDER: "resend" }).includes("transactionalEmail"));
@@ -309,8 +311,10 @@ test("the doctor's optional capabilities are the ones lib/capabilities.ts resolv
     OPTIONAL_INTEGRATIONS.map((integration) => integration.capability).sort(),
     ids.filter((id) => !ownFindings.includes(id)).sort(),
   );
+  // The instance AI's keys come from its provider registry (MIN-852).
+  const registry = readFileSync(new URL("../lib/instance-ai-providers.ts", import.meta.url), "utf8");
   for (const integration of OPTIONAL_INTEGRATIONS) {
-    for (const variable of integration.variables) assert.match(source, new RegExp(`[".]${variable}\\b`), variable);
+    for (const variable of integration.variables) assert.match(`${source}\n${registry}`, new RegExp(`[".]${variable}\\b`), variable);
   }
 });
 
@@ -339,7 +343,7 @@ test("with instance overrides on, the doctor no longer concludes from the file a
   // CRON_SECRET never comes from the database.
   assert.equal(configurationFinding({ ...complete, CRON_SECRET: "", MINDDY_CONFIG_OVERRIDES: "1" }).state, "fail");
 
-  assert.doesNotMatch(optionalCapabilitiesFinding({}).detail, /Administration/);
+  assert.doesNotMatch(optionalCapabilitiesFinding({}).detail, /Administration → Instance/);
   assert.match(optionalCapabilitiesFinding({ MINDDY_CONFIG_OVERRIDES: "1" }).detail, /analytics.*Administration → Instance/);
 
   const authOff = authEmailFinding({}, "managed");

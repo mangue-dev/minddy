@@ -127,9 +127,10 @@ export function parsePageContext(raw: unknown): AssistantPageContext | null {
         ? obj.settings
         : undefined,
     admin:
-      obj.admin === "accounts" || obj.admin === "costs" || obj.admin === "models" || obj.admin === "instance"
+      obj.admin === "accounts" || obj.admin === "costs" || obj.admin === "ai" || obj.admin === "instance"
         ? obj.admin
-        : undefined,
+        // A page opened before the Models tab became AI (MIN-852).
+        : obj.admin === "models" ? "ai" : undefined,
     pinned,
     onglet: obj.onglet === "my" || obj.onglet === "all" ? obj.onglet : undefined,
     issueId: pick("issueId"),

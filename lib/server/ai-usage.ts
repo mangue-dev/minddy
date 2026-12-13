@@ -12,6 +12,7 @@ import {
   type AiUsageBillTo,
 } from "./ai-usage-shape";
 import { FEATURE_TIERS, type AiRouting, type AiTaskTier } from "@/lib/ai-router";
+import { computeCallCost } from "@/lib/server/ai-cost-estimate";
 
 export type {
   AiFeature,
@@ -125,6 +126,8 @@ export interface AiUsageInput {
  * the `usage` object ever arriving. The line still counts: it's the
  * only way for the expense to enter the counters. But it stands out,
  * otherwise the finance admin would compare its margin to dollars never recorded.
+ * A shared-AI call to a provider that returns no price (OpenAI, MIN-852) is
+ * priced here from its tokens and flagged the same way.
  */
   estimated?: boolean;
   projectId?: string | null;
@@ -214,6 +217,29 @@ function routingColumns(input: AiUsageInput): { model_tier?: string; routed_by?:
   return routing ? { model_tier: routing.tier, routed_by: routing.routedBy } : {};
 }
 
+/**
+ * Providers that bill a call themselves and return its cost (OpenRouter), or
+ * whose lines carry a cost computed elsewhere (Vercel machine time).
+ */
+const PROVIDERS_WITH_COST = new Set(["openrouter", "vercel"]);
+
+/**
+ * A shared-AI call to a provider that returns tokens and no price (MIN-852)
+ * gets the cost those tokens have at the published prices, flagged as
+ * computed. Without a known price the cost stays null: unknown, not free.
+ */
+async function withComputedCost(input: AiUsageInput): Promise<AiUsageInput> {
+  const provider = input.provider ?? "openrouter";
+  if (input.cost != null || PROVIDERS_WITH_COST.has(provider) || !input.model) return input;
+  const cost = await computeCallCost(provider, input.model, {
+    promptTokens: input.promptTokens ?? null,
+    completionTokens: input.completionTokens ?? null,
+    cachedTokens: input.cachedTokens ?? null,
+    cacheWriteTokens: input.cacheWriteTokens ?? null,
+  }).catch(() => null);
+  return cost == null ? input : { ...input, cost, estimated: true };
+}
+
 /** PostgREST and Postgres codes of a column this database does not have yet. */
 const MISSING_COLUMN_CODES = new Set(["PGRST204", "42703"]);
 
@@ -273,12 +299,13 @@ export async function recordAiUsage(
 ): Promise<void> {
   // Personal-key usage belongs to the member alone (MIN-874): drop it before
   // anything is resolved or written.
-  const inputs = (Array.isArray(input) ? input : [input]).filter(
+  const kept = (Array.isArray(input) ? input : [input]).filter(
     (entry) => entry.keyMode !== "byok"
   );
-  const rows = inputs.map(toRow);
-  if (rows.length === 0) return;
+  if (kept.length === 0) return;
   try {
+    const inputs = await Promise.all(kept.map(withComputedCost));
+    const rows = inputs.map(toRow);
     // The owners of the lines that request them, in a single request (short cache).
     const ownerRequests = inputs
       .map((i) => ("projectOwner" in i.billTo ? i.billTo.projectOwner : null))

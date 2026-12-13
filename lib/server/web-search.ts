@@ -550,7 +550,10 @@ export async function runWebSearchTool(params: {
   // An Anthropic or OpenAI key searches with its provider's own tool, on the
   // account's model (MIN-1021). Its failure is the search's answer: replaying
   // it on minddy Cloud would spend what the account chose not to.
-  if (runtime?.mode === "byok" && hasNativeWebSearch(runtime.provider)) {
+  // The instance AI on OpenAI searches the same way with the shared key
+  // (MIN-852), and its call goes to the ledger like any shared-AI call.
+  const sharedNative = runtime?.mode === "platform" && runtime.provider !== "openrouter";
+  if ((runtime?.mode === "byok" || sharedNative) && hasNativeWebSearch(runtime.provider)) {
     const native = await runNativeWebSearch({
       query: params.query,
       runtime,
@@ -558,6 +561,25 @@ export async function runWebSearchTool(params: {
       signal: params.signal,
     });
     if (!native.ok) return { result: { error: native.error }, success: false };
+    if (sharedNative) {
+      // The cost is computed from the tokens; the provider's per-search fee
+      // is not part of it.
+      await recordAiUsage({
+        runId: params.runId,
+        seq: params.seq,
+        feature: "web_search",
+        provider: runtime.provider,
+        keyMode: "platform",
+        model: native.model,
+        generationId: native.generationId,
+        ...native.usage,
+        billTo: params.billTo,
+        projectId: params.projectId ?? null,
+        conversationId: params.conversationId ?? null,
+        numoTurnId: params.numoTurnId ?? null,
+        routineId: params.routineId ?? null,
+      });
+    }
     return {
       result: {
         query: params.query.trim().slice(0, MAX_QUERY_CHARS),

@@ -12,35 +12,56 @@ import { AI_MODEL_CONFIG_FIELDS, AI_MODEL_CONFIG_GROUPS, type AiConfigField, typ
 import { DECISION_ENGINE_CONFIG_KEY, toDecisionEngine } from "@/lib/decision-engine";
 import { ADMIN_SECTIONS, adminSectionAnchor, type AdminSectionId } from "@/lib/admin-sections";
 import { ByokSection } from "@/components/admin/admin-models-byok";
-import { ConfigRow, LlmRow } from "@/components/admin/admin-models-rows";
+import { ConfigRow, LlmRow, RoleProviderRow } from "@/components/admin/admin-models-rows";
+import { AdminAiProviders } from "@/components/admin/admin-ai-providers";
 import { ModelsFileActions } from "@/components/admin/admin-models-file-actions";
-import { RowSkeleton, type ConfigValues, type AdminKey, type OnSaved } from "@/components/admin/admin-models-shared";
+import {
+  RowSkeleton,
+  roleProviderState,
+  type ConfigValues,
+  type AdminKey,
+  type OnSaved,
+} from "@/components/admin/admin-models-shared";
+import { useRuntimeConfig } from "@/lib/runtime-config-provider";
+import type { InstanceAiProviderId } from "@/lib/instance-ai-providers";
 
 /**
- * Admin-only screen to choose the AI models minddy runs (MIN-954): one card
- * per model role — the LLM that Numo and every text task run, embeddings,
- * speech to text, and the decision model. No task has a model of its own.
- * BYOK defaults are folded at the bottom:
- * they only matter to members who use their own provider key. Access is
- * enforced server-side by `app/(app)/admin/layout.tsx` and the API — this is
- * UI only.
+ * Admin-only AI tab (MIN-954, MIN-852). On a self-hosted instance it opens
+ * on the providers the instance AI runs on, added here like an account adds
+ * its own in Settings → AI. Then one card per model role — the LLM that Numo
+ * and every text task run, embeddings, speech to text, and the decision
+ * model — each with its provider first, as in an account's settings, then
+ * its models from that provider's catalog. No task has a model of its own.
+ * BYOK defaults are folded at the bottom: they only matter to members who
+ * use their own provider key. Access is enforced server-side by
+ * `app/(app)/admin/layout.tsx` and the API — this is UI only.
  */
 const APP_CONFIG_QUERY_KEY = ["admin", "app-config"] as const;
+
+interface AppConfigData {
+  values: ConfigValues;
+  /** The providers the shared AI runs on (MIN-852). */
+  providers: InstanceAiProviderId[];
+}
+
+const NO_PROVIDERS: InstanceAiProviderId[] = [];
 
 export function AdminModelsDashboard() {
   const t = useTranslations("Admin");
   const queryClient = useQueryClient();
+  const selfHosted = useRuntimeConfig().edition !== "cloud";
   const configQuery = useQuery({
     queryKey: APP_CONFIG_QUERY_KEY,
-    queryFn: async (): Promise<ConfigValues> => {
+    queryFn: async (): Promise<AppConfigData> => {
       const res = await fetch("/api/admin/app-config", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as { values: ConfigValues };
-      return data.values ?? {};
+      const data = (await res.json()) as Partial<AppConfigData>;
+      return { values: data.values ?? {}, providers: data.providers ?? [] };
     },
     staleTime: 60 * 1000,
   });
-  const values = configQuery.data ?? null;
+  const values = configQuery.data?.values ?? null;
+  const providers = configQuery.data?.providers ?? NO_PROVIDERS;
   const error = configQuery.data ? null : ((configQuery.error as Error | null)?.message ?? null);
 
   const fieldsByGroup = useMemo(() => {
@@ -69,15 +90,23 @@ export function AdminModelsDashboard() {
   // Reflect a saved value back into local state so the row's dirty check
   // resets.
   const onSaved = useCallback<OnSaved>((key, value) => {
-    queryClient.setQueryData<ConfigValues>(APP_CONFIG_QUERY_KEY, (prev) => ({
+    queryClient.setQueryData<AppConfigData>(APP_CONFIG_QUERY_KEY, (prev) => prev && ({
       ...prev,
-      [key]: value,
+      values: { ...prev.values, [key]: value },
     }));
   }, [queryClient]);
 
   const reload = useCallback(async () => {
     await queryClient.invalidateQueries({ queryKey: APP_CONFIG_QUERY_KEY });
   }, [queryClient]);
+  // A provider added or removed changes what each role can run on, and
+  // whether the instance shares AI at all (the Costs tab).
+  const providersChanged = useCallback(async () => {
+    await Promise.all([
+      reload(),
+      queryClient.invalidateQueries({ queryKey: ["admin-capabilities"] }),
+    ]);
+  }, [queryClient, reload]);
 
   return (
     /* Width and margins inherited from the shell (`admin-dashboard`). */
@@ -96,12 +125,15 @@ export function AdminModelsDashboard() {
         /* It's literally a settings screen: one card per role, one row per
            setting. Same grammar as /settings (MIN-167). */
         <div className="flex flex-col gap-6">
+          {selfHosted ? <AdminAiProviders onChanged={providersChanged} /> : null}
           {AI_MODEL_CONFIG_GROUPS.filter((group) => group !== "byok").map((group) => (
             <ModelGroupCard
               key={group}
               group={group}
               fields={fieldsByGroup[group]}
               values={values}
+              providers={providers}
+              chooseProvider={selfHosted}
               onSaved={onSaved}
             />
           ))}
@@ -126,24 +158,45 @@ function ModelGroupCard({
   group,
   fields,
   values,
+  providers,
+  chooseProvider,
   onSaved,
 }: {
   group: AiConfigGroup;
   fields: AiConfigField[];
   values: ConfigValues | null;
+  providers: readonly InstanceAiProviderId[];
+  /** A self-hosted instance picks the provider of each role (MIN-852). */
+  chooseProvider: boolean;
   onSaved: OnSaved;
 }) {
   const t = useTranslations("Admin");
   const descKey = `groups.${group}.desc` as AdminKey;
+  const title = t(`groups.${group}.title`);
+  // The models that run on the role's provider; the decision model has none.
+  const providerModels = fields.filter((field) => field.kind === "model" && field.catalogCapability !== "decision");
+  const unserved = values !== null && providerModels[0] !== undefined && providers.length > 0 &&
+    roleProviderState(providerModels[0].key, values, providers).serving.length === 0;
 
   return (
     <SettingsGroup
       id={adminSectionAnchor(MODEL_GROUP_ANCHORS[group])}
-      title={t(`groups.${group}.title`)}
+      title={title}
       help={t.has(descKey) ? t(descKey) : undefined}
     >
+      {chooseProvider && values !== null && providerModels.length > 0 && providers.length > 0 ? (
+        <RoleProviderRow
+          modelFields={providerModels}
+          roleLabel={title}
+          values={values}
+          providers={providers}
+          onSaved={onSaved}
+        />
+      ) : null}
       {visibleFields(fields, values).map((field) => {
         if (values === null) return <RowSkeleton key={field.key} />;
+        // No provider offers these models: the provider row says what to add.
+        if (unserved && providerModels.includes(field)) return null;
         // Each tier's reasoning level shares its model's picker (MIN-1097).
         const tier = tierOfModelKey(field.key);
         const reasoningField = tier
@@ -156,6 +209,7 @@ function ModelGroupCard({
               modelField={field}
               reasoningField={reasoningField}
               values={values}
+              providers={providers}
               onSaved={onSaved}
             />
           );
@@ -164,7 +218,8 @@ function ModelGroupCard({
           <ConfigRow
             key={field.key}
             field={field}
-            value={values[field.key] ?? null}
+            values={values}
+            providers={providers}
             onSaved={onSaved}
           />
         );
@@ -176,10 +231,10 @@ function ModelGroupCard({
 /**
  * The decision model only answers in decision-model mode (MIN-980): with the
  * language model as the engine, its picker would set a model nothing runs.
- * The reasoning level is set in the language model's row.
+ * The reasoning level and the provider are set in the model's row.
  */
 function visibleFields(fields: AiConfigField[], values: ConfigValues | null): AiConfigField[] {
   const llmEngine = toDecisionEngine(values?.[DECISION_ENGINE_CONFIG_KEY]) === "llm";
   return fields.filter((field) =>
-    field.kind !== "reasoning" && !(llmEngine && field.catalogCapability === "decision"));
+    field.kind !== "reasoning" && field.kind !== "provider" && !(llmEngine && field.catalogCapability === "decision"));
 }

@@ -49,6 +49,9 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
+const { computeCallCost } = vi.hoisted(() => ({ computeCallCost: vi.fn() }));
+vi.mock("@/lib/server/ai-cost-estimate", () => ({ computeCallCost }));
+
 import { recordAiUsage, newRunId } from "./ai-usage";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
@@ -61,6 +64,7 @@ beforeEach(() => {
   upsertOptions.length = 0;
   upsertErrors.length = 0;
   projects = [];
+  computeCallCost.mockReset().mockResolvedValue(null);
   errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -274,5 +278,29 @@ describe("task tier of each row (MIN-1097)", () => {
     expect(inserted).toHaveLength(1);
     expect(inserted[0]).not.toHaveProperty("model_tier");
     expect(errorSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("calls whose provider returns no price (MIN-852)", () => {
+  it("prices an OpenAI call from its tokens and flags the cost as computed", async () => {
+    computeCallCost.mockResolvedValue(0.0042);
+    await recordAiUsage({ runId: newRunId(), feature: "smart_fill", provider: "openai", keyMode: "platform",
+      model: "gpt-5.2-mini", promptTokens: 1000, completionTokens: 200, billTo: { userId: MEMBER } });
+    expect(computeCallCost).toHaveBeenCalledWith("openai", "gpt-5.2-mini", expect.objectContaining({ promptTokens: 1000 }));
+    expect(inserted[0]).toMatchObject({ provider: "openai", cost: 0.0042, estimated: true });
+  });
+
+  it("keeps the cost unknown when the model has no published price", async () => {
+    await recordAiUsage({ runId: newRunId(), feature: "smart_fill", provider: "openai", keyMode: "platform",
+      model: "gpt-unlisted", promptTokens: 10, billTo: { userId: MEMBER } });
+    expect(inserted[0]).toMatchObject({ cost: null });
+    expect(inserted[0]).not.toHaveProperty("estimated");
+  });
+
+  it("never reprices a cost OpenRouter returned", async () => {
+    await recordAiUsage({ runId: newRunId(), feature: "smart_fill", keyMode: "platform",
+      model: "openai/gpt-5-mini", cost: 0.001, promptTokens: 10, billTo: { userId: MEMBER } });
+    expect(computeCallCost).not.toHaveBeenCalled();
+    expect(inserted[0]).toMatchObject({ cost: 0.001 });
   });
 });

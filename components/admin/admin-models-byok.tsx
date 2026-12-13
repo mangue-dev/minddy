@@ -79,7 +79,8 @@ export function ByokSection({
                     <ConfigRow
                       key={field.key}
                       field={field}
-                      value={values[field.key] ?? null}
+                      values={values}
+                      providers={[]}
                       onSaved={onSaved}
                     />
                   ),

@@ -40,6 +40,7 @@ import {
   resolveForgeRelayConfig,
 } from "@/lib/forge-relay";
 import { isLoopbackOrigin } from "@/lib/local-owner-admin";
+import { instanceAiProvidersIn } from "@/lib/instance-ai-providers";
 
 /**
  * Who can open the instance's public address (MIN-867): only this computer
@@ -277,9 +278,12 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
         diagnostic: "Configuration incomplete; missing: OPENROUTER_MANAGEMENT_KEY (per-account keys for billed plans).",
       })
     : sharedAi;
-  // The instance AI (MIN-860): on a self-hosted instance, the administrator's
-  // OpenRouter key shared with every account. Optional: without it each
-  // account adds its own provider key. Minddy Cloud has its plan AI instead.
+  // The instance AI (MIN-860): on a self-hosted instance, the providers the
+  // administrator shares with every account (MIN-852: any provider an
+  // account can connect, added in Administration → AI). Optional: without
+  // one each account adds its own provider key. Minddy Cloud has its plan AI
+  // instead.
+  const instanceAiProviders = instanceAiProvidersIn(env);
   const instanceAi = edition === "cloud"
     ? status({
         id: "instanceAi",
@@ -290,10 +294,10 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
     : status({
         id: "instanceAi",
         requirement: "optional",
-        state: present(env, "OPENROUTER_API_KEY") ? "ready" : "disabled",
-        diagnostic: present(env, "OPENROUTER_API_KEY")
-          ? "The instance AI is on: every account can use the shared OpenRouter key; personal provider keys remain an alternative."
-          : "No instance AI: each account adds its own AI provider key. Set OPENROUTER_API_KEY to share one with every account.",
+        state: instanceAiProviders.length > 0 ? "ready" : "disabled",
+        diagnostic: instanceAiProviders.length > 0
+          ? `The instance AI is on (${instanceAiProviders.join(", ")}): every account can use it; personal provider keys remain an alternative.`
+          : "No instance AI: each account adds its own AI provider key. Add a provider in Administration → AI (or set OPENROUTER_API_KEY) to share one with every account.",
       });
 
   const clientAnalytics = present(env, "MINDDY_PUBLIC_POSTHOG_KEY") &&

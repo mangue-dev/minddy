@@ -69,7 +69,7 @@ beforeEach(() => {
   h.status.mockReturnValue("enabled");
   h.list.mockResolvedValue([]);
   h.set.mockResolvedValue({ ok: true, key: "MINDDY_PUBLIC_SITE_NAME" });
-  h.clear.mockResolvedValue({ ok: true, key: "OPENROUTER_API_KEY" });
+  h.clear.mockResolvedValue({ ok: true, key: "RESEND_API_KEY" });
   h.notify.mockResolvedValue(undefined);
 });
 
@@ -99,7 +99,7 @@ describe("instance variables route", () => {
 
   it("asks for a recent second factor before writing a secret", async () => {
     h.auth.mockResolvedValue({ ok: true, user, claims: staleClaims });
-    const response = await patch({ key: "OPENROUTER_API_KEY", value: "sk-or-new" });
+    const response = await patch({ key: "RESEND_API_KEY", value: "sk-or-new" });
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toMatchObject({ code: "reauth_required" });
     expect(h.set).not.toHaveBeenCalled();
@@ -111,17 +111,17 @@ describe("instance variables route", () => {
   it("accepts a recent sign-in instead of a second factor on the desktop app's local instance (MIN-857)", async () => {
     const signedIn = { aal: "aal1", amr: [{ method: "password", timestamp: now - 60 }], app_metadata: {} };
     h.auth.mockResolvedValue({ ok: true, user, claims: signedIn });
-    h.set.mockResolvedValue({ ok: true, key: "OPENROUTER_API_KEY" });
+    h.set.mockResolvedValue({ ok: true, key: "RESEND_API_KEY" });
 
-    expect((await patch({ key: "OPENROUTER_API_KEY", value: "sk-or-new" })).status).toBe(403);
+    expect((await patch({ key: "RESEND_API_KEY", value: "sk-or-new" })).status).toBe(403);
     h.waived.mockReturnValue(true);
-    expect((await patch({ key: "OPENROUTER_API_KEY", value: "sk-or-new" })).status).toBe(200);
+    expect((await patch({ key: "RESEND_API_KEY", value: "sk-or-new" })).status).toBe(200);
 
     // An old sign-in, or an account that turned two-factor authentication on, still asks.
     h.auth.mockResolvedValue({ ok: true, user, claims: { ...signedIn, amr: [{ method: "password", timestamp: now - 3600 }] } });
-    expect((await patch({ key: "OPENROUTER_API_KEY", value: "sk-or-new" })).status).toBe(403);
+    expect((await patch({ key: "RESEND_API_KEY", value: "sk-or-new" })).status).toBe(403);
     h.auth.mockResolvedValue({ ok: true, user, claims: { ...signedIn, app_metadata: { mfa_enabled: true } } });
-    expect((await patch({ key: "OPENROUTER_API_KEY", value: "sk-or-new" })).status).toBe(403);
+    expect((await patch({ key: "RESEND_API_KEY", value: "sk-or-new" })).status).toBe(403);
   });
 
   it("writes a plain setting without asking again, and tells the administrators", async () => {

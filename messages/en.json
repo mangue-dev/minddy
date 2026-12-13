@@ -1021,7 +1021,7 @@
     "addContextLoading": "Loading…",
     "contextAdminAccounts": "Admin: Accounts",
     "contextAdminCosts": "Admin: Costs",
-    "contextAdminModels": "Admin: Models",
+    "contextAdminAi": "Admin: AI",
     "contextAdminTooltip": "Instance admin dashboard in context",
     "contextAdminInstance": "Admin: Instance",
     "contextFeedbackSelected": "{count, plural, one {# feedback post selected} other {# feedback posts selected}}",
@@ -5097,7 +5097,7 @@
     "pageTitle": "Admin",
     "filterPlaceholder": "Filter {count, plural, =0 {admin sections} one {# admin section} other {# admin sections}}…",
     "tabs": {
-      "models": "Models",
+      "ai": "AI",
       "accounts": "Accounts",
       "costs": "Costs",
       "instance": "Instance"
@@ -5133,7 +5133,7 @@
       "stopGift": "Restore real plan",
       "saved": "Plan updated."
     },
-    "title": "AI models",
+    "title": "AI",
     "subtitle": "Each card sets the models for one kind of work, for the whole instance. Every choice applies right away.",
     "loadError": "Couldn’t load the configuration.",
     "saved": "Setting saved",
@@ -5210,7 +5210,8 @@
       "catalog_unavailable": "The decision model catalog is unavailable. The current model was kept.",
       "not_a_decision_model": "This model is not a decision model. The current model was kept.",
       "compatibility_check_failed": "This model failed the test decision (refused, invalid or slower than 5 seconds). The current model was kept.",
-      "capability_mismatch": "This model does not fit this field (for example a chat model in an embeddings field). The current model was kept."
+      "capability_mismatch": "This model does not fit this field (for example a chat model in an embeddings field). The current model was kept.",
+      "provider_mismatch": "This model belongs to another provider than the one this role runs on. The current model was kept."
     },
     "quotas": {
       "usersDescription": "Each user is capped by their plan's monthly budget, across all AI features. A reset restarts the count from now; no spend is erased.",
@@ -5366,7 +5367,12 @@
         "classified": "{count, plural, one {# Numo request sorted} other {# Numo requests sorted}}",
         "requestCount": "{count, plural, one {# request} other {# requests}}",
         "classifierCost": "Sorting calls"
-      }
+      },
+      "facetProvider": "Provider",
+      "topProvidersTitle": "Top providers",
+      "unknownCostCalls": "Spend leaves out {count, plural, one {# call} other {# calls}} whose price is unknown.",
+      "computedCostCalls": "{count, plural, one {# call is} other {# calls are}} priced by minddy from the tokens used, not by the provider.",
+      "unknownCost": "Unknown price"
     },
     "accounts": {
       "countLabel": "Accounts",
@@ -5555,10 +5561,6 @@
       "clearSearch": "Clear search",
       "searchEmpty": "No variable matches “{query}”.",
       "themes": {
-        "ai": {
-          "title": "AI",
-          "desc": "The provider key the AI features run on."
-        },
         "administrators": {
           "title": "Administrators",
           "desc": "Who may open this dashboard. Every change here is announced to every administrator."
@@ -5654,10 +5656,6 @@
       "emailSubject": "An instance variable was changed",
       "emailBody": "{actor} changed a variable of your minddy instance. See what changed in the admin dashboard: {link}\n\nIf you didn’t expect this change, check the history there and secure the administrator accounts.",
       "vars": {
-        "OPENROUTER_API_KEY": {
-          "label": "Instance AI (optional)",
-          "desc": "An OpenRouter key shared with every account of this instance. Without it, each person adds their own provider key in Settings → AI, which they can still do with it."
-        },
         "ADMIN_EMAILS": {
           "label": "Administrator addresses",
           "desc": "Confirmed addresses that may open this dashboard, separated by commas. Each one still needs two-factor authentication."
@@ -5797,6 +5795,23 @@
       "offTitle": "Turn off minddy's relay?",
       "offDescription": "GitHub and GitLab accounts connected through the relay stop working until you set up your own app and reconnect them.",
       "offConfirm": "Turn off"
+    },
+    "providerSelectLabel": "Provider for {role}",
+    "providerFieldLabel": "{role} provider",
+    "providerUnavailable": "{provider} is no longer a provider of this instance, so this role runs on {fallback} with its default model.",
+    "aiProviders": {
+      "title": "Providers",
+      "desc": "The AI providers the instance AI runs on, for every account. Each account can still add its own key in Settings → AI.",
+      "fileSource": "Set in the configuration file",
+      "empty": "No provider yet. Until you add one, each account adds its own key in Settings → AI.",
+      "removeDescription": "Remove {provider} from the instance AI? The models it runs move to another provider, or stop if none is left.",
+      "unconfirmed": "The provider didn't answer, so a key isn't confirmed yet. The instance AI uses it anyway: if its calls fail, check the key.",
+      "footer": "Keys are stored encrypted. Each provider bills this instance's calls to the account the key belongs to.",
+      "added": "{provider} added: {text, plural, =0 {no language model} one {# language model} other {# language models}}, {embedding, plural, =0 {no embedding model} one {# embedding model} other {# embedding models}}, {transcription, plural, =0 {no speech-to-text model} one {# speech-to-text model} other {# speech-to-text models}}.",
+      "removed": "{provider} removed.",
+      "roleProvider": "Provider",
+      "roleUnserved": "No provider of this instance offers this kind of model. Add one that does under Providers.",
+      "reauthDescription": "Enter the code from your authenticator app to change the instance AI’s providers."
     }
   },
   "Legal": {

@@ -17,7 +17,8 @@ import {
 } from "@/lib/ai-router";
 import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
 import { getAppConfigValues } from "@/lib/server/app-config";
-import { modelConfigKeys, resolveFromValues } from "@/lib/server/model-config";
+import { modelConfigKeys, resolveFromValues, type ResolvedModel } from "@/lib/server/model-config";
+import { openRouterModelId } from "@/lib/instance-ai-providers";
 import type { UserByok } from "@/lib/server/agent/model";
 
 /**
@@ -27,10 +28,23 @@ import type { UserByok } from "@/lib/server/agent/model";
  * the provider ids themselves are data in `AGENT_PROVIDERS`.
  */
 
-/** The model the platform settings (`app_config`, then the code fallback) give a call type. */
-export async function platformModel(modelKey: ByokModelKey, tier?: AiTaskTier | null): Promise<string> {
+/**
+ * The provider and model the platform settings (`app_config`, then the code
+ * fallback) give a call type on the shared AI (MIN-852).
+ */
+export async function platformChoice(modelKey: ByokModelKey, tier?: AiTaskTier | null): Promise<ResolvedModel> {
   const values = await getAppConfigValues(modelConfigKeys(modelKey, tier));
-  return resolveFromValues(modelKey, values, tier).model;
+  return resolveFromValues(modelKey, values, tier);
+}
+
+/**
+ * The platform model of a call type as an OpenRouter id, for an account's
+ * OpenRouter key that follows the instance's settings: a model of another
+ * provider is listed by OpenRouter under `<provider>/<model>`.
+ */
+export async function platformModel(modelKey: ByokModelKey, tier?: AiTaskTier | null): Promise<string> {
+  const choice = await platformChoice(modelKey, tier);
+  return openRouterModelId(choice.provider, choice.model);
 }
 
 /**

@@ -212,6 +212,37 @@ describe("web search on a personal key (MIN-1021)", () => {
   });
 });
 
+describe("web search on the instance AI (MIN-852)", () => {
+  it("searches with OpenAI's tool on the shared OpenAI key, and records the call", async () => {
+    h.runtime.mockResolvedValue({ ...byok("openai", "gpt-5.2-mini", "https://api.openai.com/v1"), apiKey: "instance-key", mode: "platform" });
+    h.providerFetch.mockResolvedValue(json({
+      id: "resp-2",
+      model: "gpt-5.2-mini",
+      output: [{ type: "message", content: [{ type: "output_text", text: "Node.js 24.", annotations: [] }] }],
+      usage: { input_tokens: 700, output_tokens: 20 },
+    }));
+
+    const outcome = await search();
+
+    expect(h.providerFetch).toHaveBeenCalledWith("openai", "https://api.openai.com/v1/responses", expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: "Bearer instance-key" }),
+    }));
+    expect(openRouterFetch).not.toHaveBeenCalled();
+    expect(h.platformKey).not.toHaveBeenCalled();
+    expect(outcome).toMatchObject({ success: true, result: { answer: "Node.js 24." } });
+    expect(h.record).toHaveBeenCalledWith(expect.objectContaining({
+      feature: "web_search",
+      provider: "openai",
+      keyMode: "platform",
+      model: "gpt-5.2-mini",
+      promptTokens: 700,
+      completionTokens: 20,
+      cost: null,
+      routineId: "routine-1",
+    }));
+  });
+});
+
 describe("parseAnthropicWebSearch", () => {
   it("reports a search error when the model wrote no answer", () => {
     expect(parseAnthropicWebSearch({

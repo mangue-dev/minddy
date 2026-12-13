@@ -126,18 +126,32 @@ instances need none of this.
 
 A self-hosted instance has no shared AI by default: each account adds its own
 provider key in Settings → AI, and an account without one has no AI feature
-(MIN-851). An administrator may set `OPENROUTER_API_KEY`, in the environment
-file or from Administration → Instance, to share one OpenRouter key with
-every account: the instance AI (MIN-860). It is offered to every account as
-the shared provider, next to the account's own keys; the Models tab picks its
-models and the Costs tab tracks its spending.
+(MIN-851). An administrator may share providers with every account: the
+instance AI (MIN-860). Administration → AI adds them, from the same provider
+registry as Settings → AI (`lib/agent-providers.ts`, MIN-852), and the
+`OPENROUTER_API_KEY` of the environment file still counts as OpenRouter. It
+is offered to every account as the shared provider, next to the account's own
+keys; the AI tab picks one provider for the language models, one for
+embeddings and one for speech to text, then their models, and the Costs tab
+tracks its spending.
+
+The provider keys are `app_config` rows `instance_ai_provider:<provider>`,
+encrypted with the personal-key codec (`AI_KEY_ENCRYPTION_SECRET`).
+`lib/server/instance-ai-credentials.ts` loads them at startup, reloads them
+every minute (at once in the process that wrote them), and publishes the
+provider ids in `MINDDY_INSTANCE_AI_PROVIDERS` for the synchronous readers of
+`lib/managed-services.ts` and `lib/capabilities.ts`. A platform call builds
+the same `ResolvedAiRuntime` as a personal-key call for that provider, so it
+goes through the same provider client; only the key's source differs. Calls
+of providers that return no price are priced from their tokens with the
+OpenRouter catalog (`lib/server/ai-cost-estimate.ts`).
 
 The instance AI reuses the shared provider of the code (`SHARED_AI_PROVIDER`,
 stored as `"minddy"`), but never Minddy Cloud's plan semantics:
 `resolveManagedServices` reports it as `sharedAi: "instance"` while `ai`, the
 flag every budget check reads, stays off. It has no plan, quota or billing,
 and calls that bill no account (the public dictation demo, FAQ answers) never
-spend its key. Only Minddy Cloud's included AI is named "minddy Cloud" in the
+spend its keys. Only Minddy Cloud's included AI is named "minddy Cloud" in the
 interface; the capability catalog reports it as `managedAi` and the instance
 AI as `instanceAi`.
 

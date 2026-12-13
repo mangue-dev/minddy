@@ -53,7 +53,7 @@ const pageContexts: AssistantPageContext[] = [
   { inbox: true },
   { settings: "account" },
   { settings: "project", projectId: "p1" },
-  ...(["accounts", "costs", "models", "instance"] as const).map((admin) => ({ admin })),
+  ...(["accounts", "costs", "ai", "instance"] as const).map((admin) => ({ admin })),
   { issueId: "i1", projectId: "p1", selection: { text: "a passage" } } as AssistantPageContext,
   { issueIds: ["i1", "i2"], projectId: "p1" },
   { objectiveId: "o1" },

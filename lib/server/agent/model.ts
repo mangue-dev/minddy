@@ -3,7 +3,6 @@ import "server-only";
 import { getServiceClient } from "@/lib/supabase-service";
 import { assertPublicHttpUrl } from "@/lib/server/safe-fetch";
 import {
-  DEFAULT_AGENT_PROVIDER,
   isKnownAgentProvider,
   resolveProviderBaseUrl,
   type AgentProviderId,
@@ -17,7 +16,9 @@ import {
   type ByokFeatureModels,
   type ByokModelKey,
 } from "@/lib/ai-surfaces";
-import { sharedPlatformApiKey } from "@/lib/server/platform-api-key";
+import { sharedPlatformKey } from "@/lib/server/platform-api-key";
+import { sharedAiProviders } from "@/lib/managed-services";
+import { defaultInstanceAiProvider } from "@/lib/instance-ai-providers";
 import { providerSupportsModelCapability, type ModelCatalogCapability } from "@/lib/model-catalog-capability";
 
 /**
@@ -25,7 +26,7 @@ import { providerSupportsModelCapability, type ModelCatalogCapability } from "@/
  *
  * ENDPOINT — the BYOK credential assigned to the requested model capability,
  * if present (unlimited use, at own expense), otherwise the shared OpenRouter
- * platform key (`sharedPlatformApiKey`). That endpoint only lists models:
+ * platform key (`sharedPlatformKey`). That endpoint only lists models:
  * billed calls resolve their key through `resolveAiRuntime`, which on Minddy
  * Cloud uses the account's own capped key (MIN-761).
  */
@@ -232,25 +233,31 @@ export interface ResolvedAgentEndpoint {
   baseUrl: string;
 }
 
-/** Read-only catalog access: listing models spends no credit (MIN-761). */
-function resolvePlatformAgentEndpoint(): ResolvedAgentEndpoint {
-  const platform = sharedPlatformApiKey();
-  if (!platform) throw new ManagedAgentServiceUnavailableError();
-  const baseUrl = resolveProviderBaseUrl(DEFAULT_AGENT_PROVIDER);
+/**
+ * Read-only catalog access: listing models spends no credit (MIN-761). The
+ * shared AI's catalog is that of the provider its language models run on
+ * (MIN-852), given by the caller; the default provider otherwise.
+ */
+function resolvePlatformAgentEndpoint(provider?: AgentProviderId): ResolvedAgentEndpoint {
+  const listed = provider ?? defaultInstanceAiProvider(sharedAiProviders());
+  const platform = sharedPlatformKey(listed);
+  const baseUrl = platform?.baseUrl ?? resolveProviderBaseUrl(listed);
+  if (!platform || !baseUrl) throw new ManagedAgentServiceUnavailableError();
   return {
-    apiKey: platform,
+    apiKey: platform.apiKey,
     credentialVersion: null,
     mode: "platform",
-    provider: DEFAULT_AGENT_PROVIDER,
-    baseUrl: baseUrl!,
+    provider: listed,
+    baseUrl,
   };
 }
 
 /**
  * The endpoint a model catalog lists: the account credential when one serves
- * the call, otherwise the OpenRouter platform key. Throws without a platform key.
+ * the call, otherwise the shared AI's key of `sharedProvider`. Throws without
+ * a platform key.
  */
-export function resolveCatalogEndpoint(byok: UserByok | null): ResolvedAgentEndpoint {
+export function resolveCatalogEndpoint(byok: UserByok | null, sharedProvider?: AgentProviderId): ResolvedAgentEndpoint {
   if (byok) {
     return {
       apiKey: byok.apiKey,
@@ -260,5 +267,5 @@ export function resolveCatalogEndpoint(byok: UserByok | null): ResolvedAgentEndp
       baseUrl: byok.baseUrl,
     };
   }
-  return resolvePlatformAgentEndpoint();
+  return resolvePlatformAgentEndpoint(sharedProvider);
 }
