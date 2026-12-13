@@ -131,7 +131,7 @@ afterEach(async () => {
 describe("Instance tab (MIN-847)", () => {
   it("groups the variables by theme, says where each value comes from and hides secrets", () => {
     expect(Array.from(host.querySelectorAll("h2")).map((h) => h.textContent)).toContain("AI");
-    expect(host.textContent).toContain("OpenRouter key");
+    expect(host.textContent).toContain("Instance AI (optional)");
     expect(host.textContent).toContain("Set here, overriding the file");
     expect(host.textContent).toContain("••••6789");
     expect(host.textContent).toContain("From the file");
@@ -200,7 +200,7 @@ describe("Instance tab (MIN-847)", () => {
   it("asks for confirmation before removing an override", async () => {
     const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("OPENROUTER_API_KEY"))!;
     await flush(() => button("Remove", row).click());
-    expect(document.querySelector('[role="alertdialog"]')?.textContent).toBe("Remove the value of OpenRouter key?");
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toBe("Remove the value of Instance AI (optional)?");
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
   });
 

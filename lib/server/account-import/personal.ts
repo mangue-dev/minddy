@@ -2,7 +2,7 @@ import "server-only";
 
 import { isKnownAgentProvider } from "@/lib/agent-providers";
 import { isReasoningLevel } from "@/lib/agent-reasoning";
-import { MINDDY_CLOUD_PROVIDER } from "@/lib/ai-surfaces";
+import { SHARED_AI_PROVIDER } from "@/lib/ai-surfaces";
 import { isDecisionEngine } from "@/lib/decision-engine";
 import { normalizeNumoMemoryContent } from "@/lib/numo-memory";
 import { MAX_SCRATCHPAD_LENGTH } from "@/lib/scratchpad";
@@ -71,7 +71,7 @@ export async function importDecisionPreferences(context: ImportContext): Promise
     const model = preference.model ?? null;
     if (!(engine === null || isDecisionEngine(engine)) ||
       !(modelEngine === null || isDecisionEngine(modelEngine)) ||
-      !(provider === null || provider === MINDDY_CLOUD_PROVIDER ||
+      !(provider === null || provider === SHARED_AI_PROVIDER ||
         (typeof provider === "string" && isKnownAgentProvider(provider))) ||
       !(model === null || typeof model === "string" && /^[\w./:@-]{1,200}$/.test(model)) ||
       (model === null) !== (modelEngine === null)) {

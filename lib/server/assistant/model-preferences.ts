@@ -1,7 +1,7 @@
 import "server-only";
 import { getServiceClient } from "@/lib/supabase-service";
 import { DEFAULT_AGENT_PROVIDER } from "@/lib/agent-providers";
-import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
+import { SHARED_AI_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
 import { resolveByokFeatureDefaultModel } from "@/lib/server/model-defaults";
 import { getAiProviderOptions, getAiRoutes } from "@/lib/server/ai-routes";
 import type { AiProviderOption } from "@/lib/ai-provider-options";
@@ -81,7 +81,7 @@ export async function getNumoProviderTiers(
  * Smart Assign and Smart Fill do. Only a personal key (BYOK) keeps the choice.
  */
 export function numoModelIsInstanceDefined(provider: AiProviderChoice | null | undefined): boolean {
-  return provider === MINDDY_CLOUD_PROVIDER;
+  return provider === SHARED_AI_PROVIDER;
 }
 
 /** Numo's default provider: the route of the Numo usage. */
@@ -95,7 +95,7 @@ export function numoApplicationModel(
   tier: AiTaskTier = AUTO_DEFAULT_TIER,
 ): Promise<string | null> {
   return resolveByokFeatureDefaultModel(
-    provider === MINDDY_CLOUD_PROVIDER ? DEFAULT_AGENT_PROVIDER : provider,
+    provider === SHARED_AI_PROVIDER ? DEFAULT_AGENT_PROVIDER : provider,
     "assistant_model",
     tier,
   );
@@ -110,7 +110,7 @@ async function numoApplicationReasoningLevel(
   provider: AiProviderChoice,
   tier: AiTaskTier,
 ): Promise<ReasoningLevel> {
-  const byok = provider === MINDDY_CLOUD_PROVIDER || provider === "openrouter"
+  const byok = provider === SHARED_AI_PROVIDER || provider === "openrouter"
     ? null
     : await getByokDefaultReasoningLevel(provider, tier);
   return byok ?? await getAssistantReasoningLevel(tier);

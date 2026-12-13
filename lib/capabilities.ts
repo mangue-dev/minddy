@@ -12,6 +12,7 @@ export type CapabilityId =
   | "storage"
   | "managedBilling"
   | "managedAi"
+  | "instanceAi"
   | "scheduler"
   | "analytics"
   | "transactionalEmail"
@@ -276,6 +277,24 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
         diagnostic: "Configuration incomplete; missing: OPENROUTER_MANAGEMENT_KEY (per-account keys for billed plans).",
       })
     : sharedAi;
+  // The instance AI (MIN-860): on a self-hosted instance, the administrator's
+  // OpenRouter key shared with every account. Optional: without it each
+  // account adds its own provider key. Minddy Cloud has its plan AI instead.
+  const instanceAi = edition === "cloud"
+    ? status({
+        id: "instanceAi",
+        requirement: "optional",
+        state: "disabled",
+        diagnostic: "Minddy Cloud serves its plan AI (managedAi) instead of an instance AI.",
+      })
+    : status({
+        id: "instanceAi",
+        requirement: "optional",
+        state: present(env, "OPENROUTER_API_KEY") ? "ready" : "disabled",
+        diagnostic: present(env, "OPENROUTER_API_KEY")
+          ? "The instance AI is on: every account can use the shared OpenRouter key; personal provider keys remain an alternative."
+          : "No instance AI: each account adds its own AI provider key. Set OPENROUTER_API_KEY to share one with every account.",
+      });
 
   const clientAnalytics = present(env, "MINDDY_PUBLIC_POSTHOG_KEY") &&
     present(env, "MINDDY_PUBLIC_POSTHOG_HOST");
@@ -471,6 +490,7 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
     }),
     managedBilling: billing,
     managedAi,
+    instanceAi,
     scheduler:
       !present(env, "CRON_SECRET")
           ? status({

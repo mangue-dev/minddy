@@ -24,8 +24,8 @@ import {
   DEFAULT_AGENT_PROVIDER,
   type AgentProviderId,
 } from "@/lib/agent-providers";
-import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice, type ByokModelKey } from "@/lib/ai-surfaces";
-import { isManagedAiEnabled } from "@/lib/managed-services";
+import { SHARED_AI_PROVIDER, type AiProviderChoice, type ByokModelKey } from "@/lib/ai-surfaces";
+import { isSharedAiEnabled } from "@/lib/managed-services";
 import { sharedPlatformApiKey } from "@/lib/server/platform-api-key";
 import type {
   AdminCatalogCapability,
@@ -180,7 +180,7 @@ export async function getAssistantModelsForUser(
   providerChoice?: AiProviderChoice | null,
 ): Promise<AgentModelsCatalog> {
   const modelKey: ByokModelKey = "assistant_model";
-  const byok = await (providerChoice === MINDDY_CLOUD_PROVIDER
+  const byok = await (providerChoice === SHARED_AI_PROVIDER
     ? Promise.resolve(null)
     : providerChoice
       ? getUserByokForProvider(userId, providerChoice, { surface: "assistant" })
@@ -348,7 +348,7 @@ export async function getAdminModelCatalog(
 export async function getPlatformModelCatalog(
   capability: AdminCatalogCapability = "text",
 ): Promise<AgentModelEntry[]> {
-  if (!isManagedAiEnabled()) return [];
+  if (!isSharedAiEnabled()) return [];
   const baseUrl = normalizeBaseUrl(
     resolveProviderBaseUrl(DEFAULT_AGENT_PROVIDER)!,
   );

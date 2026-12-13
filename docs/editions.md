@@ -111,7 +111,26 @@ delete each other's keys. When billing is enabled, the management key is
 required: without it, billed AI calls fail rather than fall back to the
 uncapped shared key, and the capability catalog reports managed AI as
 incomplete. `OPENROUTER_API_KEY` remains for model catalog reads. Self-hosted
-instances keep using their own provider keys and need none of this.
+instances need none of this.
+
+## Instance AI on self-hosted instances
+
+A self-hosted instance has no shared AI by default: each account adds its own
+provider key in Settings → AI, and an account without one has no AI feature
+(MIN-851). An administrator may set `OPENROUTER_API_KEY`, in the environment
+file or from Administration → Instance, to share one OpenRouter key with
+every account: the instance AI (MIN-860). It is offered to every account as
+the shared provider, next to the account's own keys; the Models tab picks its
+models and the Costs tab tracks its spending.
+
+The instance AI reuses the shared provider of the code (`SHARED_AI_PROVIDER`,
+stored as `"minddy"`), but never Minddy Cloud's plan semantics:
+`resolveManagedServices` reports it as `sharedAi: "instance"` while `ai`, the
+flag every budget check reads, stays off. It has no plan, quota or billing,
+and calls that bill no account (the public dictation demo, FAQ answers) never
+spend its key. Only Minddy Cloud's included AI is named "minddy Cloud" in the
+interface; the capability catalog reports it as `managedAi` and the instance
+AI as `instanceAi`.
 
 PostHog needs a complete browser or server pair, with a separate opt-in for
 server-hashed anonymous visitors. `EMAIL_PROVIDER=resend` needs the operator's

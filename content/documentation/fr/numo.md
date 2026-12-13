@@ -21,8 +21,8 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 50,
-  "sourceRevision": 50,
+  "revision": 51,
+  "sourceRevision": 51,
   "owner": "@mangue-dev",
   "updatedAt": "2026-12-13",
   "compatibility": {
@@ -107,13 +107,15 @@
       "lib/server/mcp-setup.ts",
       "lib/mcp-connection.ts",
       "components/home/home-ai-setup-notice.tsx",
-      "lib/use-ai-availability.ts"
+      "lib/use-ai-availability.ts",
+      "lib/server/ai-availability.ts",
+      "lib/managed-services.ts"
     ]
   },
   "review": {
-    "revision": 50,
-    "fact": "agent:claude-code (MIN-1105 translation of the English revision; facts as reviewed in en); agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1097 Auto router: Numo's model on minddy Cloud follows the sorted difficulty of each request, source audit against lib/server/assistant/conversation-config.ts and lib/server/ai-router.ts; no figure shows this; existing figures kept, not recaptured); agent:claude-code (MIN-1097 tiers: personal-key requests are sorted and run the model and reasoning level of their difficulty, source audit against lib/server/assistant/conversation-config.ts and lib/server/assistant/model-preferences.ts; no figure shows this); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-861: Numo MCP connections on a loopback instance. Measured on 2026-12-12: dynamic registration with http://localhost:6463 and http://127.0.0.1:6463 callbacks accepted by Notion, Linear, Atlassian, PostHog, Canva, Sentry, Supabase, Vercel, Stripe, monday, PayPal, Airtable, Webflow, Wix, Hugging Face and Cloudflare bindings, each authorization page reached without a redirect error; Figma refuses registration (403) whatever the callback; Asana, HubSpot and Slack have no registration endpoint; no sign-in completed, no tool call, no token refresh; consoles of Asana, HubSpot, Slack and Google not checked; error mapping checked against lib/server/mcp-oauth.ts, lib/server/mcp-setup.ts and components/settings/account-mcp-clients.tsx, covered by lib/server/mcp-oauth.test.ts, lib/server/mcp-setup.test.ts and lib/server/mcp-routes.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-851: features hidden without AI for the account, checked against lib/use-ai-availability.ts, lib/server/ai-availability.ts, lib/settings-sections.ts and the Home notice; not checked in the running app; no figure recaptured)",
-    "language": "agent:claude-code (fr MIN-1105 passages translated from en with catalog UI labels from messages/fr.json; self-reviewed key by key; agent review, not human acceptance); agent:claude-code (fr MIN-1092 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1097 Auto router passages with catalog UI labels, translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-861 passage written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-851 passage with catalog UI labels; self-reviewed; agent review, not human acceptance)",
+    "revision": 51,
+    "fact": "agent:claude-code (MIN-1105 translation of the English revision; facts as reviewed in en); agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1097 Auto router: Numo's model on minddy Cloud follows the sorted difficulty of each request, source audit against lib/server/assistant/conversation-config.ts and lib/server/ai-router.ts; no figure shows this; existing figures kept, not recaptured); agent:claude-code (MIN-1097 tiers: personal-key requests are sorted and run the model and reasoning level of their difficulty, source audit against lib/server/assistant/conversation-config.ts and lib/server/assistant/model-preferences.ts; no figure shows this); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-861: Numo MCP connections on a loopback instance. Measured on 2026-12-12: dynamic registration with http://localhost:6463 and http://127.0.0.1:6463 callbacks accepted by Notion, Linear, Atlassian, PostHog, Canva, Sentry, Supabase, Vercel, Stripe, monday, PayPal, Airtable, Webflow, Wix, Hugging Face and Cloudflare bindings, each authorization page reached without a redirect error; Figma refuses registration (403) whatever the callback; Asana, HubSpot and Slack have no registration endpoint; no sign-in completed, no tool call, no token refresh; consoles of Asana, HubSpot, Slack and Google not checked; error mapping checked against lib/server/mcp-oauth.ts, lib/server/mcp-setup.ts and components/settings/account-mcp-clients.tsx, covered by lib/server/mcp-oauth.test.ts, lib/server/mcp-setup.test.ts and lib/server/mcp-routes.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-851: features hidden without AI for the account, checked against lib/use-ai-availability.ts, lib/server/ai-availability.ts, lib/settings-sections.ts and the Home notice; not checked in the running app; no figure recaptured); agent:claude-code (MIN-860: the instance AI next to minddy Cloud in #work-with-numo and #numo-execution-model, source audit against lib/server/ai-availability.ts, lib/server/ai-routes.ts and lib/server/ai-runtime.ts; no browser walkthrough; no figure recaptured)",
+    "language": "agent:claude-code (fr MIN-1105 passages translated from en with catalog UI labels from messages/fr.json; self-reviewed key by key; agent review, not human acceptance); agent:claude-code (fr MIN-1092 sentences translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-1097 Auto router passages with catalog UI labels, translated from en with the locale register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-861 passage written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-851 passage with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (fr MIN-860 passages with catalog UI labels, in the locale’s register; self-reviewed; agent review, not human acceptance)",
     "date": "2026-12-13"
   },
   "related": [
@@ -144,7 +146,7 @@
       "src": "/documentation/fr/work-with-numo-workflow.webp",
       "alt": "Conversation de démonstration Numo avec contexte, demande de changement de priorité et réponse enregistrée.",
       "caption": "Fil de démonstration existant, localisé pour l’affichage. La réponse enregistrée cite AUR-11 et AUR-7 ; la capture ne prouve pas une nouvelle exécution.",
-      "revision": 50,
+      "revision": 51,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -161,7 +163,7 @@
       "src": "/documentation/fr/numo-permissions-and-approvals-workflow.svg",
       "alt": "Matrice des permissions Numo pour les actions du projet, connexions personnelles et routines.",
       "caption": "Les accès du projet et les demandes explicites bornent les actions de Numo ; un contenu externe ne donne pas de permission.",
-      "revision": 50,
+      "revision": 51,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -222,7 +224,7 @@
       "src": "/documentation/fr/numo-execution-model-flow.svg",
       "alt": "Schéma: Persister intention, message et UUID. Prendre le tour, enregistrer outils et résultats. Attendre votre réponse si une précision est requise. Relire les événements ; réconcilier les écritures.",
       "caption": "Lisez les étapes dans cet ordre. Persister intention, message et UUID. Prendre le tour, enregistrer outils et résultats. Attendre votre réponse si une précision est requise. Relire les événements ; réconcilier les écritures.",
-      "revision": 50,
+      "revision": 51,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -254,7 +256,7 @@
       "src": "/documentation/fr/numo-mcp-connections-workflow.webp",
       "alt": "Réglages MCP personnels, liste vide et commande Ajouter un autre serveur MCP.",
       "caption": "Les connexions de Numo sont personnelles ; les routines utilisent celles du propriétaire du projet.",
-      "revision": 50,
+      "revision": 51,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -271,7 +273,7 @@
       "src": "/documentation/fr/numo-mcp-connections-config-workflow.webp",
       "alt": "Assistant de connexion à Notion affichant la méthode de connexion connue du catalogue.",
       "caption": "Étape de connexion d’un service du catalogue. Aucun identifiant n’a été saisi et aucun serveur n’a été contacté.",
-      "revision": 50,
+      "revision": 51,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -297,10 +299,10 @@ Numo travaille à partir du contexte de votre conversation et des permissions de
 
 ## Réaliser une tâche du projet avec Numo {#work-with-numo}
 
-Ouvrez le ticket ou le projet concerné, puis utilisez le bouton flottant Numo. La page courante devient le contexte de la conversation. Les actions contextuelles qui confient du travail à Numo ouvrent ce même panneau. Vous devez avoir accès au projet et disposer d’un budget IA ou d’une clé personnelle compatible.
+Ouvrez le ticket ou le projet concerné, puis utilisez le bouton flottant Numo. La page courante devient le contexte de la conversation. Les actions contextuelles qui confient du travail à Numo ouvrent ce même panneau. Vous devez avoir accès au projet et disposer de l’IA pour votre compte : un budget IA disponible sur minddy Cloud, l’IA de l’instance d’une instance auto-hébergée ou une clé personnelle compatible.
 
 1. Vérifiez le contexte affiché dans la zone de saisie. Nommez le ticket si plusieurs éléments sont concernés. Pour ajouter un ticket au contexte, tapez `@` dans la zone de saisie ou utilisez **Ajouter du contexte**, qui range le contexte dans les mêmes sections que le menu `@`, les tickets sous **Tickets** et vos serveurs MCP connectés sous **Serveurs MCP** ; une description liste aussi des tickets trouvés [par le sens](/docs/navigation#search-by-meaning) sous **Liés par le sens**.
-2. Sur minddy Cloud, Numo utilise les modèles et les niveaux de raisonnement choisis par l’administrateur de votre instance, comme Smart Fill et Smart Assign : chaque demande est classée simple, standard ou complexe, et s’exécute sur le modèle et au niveau de raisonnement réglés pour cette difficulté. Avec une clé personnelle, la demande est classée de la même façon et s’exécute sur le modèle et au niveau de raisonnement que vous avez choisis pour cette difficulté sous **Modèle de langage** dans [les paramètres IA](/docs/ai-settings-and-usage#ai-keys-and-models). Dans les deux cas, le composeur n’affiche aucun réglage de modèle.
+2. Sur minddy Cloud ou l’IA de l’instance, Numo utilise les modèles et les niveaux de raisonnement choisis par l’administrateur de votre instance, comme Smart Fill et Smart Assign : chaque demande est classée simple, standard ou complexe, et s’exécute sur le modèle et au niveau de raisonnement réglés pour cette difficulté. Avec une clé personnelle, la demande est classée de la même façon et s’exécute sur le modèle et au niveau de raisonnement que vous avez choisis pour cette difficulté sous **Modèle de langage** dans [les paramètres IA](/docs/ai-settings-and-usage#ai-keys-and-models). Dans les deux cas, le composeur n’affiche aucun réglage de modèle.
 3. Envoyez une demande délimitée, par exemple : « Lis ce ticket et propose des critères d’acceptation. Ne change pas son statut. »
 4. Lisez la réponse et suivez les liens vers les tickets ou les sources. Pour une modification, ouvrez l’objet concerné et contrôlez le résultat. Les tickets, objectifs, projets, pages et membres que Numo a trouvés apparaissent dans sa réponse sous forme de pastilles de mention : une pastille ouvre sa cible, et celle que vous ne pouvez pas voir s’affiche **Indisponible**. Numo écrit aussi ces mentions dans ce qu’il rédige, comme les descriptions et plans des tickets, les descriptions d’objectifs, les commentaires, les pages et le carnet, uniquement pour les éléments qu’il a identifiés ; un membre mentionné ainsi est notifié comme pour toute mention. Quand vous tapez `@` dans la zone de saisie, ce que Numo a mentionné dans cette conversation ou dans son [mot sur l’**Accueil**](#home-word) apparaît en premier sous **Mentionné par Numo**, en commençant par son dernier message, dans la limite de huit éléments. Le menu propose aussi les pages de tous vos projets, sauf les projets masqués : dans un projet, ses propres pages viennent d’abord, et les autres indiquent le nom de leur projet.
 
@@ -318,7 +320,7 @@ Un texte de plus de 12 000 caractères que vous collez dans la zone de saisie, d
 
 Quand vous demandez un suivi, ou une liste d’éléments qui partagent des champs, par exemple des candidatures avec leur entreprise, leur statut et leur date, Numo crée une [base de données](/docs/databases) avec ces colonnes et ses premières entrées plutôt qu’une page.
 
-Avec une clé personnelle, Numo utilise les trois modèles de **Modèle de langage** dans les paramètres IA du compte, enregistrés pour ce fournisseur : chaque demande s’exécute sur le modèle de sa difficulté, celui par défaut de l’app ou un modèle de votre choix, au niveau de raisonnement que vous avez réglé ; tant que vous n’en avez pas choisi, celui de l’administrateur pour ce fournisseur et cette difficulté s’applique, puis celui de l’instance. Les conversations suivent ce choix, et le composeur n’a aucun réglage de modèle. Sur minddy Cloud, il n’y a ni modèle ni niveau de raisonnement à choisir. Consultez [les paramètres IA et l’usage](/docs/ai-settings-and-usage#ai-keys-and-models).
+Avec une clé personnelle, Numo utilise les trois modèles de **Modèle de langage** dans les paramètres IA du compte, enregistrés pour ce fournisseur : chaque demande s’exécute sur le modèle de sa difficulté, celui par défaut de l’app ou un modèle de votre choix, au niveau de raisonnement que vous avez réglé ; tant que vous n’en avez pas choisi, celui de l’administrateur pour ce fournisseur et cette difficulté s’applique, puis celui de l’instance. Les conversations suivent ce choix, et le composeur n’a aucun réglage de modèle. Sur minddy Cloud ou l’IA de l’instance, il n’y a ni modèle ni niveau de raisonnement à choisir. Consultez [les paramètres IA et l’usage](/docs/ai-settings-and-usage#ai-keys-and-models).
 
 ![Conversation de démonstration Numo avec contexte, demande de changement de priorité et réponse enregistrée.](/documentation/fr/work-with-numo-workflow.webp)
 
@@ -418,7 +420,7 @@ Un rappel récurrent est à vous ; une routine appartient à un projet. Vous seu
 
 ## Comprendre les tours durables de Numo {#numo-execution-model}
 
-Les messages interactifs, actions contextuelles et routines entrent dans les conversations Numo. Avec une clé personnelle, le modèle et le niveau de raisonnement viennent de vos paramètres IA ; sur minddy Cloud, le modèle et le niveau de raisonnement viennent de l’instance. Numo agit avec ses outils minddy et les connexions MCP personnelles que vous avez ajoutées ; il n’a besoin d’aucun dépôt. Une routine crée une nouvelle conversation avec l’instruction enregistrée et le contexte propriétaire/projet. Aucune session de bureau ne doit rester ouverte.
+Les messages interactifs, actions contextuelles et routines entrent dans les conversations Numo. Avec une clé personnelle, le modèle et le niveau de raisonnement viennent de vos paramètres IA ; sur minddy Cloud ou l’IA de l’instance, le modèle et le niveau de raisonnement viennent de l’instance. Numo agit avec ses outils minddy et les connexions MCP personnelles que vous avez ajoutées ; il n’a besoin d’aucun dépôt. Une routine crée une nouvelle conversation avec l’instruction enregistrée et le contexte propriétaire/projet. Aucune session de bureau ne doit rester ouverte.
 
 ![Schéma: Persister intention, message et UUID. Prendre le tour, enregistrer outils et résultats. Attendre votre réponse si une précision est requise. Relire les événements ; réconcilier les écritures.](/documentation/fr/numo-execution-model-flow.svg)
 

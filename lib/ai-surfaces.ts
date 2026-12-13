@@ -32,11 +32,16 @@ export function usageKeyFor(
   }
 }
 
-/** The managed provider, next to the account's own credentials. */
-export const MINDDY_CLOUD_PROVIDER = "minddy" as const;
+/**
+ * The provider shared by every account, next to the account's own
+ * credentials (MIN-860): Minddy Cloud's plan AI, or the instance AI of a
+ * self-hosted instance. The stored value stays `"minddy"`, which saved
+ * preferences and conversations already carry.
+ */
+export const SHARED_AI_PROVIDER = "minddy" as const;
 
 /** A provider an account can choose for a usage or a conversation. */
-export type AiProviderChoice = typeof MINDDY_CLOUD_PROVIDER | AgentProviderId;
+export type AiProviderChoice = typeof SHARED_AI_PROVIDER | AgentProviderId;
 
 /**
  * Call types whose template may differ. They correspond to the real

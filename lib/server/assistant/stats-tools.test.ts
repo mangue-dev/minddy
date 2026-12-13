@@ -227,6 +227,7 @@ describe("readPlanUsageTool", () => {
     vi.mocked(managedServices).mockReturnValue({
       billing: true,
       ai: true,
+      sharedAi: "cloud_plan",
       forge: true,
       aiKeyMode: "per_user",
     });
@@ -258,6 +259,7 @@ describe("readPlanUsageTool", () => {
     vi.mocked(managedServices).mockReturnValue({
       billing: true,
       ai: false,
+      sharedAi: null,
       forge: true,
       aiKeyMode: "per_user",
     });
@@ -285,6 +287,7 @@ describe("readPlanUsageTool", () => {
     vi.mocked(managedServices).mockReturnValue({
       billing: true,
       ai: true,
+      sharedAi: "cloud_plan",
       forge: true,
       aiKeyMode: "per_user",
     });
@@ -313,6 +316,7 @@ describe("readPlanUsageTool", () => {
     vi.mocked(managedServices).mockReturnValue({
       billing: true,
       ai: true,
+      sharedAi: "cloud_plan",
       forge: true,
       aiKeyMode: "per_user",
     });

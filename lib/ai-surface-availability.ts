@@ -1,3 +1,4 @@
+import type { SharedAiSource } from "@/lib/shared-ai";
 import { ROLE_USAGE_KEYS, surfaceForModelKey, type AiModelRole, type AiSurface } from "@/lib/ai-surfaces";
 
 /** Browser-safe subset of a sanitized account AI key. */
@@ -8,22 +9,24 @@ export interface AiSurfaceKey {
 
 /**
  * Where the account's AI comes from (MIN-851), as the browser sees it: the
- * plan's managed AI, a validated personal key routed to at least one
- * surface, or nothing. Mirrors `aiAvailabilityFor` on the server.
+ * plan's managed AI, the instance AI (MIN-860), a validated personal key
+ * routed to at least one surface, or nothing. Mirrors `aiAvailabilityFor` on
+ * the server.
  */
-export type AiAvailabilitySource = "plan" | "own_key" | "none";
+export type AiAvailabilitySource = "plan" | "instance" | "own_key" | "none";
 
 export function aiAvailabilitySource(
-  managedAi: boolean,
+  sharedAi: SharedAiSource | null,
   keys: readonly AiSurfaceKey[],
 ): AiAvailabilitySource {
-  if (managedAi) return "plan";
+  if (sharedAi === "cloud_plan") return "plan";
+  if (sharedAi === "instance") return "instance";
   return keys.some((key) => key.validated_at !== null && key.enabled_surfaces.length > 0)
     ? "own_key"
     : "none";
 }
 
-/** A managed quota or a validated, surface-enabled BYOK key can serve the request. */
+/** The shared AI (plan or instance) or a validated, surface-enabled BYOK key can serve the request. */
 export function isAiSurfaceAvailable(
   managedAi: boolean,
   keys: readonly AiSurfaceKey[],

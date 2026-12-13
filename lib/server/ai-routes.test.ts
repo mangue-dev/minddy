@@ -13,6 +13,8 @@ type Row = Record<string, unknown>;
 const h = vi.hoisted(() => ({
   tables: { user_ai_keys: [] as Row[], user_ai_usage_routes: [] as Row[] } as Record<string, Row[]>,
   managed: true,
+  // A self-hosted instance whose administrator shares a key (MIN-860).
+  instance: false,
 }));
 
 function table(name: string) {
@@ -54,7 +56,10 @@ vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({ from: tabl
 vi.mock("@/lib/server/user-ai-key-content", () => ({
   decodeUserAiKeyRow: async (row: Row) => ({ ...row, key_encrypted: `plain-${row.provider}` }),
 }));
-vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => h.managed }));
+vi.mock("@/lib/managed-services", () => {
+  const sharedAiSource = () => (h.instance ? "instance" : h.managed ? "cloud_plan" : null);
+  return { isManagedAiEnabled: () => h.managed, sharedAiSource, isSharedAiEnabled: () => sharedAiSource() !== null };
+});
 vi.mock("@/lib/server/safe-fetch", () => ({ assertPublicHttpUrl: async () => {} }));
 
 const { getUserByok, getUserByokForProvider } = await import("./agent/model");
@@ -75,6 +80,7 @@ const key = (provider: string, extra: Row = {}): Row => ({
 beforeEach(() => {
   h.tables = { user_ai_keys: [key("anthropic"), key("openai")], user_ai_usage_routes: [] };
   h.managed = true;
+  h.instance = false;
 });
 
 const ids = (options: Array<{ id: string }>) => options.map((option) => option.id);
@@ -135,6 +141,26 @@ describe("call-type routes", () => {
     h.managed = false;
     expect(ids(await getAiProviderOptions("user", "assistant_model"))).toEqual(["anthropic", "openai"]);
     await expect(setAiRoute("user", "assistant_model", "minddy")).rejects.toBeInstanceOf(AiRouteError);
+  });
+
+  it("offers the instance AI to every account, under its own name (MIN-860)", async () => {
+    h.managed = false;
+    h.instance = true;
+    const options = await getAiProviderOptions("user", "assistant_model");
+    expect(ids(options)).toEqual(["minddy", "anthropic", "openai"]);
+    expect(options[0]!.label).toBe("Instance AI");
+    // Choosing it removes the route, like minddy Cloud does.
+    await setAiRoute("user", "assistant_model", "openai");
+    await setAiRoute("user", "assistant_model", "minddy");
+    expect((await getAiRoutes("user")).assistant_model).toBe("minddy");
+    // A new credential takes nothing over: the instance AI serves every role.
+    await routeUnservedUsages("user", "anthropic");
+    expect(h.tables.user_ai_usage_routes).toEqual([]);
+  });
+
+  it("keeps the minddy Cloud name on Minddy Cloud only", async () => {
+    const [shared] = await getAiProviderOptions("user", "assistant_model");
+    expect(shared).toEqual({ id: "minddy", label: "minddy Cloud" });
   });
 
   it("routes a new credential to the unrouted call types only without minddy Cloud", async () => {

@@ -6,11 +6,11 @@ import { DatabaseOperationError } from "@/lib/server/failure-diagnostics";
 import { getAgentProvider, isKnownAgentProvider, type AgentProviderId } from "@/lib/agent-providers";
 import { DECISION_MODEL_CONFIG_KEY } from "@/lib/ai-model-config";
 import type { AiProviderOption } from "@/lib/ai-provider-options";
-import { isManagedAiEnabled } from "@/lib/managed-services";
+import { sharedAiSource } from "@/lib/managed-services";
 import { resolveByokFeatureDefaultModel } from "@/lib/server/model-defaults";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
 import { getAiRoutes } from "@/lib/server/ai-routes";
-import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
+import { SHARED_AI_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
 import {
   DECISION_ENGINE_CONFIG_KEY,
   isDecisionEngine,
@@ -67,7 +67,7 @@ export async function getInstanceDecisionEngine(): Promise<DecisionEngine> {
 }
 
 function toProviderChoice(value: string | null | undefined): AiProviderChoice | null {
-  if (value === MINDDY_CLOUD_PROVIDER) return MINDDY_CLOUD_PROVIDER;
+  if (value === SHARED_AI_PROVIDER) return SHARED_AI_PROVIDER;
   return value && isKnownAgentProvider(value) ? value : null;
 }
 
@@ -138,7 +138,7 @@ export interface DecisionContext {
 }
 
 function canServe(provider: AiProviderChoice, engine: DecisionEngine, context: DecisionContext): boolean {
-  if (provider === MINDDY_CLOUD_PROVIDER) return context.managed;
+  if (provider === SHARED_AI_PROVIDER) return context.managed;
   return context.providers.includes(provider) && providerServesDecisions(provider, engine);
 }
 
@@ -148,7 +148,7 @@ export function defaultDecisionProvider(
   context: DecisionContext,
 ): AiProviderChoice | null {
   if (canServe(context.llmProvider, engine, context)) return context.llmProvider;
-  if (context.managed) return MINDDY_CLOUD_PROVIDER;
+  if (context.managed) return SHARED_AI_PROVIDER;
   return context.providers.find((provider) => providerServesDecisions(provider, engine)) ?? null;
 }
 
@@ -167,7 +167,7 @@ export function decisionRouteFrom(
   const provider = chosen ?? defaultDecisionProvider(engine, context);
   // The instance sets the model on minddy Cloud; only a personal key the
   // account chose takes one, under the engine it was chosen for.
-  const model = chosen && chosen !== MINDDY_CLOUD_PROVIDER && preferences.modelEngine === engine
+  const model = chosen && chosen !== SHARED_AI_PROVIDER && preferences.modelEngine === engine
     ? preferences.model
     : null;
   return { engine, provider, model };
@@ -184,8 +184,8 @@ async function readDecisionContext(userId: string, tolerant: boolean): Promise<D
   return {
     instanceEngine,
     providers,
-    llmProvider: routes?.assistant_model ?? MINDDY_CLOUD_PROVIDER,
-    managed: isManagedAiEnabled(),
+    llmProvider: routes?.assistant_model ?? SHARED_AI_PROVIDER,
+    managed: sharedAiSource() !== null,
   };
 }
 
@@ -244,7 +244,9 @@ const MODEL_ID_RE = /^[A-Za-z0-9_./:@-]{1,200}$/;
 
 function providerOptions(context: DecisionContext, engine: DecisionEngine): AiProviderOption[] {
   return [
-    ...(context.managed ? [{ id: MINDDY_CLOUD_PROVIDER, label: "minddy Cloud" } as AiProviderOption] : []),
+    ...(context.managed
+      ? [{ id: SHARED_AI_PROVIDER, label: sharedAiSource() === "cloud_plan" ? "minddy Cloud" : "Instance AI" } as AiProviderOption]
+      : []),
     ...context.providers.filter((provider) => providerServesDecisions(provider, engine)).map((provider) => ({
       id: provider,
       label: getAgentProvider(provider)?.label ?? provider,
@@ -272,7 +274,7 @@ export async function getDecisionSettings(userId: string): Promise<DecisionSetti
     readDecisionContext(userId, false),
   ]);
   const route = decisionRouteFrom(context, preferences);
-  const ownKey = route.provider && route.provider !== MINDDY_CLOUD_PROVIDER ? route.provider : null;
+  const ownKey = route.provider && route.provider !== SHARED_AI_PROVIDER ? route.provider : null;
   return {
     instance_engine: context.instanceEngine,
     engine: preferences.engine,
@@ -329,7 +331,7 @@ export async function updateDecisionSettings(
     if (model) {
       // A model applies to the provider shown, chosen or not.
       const provider = after.provider;
-      if (!provider || provider === MINDDY_CLOUD_PROVIDER) {
+      if (!provider || provider === SHARED_AI_PROVIDER) {
         throw new DecisionSettingsError(
           "This workspace's administrator sets the decision model. Use a personal key to choose another.",
           "model_locked",

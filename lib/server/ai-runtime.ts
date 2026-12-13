@@ -8,7 +8,7 @@ import {
   type ProviderRequestProfile,
 } from "@/lib/agent-providers";
 import {
-  MINDDY_CLOUD_PROVIDER,
+  SHARED_AI_PROVIDER,
   surfaceForModelKey,
   type AiProviderChoice,
   type AiSurface,
@@ -128,17 +128,17 @@ export async function resolveAiRuntime(params: {
   const surface = params.surface ?? surfaceForModelKey(params.modelKey);
   const modelOverride = params.modelOverride?.trim() || null;
   const capability = modelCatalogCapabilityForKey(params.modelKey);
-  const chosenProvider = params.managedOnly ? MINDDY_CLOUD_PROVIDER : params.provider ?? null;
+  const chosenProvider = params.managedOnly ? SHARED_AI_PROVIDER : params.provider ?? null;
   const routing = routingOf(params.modelKey, params.routing);
   const [byok, rootModel] = await Promise.all([
-    chosenProvider === MINDDY_CLOUD_PROVIDER
+    chosenProvider === SHARED_AI_PROVIDER
       ? Promise.resolve(null)
       : chosenProvider
         ? getUserByokForProvider(params.userId, chosenProvider, { surface, capability })
         : getUserByok(params.userId, surface, capability, params.modelKey),
     platformModel(params.modelKey, routing?.tier),
   ]);
-  if (chosenProvider && chosenProvider !== MINDDY_CLOUD_PROVIDER &&
+  if (chosenProvider && chosenProvider !== SHARED_AI_PROVIDER &&
     (!byok || !providerSupportsModelKey(byok.provider, params.modelKey))) {
     throw new ChosenProviderUnavailableError(chosenProvider);
   }

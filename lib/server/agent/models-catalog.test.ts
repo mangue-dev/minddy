@@ -144,7 +144,11 @@ async function freshCatalog(
       truncated: false,
     })),
   }));
-  vi.doMock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => true }));
+  vi.doMock("@/lib/managed-services", () => ({
+    isManagedAiEnabled: () => true,
+    isSharedAiEnabled: () => true,
+    sharedAiSource: () => "cloud_plan",
+  }));
   return import("./models-catalog");
 }
 

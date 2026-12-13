@@ -46,7 +46,18 @@ export function useAdminCapabilities(options: { enabled?: boolean } = {}) {
   const instanceOverrides = data?.instanceOverrides === "enabled";
   /** minddy Cloud: the instance runs no server an administrator operates. */
   const cloud = data?.instanceOverrides === "cloud";
+  /**
+   * Whether the instance shares an AI with every account (MIN-860): Minddy
+   * Cloud's included AI or the instance AI. The Costs tab reads it; `null`
+   * while loading, like `configured`.
+   */
+  const sharedAiConfigured = (): boolean | null => {
+    const plan = configured("managedAi");
+    const instance = configured("instanceAi");
+    if (plan === null && instance === null) return null;
+    return plan === true || instance === true;
+  };
   /** Every capability with its state and diagnostic; `null` while loading. */
   const statuses = data ? data.capabilities : null;
-  return { configured, instanceOverrides, cloud, statuses };
+  return { configured, sharedAiConfigured, instanceOverrides, cloud, statuses };
 }

@@ -1,21 +1,20 @@
 import "server-only";
 
 import type { AiModelRole } from "@/lib/ai-surfaces";
-import { isManagedAiEnabled } from "@/lib/managed-services";
+import { sharedAiSource } from "@/lib/managed-services";
 import { rolesServedByOwnKeys } from "@/lib/server/ai-routes";
 import { ManagedAiUnavailableError } from "@/lib/server/ai-runtime";
 
 /**
  * Where an account's AI comes from (MIN-851): the plan's managed AI on
- * minddy Cloud, or the account's own provider key. `none` means no AI
- * feature may run for it, and none is shown to it.
+ * minddy Cloud, the instance AI an administrator shares with every account of
+ * a self-hosted instance (MIN-860), or the account's own provider key. `none`
+ * means no AI feature may run for it, and none is shown to it.
  *
- * The answer is per account: on the same instance, an account with its own
- * key keeps Numo while an account without one has no AI at all. A key shared
- * by the administrator for the whole instance (MIN-860) will be a third
- * source.
+ * The answer is per account: on an instance without shared AI, an account
+ * with its own key keeps Numo while an account without one has no AI at all.
  */
-export type AiAvailabilitySource = "plan" | "own_key" | "none";
+export type AiAvailabilitySource = "plan" | "instance" | "own_key" | "none";
 
 /**
  * The source that serves one model role of an account (the LLM by default:
@@ -25,7 +24,9 @@ export async function aiAvailabilityFor(
   userId: string,
   role: AiModelRole = "llm",
 ): Promise<AiAvailabilitySource> {
-  if (isManagedAiEnabled()) return "plan";
+  const shared = sharedAiSource();
+  if (shared === "cloud_plan") return "plan";
+  if (shared === "instance") return "instance";
   const served = await rolesServedByOwnKeys(userId);
   return served.has(role) ? "own_key" : "none";
 }

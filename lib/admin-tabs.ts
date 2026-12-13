@@ -34,13 +34,13 @@ export function resolveAdminTab(value: string | null | undefined): AdminTabId | 
 
 /**
  * Tabs present in the rail. The “Costs” screen reads the OpenRouter
- * ledger, so an instance without a linked OpenRouter key has nothing to
- * show there and the tab disappears.
+ * ledger, so an instance without shared AI (Minddy Cloud's included AI or
+ * the instance AI, MIN-860) has nothing to show there and the tab disappears.
  */
-export function visibleAdminTabs(managedAiConfigured: boolean | null): AdminTabId[] {
+export function visibleAdminTabs(sharedAiConfigured: boolean | null): AdminTabId[] {
   // The Instance tab shows the instance's health everywhere (MIN-1146); its
   // variables section is the part that depends on the instance (below).
-  return ADMIN_TABS.filter((tab) => tab !== "costs" || managedAiConfigured !== false);
+  return ADMIN_TABS.filter((tab) => tab !== "costs" || sharedAiConfigured !== false);
 }
 
 /** Sections that act on the server itself, which minddy Cloud does not show. */

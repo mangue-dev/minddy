@@ -281,6 +281,10 @@ test("the doctor reports only keys and redacts connection passwords", () => {
     "CRON_SECRET",
   ]);
   assert.ok(disabledCapabilities({ MINDDY_MANAGED_AI: "0", STRIPE_SECRET_KEY: "" }).includes("managedAi"));
+  // The instance AI is optional: reported as not configured, never as missing.
+  assert.ok(disabledCapabilities({}).includes("instanceAi"));
+  assert.ok(!disabledCapabilities({ OPENROUTER_API_KEY: "sk-or-instance" }).includes("instanceAi"));
+  assert.ok(!configFindings({ MINDDY_HOST: "host" }).includes("OPENROUTER_API_KEY"));
   assert.ok(disabledCapabilities({ EMAIL_PROVIDER: "console" }).includes("transactionalEmail"));
   assert.ok(!disabledCapabilities({ EMAIL_PROVIDER: "resend" }).includes("transactionalEmail"));
   assert.doesNotMatch(redact("postgresql://postgres:private@example.test/db Bearer abc.def"), /private|abc\.def/);

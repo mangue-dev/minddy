@@ -1,12 +1,17 @@
 import { resolveDeploymentEdition } from "@/lib/env";
 import { readPlatformApiKey } from "@/lib/platform-key";
+import type { SharedAiSource } from "@/lib/shared-ai";
+
+export type { SharedAiSource };
 
 /**
  * Capabilities operated by minddy, separate from the self-hosted core.
  *
  * Flags are voluntarily opt-in: an instance that copies secrets
  * or uses an OpenRouter key for its own purposes should not start
- * serving minddy quota or billing without a decision explicit.
+ * serving minddy quota or billing without a decision explicit. A
+ * self-hosted key only ever becomes the instance AI (MIN-860): a shared
+ * provider with no plan, quota or billing attached.
  */
 export interface ManagedServiceEnvironment {
   [key: string]: string | undefined;
@@ -34,7 +39,14 @@ export type ManagedAiKeyMode = "per_user" | "shared";
 
 export interface ManagedServices {
   billing: boolean;
+  /**
+   * Minddy Cloud's plan AI: quota, billing and per-account keys. Every budget
+   * check reads this flag, never `sharedAi`, so the instance AI never inherits
+   * a Cloud quota.
+   */
   ai: boolean;
+  /** The shared AI of the instance, if any: the plan AI or the instance AI. */
+  sharedAi: SharedAiSource | null;
   forge: boolean;
   /** Meaningful only when `ai` is on. */
   aiKeyMode: ManagedAiKeyMode;
@@ -60,9 +72,15 @@ export function resolveManagedServices(env: ManagedServiceEnvironment): ManagedS
   const managementKey = Boolean(
     env.OPENROUTER_MANAGEMENT_KEY?.trim() || env.OPENROUTER_PROVISIONING_KEY?.trim(),
   );
+  const planAi = cloud && enabled(env.MINDDY_MANAGED_AI) && Boolean(env.OPENROUTER_API_KEY);
+  // On a self-hosted instance the key is the decision: an administrator sets
+  // it (in the environment file or Administration → Instance) to share AI
+  // with every account. Without it, each account brings its own provider.
+  const instanceAi = !cloud && Boolean(env.OPENROUTER_API_KEY?.trim());
   return {
     billing,
-    ai: cloud && enabled(env.MINDDY_MANAGED_AI) && Boolean(env.OPENROUTER_API_KEY),
+    ai: planAi,
+    sharedAi: planAi ? "cloud_plan" : instanceAi ? "instance" : null,
     // Billed plans always use per-account keys: without a management key the
     // billed calls fail closed rather than fall back to the uncapped shared
     // key. A management key alone (preview) opts into the same mode.
@@ -98,6 +116,16 @@ export function isManagedBillingEnabled(): boolean {
 
 export function isManagedAiEnabled(): boolean {
   return managedServices().ai;
+}
+
+/** The shared AI of this instance (MIN-860), or `null` when there is none. */
+export function sharedAiSource(): SharedAiSource | null {
+  return managedServices().sharedAi;
+}
+
+/** True when every account is offered a shared provider: plan AI or instance AI. */
+export function isSharedAiEnabled(): boolean {
+  return managedServices().sharedAi !== null;
 }
 
 export function managedAiKeyMode(): ManagedAiKeyMode {

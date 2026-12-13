@@ -13,13 +13,17 @@ const h = vi.hoisted(() => ({
   upserts: [] as Array<Record<string, unknown>>,
   catalog: [] as Array<{ id: string }>,
   managed: true,
+  instance: false,
   llmProvider: "minddy",
 }));
 
 vi.mock("@/lib/server/app-config", () => ({
   getAppConfigValues: async () => h.config,
 }));
-vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => h.managed }));
+vi.mock("@/lib/managed-services", () => {
+  const sharedAiSource = () => (h.instance ? "instance" : h.managed ? "cloud_plan" : null);
+  return { isManagedAiEnabled: () => h.managed, sharedAiSource, isSharedAiEnabled: () => sharedAiSource() !== null };
+});
 vi.mock("@/lib/server/model-config", () => ({
   resolveConfiguredModel: async () => ({ model: "typesafe/jev-1.13" }),
 }));
@@ -76,6 +80,7 @@ beforeEach(() => {
   h.upserts = [];
   h.catalog = [{ id: "typesafe/jev-1.13" }, { id: "liquid/d1" }];
   h.managed = true;
+  h.instance = false;
   h.llmProvider = "minddy";
 });
 

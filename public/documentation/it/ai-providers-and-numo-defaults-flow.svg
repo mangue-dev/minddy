@@ -4,11 +4,11 @@
 <text x="32" y="38" font-family="Arial,sans-serif" font-size="20" font-weight="bold" fill="#0f172a">Fornitori, utilizzi e Numo</text>
 <rect x="24" y="56" width="768" height="94" rx="12" fill="#fff" stroke="#cbd5e1"/>
 <text x="42" y="83" font-family="Arial,sans-serif" font-size="17" font-weight="bold" fill="#0f172a">1. Fornitori collegati</text>
-<text x="42" y="107" font-family="Arial,sans-serif" font-size="14" fill="#475569">minddy Cloud e le tue chiavi API restano disponibili fianco a fianco.</text>
+<text x="42" y="107" font-family="Arial,sans-serif" font-size="14" fill="#475569">Le tue chiavi API, accanto a minddy Cloud o all’IA dell’istanza quando l’istanza ne ha una.</text>
 <rect x="24" y="161" width="768" height="94" rx="12" fill="#fff" stroke="#cbd5e1"/>
 <text x="42" y="188" font-family="Arial,sans-serif" font-size="17" font-weight="bold" fill="#0f172a">2. Un fornitore per tipo di modello</text>
 <text x="42" y="212" font-family="Arial,sans-serif" font-size="14" fill="#475569">Modello linguistico, embedding e voce a testo scelgono ciascuno il proprio.</text>
 <rect x="24" y="266" width="768" height="94" rx="12" fill="#fff" stroke="#cbd5e1"/>
 <text x="42" y="293" font-family="Arial,sans-serif" font-size="17" font-weight="bold" fill="#0f172a">3. Fornitore e modello di Numo</text>
-<text x="42" y="317" font-family="Arial,sans-serif" font-size="14" fill="#475569">minddy Cloud usa i modelli dell’istanza. Una chiave personale sceglie i propri.</text>
+<text x="42" y="317" font-family="Arial,sans-serif" font-size="14" fill="#475569">minddy Cloud e l’IA dell’istanza usano i modelli dell’istanza. Una chiave personale sceglie i suoi.</text>
 </svg>

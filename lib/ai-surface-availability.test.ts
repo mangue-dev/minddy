@@ -26,13 +26,14 @@ describe("aiAvailabilitySource", () => {
   const validated = "2026-08-20T12:00:00.000Z";
 
   it("reads the plan first, then a validated routed key", () => {
-    expect(aiAvailabilitySource(true, [])).toBe("plan");
-    expect(aiAvailabilitySource(false, [{ validated_at: validated, enabled_surfaces: ["voice"] }])).toBe("own_key");
+    expect(aiAvailabilitySource("cloud_plan", [])).toBe("plan");
+    expect(aiAvailabilitySource("instance", [])).toBe("instance");
+    expect(aiAvailabilitySource(null, [{ validated_at: validated, enabled_surfaces: ["voice"] }])).toBe("own_key");
   });
 
   it("has no AI without a key, or with keys that serve nothing", () => {
-    expect(aiAvailabilitySource(false, [])).toBe("none");
-    expect(aiAvailabilitySource(false, [
+    expect(aiAvailabilitySource(null, [])).toBe("none");
+    expect(aiAvailabilitySource(null, [
       { validated_at: null, enabled_surfaces: ["assistant"] },
       { validated_at: validated, enabled_surfaces: [] },
     ])).toBe("none");

@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { getAssistantModelsForUser } from "@/lib/server/agent/models-catalog";
 import { getAssistantReasoningLevel } from "@/lib/server/assistant/reasoning";
 import { isKnownAgentProvider } from "@/lib/agent-providers";
-import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
+import { SHARED_AI_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
 
 import {
   getNumoDefaultModel,
@@ -19,7 +19,7 @@ export const runtime = "nodejs";
 function providerParam(request: NextRequest): AiProviderChoice | null {
   const value = new URL(request.url).searchParams.get("provider");
   if (!value) return null;
-  return value === MINDDY_CLOUD_PROVIDER || isKnownAgentProvider(value) ? value as AiProviderChoice : null;
+  return value === SHARED_AI_PROVIDER || isKnownAgentProvider(value) ? value as AiProviderChoice : null;
 }
 
 /**

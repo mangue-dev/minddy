@@ -145,6 +145,19 @@ describe("resolveCapabilities", () => {
     expect(selfHosted.managedBilling.configured).toBe(false);
   });
 
+  it("turns a self-hosted OpenRouter key into the optional instance AI (MIN-860)", () => {
+    expect(resolveCapabilities(core).instanceAi)
+      .toMatchObject({ requirement: "optional", state: "disabled", configured: false });
+    const shared = resolveCapabilities({ ...core, MINDDY_EDITION: "self-hosted", OPENROUTER_API_KEY: "or-key" });
+    expect(shared.instanceAi).toMatchObject({ state: "ready", configured: true });
+    // Never Minddy Cloud's included AI on a self-hosted instance.
+    expect(shared.managedAi.configured).toBe(false);
+    const cloud = resolveCapabilities({
+      ...core, MINDDY_EDITION: "cloud", MINDDY_MANAGED_AI: "1", OPENROUTER_API_KEY: "or-key",
+    });
+    expect(cloud.instanceAi.configured).toBe(false);
+  });
+
   it("reports billed Cloud AI as incomplete without a management key", () => {
     const capabilities = resolveCapabilities({
       ...core,

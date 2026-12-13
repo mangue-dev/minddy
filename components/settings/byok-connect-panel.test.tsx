@@ -7,10 +7,13 @@ import messages from "@/messages/en.json";
 import type { AiKey } from "@/lib/agent-keys-api";
 import { ByokConnectPanel } from "./byok-connect-panel";
 
-const h = vi.hoisted(() => ({ keys: [] as AiKey[], add: vi.fn(), remove: vi.fn(), invalidate: vi.fn() }));
+const h = vi.hoisted(() => ({
+  keys: [] as AiKey[], add: vi.fn(), remove: vi.fn(), invalidate: vi.fn(),
+  capabilities: { managedAi: { configured: true } } as Record<string, { configured: boolean }>,
+}));
 vi.mock("@/lib/use-ai-keys-query", () => ({ aiKeysQueryKey: ["keys"], useAiKeysQuery: () => ({ keys: h.keys, loading: false }) }));
 vi.mock("@/lib/agent-keys-api", () => ({ addAiKeyApi: h.add, deleteAiKeyApi: h.remove }));
-vi.mock("@/lib/runtime-config-provider", () => ({ useRuntimeConfig: () => ({ capabilities: { managedAi: { configured: true } } }) }));
+vi.mock("@/lib/runtime-config-provider", () => ({ useRuntimeConfig: () => ({ capabilities: h.capabilities }) }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: h.invalidate }) }));
 vi.mock("@/components/model-logo", () => ({ ProviderLogo: () => null }));
 vi.mock("./settings-ui", () => ({ SettingsRow: ({ label, control }: { label: ReactNode; control: ReactNode }) => <div>{label}{control}</div> }));
@@ -68,6 +71,7 @@ let host: HTMLDivElement;
 beforeEach(() => {
   vi.clearAllMocks(); vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   h.keys = []; h.add.mockResolvedValue(undefined); h.invalidate.mockResolvedValue(undefined);
+  h.capabilities = { managedAi: { configured: true } };
   host = document.createElement("div"); document.body.appendChild(host); root = createRoot(host);
 });
 afterEach(async () => { await act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
@@ -124,4 +128,22 @@ it("preserves the onboarding managed-provider choice and initially open connecti
   expect(host.querySelector("option[value='minddy']")).not.toBeNull();
   expect(host.querySelector("input[type='password']")).toBeNull();
   expect(host.textContent).not.toContain(messages.Account.aiAddProvider);
+});
+it("names the shared provider after the instance AI on a self-hosted instance (MIN-860)", async () => {
+  h.capabilities = { managedAi: { configured: false }, instanceAi: { configured: true } };
+  await render();
+  expect(host.querySelector("option[value='minddy']")?.textContent).toBe(messages.Account.aiProviderInstance);
+  expect(host.textContent).toContain(messages.Account.aiProviderInstanceHint);
+  expect(host.textContent).not.toContain("minddy Cloud");
+  await render("settings");
+  expect(host.textContent).toContain(messages.Account.aiProviderInstanceIncluded);
+  expect(host.textContent).not.toContain("minddy Cloud");
+});
+it("offers no shared provider on an instance without one", async () => {
+  h.capabilities = { managedAi: { configured: false }, instanceAi: { configured: false } };
+  await render();
+  expect(host.querySelector("option[value='minddy']")).toBeNull();
+  await render("settings");
+  expect(host.textContent).not.toContain(messages.Account.aiProviderInstance);
+  expect(host.textContent).not.toContain(messages.Account.aiProviderMinddy);
 });

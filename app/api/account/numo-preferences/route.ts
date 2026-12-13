@@ -13,7 +13,7 @@ import { numoConversationConfigErrorResponse } from "@/lib/server/assistant/conv
 import { captureServerException } from "@/lib/server/error-tracking";
 import { AiRouteError, setAiRoute } from "@/lib/server/ai-routes";
 import { isKnownAgentProvider } from "@/lib/agent-providers";
-import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
+import { SHARED_AI_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
 import { isReasoningLevel, type ReasoningLevel } from "@/lib/agent-reasoning";
 import { AUTO_DEFAULT_TIER, isAiTaskTier, type AiTaskTier } from "@/lib/ai-router";
 
@@ -53,7 +53,7 @@ export async function PUT(request: NextRequest) {
       provider?: unknown; default_model?: unknown; reasoning_level?: unknown; tier?: unknown;
     };
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error();
-    if (body.provider !== MINDDY_CLOUD_PROVIDER &&
+    if (body.provider !== SHARED_AI_PROVIDER &&
       !(typeof body.provider === "string" && isKnownAgentProvider(body.provider))) throw new Error();
     if (!(body.default_model === null ||
       typeof body.default_model === "string" && /^[\w./:@-]{1,200}$/.test(body.default_model))) throw new Error();

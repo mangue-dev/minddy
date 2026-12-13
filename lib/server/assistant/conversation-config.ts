@@ -14,7 +14,7 @@ import {
   type ResolvedAiRuntime,
 } from "@/lib/server/ai-runtime";
 import { getAgentProvider, isKnownAgentProvider } from "@/lib/agent-providers";
-import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
+import { SHARED_AI_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
 import { catalogModelReasoning } from "@/lib/model-reasoning-rules";
 import { getAssistantReasoningLevel, getByokDefaultReasoningLevel } from "@/lib/server/assistant/reasoning";
 import { conversationReasoningLevels } from "@/lib/conversation-settings";
@@ -91,7 +91,7 @@ function normalizeModel(value: unknown): string | null {
 
 function normalizeProvider(value: unknown): AiProviderChoice | null {
   if (value === undefined || value === null || value === "") return null;
-  if (value === MINDDY_CLOUD_PROVIDER || (typeof value === "string" && isKnownAgentProvider(value))) {
+  if (value === SHARED_AI_PROVIDER || (typeof value === "string" && isKnownAgentProvider(value))) {
     return value as AiProviderChoice;
   }
   throw new NumoConversationConfigError(
@@ -144,7 +144,7 @@ export async function resolveNumoTurnConfiguration(input: {
   // apply (MIN-954). A choice stored before is ignored rather than migrated,
   // so the previous release still reads the same rows.
   const effectiveProvider = input.managedOnly
-    ? MINDDY_CLOUD_PROVIDER
+    ? SHARED_AI_PROVIDER
     : persistedProvider ?? await getNumoProvider(input.userId);
   let modelLocked = numoModelIsInstanceDefined(effectiveProvider);
   let persistedModel = modelLocked ? null : requestedModel;

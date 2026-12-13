@@ -52,7 +52,7 @@ Storage, and Realtime.
 | Scheduled work | Built-in scheduler in the reference Compose profiles, or an equivalent HTTP scheduler | Yes in the reference server installation |
 | Auth email | SMTP configured in Supabase/GoTrue, or none ([without Auth mail](self-hosting-auth.md#run-without-auth-mail)) | No; recommended for a public service |
 | Application email | Resend, explicitly configured, or no provider; `console` is development-only | No |
-| AI | Per-user provider reachable from the server, or managed AI in the cloud edition | No |
+| AI | Per-user provider keys reachable from the server, the optional instance AI (`OPENROUTER_API_KEY`, shared with every account), or managed AI in the cloud edition | No |
 | GitHub, GitLab, application email, Web Push, scheduled routines | Operator-owned accounts and explicit configuration | No |
 
 A Supabase Cloud project receives Storage and Realtime security updates from

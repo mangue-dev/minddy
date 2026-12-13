@@ -12,6 +12,7 @@ type Row = Record<string, unknown>;
 const h = vi.hoisted(() => ({
   tables: { user_ai_keys: [] as Row[], user_ai_usage_routes: [] as Row[] } as Record<string, Row[]>,
   managed: false,
+  instance: false,
 }));
 
 function table(name: string) {
@@ -27,7 +28,10 @@ function table(name: string) {
 }
 
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({ from: table }) }));
-vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => h.managed }));
+vi.mock("@/lib/managed-services", () => {
+  const sharedAiSource = () => (h.instance ? "instance" : h.managed ? "cloud_plan" : null);
+  return { isManagedAiEnabled: () => h.managed, sharedAiSource, isSharedAiEnabled: () => sharedAiSource() !== null };
+});
 vi.mock("@/lib/server/ai-runtime", () => ({
   ManagedAiUnavailableError: class ManagedAiUnavailableError extends Error {},
 }));
@@ -43,6 +47,7 @@ const route = (userId: string, usageKey: string, provider: string): Row => ({
 
 beforeEach(() => {
   h.managed = false;
+  h.instance = false;
   h.tables = {
     // Alice has her own Anthropic key for the LLM; Bob, on the same instance, has none.
     user_ai_keys: [key("alice", "anthropic")],
@@ -71,6 +76,13 @@ describe("aiAvailabilityFor", () => {
     h.tables.user_ai_keys = [key("alice", "anthropic")];
     h.tables.user_ai_usage_routes = [];
     expect(await aiAvailabilityFor("alice")).toBe("none");
+  });
+
+  it("gives every account AI when the administrator shares an instance AI (MIN-860)", async () => {
+    h.instance = true;
+    expect(await aiAvailabilityFor("bob")).toBe("instance");
+    expect(await aiAvailabilityFor("alice", "transcription")).toBe("instance");
+    await expect(assertAiAvailable("bob")).resolves.toBeUndefined();
   });
 
   it("gives every account AI on minddy Cloud's plan", async () => {

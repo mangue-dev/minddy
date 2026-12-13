@@ -534,7 +534,7 @@ export function useShellCommandGroups({
   const adminGroups = useMemo<PaletteGroup[]>(() => {
     if (!isAdmin) return [];
     const tabIcons: Record<AdminTabId, AppIcon> = { accounts: UserGroupIcon, costs: DollarCircleIcon, models: BotIcon, instance: ServerStack01Icon };
-    const tabs = visibleAdminTabs(adminCapabilities.configured("managedAi"));
+    const tabs = visibleAdminTabs(adminCapabilities.sharedAiConfigured());
     const tabRows: PaletteItem[] = tabs.map((tab) => ({
       key: `admin-tab-${tab}`,
       label: tAdmin(`tabs.${tab}`),
