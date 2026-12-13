@@ -39,6 +39,7 @@ import { fetchSeeded } from "@/lib/server-seed";
 import { ShareLinkField } from "@/components/pages/share-choices";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { ReauthDialog, SaveError, useGuardedWrite, type ErrorKeys } from "@/components/admin/admin-guarded-write";
+import { AdminAccountUsagePlan } from "@/components/admin/admin-usage-plans";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -141,7 +142,9 @@ function UserSheet({
   const [resets, setResets] = useState<AdminQuotaReset[] | null>(null);
   // Without Auth mail (MIN-855), "Forgot password" sends people here: the
   // administrator creates a one-time link and hands it over.
-  const offerResetLink = useAdminCapabilities().configured("authEmail") === false;
+  const capabilities = useAdminCapabilities();
+  const offerResetLink = capabilities.configured("authEmail") === false;
+  const usagePlansShown = capabilities.configured("instanceAi") === true && !capabilities.cloud;
   const [resetLink, setResetLink] = useState<string | null>(null);
   const [creatingLink, setCreatingLink] = useState(false);
 
@@ -332,7 +335,7 @@ function UserSheet({
   };
 
   const ratio =
-    user.usage.budgetUsd > 0
+    user.usage.budgetUsd !== null && user.usage.budgetUsd > 0
       ? Math.min(user.usage.spentUsd / user.usage.budgetUsd, 1)
       : 0;
 
@@ -467,25 +470,40 @@ function UserSheet({
               </>
             }
           >
+            {/* The usage plan of a self-hosted instance with an instance AI
+                (MIN-864) sets the budget the rows below count against. */}
+            {usagePlansShown && user.usagePlanId !== undefined ? (
+              <AdminAccountUsagePlan
+                userId={user.userId}
+                name={user.name}
+                planId={user.usagePlanId}
+                onChanged={() => onChanged({ userId: user.userId })}
+              />
+            ) : null}
             <SettingsRow
               label={t("quotas.counted")}
               control={
                 <Value
                   className={cn(user.usage.blocked && "text-destructive")}
                 >
-                  {fmtCost(user.usage.spentUsd)} / ${user.usage.budgetUsd}
+                  {user.usage.budgetUsd === null
+                    ? fmtCost(user.usage.spentUsd)
+                    : `${fmtCost(user.usage.spentUsd)} / ${fmtCost(user.usage.budgetUsd)}`}
                 </Value>
               }
             >
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-[width]",
-                    user.usage.blocked ? "bg-destructive" : "bg-foreground/70",
-                  )}
-                  style={{ width: `${Math.round(ratio * 100)}%` }}
-                />
-              </div>
+              {/* Nothing caps an unlimited account: no meter to fill. */}
+              {user.usage.budgetUsd === null ? null : (
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={cn(
+                      "h-full rounded-full transition-[width]",
+                      user.usage.blocked ? "bg-destructive" : "bg-foreground/70",
+                    )}
+                    style={{ width: `${Math.round(ratio * 100)}%` }}
+                  />
+                </div>
+              )}
             </SettingsRow>
             {/* The actual expense for the month NEVER moves from a reset:
                 that's the whole point of showing it next to the count. */}

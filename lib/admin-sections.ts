@@ -21,6 +21,7 @@ export const ADMIN_SECTIONS = {
   costsByFeature: "costs-by-feature",
   costsLogs: "costs-logs",
   costsRouting: "costs-routing",
+  costsUsagePlans: "costs-usage-plans",
   aiProviders: "ai-providers",
   modelsFile: "models-file",
   modelsAssistant: "models-assistant",
@@ -167,6 +168,13 @@ export function useAdminSections(): AdminSection[] {
         icon: ReceiptText,
         title: t("costs.logsTitle"),
         keywords: ["log", "runs", "calls", "model", "tokens"],
+      }),
+      section({
+        id: ADMIN_SECTIONS.costsUsagePlans,
+        tab: "costs",
+        icon: CircleDollarSign,
+        title: t("usagePlans.title"),
+        keywords: ["usage plan", "plan", "cap", "limit", "budget", "quota", t("usagePlans.newAccountsLabel")],
       }),
       section({
         id: ADMIN_SECTIONS.aiProviders,

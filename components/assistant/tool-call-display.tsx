@@ -635,6 +635,9 @@ const TOOL_META: Record<NumoToolName, ToolMeta> & Record<string, ToolMeta | unde
   admin_find_account: { icon: Search01Icon, running: "findingAccount", success: "accountFound", failure: "findAccountFailed" },
   admin_get_account: { icon: UserIcon, running: "loadingAccount", success: "accountLoaded", failure: "loadAccountFailed" },
   admin_set_account_plan: { icon: GiftIcon, running: "settingAccountPlan", success: "accountPlanSet", failure: "setAccountPlanFailed" },
+  // Usage plans of a self-hosted instance (MIN-864).
+  admin_get_usage_plans: { icon: DashboardSpeedIcon, running: "loadingUsagePlans", success: "usagePlansLoaded", failure: "loadUsagePlansFailed" },
+  admin_set_usage_plan: { icon: DashboardSpeedIcon, running: "settingUsagePlan", success: "usagePlanSet", failure: "setUsagePlanFailed" },
   get_plan_usage: { icon: DashboardSpeedIcon, running: "loadingPlanUsage", success: "planUsageLoaded", failure: "loadPlanUsageFailed" },
   update_account_settings: { icon: UserSettings01Icon, running: "updatingAccountSettings", success: "accountSettingsUpdated", failure: "updateAccountSettingsFailed" },
   get_cycle: { icon: AiAutoRotateIcon, running: "loadingCycle", success: "cycleLoaded", failure: "loadCycleFailed" },

@@ -74,6 +74,11 @@ admin_get_instance_models — icon BotIcon — summary "1 lookup"
   success: Instance models read
   failure: Couldn’t read the instance models
 
+admin_get_usage_plans — icon DashboardSpeed01Icon — summary "1 lookup"
+  running: Reading the usage plans…
+  success: Usage plans read
+  failure: Couldn’t read the usage plans
+
 admin_import_instance_models — icon FileImportIcon — summary "1 update"
   running: Reading the configuration file…
   success: Import changes listed
@@ -86,6 +91,11 @@ admin_set_account_plan — icon GiftIcon — summary "1 update"
   running: Updating the account’s plan…
   success: Account’s plan updated
   failure: Couldn’t update the account’s plan
+
+admin_set_usage_plan — icon DashboardSpeed01Icon — summary "1 update"
+  running: Changing the account’s usage plan…
+  success: Account’s usage plan changed
+  failure: Couldn’t change the account’s usage plan
 
 admin_update_instance_models — icon BotIcon — summary "1 update"
   running: Updating the instance models…

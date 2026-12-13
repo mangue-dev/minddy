@@ -102,6 +102,7 @@ export const ACCOUNT_TABLE_DISPOSITIONS: Readonly<Record<string, AccountTableDis
   numo_assistant_turns: excluded("durable Numo turn orchestration state; not exported; reason not recorded"),
   user_ai_usage_routes: excluded("routes each AI call type to an account credential; not exported; reason not recorded"),
   account_data_usage: excluded("last measured weight of the rows charged to the account; not exported; reason not recorded"),
+  instance_usage_plan_members: excluded("the usage plan an administrator of this instance gave the account; it means nothing on another instance"),
   agent_quota_resets: excluded(UNRECORDED),
   app_tabs: excluded(UNRECORDED),
   assistant_active_conversation: excluded(UNRECORDED),

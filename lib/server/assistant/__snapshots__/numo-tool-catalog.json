@@ -6873,7 +6873,7 @@
     "type": "function",
     "function": {
       "name": "admin_get_costs",
-      "description": "INSTANCE ADMIN. Read what the AI providers cost this instance, the same figures as the admin Costs tab: totals in USD (spend, requests, tokens, cost per million tokens, cache hit rate) with their change against the previous period of the same length, the most expensive features, models and providers, spend per feature family, and the spend per day. `unknown_cost_requests` counts requests whose price is unknown, left out of the spend; `computed_cost_requests` those priced from their tokens rather than by the provider. Optional filters narrow everything like the tab's menus: a feature family (numo, routines, automations, dictation, feedback, site, other), a model id or a provider id. Calls made with members' personal keys are never recorded, so they are not part of these figures. Aggregates only: no account, project or prompt. Read-only.",
+      "description": "INSTANCE ADMIN. Read what the AI providers cost this instance, the same figures as the admin Costs tab: totals in USD (spend, requests, tokens, cost per million tokens, cache hit rate) with their change against the previous period of the same length, the most expensive features, models and providers, spend per feature family, and the spend per day. `unknown_cost_requests` counts requests whose price is unknown, left out of the spend; `computed_cost_requests` those priced from their tokens rather than by the provider. Optional filters narrow everything like the tab's menus: a feature family (numo, routines, automations, dictation, feedback, site, other), a model id, a provider id or, on a self-hosted instance, a usage plan (its id from admin_get_usage_plans, or \"none\" for the accounts without one; the accounts are counted by the plan they have now). Calls made with members' personal keys are never recorded, so they are not part of these figures. Aggregates only: no account, project or prompt. Read-only.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -6903,6 +6903,10 @@
           "provider": {
             "type": "string",
             "description": "Only this provider id (as returned in by_provider), such as openrouter or openai."
+          },
+          "usage_plan": {
+            "type": "string",
+            "description": "Only the accounts of this usage plan id, or \"none\" for the accounts without one (self-hosted instances)."
           }
         }
       }
@@ -6978,6 +6982,44 @@
               "null"
             ],
             "description": "Why, for the next admin (500 characters)."
+          }
+        },
+        "required": [
+          "user_id",
+          "plan_id"
+        ]
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "admin_get_usage_plans",
+      "description": "INSTANCE ADMIN, self-hosted instances only. Read the usage plans that cap what accounts spend on the instance AI each calendar month: each plan's id, name, monthly cap in USD (null for a plan without access to the instance AI) and how many accounts have it, and the plan given to new accounts (null: unlimited). An account without a plan is unlimited. Calls with an account's own key never count toward a plan. Read-only.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "admin_set_usage_plan",
+      "description": "INSTANCE ADMIN, self-hosted instances only. Give ONE account found with admin_find_account a usage plan (an id from admin_get_usage_plans), or make it unlimited (plan_id null). It applies from the account's next call of the instance AI; what it already spent this month still counts. Always confirm the account and the plan with ask_user first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "Account id from admin_find_account."
+          },
+          "plan_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Usage plan id, or null for unlimited."
           }
         },
         "required": [

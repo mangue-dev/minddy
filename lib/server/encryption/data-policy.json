@@ -4938,5 +4938,22 @@
         "visitor_hash"
       ]
     }
+  },
+  "instance_usage_plan_members": {
+    "scope": {
+      "kind": "user",
+      "column": "user_id"
+    },
+    "encrypted": [],
+    "clear": {
+      "routing_identity": [
+        "user_id",
+        "plan_id",
+        "assigned_by"
+      ],
+      "timestamp": [
+        "assigned_at"
+      ]
+    }
   }
 }

@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/server/byok-usage", () => ({ usesByokForSurface: h.usesByok }));
-vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: h.managed }));
+vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: h.managed, sharedAiSource: () => null }));
 vi.mock("@/lib/server/billing-accounts", () => ({
   getResolvedBilling: h.billing,
   shouldUseStripePlan: () => false,
@@ -82,6 +82,9 @@ describe("budget checks around the exhaustion boundary", () => {
           code: "usage_budget_exceeded",
           params: { used: Math.round(testCase.used * 1e6) / 1e6, included: testCase.included },
         });
+      } else if (!testCase.managed) {
+        // Without shared AI no budget applies, so nothing is read.
+        await expect(call).resolves.toBeNull();
       } else {
         await expect(call).resolves.toMatchObject({ usedUsd: Math.round(testCase.used * 1e6) / 1e6 });
       }

@@ -3772,6 +3772,19 @@
       ],
       "functionReferences": []
     },
+    "count_instance_usage_plan_members()": {
+      "sha256": "0e7eb3239eef9ad3f450849b1dd2df024dee7ac70ae9bbbb3eb11946bb5bf17e",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "instance_usage_plan_members"
+      ],
+      "protectedRelations": [],
+      "functionReferences": []
+    },
     "guard_attachment_object_reference()": {
       "sha256": "21878d0a1ce62670242cee3601824d51097c9cba201e76d4ba95a12c20aaae43",
       "securityDefiner": true,
@@ -8013,6 +8026,22 @@
         "user_ai_keys"
       ],
       "functionReferences": []
+    },
+    "get_ai_cost_breakdown_for_usage_plan(timestamp with time zone,text,timestamp with time zone,text)": {
+      "sha256": "4a8dc13d745c57a5de2f96848997fb72c34227943a59677c4d3fd4555e9d41c4",
+      "securityDefiner": true,
+      "configuration": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "relations": [
+        "ai_usage",
+        "instance_usage_plan_members"
+      ],
+      "protectedRelations": [],
+      "functionReferences": [
+        "get_ai_cost_breakdown"
+      ]
     },
     "complete_numo_tool_operation_protected(uuid,uuid,text,boolean,jsonb,integer,jsonb,integer,boolean)": {
       "sha256": "a6883a1c0ca351bd980b1defcbc0e8553723bf5fb2c9976d2d1665805e81d095",

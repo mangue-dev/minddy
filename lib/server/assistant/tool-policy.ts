@@ -486,6 +486,7 @@ export const ADMIN_READ_TOOL_NAMES: ReadonlySet<string> = new Set([
   "admin_get_costs",
   "admin_find_account",
   "admin_get_account",
+  "admin_get_usage_plans",
 ]);
 
 /** The personal reads the policy marks with `reads`. */

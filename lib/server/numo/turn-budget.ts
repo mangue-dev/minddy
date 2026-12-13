@@ -2,7 +2,7 @@ import "server-only";
 
 import { type ResolvedAiRuntime } from "@/lib/server/ai-runtime";
 import { spentFromNumoOperation } from "@/lib/server/ai-usage";
-import { budgetReadFailedOpen, getUserUsage } from "@/lib/server/usage";
+import { budgetReadFailedOpen, ensureUsageBudget, getUserUsage } from "@/lib/server/usage";
 import { nextBillingPlanId } from "@/lib/billing-plans";
 import { isManagedAiEnabled } from "@/lib/managed-services";
 import { isBudgetExhausted } from "@/lib/usage-math";
@@ -19,7 +19,8 @@ export async function providerCapExhausted(turn: NumoTurn): Promise<NumoUsageExh
     cause: "account",
     percent: 100,
     resetsAt: usage?.period.end ?? null,
-    nextPlanId: usage ? nextBillingPlanId(usage.billing.plan.id) : null,
+    // A self-hosted instance's usage plan (MIN-864) has no paid plan above it.
+    nextPlanId: usage && isManagedAiEnabled() ? nextBillingPlanId(usage.billing.plan.id) : null,
     byok: false,
     routineId: turn.intent.routineId ?? null,
   });
@@ -29,7 +30,13 @@ export async function ensureNumoOperationBudget(
   turn: NumoTurn,
   runtime: ResolvedAiRuntime,
 ): Promise<void> {
-  if (!isManagedAiEnabled()) return;
+  if (!isManagedAiEnabled()) {
+    // A usage plan of a self-hosted instance (MIN-864) caps the rounds the
+    // instance AI runs, as the pre-flight does; the turn's caller turns its
+    // refusal into the same usage card (`providerCapExhausted`).
+    if (runtime.mode === "platform") await ensureUsageBudget(turn.user_id);
+    return;
+  }
 
   let usage: Awaited<ReturnType<typeof getUserUsage>> | null = null;
   if (runtime.mode === "platform") {

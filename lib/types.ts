@@ -1651,9 +1651,17 @@ export interface AdminUserRow extends AdminAccountSummary {
     stripePlanId: string | null;
     stripeStatus: string | null;
   };
+  /**
+   * The usage plan of a self-hosted instance (MIN-864): its id, or `null`
+   * when the account is unlimited. Absent on minddy Cloud.
+   */
+  usagePlanId?: string | null;
   usage: {
-    /** Monthly budget included by their plan (gross cost USD). */
-    budgetUsd: number;
+    /**
+     * Monthly budget (gross cost USD): the plan's included usage on minddy
+     * Cloud, the usage plan's cap on a self-hosted instance. `null`: no cap.
+     */
+    budgetUsd: number | null;
     /** What budget really matters (real window + reset). */
     spentUsd: number;
     /** Actual spending for the calendar month — intact after a reset. */

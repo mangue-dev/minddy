@@ -2,8 +2,9 @@ import "server-only";
 
 import { getServiceClient } from "@/lib/supabase-service";
 import { displayName } from "@/lib/display-name";
-import { getUserUsage } from "@/lib/server/usage";
-import { isManagedAiEnabled } from "@/lib/managed-services";
+import { getUserUsage, type UserUsage } from "@/lib/server/usage";
+import { isManagedAiEnabled, sharedAiSource } from "@/lib/managed-services";
+import { effectiveInstanceUsagePlan, instanceUsagePlansSupported } from "@/lib/server/instance-usage-plans";
 import {
   activeAdminOverride,
   getBillingAccountForUser,
@@ -84,7 +85,7 @@ export async function fetchAdminUserDetails(userId: string): Promise<AdminUserRo
   if (month.error) throw new Error("Monthly usage unavailable");
   const billingAccount = usage.billing.account;
   const override = activeAdminOverride(billingAccount);
-  const budgetUsd = usage.billing.plan.includedUsageUsd;
+  const budget = await accountBudget(userId, usage);
   return {
     ...account,
     administrator: administrator ?? { role: false, allowlisted: false },
@@ -97,13 +98,46 @@ export async function fetchAdminUserDetails(userId: string): Promise<AdminUserRo
       stripePlanId: billingAccount?.stripe_plan_id ?? null,
       stripeStatus: billingAccount?.stripe_subscription_status ?? null,
     },
+    ...(budget.usagePlanId !== undefined ? { usagePlanId: budget.usagePlanId } : {}),
     usage: {
-      budgetUsd,
+      budgetUsd: budget.budgetUsd,
       spentUsd: usage.usedUsd,
       spentMonthUsd: Number(month.data?.total_cost) || 0,
-      // Enforced only where managed AI is on; elsewhere no budget blocks anything.
-      blocked: isManagedAiEnabled() && isBudgetExhausted(usage.usedUsd, budgetUsd),
+      blocked: budget.blocked,
     },
+  };
+}
+
+/**
+ * What caps an account's AI, as the Accounts tab shows it: the included usage
+ * of its plan on minddy Cloud, or the usage plan an administrator gave it on a
+ * self-hosted instance (MIN-864), where an account without one has no cap.
+ * `blocked` holds only where the budget is enforced: managed AI on minddy
+ * Cloud, an instance AI on a self-hosted instance.
+ */
+export async function accountBudget(userId: string, usage: UserUsage): Promise<{
+  budgetUsd: number | null;
+  blocked: boolean;
+  usagePlanId?: string | null;
+}> {
+  if (!instanceUsagePlansSupported()) {
+    const budgetUsd = usage.billing.plan.includedUsageUsd;
+    return { budgetUsd, blocked: isManagedAiEnabled() && isBudgetExhausted(usage.usedUsd, budgetUsd) };
+  }
+  let plan: Awaited<ReturnType<typeof effectiveInstanceUsagePlan>>;
+  try {
+    plan = await effectiveInstanceUsagePlan(userId);
+  } catch (error) {
+    // The account sheet still opens; without a known plan it offers no selector.
+    console.error("[admin-users] usage plan unreadable:", (error as Error).message);
+    return { budgetUsd: null, blocked: false };
+  }
+  const budgetUsd = !plan ? null : plan.aiAccess ? plan.monthlyCapUsd : 0;
+  const enforced = sharedAiSource() === "instance";
+  return {
+    budgetUsd,
+    blocked: enforced && budgetUsd !== null && (budgetUsd === 0 || isBudgetExhausted(usage.usedUsd, budgetUsd)),
+    usagePlanId: plan?.id ?? null,
   };
 }
 

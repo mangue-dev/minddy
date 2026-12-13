@@ -12325,5 +12325,44 @@
         "targetColumn": "id"
       }
     ]
+  },
+  "instance_usage_plan_members": {
+    "columns": {
+      "plan_id": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      },
+      "user_id": {
+        "type": "uuid",
+        "nullable": false,
+        "generated": false
+      },
+      "assigned_at": {
+        "type": "timestamp with time zone",
+        "nullable": false,
+        "generated": false
+      },
+      "assigned_by": {
+        "type": "uuid",
+        "nullable": true,
+        "generated": false
+      }
+    },
+    "primaryKey": [
+      "user_id"
+    ],
+    "foreignKeys": [
+      {
+        "table": "users",
+        "column": "assigned_by",
+        "targetColumn": "id"
+      },
+      {
+        "table": "users",
+        "column": "user_id",
+        "targetColumn": "id"
+      }
+    ]
   }
 }
