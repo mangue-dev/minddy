@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(), admin: vi.fn(), lookup: vi.fn(), usage: vi.fn(), rpc: vi.fn(), listUsers: vi.fn(), getUserById: vi.fn(),
+  usagePlan: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 // `getAuthedAdmin` is `getAuthedUser` followed by `isAdminUser`; its single
@@ -21,8 +22,15 @@ vi.mock("@/lib/server/admin", () => ({
   isAdminEmail: (email: string | undefined) => email === "support@example.test",
 }));
 vi.mock("@/lib/server/usage", () => ({ getUserUsage: mocks.usage }));
-const managedAi = vi.hoisted(() => ({ enabled: true }));
-vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => managedAi.enabled }));
+const managedAi = vi.hoisted(() => ({ enabled: true, selfHosted: false, shared: "cloud_plan" as "cloud_plan" | "instance" | null }));
+vi.mock("@/lib/managed-services", () => ({
+  isManagedAiEnabled: () => managedAi.enabled,
+  sharedAiSource: () => managedAi.shared,
+}));
+vi.mock("@/lib/server/instance-usage-plans", () => ({
+  instanceUsagePlansSupported: () => managedAi.selfHosted,
+  effectiveInstanceUsagePlan: mocks.usagePlan,
+}));
 // `get_admin_account` answers the exact lookup; every other RPC is the month's usage.
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
@@ -55,6 +63,9 @@ const request = (method: string, body?: unknown, suffix = "") => new NextRequest
 beforeEach(() => {
   vi.clearAllMocks();
   managedAi.enabled = true;
+  managedAi.selfHosted = false;
+  managedAi.shared = "cloud_plan";
+  mocks.usagePlan.mockResolvedValue(null);
   mocks.auth.mockResolvedValue({ ok: true, user: { id: "admin" }, claims: { aal: "aal2" } });
   mocks.admin.mockResolvedValue(true);
   mocks.lookup.mockResolvedValue(account);
@@ -115,6 +126,23 @@ describe("admin support routes", () => {
     expect(await blockedOf()).toBe(true);
     managedAi.enabled = false;
     expect(await blockedOf()).toBe(false);
+  });
+
+  it("measures a self-hosted account against its usage plan, or not at all (MIN-864)", async () => {
+    managedAi.enabled = false;
+    managedAi.selfHosted = true;
+    managedAi.shared = "instance";
+    const usageOf = async () => (await (await GET(request("GET", undefined, `?userId=${userId}`))).json()).user;
+    expect(await usageOf()).toMatchObject({ usagePlanId: null, usage: { budgetUsd: null, blocked: false } });
+    mocks.usagePlan.mockResolvedValue({ id: "plan-1", name: "Test", aiAccess: true, monthlyCapUsd: 4 });
+    expect(await usageOf()).toMatchObject({ usagePlanId: "plan-1", usage: { budgetUsd: 4, spentUsd: 4, blocked: true } });
+    mocks.usagePlan.mockResolvedValue({ id: "plan-2", name: "Guests", aiAccess: false, monthlyCapUsd: null });
+    expect(await usageOf()).toMatchObject({ usagePlanId: "plan-2", usage: { budgetUsd: 0, blocked: true } });
+    mocks.usagePlan.mockRejectedValue(new Error("database unreachable"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const unreadable = await usageOf();
+    expect(unreadable.usage).toMatchObject({ budgetUsd: null, blocked: false });
+    expect(unreadable).not.toHaveProperty("usagePlanId");
   });
 
   it.each(["", "?search=support@example.test", "?userId=invalid"])("rejects the previous directory API %s", async (suffix) => {

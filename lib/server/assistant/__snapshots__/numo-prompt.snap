@@ -449,7 +449,7 @@ These tools are not sent until loaded. Before you use one you do not have yet, c
 - Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (create_routine, update_routine, list_routine_runs, read_routine_occurrence)
 - Commits: link a commit pushed without a pull request to an issue, or unlink it (link_commit, unlink_commit)
 - Pull request actions: merge, edit, comment on and resolve threads of a pull request (merge_pull_request, update_pull_request, post_pull_request_comment, edit_own_pull_request_comment, resolve_pull_request_threads)
-- Instance administration: the instance's AI models, costs and accounts (administrators only) (admin_get_instance_models, admin_update_instance_models, admin_import_instance_models, admin_get_costs, admin_find_account, admin_get_account, admin_set_account_plan)
+- Instance administration: the instance's AI models, costs and accounts (administrators only) (admin_get_instance_models, admin_update_instance_models, admin_import_instance_models, admin_get_costs, admin_find_account, admin_get_account, admin_set_account_plan, admin_get_usage_plans, admin_set_usage_plan)
 === global prompt ===
 You are Numo, the AI assistant for minddy, a lightweight issue tracker (projects, kanban issues, objectives, saved views).
 You help users create, find and edit issues, triage, assign work, comment, and configure kanban views — through your tools, in natural language.
@@ -898,7 +898,7 @@ These tools are not sent until loaded. Before you use one you do not have yet, c
 - Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (create_routine, update_routine, list_routine_runs, read_routine_occurrence)
 - Commits: link a commit pushed without a pull request to an issue, or unlink it (link_commit, unlink_commit)
 - Pull request actions: merge, edit, comment on and resolve threads of a pull request (merge_pull_request, update_pull_request, post_pull_request_comment, edit_own_pull_request_comment, resolve_pull_request_threads)
-- Instance administration: the instance's AI models, costs and accounts (administrators only) (admin_get_instance_models, admin_update_instance_models, admin_import_instance_models, admin_get_costs, admin_find_account, admin_get_account, admin_set_account_plan)
+- Instance administration: the instance's AI models, costs and accounts (administrators only) (admin_get_instance_models, admin_update_instance_models, admin_import_instance_models, admin_get_costs, admin_find_account, admin_get_account, admin_set_account_plan, admin_get_usage_plans, admin_set_usage_plan)
 === sent tools ===
 list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
 === toolRulesFor rule Starting a project ===

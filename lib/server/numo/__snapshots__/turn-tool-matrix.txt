@@ -12,8 +12,10 @@ admin_find_account | hidden | Instance administration needs an administrator ses
 admin_get_account | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_usage_plans | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_import_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_set_account_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_set_usage_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -133,7 +135,7 @@ also offered: search_tools
 
 ## conversation with an admin session
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, remember, forget, search_conversations, read_conversation, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, ask_user, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: e3cec76b888202d3175ae4a3701baebc39adff357881bda65f24c7a589fadcf1
+catalog sha256: aa72906a72600ade7b41e6eb38dcb24851193a5a4a7cfd6cc2a4fabf2df97620
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -145,8 +147,10 @@ admin_find_account | offered | Pass a complete email address; partial searches a
 admin_get_account | offered | Pass the account id from admin_find_account.
 admin_get_costs | offered | Tool execution failed
 admin_get_instance_models | offered | Tool execution failed
+admin_get_usage_plans | offered | Tool execution failed
 admin_import_instance_models | offered | Pass the attached file's attachment_id, or the configuration as file.
 admin_set_account_plan | offered | Pass the account id from admin_find_account.
+admin_set_usage_plan | offered | Pass the account id from admin_find_account.
 admin_update_instance_models | offered | Pass 1 to 40 changes.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -278,8 +282,10 @@ admin_find_account | hidden | Instance administration needs an administrator ses
 admin_get_account | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_usage_plans | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_import_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_set_account_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_set_usage_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -411,8 +417,10 @@ admin_find_account | hidden | Instance administration needs an administrator ses
 admin_get_account | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_usage_plans | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_import_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_set_account_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_set_usage_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -544,8 +552,10 @@ admin_find_account | hidden | Only public documentation help is available in thi
 admin_get_account | hidden | Only public documentation help is available in this conversation.
 admin_get_costs | hidden | Only public documentation help is available in this conversation.
 admin_get_instance_models | hidden | Only public documentation help is available in this conversation.
+admin_get_usage_plans | hidden | Only public documentation help is available in this conversation.
 admin_import_instance_models | hidden | Only public documentation help is available in this conversation.
 admin_set_account_plan | hidden | Only public documentation help is available in this conversation.
+admin_set_usage_plan | hidden | Only public documentation help is available in this conversation.
 admin_update_instance_models | hidden | Only public documentation help is available in this conversation.
 append_to_page | hidden | Only public documentation help is available in this conversation.
 append_to_plan | hidden | Only public documentation help is available in this conversation.
@@ -676,8 +686,10 @@ admin_find_account | hidden | Instance administration needs an administrator ses
 admin_get_account | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_usage_plans | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_import_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_set_account_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_set_usage_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -809,8 +821,10 @@ admin_find_account | hidden | Instance administration needs an administrator ses
 admin_get_account | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_usage_plans | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_import_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_set_account_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_set_usage_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -942,8 +956,10 @@ admin_find_account | hidden | Instance administration needs an administrator ses
 admin_get_account | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_usage_plans | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_import_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_set_account_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_set_usage_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | hidden | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1075,8 +1091,10 @@ admin_find_account | hidden | Instance administration needs an administrator ses
 admin_get_account | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_usage_plans | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_import_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_set_account_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_set_usage_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1208,8 +1226,10 @@ admin_find_account | hidden | Instance administration needs an administrator ses
 admin_get_account | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_usage_plans | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_import_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_set_account_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_set_usage_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1329,7 +1349,7 @@ also offered: search_tools
 
 ## recurring reminder with grants
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: fdc027fec9f5a755de867b7cf0953a0e7c3a7f03bed92fbe38b094f6f2834d56
+catalog sha256: 8c7ed45985b0e921d5c5c63f7f148b28db433781f319c513ebdb2bc5e4c2bbd9
 add_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered | Tool execution failed
@@ -1341,8 +1361,10 @@ admin_find_account | offered | Pass a complete email address; partial searches a
 admin_get_account | offered | Pass the account id from admin_find_account.
 admin_get_costs | offered | Tool execution failed
 admin_get_instance_models | offered | Tool execution failed
+admin_get_usage_plans | offered | Tool execution failed
 admin_import_instance_models | offered | Pass the attached file's attachment_id, or the configuration as file.
 admin_set_account_plan | offered | Pass the account id from admin_find_account.
+admin_set_usage_plan | offered | Pass the account id from admin_find_account.
 admin_update_instance_models | offered | Pass 1 to 40 changes.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1462,7 +1484,7 @@ also offered: search_tools
 
 ## background wake of an admin account
 sent: list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, link_pull_request, search_tools
-catalog sha256: 52ab51b0a54e29ebf726e56c584c45cf29ae592c6298b7e917e57220c12ae933
+catalog sha256: eaf9a46a485c6b3fc4a63d2f030100c3d31a08739b16e599cfdf8afba5d262f4
 add_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_feedback_comment | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 add_issues_to_cycle | offered +authorized_by | Tool execution failed
@@ -1474,8 +1496,10 @@ admin_find_account | offered +authorized_by | admin_find_account refused: this a
 admin_get_account | offered +authorized_by | admin_get_account refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 admin_get_costs | offered | Tool execution failed
 admin_get_instance_models | offered | Tool execution failed
+admin_get_usage_plans | offered | Tool execution failed
 admin_import_instance_models | offered +authorized_by | admin_import_instance_models refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 admin_set_account_plan | offered +authorized_by | admin_set_account_plan refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
+admin_set_usage_plan | offered +authorized_by | admin_set_usage_plan refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 admin_update_instance_models | offered +authorized_by | admin_update_instance_models refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 append_to_page | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1607,8 +1631,10 @@ admin_find_account | hidden | admin_find_account refused: this action is sensiti
 admin_get_account | hidden | admin_get_account refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_usage_plans | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_import_instance_models | hidden | admin_import_instance_models refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 admin_set_account_plan | hidden | admin_set_account_plan refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
+admin_set_usage_plan | hidden | admin_set_usage_plan refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 admin_update_instance_models | hidden | admin_update_instance_models refused: this action is sensitive (administration) and needs a memory of the user that explicitly allows it (authorized_by). Do not retry and do not look for a workaround: write a journal entry that asks the user, and offer to do it on your own next time (they can tell you so in a conversation, and you will remember it).
 append_to_page | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered +authorized_by | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
@@ -1740,8 +1766,10 @@ admin_find_account | hidden | This review can only read the project it was asked
 admin_get_account | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 admin_get_costs | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 admin_get_instance_models | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
+admin_get_usage_plans | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 admin_import_instance_models | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 admin_set_account_plan | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
+admin_set_usage_plan | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 admin_update_instance_models | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 append_to_page | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
 append_to_plan | hidden | This review can only read the project it was asked in. Answer with what that project holds; do not retry.
@@ -1873,8 +1901,10 @@ admin_find_account | hidden | Instance administration needs an administrator ses
 admin_get_account | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_costs | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_get_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_get_usage_plans | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_import_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_set_account_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
+admin_set_usage_plan | hidden | Instance administration needs an administrator session with two-factor authentication.
 admin_update_instance_models | hidden | Instance administration needs an administrator session with two-factor authentication.
 append_to_page | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.
 append_to_plan | offered | No explicit project target. Pass project_id (use list_projects to discover projects), or the issue_id of an issue the user can open.

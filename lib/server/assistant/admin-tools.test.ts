@@ -17,6 +17,9 @@ const h = vi.hoisted(() => ({
   importAiConfigFile: vi.fn(),
   readAttachment: vi.fn(),
   getFinanceSummary: vi.fn(),
+  usagePlansSupported: vi.fn(),
+  getUsagePlansState: vi.fn(),
+  assignUsagePlan: vi.fn(),
 }));
 
 vi.mock("@/lib/server/admin", async (original) => ({
@@ -30,6 +33,11 @@ vi.mock("@/lib/server/admin-model-config", () => ({
   importAiConfigFile: h.importAiConfigFile,
 }));
 vi.mock("@/lib/server/finance", () => ({ getFinanceSummary: h.getFinanceSummary }));
+vi.mock("@/lib/server/instance-usage-plans", () => ({
+  instanceUsagePlansSupported: h.usagePlansSupported,
+  getInstanceUsagePlansState: h.getUsagePlansState,
+  assignInstanceUsagePlan: h.assignUsagePlan,
+}));
 vi.mock("./conversation-attachments", () => ({ readConversationAttachmentText: h.readAttachment }));
 vi.mock("@/lib/server/admin-users", () => ({
   fetchAdminAccount: h.fetchAdminAccount,
@@ -41,6 +49,7 @@ const { adminGrantForRequest, executeAdminTool } = await import("./admin-tools")
 
 const USER = "82900000-0000-4000-8000-000000000001";
 const SESSION = "82900000-0000-4000-8000-000000000002";
+const PLAN = "86400000-0000-4000-8000-0000000000b1";
 const grant = { sessionId: SESSION, aal: "aal2" as const, amr: [{ method: "totp", timestamp: 1 }] };
 const admin = { id: USER, email: "admin@example.test", app_metadata: { role: "admin" } };
 const claims = { sub: USER, aal: "aal2", session_id: SESSION, amr: grant.amr };
@@ -52,6 +61,7 @@ beforeEach(() => {
   h.checkAiConfigValue.mockResolvedValue({ ok: true, value: "x" });
   h.writeAiConfigValue.mockImplementation(async (key: string, value: string) => ({ ok: true, key, value, released: [] }));
   h.fetchAdminAccount.mockResolvedValue({ userId: USER, name: "Support", email: "s@example.test", emailConfirmed: true });
+  h.usagePlansSupported.mockReturnValue(true);
 });
 
 describe("adminGrantForRequest", () => {
@@ -228,5 +238,47 @@ describe("executeAdminTool", () => {
     );
     expect(result.success).toBe(true);
     expect(h.setAdminPlanOverride).toHaveBeenCalledWith({ userId: USER, planId: "cloud", duration: "1m", note: "Support credit" });
+  });
+
+  it("reads the usage plans of a self-hosted instance (MIN-864)", async () => {
+    h.getUsagePlansState.mockResolvedValue({
+      plans: [{ id: PLAN, name: "Test", aiAccess: true, monthlyCapUsd: 0.05, members: 3, createdAt: "", updatedAt: "" }],
+      newAccountPlanId: PLAN,
+    });
+    const result = await executeAdminTool("admin_get_usage_plans", {}, { userId: USER, adminGrant: grant });
+    expect(result).toEqual({
+      success: true,
+      result: {
+        currency: "USD",
+        plans: [{ id: PLAN, name: "Test", ai_access: true, monthly_cap_usd: 0.05, accounts: 3 }],
+        new_accounts_plan_id: PLAN,
+      },
+    });
+  });
+
+  it("gives one account a usage plan in the administrator's name", async () => {
+    h.assignUsagePlan.mockResolvedValue({ id: PLAN, name: "Test" });
+    const result = await executeAdminTool("admin_set_usage_plan", { user_id: USER, plan_id: PLAN }, { userId: USER, adminGrant: grant });
+    expect(result).toMatchObject({ success: true, result: { usage_plan: { id: PLAN, name: "Test" } } });
+    expect(h.assignUsagePlan).toHaveBeenCalledWith({ userId: USER, planId: PLAN, actorId: USER });
+  });
+
+  it("refuses a malformed plan, an unknown account and minddy Cloud before writing", async () => {
+    const run = (args: Record<string, unknown>) => executeAdminTool("admin_set_usage_plan", args, { userId: USER, adminGrant: grant });
+    expect((await run({ user_id: USER, plan_id: "team" })).success).toBe(false);
+    h.fetchAdminAccount.mockResolvedValueOnce(null);
+    expect((await run({ user_id: USER, plan_id: null })).success).toBe(false);
+    h.usagePlansSupported.mockReturnValue(false);
+    expect((await run({ user_id: USER, plan_id: null })).success).toBe(false);
+    expect((await executeAdminTool("admin_get_usage_plans", {}, { userId: USER, adminGrant: grant })).success).toBe(false);
+    expect(h.assignUsagePlan).not.toHaveBeenCalled();
+  });
+
+  it("filters the costs by usage plan", async () => {
+    h.getFinanceSummary.mockResolvedValue({ windowDays: 2, windowStartDay: "2026-10-28", fetchedAt: "", breakdown: [] });
+    const result = await executeAdminTool("admin_get_costs", { days: 2, usage_plan: "none" }, { userId: USER, adminGrant: grant });
+    expect(h.getFinanceSummary).toHaveBeenCalledWith({ days: 2, usagePlan: "none" });
+    expect((result.result as { filters: { usage_plan: string } }).filters.usage_plan).toBe("none");
+    expect((await executeAdminTool("admin_get_costs", { usage_plan: "team" }, { userId: USER, adminGrant: grant })).success).toBe(false);
   });
 });

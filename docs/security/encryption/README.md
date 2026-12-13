@@ -3060,3 +3060,30 @@ and it is cleared when a page is unpinned. The `pages_broadcast_update`
 trigger gains the column so a reordering reaches other members; its inventory
 record is the trigger definition with that one condition added. The migration
 is additive: the previous release neither writes nor reads the column.
+
+## Usage plans of a self-hosted instance (MIN-864)
+
+An administrator of a self-hosted instance defines usage plans (a name and a
+monthly cap in dollars, or no access to the instance AI) and gives one to an
+account. The plans and the plan given to new accounts are one `app_config` row,
+`instance_usage_plans`, encrypted with the system scope like every other row
+there; plan names are administrator configuration, never member content.
+
+Migration `20270109200234` adds `instance_usage_plan_members`, which only says
+which plan an account has: `user_id`, `plan_id`, `assigned_by` (routing
+identities) and `assigned_at` (a timestamp), all clear. A row with a null
+`plan_id` records an account made unlimited on purpose. `plan_id` names a plan
+of `app_config`, so it carries no foreign key; the server clears the rows of a
+plan it deletes. The table has row-level security on, no grant to `anon` or
+`authenticated`, and only the server reads and writes it with the service key.
+
+`count_instance_usage_plan_members()` counts the accounts of each plan for the
+admin list. `get_ai_cost_breakdown_for_usage_plan(timestamptz, text,
+timestamptz, text)` returns the rows of `get_ai_cost_breakdown`, limited to the
+accounts of one plan or to the accounts without one; it reads `ai_usage` and
+the new table. Both are `SECURITY DEFINER` with a fixed `search_path` and
+`service_role` as their only grantee. Their inventory records and the table's
+schema record come from `scripts/encryption-schema-audit.sql` run on the
+preview database after the migration; other records were left as they were.
+The migration is additive: the previous release neither writes nor reads the
+table or calls the functions.

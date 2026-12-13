@@ -14,11 +14,12 @@ import {
   type ResolvedBilling,
 } from "@/lib/server/billing-accounts";
 import { resolveUsageWindow } from "@/lib/billing-cycle";
-import { PlanLimitError } from "@/lib/server/plan-limit-error";
+import { isPlanLimitError, PlanLimitError } from "@/lib/server/plan-limit-error";
 import type { AiSurface, ByokModelKey } from "@/lib/ai-surfaces";
 import { usesByokForSurface } from "@/lib/server/byok-usage";
 import { isBudgetExhausted, roundUsd } from "@/lib/usage-math";
-import { isManagedAiEnabled } from "@/lib/managed-services";
+import { isManagedAiEnabled, sharedAiSource } from "@/lib/managed-services";
+import { effectiveInstanceUsagePlan } from "@/lib/server/instance-usage-plans";
 
 /**
  * Usage budget (MIN-72): the amount a user spent in the current window,
@@ -35,6 +36,13 @@ import { isManagedAiEnabled } from "@/lib/managed-services";
  * never throws), so a slight overrun on the last action is accepted, as in
  * Claude and ChatGPT. There is no 5 h or weekly window in v1; session rate
  * limits remain the anti-burst guard.
+ *
+ * On a self-hosted instance the same checks apply the usage plan an
+ * administrator gave the account (MIN-864) to the instance AI: its monthly
+ * cap, or no access at all. An account without a plan is unlimited and
+ * nothing is read for it beyond the cached plan list. The ledger only holds
+ * calls of the shared AI (calls on a personal key are never recorded), so the
+ * same sum counts what the plan caps.
  */
 
 export interface UsagePeriod {
@@ -211,19 +219,28 @@ export function budgetReadFailedOpen<T>(check: string, err: unknown, open: T): T
 /**
  * Pre-flight check: remaining budget → current usage; exhausted → 403
  * `usage_budget_exceeded`. Returns usage to avoid a second fetch, or `null`
- * when the budget could not be read (the check fails open).
+ * when nothing was read (no budget applies, or the read failed open).
  */
 export async function ensureUsageBudget(
   userId: string,
   surface?: AiSurface,
   modelKeys?: ByokModelKey | readonly ByokModelKey[],
 ): Promise<UserUsage | null> {
-  const managed = isManagedAiEnabled();
+  if (isManagedAiEnabled()) return ensureManagedBudget(userId, surface, modelKeys);
+  if (sharedAiSource() === "instance") return ensureInstancePlanBudget(userId, surface, modelKeys);
+  return null;
+}
+
+async function ensureManagedBudget(
+  userId: string,
+  surface?: AiSurface,
+  modelKeys?: ByokModelKey | readonly ByokModelKey[],
+): Promise<UserUsage | null> {
   let usage: UserUsage;
   try {
     const [usageRead, byokRead] = await Promise.allSettled([
       getUserUsage(userId),
-      managed && surface && modelKeys
+      surface && modelKeys
         ? usesByokForSurface(userId, surface, modelKeys)
         : Promise.resolve(false),
     ]);
@@ -235,7 +252,7 @@ export async function ensureUsageBudget(
         byokRead.reason instanceof Error ? byokRead.reason.name : "unknown");
     }
     usage = usageRead.value;
-    if (!managed || (byokRead.status === "fulfilled" && byokRead.value)) return usage;
+    if (byokRead.status === "fulfilled" && byokRead.value) return usage;
   } catch (err) {
     return budgetReadFailedOpen("pre-flight", err, null);
   }
@@ -249,13 +266,59 @@ export async function ensureUsageBudget(
   return usage;
 }
 
+/**
+ * The usage plan of a self-hosted instance (MIN-864). It caps the instance
+ * AI only: a call that the account's own key serves passes whatever the plan
+ * says. A failed read lets the call through, as for minddy Cloud.
+ */
+async function ensureInstancePlanBudget(
+  userId: string,
+  surface?: AiSurface,
+  modelKeys?: ByokModelKey | readonly ByokModelKey[],
+): Promise<UserUsage | null> {
+  let plan: Awaited<ReturnType<typeof effectiveInstanceUsagePlan>>;
+  try {
+    plan = await effectiveInstanceUsagePlan(userId);
+  } catch (err) {
+    return budgetReadFailedOpen("usage plan", err, null);
+  }
+  if (!plan) return null;
+  if (surface && modelKeys && (await byokLookupOrManaged(userId, surface, modelKeys))) return null;
+  if (!plan.aiAccess || plan.monthlyCapUsd === null) {
+    throw new PlanLimitError("usage_budget_exceeded", { used: 0, included: 0 }, "instanceUsagePlanNoAccess");
+  }
+  let usage: UserUsage;
+  try {
+    usage = await getUserUsage(userId);
+  } catch (err) {
+    return budgetReadFailedOpen("usage plan", err, null);
+  }
+  if (isBudgetExhausted(usage.usedUsd, plan.monthlyCapUsd)) {
+    throw new PlanLimitError(
+      "usage_budget_exceeded",
+      { used: roundUsd(usage.usedUsd), included: plan.monthlyCapUsd },
+      "instanceUsagePlanExhausted",
+    );
+  }
+  return usage;
+}
+
 /** Boolean variant for background jobs (cron feedback, smart assign). */
 export async function hasUsageBudget(
   userId: string,
   surface?: AiSurface,
   modelKeys?: ByokModelKey | readonly ByokModelKey[],
 ): Promise<boolean> {
-  if (!isManagedAiEnabled()) return true;
+  if (!isManagedAiEnabled()) {
+    if (sharedAiSource() !== "instance") return true;
+    try {
+      await ensureInstancePlanBudget(userId, surface, modelKeys);
+      return true;
+    } catch (err) {
+      if (isPlanLimitError(err)) return false;
+      return budgetReadFailedOpen("background", err, true);
+    }
+  }
   if (surface && modelKeys && (await byokLookupOrManaged(userId, surface, modelKeys))) return true;
   try {
     const usage = await getUserUsage(userId);
@@ -274,7 +337,7 @@ async function byokLookupOrManaged(
   try {
     return await usesByokForSurface(userId, surface, modelKeys);
   } catch (err) {
-    console.error("[usage] BYOK lookup failed; enforcing the managed budget",
+    console.error("[usage] BYOK lookup failed; enforcing the budget",
       err instanceof Error ? err.name : "unknown");
     return false;
   }

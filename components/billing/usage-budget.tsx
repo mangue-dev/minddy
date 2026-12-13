@@ -72,10 +72,12 @@ export function UsageBudgetSummary({ compact = false }: { compact?: boolean }) {
     usedUsd === 0 ? "0%" : formatBudgetPercent(usedUsd, includedUsd, locale);
   // Normalize only the meter on overruns; text keeps the actual consumed percentage.
   const denominator = Math.max(includedUsd, usedUsd);
-  const tone = planId === "cloud" ? CARD_TONES.lavender : CARD_TONES.sky;
+  const tone = planId === "cloud" || usage?.instancePlan ? CARD_TONES.lavender : CARD_TONES.sky;
+  // A self-hosted instance names the usage plan its administrator gave the
+  // account (MIN-864) where minddy Cloud names the Stripe plan.
   const planBadge = (
-    <Badge variant="secondary" className={cn("shrink-0", tone)}>
-      {t(planId === "cloud" ? "planCloud" : "planFree")}
+    <Badge variant="secondary" className={cn("max-w-40 shrink-0 truncate", tone)}>
+      {usage?.instancePlan?.name ?? t(planId === "cloud" ? "planCloud" : "planFree")}
     </Badge>
   );
   return (

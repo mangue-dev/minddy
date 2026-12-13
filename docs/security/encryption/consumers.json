@@ -3,119 +3,119 @@
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 153,
+    "line": 133,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_capability_assignments",
-    "line": 158,
+    "line": 138,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 266,
+    "line": 197,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "upsert_user_ai_key_protected",
-    "line": 284,
+    "line": 215,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "upsert_user_ai_key",
-    "line": 307,
+    "line": 238,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_capability_assignments",
-    "line": 333,
+    "line": 264,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "delete_user_ai_key",
-    "line": 356,
+    "line": 287,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 413,
+    "line": 344,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "set_user_ai_capability_assignment",
-    "line": 431,
+    "line": 362,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 452,
+    "line": 383,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "update_user_ai_key_preferences_protected",
-    "line": 518,
+    "line": 449,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "update_user_ai_key_preferences",
-    "line": 531,
+    "line": 462,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_capability_assignments",
-    "line": 561,
+    "line": 492,
     "storage": false
   },
   {
     "file": "app/api/account/mcp-connections/[id]/route.ts",
     "operation": "from",
     "resource": "user_mcp_oauth_attempts",
-    "line": 42,
+    "line": 43,
     "storage": false
   },
   {
     "file": "app/api/account/mcp-connections/[id]/route.ts",
     "operation": "from",
     "resource": "user_mcp_connections",
-    "line": 49,
+    "line": 50,
     "storage": false
   },
   {
     "file": "app/api/account/mcp-connections/[id]/route.ts",
     "operation": "from",
     "resource": "user_mcp_connections",
-    "line": 72,
+    "line": 73,
     "storage": false
   },
   {
     "file": "app/api/account/mcp-connections/route.ts",
     "operation": "from",
     "resource": "user_mcp_connections",
-    "line": 52,
+    "line": 53,
     "storage": false
   },
   {
@@ -192,21 +192,21 @@
     "file": "app/api/admin/agent-quota/route.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 40,
+    "line": 39,
     "storage": false
   },
   {
     "file": "app/api/admin/agent-quota/route.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 103,
+    "line": 102,
     "storage": false
   },
   {
     "file": "app/api/admin/agent-quota/route.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 137,
+    "line": 136,
     "storage": false
   },
   {
@@ -871,7 +871,7 @@
     "file": "app/api/relay/github/claim/route.ts",
     "operation": "from",
     "resource": "forge_relay_instances",
-    "line": 53,
+    "line": 58,
     "storage": false
   },
   {
@@ -962,7 +962,7 @@
     "file": "app/api/routines/[id]/runs/route.ts",
     "operation": "from",
     "resource": "numo_assistant_turns",
-    "line": 43,
+    "line": 44,
     "storage": false
   },
   {
@@ -1851,28 +1851,28 @@
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_admin_account",
-    "line": 43,
+    "line": 44,
     "storage": false
   },
   {
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_user_usage_since",
-    "line": 81,
+    "line": 82,
     "storage": false
   },
   {
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_admin_account",
-    "line": 196,
+    "line": 230,
     "storage": false
   },
   {
     "file": "lib/server/admin-users.ts",
     "operation": "rpc",
     "resource": "get_role_admin_accounts",
-    "line": 221,
+    "line": 244,
     "storage": false
   },
   {
@@ -1949,21 +1949,21 @@
     "file": "lib/server/agent/model.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 82,
+    "line": 83,
     "storage": false
   },
   {
     "file": "lib/server/agent/model.ts",
     "operation": "from",
     "resource": "user_ai_usage_routes",
-    "line": 116,
+    "line": 117,
     "storage": false
   },
   {
     "file": "lib/server/agent/model.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 125,
+    "line": 126,
     "storage": false
   },
   {
@@ -2110,7 +2110,7 @@
     "file": "lib/server/agent/pr-numo-review.ts",
     "operation": "from",
     "resource": "project_git_links",
-    "line": 60,
+    "line": 63,
     "storage": false
   },
   {
@@ -2411,63 +2411,63 @@
     "file": "lib/server/ai-routes.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 51,
+    "line": 59,
     "storage": false
   },
   {
     "file": "lib/server/ai-routes.ts",
     "operation": "from",
     "resource": "user_ai_usage_routes",
-    "line": 58,
+    "line": 66,
     "storage": false
   },
   {
     "file": "lib/server/ai-routes.ts",
     "operation": "from",
     "resource": "user_ai_usage_routes",
-    "line": 122,
+    "line": 143,
     "storage": false
   },
   {
     "file": "lib/server/ai-routes.ts",
     "operation": "from",
     "resource": "user_ai_usage_routes",
-    "line": 130,
+    "line": 151,
     "storage": false
   },
   {
     "file": "lib/server/ai-routes.ts",
     "operation": "from",
     "resource": "user_ai_usage_routes",
-    "line": 150,
+    "line": 171,
     "storage": false
   },
   {
     "file": "lib/server/ai-usage.ts",
     "operation": "rpc",
     "resource": "get_ai_run_spend",
-    "line": 60,
+    "line": 61,
     "storage": false
   },
   {
     "file": "lib/server/ai-usage.ts",
     "operation": "rpc",
     "resource": "get_numo_operation_spend",
-    "line": 80,
+    "line": 81,
     "storage": false
   },
   {
     "file": "lib/server/ai-usage.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 246,
+    "line": 272,
     "storage": false
   },
   {
     "file": "lib/server/ai-usage.ts",
     "operation": "from",
     "resource": "ai_usage",
-    "line": 318,
+    "line": 345,
     "storage": false
   },
   {
@@ -2600,42 +2600,42 @@
     "file": "lib/server/assistant/comment-agent.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 274,
+    "line": 277,
     "storage": false
   },
   {
     "file": "lib/server/assistant/comment-agent.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 301,
+    "line": 304,
     "storage": false
   },
   {
     "file": "lib/server/assistant/comment-agent.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 402,
+    "line": 405,
     "storage": false
   },
   {
     "file": "lib/server/assistant/comment-agent.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 476,
+    "line": 479,
     "storage": false
   },
   {
     "file": "lib/server/assistant/comment-agent.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 571,
+    "line": 574,
     "storage": false
   },
   {
     "file": "lib/server/assistant/comment-agent.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 593,
+    "line": 596,
     "storage": false
   },
   {
@@ -2740,7 +2740,7 @@
     "file": "lib/server/assistant/model-preferences.ts",
     "operation": "from",
     "resource": "user_numo_preferences",
-    "line": 200,
+    "line": 206,
     "storage": false
   },
   {
@@ -2859,7 +2859,7 @@
     "file": "lib/server/assistant/tools/integrations.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 28,
+    "line": 29,
     "storage": false
   },
   {
@@ -6218,8 +6218,15 @@
   {
     "file": "lib/server/finance.ts",
     "operation": "rpc",
+    "resource": "get_ai_cost_breakdown_for_usage_plan",
+    "line": 52,
+    "storage": false
+  },
+  {
+    "file": "lib/server/finance.ts",
+    "operation": "rpc",
     "resource": "get_ai_cost_breakdown",
-    "line": 43,
+    "line": 57,
     "storage": false
   },
   {
@@ -6534,14 +6541,14 @@
     "file": "lib/server/forge-relay/provisioning.ts",
     "operation": "from",
     "resource": "forge_relay_provisioning",
-    "line": 100,
+    "line": 125,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/provisioning.ts",
     "operation": "from",
     "resource": "forge_relay_provisioning",
-    "line": 208,
+    "line": 245,
     "storage": false
   },
   {
@@ -6597,35 +6604,35 @@
     "file": "lib/server/forge-relay/user-broker.ts",
     "operation": "from",
     "resource": "forge_relay_instances",
-    "line": 215,
+    "line": 220,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/user-broker.ts",
     "operation": "from",
     "resource": "forge_relay_user_deliveries",
-    "line": 295,
+    "line": 300,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/user-broker.ts",
     "operation": "from",
     "resource": "forge_relay_user_deliveries",
-    "line": 340,
+    "line": 345,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/user-broker.ts",
     "operation": "from",
     "resource": "forge_relay_user_deliveries",
-    "line": 373,
+    "line": 378,
     "storage": false
   },
   {
     "file": "lib/server/forge-relay/user-broker.ts",
     "operation": "from",
     "resource": "forge_relay_user_deliveries",
-    "line": 401,
+    "line": 406,
     "storage": false
   },
   {
@@ -7490,6 +7497,41 @@
     "storage": false
   },
   {
+    "file": "lib/server/instance-usage-plans.ts",
+    "operation": "rpc",
+    "resource": "count_instance_usage_plan_members",
+    "line": 142,
+    "storage": false
+  },
+  {
+    "file": "lib/server/instance-usage-plans.ts",
+    "operation": "from",
+    "resource": "instance_usage_plan_members",
+    "line": 198,
+    "storage": false
+  },
+  {
+    "file": "lib/server/instance-usage-plans.ts",
+    "operation": "from",
+    "resource": "instance_usage_plan_members",
+    "line": 238,
+    "storage": false
+  },
+  {
+    "file": "lib/server/instance-usage-plans.ts",
+    "operation": "from",
+    "resource": "instance_usage_plan_members",
+    "line": 266,
+    "storage": false
+  },
+  {
+    "file": "lib/server/instance-usage-plans.ts",
+    "operation": "from",
+    "resource": "instance_usage_plan_members",
+    "line": 284,
+    "storage": false
+  },
+  {
     "file": "lib/server/instance-variables.ts",
     "operation": "rpc",
     "resource": "get_admin_account",
@@ -8179,105 +8221,105 @@
     "file": "lib/server/mcp-oauth.ts",
     "operation": "from",
     "resource": "user_mcp_connections",
-    "line": 224,
+    "line": 258,
     "storage": false
   },
   {
     "file": "lib/server/mcp-oauth.ts",
     "operation": "from",
     "resource": "user_mcp_connections",
-    "line": 243,
+    "line": 277,
     "storage": false
   },
   {
     "file": "lib/server/mcp-oauth.ts",
     "operation": "from",
     "resource": "user_mcp_connections",
-    "line": 254,
+    "line": 288,
     "storage": false
   },
   {
     "file": "lib/server/mcp-oauth.ts",
     "operation": "from",
     "resource": "user_mcp_oauth_attempts",
-    "line": 415,
-    "storage": false
-  },
-  {
-    "file": "lib/server/mcp-oauth.ts",
-    "operation": "from",
-    "resource": "user_mcp_oauth_attempts",
-    "line": 427,
-    "storage": false
-  },
-  {
-    "file": "lib/server/mcp-oauth.ts",
-    "operation": "from",
-    "resource": "user_mcp_oauth_attempts",
-    "line": 443,
-    "storage": false
-  },
-  {
-    "file": "lib/server/mcp-oauth.ts",
-    "operation": "from",
-    "resource": "user_mcp_connections",
     "line": 454,
     "storage": false
   },
   {
+    "file": "lib/server/mcp-oauth.ts",
+    "operation": "from",
+    "resource": "user_mcp_oauth_attempts",
+    "line": 466,
+    "storage": false
+  },
+  {
+    "file": "lib/server/mcp-oauth.ts",
+    "operation": "from",
+    "resource": "user_mcp_oauth_attempts",
+    "line": 482,
+    "storage": false
+  },
+  {
+    "file": "lib/server/mcp-oauth.ts",
+    "operation": "from",
+    "resource": "user_mcp_connections",
+    "line": 493,
+    "storage": false
+  },
+  {
     "file": "lib/server/mcp-setup.ts",
     "operation": "from",
     "resource": "user_mcp_connections",
-    "line": 339,
+    "line": 373,
     "storage": false
   },
   {
     "file": "lib/server/mcp-setup.ts",
     "operation": "from",
     "resource": "user_mcp_oauth_attempts",
-    "line": 409,
+    "line": 444,
     "storage": false
   },
   {
     "file": "lib/server/mcp-setup.ts",
     "operation": "from",
     "resource": "user_mcp_connections",
-    "line": 415,
+    "line": 450,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 837,
+    "line": 838,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1296,
+    "line": 1297,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1306,
+    "line": 1307,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "rpc",
     "resource": "objective_issue_tally",
-    "line": 2024,
+    "line": 2025,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3431,
+    "line": 3432,
     "storage": false
   },
   {
@@ -12253,28 +12295,28 @@
     "file": "lib/server/smart-fill.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 151,
+    "line": 154,
     "storage": false
   },
   {
     "file": "lib/server/smart-fill.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 158,
+    "line": 161,
     "storage": false
   },
   {
     "file": "lib/server/smart-fill.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 166,
+    "line": 169,
     "storage": false
   },
   {
     "file": "lib/server/smart-fill.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 175,
+    "line": 178,
     "storage": false
   },
   {
@@ -12596,21 +12638,21 @@
     "file": "lib/server/usage.ts",
     "operation": "from",
     "resource": "agent_quota_resets",
-    "line": 93,
+    "line": 101,
     "storage": false
   },
   {
     "file": "lib/server/usage.ts",
     "operation": "rpc",
     "resource": "get_user_usage_since",
-    "line": 165,
+    "line": 173,
     "storage": false
   },
   {
     "file": "lib/server/usage.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 295,
+    "line": 358,
     "storage": false
   },
   {

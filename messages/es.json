@@ -345,7 +345,9 @@
     "gitRelayUnavailable": "El relay de minddy no ha registrado esta instancia, así que no se pueden conectar GitHub ni GitLab. Avisa al administrador de tu instancia.",
     "gitRelayUnavailableAdmin": "El relay de minddy no ha registrado esta instancia, así que no se pueden conectar GitHub ni GitLab. La causa y un botón para reintentar están en Panel de administración → Instancia → Git.",
     "gitProviderOff": "GitHub y GitLab están desactivados en esta instancia. Pide al administrador de tu instancia que los active.",
-    "gitProviderOffAdmin": "GitHub y GitLab están desactivados en esta instancia. Actívalos en Panel de administración → Instancia → Git."
+    "gitProviderOffAdmin": "GitHub y GitLab están desactivados en esta instancia. Actívalos en Panel de administración → Instancia → Git.",
+    "instanceUsagePlanExhausted": "Has agotado el saldo de IA de este mes. Se restablece el día 1. Para seguir, añade tu propia clave en los ajustes.",
+    "instanceUsagePlanNoAccess": "Tu cuenta no tiene acceso a la IA de esta instancia. Añade tu propia clave en los ajustes para usar Numo."
   },
   "InAppApiErrors": {
     "projectLimitReached": "Tu plan permite hasta {limit} proyectos.",
@@ -5812,6 +5814,37 @@
       "roleProvider": "Proveedor",
       "roleUnserved": "Ningún proveedor de esta instancia ofrece este tipo de modelo. Añade uno que lo haga en Proveedores.",
       "reauthDescription": "Introduce el código de tu app de autenticación para cambiar los proveedores de la IA de la instancia."
+    },
+    "usagePlans": {
+      "title": "Planes de uso",
+      "help": "Limita lo que cada cuenta gasta al mes en la IA de la instancia. Las cuentas sin plan no tienen límite. Las llamadas hechas con una clave personal nunca cuentan, y tampoco las de precio desconocido, que por eso no se pueden limitar.",
+      "create": "Nuevo plan",
+      "empty": "Aún no hay planes de uso. Todas las cuentas usan la IA de la instancia sin límite.",
+      "members": "{count, plural, =0 {Ninguna cuenta} one {# cuenta} other {# cuentas}}",
+      "capPerMonth": "Hasta {amount} al mes",
+      "noAccess": "Sin acceso a la IA de la instancia",
+      "newAccountsLabel": "Plan para cuentas nuevas",
+      "newAccountsHint": "Se aplica a las cuentas creadas a partir de ahora. Las cuentas existentes conservan su plan.",
+      "unlimited": "Ilimitado",
+      "editTitle": "Editar plan de uso",
+      "createTitle": "Nuevo plan de uso",
+      "dialogDescription": "Cada persona ve su uso como porcentaje del límite, nunca el importe.",
+      "nameLabel": "Nombre",
+      "accessLabel": "Acceso a la IA de la instancia",
+      "capLabel": "Límite mensual (USD)",
+      "capHint": "Se restablece el día 1 de cada mes (UTC). Quien lo alcance puede seguir con su propia clave.",
+      "noAccessHint": "Las cuentas con este plan solo usan IA con su propia clave.",
+      "deleteTitle": "¿Eliminar «{name}»?",
+      "deleteDescription": "{count, plural, =0 {Ninguna cuenta usa este plan.} one {La cuenta con este plan pasa a ser ilimitada.} other {Las # cuentas con este plan pasan a ser ilimitadas.}}",
+      "created": "«{name}» creado",
+      "updated": "Plan actualizado",
+      "deleted": "«{name}» eliminado",
+      "saveFailed": "No se pudo guardar el plan. Inténtalo de nuevo.",
+      "deleteFailed": "No se pudo eliminar el plan. Inténtalo de nuevo.",
+      "assigned": "Plan de uso cambiado para {name}",
+      "assignFailed": "No se pudo cambiar el plan. Inténtalo de nuevo.",
+      "accountLabel": "Plan de uso",
+      "facet": "Plan de uso"
     }
   },
   "Legal": {

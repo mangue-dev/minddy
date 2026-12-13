@@ -18,16 +18,26 @@ export type PlanLimitCode =
   | "agents_not_in_plan"
   | "usage_budget_exceeded";
 
+/**
+ * Messages that replace the code's own one. A self-hosted instance's usage
+ * plan (MIN-864) refuses with `usage_budget_exceeded`, so every caller keeps
+ * handling it, but it has no paid plan to upgrade to: its message points to
+ * the account's own key instead.
+ */
+export type PlanLimitMessage = "instanceUsagePlanExhausted" | "instanceUsagePlanNoAccess";
+
 export class PlanLimitError extends Error {
   readonly status = 403;
   readonly code: PlanLimitCode;
   readonly params?: Record<string, string | number>;
+  readonly messageKey?: PlanLimitMessage;
 
-  constructor(code: PlanLimitCode, params?: Record<string, string | number>) {
+  constructor(code: PlanLimitCode, params?: Record<string, string | number>, messageKey?: PlanLimitMessage) {
     super(`Plan limit: ${code}`);
     this.name = "PlanLimitError";
     this.code = code;
     this.params = params;
+    this.messageKey = messageKey;
   }
 
 }
@@ -50,7 +60,7 @@ export async function planLimitResponse(error: PlanLimitError): Promise<Response
   const t = await getTranslations("ApiErrors");
   return Response.json(
     {
-      error: t(PLAN_LIMIT_I18N_KEYS[error.code], error.params),
+      error: t(error.messageKey ?? PLAN_LIMIT_I18N_KEYS[error.code], error.params),
       code: error.code,
       params: error.params ?? {},
     },

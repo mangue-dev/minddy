@@ -62,7 +62,9 @@ export function UsageIndicator({
     onOpenChange?.(nextOpen);
   };
 
-  if (usage && !usage.managedAi) return null;
+  // minddy Cloud's plan AI, or a self-hosted instance's usage plan that caps
+  // this account (MIN-864). An unlimited account sees no indicator.
+  if (usage && !usage.managedAi && !usage.instancePlan) return null;
 
   const stateClass =
     state === "exhausted" || state === "low"
@@ -153,7 +155,8 @@ export function UsageBreakdownBody({ compact = false, touch = false }: { compact
  */
 function UsageFooter({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations("Billing");
-  const { status, planId } = useBillingSummary();
+  const tAssistant = useTranslations("Assistant");
+  const { status, planId, usage } = useBillingSummary();
   const [redirecting, setRedirecting] = useState(false);
   const purchasesHidden = usePurchasesHidden();
 
@@ -174,6 +177,20 @@ function UsageFooter({ onNavigate }: { onNavigate?: () => void }) {
       setRedirecting(false);
     }
   }, [nextPlanId, redirecting, status?.subscription]);
+
+  // A usage plan has nothing to buy (MIN-864): past it, the account's own
+  // key keeps its AI going.
+  if (usage?.instancePlan) {
+    return (
+      <div className="shrink-0 p-2.5">
+        <Button asChild size="sm" variant="outline" className="w-full gap-1.5">
+          <Link href="/settings?tab=ai" onClick={onNavigate}>
+            {tAssistant("usageUseOwnKey")}
+          </Link>
+        </Button>
+      </div>
+    );
+  }
 
   // The mobile apps keep the usage figures and drop the way to a purchase
   // (MIN-907).

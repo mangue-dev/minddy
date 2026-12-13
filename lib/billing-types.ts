@@ -80,6 +80,12 @@ export interface UsageSummaryResponse {
   planId: BillingPlanId;
   managedBilling: boolean;
   managedAi: boolean;
+  /**
+   * The usage plan that caps this account's instance AI on a self-hosted
+   * instance (MIN-864). `null` everywhere else, and for an unlimited account,
+   * which then sees no usage indicator. The budget fields below follow it.
+   */
+  instancePlan: { name: string } | null;
   /** Monthly usage budget included (USD, gross cost). */
   includedUsd: number;
   usedUsd: number;

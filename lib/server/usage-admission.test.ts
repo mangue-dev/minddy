@@ -13,7 +13,7 @@ vi.mock("@/lib/server/billing-accounts", () => ({
   shouldUseStripePlan: (status: string) => status === "active",
 }));
 vi.mock("@/lib/server/byok-usage", () => ({ usesByokForSurface: h.byok }));
-vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: h.managed }));
+vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: h.managed, sharedAiSource: () => null }));
 vi.mock("@/lib/server/ai-usage", () => ({ recordAiUsage: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({
@@ -100,10 +100,11 @@ describe("usage admission independent reads", () => {
     await expect(ensureUsageBudget("user-1", "assistant", "assistant_model")).resolves.toMatchObject({ usedUsd: 10 });
   });
 
-  it("does not consult BYOK or enforce a managed quota on unmanaged AI", async () => {
+  it("reads nothing and enforces no quota without shared AI", async () => {
     h.managed.mockReturnValue(false);
-    await expect(ensureUsageBudget("user-1", "assistant", "assistant_model")).resolves.toMatchObject({ usedUsd: 10 });
+    await expect(ensureUsageBudget("user-1", "assistant", "assistant_model")).resolves.toBeNull();
     expect(h.byok).not.toHaveBeenCalled();
+    expect(h.rpc).not.toHaveBeenCalled();
   });
 
   it.each([undefined, "assistant"] as const)("retains denial without a complete BYOK requirement: %s", async (surface) => {

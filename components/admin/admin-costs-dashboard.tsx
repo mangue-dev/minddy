@@ -48,6 +48,10 @@ import {
   type CostFilters,
 } from "@/lib/admin-costs";
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
+import { AdminUsagePlans } from "@/components/admin/admin-usage-plans";
+import { useAdminCapabilities } from "@/lib/use-admin-capabilities";
+import { useInstanceUsagePlans } from "@/lib/use-instance-usage-plans";
+import type { CostsUsagePlanFilter } from "@/lib/instance-usage-plans";
 import { MetaList } from "@/components/ui/meta-list";
 
 /**
@@ -155,6 +159,12 @@ export function AdminCostsDashboard() {
   const format = useFormatter();
   const [days, setDays] = useState<number>(30);
   const [filters, setFilters] = useState<CostFilters>(NO_FILTERS);
+  // The usage plans of a self-hosted instance with an instance AI (MIN-864):
+  // their section, and a filter the server applies (the rows carry no account).
+  const capabilities = useAdminCapabilities();
+  const usagePlansShown = capabilities.configured("instanceAi") === true && !capabilities.cloud;
+  const usagePlans = useInstanceUsagePlans(usagePlansShown).data?.plans ?? [];
+  const [usagePlan, setUsagePlan] = useState<CostsUsagePlanFilter>("all");
 
   const featureLabel = useCallback(
     (feature: string) =>
@@ -175,10 +185,11 @@ export function AdminCostsDashboard() {
   // re-read keeps the figures on screen when it fails, and only runs while the
   // page is visible (react-query pauses interval refetches in the background).
   const costsQuery = useQuery({
-    queryKey: ["admin", "costs", days],
+    queryKey: ["admin", "costs", days, usagePlan],
     queryFn: async () => {
+      const plan = usagePlan === "all" ? "" : `&plan=${encodeURIComponent(usagePlan)}`;
       const [financeRes, statsRes] = await Promise.all([
-        fetch(`/api/admin/finance?days=${days}`),
+        fetch(`/api/admin/finance?days=${days}${plan}`),
         fetch(`/api/admin/ai-usage?days=${days}`),
       ]);
       if (!financeRes.ok) throw new Error(`HTTP ${financeRes.status}`);
@@ -248,7 +259,7 @@ export function AdminCostsDashboard() {
     [format],
   );
 
-  const filtered = hasCostFilters(filters);
+  const filtered = hasCostFilters(filters) || usagePlan !== "all";
   const severalProviders = (view?.providers.length ?? 0) > 1;
 
   // Built from the rows on screen (MIN-1076): the file follows the period and
@@ -319,7 +330,35 @@ export function AdminCostsDashboard() {
                 onToggle: () => setFilters((prev) => ({ ...prev, provider: prev.provider === provider ? "all" : provider })),
               })),
             })] : []),
-            { id: "clear", label: t("costs.clearFilters"), separatorBefore: true, disabled: !filtered, onSelect: () => setFilters(NO_FILTERS) },
+            ...(usagePlans.length > 0 ? [filterFacet({
+              id: "usage-plan",
+              label: t("usagePlans.facet"),
+              count: usagePlan === "all" ? 0 : 1,
+              children: [
+                ...usagePlans.map((plan) => filterToggle({
+                  id: plan.id,
+                  label: plan.name,
+                  active: usagePlan === plan.id,
+                  onToggle: () => setUsagePlan((prev) => (prev === plan.id ? "all" : plan.id)),
+                })),
+                filterToggle({
+                  id: "none",
+                  label: t("usagePlans.unlimited"),
+                  active: usagePlan === "none",
+                  onToggle: () => setUsagePlan((prev) => (prev === "none" ? "all" : "none")),
+                }),
+              ],
+            })] : []),
+            {
+              id: "clear",
+              label: t("costs.clearFilters"),
+              separatorBefore: true,
+              disabled: !filtered,
+              onSelect: () => {
+                setFilters(NO_FILTERS);
+                setUsagePlan("all");
+              },
+            },
           ]}
         />
         <Button variant="ghost" size="icon-sm" aria-label={t("costs.exportCsv")} disabled={!view} onClick={exportCsv}>
@@ -509,6 +548,7 @@ export function AdminCostsDashboard() {
           />
         </>
       )}
+      {usagePlansShown ? <AdminUsagePlans /> : null}
     </div>
   );
 }

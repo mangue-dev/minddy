@@ -9,9 +9,13 @@ import { getFinanceSummary } from "@/lib/server/finance";
  * GET /api/admin/finance
  * ?days=<n> window in days (default 30, bounded 1–365)
  * ?refresh=1 bypasses the server cache
+ * ?plan=<id>|none only the accounts of one usage plan of a self-hosted
+ *   instance, or those without one (MIN-864)
  *
  * The route keeps its historical name: renaming it would only break callers.
  */
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(request: NextRequest) {
   const auth = await getAuthedAdmin(request);
@@ -23,9 +27,13 @@ export async function GET(request: NextRequest) {
     ? Math.min(365, Math.max(1, Math.floor(daysRaw)))
     : 30;
   const refresh = searchParams.get("refresh") === "1";
+  const plan = searchParams.get("plan");
+  if (plan !== null && plan !== "none" && !UUID_RE.test(plan)) {
+    return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
+  }
 
   try {
-    const summary = await getFinanceSummary({ days, refresh });
+    const summary = await getFinanceSummary({ days, refresh, usagePlan: plan });
     return NextResponse.json(summary, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     console.error("[admin/finance] failed:", (err as Error).message);

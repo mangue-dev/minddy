@@ -46,8 +46,9 @@ export function visibleAdminTabs(sharedAiConfigured: boolean | null): AdminTabId
 }
 
 /** Sections that act on the server itself, which minddy Cloud does not show. */
-// The instance AI's providers (MIN-852) are a self-hosted setting too.
-const SERVER_SECTIONS = new Set(["ai-providers", "instance-backups", "instance-git", "instance-jobs", "instance-maintenance", "instance-updates"]);
+// The instance AI's providers (MIN-852) and its usage plans (MIN-864) are
+// self-hosted settings too.
+const SERVER_SECTIONS = new Set(["ai-providers", "costs-usage-plans", "instance-backups", "instance-git", "instance-jobs", "instance-maintenance", "instance-updates"]);
 
 /**
  * Whether a search section has a destination: its tab is shown, the instance

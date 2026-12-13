@@ -345,7 +345,9 @@
     "gitRelayUnavailable": "Das Relay von minddy hat diese Instanz nicht registriert, daher lassen sich GitHub und GitLab nicht verbinden. Gib dem Administrator deiner Instanz Bescheid.",
     "gitRelayUnavailableAdmin": "Das Relay von minddy hat diese Instanz nicht registriert, daher lassen sich GitHub und GitLab nicht verbinden. Die Ursache und eine Schaltfläche für einen neuen Versuch findest du unter Admin-Dashboard → Instanz → Git.",
     "gitProviderOff": "GitHub und GitLab sind auf dieser Instanz ausgeschaltet. Bitte den Administrator deiner Instanz, sie zu aktivieren.",
-    "gitProviderOffAdmin": "GitHub und GitLab sind auf dieser Instanz ausgeschaltet. Aktiviere sie unter Admin-Dashboard → Instanz → Git."
+    "gitProviderOffAdmin": "GitHub und GitLab sind auf dieser Instanz ausgeschaltet. Aktiviere sie unter Admin-Dashboard → Instanz → Git.",
+    "instanceUsagePlanExhausted": "Du hast das KI-Kontingent dieses Monats aufgebraucht. Es wird am 1. zurückgesetzt. Um weiterzumachen, füge in den Einstellungen deinen eigenen Schlüssel hinzu.",
+    "instanceUsagePlanNoAccess": "Dein Konto hat keinen Zugriff auf die KI dieser Instanz. Füge in den Einstellungen deinen eigenen Schlüssel hinzu, um Numo zu nutzen."
   },
   "InAppApiErrors": {
     "projectLimitReached": "Dein Plan erlaubt bis zu {limit} Projekte.",
@@ -5812,6 +5814,37 @@
       "roleProvider": "Anbieter",
       "roleUnserved": "Kein Anbieter dieser Instanz bietet diese Art von Modell an. Füge unter Anbieter einen hinzu, der das kann.",
       "reauthDescription": "Gib den Code aus deiner Authenticator-App ein, um die Anbieter der Instanz-KI zu ändern."
+    },
+    "usagePlans": {
+      "title": "Nutzungspläne",
+      "help": "Begrenze, wie viel jedes Konto pro Monat für die Instanz-KI ausgibt. Konten ohne Plan haben keine Obergrenze. Aufrufe mit einem eigenen Schlüssel zählen nie, Aufrufe ohne bekannten Preis ebenfalls nicht. Diese lassen sich daher nicht begrenzen.",
+      "create": "Neuer Plan",
+      "empty": "Noch keine Nutzungspläne. Alle Konten nutzen die Instanz-KI ohne Obergrenze.",
+      "members": "{count, plural, =0 {Keine Konten} one {# Konto} other {# Konten}}",
+      "capPerMonth": "Bis zu {amount} pro Monat",
+      "noAccess": "Kein Zugriff auf die Instanz-KI",
+      "newAccountsLabel": "Plan für neue Konten",
+      "newAccountsHint": "Gilt für Konten, die ab jetzt erstellt werden. Bestehende Konten behalten ihren Plan.",
+      "unlimited": "Unbegrenzt",
+      "editTitle": "Nutzungsplan bearbeiten",
+      "createTitle": "Neuer Nutzungsplan",
+      "dialogDescription": "Nutzer sehen ihre Nutzung als Anteil der Obergrenze in Prozent, nie den Betrag.",
+      "nameLabel": "Name",
+      "accessLabel": "Zugriff auf die Instanz-KI",
+      "capLabel": "Monatliche Obergrenze (USD)",
+      "capHint": "Wird am 1. jedes Monats (UTC) zurückgesetzt. Wer sie erreicht, kann mit dem eigenen Schlüssel weitermachen.",
+      "noAccessHint": "Konten mit diesem Plan nutzen KI nur mit dem eigenen Schlüssel.",
+      "deleteTitle": "„{name}“ löschen?",
+      "deleteDescription": "{count, plural, =0 {Kein Konto nutzt diesen Plan.} one {Das Konto mit diesem Plan wird unbegrenzt.} other {Die # Konten mit diesem Plan werden unbegrenzt.}}",
+      "created": "„{name}“ erstellt",
+      "updated": "Plan aktualisiert",
+      "deleted": "„{name}“ gelöscht",
+      "saveFailed": "Der Plan konnte nicht gespeichert werden. Versuche es erneut.",
+      "deleteFailed": "Der Plan konnte nicht gelöscht werden. Versuche es erneut.",
+      "assigned": "Nutzungsplan für {name} geändert",
+      "assignFailed": "Der Plan konnte nicht geändert werden. Versuche es erneut.",
+      "accountLabel": "Nutzungsplan",
+      "facet": "Nutzungsplan"
     }
   },
   "Legal": {
