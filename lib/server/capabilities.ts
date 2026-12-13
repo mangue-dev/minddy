@@ -3,6 +3,8 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
 
+import { CAPABILITY_UNAVAILABLE } from "@/lib/capability-availability";
+
 import {
   resolveCapabilities,
   resolvePublicReachability,
@@ -37,13 +39,7 @@ export function requireCapability(id: CapabilityId): CapabilityStatus {
   return current;
 }
 
-/**
- * The stable code of a refusal because this instance lacks a capability
- * (MIN-863). API routes return it in `code`, and Numo and MCP tools in their
- * error, so a client or an agent can say "not available on this instance"
- * rather than retry or report a failure.
- */
-export const CAPABILITY_UNAVAILABLE = "capability_unavailable";
+export { CAPABILITY_UNAVAILABLE };
 
 export function isCapabilityUnavailableError(error: unknown): error is CapabilityUnavailableError {
   return error instanceof CapabilityUnavailableError;

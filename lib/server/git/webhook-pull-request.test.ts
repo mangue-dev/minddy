@@ -292,7 +292,10 @@ describe("GitHub pull_request deliveries", () => {
 });
 
 describe("GitLab merge_request deliveries", () => {
-  it("does what it did for every action", async () => {
+  // Every scenario encrypts and decrypts the repository's webhook secret
+  // before posting through the real route: about 1.5 s on a laptop, and past
+  // Vitest's default 5 s on a loaded CI shard.
+  it("does what it did for every action", { timeout: 20_000 }, async () => {
     await freeze("gitlab", await runScenarios(GITLAB_SCENARIOS, (body) => postGitlab(body)));
   });
 

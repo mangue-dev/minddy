@@ -10,7 +10,8 @@ import { NUMO_RECURRING_WATCH_LIMIT, NUMO_WATCH_CADENCES, NUMO_WATCH_LIMIT, NUMO
 import { ISSUE_STATUSES } from "@/lib/issue-validation";
 import { OBJECTIVE_STATUS_VALUES } from "@/lib/objective-validation";
 import { toolError, uuidArg } from "./helpers";
-import { CAPABILITY_UNAVAILABLE, capability } from "@/lib/server/capabilities";
+import { CAPABILITY_UNAVAILABLE } from "@/lib/capability-availability";
+import { capability } from "@/lib/server/capabilities";
 import type { ToolContext, ToolExecution } from "./context";
 import { defineNumoTool } from "../tool-registry";
 

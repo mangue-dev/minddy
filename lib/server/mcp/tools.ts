@@ -140,7 +140,8 @@ import {
 import { decodeIntegrationField } from "@/lib/server/integration-content";
 import { WEBHOOK_EVENTS, WEBHOOK_SCOPES } from "@/lib/server/webhooks";
 import { SITE_URL } from "@/lib/site";
-import { CAPABILITY_UNAVAILABLE, capabilityUnavailableToolText, isCapabilityUnavailableError, publicReachability } from "@/lib/server/capabilities";
+import { CAPABILITY_UNAVAILABLE } from "@/lib/capability-availability";
+import { capabilityUnavailableToolText, isCapabilityUnavailableError, publicReachability } from "@/lib/server/capabilities";
 import {
   downloadAttachment,
   signedAttachmentUrl,

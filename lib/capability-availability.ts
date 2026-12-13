@@ -1,6 +1,17 @@
 import type { CapabilityId } from "@/lib/capabilities";
 
 /**
+ * The stable code of a refusal because this instance lacks a capability
+ * (MIN-863). API routes return it in `code`, and Numo and MCP tools in their
+ * error, so a client or an agent can say "not available on this instance"
+ * rather than retry or report a failure.
+ *
+ * It lives in this dependency-free module so code that builds a refusal
+ * when it loads still gets it where a test mocks `lib/server/capabilities`.
+ */
+export const CAPABILITY_UNAVAILABLE = "capability_unavailable";
+
+/**
  * Whether a feature that depends on an instance capability can be offered
  * (MIN-863), read from the browser-safe projection of `lib/capabilities.ts`:
  * - `available`: configured, or managed outside minddy;
