@@ -1,4 +1,5 @@
 import "server-only";
+import { capabilityUnavailableToolText, isCapabilityUnavailableError } from "@/lib/server/capabilities";
 import { assertIssueInProject } from "@/lib/server/issue-reads";
 import { linkCommitToIssue, unlinkCommitFromIssue } from "@/lib/server/git/commit-link";
 import { COMMIT_REFUSAL_MESSAGES, COMMIT_OR_PULL_REQUEST_RULE } from "@/lib/server/git/commit-link-copy";
@@ -49,7 +50,10 @@ async function runCommitLinkTool(
       },
       success: true,
     };
-  } catch {
+  } catch (error) {
+    if (isCapabilityUnavailableError(error)) {
+      return toolError(capabilityUnavailableToolText(error.capabilityStatus.id));
+    }
     return toolError("Could not reach the repository to read that commit. Try again later.");
   }
 }

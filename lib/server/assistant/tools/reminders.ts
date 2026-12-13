@@ -10,6 +10,8 @@ import { NUMO_RECURRING_WATCH_LIMIT, NUMO_WATCH_CADENCES, NUMO_WATCH_LIMIT, NUMO
 import { ISSUE_STATUSES } from "@/lib/issue-validation";
 import { OBJECTIVE_STATUS_VALUES } from "@/lib/objective-validation";
 import { toolError, uuidArg } from "./helpers";
+import { CAPABILITY_UNAVAILABLE } from "@/lib/capability-availability";
+import { capability } from "@/lib/server/capabilities";
 import type { ToolContext, ToolExecution } from "./context";
 import { defineNumoTool } from "../tool-registry";
 
@@ -143,6 +145,9 @@ async function executeWatchListTool(
   }
 }
 
+const SCHEDULER_UNAVAILABLE_REFUSAL =
+  `${CAPABILITY_UNAVAILABLE}: this instance has no scheduler, so reminders cannot fire here. Tell the user the instance administrator has to set one up; do not retry.`;
+
 /**
  * create_watch, once the project and the user's read access are resolved.
  * A personal reminder (MIN-982) has neither: `projectId` and `access` are
@@ -154,6 +159,9 @@ async function executeCreateWatch(
   projectId: string | null,
   access: ProjectAccess | null,
 ): Promise<ToolExecution> {
+  // Reminders fire from the scheduler's passes (MIN-863): without one, a
+  // reminder would never come back.
+  if (!capability("scheduler").configured) return toolError(SCHEDULER_UNAVAILABLE_REFUSAL);
   const when = typeof args.when === "string" && (NUMO_WATCH_WHEN as readonly string[]).includes(args.when)
     ? args.when as (typeof NUMO_WATCH_WHEN)[number]
     : null;

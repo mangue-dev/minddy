@@ -21,6 +21,9 @@ vi.mock("@/lib/use-ai-availability", async () =>
   (await import("@/test/ai-available-mock")).aiAvailableModule);
 
 vi.mock("@/lib/use-app-router", () => ({ useAppRouter: () => ({ push: mocks.push }) }));
+// GitHub or GitLab is on unless a suite turns it off (MIN-863).
+const git = vi.hoisted(() => ({ available: true }));
+vi.mock("@/lib/use-capability", () => ({ useGitAvailable: () => git.available }));
 vi.mock("next-intl", () => ({
   useLocale: () => "en",
   useTranslations: (namespace: keyof typeof en) => (key: string, values: Record<string, unknown> = {}) =>
@@ -111,6 +114,7 @@ const draft: ProjectDraft = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  git.available = true;
   vi.stubGlobal("React", React);
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   mocks.createProject.mockResolvedValue({ id: draft.id, name: draft.name });
@@ -211,5 +215,25 @@ describe("closing while Finish runs", () => {
     // The user closed the wizard: they stay where they are.
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.close).toHaveBeenCalledOnce();
+  });
+});
+
+describe("without GitHub or GitLab (MIN-863)", () => {
+  const title = () => host.querySelector("h1")?.textContent;
+
+  it("goes from the icon straight to the issue import", async () => {
+    await mount({ step: "git" });
+    expect(title()).toBe(en.Projects.wizardGitTitle);
+    git.available = false;
+    await mount({ step: "icon" });
+    expect(title()).toBe(en.Projects.wizardIconTitle);
+    await submit();
+    expect(title()).toBe(en.Projects.wizardSeedImportTitle);
+  });
+
+  it("resumes a draft saved at the Git step at the issue import", async () => {
+    git.available = false;
+    await mount({ step: "git" });
+    expect(title()).toBe(en.Projects.wizardSeedImportTitle);
   });
 });

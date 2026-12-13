@@ -1,5 +1,10 @@
 import "server-only";
 
+import { NextResponse } from "next/server";
+import { getTranslations } from "next-intl/server";
+
+import { CAPABILITY_UNAVAILABLE } from "@/lib/capability-availability";
+
 import {
   resolveCapabilities,
   resolvePublicReachability,
@@ -32,4 +37,32 @@ export function requireCapability(id: CapabilityId): CapabilityStatus {
   const current = capability(id);
   if (!current.configured) throw new CapabilityUnavailableError(current);
   return current;
+}
+
+export { CAPABILITY_UNAVAILABLE };
+
+export function isCapabilityUnavailableError(error: unknown): error is CapabilityUnavailableError {
+  return error instanceof CapabilityUnavailableError;
+}
+
+/**
+ * The 503 a route answers when a capability it needs is absent: a sentence
+ * for a person, no variable name (the Instance tab of the admin dashboard
+ * names those), the stable code and the capability.
+ */
+export async function capabilityUnavailableResponse(id: CapabilityId): Promise<NextResponse> {
+  const t = await getTranslations("ApiErrors");
+  return NextResponse.json(
+    { error: t("capabilityUnavailable"), code: CAPABILITY_UNAVAILABLE, capability: id },
+    { status: 503 },
+  );
+}
+
+/**
+ * What Numo or an MCP client reads when a tool needs a capability this
+ * instance lacks: the stable code first, then what to tell the person. No
+ * variable name, since the agent may quote it to a member.
+ */
+export function capabilityUnavailableToolText(id: CapabilityId): string {
+  return `${CAPABILITY_UNAVAILABLE}: the "${id}" capability is not set up on this instance, so this cannot work here. Tell the user the instance administrator has to set it up; do not retry.`;
 }

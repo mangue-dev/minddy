@@ -105,6 +105,12 @@ export function resolveRuntimeConfig(env: RuntimeConfigEnvironment): RuntimeConf
   const siteName = env.MINDDY_PUBLIC_SITE_NAME?.trim() || "minddy";
   const contactEmail = env.MINDDY_PUBLIC_CONTACT_EMAIL?.trim() || `contact@${new URL(appUrl).hostname}`;
   const capabilities = resolveCapabilities(env);
+  // In development the console stands in for application email: the server
+  // "sends" invitations and board codes to its log (lib/server/members.ts,
+  // lib/server/feedback/otp.ts), so the interface offers them too.
+  if (env.EMAIL_PROVIDER?.trim() === "console" && env.NODE_ENV !== "production") {
+    capabilities.transactionalEmail = { ...capabilities.transactionalEmail, state: "external", configured: true };
+  }
 
   return {
     public: {

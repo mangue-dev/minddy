@@ -346,6 +346,7 @@
     "gitRelayUnavailableAdmin": "Le relais de minddy n'a pas enregistré cette instance : GitHub et GitLab ne peuvent pas être connectés. La cause et un bouton pour réessayer se trouvent dans Administration → Instance → Git.",
     "gitProviderOff": "GitHub et GitLab sont désactivés sur cette instance. Demandez à l'administrateur de l'instance de les activer.",
     "gitProviderOffAdmin": "GitHub et GitLab sont désactivés sur cette instance. Activez-les dans Administration → Instance → Git.",
+    "capabilityUnavailable": "Cette fonction n'est pas disponible sur cette instance. Demandez à l'administrateur de l'instance de l'activer.",
     "instanceUsagePlanExhausted": "Vous avez utilisé l’enveloppe IA de ce mois-ci. Elle repart à zéro le 1er. Pour continuer, ajoutez votre propre clé dans les paramètres.",
     "instanceUsagePlanNoAccess": "Votre compte n’a pas accès à l’IA de cette instance. Ajoutez votre propre clé dans les paramètres pour utiliser Numo."
   },
@@ -1407,6 +1408,8 @@
     "ssoError": "Connexion impossible : le lien a peut-être expiré. Réessayez depuis l'application où vous étiez.",
     "authTitle": "Confirmez votre e-mail",
     "authIntro": "Nous vous envoyons un code par e-mail. Vos retours s’affichent sous un pseudonyme.",
+    "authUnavailableTitle": "Connexion indisponible",
+    "authUnavailableBody": "Ce tableau ne peut pas envoyer le code par e-mail qui confirme votre identité : il n'est donc pas possible de voter ni de publier. Vous pouvez tout lire.",
     "authCodeTitle": "Consultez vos e-mails",
     "authCodeIntro": "Saisissez le code envoyé à <b>{email}</b>.",
     "emailPlaceholder": "Votre adresse e-mail",
@@ -2173,6 +2176,7 @@
     "inviteChooseOrEmail": "Choisissez une personne dans la liste ou saisissez une adresse e-mail valide.",
     "invite": "Inviter",
     "inviteHint": "Un e-mail d'invitation part à cette adresse. Pas besoin d'avoir déjà un compte minddy.",
+    "inviteHintNoEmail": "Cette instance n'envoie pas d'e-mails : les personnes qui ont un compte trouvent l'invitation dans leur Inbox. Envoyez le lien d'invitation aux autres.",
     "guestCount": "{used, plural, one {# invité} other {# invités}} sur {limit} dans ce projet, invitations en attente comprises.",
     "guestCountShort": "{used} sur {limit}",
     "inviteLimitReached": "Votre offre s'arrête à {limit} invités par projet.",
@@ -2191,6 +2195,7 @@
     "pending": "En attente",
     "invitationDates": "Envoyée le {sent}, expire le {expires}",
     "resendInvitation": "Renvoyer l'invitation",
+    "extendInvitation": "Prolonger l'invitation",
     "invitationResent": "Invitation renvoyée à {email}.",
     "invitationExtended": "L'invitation de {email} est valable 30 jours de plus.",
     "manageInvitationAria": "Gérer l'invitation de {email}",
@@ -3956,6 +3961,7 @@
     "feedbackWizardTypeBoardDesc": "Un bouton « Retours » dans votre app ouvre le tableau minddy : vos utilisateurs postent et votent sur place.",
     "feedbackWizardTypeApi": "Intégration API",
     "feedbackWizardTypeApiDesc": "Votre app collecte le retour (formulaire, support…) et le dépose via l'API, au nom de l'utilisateur.",
+    "feedbackNoEmailNote": "Cette instance n'envoie pas d'e-mails : les visiteurs peuvent lire le tableau, mais seuls ceux que votre app connecte peuvent voter ou publier.",
     "feedbackWizardSsoTitle": "Pré-identifier vos utilisateurs ?",
     "feedbackWizardSsoYes": "Oui, avec le SSO",
     "feedbackWizardSsoYesDesc": "Déjà connectés dans votre app, ils arrivent identifiés sur le tableau.",
@@ -8233,5 +8239,12 @@
     "integration_network": "Cette instance ne répond que sur votre réseau ou votre VPN. Les apps qui y sont connectées peuvent lui envoyer des données ; une app déployée ou un service en ligne ne peut pas l'atteindre.",
     "feedback_local": "Cette instance ne répond que sur cet ordinateur. Les visiteurs ne peuvent pas ouvrir le tableau, et seule une app qui tourne ici peut envoyer des retours.",
     "feedback_network": "Cette instance ne répond que sur votre réseau ou votre VPN. Seules les personnes qui y sont connectées peuvent ouvrir le tableau, et seules les apps qui y sont connectées peuvent envoyer des retours."
+  },
+  "Capabilities": {
+    "memberUnavailable": "Cette fonction n'est pas disponible sur cette instance. Demandez à l'administrateur de l'instance de l'activer.",
+    "adminMissing": "Cette fonction est désactivée sur cette instance. Voyez ce qu'il lui faut dans Administration → Instance.",
+    "adminMisconfigured": "La configuration de cette fonction est incomplète sur cette instance. Voyez ce qui manque dans Administration → Instance.",
+    "openAdmin": "Ouvrir l'administration",
+    "howToEnable": "Comment l'activer"
   }
 }

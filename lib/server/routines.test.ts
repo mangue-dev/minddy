@@ -220,6 +220,8 @@ const {
 const { restoreItem } = await import("./trash");
 
 beforeEach(() => {
+  // Routines run from the scheduler (MIN-863); the suite has one by default.
+  vi.stubEnv("CRON_SECRET", "test-cron-secret");
   world.routines = [];
   world.includedUsageUsd = 5;
   world.byok = false;
@@ -257,6 +259,13 @@ describe("createRoutine", () => {
   it("refuses a non-owner member: the owner's budget pays for it", async () => {
     const result = await createRoutine(validInput({ actorId: MEMBER_ID }) as never);
     expect(result).toMatchObject({ ok: false, status: 403, errorKey: "ownerOnly" });
+  });
+
+  it("refuses a routine on an instance without a scheduler, which would never run it", async () => {
+    vi.stubEnv("CRON_SECRET", "");
+    const result = await createRoutine(validInput() as never);
+    expect(result).toMatchObject({ ok: false, status: 503, errorKey: "schedulerUnavailable" });
+    expect(titleCalls).toHaveLength(0);
   });
 
   it("allows a project without a repository", async () => {
@@ -440,6 +449,16 @@ describe("updateRoutine", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(new Date(result.routine.next_run_at as string).getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("keeps a paused routine paused without a scheduler, and still lets it be paused", async () => {
+    vi.stubEnv("CRON_SECRET", "");
+    world.routines = [makeRoutine({ enabled: false, next_run_at: null })];
+    expect(await updateRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID, enabled: true }))
+      .toMatchObject({ ok: false, status: 503, errorKey: "schedulerUnavailable" });
+    world.routines = [makeRoutine({ enabled: true })];
+    expect(await updateRoutine({ routineId: ROUTINE_ID, actorId: OWNER_ID, enabled: false }))
+      .toMatchObject({ ok: true });
   });
 
   it("disarms the next run when disabled", async () => {

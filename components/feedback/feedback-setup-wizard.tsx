@@ -46,6 +46,7 @@ import { integrationKeyEnvLine } from "@/lib/feedback/integration-contract";
 import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { ReachabilityNote } from "@/components/reachability-note";
+import { useCapability } from "@/lib/use-capability";
 
 /**
  * The returns configuration wizard — THE entry point to the tab
@@ -110,6 +111,7 @@ export function FeedbackSetupWizard({
   const announcePrompt = usePromptAnnouncement();
   const promptLabel = usePromptActionLabel();
   const tBoard = useTranslations("FeedbackBoard");
+  const emailAvailable = useCapability("transactionalEmail") === "available";
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>("board");
   const [sso, setSso] = useState(true);
@@ -369,6 +371,10 @@ export function FeedbackSetupWizard({
           {/* Both doors need the instance reached from outside: say how far
               it reaches before either is chosen (MIN-867). */}
           <ReachabilityNote subject="feedback" />
+          {/* Board visitors sign in with an email code (MIN-863). */}
+          {!emailAvailable ? (
+            <p className="text-sm text-muted-foreground">{t("feedbackNoEmailNote")}</p>
+          ) : null}
         </div>
       ),
     },

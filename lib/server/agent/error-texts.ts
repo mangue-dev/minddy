@@ -43,6 +43,8 @@ export const ROUTINE_ERROR_TEXTS: Record<RoutineErrorKey, string> = {
   noFieldsToUpdate: "Nothing to change — pass at least one field.",
   invalidTrigger:
     "The trigger is not valid: check its type, its event or database, its conditions and its delay. Retrying the same call will fail.",
+  schedulerUnavailable:
+    "capability_unavailable: this instance has no scheduler, so routines cannot run here. Tell the user the instance administrator has to set one up; do not retry.",
   databaseError: "Could not save the routine.",
 };
 

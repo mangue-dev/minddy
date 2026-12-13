@@ -31,6 +31,7 @@ import { useHiddenProjects } from "@/lib/use-hidden-projects";
 import { openProjectSharePanel } from "@/lib/project-share-panel";
 import type { Project } from "@/lib/types";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
+import { useRoutineSchedulingConfigured } from "@/lib/use-routines-query";
 import { ROUTINE_ICON } from "@/components/feature-icons";
 
 const icon = (data: Parameters<typeof HugeiconsIcon>[0]["icon"]) => (
@@ -117,6 +118,8 @@ export function useProjectContextActions({
   const tRoutines = useTranslations("Routines");
   const tMembers = useTranslations("Members");
   const { user } = useAuth();
+  // A routine runs from the scheduler (MIN-863): none is offered without it.
+  const routineSchedulingConfigured = useRoutineSchedulingConfigured();
   const { openCreateIssue, openCreateObjective } = useCreate();
   const router = useAppRouter();
   const pathname = usePathname();
@@ -241,10 +244,10 @@ export function useProjectContextActions({
       // A routine spends the owner's budget: only the owner schedules one.
       // The plan gate is the navigation's (components/app-shell-chrome.tsx).
       (tab === "routines"
-        ? project.owner_id === user?.id
+        ? project.owner_id === user?.id && routineSchedulingConfigured
         : capabilitiesForProject(project, user?.id).canWrite)
         ? [createActions(project)[tab]] : [],
-    [createActions, user?.id],
+    [createActions, routineSchedulingConfigured, user?.id],
   );
 
   const onTrashed = useCallback(

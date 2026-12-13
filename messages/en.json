@@ -346,6 +346,7 @@
     "gitRelayUnavailableAdmin": "minddy's relay didn't register this instance, so GitHub and GitLab can't be connected. The cause and a retry button are in Admin dashboard → Instance → Git.",
     "gitProviderOff": "GitHub and GitLab are turned off on this instance. Ask your instance administrator to turn them on.",
     "gitProviderOffAdmin": "GitHub and GitLab are turned off on this instance. Turn them on in Admin dashboard → Instance → Git.",
+    "capabilityUnavailable": "This feature isn't available on this instance. Ask your instance administrator to turn it on.",
     "instanceUsagePlanExhausted": "You've used this month's AI allowance. It resets on the 1st. To keep going, add your own key in Settings.",
     "instanceUsagePlanNoAccess": "Your account has no access to this instance's AI. Add your own key in Settings to use Numo."
   },
@@ -1407,6 +1408,8 @@
     "ssoError": "Sign-in failed: the link may have expired. Try again from the app you came from.",
     "authTitle": "Confirm your email",
     "authIntro": "We email you a code. Your feedback shows under a nickname.",
+    "authUnavailableTitle": "Sign-in isn't available",
+    "authUnavailableBody": "This board can't send the email code that confirms who you are, so voting and posting are off. You can still read everything.",
     "authCodeTitle": "Check your email",
     "authCodeIntro": "Enter the code sent to <b>{email}</b>.",
     "emailPlaceholder": "Your email address",
@@ -2173,6 +2176,7 @@
     "inviteChooseOrEmail": "Choose someone from the list or enter a valid email address.",
     "invite": "Invite",
     "inviteHint": "We'll email them an invitation. They don't need a minddy account yet.",
+    "inviteHintNoEmail": "This instance doesn't send email: people with an account find the invitation in their Inbox. Send the invite link to the others.",
     "guestCount": "{used} of {limit} guests on this project, pending invitations included.",
     "guestCountShort": "{used} of {limit}",
     "inviteLimitReached": "Your plan stops at {limit} guests per project.",
@@ -2191,6 +2195,7 @@
     "pending": "Pending",
     "invitationDates": "Sent {sent}, expires {expires}",
     "resendInvitation": "Resend invitation",
+    "extendInvitation": "Extend invitation",
     "invitationResent": "Invitation sent again to {email}.",
     "invitationExtended": "The invitation for {email} now lasts 30 more days.",
     "manageInvitationAria": "Manage the invitation for {email}",
@@ -3956,6 +3961,7 @@
     "feedbackWizardTypeBoardDesc": "A “Feedback” button in your app opens the minddy board: your users post and vote there.",
     "feedbackWizardTypeApi": "API integration",
     "feedbackWizardTypeApiDesc": "Your app collects the feedback (form, support…) and submits it through the API, on the user's behalf.",
+    "feedbackNoEmailNote": "This instance doesn't send email: visitors can read the board, but only people your app signs in can vote or post.",
     "feedbackWizardSsoTitle": "Pre-identify your users?",
     "feedbackWizardSsoYes": "Yes, with SSO",
     "feedbackWizardSsoYesDesc": "Already signed in to your app, they land on the board identified.",
@@ -8233,5 +8239,12 @@
     "integration_network": "This instance only answers on your network or VPN. Apps connected to it can send to it; a deployed app or an online service can't reach it.",
     "feedback_local": "This instance only answers on this computer. Visitors can't open the board, and only an app running here can submit feedback.",
     "feedback_network": "This instance only answers on your network or VPN. Only people connected to it can open the board, and only apps connected to it can submit feedback."
+  },
+  "Capabilities": {
+    "memberUnavailable": "This feature isn't available on this instance. Ask your instance administrator to turn it on.",
+    "adminMissing": "This feature is off on this instance. See what it needs in Admin dashboard → Instance.",
+    "adminMisconfigured": "This feature is set up incompletely on this instance. See what's missing in Admin dashboard → Instance.",
+    "openAdmin": "Open the admin dashboard",
+    "howToEnable": "How to turn it on"
   }
 }

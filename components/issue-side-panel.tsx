@@ -7,6 +7,7 @@ import { useIssuePanelTab } from "@/lib/use-issue-panel-tab";
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStableCallback } from "@/lib/use-stable-callback";
+import { useGitAvailable } from "@/lib/use-capability";
 import { useQuery } from "@tanstack/react-query";
 import { useAppRouter } from "@/lib/use-app-router";
 import { useTranslations } from "next-intl";
@@ -880,6 +881,7 @@ export function IssueSidePanel({
     issues: allIssues,
     projectKey,
   }), [members, objectives, categories, allIssues, projectKey]);
+  const gitAvailable = useGitAvailable();
 
   if (!issue) return null;
 
@@ -916,14 +918,15 @@ export function IssueSidePanel({
 
   // The git tutorial does the next step from where the project stands: with a
   // repository linked, the branch name that ties work to this issue; without
-  // one, the owner goes and links it. A member of a project without a
-  // repository can do neither, so the tutorial waits for the link.
+  // one, the owner goes and links it, when this instance offers GitHub or
+  // GitLab (MIN-863). A member of a project without a repository can do
+  // neither, so the tutorial waits for the link.
   const copyBranchAction = gitLink.link
     ? menuActions.find((action) => action.id === "copy-branch-name")
     : undefined;
   const gitTutorialAction: FeatureTutorialAction | undefined = copyBranchAction?.onSelect
     ? { label: tPr("copyBranch"), run: copyBranchAction.onSelect }
-    : !gitLink.link && gitLink.isOwner
+    : !gitLink.link && gitLink.isOwner && gitAvailable
       ? {
           label: tTutorials("gitLinkRepository"),
           run: () => router.push(`${projectPath(issue.project_id)}/settings?tab=git`),

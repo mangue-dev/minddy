@@ -13,6 +13,16 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { requestOtpAction, verifyOtpAction } from "./actions";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 import type { MessageKey } from "@/lib/i18n-keys";
+import { useCapability } from "@/lib/use-capability";
+
+/**
+ * Whether a visitor can sign in by email code (MIN-863): the codes need
+ * application email. Without it, sign-in is not offered and an action that
+ * needs an identity opens the explanation instead of the email field.
+ */
+export function useVisitorSignInAvailable(): boolean {
+  return useCapability("transactionalEmail") === "available";
+}
 
 /**
  * Public board identity gate (MIN-37): email verification by a one-time code
@@ -35,6 +45,7 @@ export function FeedbackAuthDialog({
   onAuthed?: () => void;
 }) {
   const t = useTranslations("PublicFeedback");
+  const tc = useTranslations("Common");
   const { appUrl } = useRuntimeConfig();
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code">("email");
@@ -43,6 +54,7 @@ export function FeedbackAuthDialog({
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
   const [pending, startTransition] = useTransition();
+  const signInAvailable = useVisitorSignInAvailable();
 
   const reset = () => {
     setStep("email");
@@ -100,6 +112,24 @@ export function FeedbackAuthDialog({
 
   const linkClass =
     "rounded-sm text-muted-foreground underline-offset-4 outline-none transition-colors hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60";
+
+  if (!signInAvailable) {
+    return (
+      <Dialog open={open} onOpenChange={close}>
+        <DialogContent data-sheet-keeps-description className="sm:max-w-sm">
+          <div className="flex flex-col items-center gap-5 pt-2 text-center">
+            <DialogHeader className="items-center gap-1.5 text-center">
+              <DialogTitle>{t("authUnavailableTitle")}</DialogTitle>
+              <DialogDescription className="text-balance">{t("authUnavailableBody")}</DialogDescription>
+            </DialogHeader>
+            <Button variant="outline" className="w-full" onClick={() => close(false)}>
+              {tc("close")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={close}>

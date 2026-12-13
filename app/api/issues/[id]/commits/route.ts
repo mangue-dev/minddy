@@ -13,6 +13,7 @@ import {
 import { issueStore } from "@/lib/server/issue-store";
 import { getProjectAccess } from "@/lib/server/project-access";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
+import { capabilityUnavailableResponse, isCapabilityUnavailableError } from "@/lib/server/capabilities";
 
 /**
  * Manual commit links of an issue (MIN-1069): POST links a commit the user
@@ -87,6 +88,8 @@ async function readBody(request: NextRequest): Promise<Record<string, unknown> |
 }
 
 async function forgeFailure(cause: unknown): Promise<NextResponse> {
+  // The repository's forge is no longer offered by this instance (MIN-863).
+  if (isCapabilityUnavailableError(cause)) return capabilityUnavailableResponse(cause.capabilityStatus.id);
   const t = await getTranslations("ApiErrors");
   if (isForgeApiError(cause)) {
     return NextResponse.json({ error: t("gitRepoNotFound") }, { status: 502 });

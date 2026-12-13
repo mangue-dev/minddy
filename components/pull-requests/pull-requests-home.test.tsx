@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   wizard: null as { open: boolean; target: unknown } | null,
 }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: "me" } }) }));
+vi.mock("@/lib/use-is-admin", () => ({ useIsAdmin: () => false }));
 vi.mock("@/lib/projects-context", () => ({ useProjects: () => ({ projects: h.projects }) }));
 vi.mock("@/components/empty-scene", () => ({
   EmptyScene: ({ title, children }: { title: string; children?: React.ReactNode }) => (
@@ -28,6 +29,8 @@ vi.mock("@/components/git/git-connect-wizard", async (importOriginal) => ({
 }));
 
 import { PullRequestsHome } from "@/components/pull-requests/pull-requests-home";
+import type { PublicRuntimeConfig } from "@/lib/public-runtime-config";
+import { RuntimeConfigProvider } from "@/lib/runtime-config-provider";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -112,6 +115,36 @@ describe("PullRequestsHome repository link", () => {
   it("offers nothing once every owned project has its repository", async () => {
     await render({ title: en.PullRequests.emptyNone, linkedProjectIds: ["mine", "linked"] });
     expect(button(en.Settings.gitLinkRepository)).toBeUndefined();
+    expect(container.textContent).not.toContain(en.PullRequests.homeLinkOwnerOnly);
+    expect(h.wizard).toBeNull();
+  });
+});
+
+describe("PullRequestsHome without GitHub or GitLab (MIN-863)", () => {
+  it("offers no repository link and says once that the feature is not on this instance", async () => {
+    // Only the fields the home reads; the rest of the configuration is not involved.
+    const config = {
+      edition: "self-hosted",
+      appUrl: "https://minddy.example.com",
+      capabilities: {
+        github: { state: "disabled", configured: false },
+        gitlab: { state: "disabled", configured: false },
+      },
+    } as unknown as PublicRuntimeConfig;
+    await act(async () => root.render(
+      <RuntimeConfigProvider config={config}>
+        <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+          <PullRequestsHome
+            title={en.PullRequests.emptyNoRepo}
+            queueCounts={{ created: 0, review: 0, team: 0 }}
+            linkedProjectIds={[]}
+            onShowQueue={onShowQueue}
+          />
+        </NextIntlClientProvider>
+      </RuntimeConfigProvider>,
+    ));
+    expect(button(en.Settings.gitLinkRepository)).toBeUndefined();
+    expect(container.textContent).toContain(en.Capabilities.memberUnavailable);
     expect(container.textContent).not.toContain(en.PullRequests.homeLinkOwnerOnly);
     expect(h.wizard).toBeNull();
   });

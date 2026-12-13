@@ -346,6 +346,7 @@
     "gitRelayUnavailableAdmin": "O relay do minddy não registrou esta instância, então o GitHub e o GitLab não podem ser conectados. A causa e um botão para tentar de novo estão em Painel de administração → Instância → Git.",
     "gitProviderOff": "O GitHub e o GitLab estão desativados nesta instância. Peça ao administrador da sua instância para ativá-los.",
     "gitProviderOffAdmin": "O GitHub e o GitLab estão desativados nesta instância. Ative-os em Painel de administração → Instância → Git.",
+    "capabilityUnavailable": "Este recurso não está disponível nesta instância. Peça ao administrador da sua instância para ativá-lo.",
     "instanceUsagePlanExhausted": "Você usou a cota de IA deste mês. Ela renova no dia 1º. Para continuar, adicione sua própria chave nas configurações.",
     "instanceUsagePlanNoAccess": "Sua conta não tem acesso à IA desta instância. Adicione sua própria chave nas configurações para usar Numo."
   },
@@ -1407,6 +1408,8 @@
     "ssoError": "Falha no login: o link pode ter expirado. Tente novamente no aplicativo de onde você veio.",
     "authTitle": "Confirme seu e-mail",
     "authIntro": "Enviamos um código por e-mail. Seu feedback aparece com um apelido.",
+    "authUnavailableTitle": "Login indisponível",
+    "authUnavailableBody": "Este quadro não consegue enviar o código por e-mail que confirma quem você é, então não dá para votar nem publicar. Você ainda pode ler tudo.",
     "authCodeTitle": "Confira seu e-mail",
     "authCodeIntro": "Digite o código enviado para <b>{email}</b>.",
     "emailPlaceholder": "Seu endereço de e-mail",
@@ -2173,6 +2176,7 @@
     "inviteChooseOrEmail": "Escolha alguém da lista ou digite um endereço de e-mail válido.",
     "invite": "Convidar",
     "inviteHint": "Enviaremos um convite por e-mail. A pessoa ainda não precisa ter uma conta minddy.",
+    "inviteHintNoEmail": "Esta instância não envia e-mails: quem tem conta encontra o convite na Caixa de entrada. Envie o link de convite para os outros.",
     "guestCount": "{used} de {limit} convidados neste projeto, incluindo convites pendentes.",
     "guestCountShort": "{used} de {limit}",
     "inviteLimitReached": "Seu plano permite até {limit} convidados por projeto.",
@@ -2191,6 +2195,7 @@
     "pending": "Pendente",
     "invitationDates": "Enviado em {sent}, expira em {expires}",
     "resendInvitation": "Reenviar convite",
+    "extendInvitation": "Prorrogar convite",
     "invitationResent": "Convite reenviado para {email}.",
     "invitationExtended": "O convite para {email} vale por mais 30 dias.",
     "manageInvitationAria": "Gerenciar o convite para {email}",
@@ -3956,6 +3961,7 @@
     "feedbackWizardTypeBoardDesc": "Um botão \"Feedback\" em seu aplicativo abre o quadro minddy: seus usuários postam e votam lá.",
     "feedbackWizardTypeApi": "Integração via API",
     "feedbackWizardTypeApiDesc": "Seu aplicativo coleta o feedback (formulário, suporte…) e o envia pela API, em nome do usuário.",
+    "feedbackNoEmailNote": "Esta instância não envia e-mails: os visitantes podem ler o quadro, mas só quem entra pelo seu aplicativo pode votar ou publicar.",
     "feedbackWizardSsoTitle": "Pré-identificar seus usuários?",
     "feedbackWizardSsoYes": "Sim, com SSO",
     "feedbackWizardSsoYesDesc": "Já conectados ao seu aplicativo, eles chegam ao quadro identificados.",
@@ -8233,5 +8239,12 @@
     "integration_network": "Esta instância só responde na sua rede ou VPN. Aplicativos conectados a ela podem enviar dados; um aplicativo publicado ou um serviço online não consegue acessá-la.",
     "feedback_local": "Esta instância só responde neste computador. Visitantes não conseguem abrir o quadro, e só um aplicativo rodando aqui pode enviar feedback.",
     "feedback_network": "Esta instância só responde na sua rede ou VPN. Só pessoas conectadas a ela podem abrir o quadro, e só aplicativos conectados a ela podem enviar feedback."
+  },
+  "Capabilities": {
+    "memberUnavailable": "Este recurso não está disponível nesta instância. Peça ao administrador da sua instância para ativá-lo.",
+    "adminMissing": "Este recurso está desativado nesta instância. Veja o que ele precisa em Painel de administração → Instância.",
+    "adminMisconfigured": "A configuração deste recurso está incompleta nesta instância. Veja o que falta em Painel de administração → Instância.",
+    "openAdmin": "Abrir o painel de administração",
+    "howToEnable": "Como ativar"
   }
 }
