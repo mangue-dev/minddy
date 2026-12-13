@@ -346,6 +346,7 @@
     "gitRelayUnavailableAdmin": "El relay de minddy no ha registrado esta instancia, así que no se pueden conectar GitHub ni GitLab. La causa y un botón para reintentar están en Panel de administración → Instancia → Git.",
     "gitProviderOff": "GitHub y GitLab están desactivados en esta instancia. Pide al administrador de tu instancia que los active.",
     "gitProviderOffAdmin": "GitHub y GitLab están desactivados en esta instancia. Actívalos en Panel de administración → Instancia → Git.",
+    "capabilityUnavailable": "Esta función no está disponible en esta instancia. Pide al administrador de tu instancia que la active.",
     "instanceUsagePlanExhausted": "Has agotado el saldo de IA de este mes. Se restablece el día 1. Para seguir, añade tu propia clave en los ajustes.",
     "instanceUsagePlanNoAccess": "Tu cuenta no tiene acceso a la IA de esta instancia. Añade tu propia clave en los ajustes para usar Numo."
   },
@@ -1407,6 +1408,8 @@
     "ssoError": "No se ha podido iniciar sesión: puede que el enlace haya caducado. Inténtalo de nuevo desde la aplicación de origen.",
     "authTitle": "Confirma tu correo electrónico",
     "authIntro": "Te enviamos un código por correo. Tus sugerencias se muestran con un alias.",
+    "authUnavailableTitle": "Inicio de sesión no disponible",
+    "authUnavailableBody": "Este tablero no puede enviar el código por correo que confirma quién eres, así que no puedes votar ni publicar. Puedes leerlo todo.",
     "authCodeTitle": "Revisa tu correo",
     "authCodeIntro": "Introduce el código enviado a <b>{email}</b>.",
     "emailPlaceholder": "Tu correo electrónico",
@@ -2173,6 +2176,7 @@
     "inviteChooseOrEmail": "Elige a alguien de la lista o introduce una dirección de correo electrónico válida.",
     "invite": "Invitar",
     "inviteHint": "Les enviaremos una invitación por correo electrónico. Todavía no necesitan una cuenta de minddy.",
+    "inviteHintNoEmail": "Esta instancia no envía correos: quien tiene cuenta encuentra la invitación en su Bandeja de entrada. Envía el enlace de invitación a los demás.",
     "guestCount": "{used} de {limit} invitados en este proyecto, invitaciones pendientes incluidas.",
     "guestCountShort": "{used} de {limit}",
     "inviteLimitReached": "Tu plan admite hasta {limit} invitados por proyecto.",
@@ -2191,6 +2195,7 @@
     "pending": "Pendiente",
     "invitationDates": "Enviada el {sent}, caduca el {expires}",
     "resendInvitation": "Reenviar invitación",
+    "extendInvitation": "Prolongar invitación",
     "invitationResent": "Invitación reenviada a {email}.",
     "invitationExtended": "La invitación de {email} dura 30 días más.",
     "manageInvitationAria": "Gestionar la invitación de {email}",
@@ -3956,6 +3961,7 @@
     "feedbackWizardTypeBoardDesc": "Un botón «Sugerencias» de tu aplicación abre el tablero de minddy, donde tus usuarios pueden publicar y votar.",
     "feedbackWizardTypeApi": "Integración de API",
     "feedbackWizardTypeApiDesc": "Tu aplicación recopila la sugerencia (mediante un formulario, soporte, etc.) y la envía a través de la API en nombre del usuario.",
+    "feedbackNoEmailNote": "Esta instancia no envía correos: los visitantes pueden leer el tablero, pero solo quienes inician sesión a través de tu aplicación pueden votar o publicar.",
     "feedbackWizardSsoTitle": "¿Quieres identificar a tus usuarios de antemano?",
     "feedbackWizardSsoYes": "Sí, con SSO",
     "feedbackWizardSsoYesDesc": "Como ya han iniciado sesión en tu aplicación, llegarán al tablero con su identidad verificada.",
@@ -8233,5 +8239,12 @@
     "integration_network": "Esta instancia solo responde en tu red o VPN. Las aplicaciones conectadas a ella pueden enviarle datos; una aplicación desplegada o un servicio en línea no puede llegar a ella.",
     "feedback_local": "Esta instancia solo responde en este ordenador. Los visitantes no pueden abrir el tablero y solo una aplicación que se ejecute aquí puede enviar sugerencias.",
     "feedback_network": "Esta instancia solo responde en tu red o VPN. Solo las personas conectadas a ella pueden abrir el tablero y solo las aplicaciones conectadas a ella pueden enviar sugerencias."
+  },
+  "Capabilities": {
+    "memberUnavailable": "Esta función no está disponible en esta instancia. Pide al administrador de tu instancia que la active.",
+    "adminMissing": "Esta función está desactivada en esta instancia. Mira lo que necesita en Panel de administración → Instancia.",
+    "adminMisconfigured": "La configuración de esta función está incompleta en esta instancia. Mira lo que falta en Panel de administración → Instancia.",
+    "openAdmin": "Abrir el panel de administración",
+    "howToEnable": "Cómo activarla"
   }
 }

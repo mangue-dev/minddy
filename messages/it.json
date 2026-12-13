@@ -346,6 +346,7 @@
     "gitRelayUnavailableAdmin": "Il relay di minddy non ha registrato questa istanza, quindi GitHub e GitLab non si possono collegare. La causa e un pulsante per riprovare sono in Dashboard amministratore → Istanza → Git.",
     "gitProviderOff": "GitHub e GitLab sono disattivati su questa istanza. Chiedi all'amministratore della tua istanza di attivarli.",
     "gitProviderOffAdmin": "GitHub e GitLab sono disattivati su questa istanza. Attivali in Dashboard amministratore → Istanza → Git.",
+    "capabilityUnavailable": "Questa funzione non è disponibile su questa istanza. Chiedi all'amministratore della tua istanza di attivarla.",
     "instanceUsagePlanExhausted": "Hai esaurito il credito IA di questo mese. Si azzera il 1°. Per continuare, aggiungi la tua chiave nelle impostazioni.",
     "instanceUsagePlanNoAccess": "Il tuo account non ha accesso all’IA di questa istanza. Aggiungi la tua chiave nelle impostazioni per usare Numo."
   },
@@ -1407,6 +1408,8 @@
     "ssoError": "Accesso non riuscito: il link potrebbe essere scaduto. Riprova dall'app da cui provieni.",
     "authTitle": "Conferma la tua email",
     "authIntro": "Ti inviamo un codice via email. Il feedback viene pubblicato con uno pseudonimo.",
+    "authUnavailableTitle": "Accesso non disponibile",
+    "authUnavailableBody": "Questa bacheca non può inviare il codice via email che conferma chi sei, quindi non puoi votare né pubblicare. Puoi comunque leggere tutto.",
     "authCodeTitle": "Controlla la tua email",
     "authCodeIntro": "Inserisci il codice inviato a <b>{email}</b>.",
     "emailPlaceholder": "Il tuo indirizzo email",
@@ -2173,6 +2176,7 @@
     "inviteChooseOrEmail": "Scegli una persona dall'elenco o inserisci un indirizzo email valido.",
     "invite": "Invita",
     "inviteHint": "Gli invieremo un invito via email. Non serve che abbiano già un account minddy.",
+    "inviteHintNoEmail": "Questa istanza non invia email: chi ha un account trova l'invito nella Posta in arrivo. Manda il link di invito agli altri.",
     "guestCount": "{used} di {limit} ospiti in questo progetto, inviti in attesa inclusi.",
     "guestCountShort": "{used} di {limit}",
     "inviteLimitReached": "Il tuo piano prevede al massimo {limit} ospiti per progetto.",
@@ -2191,6 +2195,7 @@
     "pending": "In attesa",
     "invitationDates": "Inviato il {sent}, scade il {expires}",
     "resendInvitation": "Invia di nuovo l'invito",
+    "extendInvitation": "Prolunga l'invito",
     "invitationResent": "Invito inviato di nuovo a {email}.",
     "invitationExtended": "L'invito per {email} vale altri 30 giorni.",
     "manageInvitationAria": "Gestisci l'invito per {email}",
@@ -3956,6 +3961,7 @@
     "feedbackWizardTypeBoardDesc": "Un pulsante «Feedback» nella tua app apre la bacheca minddy, dove gli utenti possono pubblicare e votare.",
     "feedbackWizardTypeApi": "Integrazione API",
     "feedbackWizardTypeApiDesc": "La tua app raccoglie il feedback (modulo, supporto…) e lo invia tramite l'API, a nome dell'utente.",
+    "feedbackNoEmailNote": "Questa istanza non invia email: i visitatori possono leggere la bacheca, ma solo chi accede tramite la tua app può votare o pubblicare.",
     "feedbackWizardSsoTitle": "Pre-identificare gli utenti?",
     "feedbackWizardSsoYes": "Sì, con SSO",
     "feedbackWizardSsoYesDesc": "Se hanno già effettuato l'accesso alla tua app, arrivano sulla bacheca già identificati.",
@@ -8233,5 +8239,12 @@
     "integration_network": "Questa istanza risponde solo sulla tua rete o VPN. Le app connesse possono inviarle dati; un'app pubblicata o un servizio online non possono raggiungerla.",
     "feedback_local": "Questa istanza risponde solo su questo computer. I visitatori non possono aprire la bacheca e solo un'app in esecuzione qui può inviare feedback.",
     "feedback_network": "Questa istanza risponde solo sulla tua rete o VPN. Solo le persone connesse possono aprire la bacheca e solo le app connesse possono inviare feedback."
+  },
+  "Capabilities": {
+    "memberUnavailable": "Questa funzione non è disponibile su questa istanza. Chiedi all'amministratore della tua istanza di attivarla.",
+    "adminMissing": "Questa funzione è disattivata su questa istanza. Vedi cosa le serve in Dashboard amministratore → Istanza.",
+    "adminMisconfigured": "La configurazione di questa funzione è incompleta su questa istanza. Vedi cosa manca in Dashboard amministratore → Istanza.",
+    "openAdmin": "Apri la dashboard amministratore",
+    "howToEnable": "Come attivarla"
   }
 }

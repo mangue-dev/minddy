@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { PublicIdentity } from "@/lib/feedback/types";
 import { logoutAction } from "./actions";
-import { FeedbackAuthDialog } from "./feedback-auth";
+import { FeedbackAuthDialog, useVisitorSignInAvailable } from "./feedback-auth";
 import { IdentityAvatar } from "./feedback-bits";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 
@@ -36,8 +36,11 @@ export function HeaderIdentity({
   const router = useRouter();
   const [authOpen, setAuthOpen] = useState(false);
   const [pending, startTransition] = useTransition();
+  const signInAvailable = useVisitorSignInAvailable();
 
   if (!identity) {
+    // Without application email there is no way to sign in (MIN-863).
+    if (!signInAvailable) return null;
     return (
       <>
         <Button variant="outline" size="sm" onClick={() => setAuthOpen(true)}>

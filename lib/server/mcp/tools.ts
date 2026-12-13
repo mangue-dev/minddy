@@ -140,7 +140,7 @@ import {
 import { decodeIntegrationField } from "@/lib/server/integration-content";
 import { WEBHOOK_EVENTS, WEBHOOK_SCOPES } from "@/lib/server/webhooks";
 import { SITE_URL } from "@/lib/site";
-import { publicReachability } from "@/lib/server/capabilities";
+import { CAPABILITY_UNAVAILABLE, capabilityUnavailableToolText, isCapabilityUnavailableError, publicReachability } from "@/lib/server/capabilities";
 import {
   downloadAttachment,
   signedAttachmentUrl,
@@ -506,8 +506,20 @@ const ROUTINE_FAILURE_CODES: Record<RoutineErrorKey, string> = {
   invalidSchedule: "invalid_params",
   noFieldsToUpdate: "invalid_params",
   invalidTrigger: "invalid_params",
+  schedulerUnavailable: CAPABILITY_UNAVAILABLE,
   databaseError: "database_error",
 };
+
+/**
+ * A forge call that threw: `capability_unavailable` when this instance no
+ * longer offers the forge (MIN-863), the tool's own code otherwise.
+ */
+function forgeFailure(code: string, error: unknown): ToolResult {
+  if (isCapabilityUnavailableError(error)) {
+    return fail(CAPABILITY_UNAVAILABLE, capabilityUnavailableToolText(error.capabilityStatus.id));
+  }
+  return fail(code, (error as Error).message);
+}
 
 function routineFailure(r: { errorKey: RoutineErrorKey; message: string }): ToolResult {
   return fail(ROUTINE_FAILURE_CODES[r.errorKey], r.message);
@@ -1629,7 +1641,7 @@ export function registerMinddyTools(
       try {
         target = await resolveLinkedRepository(scope.access.project.id);
       } catch (e) {
-        return fail("git_link_invalid", (e as Error).message);
+        return forgeFailure("git_link_invalid", e);
       }
       if (!target) {
         return fail("no_repository", "This project has no linked repository.");
@@ -1680,7 +1692,7 @@ export function registerMinddyTools(
           },
         });
       } catch (e) {
-        return fail("github_error", (e as Error).message);
+        return forgeFailure("github_error", e);
       }
     },
   );
@@ -1831,7 +1843,7 @@ export function registerMinddyTools(
           issue_status: result.status,
         });
       } catch (e) {
-        return fail("forge_error", (e as Error).message);
+        return forgeFailure("forge_error", e);
       }
     },
   );

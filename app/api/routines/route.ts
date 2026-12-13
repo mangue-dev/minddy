@@ -35,6 +35,7 @@ export const ROUTINE_ERROR_STATUS: Record<RoutineErrorKey, number> = {
   invalidTrigger: 400,
   unknownTimezone: 400,
   noFieldsToUpdate: 400,
+  schedulerUnavailable: 503,
   databaseError: 500,
 };
 

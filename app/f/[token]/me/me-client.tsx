@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { PublicIdentity, PublicPost, PublicProject } from "@/lib/feedback/types";
-import { FeedbackAuthDialog } from "../feedback-auth";
+import { FeedbackAuthDialog, useVisitorSignInAvailable } from "../feedback-auth";
 import { BackToBoardLink, FeedbackPostRow, UnpublishedBadge } from "../feedback-bits";
 
 export interface MyFeedbackItem {
@@ -40,6 +40,7 @@ export function MyFeedbackClient({
 }) {
   const t = useTranslations("PublicFeedback");
   const [authOpen, setAuthOpen] = useState(false);
+  const signInAvailable = useVisitorSignInAvailable();
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pb-16 pt-5 desktop:px-0">
@@ -48,11 +49,17 @@ export function MyFeedbackClient({
       {!identity ? (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed px-6 py-12 text-center">
           <HugeiconsIcon icon={UserCircleIcon} className="size-5 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">{t("meSignInPrompt")}</p>
-          <Button variant="outline" onClick={() => setAuthOpen(true)}>
-            {t("signIn")}
-          </Button>
-          <FeedbackAuthDialog token={token} open={authOpen} onOpenChange={setAuthOpen} />
+          {signInAvailable ? (
+            <>
+              <p className="text-sm text-muted-foreground">{t("meSignInPrompt")}</p>
+              <Button variant="outline" onClick={() => setAuthOpen(true)}>
+                {t("signIn")}
+              </Button>
+              <FeedbackAuthDialog token={token} open={authOpen} onOpenChange={setAuthOpen} />
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("authUnavailableBody")}</p>
+          )}
         </div>
       ) : (
         <>

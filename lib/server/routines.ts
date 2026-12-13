@@ -10,6 +10,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { decodeRoutine, encodeRoutine, routineContentValues } from
   "@/lib/server/routine-content";
 import { getProjectAccess, hasProjectAccess } from "@/lib/server/project-access";
+import { capability } from "@/lib/server/capabilities";
 import { softDeleteItem } from "@/lib/server/trash";
 import { syncDescriptionWrite } from "@/lib/server/description-collaboration";
 import { promptToMarkdown } from "@/lib/prompt-document";
@@ -97,6 +98,7 @@ export type RoutineErrorKey =
   | "invalidSchedule"
   | "unknownTimezone"
   | "noFieldsToUpdate"
+  | "schedulerUnavailable"
   | "databaseError";
 
 export type RoutineResult<T> =
@@ -243,6 +245,10 @@ export async function createRoutine(
   // Guard BEFORE everything else: no need to validate a cadence that we are going to
   // refuse, and the refusal must be the same regardless of the door.
   if (!access.isOwner) return { ok: false, status: 403, errorKey: "ownerOnly" };
+  // A routine runs from the scheduler; without one it would never run (MIN-863).
+  if (!capability("scheduler").configured) {
+    return { ok: false, status: 503, errorKey: "schedulerUnavailable" };
+  }
 
   const prompt = input.prompt?.trim() ?? "";
   if (!prompt) return { ok: false, status: 400, errorKey: "promptRequired" };
@@ -364,6 +370,11 @@ export async function updateRoutine(
   const access = await getProjectAccess(input.actorId, current.project_id as string);
   if (!access) return { ok: false, status: 404, errorKey: "routineNotFound" };
   if (!access.isOwner) return { ok: false, status: 403, errorKey: "ownerOnly" };
+  // Resuming a paused routine needs the scheduler that runs it (MIN-863);
+  // pausing, editing and deleting stay open.
+  if (input.enabled === true && current.enabled !== true && !capability("scheduler").configured) {
+    return { ok: false, status: 503, errorKey: "schedulerUnavailable" };
+  }
   const routine = await decodeRoutine(current, input.actorId) as unknown as Routine;
 
   const updates: Record<string, unknown> = {};

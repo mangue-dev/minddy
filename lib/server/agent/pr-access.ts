@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getTranslations } from "next-intl/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import type { ForgeActor } from "@/lib/server/git/forge-actor";
+import { capabilityUnavailableResponse, isCapabilityUnavailableError } from "@/lib/server/capabilities";
 import { isForgeApiError } from "./forge";
 import { PrOperationInProgressError } from "./pr-operation-lock";
 import { resolvePrScope, type PrScope } from "./pr-scope";
@@ -117,8 +118,12 @@ export async function authorizePrRequest(
   return { ok: true, scope, userId: auth.user.id, supabase: auth.supabase };
 }
 
-/** Forge error → HTTP status (502 = the forge responded no, 500 = us). */
-export function forgeErrorResponse(err: unknown): NextResponse {
+/**
+ * Forge error → HTTP status (502 = the forge responded no, 500 = us, 503 =
+ * this instance no longer offers the repository's forge, MIN-863).
+ */
+export async function forgeErrorResponse(err: unknown): Promise<NextResponse> {
+  if (isCapabilityUnavailableError(err)) return capabilityUnavailableResponse(err.capabilityStatus.id);
   if (!isForgeApiError(err)) {
     return NextResponse.json(
       { error: (err as Error).message, code: "internalError" },
@@ -146,7 +151,7 @@ export function forgeErrorResponse(err: unknown): NextResponse {
 }
 
 /** A gesture already running on this PR answers 409; anything else is a forge error. */
-export function prOperationErrorResponse(err: unknown): NextResponse {
+export async function prOperationErrorResponse(err: unknown): Promise<NextResponse> {
   if (err instanceof PrOperationInProgressError) {
     return NextResponse.json({ error: err.message, code: "operationInProgress" }, { status: 409 });
   }

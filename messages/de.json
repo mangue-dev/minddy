@@ -346,6 +346,7 @@
     "gitRelayUnavailableAdmin": "Das Relay von minddy hat diese Instanz nicht registriert, daher lassen sich GitHub und GitLab nicht verbinden. Die Ursache und eine Schaltfläche für einen neuen Versuch findest du unter Admin-Dashboard → Instanz → Git.",
     "gitProviderOff": "GitHub und GitLab sind auf dieser Instanz ausgeschaltet. Bitte den Administrator deiner Instanz, sie zu aktivieren.",
     "gitProviderOffAdmin": "GitHub und GitLab sind auf dieser Instanz ausgeschaltet. Aktiviere sie unter Admin-Dashboard → Instanz → Git.",
+    "capabilityUnavailable": "Diese Funktion ist auf dieser Instanz nicht verfügbar. Bitte den Administrator deiner Instanz, sie zu aktivieren.",
     "instanceUsagePlanExhausted": "Du hast das KI-Kontingent dieses Monats aufgebraucht. Es wird am 1. zurückgesetzt. Um weiterzumachen, füge in den Einstellungen deinen eigenen Schlüssel hinzu.",
     "instanceUsagePlanNoAccess": "Dein Konto hat keinen Zugriff auf die KI dieser Instanz. Füge in den Einstellungen deinen eigenen Schlüssel hinzu, um Numo zu nutzen."
   },
@@ -1407,6 +1408,8 @@
     "ssoError": "Anmeldung fehlgeschlagen: Der Link ist möglicherweise abgelaufen. Versuche es erneut über die App, von der du gekommen bist.",
     "authTitle": "Bestätige deine E-Mail-Adresse",
     "authIntro": "Wir senden dir einen Code per E-Mail. Dein Feedback erscheint unter einem Pseudonym.",
+    "authUnavailableTitle": "Anmeldung nicht verfügbar",
+    "authUnavailableBody": "Dieses Board kann den E-Mail-Code nicht senden, der bestätigt, wer du bist. Abstimmen und Posten gehen deshalb nicht, lesen kannst du alles.",
     "authCodeTitle": "Sieh in deinem Postfach nach",
     "authCodeIntro": "Gib den Code ein, den wir an <b>{email}</b> gesendet haben.",
     "emailPlaceholder": "Deine E-Mail-Adresse",
@@ -2173,6 +2176,7 @@
     "inviteChooseOrEmail": "Wähle eine Person aus der Liste oder gib eine gültige E-Mail-Adresse ein.",
     "invite": "Einladen",
     "inviteHint": "Wir senden der Person eine Einladung per E-Mail. Sie braucht noch kein minddy-Konto.",
+    "inviteHintNoEmail": "Diese Instanz verschickt keine E-Mails: Wer ein Konto hat, findet die Einladung im Posteingang. Schick den anderen den Einladungslink.",
     "guestCount": "{used} von {limit} Gästen in diesem Projekt, einschließlich ausstehender Einladungen.",
     "guestCountShort": "{used} von {limit}",
     "inviteLimitReached": "Dein Plan erlaubt höchstens {limit} Gäste pro Projekt.",
@@ -2191,6 +2195,7 @@
     "pending": "Ausstehend",
     "invitationDates": "Gesendet am {sent}, läuft ab am {expires}",
     "resendInvitation": "Einladung erneut senden",
+    "extendInvitation": "Einladung verlängern",
     "invitationResent": "Einladung erneut an {email} gesendet.",
     "invitationExtended": "Die Einladung für {email} gilt jetzt 30 Tage länger.",
     "manageInvitationAria": "Einladung für {email} verwalten",
@@ -3956,6 +3961,7 @@
     "feedbackWizardTypeBoardDesc": "Ein „Feedback“-Button in deiner App öffnet das minddy-Board: Deine Nutzer reichen dort Beiträge ein und stimmen ab.",
     "feedbackWizardTypeApi": "API-Integration",
     "feedbackWizardTypeApiDesc": "Deine App sammelt das Feedback (Formular, Support…) und übermittelt es über die API im Namen des Nutzers.",
+    "feedbackNoEmailNote": "Diese Instanz verschickt keine E-Mails: Besucher können das Board lesen, aber nur wer über deine App angemeldet ist, kann abstimmen oder posten.",
     "feedbackWizardSsoTitle": "Deine Nutzer vorab identifizieren?",
     "feedbackWizardSsoYes": "Ja, mit SSO",
     "feedbackWizardSsoYesDesc": "Bereits in deiner App angemeldet, landen sie identifiziert auf dem Board.",
@@ -8233,5 +8239,12 @@
     "integration_network": "Diese Instanz antwortet nur in deinem Netzwerk oder VPN. Damit verbundene Apps können Daten an sie senden; eine bereitgestellte App oder ein Onlinedienst erreicht sie nicht.",
     "feedback_local": "Diese Instanz antwortet nur auf diesem Computer. Besucher können das Board nicht öffnen, und nur eine App, die hier läuft, kann Feedback senden.",
     "feedback_network": "Diese Instanz antwortet nur in deinem Netzwerk oder VPN. Nur damit verbundene Personen können das Board öffnen, und nur damit verbundene Apps können Feedback senden."
+  },
+  "Capabilities": {
+    "memberUnavailable": "Diese Funktion ist auf dieser Instanz nicht verfügbar. Bitte den Administrator deiner Instanz, sie zu aktivieren.",
+    "adminMissing": "Diese Funktion ist auf dieser Instanz ausgeschaltet. Was sie braucht, siehst du unter Admin-Dashboard → Instanz.",
+    "adminMisconfigured": "Diese Funktion ist auf dieser Instanz unvollständig eingerichtet. Was fehlt, siehst du unter Admin-Dashboard → Instanz.",
+    "openAdmin": "Admin-Dashboard öffnen",
+    "howToEnable": "So aktivierst du sie"
   }
 }

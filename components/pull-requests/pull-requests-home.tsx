@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { GitPullRequestIcon } from "@hugeicons/core-free-icons";
 import { AppContentHeader } from "@/components/app-content-header";
+import { CapabilityNotice } from "@/components/capability-notice";
 import { EmptyScene } from "@/components/empty-scene";
 import { GitConnectWizard, useLinkableProjects } from "@/components/git/git-connect-wizard";
 import { PAGE_SCROLL } from "@/components/page-heading";
@@ -11,6 +12,7 @@ import { PageScroll } from "@/components/page-scroll";
 import { Button } from "@/components/ui/button";
 import type { MessageKey } from "@/lib/i18n-keys";
 import { useProjects } from "@/lib/projects-context";
+import { GIT_CAPABILITIES, useGitAvailable } from "@/lib/use-capability";
 import type { PullRequestSection } from "@/lib/pull-request-sections";
 
 /** The review queues the home counts: the sections that hold open pull requests. */
@@ -61,7 +63,10 @@ export function PullRequestsHome({
   // A queue with nothing open has nothing to show or to open.
   const openQueues = HOME_QUEUES.filter((queue) => queueCounts[queue] > 0);
   const noRepository = linkedProjectIds.length === 0;
-  const canLink = linkable.length > 0;
+  // Without GitHub or GitLab on this instance (MIN-863), no new repository
+  // can be linked; the repositories linked earlier keep their queues.
+  const gitAvailable = useGitAvailable();
+  const canLink = gitAvailable && linkable.length > 0;
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col" data-testid="pull-requests-home">
@@ -88,7 +93,9 @@ export function PullRequestsHome({
                 </span>
               </Button>
             ))}
-            {noRepository && !canLink && projects.length > 0 ? (
+            {noRepository && !gitAvailable ? (
+              <CapabilityNotice capability={GIT_CAPABILITIES} className="w-full items-center text-center" />
+            ) : noRepository && !canLink && projects.length > 0 ? (
               <p className="w-full text-sm text-muted-foreground">{t("homeLinkOwnerOnly")}</p>
             ) : null}
           </EmptyScene>

@@ -5,6 +5,7 @@ import {
   Cancel01Icon,
   CrownIcon,
   MailSend01Icon,
+  Clock01Icon,
   MoreHorizontalIcon,
   RefreshIcon,
   UserAdd01Icon,
@@ -60,6 +61,7 @@ import { AppTooltip } from "@/components/ui/app-tooltip";
 import { ShareLinkField } from "@/components/pages/share-choices";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInviteLinkQuery } from "@/lib/use-invite-link-query";
+import { useCapability } from "@/lib/use-capability";
 
 function displayName(m: Pick<Member, "email" | "full_name">): string {
   return resolveDisplayName(m);
@@ -340,6 +342,10 @@ export function ProjectMembers({
   const tc = useTranslations("Common");
   const tb = useTranslations("Billing");
   const format = useFormatter();
+  // Without application email (MIN-855, MIN-863) an invitation reaches an
+  // account through its Inbox and anyone else through the invite link: the
+  // form says so, and "resend" only extends the invitation.
+  const emailAvailable = useCapability("transactionalEmail") === "available";
   const purchasesHidden = usePurchasesHidden();
   const { user } = useAuth();
   const {
@@ -593,7 +599,7 @@ export function ProjectMembers({
           {/* The panel is a narrow column opened to act: the settings keep the explanation. */}
           {!panel && (
             <p className="mt-2 text-xs text-muted-foreground">
-              {t("inviteHint")} {t("rolesHint")}
+              {emailAvailable ? t("inviteHint") : t("inviteHintNoEmail")} {t("rolesHint")}
             </p>
           )}
           {/* As long as the list loads, `guestsUsed` is 0 because we haven't received ANYTHING yet — not because the project is empty. Showing the
@@ -826,8 +832,8 @@ export function ProjectMembers({
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem onSelect={() => resend(inv.id, inv.invited_email)}>
-                              <HugeiconsIcon icon={MailSend01Icon} />
-                              {t("resendInvitation")}
+                              <HugeiconsIcon icon={emailAvailable ? MailSend01Icon : Clock01Icon} />
+                              {emailAvailable ? t("resendInvitation") : t("extendInvitation")}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               variant="destructive"

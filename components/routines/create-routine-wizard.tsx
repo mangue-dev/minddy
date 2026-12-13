@@ -257,9 +257,11 @@ export function CreateRoutineWizard({
       // A known code is translated; the rest is said as it is rather than being
       // replaced by a vague sentence.
       setError(
-        code && ROUTINE_ERROR_KEYS.has(code)
-          ? t(`error_${code}` as "error_ownerOnly")
-          : (err as Error).message,
+        code === "schedulerUnavailable"
+          ? t("unavailableScheduler")
+          : code && ROUTINE_ERROR_KEYS.has(code)
+            ? t(`error_${code}` as "error_ownerOnly")
+            : (err as Error).message,
       );
     } finally {
       if (session === sessionRef.current) setCreating(false);

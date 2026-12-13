@@ -1,5 +1,6 @@
 import "server-only";
 import { abortableReadClient } from "./abortable-read-client";
+import { capabilityUnavailableToolText, isCapabilityUnavailableError } from "@/lib/server/capabilities";
 import { mcpToolIsReadOnly } from "@/lib/server/mcp-client";
 import { guardProactiveTool } from "./proactive-guard";
 import { runsUnderBackgroundGuard, turnToolRefusal } from "@/lib/server/numo/turn-tool-access";
@@ -142,6 +143,11 @@ async function executeToolUnlisted(
   try {
     return await dispatchTool(toolName, args, ctx);
   } catch (error) {
+    // A forge helper throws when this instance no longer offers GitHub or
+    // GitLab (MIN-863): say so with the stable code rather than a failure.
+    if (isCapabilityUnavailableError(error)) {
+      return toolError(capabilityUnavailableToolText(error.capabilityStatus.id));
+    }
     console.error("[assistant] tool_execution_failed", { tool: toolName, error: errorClass(error) });
     return toolError("Tool execution failed");
   }

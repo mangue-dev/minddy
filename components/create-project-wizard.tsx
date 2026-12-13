@@ -43,6 +43,7 @@ import { putSeedHandoff } from "@/lib/project-seed-handoff";
 import { MAX_IMPORT_CSV_BYTES } from "@/lib/import/types";
 import { getRepoProvider } from "@/lib/repo-providers";
 import { GitConnectWizard } from "@/components/git/git-connect-wizard";
+import { useGitAvailable } from "@/lib/use-capability";
 import { ProjectOrb } from "@/components/project-orb";
 import {
   ProjectIconPicker,
@@ -201,7 +202,13 @@ export function CreateProjectWizard({
   const aiAvailable = useAiRoleAvailable("llm");
   const smartAssignEnabled = aiAvailable && smartAssignChoice;
 
-  const steps = PROJECT_WIZARD_STEPS;
+  // Without GitHub or GitLab on this instance (MIN-863), no repository can be
+  // chosen, so the Git step is not part of the wizard.
+  const gitAvailable = useGitAvailable();
+  const steps = useMemo<readonly ProjectWizardStep[]>(
+    () => gitAvailable ? PROJECT_WIZARD_STEPS : PROJECT_WIZARD_STEPS.filter((id) => id !== "git"),
+    [gitAvailable],
+  );
   const step: ProjectWizardStep = steps[Math.min(stepIndex, steps.length - 1)];
 
   /** The primer as it is at this moment — deduced, never stored two
@@ -258,14 +265,14 @@ export function CreateProjectWizard({
     setCsvLost(draft.seed?.kind === "import");
     setSmartAssignEnabled(draft.smartAssignEnabled);
     setDraftExists(true);
-    setStepIndex(
-      resume.fromGit
-        ? PROJECT_WIZARD_STEPS.indexOf("git")
-        : stepIndexOf(draft),
-    );
+    // A draft saved at the Git step resumes at the next one when this
+    // instance no longer offers Git.
+    const saved: ProjectWizardStep = resume.fromGit ? "git" : PROJECT_WIZARD_STEPS[stepIndexOf(draft)];
+    const index = steps.indexOf(saved);
+    setStepIndex(index >= 0 ? index : steps.indexOf("seed"));
     setGitResumeConnectionId(resume.connectionId);
     setGitWizardOpen(resume.connectionId !== null);
-  }, [resume]);
+  }, [resume, steps]);
 
   // Wizard's Funnel (MIN-78): opening, step seen, abandonment. Without
   // “abandoned”, we would only see the projects created — never the step that

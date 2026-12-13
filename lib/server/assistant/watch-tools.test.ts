@@ -103,6 +103,8 @@ const kept = (overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Reminders fire from the scheduler (MIN-863); the suite has one by default.
+  vi.stubEnv("CRON_SECRET", "test-cron-secret");
   H.issueStatus = "in_progress";
   H.getProjectAccess.mockResolvedValue({
     project: { id: PROJECT, key: "MIN" }, role: "reader", isOwner: false, canWrite: false, canComment: false,
@@ -142,6 +144,14 @@ describe("Numo reminder tools (MIN-923)", () => {
       conversationId: "conversation-1",
       timezone: "Europe/Paris",
     }));
+  });
+
+  it("refuses with capability_unavailable on an instance without a scheduler", async () => {
+    vi.stubEnv("CRON_SECRET", "");
+    const result = await executeTool("create_watch", issueDone, context());
+    expect(result.success).toBe(false);
+    expect(JSON.stringify(result.result)).toContain("capability_unavailable");
+    expect(H.createNumoWatch).not.toHaveBeenCalled();
   });
 
   it("refuses to wait for a status the issue already has", async () => {
