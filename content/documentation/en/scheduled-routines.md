@@ -120,6 +120,6 @@ An occurrence that ends normally does not notify you. When it finds something yo
 
 A scheduled occurrence starts only while the instance’s scheduler runs. If the instance was stopped at the scheduled time, or a local instance’s computer was asleep, the occurrence runs once when the instance is back, and its run reads **Ran late: the instance wasn't running at the scheduled time**. Several missed occurrences give one late run, not one each. On an instance that runs on your own computer, the cadence fields of a routine say so.
 
-The cap applies when an included monthly budget is available; an uncapped personal-key mode does not acquire an artificial monthly allowance.
+The cap applies when an included monthly budget is available; an uncapped personal-key mode does not acquire an artificial monthly allowance. A self-hosted instance has no included budget, so its routines show no **Spending cap**.
 
 Project automations from earlier versions no longer run and are not converted into routines. Read the [transition guide](/docs/automation-settings) to recreate a workflow as a routine.

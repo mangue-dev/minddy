@@ -122,4 +122,4 @@ Un’occorrenza programmata parte solo mentre lo scheduler dell’istanza è in 
 
 Le automazioni di progetto delle versioni precedenti non vengono più eseguite e non sono convertite in routine. Leggi la [guida alla transizione](/docs/automation-settings) per ricreare un workflow come routine.
 
-Il limite si applica quando è disponibile un budget mensile incluso; una modalità illimitata con chiave personale non riceve un budget mensile artificiale.
+Il limite si applica quando è disponibile un budget mensile incluso; una modalità illimitata con chiave personale non riceve un budget mensile artificiale. Un’istanza self-hosted non ha un budget incluso, quindi le sue routine non mostrano il **Limite di spesa**.

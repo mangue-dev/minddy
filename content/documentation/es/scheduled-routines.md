@@ -122,4 +122,4 @@ Una ocurrencia programada solo arranca mientras el planificador de la instancia 
 
 Las automatizaciones de proyecto de versiones anteriores ya no se ejecutan y no se convierten en rutinas. Lee la [guía de transición](/docs/automation-settings) para recrear un flujo como rutina.
 
-El límite se aplica cuando hay presupuesto mensual incluido; el modo sin límite con clave personal no recibe un presupuesto mensual artificial.
+El límite se aplica cuando hay presupuesto mensual incluido; el modo sin límite con clave personal no recibe un presupuesto mensual artificial. Una instancia autoalojada no tiene presupuesto incluido, así que sus rutinas no muestran **Límite de gasto**.

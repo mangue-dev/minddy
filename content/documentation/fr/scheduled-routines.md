@@ -122,4 +122,4 @@ Une occurrence programmée ne démarre que pendant que le planificateur de l’i
 
 Les automatisations de projet des versions précédentes ne s’exécutent plus et ne sont pas converties en routines. Lisez le [guide de transition](/docs/automation-settings) pour recréer un workflow sous forme de routine.
 
-Ce plafond s’applique lorsqu’un budget mensuel inclus est disponible ; un mode sans plafond utilisant une clé personnelle ne reçoit pas de budget mensuel artificiel.
+Ce plafond s’applique lorsqu’un budget mensuel inclus est disponible ; un mode sans plafond utilisant une clé personnelle ne reçoit pas de budget mensuel artificiel. Une instance auto-hébergée n’a pas de budget inclus : ses routines n’affichent pas de **Plafond de dépense**.

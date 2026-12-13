@@ -150,6 +150,18 @@ describe("ensureForgeRelayProvisioned", () => {
     expect(await provisioning.ensureForgeRelayProvisioned()).toBe(false);
   });
 
+  it("stops serving a loaded identity as soon as the relay is turned off live", async () => {
+    seedExistingIdentity();
+    expect(await provisioning.loadProvisionedRelayConfig()).toBe(true);
+    // The admin dashboard writes MINDDY_FORGE_RELAY into the process environment.
+    process.env.MINDDY_FORGE_RELAY = "0";
+    expect(provisioning.getProvisionedRelayConfig()).toBeNull();
+    expect(provisioning.getProvisionedWebhookSecret()).toBeNull();
+
+    delete process.env.MINDDY_FORGE_RELAY;
+    expect(provisioning.getProvisionedRelayConfig()).toMatchObject({ instanceId: INSTANCE_ID });
+  });
+
   it("defers to explicit environment variables without touching the database", async () => {
     process.env.MINDDY_FORGE_RELAY_URL = "https://env.example.com";
     process.env.MINDDY_FORGE_RELAY_INSTANCE_ID = "env-instance";

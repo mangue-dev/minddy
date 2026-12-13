@@ -122,4 +122,4 @@ Uma ocorrência agendada só começa enquanto o agendador da instância está ro
 
 As automações de projeto de versões anteriores não são mais executadas e não são convertidas em rotinas. Leia o [guia de transição](/docs/automation-settings) para recriar um fluxo como rotina.
 
-O limite vale quando há orçamento mensal incluído; o modo sem limite com chave pessoal não recebe um orçamento mensal artificial.
+O limite vale quando há orçamento mensal incluído; o modo sem limite com chave pessoal não recebe um orçamento mensal artificial. Uma instância auto-hospedada não tem orçamento incluído, então as rotinas dela não mostram o **Limite de gastos**.

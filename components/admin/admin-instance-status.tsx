@@ -4,7 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert02Icon, ArrowDown01Icon, CancelCircleIcon, Refresh01Icon } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -26,6 +26,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { ReauthDialog, SaveError, useGuardedWrite, type ErrorKeys } from "@/components/admin/admin-guarded-write";
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
 import type { CapabilityId, CapabilityStatus } from "@/lib/capabilities";
+import { CAPABILITY_DOCUMENTATION } from "@/lib/capability-availability";
+import { documentationHref } from "@/lib/documentation-core.mjs";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { LOCAL_INSTANCE_ORIGIN } from "@/lib/desktop/local-account";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -42,6 +44,7 @@ import {
   type InstanceUpdateView,
 } from "@/lib/instance-ops";
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
+import { instanceFeatureOrder } from "@/lib/admin-tabs";
 import { useAdminCapabilities } from "@/lib/use-admin-capabilities";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
@@ -250,11 +253,6 @@ function serviceCondition(service: InstanceServiceView): ServiceCondition {
   if (service.state === "restarting") return "restarting";
   return "stopped";
 }
-
-const CAPABILITY_ORDER: CapabilityId[] = [
-  "supabase", "storage", "scheduler", "authEmail", "transactionalEmail", "managedAi", "instanceAi", "github", "gitlab",
-  "webPush", "apns", "wns", "analytics", "managedBilling",
-];
 
 export function AdminInstanceStatus({
   ops,
@@ -566,16 +564,20 @@ const STATE_TONES: Record<CapabilityStatus["state"], "ok" | "warn" | "bad"> = {
 
 function FeaturesGroup({ variableKeys }: { variableKeys: ReadonlySet<string> }) {
   const t = useTranslations("Admin");
+  const tCapabilities = useTranslations("Capabilities");
   const { statuses, cloud } = useAdminCapabilities();
   const [showOff, setShowOff] = useState(false);
-  // One shared AI per edition (MIN-860): Minddy Cloud's included AI, or the
-  // instance AI of a self-hosted instance. The other never applies here.
-  const hidden: CapabilityId = cloud ? "instanceAi" : "managedAi";
+  const locale = useLocale();
   const ordered = useMemo(
-    () => CAPABILITY_ORDER.filter((id) => id !== hidden)
+    () => instanceFeatureOrder(cloud)
       .map((id) => statuses?.[id]).filter((entry): entry is CapabilityStatus => !!entry),
-    [statuses, hidden],
+    [statuses, cloud],
   );
+  // The manual section that says how to turn a feature on (MIN-1151).
+  const howToEnable = (id: CapabilityId) => {
+    const docs = CAPABILITY_DOCUMENTATION[id];
+    return documentationHref(docs.id, locale, { edition: cloud ? "cloud" : "self-hosted", section: docs.section });
+  };
   if (!statuses) return <Skeleton className="h-40 rounded-xl" />;
   const incomplete = ordered.filter((entry) => entry.state === "incomplete");
   const working = ordered.filter((entry) => entry.configured);
@@ -630,7 +632,14 @@ function FeaturesGroup({ variableKeys }: { variableKeys: ReadonlySet<string> }) 
               {off.map((entry) => (
                 <li key={entry.id} className="flex items-center justify-between gap-3">
                   {t(`health.capabilities.${entry.id}`)}
-                  <span className="text-xs text-muted-foreground">{t("health.featureState.disabled")}</span>
+                  <a
+                    href={howToEnable(entry.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded text-xs text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {tCapabilities("howToEnable")}
+                  </a>
                 </li>
               ))}
             </ul>

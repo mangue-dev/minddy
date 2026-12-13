@@ -196,11 +196,15 @@ vi.mock("@/lib/managed-services", async (importOriginal) => ({
 // counted: the title is rewritten when the instruction changes, and only then.
 const titleCalls: string[] = [];
 vi.mock("@/lib/server/short-title", () => ({
+  SHORT_TITLE_MODEL_KEY: "conversation_title_model",
   generateShortTitle: async ({ text }: { text: string }) => {
     titleCalls.push(text);
     return `Title of "${text.slice(0, 12)}"`;
   },
 }));
+// The usage plan of a self-hosted instance (MIN-864) may leave no AI for the title.
+const titleBudget = vi.hoisted(() => ({ left: true }));
+vi.mock("@/lib/server/usage", () => ({ hasInstancePlanBudget: async () => titleBudget.left }));
 
 // The live instruction (MIN-832): rewrites reach its open editors as steps.
 const syncDescriptionWrite = vi.fn(async (_input: Record<string, unknown>) => {});
@@ -227,6 +231,7 @@ beforeEach(() => {
   world.byok = false;
   world.byokSurfaces = [];
   titleCalls.length = 0;
+  titleBudget.left = true;
   syncDescriptionWrite.mockClear();
 });
 
@@ -271,6 +276,15 @@ describe("createRoutine", () => {
   it("allows a project without a repository", async () => {
     const result = await createRoutine(validInput() as never);
     expect(result).toMatchObject({ ok: true });
+  });
+
+  it("names the routine from its instruction, without a call, when the usage plan has no AI left", async () => {
+    titleBudget.left = false;
+    const result = await createRoutine(validInput() as never);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(titleCalls).toHaveLength(0);
+    expect(result.routine.title).toBe("Review the code for vulnerabilities and fix them");
   });
 
   it("does not pay for a title when another validation rejects the routine", async () => {

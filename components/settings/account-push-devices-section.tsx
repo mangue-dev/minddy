@@ -26,6 +26,7 @@ import {AppTooltip} from "@/components/ui/app-tooltip";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { MetaList } from "@/components/ui/meta-list";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
+import { CapabilityNotice } from "@/components/capability-notice";
 
 /**
  * “Push notifications” (MIN-183) — the card by which you turn on, turn off and
@@ -327,6 +328,13 @@ export function AccountPushDevicesSection() {
               ? t("iosInstallHint")
               : null;
 
+  // A self-hosted instance that can't push to browsers says why and how to
+  // turn it on (MIN-1151): the administrator fixes it under Instance, a
+  // member asks them.
+  const browserPushUnavailable =
+    selfHosted && !inDesktopApp && !iosAppPush && nativeDesktopTransport === null &&
+    capabilities !== null && !capabilities.web;
+
   return (
     <>
       <SettingsGroup
@@ -393,6 +401,10 @@ export function AccountPushDevicesSection() {
             )
           }
         />
+
+        {browserPushUnavailable && (
+          <CapabilityNotice capability="webPush" className="py-3" />
+        )}
 
         {linuxBackground && (
           <SettingsRow

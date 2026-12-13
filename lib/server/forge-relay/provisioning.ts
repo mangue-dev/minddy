@@ -302,15 +302,25 @@ function generateSigningKeyPair(): { publicKeyPem: string; privateKeyPem: string
   };
 }
 
+/**
+ * The cached identity while the relay may be used. `MINDDY_FORGE_RELAY=0` can
+ * be set live from the admin dashboard (MIN-1151): the relay then stops at
+ * once, as it would after a restart, instead of serving from the cache.
+ */
+function usableCache(): typeof cached {
+  return registrationRefused() ? null : cached;
+}
+
 /** The provisioned identity, or null. Sync: reads only the in-process cache —
  * await `ensureForgeRelayProvisioned()` / `loadProvisionedRelayConfig()` first. */
 export function getProvisionedRelayConfig(): ForgeRelayConfig | null {
-  return cached ? { url: cached.url, instanceId: cached.instanceId, secret: cached.secret } : null;
+  const identity = usableCache();
+  return identity ? { url: identity.url, instanceId: identity.instanceId, secret: identity.secret } : null;
 }
 
 /** The provisioned webhook HMAC secret, or null (same cache contract). */
 export function getProvisionedWebhookSecret(): string | null {
-  return cached?.webhookSecret ?? null;
+  return usableCache()?.webhookSecret ?? null;
 }
 
 /** Why the last automatic registration failed, or null (MIN-854). */

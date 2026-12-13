@@ -328,6 +328,21 @@ export async function hasUsageBudget(
   }
 }
 
+/**
+ * The usage plan alone (MIN-864), for a call that minddy Cloud leaves to its
+ * per-account key cap: false only on a self-hosted instance whose plan
+ * refuses the call. Without a surface the call is known to run on the
+ * instance AI, so the account's own keys lift nothing.
+ */
+export async function hasInstancePlanBudget(
+  userId: string,
+  surface?: AiSurface,
+  modelKeys?: ByokModelKey | readonly ByokModelKey[],
+): Promise<boolean> {
+  if (isManagedAiEnabled() || sharedAiSource() !== "instance") return true;
+  return hasUsageBudget(userId, surface, modelKeys);
+}
+
 /** A failed BYOK lookup counts as "not BYOK", as in `ensureUsageBudget`. */
 async function byokLookupOrManaged(
   userId: string,

@@ -11,6 +11,7 @@ import { aiKeysQueryKey, useAiKeysQuery } from "@/lib/use-ai-keys-query";
 import { agentModelsQueryKey } from "@/lib/use-agent-models-query";
 import { aiRoutesQueryKey } from "@/lib/use-ai-routes-query";
 import { sharedAiFromCapabilities } from "@/lib/shared-ai";
+import { accountSharedAi } from "@/lib/ai-surface-availability";
 import { MinddyLogo } from "@/components/minddy-logo";
 
 import { ProviderCredentialsPanel } from "./provider-credentials-panel";
@@ -27,10 +28,11 @@ export function ByokConnectPanel({
 }) {
   const t = useTranslations("Account");
   const queryClient = useQueryClient();
-  const sharedAi = sharedAiFromCapabilities(useRuntimeConfig().capabilities);
+  const { keys, sharedAi: sharedAiServesAccount, loading } = useAiKeysQuery();
+  // A usage plan without instance AI (MIN-864) leaves the account its own keys only.
+  const sharedAi = accountSharedAi(sharedAiFromCapabilities(useRuntimeConfig().capabilities), sharedAiServesAccount);
   const managedAiAvailable = sharedAi !== null;
   const instanceAi = sharedAi === "instance";
-  const { keys, loading } = useAiKeysQuery();
 
   const refresh = async () =>
     Promise.all([

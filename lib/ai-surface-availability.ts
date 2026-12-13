@@ -15,6 +15,19 @@ export interface AiSurfaceKey {
  */
 export type AiAvailabilitySource = "plan" | "instance" | "own_key" | "none";
 
+/**
+ * The shared AI as it serves this account: the instance AI is gone for an
+ * account whose usage plan gives it no access (MIN-864), which the keys
+ * response reports as `shared_ai: false`. Unknown reads as served, as on the
+ * server when the plan cannot be read.
+ */
+export function accountSharedAi(
+  sharedAi: SharedAiSource | null,
+  servesAccount: boolean | undefined,
+): SharedAiSource | null {
+  return sharedAi === "instance" && servesAccount === false ? null : sharedAi;
+}
+
 export function aiAvailabilitySource(
   sharedAi: SharedAiSource | null,
   keys: readonly AiSurfaceKey[],

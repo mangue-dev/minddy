@@ -116,6 +116,7 @@ export function FeedbackBoardClient({
   filter,
   boardEmpty,
   identity,
+  voiceAvailable,
   ssoError,
 }: {
   token: string;
@@ -130,6 +131,8 @@ export function FeedbackBoardClient({
   /** No public feedback, separate filter — separates the two empty states. */
   boardEmpty: boolean;
   identity: PublicIdentity | null;
+  /** The board owner, who pays for dictation, can transcribe (MIN-851). */
+  voiceAvailable: boolean;
   ssoError: boolean;
 }) {
   const t = useTranslations("PublicFeedback");
@@ -262,6 +265,7 @@ export function FeedbackBoardClient({
         token={token}
         basePath={basePath}
         identified={!!identity}
+        voiceAvailable={voiceAvailable}
         open={composerOpen}
         onOpenChange={setComposerOpen}
         onNeedAuth={requireAuth}
@@ -493,14 +497,17 @@ function ComposerDialog({
   token,
   basePath,
   identified,
+  voiceAvailable,
   open,
   onOpenChange,
   onNeedAuth,
 }: {
   token: string;
   basePath: string;
-  /** The visitor has passed the OTP door — the only condition for opening the microphone. */
+  /** The visitor has passed the OTP door — the visitor's condition for opening the microphone. */
   identified: boolean;
+  /** The board owner can transcribe: without it, no microphone for anyone. */
+  voiceAvailable: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onNeedAuth: (run: () => void) => void;
@@ -955,6 +962,11 @@ function ComposerDialog({
                 className="size-6 text-primary animate-in fade-in duration-300"
               />
             </span>
+          ) : !voiceAvailable ? (
+            /* The owner pays for dictation: without their speech to text
+               there is no microphone, neither the real one nor its door.
+               The empty span keeps the row's height, as DictateButton does. */
+            <span aria-hidden className="-ml-1.5 h-8 w-0 shrink-0" />
           ) : identified ? (
             /* The tooltip says what the mic DOES, not what it's called:
                a visitor does not come here to look for a dictation, and “Dictation
@@ -962,6 +974,7 @@ function ComposerDialog({
                and find the written return. */
             <DictateButton
               context="feedback_form"
+              available={voiceAvailable}
               onTranscription={onTranscript}
               uploadAudio={uploadAudio}
               onProcessingChange={setTranscribing}

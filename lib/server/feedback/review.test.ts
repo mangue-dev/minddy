@@ -25,6 +25,7 @@ const {
   mergePostsMock,
   forcedToolCallMock,
   ownerHasUsageBudgetMock,
+  hasAiMock,
   setFeedbackPostCategoriesMock,
   emitFeedbackFieldChangesMock,
   notifyFeedbackTransitionMock,
@@ -56,6 +57,7 @@ const {
     ) => Promise<Record<string, unknown> | null>
   >(),
   ownerHasUsageBudgetMock: vi.fn<() => Promise<boolean>>(),
+  hasAiMock: vi.fn<(userId: string, role?: string) => Promise<boolean>>(),
   setFeedbackPostCategoriesMock: vi.fn<
     (input: { projectId: string; postId: string; categoryIds: string[] }) => Promise<{
       ok: boolean;
@@ -89,6 +91,7 @@ vi.mock("@/lib/server/embeddings", () => ({
 }));
 vi.mock("@/lib/server/ai-usage", () => ({ newRunId: newRunIdMock }));
 vi.mock("@/lib/server/usage", () => ({ ownerHasUsageBudget: ownerHasUsageBudgetMock }));
+vi.mock("@/lib/server/ai-availability", () => ({ hasAi: hasAiMock }));
 vi.mock("@/lib/server/feedback/merge", () => ({ mergePosts: mergePostsMock }));
 vi.mock("@/lib/server/feedback/forced-tool-call", () => ({
   forcedToolCall: forcedToolCallMock,
@@ -107,11 +110,18 @@ vi.mock("@/lib/supabase-service", () => ({
   getServiceClient: () => ({ from: fromMock, rpc: rpcMock }),
 }));
 
-import { reviewFeedbackPost, feedbackVerdictFromAnswers, isCleanFeedbackVerdict } from "./review";
+import {
+  feedbackVerdictFromAnswers,
+  isCleanFeedbackVerdict,
+  isFeedbackReviewEnabled,
+  reviewFeedbackPost,
+  runFeedbackReview,
+} from "./review";
 import type { DecisionAnswers } from "@/lib/server/decisions/types";
 
 const PROJECT_ROW = {
   id: "project-1",
+  owner_id: "owner-1",
   feedback_review_enabled: true,
   feedback_review_skip_over_budget: false,
   feedback_translate_enabled: true,
@@ -169,7 +179,7 @@ let feedbackPostsReads: (() => { data: unknown; error: unknown })[] = [];
  * `update()` records its payload (what is asserted on). */
 function fakeQuery(resolve: () => { data: unknown; error: unknown }): unknown {
   const query: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "is", "not", "in", "or", "order", "limit"]) {
+  for (const method of ["select", "eq", "is", "not", "in", "or", "order", "limit", "gte"]) {
     query[method] = () => query;
   }
   query.eq = (column: string, value: unknown) => { eqFilters.push([column, value]); return query; };
@@ -256,6 +266,7 @@ describe("reviewFeedbackPost — the decision-model first filter (MIN-565)", () 
     mergePostsMock.mockReset().mockResolvedValue({ ok: true });
     forcedToolCallMock.mockReset().mockResolvedValue(llmArgs());
     ownerHasUsageBudgetMock.mockReset().mockResolvedValue(true);
+    hasAiMock.mockReset().mockResolvedValue(true);
     setFeedbackPostCategoriesMock.mockReset().mockResolvedValue({
       ok: true,
       categoryIds: ["cat-a"],
@@ -522,6 +533,109 @@ describe("reviewFeedbackPost — the decision-model first filter (MIN-565)", () 
     expect(report.posts_reviewed).toBe(0);
     // No moderation write happened — only the failure counter.
     expect(updatePayloads).toEqual([{ analysis_failures: 1 }]);
+  });
+});
+
+describe("feedback review for an owner without AI (MIN-851)", () => {
+  const PROJECTS: Record<string, unknown> = {
+    "project-1": PROJECT_ROW,
+    "project-2": { ...PROJECT_ROW, id: "project-2", owner_id: "owner-2" },
+  };
+  let feedbackPostsAwaits: { data: unknown; error: unknown }[] = [];
+  let projectFilter: string | null = null;
+
+  beforeEach(() => {
+    updatePayloads.length = 0;
+    eqFilters.length = 0;
+    feedbackPostsReads = [];
+    feedbackPostsAwaits = [];
+    getAppConfigValuesMock.mockReset().mockResolvedValue({});
+    embedTextMock.mockReset().mockResolvedValue([0.1, 0.2]);
+    forcedToolCallMock.mockReset().mockResolvedValue(llmArgs());
+    runModelDecisionMock.mockReset().mockResolvedValue(null);
+    // On an instance without shared AI, the budget check lets everything through.
+    ownerHasUsageBudgetMock.mockReset().mockResolvedValue(true);
+    // owner-1 has no key of its own; owner-2 has one.
+    hasAiMock.mockReset().mockImplementation(async (userId) => userId === "owner-2");
+    notifyFeedbackTransitionMock.mockReset().mockResolvedValue(undefined);
+    newRunIdMock.mockReset().mockReturnValue("run-test");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    fromMock.mockImplementation((table: string) => {
+      if (table === "projects") {
+        const query = fakeQuery(() => ({ data: PROJECTS[projectFilter ?? ""] ?? null, error: null })) as Record<string, unknown>;
+        query.eq = (column: string, value: unknown) => {
+          if (column === "id") projectFilter = value as string;
+          return query;
+        };
+        return query;
+      }
+      if (table === "feedback_posts") {
+        // The exhausted-post scan is awaited; publishWithoutReview reads and
+        // writes through maybeSingle and gets the pending row back.
+        const query = fakeQuery(() => ({ data: { ...FRESH_ROW, source: "board", project_id: "project-1" }, error: null })) as Record<string, unknown>;
+        query.then = (onFulfilled: (value: { data: unknown; error: unknown }) => unknown) =>
+          Promise.resolve(feedbackPostsAwaits.shift() ?? { data: [], error: null }).then(onFulfilled);
+        return query;
+      }
+      return fakeQuery(() => ({ data: null, error: null }));
+    });
+    rpcMock.mockReset().mockImplementation(async (fn: string) => {
+      if (fn === "claim_feedback_post_for_review") return { data: [CLAIMED_POST], error: null };
+      if (fn === "claim_feedback_posts_for_review") return { data: [CLAIMED_POST], error: null };
+      return { data: null, error: null };
+    });
+  });
+
+  it("does not hold a new post for a review its owner cannot run", async () => {
+    await expect(isFeedbackReviewEnabled("project-1")).resolves.toBe(false);
+    await expect(isFeedbackReviewEnabled("project-2")).resolves.toBe(true);
+    expect(hasAiMock).toHaveBeenCalledWith("owner-1", "llm");
+  });
+
+  it("publishes the post without claiming it or calling a model", async () => {
+    const report = await reviewFeedbackPost("post-new", "project-1");
+
+    expect(report.posts_published_unreviewed).toBe(1);
+    expect(rpcMock).not.toHaveBeenCalled();
+    expect(runModelDecisionMock).not.toHaveBeenCalled();
+    expect(forcedToolCallMock).not.toHaveBeenCalled();
+    expect(updatePayloads).toEqual([
+      expect.objectContaining({ review_state: "published", analysis_claimed_at: null }),
+    ]);
+  });
+
+  it("lets the cron publish claimed posts and release the abandoned ones of that owner only", async () => {
+    feedbackPostsAwaits = [{
+      data: [
+        { id: "post-stuck", project_id: "project-1" },
+        { id: "post-failed-with-ai", project_id: "project-2" },
+      ],
+      error: null,
+    }];
+
+    const report = await runFeedbackReview();
+
+    expect(forcedToolCallMock).not.toHaveBeenCalled();
+    expect(runModelDecisionMock).not.toHaveBeenCalled();
+    // The claimed post and the abandoned post of owner-1; owner-2's abandoned
+    // post stays in the team's queue.
+    expect(report.posts_published_unreviewed).toBe(2);
+    expect(report.failures).toBe(0);
+    const published = eqFilters.filter(([column]) => column === "id").map(([, value]) => value);
+    expect(published).toContain("post-stuck");
+    expect(published).not.toContain("post-failed-with-ai");
+  });
+
+  it("keeps reviewing when the owner has AI", async () => {
+    hasAiMock.mockResolvedValue(true);
+    runModelDecisionMock.mockResolvedValue(answered(modelAnswer()));
+    feedbackPostsReads = [];
+
+    const report = await reviewFeedbackPost("post-new", "project-1");
+
+    expect(rpcMock).toHaveBeenCalledWith("claim_feedback_post_for_review", { p_post: "post-new" });
+    expect(report.posts_published_unreviewed).toBe(0);
   });
 });
 

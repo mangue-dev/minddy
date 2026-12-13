@@ -27,6 +27,7 @@ import {
   translateAiChatRequest,
 } from "@/lib/ai-chat";
 import { providerErrorFromResponse, reportProviderError } from "@/lib/server/ai-provider-errors";
+import { hasInstancePlanBudget } from "@/lib/server/usage";
 
 /**
  * Numo web search — the ONLY web path for the app.
@@ -595,6 +596,14 @@ export async function runWebSearchTool(params: {
   // model, and a personal provider without a search of its own stays on
   // minddy Cloud for this subcall.
   const byokOpenRouter = runtime?.provider === "openrouter" ? runtime : null;
+  // The turn's budget check passed on the account's own key: this subcall
+  // runs on the instance AI, which the account's usage plan caps (MIN-864).
+  if (!byokOpenRouter && !params.apiKey && params.userId && !(await hasInstancePlanBudget(params.userId))) {
+    return {
+      result: { error: "Web search runs on the instance AI, and this account's usage plan has none left." },
+      success: false,
+    };
+  }
   const managedKey = byokOpenRouter ?? (params.apiKey
     ? { apiKey: params.apiKey }
     : await resolvePlatformApiKey(params.userId ?? null).catch(() => null));

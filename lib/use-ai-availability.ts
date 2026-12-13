@@ -4,7 +4,12 @@ import { useCallback, useContext } from "react";
 import { QueryClient, QueryClientContext, useQuery } from "@tanstack/react-query";
 import { fetchAiKeysApi } from "@/lib/agent-keys-api";
 import type { AiModelRole, AiSurface } from "@/lib/ai-surfaces";
-import { aiAvailabilitySource, isAiRoleAvailable, isAiSurfaceAvailable } from "@/lib/ai-surface-availability";
+import {
+  accountSharedAi,
+  aiAvailabilitySource,
+  isAiRoleAvailable,
+  isAiSurfaceAvailable,
+} from "@/lib/ai-surface-availability";
 import { useAuthOptional } from "@/lib/auth-context";
 import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 import { aiKeysQueryKey } from "@/lib/use-ai-keys-query";
@@ -23,6 +28,10 @@ const NO_KEYS: never[] = [];
  * AI of a self-hosted instance (MIN-860), serves every account; elsewhere each
  * account needs its own validated key, routed to the surface it uses. Without AI, AI features are hidden, not greyed out.
  *
+ * On a self-hosted instance the keys response also says whether the instance
+ * AI serves this account: a usage plan without access removes it (MIN-864),
+ * so the keys are read there too, and the account then counts its own keys only.
+ *
  * `loading` stays true while the keys load: callers keep their AI controls
  * out until it settles rather than flash them. A tree without the app's
  * providers (a public form or page) has no account, hence no AI.
@@ -31,16 +40,18 @@ export function useAiAvailability() {
   const config = useOptionalRuntimeConfig();
   const auth = useAuthOptional();
   const queryClient = useContext(QueryClientContext);
-  const sharedAi = sharedAiFromCapabilities(config?.capabilities);
-  const managedAi = sharedAi !== null;
-  const readKeys = !managedAi && Boolean(auth?.user) && Boolean(queryClient);
+  const offeredSharedAi = sharedAiFromCapabilities(config?.capabilities);
+  const readKeys = offeredSharedAi !== "cloud_plan" && Boolean(auth?.user) && Boolean(queryClient);
   // The same cache entry as `useAiKeysQuery`, which Settings → AI refreshes.
   const keysQuery = useQuery(
     { queryKey: aiKeysQueryKey, queryFn: fetchAiKeysApi, enabled: readKeys },
     queryClient ?? INERT_QUERY_CLIENT,
   );
+  const sharedAi = accountSharedAi(offeredSharedAi, keysQuery.data?.shared_ai);
+  const managedAi = sharedAi !== null;
   const keys = keysQuery.data?.keys ?? NO_KEYS;
-  const loading = !managedAi && (Boolean(auth?.loading) || (readKeys && keysQuery.isPending));
+  const loading = offeredSharedAi !== "cloud_plan" &&
+    (Boolean(auth?.loading) || (readKeys && keysQuery.isPending));
   const serves = useCallback(
     (surface: AiSurface) => isAiSurfaceAvailable(managedAi, keys, surface),
     [managedAi, keys],

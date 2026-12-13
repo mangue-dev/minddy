@@ -8,6 +8,7 @@ import { appPageMetadata } from "@/lib/app-metadata";
 import { publicTokenMetadata } from "@/lib/seo";
 import { publicCanonicalUrl } from "@/lib/public-url";
 import { getBoardContext } from "@/lib/server/feedback/board-context";
+import { boardOwnerCanDictate } from "@/lib/server/feedback/voice";
 import {
   FEEDBACK_SESSION_COOKIE,
   getFeedbackSession,
@@ -118,7 +119,7 @@ export default async function PublicFeedbackPage({ params, searchParams }: PageP
           FEEDBACK_PUBLIC_STATUSES.includes(search.status)
         ? search.status
         : null;
-  const [posts, identity] = await Promise.all([
+  const [posts, identity, voiceAvailable] = await Promise.all([
     listPublicPosts({
       projectId: ctx.project.id,
       viewerId: session?.user.id ?? null,
@@ -126,6 +127,7 @@ export default async function PublicFeedbackPage({ params, searchParams }: PageP
       statuses: publicFilterStatuses(filter),
     }),
     toPublicIdentity(session),
+    boardOwnerCanDictate(ctx.project.id),
   ]);
   // One more reading, and only when there is nothing to show: it
   // decides which of the two voids the board announces.
@@ -159,6 +161,7 @@ export default async function PublicFeedbackPage({ params, searchParams }: PageP
           filter={filter}
           boardEmpty={boardEmpty}
           identity={identity}
+          voiceAvailable={voiceAvailable}
           ssoError={search.ssoError === "1"}
         />
       </main>

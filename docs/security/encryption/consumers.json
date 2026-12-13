@@ -6000,6 +6000,13 @@
   },
   {
     "file": "lib/server/feedback/review.ts",
+    "operation": "from",
+    "resource": "feedback_posts",
+    "line": 394,
+    "storage": false
+  },
+  {
+    "file": "lib/server/feedback/review.ts",
     "operation": "rpc",
     "resource": "claim_feedback_post_for_review",
     "line": 356,

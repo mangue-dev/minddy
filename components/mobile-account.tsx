@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth-context";
 import { usePurchasesHidden } from "@/lib/native-app";
 import { useAdminAccess } from "@/lib/use-is-admin";
 import { useAccountTheme } from "@/lib/use-account-theme";
+import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 import { authDisplayName, type AuthNameMeta } from "@/lib/display-name";
 import type { AppNavSection } from "@/components/app-sidebar";
 import type { PaletteGroup, PaletteItem } from "@/components/header-search-pill";
@@ -45,8 +46,12 @@ export function useAccountActions(): {
   // dashboard tells them how to enable one (MIN-857).
   const isAdmin = useAdminAccess() !== "none";
   // The mobile apps sell nothing, so they do not lead to the billing page
-  // (MIN-907).
-  const purchasesHidden = usePurchasesHidden();
+  // (MIN-907), and neither does an instance without minddy Cloud's billing or
+  // plan AI, where the page has nothing to show (MIN-1151).
+  const capabilities = useOptionalRuntimeConfig()?.capabilities;
+  const hasManagedService = !capabilities ||
+    Boolean(capabilities.managedBilling?.configured || capabilities.managedAi?.configured);
+  const purchasesHidden = usePurchasesHidden() || !hasManagedService;
 
   // Memorized: the “count” group is concatenated to the palette groups, and
   // a new identity on each rendering would rebuild all the lines

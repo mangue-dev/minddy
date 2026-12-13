@@ -9,7 +9,8 @@ import type { AiProviderOption } from "@/lib/ai-provider-options";
 import { sharedAiSource } from "@/lib/managed-services";
 import { resolveByokFeatureDefaultModel } from "@/lib/server/model-defaults";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
-import { getAiRoutes } from "@/lib/server/ai-routes";
+import { getAiRoutes, sharedAiServesAccount } from "@/lib/server/ai-routes";
+import { hasInstancePlanBudget } from "@/lib/server/usage";
 import { SHARED_AI_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
 import {
   DECISION_ENGINE_CONFIG_KEY,
@@ -133,7 +134,11 @@ export interface DecisionContext {
   providers: readonly AgentProviderId[];
   /** The language model's provider. */
   llmProvider: AiProviderChoice;
-  /** Whether minddy Cloud is available on the instance. */
+  /**
+   * Whether the shared AI (minddy Cloud, or the instance AI) can answer for
+   * this account. On a self-hosted instance its usage plan decides (MIN-864):
+   * a plan without access removes it, and at run time an exhausted cap does too.
+   */
   managed: boolean;
 }
 
@@ -173,19 +178,29 @@ export function decisionRouteFrom(
   return { engine, provider, model };
 }
 
+/**
+ * `tolerant` reads for a decision about to run: an unreadable credential list
+ * reads as none, and the shared AI also needs budget left on the account's
+ * usage plan. The settings read the plan's access only, and fail loudly.
+ */
 async function readDecisionContext(userId: string, tolerant: boolean): Promise<DecisionContext> {
-  const [instanceEngine, providers, routes] = await Promise.all([
+  const [instanceEngine, providers, routes, managed] = await Promise.all([
     getInstanceDecisionEngine(),
     tolerant
       ? readValidatedProviders(userId).catch(() => [] as AgentProviderId[])
       : readValidatedProviders(userId),
     getAiRoutes(userId).catch(() => null),
+    sharedAiSource() === null
+      ? false
+      : tolerant
+        ? hasInstancePlanBudget(userId)
+        : sharedAiServesAccount(userId),
   ]);
   return {
     instanceEngine,
     providers,
     llmProvider: routes?.assistant_model ?? SHARED_AI_PROVIDER,
-    managed: sharedAiSource() !== null,
+    managed,
   };
 }
 

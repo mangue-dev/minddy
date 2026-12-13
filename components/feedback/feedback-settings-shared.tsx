@@ -352,8 +352,11 @@ export function NumoReviewGroup({
     setReviewOn(project.feedback_review_enabled !== false);
     setSkipOn(project.feedback_review_skip_over_budget === true);
   }, [project]);
-  // Numo's review is AI: no card without it (MIN-851).
-  const hasAi = useAiRoleAvailable("llm");
+  // Numo's review is AI: no card without it (MIN-851). It needs the LLM and
+  // the embeddings of the duplicate search; without both the server skips it.
+  const hasLlm = useAiRoleAvailable("llm");
+  const hasEmbedding = useAiRoleAvailable("embedding");
+  const hasAi = hasLlm && hasEmbedding;
 
   if (!project || !hasAi) return null;
 
@@ -451,8 +454,11 @@ export function FeedbackTranslationGroup({
   useEffect(() => {
     if (project) setOn(project.feedback_translate_enabled !== false);
   }, [project]);
-  // Translation is AI: no card without it (MIN-851).
-  const hasAi = useAiRoleAvailable("llm");
+  // Translation is AI, done by the review pass: no card without the AI that
+  // pass needs (MIN-851).
+  const hasLlm = useAiRoleAvailable("llm");
+  const hasEmbedding = useAiRoleAvailable("embedding");
+  const hasAi = hasLlm && hasEmbedding;
 
   if (!project || !hasAi) return null;
 

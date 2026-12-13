@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adminSectionVisible, giftSectionVisible, resolveAdminTab, visibleAdminTabs } from "./admin-tabs";
+import { adminSectionVisible, giftSectionVisible, instanceFeatureOrder, resolveAdminTab, visibleAdminTabs } from "./admin-tabs";
 
 describe("visibleAdminTabs", () => {
   it("shows every tab while the capabilities are unknown", () => {
@@ -73,5 +73,19 @@ describe("giftSectionVisible", () => {
 
   it("always stays for an override in progress", () => {
     expect(giftSectionVisible(false, true)).toBe(true);
+  });
+});
+
+describe("instanceFeatureOrder (MIN-1151)", () => {
+  it("lists minddy Cloud's own features on Cloud, never the instance AI", () => {
+    const cloud = instanceFeatureOrder(true);
+    expect(cloud).toEqual(expect.arrayContaining(["managedAi", "managedBilling", "apns", "wns"]));
+    expect(cloud).not.toContain("instanceAi");
+  });
+
+  it("lists only what a self-hosted instance can turn on", () => {
+    const selfHosted = instanceFeatureOrder(false);
+    expect(selfHosted).toContain("instanceAi");
+    for (const id of ["managedAi", "managedBilling", "apns", "wns"]) expect(selfHosted).not.toContain(id);
   });
 });

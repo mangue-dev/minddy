@@ -24,6 +24,8 @@ import { EmptyScene } from "@/components/empty-scene";
 import { ProjectOrb } from "@/components/project-orb";
 import { projectOrbSeed } from "@/lib/project-orb-colors";
 import { RoutineInstruction, RoutineSettings, RoutineStateControl } from "@/components/routines/routine-detail-sections";
+import { useRoutineSpendCapAvailable } from "@/lib/use-routine-spend-cap-available";
+import { useAiSurfaceAvailability } from "@/lib/use-ai-surface-availability";
 import {
   updateRoutineApi,
   type Routine,
@@ -110,11 +112,19 @@ export function RoutineDetail({
   const t = useTranslations("Routines");
   // The mobile app sells nothing and has no billing page (MIN-907).
   const purchasesHidden = usePurchasesHidden();
+  // The billing page only exists with minddy Cloud's plan AI (MIN-1151).
+  const spendCapAvailable = useRoutineSpendCapAvailable();
   const tCommon = useTranslations("Common");
+  const tHome = useTranslations("Home");
   const format = useFormatter();
   const locale = useLocale();
   const routineSchedulingConfigured = useRoutineSchedulingConfigured();
   const actions = useRoutineActions({ schedulingConfigured: routineSchedulingConfigured });
+  // Every occurrence is a Numo turn on the owner's AI (MIN-851): without it,
+  // "Run now" would only fail, so it gives way to the way to get AI.
+  const ai = useAiSurfaceAvailability("assistant");
+  const canRun = isOwner && ai.available;
+  const ownerWithoutAi = isOwner && !ai.loading && !ai.available;
 
   const { runs, loading } = useRoutineRunsQuery(routine.id);
   /**
@@ -287,14 +297,18 @@ export function RoutineDetail({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  disabled={gesturePending}
-                  onSelect={() => void runNow()}
-                >
-                  <HugeiconsIcon icon={PlayIcon} className="size-4" />
-                  {t("runNow")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
+                {canRun ? (
+                  <>
+                    <DropdownMenuItem
+                      disabled={gesturePending}
+                      onSelect={() => void runNow()}
+                    >
+                      <HugeiconsIcon icon={PlayIcon} className="size-4" />
+                      {t("runNow")}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                ) : null}
                 <DropdownMenuItem
                   variant="destructive"
                   onSelect={() => setConfirmingDelete(true)}
@@ -313,6 +327,15 @@ export function RoutineDetail({
       <PageScroll className={PAGE_SCROLL}>
         <div className="mx-auto flex max-w-content flex-col gap-6">
           <div className="flex flex-col gap-1 empty:hidden">
+            {ownerWithoutAi ? (
+              <p className="flex items-center gap-1.5 text-xs text-warning-strong">
+                <HugeiconsIcon icon={Alert01Icon} className="size-3.5 shrink-0" />
+                <span>{t("unavailableNoAi")}</span>
+                <Link href="/settings?tab=ai" className="underline underline-offset-2">
+                  {tHome("aiSetupCta")}
+                </Link>
+              </p>
+            ) : null}
             {!routineSchedulingConfigured ? (
               <p className="flex items-center gap-1.5 text-xs text-warning-strong">
                 <HugeiconsIcon icon={Alert01Icon} className="size-3.5 shrink-0" />
@@ -328,9 +351,9 @@ export function RoutineDetail({
               <p className="flex items-center gap-1.5 text-xs text-warning-strong">
                 <HugeiconsIcon icon={Alert01Icon} className="size-3.5 shrink-0" />
                 <span>{routineErrorLabel(routine.last_error, t)}</span>
-                {routine.last_error === "quota" && !purchasesHidden ? (
+                {routine.last_error === "quota" && !purchasesHidden && spendCapAvailable ? (
                   <Link
-                    href="/settings/billing"
+                    href="/billing"
                     className="underline underline-offset-2"
                   >
                     {t("seeBilling")}
@@ -480,7 +503,7 @@ export function RoutineDetail({
               {runs.length === 0 ? (
                 <div className="px-4 py-8">
                   <EmptyScene icon={PlayIcon} title={t("noRunsYet")} size="compact">
-                    {isOwner ? (
+                    {canRun ? (
                       <Button
                         size="sm"
                         disabled={gesturePending}

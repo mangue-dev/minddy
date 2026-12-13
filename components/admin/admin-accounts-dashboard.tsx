@@ -377,7 +377,8 @@ function UserSheet({
               which blocks it. Under the identity, never in its title — a badge
               stuck to the name is what truncated it. */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <PlanBadge user={user} />
+            {/* A plan only exists with minddy Cloud's billing (MIN-1151). */}
+            {capabilities.configured("managedBilling") !== false ? <PlanBadge user={user} /> : null}
             {user.usage.blocked ? (
               <Badge variant="destructive" className="h-5 shrink-0 text-[0.625rem]">
                 {t("quotas.blocked")}
@@ -875,7 +876,7 @@ export function AdminAccountsDashboard() {
       <div className="flex flex-col gap-4">
       <div id={adminSectionAnchor(ADMIN_SECTIONS.accountsSupport)} className="flex scroll-mt-20 flex-col gap-1 rounded-lg">
         <h2 className="text-sm font-semibold">{t("accounts.supportTitle")}</h2>
-        <p id="admin-support-purpose" className="max-w-xl text-sm text-muted-foreground">{t("users.subtitle")}</p>
+        <p id="admin-support-purpose" className="max-w-xl text-sm text-muted-foreground">{t(billingAvailable === false ? "users.subtitleWithoutBilling" : "users.subtitle")}</p>
       </div>
       <form onSubmit={(event) => { event.preventDefault(); void lookup(); }}>
         <div className="flex items-center gap-2">

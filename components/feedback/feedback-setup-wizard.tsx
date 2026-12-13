@@ -402,13 +402,19 @@ export function FeedbackSetupWizard({
           <WizardChoiceCard
             selected={!sso}
             icon={MailSceneIcon}
-            label={t("feedbackWizardSsoNo")}
+            // Without application email there is no code to send (MIN-863):
+            // a board without SSO is then read only, and the card says so.
+            label={emailAvailable ? t("feedbackWizardSsoNo") : t("feedbackWizardSsoNoReadOnly")}
             // Choosing the email when a secret exists DELETES this secret: the
             // card says it before the click, not a toast after.
             description={
-              board?.sso_configured
-                ? t("feedbackWizardSsoNoDescClear")
-                : t("feedbackWizardSsoNoDesc")
+              emailAvailable
+                ? board?.sso_configured
+                  ? t("feedbackWizardSsoNoDescClear")
+                  : t("feedbackWizardSsoNoDesc")
+                : board?.sso_configured
+                  ? t("feedbackWizardSsoNoReadOnlyDescClear")
+                  : t("feedbackWizardSsoNoReadOnlyDesc")
             }
             onSelect={() => setSso(false)}
           />

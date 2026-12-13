@@ -74,6 +74,17 @@ describe("Numo database tool dispatch", () => {
       id: "issues", sourceUrl: "https://minddy.app/fr/documentation/issues",
     } });
   });
+  it("cites the manual next to the app on Cloud and the official manual on a self-hosted instance", async () => {
+    vi.stubEnv("MINDDY_EDITION", "cloud");
+    expect(await executeTool("get_help", { topic: "issues" }, { ...ctx, locale: "fr" })).toMatchObject({
+      result: { sourceUrl: "/fr/documentation/issues" },
+    });
+    vi.stubEnv("MINDDY_EDITION", "self-hosted");
+    expect(await executeTool("get_help", { topic: "issues" }, { ...ctx, locale: "fr" })).toMatchObject({
+      result: { sourceUrl: "https://www.minddy.app/fr/documentation/issues" },
+    });
+    vi.unstubAllEnvs();
+  });
   it.each(["get_issue", "list_projects", "create_issue", "update_account_settings", "web_search", "call_mcp_tool"])("blocks %s on the public documentation surface before dispatch", async tool => {
     const result = await executeTool(tool, {}, { ...ctx, mode: DOCUMENTATION });
     expect(result.success).toBe(false);

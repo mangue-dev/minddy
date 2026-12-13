@@ -43,7 +43,7 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
-import { ensureUsageBudget, hasUsageBudget } from "./usage";
+import { ensureUsageBudget, hasInstancePlanBudget, hasUsageBudget } from "./usage";
 
 const capped = (cap: number) => ({ id: `plan-${cap}`, name: `Up to ${cap}`, aiAccess: true, monthlyCapUsd: cap });
 const noAccess = { id: "plan-none", name: "Guests", aiAccess: false, monthlyCapUsd: null };
@@ -149,5 +149,28 @@ describe("instance usage plan budget", () => {
     });
     await expect(ensureUsageBudget("user-1")).rejects.not.toHaveProperty("messageKey", expect.any(String));
     expect(h.plan).not.toHaveBeenCalled();
+  });
+});
+
+describe("hasInstancePlanBudget", () => {
+  it("applies the plan to a call known to run on the instance AI, whatever the account's keys", async () => {
+    h.byok.mockResolvedValue(true);
+    h.plan.mockResolvedValue(noAccess);
+    await expect(hasInstancePlanBudget("user-1")).resolves.toBe(false);
+    h.plan.mockResolvedValue(capped(1));
+    spent(1);
+    await expect(hasInstancePlanBudget("user-1")).resolves.toBe(false);
+    expect(h.byok).not.toHaveBeenCalled();
+    // With a call type, the account's own key still serves it past the cap.
+    await expect(hasInstancePlanBudget("user-1", "assistant", "conversation_title_model")).resolves.toBe(true);
+  });
+
+  it("reads nothing on minddy Cloud, where the per-account key cap bounds the call", async () => {
+    h.managed = true;
+    h.shared = "cloud_plan";
+    spent(1_000);
+    await expect(hasInstancePlanBudget("user-1")).resolves.toBe(true);
+    expect(h.plan).not.toHaveBeenCalled();
+    expect(h.rpc).not.toHaveBeenCalled();
   });
 });

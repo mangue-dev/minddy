@@ -15,6 +15,7 @@ import {
 import { mergePosts } from "@/lib/server/feedback/merge";
 import { forcedToolCall } from "@/lib/server/feedback/forced-tool-call";
 import { ownerHasUsageBudget } from "@/lib/server/usage";
+import { hasAi } from "@/lib/server/ai-availability";
 import { setFeedbackPostCategories } from "@/lib/server/feedback/set-post-categories";
 import { emitFeedbackFieldChanges } from "@/lib/server/feedback/events";
 import {
@@ -201,43 +202,80 @@ export async function projectTranslationSettings(
 /** Project review settings (`projects` columns, safe defaults if absent). */
 async function projectReviewSettings(
   projectId: string
-): Promise<{ reviewEnabled: boolean; skipOverBudget: boolean }> {
+): Promise<{ reviewEnabled: boolean; skipOverBudget: boolean; ownerId: string | null }> {
   const service = getServiceClient();
   const { data } = await service
     .from("projects")
-    .select("feedback_review_enabled, feedback_review_skip_over_budget")
+    .select("feedback_review_enabled, feedback_review_skip_over_budget, owner_id")
     .eq("id", projectId)
     .maybeSingle();
   return {
     reviewEnabled: (data?.feedback_review_enabled as boolean | undefined) ?? true,
     skipOverBudget:
       (data?.feedback_review_skip_over_budget as boolean | undefined) ?? false,
+    ownerId: (data?.owner_id as string | null | undefined) ?? null,
   };
 }
 
 /**
- * Is the journal equipped for this project? The owner's setting decides. When it is not, retaining pending posts would have no
- * sense — no one will come to publish them: the creation publishes them immediately
- * (see `createFeedbackPost`).
+ * Whether the project owner, who pays for the review, has the AI it runs on
+ * (MIN-851): the LLM verdict and the embedding the duplicate search needs. On
+ * minddy Cloud and on an instance that shares its AI this is always true. On
+ * an instance without shared AI, an owner with no key of their own has none,
+ * and every review call would fail: the review is then off, whatever the
+ * project setting says. An unknown owner or a failed read keeps the review,
+ * as the budget check does.
  */
-export async function isFeedbackReviewEnabled(projectId: string): Promise<boolean> {
-  return (await projectReviewSettings(projectId)).reviewEnabled;
+async function ownerHasReviewAi(ownerId: string | null): Promise<boolean> {
+  if (!ownerId) return true;
+  try {
+    const [llm, embedding] = await Promise.all([
+      hasAi(ownerId, "llm"),
+      hasAi(ownerId, "embedding"),
+    ]);
+    return llm && embedding;
+  } catch {
+    console.error("[feedback-review] ai_availability_unreadable");
+    return true;
+  }
 }
 
 /**
- * What we do with a post to be reviewed, project settings and owner
- * budget included. See `resolveFeedbackReviewMode` for the truth table.
+ * Is the review armed for this project? The owner's setting decides, and the
+ * owner must have AI for it. When it is not, retaining pending posts would
+ * make no sense — no one will come to publish them: the creation publishes
+ * them immediately (see `createFeedbackPost`).
  */
-async function reviewModeForProject(projectId: string): Promise<FeedbackReviewMode> {
+export async function isFeedbackReviewEnabled(projectId: string): Promise<boolean> {
+  const project = await projectReviewSettings(projectId);
+  return project.reviewEnabled && (await ownerHasReviewAi(project.ownerId));
+}
+
+interface ProjectReviewMode {
+  mode: FeedbackReviewMode;
+  /** False when the owner has no AI for the review (MIN-851). */
+  ownerHasAi: boolean;
+}
+
+/**
+ * What we do with a post to be reviewed, project settings, owner AI and owner
+ * budget included. See `resolveFeedbackReviewMode` for the truth table; an
+ * owner without AI counts as a disarmed review.
+ */
+async function reviewModeForProject(projectId: string): Promise<ProjectReviewMode> {
   const [project, hasBudget] = await Promise.all([
     projectReviewSettings(projectId),
     ownerHasUsageBudget(projectId, "feedback", "feedback_analysis_model"),
   ]);
-  return resolveFeedbackReviewMode({
-    reviewEnabled: project.reviewEnabled,
-    hasBudget,
-    skipOverBudget: project.skipOverBudget,
-  });
+  const ownerHasAi = await ownerHasReviewAi(project.ownerId);
+  return {
+    mode: resolveFeedbackReviewMode({
+      reviewEnabled: project.reviewEnabled && ownerHasAi,
+      hasBudget,
+      skipOverBudget: project.skipOverBudget,
+    }),
+    ownerHasAi,
+  };
 }
 
 /**
@@ -301,16 +339,20 @@ export async function runFeedbackReview(): Promise<ReviewReport> {
 
   // Only one mode resolution per project in the batch (budget + mode settings
   // owner): it's two readings, no need to redo them for each post.
-  const modeByProject = new Map<string, FeedbackReviewMode>();
+  const modeByProject = new Map<string, ProjectReviewMode>();
+  const modeFor = async (projectId: string): Promise<ProjectReviewMode> => {
+    let resolved = modeByProject.get(projectId);
+    if (resolved === undefined) {
+      resolved = await reviewModeForProject(projectId);
+      modeByProject.set(projectId, resolved);
+    }
+    return resolved;
+  };
 
   for (const stored of (claimed ?? []) as Record<string, unknown>[]) {
     const post = (typeof stored.encryption_version === "number" && stored.encryption_version > 0
       ? await decodeFeedbackPost(stored) : stored) as unknown as ClaimedPost;
-    let mode = modeByProject.get(post.project_id);
-    if (mode === undefined) {
-      mode = await reviewModeForProject(post.project_id);
-      modeByProject.set(post.project_id, mode);
-    }
+    const { mode } = await modeFor(post.project_id);
 
     if (mode === "hold") continue; // budget exhausted, no switch requested
     if (mode === "publish") {
@@ -324,7 +366,52 @@ export async function runFeedbackReview(): Promise<ReviewReport> {
     await runOne(post, settings, report);
   }
 
+  await releaseExhaustedPostsWithoutAi(settings.batchSize, modeFor, report);
   return report;
+}
+
+/**
+ * How many abandoned pending posts one pass reads to find those of owners
+ * without AI. Only two plain columns: a wide window costs little, and it keeps
+ * the abandoned posts of owners WITH AI (left to the team) from hiding them.
+ */
+const EXHAUSTED_SCAN_LIMIT = 200;
+
+/**
+ * Releases the posts an owner without AI (MIN-851) left pending: before the
+ * review checked the owner's AI, each attempt failed, and after 3 failures the
+ * claim no longer selects the post. With no AI to review it, nobody would
+ * ever publish it, so it is published as if the review were off. The posts of
+ * an owner who has AI stay in the team's queue, as before.
+ */
+async function releaseExhaustedPostsWithoutAi(
+  batchSize: number,
+  modeFor: (projectId: string) => Promise<ProjectReviewMode>,
+  report: ReviewReport
+): Promise<void> {
+  const service = getServiceClient();
+  const { data, error } = await service
+    .from("feedback_posts")
+    .select("id, project_id")
+    .is("deleted_at", null)
+    .is("merged_into_id", null)
+    .is("analyzed_at", null)
+    .eq("review_state", "pending")
+    .gte("analysis_failures", 3)
+    .order("created_at")
+    .limit(EXHAUSTED_SCAN_LIMIT);
+  if (error) {
+    console.error("[feedback-review] exhausted_scan_failed");
+    return;
+  }
+  let released = 0;
+  for (const row of (data ?? []) as { id: string; project_id: string }[]) {
+    if (released >= batchSize) return;
+    if ((await modeFor(row.project_id)).ownerHasAi) continue;
+    await publishWithoutReview(row.id);
+    report.posts_published_unreviewed += 1;
+    released += 1;
+  }
 }
 
 /**
@@ -342,7 +429,7 @@ export async function reviewFeedbackPost(
   // Mode BEFORE the claim: a post that we are not going to review should not be seen
   // set a lease of 15 min — otherwise the recovery by the cron would be delayed
   // especially after the return of the budget.
-  const mode = await reviewModeForProject(projectId);
+  const { mode } = await reviewModeForProject(projectId);
   if (mode === "hold") return report;
   if (mode === "publish") {
     await publishWithoutReview(postId);

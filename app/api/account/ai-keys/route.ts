@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { routeUnservedUsages, routedUsagesByKey } from "@/lib/server/ai-routes";
+import { routeUnservedUsages, routedUsagesByKey, sharedAiServesAccount } from "@/lib/server/ai-routes";
 import { surfaceForModelKey } from "@/lib/ai-surfaces";
 import { randomUUID } from "node:crypto";
 
@@ -129,7 +129,9 @@ export async function GET(request: NextRequest) {
   const service = getServiceClient();
   // A call type's credential is its route (MIN-826); `enabled_surfaces`
   // reports the surfaces with at least one call type routed to each credential.
-  const [{ data }, { data: assignments }, routed] = await Promise.all([
+  // `shared_ai` carries the account's usage plan (MIN-864) to the browser,
+  // which otherwise only knows that the instance shares an AI.
+  const [{ data }, { data: assignments }, routed, sharedAi] = await Promise.all([
     service
       .from("user_ai_keys")
       .select(STORED)
@@ -140,6 +142,7 @@ export async function GET(request: NextRequest) {
       .select("ai_key_id, capability")
       .eq("user_id", auth.user.id),
     routedUsagesByKey(auth.user.id),
+    sharedAiServesAccount(auth.user.id),
   ]);
   const assignedByKey = new Map<string, ModelCatalogCapability[]>();
   for (const assignment of Array.isArray(assignments) ? assignments : []) {
@@ -159,7 +162,7 @@ export async function GET(request: NextRequest) {
       enabled_surfaces: [...new Set((routed.get(row.id) ?? []).map(surfaceForModelKey))],
     })),
   );
-  return NextResponse.json({ keys });
+  return NextResponse.json({ keys, shared_ai: sharedAi });
 }
 
 export async function POST(request: NextRequest) {

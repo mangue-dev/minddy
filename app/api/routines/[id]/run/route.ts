@@ -11,6 +11,8 @@ import {
 import { executeNumoTurn } from "@/lib/server/numo/turns";
 import { startRoutineOccurrence } from "@/lib/server/routine-occurrences";
 import { aiConsentRefusal } from "@/lib/server/ai-consent";
+import { hasAi } from "@/lib/server/ai-availability";
+import { getTranslations } from "next-intl/server";
 
 /**
  * Start one off-schedule occurrence through the same durable Numo entry used
@@ -36,6 +38,13 @@ export async function POST(request: NextRequest, ctx: RouteContext) {
   if (!found) return NextResponse.json({ error: "routineNotFound" }, { status: 404 });
   if (!found.isOwner) {
     return NextResponse.json({ error: "ownerOnly", code: "ownerOnly" }, { status: 403 });
+  }
+
+  // An occurrence is a Numo turn on the owner's AI (MIN-851): without it the
+  // run is refused in words, as the cron skips it, instead of failing later.
+  if (!(await hasAi(auth.user.id))) {
+    const t = await getTranslations("Routines");
+    return NextResponse.json({ error: t("unavailableNoAi"), code: "noAi" }, { status: 409 });
   }
 
   const routine = found.routine;

@@ -21,6 +21,7 @@ import {
 import { RoutinePromptField } from "@/components/routines/routine-prompt-field";
 import { RoutineScheduleFields } from "@/components/routines/routine-schedule-fields";
 import { SpendCapSelect } from "@/components/routines/spend-cap-select";
+import { useRoutineSpendCapAvailable } from "@/lib/use-routine-spend-cap-available";
 import { DEFAULT_MAX_SPEND_PERCENT } from "@/lib/routine-budget";
 import { useProjects } from "@/lib/projects-context";
 import { useOfferedProjects } from "@/lib/use-offered-projects";
@@ -105,6 +106,7 @@ export function CreateRoutineWizard({
   const [promptMentions, setPromptMentions] = useState<AssistantMention[]>([]);
   /** What a passage is allowed to spend, as a % of the monthly budget. */
   const [spendCap, setSpendCap] = useState(DEFAULT_MAX_SPEND_PERCENT);
+  const spendCapAvailable = useRoutineSpendCapAvailable();
   // The cadence holds in ONE state, the same as the calculation and the sentence
   // readable wait: nothing to recompose between the screen and the server.
   const [trigger, setTrigger] = useState<RoutineTrigger>({ type: "schedule" });
@@ -374,17 +376,19 @@ export function CreateRoutineWizard({
           <RoutineTriggerFields projectId={projectId} value={trigger} onChange={setTrigger} />
           {trigger.type === "schedule" ? <RoutineScheduleFields value={schedule} onChange={setSchedule} /> : null}
 
-          <SettingsRow
-            label={t("spendCapLabel")}
-            help={t("spendCapHelp")}
-            control={
-              <SpendCapSelect
-                value={spendCap}
-                onChange={setSpendCap}
-                disabled={creating}
-              />
-            }
-          />
+          {spendCapAvailable && (
+            <SettingsRow
+              label={t("spendCapLabel")}
+              help={t("spendCapHelp")}
+              control={
+                <SpendCapSelect
+                  value={spendCap}
+                  onChange={setSpendCap}
+                  disabled={creating}
+                />
+              }
+            />
+          )}
 
           {/* The LIVING recap: the phrase and date that the routine goes
               really follow. This is the only way to check a spindle before
