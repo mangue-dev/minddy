@@ -8,6 +8,7 @@ import { aiAvailabilitySource, isAiRoleAvailable, isAiSurfaceAvailable } from "@
 import { useAuthOptional } from "@/lib/auth-context";
 import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 import { aiKeysQueryKey } from "@/lib/use-ai-keys-query";
+import { sharedAiFromCapabilities } from "@/lib/shared-ai";
 
 /**
  * Stand-in client for trees without a QueryClientProvider (public surfaces).
@@ -18,9 +19,9 @@ const NO_KEYS: never[] = [];
 
 /**
  * Whether the current account has AI (MIN-851), from the capabilities the
- * app already loaded: the plan's managed AI on minddy Cloud serves every
- * account; elsewhere each account needs its own validated key, routed to the
- * surface it uses. Without AI, AI features are hidden, not greyed out.
+ * app already loaded: the plan's managed AI on minddy Cloud, or the instance
+ * AI of a self-hosted instance (MIN-860), serves every account; elsewhere each
+ * account needs its own validated key, routed to the surface it uses. Without AI, AI features are hidden, not greyed out.
  *
  * `loading` stays true while the keys load: callers keep their AI controls
  * out until it settles rather than flash them. A tree without the app's
@@ -30,7 +31,8 @@ export function useAiAvailability() {
   const config = useOptionalRuntimeConfig();
   const auth = useAuthOptional();
   const queryClient = useContext(QueryClientContext);
-  const managedAi = config?.capabilities.managedAi?.configured === true;
+  const sharedAi = sharedAiFromCapabilities(config?.capabilities);
+  const managedAi = sharedAi !== null;
   const readKeys = !managedAi && Boolean(auth?.user) && Boolean(queryClient);
   // The same cache entry as `useAiKeysQuery`, which Settings → AI refreshes.
   const keysQuery = useQuery(
@@ -47,7 +49,7 @@ export function useAiAvailability() {
     (role: AiModelRole) => isAiRoleAvailable(managedAi, keys, role),
     [managedAi, keys],
   );
-  return { source: aiAvailabilitySource(managedAi, keys), loading, serves, runs };
+  return { source: aiAvailabilitySource(sharedAi, keys), loading, serves, runs };
 }
 
 /**

@@ -4,11 +4,11 @@
 <text x="32" y="38" font-family="Arial,sans-serif" font-size="20" font-weight="bold" fill="#0f172a">Proveedores, usos y Numo</text>
 <rect x="24" y="56" width="768" height="94" rx="12" fill="#fff" stroke="#cbd5e1"/>
 <text x="42" y="83" font-family="Arial,sans-serif" font-size="17" font-weight="bold" fill="#0f172a">1. Proveedores conectados</text>
-<text x="42" y="107" font-family="Arial,sans-serif" font-size="14" fill="#475569">minddy Cloud y tus claves API siguen disponibles a la vez.</text>
+<text x="42" y="107" font-family="Arial,sans-serif" font-size="14" fill="#475569">Tus claves API, junto a minddy Cloud o la IA de la instancia cuando la instancia tiene una.</text>
 <rect x="24" y="161" width="768" height="94" rx="12" fill="#fff" stroke="#cbd5e1"/>
 <text x="42" y="188" font-family="Arial,sans-serif" font-size="17" font-weight="bold" fill="#0f172a">2. Un proveedor por tipo de modelo</text>
 <text x="42" y="212" font-family="Arial,sans-serif" font-size="14" fill="#475569">El modelo de lenguaje, los embeddings y la voz a texto eligen cada uno el suyo.</text>
 <rect x="24" y="266" width="768" height="94" rx="12" fill="#fff" stroke="#cbd5e1"/>
 <text x="42" y="293" font-family="Arial,sans-serif" font-size="17" font-weight="bold" fill="#0f172a">3. Proveedor y modelo de Numo</text>
-<text x="42" y="317" font-family="Arial,sans-serif" font-size="14" fill="#475569">minddy Cloud usa los modelos de la instancia. Una clave personal elige los suyos.</text>
+<text x="42" y="317" font-family="Arial,sans-serif" font-size="14" fill="#475569">minddy Cloud o la IA de la instancia usa sus modelos. Una clave personal elige los suyos.</text>
 </svg>

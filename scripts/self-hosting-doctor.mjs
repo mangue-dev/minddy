@@ -20,6 +20,8 @@ const DEFAULT_DEPLOY_DIR = resolve(ROOT_DIR, "deploy/self-hosted");
  */
 export const OPTIONAL_INTEGRATIONS = [
   { capability: "managedAi", variables: ["MINDDY_MANAGED_AI"] },
+  // Optional (MIN-860): without it each account adds its own AI provider key.
+  { capability: "instanceAi", variables: ["OPENROUTER_API_KEY"] },
   { capability: "managedBilling", variables: ["MINDDY_MANAGED_BILLING"] },
   { capability: "analytics", variables: ["POSTHOG_API_KEY", "MINDDY_PUBLIC_POSTHOG_KEY"] },
   { capability: "transactionalEmail", variables: ["EMAIL_PROVIDER"], equals: "resend" },

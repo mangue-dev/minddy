@@ -1,6 +1,6 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "./ai-surfaces";
+import { SHARED_AI_PROVIDER, type AiProviderChoice } from "./ai-surfaces";
 import type { AiProviderOption } from "./ai-provider-options";
 import type { ReasoningLevel } from "./agent-reasoning";
 import { AI_TASK_TIERS, type AiTaskTier } from "./ai-router";
@@ -112,7 +112,7 @@ export function useSaveNumoPreferences(onError: (error: Error) => void) {
           default_model: tiers.standard.model,
           reasoning_level: tiers.standard.reasoning_level,
           application_model: sameProvider ? previous.application_model : null,
-          model_locked: patch.provider === MINDDY_CLOUD_PROVIDER,
+          model_locked: patch.provider === SHARED_AI_PROVIDER,
         });
       }
       return { previous };

@@ -14,6 +14,7 @@ import {
 
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
 import { ProviderOptionLabel } from "@/components/ai-provider-label";
+import { useSharedAi } from "@/lib/use-shared-ai";
 import { ModelCombobox } from "@/components/agent/model-combobox";
 import { ByokConnectPanel } from "@/components/settings/byok-connect-panel";
 import { LlmModelPicker } from "@/components/settings/llm-model-picker";
@@ -25,7 +26,7 @@ import { DECISION_ENGINES, type DecisionEngine } from "@/lib/decision-engine";
 import { aiKeysQueryKey, useAiKeysQuery } from "@/lib/use-ai-keys-query";
 import { updateAiKeyPreferencesApi, type AiKey } from "@/lib/agent-keys-api";
 import {
-  MINDDY_CLOUD_PROVIDER,
+  SHARED_AI_PROVIDER,
   ROLE_USAGE_KEYS,
   type AiModelRole,
   type AiProviderChoice,
@@ -45,11 +46,15 @@ import { modelCatalogCapabilityForKey } from "@/lib/model-catalog-capability";
  */
 export function AccountAiKeysSection() {
   const t = useTranslations("Account");
+  const sharedAi = useSharedAi();
   return (
     <section aria-labelledby="minddy-ai-title" className="space-y-5">
       <header className="space-y-1">
         <h2 id="minddy-ai-title" className="text-base font-semibold">{t("aiGeneralTitle")}</h2>
-        <p className="text-sm text-muted-foreground">{t("aiGeneralDescription")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t(sharedAi === "cloud_plan" ? "aiGeneralDescription"
+            : sharedAi === "instance" ? "aiGeneralDescriptionInstance" : "aiGeneralDescriptionOwnKeys")}
+        </p>
       </header>
       <SettingsGroup anchor={SETTINGS_SECTIONS.accountAiProvider}
         title={t("aiConnectedProviders")} variant="block">
@@ -129,7 +134,7 @@ function LanguageModelRows() {
   const preferences = useNumoPreferencesQuery();
   const save = useSaveNumoPreferences(() => toast.error(t("numoModelSaveError")));
   const data = preferences.data;
-  const provider = data?.provider ?? MINDDY_CLOUD_PROVIDER;
+  const provider = data?.provider ?? SHARED_AI_PROVIDER;
   const label = t("aiRole_llm");
   return (
     <>
@@ -185,8 +190,8 @@ function RoleRow({ role }: { role: Exclude<AiModelRole, "llm"> }) {
   const routes = useAiRoutesQuery();
   const { keys } = useAiKeysQuery();
   const setRoute = useSetAiRoute(() => toast.error(t("aiUsageSaveError")));
-  const provider = routes.data?.routes[usageKey] ?? MINDDY_CLOUD_PROVIDER;
-  const key = provider === MINDDY_CLOUD_PROVIDER ? undefined : keys.find((entry) => entry.provider === provider);
+  const provider = routes.data?.routes[usageKey] ?? SHARED_AI_PROVIDER;
+  const key = provider === SHARED_AI_PROVIDER ? undefined : keys.find((entry) => entry.provider === provider);
   const label = t(`aiRole_${role}`);
   return (
     <SettingsRow
@@ -250,6 +255,7 @@ const ENGINE_LABEL_KEYS: Record<DecisionEngine, "aiDecisionEngine_model" | "aiDe
  */
 function DecisionRow() {
   const t = useTranslations("Account");
+  const sharedAi = useSharedAi();
   const modelCopy = useModelCopy();
   const query = useAiDecisionsQuery();
   const save = useSaveAiDecisions(() => toast.error(t("aiUsageSaveError")));
@@ -257,7 +263,7 @@ function DecisionRow() {
   const instanceEngine = data?.instance_engine ?? "model";
   const engine = data?.engine ?? instanceEngine;
   const provider = data?.provider ?? null;
-  const ownKey = provider && provider !== MINDDY_CLOUD_PROVIDER ? provider : null;
+  const ownKey = provider && provider !== SHARED_AI_PROVIDER ? provider : null;
   const label = t("aiRole_decision");
   const options = data?.providers ?? [];
   const engineLabel = (value: DecisionEngine) => value === instanceEngine
@@ -267,7 +273,8 @@ function DecisionRow() {
     <SettingsRow
       label={label}
       hint={t("aiRoleHint_decision")}
-      help={t("aiDecisionHelp")}
+      help={t(sharedAi === "cloud_plan" ? "aiDecisionHelp"
+        : sharedAi === "instance" ? "aiDecisionHelpInstance" : "aiDecisionHelpOwnKeys")}
       control={
         <UsageControls
           provider={
@@ -284,7 +291,7 @@ function DecisionRow() {
                   ))}
                 </SelectContent>
               </Select>
-              <ProviderSelect value={provider ?? MINDDY_CLOUD_PROVIDER} options={options}
+              <ProviderSelect value={provider ?? SHARED_AI_PROVIDER} options={options}
                 ariaLabel={t("aiUsageProvider", { usage: label })} disabled={!data}
                 onChange={(next) => save.mutate({ provider: next })} />
             </>

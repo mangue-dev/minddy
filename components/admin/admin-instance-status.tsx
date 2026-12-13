@@ -252,7 +252,7 @@ function serviceCondition(service: InstanceServiceView): ServiceCondition {
 }
 
 const CAPABILITY_ORDER: CapabilityId[] = [
-  "supabase", "storage", "scheduler", "authEmail", "transactionalEmail", "managedAi", "github", "gitlab",
+  "supabase", "storage", "scheduler", "authEmail", "transactionalEmail", "managedAi", "instanceAi", "github", "gitlab",
   "webPush", "apns", "wns", "analytics", "managedBilling",
 ];
 
@@ -566,11 +566,15 @@ const STATE_TONES: Record<CapabilityStatus["state"], "ok" | "warn" | "bad"> = {
 
 function FeaturesGroup({ variableKeys }: { variableKeys: ReadonlySet<string> }) {
   const t = useTranslations("Admin");
-  const { statuses } = useAdminCapabilities();
+  const { statuses, cloud } = useAdminCapabilities();
   const [showOff, setShowOff] = useState(false);
+  // One shared AI per edition (MIN-860): Minddy Cloud's included AI, or the
+  // instance AI of a self-hosted instance. The other never applies here.
+  const hidden: CapabilityId = cloud ? "instanceAi" : "managedAi";
   const ordered = useMemo(
-    () => CAPABILITY_ORDER.map((id) => statuses?.[id]).filter((entry): entry is CapabilityStatus => !!entry),
-    [statuses],
+    () => CAPABILITY_ORDER.filter((id) => id !== hidden)
+      .map((id) => statuses?.[id]).filter((entry): entry is CapabilityStatus => !!entry),
+    [statuses, hidden],
   );
   if (!statuses) return <Skeleton className="h-40 rounded-xl" />;
   const incomplete = ordered.filter((entry) => entry.state === "incomplete");

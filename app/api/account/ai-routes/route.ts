@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { isKnownAgentProvider } from "@/lib/agent-providers";
 import {
-  MINDDY_CLOUD_PROVIDER,
+  SHARED_AI_PROVIDER,
   isByokModelKey,
   type AiProviderChoice,
   type ByokModelKey,
@@ -35,7 +35,7 @@ export async function PUT(request: NextRequest) {
   if (!auth.ok) return auth.response;
   const body = await request.json().catch(() => null) as { usage?: unknown; provider?: unknown } | null;
   if (!body || typeof body.usage !== "string" || !isByokModelKey(body.usage) ||
-    !(body.provider === MINDDY_CLOUD_PROVIDER ||
+    !(body.provider === SHARED_AI_PROVIDER ||
       (typeof body.provider === "string" && isKnownAgentProvider(body.provider)))) {
     return NextResponse.json({ error: "Invalid AI usage route" }, { status: 400 });
   }

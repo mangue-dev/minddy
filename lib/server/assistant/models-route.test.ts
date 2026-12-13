@@ -89,7 +89,11 @@ vi.mock("@/lib/server/assistant/reasoning", () => ({
   getByokDefaultReasoningLevel: async () => null,
 }));
 vi.mock("@/lib/server/error-tracking", () => ({ captureServerException: h.capture }));
-vi.mock("@/lib/managed-services", () => ({ isManagedAiEnabled: () => true }));
+vi.mock("@/lib/managed-services", () => ({
+  isManagedAiEnabled: () => true,
+  isSharedAiEnabled: () => true,
+  sharedAiSource: () => "cloud_plan",
+}));
 
 vi.stubEnv("OPENROUTER_API_KEY", "platform-key");
 const { GET } = await import("@/app/api/assistant/models/route");

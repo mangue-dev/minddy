@@ -9,14 +9,14 @@ import {
 import {
   AI_MODEL_ROLES,
   BYOK_MODEL_KEYS,
-  MINDDY_CLOUD_PROVIDER,
+  SHARED_AI_PROVIDER,
   ROLE_USAGE_KEYS,
   type AiModelRole,
   roleUsageKey,
   type AiProviderChoice,
   type ByokModelKey,
 } from "@/lib/ai-surfaces";
-import { isManagedAiEnabled } from "@/lib/managed-services";
+import { sharedAiSource } from "@/lib/managed-services";
 import { providerServesModelKey } from "@/lib/model-catalog-capability";
 import { DatabaseOperationError } from "@/lib/server/failure-diagnostics";
 import type { AiProviderOption } from "@/lib/ai-provider-options";
@@ -26,9 +26,10 @@ import type { AiProviderOption } from "@/lib/ai-provider-options";
  *
  * A row of `user_ai_usage_routes` routes a call type (Numo conversations,
  * conversation titles, Smart Fill, transcription…) to one credential; no row
- * means Minddy Cloud. Every call type is independent: Numo conversations can
+ * means the shared AI (Minddy Cloud's plan AI, or the instance AI of a
+ * self-hosted instance, MIN-860). Every call type is independent: Numo conversations can
  * run on a personal key while their titles and everything else stay on
- * Minddy Cloud.
+ * the shared AI.
  *
  * Since MIN-954 a route is chosen per model ROLE (LLM, embeddings, speech to
  * text): the role's call type holds the row, and every call type of the role
@@ -63,12 +64,12 @@ async function readRoutes(userId: string): Promise<Array<{ usage_key: ByokModelK
   return (data ?? []) as Array<{ usage_key: ByokModelKey; ai_key_id: string }>;
 }
 
-/** The provider of every call type; Minddy Cloud where no route exists. */
+/** The provider of every call type; the shared AI where no route exists. */
 export async function getAiRoutes(userId: string): Promise<AiRoutes> {
   const [rows, keys] = await Promise.all([readRoutes(userId), readKeys(userId)]);
   const providerByKey = new Map(keys.map((key) => [key.id, key.provider]));
   const routes = Object.fromEntries(
-    BYOK_MODEL_KEYS.map((usageKey) => [usageKey, MINDDY_CLOUD_PROVIDER]),
+    BYOK_MODEL_KEYS.map((usageKey) => [usageKey, SHARED_AI_PROVIDER]),
   ) as AiRoutes;
   for (const row of rows) {
     if (roleUsageKey(row.usage_key) !== row.usage_key) continue;
@@ -79,9 +80,18 @@ export async function getAiRoutes(userId: string): Promise<AiRoutes> {
   return routes;
 }
 
+/**
+ * The shared provider's name in API answers. The interface shows its own
+ * localized name (`ProviderOptionLabel`); this one is for logs and clients
+ * that print the label as is. Only Minddy Cloud is called "minddy Cloud".
+ */
+function sharedAiProviderLabel(): string {
+  return sharedAiSource() === "cloud_plan" ? "minddy Cloud" : "Instance AI";
+}
+
 function optionsFor(keys: KeyRow[], usageKey: ByokModelKey): AiProviderOption[] {
   return [
-    ...(isManagedAiEnabled() ? [{ id: MINDDY_CLOUD_PROVIDER, label: "minddy Cloud" }] : []),
+    ...(sharedAiSource() ? [{ id: SHARED_AI_PROVIDER, label: sharedAiProviderLabel() }] : []),
     ...keys.filter((key) => keyServesUsage(key, usageKey)).map((key) => ({
       id: key.provider as AgentProviderId,
       label: getAgentProvider(key.provider)?.label ?? key.provider,
@@ -89,7 +99,7 @@ function optionsFor(keys: KeyRow[], usageKey: ByokModelKey): AiProviderOption[] 
   ];
 }
 
-/** Providers the account can choose for one call type: Minddy Cloud, then its credentials. */
+/** Providers the account can choose for one call type: the shared AI, then its credentials. */
 export async function getAiProviderOptions(
   userId: string,
   usageKey: ByokModelKey,
@@ -111,7 +121,7 @@ export class AiRouteError extends Error {
   }
 }
 
-/** Routes a call type to a provider; Minddy Cloud removes the route. */
+/** Routes a call type to a provider; the shared AI removes the route. */
 export async function setAiRoute(
   userId: string,
   usageKey: ByokModelKey,
@@ -119,8 +129,8 @@ export async function setAiRoute(
 ): Promise<void> {
   usageKey = roleUsageKey(usageKey);
   const service = getServiceClient();
-  if (provider === MINDDY_CLOUD_PROVIDER) {
-    if (!isManagedAiEnabled()) throw new AiRouteError("minddy Cloud is not available on this instance.");
+  if (provider === SHARED_AI_PROVIDER) {
+    if (!sharedAiSource()) throw new AiRouteError("This instance has no shared AI.");
     const { error, status } = await service.from("user_ai_usage_routes")
       .delete().eq("user_id", userId).eq("usage_key", usageKey);
     if (error) throw new DatabaseOperationError("delete_ai_route", error, status);
@@ -136,18 +146,18 @@ export async function setAiRoute(
 }
 
 /**
- * On an instance without Minddy Cloud, a call type with no route has no
+ * On an instance without shared AI, a call type with no route has no
  * provider at all: a newly connected credential takes every call type still
- * unrouted that it can serve. On Minddy Cloud nothing moves until the account
+ * unrouted that it can serve. With shared AI nothing moves until the account
  * chooses.
  */
 export async function routeUnservedUsages(userId: string, provider: AgentProviderId): Promise<void> {
-  if (isManagedAiEnabled()) return;
+  if (sharedAiSource()) return;
   const [routes, keys] = await Promise.all([getAiRoutes(userId), readKeys(userId)]);
   const key = keys.find((entry) => entry.provider === provider);
   if (!key) return;
   const usageKeys = Object.values(ROLE_USAGE_KEYS).filter((usageKey) =>
-    routes[usageKey] === MINDDY_CLOUD_PROVIDER && keyServesUsage(key, usageKey));
+    routes[usageKey] === SHARED_AI_PROVIDER && keyServesUsage(key, usageKey));
   if (usageKeys.length === 0) return;
   const { error, status } = await getServiceClient().from("user_ai_usage_routes").upsert(
     usageKeys.map((usageKey) => ({ user_id: userId, usage_key: usageKey, ai_key_id: key.id })),

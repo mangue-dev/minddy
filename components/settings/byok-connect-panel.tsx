@@ -38,7 +38,8 @@ import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 import { aiKeysQueryKey, useAiKeysQuery } from "@/lib/use-ai-keys-query";
 import { agentModelsQueryKey } from "@/lib/use-agent-models-query";
 import { aiRoutesQueryKey } from "@/lib/use-ai-routes-query";
-import { MINDDY_CLOUD_PROVIDER } from "@/lib/ai-surfaces";
+import { SHARED_AI_PROVIDER } from "@/lib/ai-surfaces";
+import { sharedAiFromCapabilities } from "@/lib/shared-ai";
 import { MinddyLogo } from "@/components/minddy-logo";
 import { isImeComposing } from "@/lib/keyboard/ime";
 
@@ -56,15 +57,16 @@ export function ByokConnectPanel({
   const t = useTranslations("Account");
   const tc = useTranslations("Common");
   const queryClient = useQueryClient();
-  const { capabilities } = useRuntimeConfig();
-  const managedAiAvailable = capabilities.managedAi?.configured === true;
+  const sharedAi = sharedAiFromCapabilities(useRuntimeConfig().capabilities);
+  const managedAiAvailable = sharedAi !== null;
+  const instanceAi = sharedAi === "instance";
   const showManagedChoice = managedAiAvailable && mode === "onboarding";
   const [adding, setAdding] = useState(mode === "onboarding");
   const { keys, loading } = useAiKeysQuery();
   const [editing, setEditing] = useState<AiKey | null>(null);
   const [provider, setProvider] = useState<string>(() =>
     showManagedChoice
-      ? MINDDY_CLOUD_PROVIDER
+      ? SHARED_AI_PROVIDER
       : (AGENT_PROVIDERS[0]?.id ?? ""),
   );
   const [keyDraft, setKeyDraft] = useState("");
@@ -94,13 +96,13 @@ export function ByokConnectPanel({
   useEffect(() => {
     if (
       editing ||
-      (showManagedChoice && provider === MINDDY_CLOUD_PROVIDER) ||
+      (showManagedChoice && provider === SHARED_AI_PROVIDER) ||
       (provider && availableProviders.some((entry) => entry.id === provider))
     )
       return;
     setProvider(
       showManagedChoice
-        ? MINDDY_CLOUD_PROVIDER
+        ? SHARED_AI_PROVIDER
         : (availableProviders[0]?.id ?? ""),
     );
   }, [availableProviders, editing, showManagedChoice, provider]);
@@ -120,7 +122,7 @@ export function ByokConnectPanel({
     setBaseUrlDraft("");
     setProvider(
       showManagedChoice
-        ? MINDDY_CLOUD_PROVIDER
+        ? SHARED_AI_PROVIDER
         : (availableProviders[0]?.id ?? ""),
     );
   };
@@ -205,8 +207,10 @@ export function ByokConnectPanel({
         <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
           <MinddyLogo className="size-5 shrink-0" />
           <div className="flex min-w-0 flex-1 flex-col">
-            <span className="text-sm font-medium">{t("aiProviderMinddy")}</span>
-            <span className="text-xs text-muted-foreground">{t("aiProviderMinddyIncluded")}</span>
+            <span className="text-sm font-medium">{t(instanceAi ? "aiProviderInstance" : "aiProviderMinddy")}</span>
+            <span className="text-xs text-muted-foreground">
+              {t(instanceAi ? "aiProviderInstanceIncluded" : "aiProviderMinddyIncluded")}
+            </span>
           </div>
         </div>
       )}
@@ -287,8 +291,8 @@ export function ByokConnectPanel({
             </SelectTrigger>
             <SelectContent>
               {showManagedChoice && !editing ? (
-                <SelectItem value={MINDDY_CLOUD_PROVIDER}>
-                  {t("aiProviderMinddy")}
+                <SelectItem value={SHARED_AI_PROVIDER}>
+                  {t(instanceAi ? "aiProviderInstance" : "aiProviderMinddy")}
                 </SelectItem>
               ) : null}
               {availableProviders.map((entry) => (
@@ -301,9 +305,9 @@ export function ByokConnectPanel({
               ))}
             </SelectContent>
           </Select>} />
-          {provider === MINDDY_CLOUD_PROVIDER ? (
+          {provider === SHARED_AI_PROVIDER ? (
             <p className="text-xs text-muted-foreground">
-              {t("aiProviderMinddyHint")}
+              {t(instanceAi ? "aiProviderInstanceHint" : "aiProviderMinddyHint")}
             </p>
           ) : null}
           {selectedDef?.requiresBaseUrl ? (
@@ -365,7 +369,8 @@ export function ByokConnectPanel({
         </div>}
       {keys.some((key) => !key.validated_at) ? (
         <p className="text-xs text-warning-strong">
-          {t("aiKeyUnconfirmed")}
+          {t(sharedAi === "cloud_plan" ? "aiKeyUnconfirmed"
+            : instanceAi ? "aiKeyUnconfirmedInstance" : "aiKeyUnconfirmedOwnKeys")}
         </p>
       ) : null}
       {keys.length > 0 ? (

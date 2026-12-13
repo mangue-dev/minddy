@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { isKnownAgentProvider } from "@/lib/agent-providers";
-import { MINDDY_CLOUD_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
+import { SHARED_AI_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
 import { isDecisionEngine, type DecisionEngine } from "@/lib/decision-engine";
 import {
   DecisionSettingsError,
@@ -48,7 +48,7 @@ export async function PUT(request: NextRequest) {
     patch.engine = body.engine as DecisionEngine | null;
   }
   if ("provider" in body) {
-    if (!(body.provider === null || body.provider === MINDDY_CLOUD_PROVIDER ||
+    if (!(body.provider === null || body.provider === SHARED_AI_PROVIDER ||
       (typeof body.provider === "string" && isKnownAgentProvider(body.provider)))) {
       return NextResponse.json({ error: "Invalid decision provider" }, { status: 400 });
     }

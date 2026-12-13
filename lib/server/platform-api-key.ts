@@ -1,6 +1,6 @@
 import "server-only";
 
-import { isManagedAiEnabled, managedAiKeyMode } from "@/lib/managed-services";
+import { managedAiKeyMode, sharedAiSource } from "@/lib/managed-services";
 import { readPlatformApiKey } from "@/lib/platform-key";
 import { PlanLimitError } from "@/lib/server/plan-limit-error";
 
@@ -14,13 +14,19 @@ export interface PlatformApiKey {
  * The OpenRouter key a managed call pays with (MIN-761): on Minddy Cloud, the
  * billed account's own capped key, or the daily-capped public key for a call
  * that bills no account; elsewhere the single `OPENROUTER_API_KEY`. `null`
- * when managed AI is off. Throws when Cloud cannot provide the account key:
- * there is no fallback to the uncapped shared key.
+ * when there is no shared AI. Throws when Cloud cannot provide the account
+ * key: there is no fallback to the uncapped shared key.
+ *
+ * The instance AI of a self-hosted instance (MIN-860) serves its accounts
+ * only: a call that bills no account (the public dictation demo, FAQ answers)
+ * gets `null`, so anonymous visitors never spend the administrator's key.
  */
 export async function resolvePlatformApiKey(
   billedUserId: string | null,
 ): Promise<PlatformApiKey | null> {
-  if (!isManagedAiEnabled()) return null;
+  const source = sharedAiSource();
+  if (!source) return null;
+  if (source === "instance") return billedUserId ? sharedPlatformKey() : null;
   if (managedAiKeyMode() === "per_user") {
     // Loaded on demand: the key module pulls in billing and the usage ledger,
     // which a call on a personal key or the shared key never needs.
@@ -32,9 +38,9 @@ export async function resolvePlatformApiKey(
   return sharedPlatformKey();
 }
 
-/** The shared key, only while managed AI is on; `null` otherwise. */
+/** The shared key, only while the instance has shared AI (plan or instance AI); `null` otherwise. */
 export function sharedPlatformApiKey(): string | null {
-  return isManagedAiEnabled() ? readPlatformApiKey() || null : null;
+  return sharedAiSource() ? readPlatformApiKey() || null : null;
 }
 
 /** The shared key as a managed key, for reads that spend nothing (model catalog). */

@@ -158,7 +158,7 @@ export function AdminDashboard() {
   // While the capabilities have not arrived (`null`) the tab stays — no
   // flicker on first paint; the API itself re-checks every access anyway.
   const capabilities = useAdminCapabilities();
-  const openRouterLinked = capabilities.configured("managedAi");
+  const openRouterLinked = capabilities.sharedAiConfigured();
 
   const rawTab = searchParams.get("tab");
   const requested = resolveAdminTab(rawTab);
