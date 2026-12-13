@@ -97,6 +97,11 @@ describe("resolveRuntimeConfig", () => {
     }).public.publicReachability).toBe("local");
   });
 
+  it("tells the browser which edition the instance runs (MIN-849)", () => {
+    expect(resolveRuntimeConfig({ ...baseEnvironment, MINDDY_EDITION: "cloud" }).public.edition).toBe("cloud");
+    expect(resolveRuntimeConfig({ ...baseEnvironment, MINDDY_EDITION: "self-hosted" }).public.edition).toBe("self-hosted");
+  });
+
   it("keeps the public link fallback when the feedback integration is disabled", () => {
     const config = resolveRuntimeConfig({
       ...baseEnvironment,

@@ -27,6 +27,7 @@ const state = vi.hoisted(() => ({
   track: vi.fn(),
   oauthProviders: ["apple", "google"] as ("apple" | "google")[],
   oauthProvidersResolved: true,
+  runtimeConfig: null as { edition: "cloud" | "self-hosted"; appUrl: string } | null,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -40,6 +41,7 @@ vi.mock("@/lib/auth-entry", async (importOriginal) => ({
   lookupAccount: (email: string) => state.lookupAccount(email),
 }));
 vi.mock("@/lib/env", () => ({ isPreviewEnv: () => state.preview, signupHref: () => "https://www.minddy.app/signup" }));
+vi.mock("@/lib/runtime-config-provider", () => ({ useOptionalRuntimeConfig: () => state.runtimeConfig }));
 vi.mock("@/lib/use-analytics", () => ({ useAnalytics: () => ({ track: state.track }) }));
 vi.mock("@/components/auth/auth-chrome", () => ({
   AuthColumn: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -116,6 +118,7 @@ beforeEach(() => {
   state.params = new URLSearchParams("redirect=%2Fhome");
   state.oauthProviders = ["apple", "google"];
   state.oauthProvidersResolved = true;
+  state.runtimeConfig = { edition: "cloud", appUrl: "https://www.minddy.app" };
   state.needsMfaChallenge.mockResolvedValue(false);
   state.firstTotpFactorId.mockResolvedValue("totp-factor");
   host = document.createElement("div");
@@ -241,6 +244,37 @@ describe("after the address", () => {
     await enterEmail();
     await act(() => host.querySelector<HTMLButtonElement>("[data-back]")!.click());
     expect(host.querySelector<HTMLInputElement>("#email")!.value).toBe("ana@example.com");
+  });
+});
+
+describe("the server indicator (MIN-849)", () => {
+  const badge = () => host.querySelector("[data-server-badge]");
+
+  it("stays hidden on minddy Cloud, on every step", async () => {
+    state.lookupAccount.mockResolvedValue({ status: "password" });
+    await render();
+    expect(badge()).toBeNull();
+    await enterEmail();
+    expect(host.querySelector("#password")).not.toBeNull();
+    expect(badge()).toBeNull();
+  });
+
+  it("names a self-hosted server by its host on the address step", async () => {
+    state.runtimeConfig = { edition: "self-hosted", appUrl: "http://localhost:6463" };
+    await render();
+    expect(badge()?.textContent).toBe(messages.Auth.connectedServer.replace("{host}", "localhost:6463"));
+  });
+
+  it.each([
+    ["signing in", "password"],
+    ["creating an account", "new"],
+  ])("keeps naming the server while %s", async (_screen, status) => {
+    state.runtimeConfig = { edition: "self-hosted", appUrl: "https://minddy.example.com" };
+    state.lookupAccount.mockResolvedValue({ status });
+    await render();
+    await enterEmail();
+    expect(host.querySelector("#password")).not.toBeNull();
+    expect(badge()?.textContent).toContain("minddy.example.com");
   });
 });
 

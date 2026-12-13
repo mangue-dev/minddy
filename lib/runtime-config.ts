@@ -1,6 +1,7 @@
 import "server-only";
 
 import { resolveCapabilities, resolvePublicReachability } from "@/lib/capabilities";
+import { resolveDeploymentEdition } from "@/lib/env";
 import type { PublicRuntimeConfig } from "@/lib/public-runtime-config";
 import { declaredSupabaseProjectRef } from "@/lib/supabase-project-ref";
 
@@ -108,6 +109,7 @@ export function resolveRuntimeConfig(env: RuntimeConfigEnvironment): RuntimeConf
   return {
     public: {
       appUrl,
+      edition: resolveDeploymentEdition(env),
       supabaseUrl,
       supabaseAnonKey,
       supabaseProjectRef,
