@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { documentationLocales, documentationPath, isPublishedDocumentation, parseDocumentation, resolveDocumentationPath, searchDocumentation, localizeDocumentationLink, migratedDocumentationHref } from "./documentation-core.mjs";
+import { documentationHref, documentationLocales, documentationPath, isPublishedDocumentation, parseDocumentation, resolveDocumentationPath, searchDocumentation, localizeDocumentationLink, migratedDocumentationHref } from "./documentation-core.mjs";
 import { localizedHref, switchLocaleHref } from "./locale-href";
 import type { DocumentationArticle } from "./documentation";
 
@@ -52,6 +52,16 @@ describe("official documentation boundaries", () => {
     const parsed = parseDocumentation('---\n{"id":"example"}\n---\n## First {#first}\n\n```sh\n## command output\n```\n');
     expect(parsed.sections).toEqual([{ level: 2, title: "First", id: "first" }]);
     expect(() => parseDocumentation('---\n{}\n---\n## Unstable\n')).toThrow("stable section ID");
+  });
+
+  it("sends self-hosted instances to the official manual and keeps Cloud links relative", () => {
+    expect(documentationHref(null, "en", { edition: "self-hosted" })).toBe("https://www.minddy.app/docs");
+    expect(documentationHref(null, "fr", { edition: "self-hosted" })).toBe("https://www.minddy.app/fr/documentation");
+    expect(documentationHref("instance-configuration", "pt-BR", { edition: "self-hosted", section: "git-and-code" }))
+      .toBe("https://www.minddy.app/pt-br/documentacao/instance-configuration#git-and-code");
+    expect(documentationHref(null, "en", { edition: "cloud" })).toBe("/docs");
+    expect(documentationHref("instance-configuration", "de", { edition: "cloud", section: "git-and-code" }))
+      .toBe("/de/dokumentation/instance-configuration#git-and-code");
   });
 
   it("localizes exact documentation links with query strings and fragments", () => {

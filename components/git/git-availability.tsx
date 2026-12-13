@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ADMIN_SECTION_PARAM, ADMIN_SECTIONS } from "@/lib/admin-sections";
-import { documentationPath } from "@/lib/documentation-core.mjs";
+import { useDocumentationHref } from "@/lib/use-documentation-href";
 import { useIsAdmin } from "@/lib/use-is-admin";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,7 @@ export const ADMIN_GIT_HREF = `/admin?tab=instance&${ADMIN_SECTION_PARAM}=${ADMI
 
 /** The manual section on the relay, its privacy and how to turn it off. */
 export function useGitRelayDocsHref(): string {
-  return `${documentationPath("instance-configuration", useLocale())}#git-and-code`;
+  return useDocumentationHref("instance-configuration", "git-and-code");
 }
 
 /**

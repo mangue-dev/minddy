@@ -60,6 +60,15 @@ enables or connects them. GitHub and GitLab may use the managed forge relay as
 their connection channel when an operator explicitly starts that integration;
 operator-owned provider apps and the explicit relay opt-out remain available.
 
+Links from the app to the manual are the one place a self-hosted interface
+points at minddy.app: the help menu, the command palette and the help links in
+settings open the official manual on `https://www.minddy.app`, in the reader's
+language and in a new tab. An instance's own copy is frozen at its release, or
+absent from its profile. Following the link is the person's own navigation; the
+instance's server makes no request to Minddy Cloud and the page loads nothing
+from it. `documentationHref` in `lib/documentation-core.mjs` builds these links
+and keeps them relative on Minddy Cloud.
+
 This includes AI, email, GitHub/GitLab, web push, analytics, and any external
 object storage. A self-hosted operator should review each provider's data terms
 before enabling it. The configuration and doctor commands report incomplete

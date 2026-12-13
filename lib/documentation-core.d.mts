@@ -3,6 +3,12 @@ import type { Locale } from "../i18n/config";
 export const documentationLocales: Locale[];
 export const documentationRoots: Record<Locale, string>;
 export function documentationPath(id: string | null, locale: Locale | string): string;
+export const OFFICIAL_DOCUMENTATION_ORIGIN: "https://www.minddy.app";
+export function documentationHref(
+  id: string | null,
+  locale: Locale | string,
+  options: { edition: "cloud" | "self-hosted"; section?: string },
+): string;
 export interface DocumentationLegacyRoute {
   article: string; section: string; sections: Record<string, string>;
 }
