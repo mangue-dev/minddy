@@ -34,6 +34,10 @@ export async function register() {
   // The instance AI's providers, added in Administration → AI (MIN-852).
   const { startInstanceAiCredentials } = await import("@/lib/server/instance-ai-credentials");
   await startInstanceAiCredentials();
+  // The self-hosted instance's own Web Push pair, created on first start
+  // when the environment file has none (MIN-856).
+  const { startInstanceVapid } = await import("@/lib/server/push/instance-vapid");
+  await startInstanceVapid();
   assertRuntimeConfig();
   assertSecretsAreStrong();
 

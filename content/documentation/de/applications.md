@@ -19,10 +19,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 26,
-  "sourceRevision": 25,
+  "revision": 27,
+  "sourceRevision": 26,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-13",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -82,14 +82,15 @@
       "lib/apple-app-site-association.ts",
       "lib/mobile/public-links.ts",
       "lib/native-app.ts",
-      "lib/desktop/server-origin.ts"
+      "lib/desktop/server-origin.ts",
+      "lib/server/push/instance-vapid.ts"
     ]
   },
   "review": {
-    "revision": 26,
-    "fact": "agent:claude-code (MIN-1143: desktop HTTP on a private IPv4 address after a warning, checked against lib/desktop/server-origin.ts and components/desktop/server-choice.tsx; no screenshot in scope; no operator rehearsal); agent:claude-code (MIN-1135: the iOS app section links its App Store listing, and the web-app figure now shows the Android steps, since the download pages send iPhone and iPad to the App Store instead of the Safari guide; checked against lib/desktop/install-prompt.ts, components/marketing/download-platform-cards.tsx, components/marketing/mobile-pwa-install-guide.tsx and app/(marketing)/download/[platform]/page.tsx; install-the-pwa-workflow recaptured on 2026-12-10 from the local candidate and inspected; other figures kept with their capture dates); agent:claude-code (Capacitor 9 update: the iOS app now needs iOS 16 or later, as Capacitor 9 raises its minimum deployment target; checked against mobile/ios/App/App.xcodeproj/project.pbxproj (IPHONEOS_DEPLOYMENT_TARGET = 16.0) and mobile/ios/App/CapApp-SPM/Package.swift; only the version number changed; no figure affected); agent:claude-code (MIN-1020: iOS fills in the saved password, offers a strong one at sign-up and fills in the Passwords app's two-factor code, on minddy Cloud only; checked against mobile/ios/App/App/App.entitlements and lib/apple-app-site-association.ts; not verified on a device, as AutoFill needs the signed build and the served association file; no figure affected); agent:claude-code (MIN-1025: a device leaves the push list when its session ends, by signing out on it or from another device, and registers again at the next sign-in; checked against supabase/migrations/20270109200132_push_subscription_session.sql, app/api/account/push-subscriptions/route.ts and components/push-service-worker.tsx; no browser walkthrough; no figure affected); agent:claude-code (MIN-973 iOS app: new ios-app section with sign-in, server choice, offline screen, universal links, push, vibrations, purchases hidden and AI consent, and the iOS app in the PWA and notification passages; checked against mobile/README.md, components/mobile/shell.tsx, components/auth/auth-chrome.tsx, components/mobile/ai-consent-gate.tsx, lib/mobile/ai-consent.ts, lib/server/ai-consent.ts, components/settings/account-mobile-section.tsx, lib/apple-app-site-association.ts and the catalogs; not walked through on a device or on the App Store listing; 3 figures captured on 2026-11-13 from the local candidate in a phone-sized page with the shell bridge stubbed, inspected in all six locales; earlier figures kept with their capture dates); agent:claude-code (MIN-896 bottom sheets closed by a downward swipe, after the list scrolls back to its top; checked against components/ui/mobile-sheet.tsx and lib/sheet-swipe-dismiss.ts and their tests; not checked on a physical phone; rest of the article unchanged since the previous review; no figure recaptured, existing figures do not show the gesture); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 4 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (MIN-907 phone menu opened from the bottom bar as a sheet, and the desktop app's first launch on the single sign-in and sign-up screen: checked against components/mobile-navigation.tsx, components/auth/auth-entry.tsx, components/auth/auth-chrome.tsx and desktop/src/main.ts; no browser walkthrough; existing figures do not show the bottom bar or the sign-in screen and were kept); agent:claude-code (MIN-907 store submission prep: the browser-install passage no longer states that minddy has no App Store app, ahead of the iOS app; checked against messages/*.json DownloadMobile.noteBody; no figure affected); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de MIN-1143 passages; self-reviewed against the catalog labels; agent review, not human acceptance); agent:claude-code (de MIN-1135 App Store link, figure alt and caption with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1020 iOS AutoFill sentence in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1025 sentence on devices leaving the push list at sign-out, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-973 iOS app section and passages, with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de changed passage on closing bottom sheets, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-907 phone menu and desktop first-launch passages, with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-907 browser-install sentence, in the locale's register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-11"
+    "revision": 27,
+    "fact": "agent:claude-code (MIN-856: #platforms sentence on a self-hosted server without APNs or WNS, checked against components/settings/account-push-devices-section.tsx and lib/server/push/instance-vapid.ts; no browser walkthrough; no figure affected); agent:claude-code (MIN-1143: desktop HTTP on a private IPv4 address after a warning, checked against lib/desktop/server-origin.ts and components/desktop/server-choice.tsx; no screenshot in scope; no operator rehearsal); agent:claude-code (MIN-1135: the iOS app section links its App Store listing, and the web-app figure now shows the Android steps, since the download pages send iPhone and iPad to the App Store instead of the Safari guide; checked against lib/desktop/install-prompt.ts, components/marketing/download-platform-cards.tsx, components/marketing/mobile-pwa-install-guide.tsx and app/(marketing)/download/[platform]/page.tsx; install-the-pwa-workflow recaptured on 2026-12-10 from the local candidate and inspected; other figures kept with their capture dates); agent:claude-code (Capacitor 9 update: the iOS app now needs iOS 16 or later, as Capacitor 9 raises its minimum deployment target; checked against mobile/ios/App/App.xcodeproj/project.pbxproj (IPHONEOS_DEPLOYMENT_TARGET = 16.0) and mobile/ios/App/CapApp-SPM/Package.swift; only the version number changed; no figure affected); agent:claude-code (MIN-1020: iOS fills in the saved password, offers a strong one at sign-up and fills in the Passwords app's two-factor code, on minddy Cloud only; checked against mobile/ios/App/App/App.entitlements and lib/apple-app-site-association.ts; not verified on a device, as AutoFill needs the signed build and the served association file; no figure affected); agent:claude-code (MIN-1025: a device leaves the push list when its session ends, by signing out on it or from another device, and registers again at the next sign-in; checked against supabase/migrations/20270109200132_push_subscription_session.sql, app/api/account/push-subscriptions/route.ts and components/push-service-worker.tsx; no browser walkthrough; no figure affected); agent:claude-code (MIN-973 iOS app: new ios-app section with sign-in, server choice, offline screen, universal links, push, vibrations, purchases hidden and AI consent, and the iOS app in the PWA and notification passages; checked against mobile/README.md, components/mobile/shell.tsx, components/auth/auth-chrome.tsx, components/mobile/ai-consent-gate.tsx, lib/mobile/ai-consent.ts, lib/server/ai-consent.ts, components/settings/account-mobile-section.tsx, lib/apple-app-site-association.ts and the catalogs; not walked through on a device or on the App Store listing; 3 figures captured on 2026-11-13 from the local candidate in a phone-sized page with the shell bridge stubbed, inspected in all six locales; earlier figures kept with their capture dates); agent:claude-code (MIN-896 bottom sheets closed by a downward swipe, after the list scrolls back to its top; checked against components/ui/mobile-sheet.tsx and lib/sheet-swipe-dismiss.ts and their tests; not checked on a physical phone; rest of the article unchanged since the previous review; no figure recaptured, existing figures do not show the gesture); agent:claude-code (0.30.0 release review, MIN-794: its evidence changes in the v0.20.0..0.30.0 delta were documented by the pull requests that made them; the article was updated by pull requests in that delta; not re-audited line by line; 4 screenshot(s) recaptured on 2026-11-04 from a local candidate against the preview demo account and inspected, 1 kept with their earlier capture; no browser walkthrough of the procedures); agent:claude-code (MIN-907 phone menu opened from the bottom bar as a sheet, and the desktop app's first launch on the single sign-in and sign-up screen: checked against components/mobile-navigation.tsx, components/auth/auth-entry.tsx, components/auth/auth-chrome.tsx and desktop/src/main.ts; no browser walkthrough; existing figures do not show the bottom bar or the sign-in screen and were kept); agent:claude-code (MIN-907 store submission prep: the browser-install passage no longer states that minddy has no App Store app, ahead of the iOS app; checked against messages/*.json DownloadMobile.noteBody; no figure affected); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (de MIN-856 self-hosted sentence, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1143 passages; self-reviewed against the catalog labels; agent review, not human acceptance); agent:claude-code (de MIN-1135 App Store link, figure alt and caption with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1020 iOS AutoFill sentence in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1025 sentence on devices leaving the push list at sign-out, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-973 iOS app section and passages, with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de changed passage on closing bottom sheets, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-907 phone menu and desktop first-launch passages, with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-907 browser-install sentence, in the locale's register; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-13"
   },
   "related": [
     "issues"
@@ -116,7 +117,7 @@
       "src": "/documentation/de/web-and-mobile-workflow.webp",
       "alt": "Mobiles Ticketpanel mit lokalisiertem Titel, Beschreibung, Eigenschaften und Kommentarfeld.",
       "caption": "Auf einem schmalen Bildschirm erscheinen Ticketdetails in einem angepassten Panel. Schließe es über die Schaltfläche, um zum Projekt zurückzukehren; Numo bleibt über seine schwebende Schaltfläche erreichbar.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -133,7 +134,7 @@
       "src": "/documentation/de/ios-app-sign-in.webp",
       "alt": "Der Bildschirm Anmelden oder registrieren der iOS-App mit dem E-Mail-Feld, den Schaltflächen für Apple, Google und GitHub und minddy selbst hosten.",
       "caption": "In der iOS-App folgt minddy selbst hosten auf die Anmeldedienste. Die Anmeldefenster von Apple und vom System sind auf diesem Bild nicht zu sehen.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-13",
       "viewport": [
@@ -150,7 +151,7 @@
       "src": "/documentation/de/ios-app-ai-consent.webp",
       "alt": "Das Fenster KI-Funktionen nutzen? der iOS-App mit Nicht jetzt und Erlauben.",
       "caption": "Die Frage, die auf jedem Gerät einmal vor jeder KI-Funktion erscheint. Nicht jetzt lässt die KI-Funktionen in der App ausgeschaltet.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-13",
       "viewport": [
@@ -167,7 +168,7 @@
       "src": "/documentation/de/ios-app-mobile-preferences.webp",
       "alt": "Der Bereich Mobile App in den Einstellungen der iOS-App mit den Schaltern Vibration und KI-Funktionen.",
       "caption": "Dieser Bereich erscheint nur in der iOS-App. KI-Funktionen ändert die Antwort auf die Frage beim ersten Start.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-13",
       "viewport": [
@@ -184,7 +185,7 @@
       "src": "/documentation/de/install-the-pwa-workflow.webp",
       "alt": "Illustrierte Android-Installationsanleitung von minddy: Öffne das Browsermenü, dann Bestätige die Installation.",
       "caption": "Die öffentliche Anleitung illustriert die zwei Schritte unter Android. Die Abbildungen sind von minddy dargestellte Anleitungen und keine Aufnahmen eines Browsers.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-12-10",
       "viewport": [
@@ -201,7 +202,7 @@
       "src": "/documentation/de/devices-and-notifications-workflow.webp",
       "alt": "Push-Einstellungen mit gesperrter Browserberechtigung und ohne registriertes Gerät.",
       "caption": "Dieser Browser blockiert Benachrichtigungen. Erlaube sie in den Website-Einstellungen, bevor du das Gerät registrierst.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -218,7 +219,7 @@
       "src": "/documentation/de/devices-and-notifications-registered.webp",
       "alt": "Aktives, für das Konto registriertes Browser-Gerät mit dem tatsächlichen Datum des letzten Versands.",
       "caption": "Für das Konto ist ein aktives Browser-Gerät registriert. Die Liste zeigt das Registrierungsdatum und den letzten Versand. Ob ein Banner erscheint, hängt weiterhin von der Browserberechtigung und den Betriebssystemeinstellungen ab.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -235,7 +236,7 @@
       "src": "/documentation/de/desktop-renderer-recovery.webp",
       "alt": "Lokale Wiederherstellungsseite nach einem erzwungenen Renderer-Absturz mit Reload window und Check server settings.",
       "caption": "Wiederherstellungsseite in der macOS-Entwicklungsapp mit isoliertem Profil und Demonstrationsserver. Die native Oberfläche verwendet in allen Sprachen englische Beschriftungen.",
-      "revision": 26,
+      "revision": 27,
       "reviewed": true,
       "capturedAt": "2026-10-28",
       "viewport": [
@@ -368,7 +369,7 @@ Prüfe, ob das Gerät in der Liste erscheint, und verwende seinen Testbefehl. Li
 
 Web-Push erfordert einen unterstützten Browser und einen konfigurierten Push-Dienst der Instanz. Native Hinweise und Hintergrundzustellung unterscheiden sich je nach Plattform. Die iOS-App empfängt Benachrichtigungen über APNs, auch wenn sie geschlossen ist. Die signierte macOS-Anwendung als Installationspaket unterstützt APNs; das Windows-Paket benötigt den optionalen WNS-Helfer für den Hintergrundtransport. Linux verwendet die Hintergrundsitzung der installierten Anwendung statt APNs oder WNS.
 
-Wenn auf dem ausgewählten Server APNs oder WNS nicht konfiguriert ist, verwendet die Desktop-App lokale native Benachrichtigungen, solange sie läuft oder ausgeblendet ist. Nach dem Beenden der App werden über diesen Ersatzweg keine Benachrichtigungen mehr zugestellt.
+Wenn auf dem ausgewählten Server APNs oder WNS nicht konfiguriert ist, verwendet die Desktop-App lokale native Benachrichtigungen, solange sie läuft oder ausgeblendet ist. Nach dem Beenden der App werden über diesen Ersatzweg keine Benachrichtigungen mehr zugestellt. Ein selbst gehosteter Server hat weder APNs noch WNS: Browser und die installierte Web-App erhalten seine Benachrichtigungen direkt, die iOS-App erhält keine.
 
 Prüfe die Benachrichtigungserlaubnis des Betriebssystems, den Installationszustand im Browser und die angezeigte Erklärung, falls die Funktion nicht eingerichtet oder nicht unterstützt ist. Ein erfolgreicher Test garantiert keine Zustellung ohne Netz oder unter sämtlichen Hintergrundbeschränkungen des Betriebssystems. Halte die Anwendung oder ihren eingerichteten Hintergrunddienst entsprechend den Anforderungen der Plattform verfügbar.
 

@@ -14,6 +14,7 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ReauthDialog, SaveError, useGuardedWrite } from "@/components/admin/admin-guarded-write";
 import { AdminGitSection } from "@/components/admin/admin-git-section";
+import { AdminPushSection } from "@/components/admin/admin-push-section";
 import {
   AdminInstanceStatus,
   RestartButton,
@@ -140,6 +141,7 @@ export function AdminInstanceDashboard() {
       <AdminInstanceStatus ops={ops} variableKeys={variableKeys} />
       {/* Self-hosted only: wait for the edition rather than flash it on Cloud. */}
       {statuses && !cloud ? <AdminGitSection overrides={instanceOverrides} /> : null}
+      {statuses && !cloud ? <AdminPushSection /> : null}
       {instanceOverrides ? (
         <InstanceVariables variablesQuery={variablesQuery} ops={ops} />
       ) : cloud ? null : (

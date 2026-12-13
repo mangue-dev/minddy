@@ -67,6 +67,8 @@ export const OVERRIDABLE_VARIABLES = [
 
 // The instance AI's providers live in the database whatever the overrides switch says (MIN-852).
 const INSTANCE_AI_NOTE = "The instance AI's providers can also be added in Administration → AI, so check there.";
+// Without a VAPID pair in the file, the instance creates its own (MIN-856).
+const WEB_PUSH_NOTE = "Without VAPID keys in this file, the instance creates its own for Web Push over HTTPS; check the Push notifications section of the Instance tab in Administration.";
 const OVERRIDES_NOTE = "Instance overrides are enabled (MINDDY_CONFIG_OVERRIDES=1): values set in Administration → Instance win over this file, so check the actual state there.";
 
 export function overridesEnabled(values) {
@@ -177,7 +179,8 @@ export function optionalCapabilitiesFinding(values) {
   const overriddenAway = overridesEnabled(values) && OPTIONAL_INTEGRATIONS.some(
     (integration) => disabled.includes(integration.capability) && overridable(integration.variables),
   );
-  const aiNote = disabled.includes("instanceAi") ? ` ${INSTANCE_AI_NOTE}` : "";
+  const aiNote = (disabled.includes("instanceAi") ? ` ${INSTANCE_AI_NOTE}` : "") +
+    (disabled.includes("webPush") ? ` ${WEB_PUSH_NOTE}` : "");
   return {
     name: "Optional capabilities",
     state: "pass",

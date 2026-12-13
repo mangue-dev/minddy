@@ -2031,7 +2031,9 @@
     "linuxNativeUnavailableHint": "Cette session de bureau Linux ne dispose d'aucun service de notifications : minddy ne peut pas afficher de notifications système.",
     "linuxAutostartErrorHint": "Les notifications en arrière-plan sont activées, mais minddy n'a pas pu être réglé pour démarrer à l'ouverture de session. Désactivez puis réactivez ce réglage pour réessayer.",
     "linuxBackgroundEnabledToast": "minddy démarrera masqué à votre prochaine connexion à Linux.",
-    "linuxBackgroundDisabledToast": "minddy ne démarrera pas automatiquement à la connexion à Linux."
+    "linuxBackgroundDisabledToast": "minddy ne démarrera pas automatiquement à la connexion à Linux.",
+    "selfHostedIosHint": "L'app iOS ne peut pas recevoir de notifications d'un serveur auto-hébergé. Votre boîte de réception reste à jour.",
+    "selfHostedDesktopHint": "Sur un serveur auto-hébergé, l'app de bureau n'affiche les notifications que tant que minddy fonctionne, même si sa fenêtre est masquée."
   },
   "Issue": {
     "entity": "Ticket",
@@ -5809,6 +5811,36 @@
       "offTitle": "Désactiver le relais de minddy ?",
       "offDescription": "Les comptes GitHub et GitLab connectés par le relais ne fonctionneront plus tant que vous n'aurez pas configuré votre propre application et ne les aurez pas reconnectés.",
       "offConfirm": "Désactiver"
+    },
+    "push": {
+      "title": "Notifications push",
+      "help": "Les navigateurs reçoivent les notifications directement de cette instance. Rien ne passe par minddy.",
+      "loadError": "Les réglages des notifications push n'ont pas pu être chargés. Rechargez la page.",
+      "browsers": "Navigateurs",
+      "on": "Activé",
+      "off": "Désactivé",
+      "signedFile": "Signées avec les clés VAPID du fichier d'environnement.",
+      "signedInstance": "Signées avec les clés créées par cette instance le {date}.",
+      "signedInstanceUndated": "Signées avec les clés créées par cette instance.",
+      "offPartial": "Le fichier d'environnement ne contient qu'une seule des deux variables MINDDY_PUBLIC_VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY. Ajoutez l'autre, ou retirez les deux pour que l'instance crée ses propres clés.",
+      "offInvalidSubject": "VAPID_SUBJECT doit commencer par mailto: ou https://. Corrigez-la dans le fichier d'environnement, ou retirez-la pour utiliser l'adresse de cette instance.",
+      "offNeedsHttps": "Le push demande une adresse HTTPS. Servez minddy en HTTPS, ou renseignez dans VAPID_SUBJECT une adresse mailto:.",
+      "offUnreadable": "Les clés de l'instance n'ont pas pu être lues dans sa base de données. Consultez les journaux du serveur ; l'instance réessaie chaque minute.",
+      "contact": "Contact transmis aux services de push",
+      "contactAddress": "L'adresse de cette instance. Renseignez VAPID_SUBJECT pour en utiliser une autre.",
+      "contactFile": "Défini par VAPID_SUBJECT dans le fichier d'environnement.",
+      "regenerateLabel": "Clés",
+      "regenerateHint": "Ne les remplacez que si la clé privée a pu fuiter. Chaque navigateur doit ensuite se réabonner, ce que minddy fait la prochaine fois qu'il y est ouvert.",
+      "regenerate": "Régénérer",
+      "regenerateTitle": "Régénérer les clés push ?",
+      "regenerateDescription": "Les navigateurs ne reçoivent plus de notifications tant que minddy n'y est pas rouvert.",
+      "regenerated": "Nouvelles clés push créées",
+      "apps": "Apps iOS, macOS et Windows",
+      "appsHint": "Apple et Microsoft n'acceptent que les notifications envoyées avec les identifiants de minddy, qu'une instance auto-hébergée n'a pas. L'app de bureau affiche toujours les notifications tant qu'elle fonctionne.",
+      "errors": {
+        "fileKeys": "Le fichier d'environnement définit les clés VAPID. Modifiez-les là.",
+        "storage": "Les nouvelles clés n'ont pas pu être enregistrées. Consultez les journaux du serveur, puis réessayez."
+      }
     },
     "providerSelectLabel": "Fournisseur de {role}",
     "providerFieldLabel": "Fournisseur de {role}",

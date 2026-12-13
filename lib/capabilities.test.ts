@@ -110,11 +110,50 @@ describe("resolveCapabilities", () => {
       "managedAi",
       "analytics",
       "transactionalEmail",
-      "webPush",
       "apns",
     ] as const) {
       expect(implicit[id].configured, `${id}: ${implicit[id].diagnostic}`).toBe(false);
     }
+  });
+
+  it("signs Web Push with the instance's HTTPS address when VAPID_SUBJECT is unset", () => {
+    const capabilities = resolveCapabilities({
+      ...core,
+      MINDDY_PUBLIC_APP_URL: "https://minddy.example.test",
+      MINDDY_PUBLIC_VAPID_PUBLIC_KEY: "public",
+      VAPID_PRIVATE_KEY: "private",
+    });
+    expect(capabilities.webPush.configured).toBe(true);
+
+    const plainHttp = resolveCapabilities({
+      ...core,
+      MINDDY_PUBLIC_APP_URL: "http://192.168.1.50:3000",
+      MINDDY_PUBLIC_VAPID_PUBLIC_KEY: "public",
+      VAPID_PRIVATE_KEY: "private",
+    });
+    expect(plainHttp.webPush.configured).toBe(false);
+    expect(plainHttp.webPush.missing.join(" ")).toContain("HTTPS");
+  });
+
+  it("turns Web Push on with the self-hosted instance's own pair", () => {
+    const capabilities = resolveCapabilities({
+      ...core,
+      MINDDY_PUBLIC_APP_URL: "https://minddy.example.test",
+      MINDDY_INSTANCE_VAPID_PUBLIC_KEY: "instance-public",
+    });
+    expect(capabilities.webPush.configured).toBe(true);
+    expect(capabilities.webPush.diagnostic).toContain("instance's own VAPID pair");
+  });
+
+  it("never mixes half a file pair with the instance's own pair", () => {
+    const capabilities = resolveCapabilities({
+      ...core,
+      MINDDY_PUBLIC_APP_URL: "https://minddy.example.test",
+      MINDDY_PUBLIC_VAPID_PUBLIC_KEY: "public",
+      MINDDY_INSTANCE_VAPID_PUBLIC_KEY: "instance-public",
+    });
+    expect(capabilities.webPush.configured).toBe(false);
+    expect(capabilities.webPush.missing).toEqual(["VAPID_PRIVATE_KEY"]);
   });
 
   it("requires the Cloud edition before managed services can start", () => {

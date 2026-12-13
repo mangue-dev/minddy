@@ -85,7 +85,8 @@ export async function clearAppConfigValue(key: string): Promise<void> {
   cache.delete(key); // invalidate immediately
 }
 
-export async function setAppConfigValue(key: string, value: string): Promise<void> {
+/** The row to write for `key`, encrypted whenever the instance requires it. */
+async function encodeForWrite(key: string, value: string) {
   const supabase = getServiceClient();
   const { data: previous, error: readError } = await supabase.from("app_config")
     .select("encryption_version").eq("key", key).maybeSingle();
@@ -102,11 +103,32 @@ export async function setAppConfigValue(key: string, value: string): Promise<voi
   }
   const encoded = await encodeAppConfig(key, value,
     required ? 1 : previous?.encryption_version ?? 0);
+  return { ...encoded, updated_at: new Date().toISOString() };
+}
+
+export async function setAppConfigValue(key: string, value: string): Promise<void> {
+  const supabase = getServiceClient();
   const { error } = await supabase
     .from("app_config")
-    .upsert({ ...encoded, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    .upsert(await encodeForWrite(key, value), { onConflict: "key" });
   if (error) {
     throw new Error(`Failed to save app_config[${key}]: ${error.message}`);
   }
   cache.delete(key); // invalidate immediately
+}
+
+/**
+ * Writes `key` only when no row holds it yet (`ON CONFLICT DO NOTHING`), so
+ * two processes that create the same value at once keep the first one. The
+ * caller reads the key back to learn which value won.
+ */
+export async function insertAppConfigValueIfAbsent(key: string, value: string): Promise<void> {
+  const supabase = getServiceClient();
+  const { error } = await supabase
+    .from("app_config")
+    .upsert(await encodeForWrite(key, value), { onConflict: "key", ignoreDuplicates: true });
+  if (error) {
+    throw new Error(`Failed to save app_config[${key}]: ${error.message}`);
+  }
+  cache.delete(key);
 }

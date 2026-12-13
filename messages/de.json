@@ -2031,7 +2031,9 @@
     "linuxNativeUnavailableHint": "Diese Linux-Desktop-Sitzung hat keinen Benachrichtigungsdienst, daher kann minddy keine Systembanner anzeigen.",
     "linuxAutostartErrorHint": "Hintergrundbenachrichtigungen sind aktiviert, aber minddy konnte nicht für den Start bei der Anmeldung eingerichtet werden. Schalte diese Einstellung aus und wieder ein, um es erneut zu versuchen.",
     "linuxBackgroundEnabledToast": "minddy startet bei deiner nächsten Linux-Anmeldung ausgeblendet.",
-    "linuxBackgroundDisabledToast": "minddy wird bei der Linux-Anmeldung nicht automatisch gestartet."
+    "linuxBackgroundDisabledToast": "minddy wird bei der Linux-Anmeldung nicht automatisch gestartet.",
+    "selfHostedIosHint": "Die iOS-App kann keine Benachrichtigungen von einem selbst gehosteten Server empfangen. Dein Posteingang bleibt aktuell.",
+    "selfHostedDesktopHint": "Auf einem selbst gehosteten Server zeigt die Desktop-App Benachrichtigungen nur an, während minddy ausgeführt wird oder ihr Fenster ausgeblendet ist."
   },
   "Issue": {
     "entity": "Ticket",
@@ -5809,6 +5811,36 @@
       "offTitle": "Relay von minddy ausschalten?",
       "offDescription": "Über das Relay verbundene GitHub- und GitLab-Konten funktionieren nicht mehr, bis du deine eigene App eingerichtet und sie neu verbunden hast.",
       "offConfirm": "Ausschalten"
+    },
+    "push": {
+      "title": "Push-Benachrichtigungen",
+      "help": "Browser erhalten Benachrichtigungen direkt von dieser Instanz. Nichts läuft über minddy.",
+      "loadError": "Die Einstellungen für Push-Benachrichtigungen konnten nicht geladen werden. Lade die Seite neu.",
+      "browsers": "Browser",
+      "on": "An",
+      "off": "Aus",
+      "signedFile": "Signiert mit den VAPID-Schlüsseln aus der Umgebungsdatei.",
+      "signedInstance": "Signiert mit Schlüsseln, die diese Instanz am {date} erstellt hat.",
+      "signedInstanceUndated": "Signiert mit Schlüsseln, die diese Instanz erstellt hat.",
+      "offPartial": "Die Umgebungsdatei enthält nur eine der Variablen MINDDY_PUBLIC_VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY. Ergänze die andere oder entferne beide, damit die Instanz eigene Schlüssel erstellt.",
+      "offInvalidSubject": "VAPID_SUBJECT muss mit mailto: oder https:// beginnen. Korrigiere den Wert in der Umgebungsdatei oder entferne ihn, um die Adresse dieser Instanz zu verwenden.",
+      "offNeedsHttps": "Push braucht eine HTTPS-Adresse. Stelle minddy über HTTPS bereit oder setze VAPID_SUBJECT auf eine mailto:-Adresse.",
+      "offUnreadable": "Die Schlüssel der Instanz konnten nicht aus ihrer Datenbank gelesen werden. Prüfe die Serverprotokolle; die Instanz versucht es jede Minute erneut.",
+      "contact": "Kontakt für die Push-Dienste",
+      "contactAddress": "Die Adresse dieser Instanz. Setze VAPID_SUBJECT, um eine andere zu verwenden.",
+      "contactFile": "Durch VAPID_SUBJECT in der Umgebungsdatei festgelegt.",
+      "regenerateLabel": "Schlüssel",
+      "regenerateHint": "Ersetze sie nur, wenn der private Schlüssel offengelegt worden sein könnte. Danach muss sich jeder Browser neu anmelden; minddy erledigt das, wenn es dort das nächste Mal geöffnet wird.",
+      "regenerate": "Neu erstellen",
+      "regenerateTitle": "Push-Schlüssel neu erstellen?",
+      "regenerateDescription": "Browser erhalten keine Benachrichtigungen mehr, bis minddy dort wieder geöffnet wird.",
+      "regenerated": "Neue Push-Schlüssel erstellt",
+      "apps": "Apps für iOS, macOS und Windows",
+      "appsHint": "Apple und Microsoft nehmen nur Benachrichtigungen an, die mit den Zugangsdaten von minddy gesendet werden, und die hat eine selbst gehostete Instanz nicht. Die Desktop-App zeigt Benachrichtigungen weiterhin an, solange sie läuft.",
+      "errors": {
+        "fileKeys": "Die Umgebungsdatei legt die VAPID-Schlüssel fest. Ändere sie dort.",
+        "storage": "Die neuen Schlüssel konnten nicht gespeichert werden. Prüfe die Serverprotokolle und versuche es erneut."
+      }
     },
     "providerSelectLabel": "Anbieter für {role}",
     "providerFieldLabel": "Anbieter für {role}",

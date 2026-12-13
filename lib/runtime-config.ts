@@ -4,6 +4,7 @@ import { resolveCapabilities, resolvePublicReachability } from "@/lib/capabiliti
 import { resolveDeploymentEdition } from "@/lib/env";
 import type { PublicRuntimeConfig } from "@/lib/public-runtime-config";
 import { declaredSupabaseProjectRef } from "@/lib/supabase-project-ref";
+import { webPushPublicKey } from "@/lib/web-push-config";
 
 export type RuntimeConfigEnvironment = Record<string, string | undefined>;
 
@@ -136,7 +137,7 @@ export function resolveRuntimeConfig(env: RuntimeConfigEnvironment): RuntimeConf
         errorTracking: env.MINDDY_PUBLIC_ERROR_TRACKING === "1",
         cookieless: env.MINDDY_PUBLIC_POSTHOG_COOKIELESS === "1",
       },
-      vapidPublicKey: env.MINDDY_PUBLIC_VAPID_PUBLIC_KEY?.trim() || null,
+      vapidPublicKey: webPushPublicKey(env),
       publicReachability: resolvePublicReachability(env),
       capabilities: Object.fromEntries(
         Object.entries(capabilities).map(([id, capability]) => [id, {

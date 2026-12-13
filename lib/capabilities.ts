@@ -41,6 +41,7 @@ import {
 } from "@/lib/forge-relay";
 import { isLoopbackOrigin } from "@/lib/local-owner-admin";
 import { instanceAiProvidersIn } from "@/lib/instance-ai-providers";
+import { resolveVapidSubject, resolveWebPushKeySource } from "@/lib/web-push-config";
 
 /**
  * Who can open the instance's public address (MIN-867): only this computer
@@ -128,11 +129,6 @@ export function resolvePublicReachability(env: CapabilityEnvironment): PublicRea
 
 const present = (env: CapabilityEnvironment, key: string): boolean =>
   Boolean(env[key]?.trim());
-
-function validVapidSubject(value: string | undefined): boolean {
-  const subject = value?.trim();
-  return Boolean(subject?.startsWith("mailto:") || subject?.startsWith("https://"));
-}
 
 function missing(env: CapabilityEnvironment, keys: string[]): string[] {
   return keys.filter((key) => !present(env, key));
@@ -347,12 +343,20 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
 
   const authEmail = resolveAuthEmail(env, edition);
 
-  const webPushMissing = missing(env, [
-    "MINDDY_PUBLIC_VAPID_PUBLIC_KEY",
-    "VAPID_PRIVATE_KEY",
-  ]);
-  const vapidSubject = env.VAPID_SUBJECT;
-  if (!validVapidSubject(vapidSubject)) webPushMissing.push("VAPID_SUBJECT (mailto: or https:)");
+  // Web Push (MIN-856): the file's VAPID pair, else the one a self-hosted
+  // instance generates for itself; the subject defaults to its HTTPS address.
+  const webPushKeys = resolveWebPushKeySource(env);
+  const webPushSubject = resolveVapidSubject(env);
+  const webPushMissing = webPushKeys.source === "partial"
+    ? [...webPushKeys.missing]
+    : webPushKeys.source === "none"
+      ? ["MINDDY_PUBLIC_VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"]
+      : [];
+  if (webPushSubject.subject === null) {
+    webPushMissing.push(webPushSubject.reason === "invalid"
+      ? "VAPID_SUBJECT (mailto: or https:)"
+      : "VAPID_SUBJECT (mailto: or https:) or an HTTPS MINDDY_PUBLIC_APP_URL");
+  }
   const apnsMissing = missing(env, [
     "APNS_TEAM_ID",
     "APNS_KEY_ID",
@@ -518,7 +522,9 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
     webPush: optional(
       "webPush",
       webPushMissing,
-      "Web Push is configured.",
+      webPushKeys.source === "instance"
+        ? "Web Push is configured with the instance's own VAPID pair."
+        : "Web Push is configured.",
       "Web Push is disabled; inbox notifications continue without network delivery.",
     ),
     apns: optional(

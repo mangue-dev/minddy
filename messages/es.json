@@ -2031,7 +2031,9 @@
     "linuxNativeUnavailableHint": "Esta sesión de escritorio de Linux no tiene ningún servicio de notificaciones disponible, por lo que minddy no puede mostrar avisos del sistema.",
     "linuxAutostartErrorHint": "Las notificaciones en segundo plano están activadas, pero no se ha podido configurar minddy para que arranque al iniciar sesión. Desactiva y vuelve a activar este ajuste para reintentarlo.",
     "linuxBackgroundEnabledToast": "minddy se iniciará oculto la próxima vez que accedas a Linux.",
-    "linuxBackgroundDisabledToast": "minddy no se iniciará automáticamente al acceder a Linux."
+    "linuxBackgroundDisabledToast": "minddy no se iniciará automáticamente al acceder a Linux.",
+    "selfHostedIosHint": "La aplicación de iOS no puede recibir notificaciones de un servidor autoalojado. Tu bandeja de entrada sigue actualizándose.",
+    "selfHostedDesktopHint": "En un servidor autoalojado, la aplicación de escritorio solo muestra notificaciones mientras minddy se está ejecutando o su ventana está oculta."
   },
   "Issue": {
     "entity": "Incidencia",
@@ -5809,6 +5811,36 @@
       "offTitle": "¿Desactivar el relay de minddy?",
       "offDescription": "Las cuentas de GitHub y GitLab conectadas a través del relay dejarán de funcionar hasta que configures tu propia aplicación y las vuelvas a conectar.",
       "offConfirm": "Desactivar"
+    },
+    "push": {
+      "title": "Notificaciones push",
+      "help": "Los navegadores reciben las notificaciones directamente de esta instancia. Nada pasa por minddy.",
+      "loadError": "No se han podido cargar los ajustes de las notificaciones push. Recarga la página.",
+      "browsers": "Navegadores",
+      "on": "Activado",
+      "off": "Desactivado",
+      "signedFile": "Firmadas con las claves VAPID del archivo de entorno.",
+      "signedInstance": "Firmadas con las claves que esta instancia creó el {date}.",
+      "signedInstanceUndated": "Firmadas con las claves que creó esta instancia.",
+      "offPartial": "El archivo de entorno solo tiene una de las variables MINDDY_PUBLIC_VAPID_PUBLIC_KEY y VAPID_PRIVATE_KEY. Añade la otra o quita las dos para que la instancia cree sus propias claves.",
+      "offInvalidSubject": "VAPID_SUBJECT debe empezar por mailto: o https://. Corrígela en el archivo de entorno o quítala para usar la dirección de esta instancia.",
+      "offNeedsHttps": "El push necesita una dirección HTTPS. Sirve minddy por HTTPS o pon en VAPID_SUBJECT una dirección mailto:.",
+      "offUnreadable": "No se han podido leer las claves de la instancia en su base de datos. Revisa los registros del servidor; la instancia lo vuelve a intentar cada minuto.",
+      "contact": "Contacto que reciben los servicios push",
+      "contactAddress": "La dirección de esta instancia. Define VAPID_SUBJECT para usar otra.",
+      "contactFile": "Definido por VAPID_SUBJECT en el archivo de entorno.",
+      "regenerateLabel": "Claves",
+      "regenerateHint": "Sustitúyelas solo si la clave privada ha podido filtrarse. Después, cada navegador tiene que volver a suscribirse, y minddy lo hace la próxima vez que se abra en él.",
+      "regenerate": "Regenerar",
+      "regenerateTitle": "¿Regenerar las claves push?",
+      "regenerateDescription": "Los navegadores dejan de recibir notificaciones hasta que se vuelva a abrir minddy en ellos.",
+      "regenerated": "Nuevas claves push creadas",
+      "apps": "Aplicaciones de iOS, macOS y Windows",
+      "appsHint": "Apple y Microsoft solo aceptan notificaciones enviadas con las credenciales de minddy, que una instancia autoalojada no tiene. La aplicación de escritorio sigue mostrando notificaciones mientras se está ejecutando.",
+      "errors": {
+        "fileKeys": "El archivo de entorno define las claves VAPID. Cámbialas allí.",
+        "storage": "No se han podido guardar las nuevas claves. Revisa los registros del servidor y vuelve a intentarlo."
+      }
     },
     "providerSelectLabel": "Proveedor de {role}",
     "providerFieldLabel": "Proveedor de {role}",
