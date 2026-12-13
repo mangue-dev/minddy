@@ -112,6 +112,24 @@ instance can leave Git disabled or opt out with `--no-forge-relay` (or
 `MINDDY_FORGE_RELAY=0`) and use operator-owned apps only. The relay's data flow
 and operating model are documented in `docs/managed-forge-relay-plan.md`.
 
+The relay needs nothing on the instance beyond `GIT_STATE_SECRET` and
+`GIT_TOKEN_ENCRYPTION_SECRET`, which the installer generates. The instance
+registers itself with the control plane at `https://minddy.app` on the first
+connect, so it needs outbound HTTPS to that host. Through the relay, minddy
+receives the instance ID and host name, issues short-lived installation tokens,
+brokers GitHub and GitLab sign-ins (the GitLab refresh token transits it),
+forwards webhook events of linked repositories and mirrors the list of linked
+repositories; ticket, page and comment content never leaves the instance.
+Administration → Instance → Git shows which channel each forge uses, the
+registration state with its last failure (unreachable, refused, missing
+secrets, storage) and a button to register again; with
+`MINDDY_CONFIG_OVERRIDES=1` it also switches the relay off or on through the
+`MINDDY_FORGE_RELAY` override (`0` or `1`). Webhook fan-out refuses private
+targets, so an instance on `localhost` or a private network receives no live
+forge events: pull requests catch up when their list opens and default-branch
+commits every 15 minutes, while issue sync and forge-side Numo mentions wait
+for a public address.
+
 Do not configure a Minddy Cloud URL, key, sender address, analytics host, VAPID
 subject, or Apple bundle ID on a third-party instance. An absent optional
 integration stays disabled; it does not fall back to Minddy infrastructure.

@@ -34,6 +34,8 @@ export interface ProviderConnectInfo {
   configured: boolean;
   /** This deployment offers a demo connection for the provider (MIN-1094). */
   demo?: boolean;
+  /** A new connection goes through minddy's relay (self-hosted, MIN-854). */
+  relay?: boolean;
   /** Reusable connection of the owner for this provider (or null). */
   connection: { id: string; account_login: string | null } | null;
 }
@@ -184,7 +186,7 @@ export async function unlinkGitRepoApi(projectId: string): Promise<void> {
 
 export interface GitConnectionsResponse {
   connections: GitConnection[];
-  providers: { id: RepoProviderId; configured: boolean; demo?: boolean }[];
+  providers: { id: RepoProviderId; configured: boolean; demo?: boolean; relay?: boolean }[];
 }
 
 export async function fetchGitConnectionsApi(): Promise<GitConnectionsResponse> {

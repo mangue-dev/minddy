@@ -1,4 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { EncryptedStore, type DataKeyProvider } from "@/lib/server/encryption/store";
 
 import {
   FakeQuery,
@@ -17,6 +20,11 @@ const CODE = "c".repeat(64);
 
 vi.stubEnv("GIT_STATE_SECRET", "state-secret-0123456789abcdef0123456789abcdef");
 
+const sealing = vi.hoisted(() => ({ store: null as EncryptedStore | null }));
+vi.mock("@/lib/server/encryption/registry", () => ({
+  getEncryptedStore: () => sealing.store,
+}));
+
 let forgeEnabled = true;
 vi.mock("@/lib/managed-services", () => ({
   isManagedForgeEnabled: () => forgeEnabled,
@@ -31,6 +39,7 @@ vi.mock("@/lib/server/git/github-app", () => ({
 const { GET: claim, POST: confirm } = await import("@/app/api/relay/github/claim/route");
 const { NextRequest } = await import("next/server");
 const { createPendingRelayClaim } = await import("@/lib/server/forge-relay/claims");
+const { encodeRelayInstance } = await import("@/lib/server/forge-relay/instance-content");
 
 function claimRequest() {
   return new NextRequest(
@@ -69,6 +78,25 @@ describe("GET /api/relay/github/claim", () => {
     const html = await (await claim(claimRequest())).text();
     expect(html).not.toContain("<script>");
     expect(html).toContain("&#60;script&#62;");
+  });
+
+  it("reads the name of an instance whose label Cloud keeps sealed (MIN-854)", async () => {
+    const root = randomBytes(32);
+    const keys: DataKeyProvider = {
+      current: async () => ({ version: 2, bytes: Buffer.from(root) }),
+      byVersion: async (_scope, version) => ({ version, bytes: Buffer.from(root) }),
+    };
+    sealing.store = new EncryptedStore(keys);
+    const sealed = await encodeRelayInstance(
+      { id: INSTANCE_ID, name: "sealed-instance", webhook_url: null, webhook_secret_encrypted: null },
+      { force: true },
+    );
+    expect(sealed.name).toBeNull();
+    setFakeTable("forge_relay_instances", [{ ...sealed, status: "active" }]);
+    await createPendingRelayClaim({ instanceId: INSTANCE_ID, code: CODE });
+    const response = await claim(claimRequest());
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("Connect GitHub to sealed-instance?");
   });
 
   function confirmation(nonce: string, cookie: string | null) {

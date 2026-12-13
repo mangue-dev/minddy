@@ -341,7 +341,11 @@
     "transferKeyConflict": "Il nuovo proprietario ha già un progetto con questa chiave. Cambia prima la chiave.",
     "transferStorageQuota": "Lo spazio del nuovo proprietario non basta per i file di questo progetto.",
     "resourceNameInvalid": "Inserisci un nome per questa risorsa.",
-    "resourceNotRenamable": "Una risorsa di pagina prende il titolo della sua pagina."
+    "resourceNotRenamable": "Una risorsa di pagina prende il titolo della sua pagina.",
+    "gitRelayUnavailable": "Il relay di minddy non ha registrato questa istanza, quindi GitHub e GitLab non si possono collegare. Avvisa l'amministratore della tua istanza.",
+    "gitRelayUnavailableAdmin": "Il relay di minddy non ha registrato questa istanza, quindi GitHub e GitLab non si possono collegare. La causa e un pulsante per riprovare sono in Dashboard amministratore → Istanza → Git.",
+    "gitProviderOff": "GitHub e GitLab sono disattivati su questa istanza. Chiedi all'amministratore della tua istanza di attivarli.",
+    "gitProviderOffAdmin": "GitHub e GitLab sono disattivati su questa istanza. Attivali in Dashboard amministratore → Istanza → Git."
   },
   "InAppApiErrors": {
     "projectLimitReached": "Il tuo piano consente fino a {limit} progetti.",
@@ -4101,7 +4105,11 @@
     "boardFeedbackOff": "Non è sulla bacheca.",
     "boardFeedbackSettings": "Impostazioni dei feedback",
     "boardTabOrder": "Ordine delle schede",
-    "boardTabOrderHint": "Trascina una scheda per spostarla."
+    "boardTabOrderHint": "Trascina una scheda per spostarla.",
+    "gitOpenAdmin": "Apri le impostazioni Git",
+    "gitAskAdmin": "Chiedi all'amministratore della tua istanza di attivarli.",
+    "gitRelayNote": "Su questa istanza GitHub e GitLab si collegano tramite il relay di minddy. Gestisce i token di accesso e gli eventi dei repository, e sa quali repository sono collegati. I tuoi ticket e le tue pagine non ci passano mai.",
+    "gitRelayNoteLink": "Come funziona il relay"
   },
   "Seed": {
     "emptyBoardCta": "Chatta con Numo",
@@ -5602,7 +5610,8 @@
           "console": "Solo log (sviluppo)"
         },
         "MINDDY_FORGE_RELAY": {
-          "0": "Disattivato"
+          "0": "Disattivato",
+          "1": "Attivo"
         }
       },
       "saved": "Variabile salvata",
@@ -5745,6 +5754,47 @@
       "title": "Attiva l’autenticazione a due fattori per amministrare questa istanza",
       "description": "Gli amministratori accedono con un codice di un’app di autenticazione, oltre alla password. Attivala nelle impostazioni di sicurezza, poi torna qui.",
       "action": "Apri le impostazioni di sicurezza"
+    },
+    "git": {
+      "title": "Git",
+      "help": "Come questa istanza si collega a GitHub e GitLab. La tua app ha la precedenza per i nuovi collegamenti; senza, si usa il relay di minddy, a meno che tu non lo disattivi.",
+      "loadError": "Impossibile caricare le impostazioni Git. Ricarica la pagina.",
+      "modeOwn": "La tua app",
+      "modeRelay": "Relay di minddy",
+      "modeOff": "Disattivato",
+      "relay": "Relay di minddy",
+      "relayHint": "Usa la GitHub App e l'applicazione GitLab di minddy, così non devi crearne di tue.",
+      "relaySends": "Passa da minddy: l'ID e il nome host di questa istanza, token di accesso a breve durata, gli accessi a GitHub e GitLab (compreso il token di rinnovo di GitLab), gli eventi dei repository collegati e l'elenco dei repository collegati.",
+      "relayKeeps": "Resta su questa istanza: ticket, pagine, commenti e tutto il resto dei tuoi progetti.",
+      "docsLink": "Leggi del relay nel manuale",
+      "relayOffInFile": "Per disattivarlo, aggiungi questa riga al file di ambiente e riavvia:",
+      "relayOnInFile": "Per riattivarlo, modifica questa riga nel file di ambiente e riavvia:",
+      "relayTurnedOn": "Il relay di minddy è attivo",
+      "relayTurnedOff": "Il relay di minddy è disattivato",
+      "identity": "Registrazione presso il relay",
+      "identityPinned": "Impostata dal file di ambiente.",
+      "identityReady": "Registrata",
+      "identityIncomplete": "Segreti mancanti",
+      "identityFailed": "Non riuscita",
+      "identityPending": "L'istanza non è ancora registrata. Avviene al primo collegamento a GitHub o GitLab, oppure ora.",
+      "identityUnreadable": "La registrazione salvata non si può più decifrare, probabilmente perché è cambiato un segreto di cifratura. Registra di nuovo l'istanza per sostituirla.",
+      "registerNow": "Registra ora",
+      "failure": {
+        "blocked": "Mancano dei segreti dell'istanza. Aggiungili al file di ambiente e riprova.",
+        "unreachable": "Il relay di minddy non ha risposto. Controlla che questo server raggiunga minddy.app via HTTPS.",
+        "refused": "Il relay di minddy ha rifiutato la registrazione. Riprova più tardi.",
+        "notOffered": "Il relay di minddy al momento non accetta istanze. Riprova più tardi o usa la tua app.",
+        "storage": "Impossibile salvare la registrazione nel database dell'istanza. Controlla i log del server e riprova."
+      },
+      "privateTitle": "Eventi in tempo reale",
+      "privateState": "Non ricevuti",
+      "privateHint": "Questa istanza non è raggiungibile da internet, quindi GitHub e GitLab non possono inviarle eventi. Le pull request si aggiornano quando le apri e i commit del branch predefinito ogni 15 minuti, ma i ticket sincronizzati e le menzioni di Numo fatte sulla forge non arrivano.",
+      "ownTitle": "La tua app",
+      "ownHint": "Crea una GitHub App o un'applicazione GitLab e inserisci i suoi dati. A quel punto per quella forge non passa più nulla da minddy.",
+      "ownLink": "Vai alle variabili GitHub e GitLab",
+      "offTitle": "Disattivare il relay di minddy?",
+      "offDescription": "Gli account GitHub e GitLab collegati tramite il relay smetteranno di funzionare finché non configuri la tua app e li ricolleghi.",
+      "offConfirm": "Disattiva"
     }
   },
   "Legal": {

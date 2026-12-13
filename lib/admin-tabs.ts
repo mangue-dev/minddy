@@ -44,7 +44,7 @@ export function visibleAdminTabs(sharedAiConfigured: boolean | null): AdminTabId
 }
 
 /** Sections that act on the server itself, which minddy Cloud does not show. */
-const SERVER_SECTIONS = new Set(["instance-backups", "instance-jobs", "instance-maintenance", "instance-updates"]);
+const SERVER_SECTIONS = new Set(["instance-backups", "instance-git", "instance-jobs", "instance-maintenance", "instance-updates"]);
 
 /**
  * Whether a search section has a destination: its tab is shown, the instance

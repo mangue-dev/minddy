@@ -341,7 +341,11 @@
     "transferKeyConflict": "Der neue Eigentümer hat bereits ein Projekt mit diesem Schlüssel. Ändere zuerst den Schlüssel.",
     "transferStorageQuota": "Der Speicher des neuen Eigentümers reicht für die Dateien dieses Projekts nicht aus.",
     "resourceNameInvalid": "Gib einen Namen für diese Ressource ein.",
-    "resourceNotRenamable": "Eine Seitenressource trägt den Titel ihrer Seite."
+    "resourceNotRenamable": "Eine Seitenressource trägt den Titel ihrer Seite.",
+    "gitRelayUnavailable": "Das Relay von minddy hat diese Instanz nicht registriert, daher lassen sich GitHub und GitLab nicht verbinden. Gib dem Administrator deiner Instanz Bescheid.",
+    "gitRelayUnavailableAdmin": "Das Relay von minddy hat diese Instanz nicht registriert, daher lassen sich GitHub und GitLab nicht verbinden. Die Ursache und eine Schaltfläche für einen neuen Versuch findest du unter Admin-Dashboard → Instanz → Git.",
+    "gitProviderOff": "GitHub und GitLab sind auf dieser Instanz ausgeschaltet. Bitte den Administrator deiner Instanz, sie zu aktivieren.",
+    "gitProviderOffAdmin": "GitHub und GitLab sind auf dieser Instanz ausgeschaltet. Aktiviere sie unter Admin-Dashboard → Instanz → Git."
   },
   "InAppApiErrors": {
     "projectLimitReached": "Dein Plan erlaubt bis zu {limit} Projekte.",
@@ -4101,7 +4105,11 @@
     "boardFeedbackOff": "Nicht auf dem Board.",
     "boardFeedbackSettings": "Feedback-Einstellungen",
     "boardTabOrder": "Reihenfolge der Tabs",
-    "boardTabOrderHint": "Ziehe einen Tab, um ihn zu verschieben."
+    "boardTabOrderHint": "Ziehe einen Tab, um ihn zu verschieben.",
+    "gitOpenAdmin": "Git-Einstellungen öffnen",
+    "gitAskAdmin": "Bitte den Administrator deiner Instanz, sie zu aktivieren.",
+    "gitRelayNote": "Auf dieser Instanz verbinden sich GitHub und GitLab über das Relay von minddy. Es verwaltet die Zugriffstoken und die Ereignisse der Repositorys und weiß, welche Repositorys verknüpft sind. Deine Tickets und Seiten laufen nie darüber.",
+    "gitRelayNoteLink": "So funktioniert das Relay"
   },
   "Seed": {
     "emptyBoardCta": "Mit Numo chatten",
@@ -5602,7 +5610,8 @@
           "console": "Nur protokollieren (Entwicklung)"
         },
         "MINDDY_FORGE_RELAY": {
-          "0": "Aus"
+          "0": "Aus",
+          "1": "An"
         }
       },
       "saved": "Variable gespeichert",
@@ -5745,6 +5754,47 @@
       "title": "Aktiviere die Zwei-Faktor-Authentifizierung, um diese Instanz zu verwalten",
       "description": "Administratoren melden sich zusätzlich zum Passwort mit einem Code aus einer Authenticator-App an. Aktiviere sie in deinen Sicherheitseinstellungen und komm dann hierher zurück.",
       "action": "Sicherheitseinstellungen öffnen"
+    },
+    "git": {
+      "title": "Git",
+      "help": "Wie sich diese Instanz mit GitHub und GitLab verbindet. Deine eigene App hat bei neuen Verbindungen Vorrang; ohne sie wird das Relay von minddy genutzt, außer du schaltest es aus.",
+      "loadError": "Die Git-Einstellungen konnten nicht geladen werden. Lade die Seite neu.",
+      "modeOwn": "Deine eigene App",
+      "modeRelay": "Relay von minddy",
+      "modeOff": "Aus",
+      "relay": "Relay von minddy",
+      "relayHint": "Nutzt die GitHub-App und die GitLab-Anwendung von minddy, sodass du keine eigenen anlegen musst.",
+      "relaySends": "Läuft über minddy: die ID und der Hostname dieser Instanz, kurzlebige Zugriffstoken, Anmeldungen bei GitHub und GitLab (einschließlich des Refresh-Tokens von GitLab), Ereignisse aus verknüpften Repositorys und die Liste der verknüpften Repositorys.",
+      "relayKeeps": "Bleibt auf dieser Instanz: Tickets, Seiten, Kommentare und alles andere in deinen Projekten.",
+      "docsLink": "Mehr über das Relay im Handbuch",
+      "relayOffInFile": "Zum Ausschalten füge diese Zeile in die Umgebungsdatei ein und starte neu:",
+      "relayOnInFile": "Zum Einschalten ändere diese Zeile in der Umgebungsdatei und starte neu:",
+      "relayTurnedOn": "Das Relay von minddy ist an",
+      "relayTurnedOff": "Das Relay von minddy ist aus",
+      "identity": "Registrierung beim Relay",
+      "identityPinned": "Durch die Umgebungsdatei festgelegt.",
+      "identityReady": "Registriert",
+      "identityIncomplete": "Secrets fehlen",
+      "identityFailed": "Fehlgeschlagen",
+      "identityPending": "Noch nicht registriert. Das passiert bei der ersten Verbindung mit GitHub oder GitLab oder jetzt.",
+      "identityUnreadable": "Die gespeicherte Registrierung lässt sich nicht mehr entschlüsseln, vermutlich weil sich ein Verschlüsselungs-Secret geändert hat. Registriere die Instanz erneut, um sie zu ersetzen.",
+      "registerNow": "Jetzt registrieren",
+      "failure": {
+        "blocked": "Secrets der Instanz fehlen. Füge sie in die Umgebungsdatei ein und versuche es erneut.",
+        "unreachable": "Das Relay von minddy hat nicht geantwortet. Prüfe, ob dieser Server minddy.app über HTTPS erreicht.",
+        "refused": "Das Relay von minddy hat die Registrierung abgelehnt. Versuche es später erneut.",
+        "notOffered": "Das Relay von minddy nimmt gerade keine Instanzen an. Versuche es später erneut oder nutze deine eigene App.",
+        "storage": "Die Registrierung konnte nicht in der Datenbank der Instanz gespeichert werden. Prüfe die Serverprotokolle und versuche es erneut."
+      },
+      "privateTitle": "Live-Ereignisse",
+      "privateState": "Nicht empfangen",
+      "privateHint": "Diese Instanz ist aus dem Internet nicht erreichbar, daher können GitHub und GitLab ihr keine Ereignisse senden. Pull Requests werden beim Öffnen aktualisiert und Commits im Standardbranch alle 15 Minuten, aber synchronisierte Tickets und Erwähnungen von Numo auf der Forge kommen nicht an.",
+      "ownTitle": "Deine eigene App",
+      "ownHint": "Lege eine GitHub-App oder eine GitLab-Anwendung an und trage ihre Daten ein. Für diese Forge läuft dann nichts mehr über minddy.",
+      "ownLink": "Zu den GitHub- und GitLab-Variablen",
+      "offTitle": "Relay von minddy ausschalten?",
+      "offDescription": "Über das Relay verbundene GitHub- und GitLab-Konten funktionieren nicht mehr, bis du deine eigene App eingerichtet und sie neu verbunden hast.",
+      "offConfirm": "Ausschalten"
     }
   },
   "Legal": {

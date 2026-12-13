@@ -13,6 +13,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ReauthDialog, SaveError, useGuardedWrite } from "@/components/admin/admin-guarded-write";
+import { AdminGitSection } from "@/components/admin/admin-git-section";
 import {
   AdminInstanceStatus,
   RestartButton,
@@ -116,7 +117,7 @@ const INSTANCE_VARIABLES_QUERY_KEY = ["admin", "instance-variables"] as const;
 
 export function AdminInstanceDashboard() {
   const t = useTranslations("Admin");
-  const { instanceOverrides, cloud } = useAdminCapabilities();
+  const { instanceOverrides, cloud, statuses } = useAdminCapabilities();
   const ops = useInstanceOperations();
   const variablesQuery = useQuery({
     queryKey: INSTANCE_VARIABLES_QUERY_KEY,
@@ -137,6 +138,8 @@ export function AdminInstanceDashboard() {
     <div className="flex flex-col gap-6">
       <PageHeading as="h2" title={t("tabs.instance")} description={t("health.subtitle")} />
       <AdminInstanceStatus ops={ops} variableKeys={variableKeys} />
+      {/* Self-hosted only: wait for the edition rather than flash it on Cloud. */}
+      {statuses && !cloud ? <AdminGitSection overrides={instanceOverrides} /> : null}
       {instanceOverrides ? (
         <InstanceVariables variablesQuery={variablesQuery} ops={ops} />
       ) : cloud ? null : (

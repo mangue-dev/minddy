@@ -9,6 +9,11 @@ import { encodeDeliveryTokens, decodeDeliveryTokens,
 import type { GithubUserTokenSet } from "@/lib/server/git/github-user-auth";
 import type { GithubUserAccount } from "@/lib/server/git/github-user-auth";
 import { recordRefreshLineage } from "./refresh-broker";
+import {
+  RELAY_INSTANCE_LABEL_COLUMNS,
+  relayInstanceName,
+  type RelayInstanceContentRow,
+} from "./instance-content";
 
 /**
  * GitHub user-authorization broker (docs/managed-forge-relay-plan.md,
@@ -214,11 +219,11 @@ export async function verifyInstanceSignedState(
   const supabase = getServiceClient();
   const { data: instance } = await supabase
     .from("forge_relay_instances")
-    .select("id, name, public_key, status")
+    .select(`id,public_key,status,${RELAY_INSTANCE_LABEL_COLUMNS}`)
     .eq("id", instanceId)
     .maybeSingle();
   const row = instance as
-    | { id: string; name: string; public_key: string; status: string }
+    | (RelayInstanceContentRow & { public_key: string; status: string })
     | null;
   if (!row || row.status !== "active") return null;
 
@@ -256,7 +261,7 @@ export async function verifyInstanceSignedState(
   }
   return {
     instanceId: row.id,
-    instanceName: row.name,
+    instanceName: await relayInstanceName(row),
     userId: payload.userId,
     ...(payload.origin ? { origin: payload.origin } : {}),
     ...(returnPath ? { returnPath } : {}),

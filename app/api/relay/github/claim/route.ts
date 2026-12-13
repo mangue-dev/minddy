@@ -5,6 +5,11 @@ import { isManagedForgeEnabled } from "@/lib/managed-services";
 import { getServiceClient } from "@/lib/supabase-service";
 import { getGithubAppSlug } from "@/lib/server/git/github-app";
 import {
+  RELAY_INSTANCE_LABEL_COLUMNS,
+  relayInstanceName,
+  type RelayInstanceContentRow,
+} from "@/lib/server/forge-relay/instance-content";
+import {
   hasPendingRelayClaim,
   isValidClaimCode,
   signRelayClaimState,
@@ -52,10 +57,10 @@ async function checkClaim(instanceId: string | null, code: string | null): Promi
   const supabase = getServiceClient();
   const { data: instance } = await supabase
     .from("forge_relay_instances")
-    .select("id, name, status")
+    .select(`id,status,${RELAY_INSTANCE_LABEL_COLUMNS}`)
     .eq("id", instanceId)
     .maybeSingle();
-  const instanceRow = instance as { id: string; name: string; status: string } | null;
+  const instanceRow = instance as (RelayInstanceContentRow & { status: string }) | null;
   if (!instanceRow || instanceRow.status !== "active") {
     return {
       ok: false,
@@ -76,7 +81,7 @@ async function checkClaim(instanceId: string | null, code: string | null): Promi
   }
   return {
     ok: true,
-    instanceName: instanceRow.name,
+    instanceName: await relayInstanceName(instanceRow),
     installUrl: (state) => {
       const url = new URL(`https://github.com/apps/${slug}/installations/new`);
       url.searchParams.set("state", state);

@@ -89,6 +89,13 @@ const capabilities = {
   },
   supabase: { id: "supabase", requirement: "required", state: "ready", configured: true, missing: [], diagnostic: "ok" },
 };
+// How the instance reaches GitHub and GitLab (MIN-854): relay on, not registered yet.
+let gitStatus: Record<string, unknown>;
+const relayPending = () => ({
+  mode: "relay", ownApp: { github: false, gitlab: false }, optedOut: false,
+  relay: { pinned: false, state: "pending", instanceId: null, failure: null, missing: [] },
+  reachability: "public",
+});
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 const fetchMock = vi.fn<typeof fetch>();
 let host: HTMLDivElement;
@@ -106,7 +113,9 @@ beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", fetchMock);
   instanceStatus = agentStatus();
+  gitStatus = relayPending();
   fetchMock.mockReset().mockImplementation(async (url, init) => {
+    if (String(url) === "/api/admin/git") return json(gitStatus);
     if (String(url) === "/api/admin/capabilities") return json({ capabilities, instanceOverrides: "enabled" });
     if (String(url) === "/api/admin/instance/status") return json(instanceStatus);
     if (String(url) === "/api/admin/instance/operations") return json({ id: "op", requestedAt: "2026-12-12T10:00:00Z" }, 202);
@@ -356,5 +365,48 @@ describe("Instance health (MIN-1146)", () => {
     expect(host.textContent).toContain("sudo minddyctl restart");
     expect(host.textContent).toContain("sudo minddyctl update");
     expect(button("Back up now")).toBeUndefined();
+  });
+});
+
+describe("Git (MIN-854)", () => {
+  const rerender = async () => {
+    await flush(() => root.unmount());
+    root = createRoot(host);
+    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard /></NextIntlClientProvider></QueryClientProvider>));
+    await flush();
+    await flush();
+  };
+
+  it("says what goes through the relay and registers on request, then shows why it failed", async () => {
+    expect(host.textContent).toContain("Goes through minddy: this instance's ID and host name");
+    expect(host.textContent).toContain("Stays on this instance: tickets, pages");
+    expect(host.textContent).toContain("Not registered yet.");
+    gitStatus = { ...relayPending(), relay: { ...relayPending().relay, state: "failed", failure: { reason: "refused", status: 503, at: 1 } } };
+    await flush(() => button("Register now", host).click());
+    await flush();
+    const call = fetchMock.mock.calls.find(([url, init]) => url === "/api/admin/git" && init?.method === "POST")!;
+    expect(JSON.parse(String(call[1]!.body))).toEqual({ action: "register" });
+    expect(host.textContent).toContain("minddy's relay isn't accepting instances right now.");
+    expect(button("Try again", host)).toBeDefined();
+  });
+
+  it("asks before turning the relay off", async () => {
+    await flush(() => (host.querySelector("#admin-git-relay") as HTMLButtonElement).click());
+    expect(document.querySelector("[role=alertdialog]")?.textContent).toBe("Turn off minddy's relay?");
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
+  });
+
+  it("warns that an instance out of reach of the internet gets no live events", async () => {
+    gitStatus = { ...relayPending(), reachability: "local" };
+    await rerender();
+    expect(host.textContent).toContain("GitHub and GitLab can't send it events.");
+  });
+
+  it("names your own app per forge and leaves the relay for the other", async () => {
+    gitStatus = { ...relayPending(), mode: "own", ownApp: { github: true, gitlab: false } };
+    await rerender();
+    const rows = Array.from(host.querySelectorAll("[data-row]")).map((row) => row.textContent ?? "");
+    expect(rows.find((row) => row.startsWith("GitHub"))).toContain("Your own app");
+    expect(rows.find((row) => row.startsWith("GitLab"))).toContain("minddy's relay");
   });
 });

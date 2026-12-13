@@ -182,7 +182,7 @@ export function useInstanceOperations(): InstanceOperations {
 }
 
 /** A command to run on the server, with a copy button. */
-function Command({ command }: { command: string }) {
+export function Command({ command }: { command: string }) {
   const tCommon = useTranslations("Common");
   const t = useTranslations("Admin");
   const copy = useCopyFeedback();
@@ -210,7 +210,7 @@ function Command({ command }: { command: string }) {
  * A state put in words. A problem also gets a shape, never color alone; the
  * normal state stays plain text.
  */
-function StateMark({ tone, label }: { tone: "ok" | "warn" | "bad"; label: string }) {
+export function StateMark({ tone, label }: { tone: "ok" | "warn" | "bad"; label: string }) {
   if (tone === "ok") return <span className="shrink-0 text-xs text-muted-foreground">{label}</span>;
   return (
     <span className={cn(

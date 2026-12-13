@@ -341,7 +341,11 @@
     "transferKeyConflict": "La nueva persona propietaria ya tiene un proyecto con esta clave. Cambia primero la clave.",
     "transferStorageQuota": "El almacenamiento de la nueva persona propietaria no tiene espacio para los archivos de este proyecto.",
     "resourceNameInvalid": "Introduce un nombre para este recurso.",
-    "resourceNotRenamable": "Un recurso de página lleva el título de su página."
+    "resourceNotRenamable": "Un recurso de página lleva el título de su página.",
+    "gitRelayUnavailable": "El relay de minddy no ha registrado esta instancia, así que no se pueden conectar GitHub ni GitLab. Avisa al administrador de tu instancia.",
+    "gitRelayUnavailableAdmin": "El relay de minddy no ha registrado esta instancia, así que no se pueden conectar GitHub ni GitLab. La causa y un botón para reintentar están en Panel de administración → Instancia → Git.",
+    "gitProviderOff": "GitHub y GitLab están desactivados en esta instancia. Pide al administrador de tu instancia que los active.",
+    "gitProviderOffAdmin": "GitHub y GitLab están desactivados en esta instancia. Actívalos en Panel de administración → Instancia → Git."
   },
   "InAppApiErrors": {
     "projectLimitReached": "Tu plan permite hasta {limit} proyectos.",
@@ -4101,7 +4105,11 @@
     "boardFeedbackOff": "No está en el tablero.",
     "boardFeedbackSettings": "Ajustes de sugerencias",
     "boardTabOrder": "Orden de las pestañas",
-    "boardTabOrderHint": "Arrastra una pestaña para moverla."
+    "boardTabOrderHint": "Arrastra una pestaña para moverla.",
+    "gitOpenAdmin": "Abrir los ajustes de Git",
+    "gitAskAdmin": "Pide al administrador de tu instancia que los active.",
+    "gitRelayNote": "En esta instancia, GitHub y GitLab se conectan a través del relay de minddy. Gestiona los tokens de acceso y los eventos de los repositorios, y sabe qué repositorios están vinculados. Tus incidencias y páginas nunca pasan por él.",
+    "gitRelayNoteLink": "Cómo funciona el relay"
   },
   "Seed": {
     "emptyBoardCta": "Habla con Numo",
@@ -5602,7 +5610,8 @@
           "console": "Solo registro (desarrollo)"
         },
         "MINDDY_FORGE_RELAY": {
-          "0": "Desactivado"
+          "0": "Desactivado",
+          "1": "Activado"
         }
       },
       "saved": "Variable guardada",
@@ -5745,6 +5754,47 @@
       "title": "Activa la autenticación de dos factores para administrar esta instancia",
       "description": "Los administradores inician sesión con un código de una app de autenticación, además de la contraseña. Actívala en tus ajustes de seguridad y vuelve aquí.",
       "action": "Abrir ajustes de seguridad"
+    },
+    "git": {
+      "title": "Git",
+      "help": "Cómo se conecta esta instancia a GitHub y GitLab. Tu propia aplicación tiene prioridad en las conexiones nuevas; sin ella, se usa el relay de minddy, salvo que lo desactives.",
+      "loadError": "No se han podido cargar los ajustes de Git. Recarga la página.",
+      "modeOwn": "Tu propia aplicación",
+      "modeRelay": "Relay de minddy",
+      "modeOff": "Desactivado",
+      "relay": "Relay de minddy",
+      "relayHint": "Usa la GitHub App y la aplicación de GitLab de minddy, así que no tienes que crear las tuyas.",
+      "relaySends": "Pasa por minddy: el ID y el nombre de host de esta instancia, tokens de acceso de corta duración, los inicios de sesión en GitHub y GitLab (incluido el token de renovación de GitLab), los eventos de los repositorios vinculados y la lista de repositorios vinculados.",
+      "relayKeeps": "Se queda en esta instancia: las incidencias, las páginas, los comentarios y todo lo demás de tus proyectos.",
+      "docsLink": "Leer sobre el relay en el manual",
+      "relayOffInFile": "Para desactivarlo, añade esta línea al archivo de entorno y reinicia:",
+      "relayOnInFile": "Para volver a activarlo, cambia esta línea en el archivo de entorno y reinicia:",
+      "relayTurnedOn": "El relay de minddy está activado",
+      "relayTurnedOff": "El relay de minddy está desactivado",
+      "identity": "Registro en el relay",
+      "identityPinned": "Definido por el archivo de entorno.",
+      "identityReady": "Instancia registrada",
+      "identityIncomplete": "Faltan secretos",
+      "identityFailed": "Error",
+      "identityPending": "La instancia aún no está registrada. Se registra en la primera conexión a GitHub o GitLab, o ahora.",
+      "identityUnreadable": "El registro guardado ya no se puede descifrar, probablemente porque cambió un secreto de cifrado. Vuelve a registrar la instancia para reemplazarlo.",
+      "registerNow": "Registrar ahora",
+      "failure": {
+        "blocked": "Faltan secretos de la instancia. Añádelos al archivo de entorno y vuelve a intentarlo.",
+        "unreachable": "El relay de minddy no ha respondido. Comprueba que este servidor puede llegar a minddy.app por HTTPS.",
+        "refused": "El relay de minddy ha rechazado el registro. Vuelve a intentarlo más tarde.",
+        "notOffered": "El relay de minddy no acepta instancias en este momento. Vuelve a intentarlo más tarde o usa tu propia aplicación.",
+        "storage": "No se ha podido guardar el registro en la base de datos de la instancia. Revisa los registros del servidor y vuelve a intentarlo."
+      },
+      "privateTitle": "Eventos en directo",
+      "privateState": "No se reciben",
+      "privateHint": "No se puede acceder a esta instancia desde internet, así que GitHub y GitLab no pueden enviarle eventos. Las pull requests se actualizan al abrirlas y los commits de la rama predeterminada cada 15 minutos, pero las incidencias sincronizadas y las menciones a Numo hechas en la forja no llegan.",
+      "ownTitle": "Tu propia aplicación",
+      "ownHint": "Crea una GitHub App o una aplicación de GitLab e introduce sus datos. Entonces nada pasa por minddy para esa forja.",
+      "ownLink": "Ir a las variables de GitHub y GitLab",
+      "offTitle": "¿Desactivar el relay de minddy?",
+      "offDescription": "Las cuentas de GitHub y GitLab conectadas a través del relay dejarán de funcionar hasta que configures tu propia aplicación y las vuelvas a conectar.",
+      "offConfirm": "Desactivar"
     }
   },
   "Legal": {

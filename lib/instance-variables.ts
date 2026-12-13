@@ -77,7 +77,8 @@ export const INSTANCE_VARIABLES: InstanceVariable[] = [
   { key: "GITLAB_OAUTH_CLIENT_ID", theme: "forges", kind: "text", applies: "live", sensitive: true },
   { key: "GITLAB_OAUTH_CLIENT_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true },
   { key: "GITLAB_WEBHOOK_SECRET", theme: "forges", kind: "secret", applies: "live", sensitive: true, minLength: 32 },
-  { key: "MINDDY_FORGE_RELAY", theme: "forges", kind: "choice", choices: ["0"], applies: "live" },
+  // "1" turns the relay back on over a file that turns it off (MIN-854).
+  { key: "MINDDY_FORGE_RELAY", theme: "forges", kind: "choice", choices: ["0", "1"], applies: "live" },
   { key: "POSTHOG_API_KEY", theme: "analytics", kind: "secret", applies: "restart", sensitive: true },
   { key: "POSTHOG_HOST", theme: "analytics", kind: "url", applies: "restart", sensitive: true },
   { key: "MINDDY_PUBLIC_POSTHOG_KEY", theme: "analytics", kind: "text", applies: "restart", sensitive: true },

@@ -1,7 +1,8 @@
 import "server-only";
 
 import { GITHUB_API_BASE, githubHeaders } from "./github-rest";
-import { requireCapability } from "@/lib/server/capabilities";
+import { capability, requireCapability } from "@/lib/server/capabilities";
+import { isLocalGithubAppConfigured } from "./github-app";
 import { isForgeTokenCryptoConfigured } from "./token-crypto";
 import { isForgeRelayClientConfigured } from "@/lib/server/forge-relay/client";
 
@@ -55,7 +56,11 @@ function getClientSecret(): string {
 export function isGithubUserAuthConfigured(): boolean {
   if (!isForgeTokenCryptoConfigured()) return false;
   if (isForgeRelayClientConfigured()) return true;
-  return isLocalGithubUserAuthConfigured();
+  if (isLocalGithubUserAuthConfigured()) return true;
+  // The DEFAULT relay of a self-hosted instance registers on first use, so it
+  // counts before any identity exists (MIN-854): the `github` capability is
+  // ready without a local App only through it.
+  return !isLocalGithubAppConfigured() && capability("github").configured;
 }
 
 /**

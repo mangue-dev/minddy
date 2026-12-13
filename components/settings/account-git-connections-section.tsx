@@ -32,6 +32,7 @@ import {
   SettingsListRow,
 } from "@/components/settings/settings-ui";
 import { EmptyScene } from "@/components/empty-scene";
+import { GitRelayNote, GitUnavailableAction } from "@/components/git/git-availability";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
 import type { GitConnection, GitIdentity } from "@/lib/types";
 import { RowsSkeleton } from "@/components/loading-skeletons";
@@ -261,7 +262,9 @@ export function AccountGitConnectionsSection() {
                 : tSettings("gitNotConfigured")
             }
           >
-            {deployed.length > 0 && connectMenu}
+            {deployed.length > 0 ? connectMenu : <GitUnavailableAction />}
+            {/* Before the first connection, said where the gesture is (MIN-854). */}
+            {providers.some((p) => p.configured && p.relay) ? <GitRelayNote className="basis-full" /> : null}
           </EmptyScene>
         ) : (
           <div className="flex flex-col gap-3">
