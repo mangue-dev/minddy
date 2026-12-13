@@ -13,8 +13,15 @@ import { CAPTURE } from "./config.mjs";
 import { loadEnv, ROOT } from "./env.mjs";
 
 export const AUTH_STATE = resolve(ROOT, "captures/.auth/demo.json");
-/** The capture admin's session, preview only (captures/lib/admin-session.mjs). */
-export const ADMIN_AUTH_STATE = resolve(ROOT, "captures/.auth/admin.json");
+/**
+ * The capture admin's session (captures/lib/admin-session.mjs): the preview
+ * capture admin by default. `CAPTURE_ADMIN_AUTH_STATE` names another file, for
+ * the administrator of a disposable local self-hosted instance, so its session
+ * never replaces the preview one.
+ */
+export const ADMIN_AUTH_STATE = process.env.CAPTURE_ADMIN_AUTH_STATE
+  ? resolve(ROOT, process.env.CAPTURE_ADMIN_AUTH_STATE)
+  : resolve(ROOT, "captures/.auth/admin.json");
 const AUTH_STATES = { demo: AUTH_STATE, admin: ADMIN_AUTH_STATE };
 export const CAPTURE_LOCALES = ["fr", "en", "de", "pt-BR", "it", "es"];
 const requestedLocales = process.env.CAPTURE_LOCALES?.split(",").filter(Boolean);

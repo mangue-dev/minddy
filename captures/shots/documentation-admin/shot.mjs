@@ -1,6 +1,7 @@
 /**
  * Instance administration figures of the manual, in the six locales:
- * `instance-administration-overview` and `instance-administration-models`.
+ * `instance-administration-overview`, `instance-administration-models` and
+ * `instance-administration-instance`.
  *
  * Runs with the preview-only capture admin (captures/lib/admin-session.mjs)
  * against preview or a local candidate, never production. Every other non-GET
@@ -8,6 +9,14 @@
  * the admin's own tab-strip state is saved.
  *
  *   CAPTURE_BASE_URL=https://preview.minddy.app node captures/shots/documentation-admin/shot.mjs
+ *
+ * The Instance variables exist only on a self-hosted instance whose file sets
+ * `MINDDY_CONFIG_OVERRIDES=1`, so that figure comes from a disposable local
+ * instance (`pnpm self-host:local -- --instance <name>`) and its own
+ * administrator, never from preview, whose server is the Cloud edition:
+ *
+ *   CAPTURE_BASE_URL=http://localhost:<port> CAPTURE_ADMIN_AUTH_STATE=captures/.auth/<name>-admin.json \
+ *     CAPTURE_SCREENS=instance-administration-instance node captures/shots/documentation-admin/shot.mjs
  */
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -21,7 +30,20 @@ const SCREENS = [
   // The figure keeps its historical file name; it now shows the Accounts tab.
   { id: "instance-administration-overview", path: "/admin?tab=accounts", api: "/api/admin/overview" },
   { id: "instance-administration-models", path: "/admin?tab=ai", api: "/api/admin/app-config" },
+  // Opens on the instance's health; the figure shows the variables below it.
+  {
+    id: "instance-administration-instance",
+    path: "/admin?tab=instance",
+    api: "/api/admin/instance-variables",
+    scrollTo: "#admin-section-instance-variables",
+    selfHostedOnly: true,
+  },
 ];
+const requestedScreens = process.env.CAPTURE_SCREENS?.split(",").filter(Boolean);
+const screens = requestedScreens
+  ? SCREENS.filter((screen) => requestedScreens.includes(screen.id))
+  : SCREENS.filter((screen) => !screen.selfHostedOnly);
+if (screens.length === 0) throw new Error(`No administration figure matches CAPTURE_SCREENS=${process.env.CAPTURE_SCREENS}.`);
 const locales = process.env.CAPTURE_LOCALES?.split(",").filter(Boolean) ?? CAPTURE_LOCALES;
 const sourceCommit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 const records = [];
@@ -47,7 +69,7 @@ for (const locale of locales) {
     return route.abort("blockedbyclient");
   });
   try {
-    for (const screen of SCREENS) {
+    for (const screen of screens) {
       const loaded = page.waitForResponse((response) =>
         new URL(response.url()).pathname === screen.api && response.ok());
       await page.goto(CAPTURE.baseUrl + screen.path, { waitUntil: "load" });
@@ -56,11 +78,24 @@ for (const locale of locales) {
         throw new Error("The admin console refused the capture session; refresh it with captures/lib/admin-session.mjs.");
       }
       await settleDocumentationPage(page, locale);
+      if (screen.scrollTo) {
+        // The header's scroll margin leaves the bottom of the previous card in
+        // view; the section starts the figure instead, a little below the top.
+        await page.locator(screen.scrollTo).evaluate((element) => {
+          let scroller = element.parentElement;
+          while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) {
+            scroller = scroller.parentElement;
+          }
+          if (!scroller) throw new Error("The Instance variables section has no scrolling container.");
+          const offset = element.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+          scroller.scrollTop += offset - 32;
+        });
+      }
       await settle(page);
       await page.mouse.move(8, 8);
       const src = `/documentation/${locale}/${screen.id}.png`;
       const dimensions = await captureDocumentationControl(page, page.locator("body"), `public${src}`);
-      records.push({ locale, screen: screen.id, src, date: new Date().toISOString().slice(0, 10), sourceCommit, runtime: CAPTURE.baseUrl, account: "capture admin (preview)", ...dimensions, submitted: false, blockedWrites: [...blockedWrites] });
+      records.push({ locale, screen: screen.id, src, date: new Date().toISOString().slice(0, 10), sourceCommit, runtime: CAPTURE.baseUrl, account: screen.selfHostedOnly ? "local instance administrator" : "capture admin (preview)", ...dimensions, submitted: false, blockedWrites: [...blockedWrites] });
       console.log(`${locale}/${screen.id}: captured in light mode`);
     }
   } finally {
