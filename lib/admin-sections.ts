@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Activity, Clock01Icon, GitBranchIcon, Download01Icon, DatabaseIcon, Refresh01Icon, ServerStack01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon } from "@hugeicons/core-free-icons";
+import { Activity, Clock01Icon, GitBranchIcon, Download01Icon, DatabaseIcon, Refresh01Icon, ServerStack01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, Notification01Icon, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import type { AppIcon } from "@/components/icon";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -35,6 +35,7 @@ export const ADMIN_SECTIONS = {
   instanceJobs: "instance-jobs",
   instanceMaintenance: "instance-maintenance",
   instanceGit: "instance-git",
+  instancePush: "instance-push",
   instanceVariables: "instance-variables",
 } as const;
 
@@ -232,6 +233,13 @@ export function useAdminSections(): AdminSection[] {
         icon: GitBranchIcon,
         title: t("git.title"),
         keywords: [t("git.modeRelay"), t("git.modeOwn"), "github", "gitlab", "relay", "forge", "MINDDY_FORGE_RELAY"],
+      }),
+      section({
+        id: ADMIN_SECTIONS.instancePush,
+        tab: "instance",
+        icon: Notification01Icon,
+        title: t("push.title"),
+        keywords: [t("push.browsers"), t("push.regenerate"), "web push", "vapid", "notifications"],
       }),
       section({
         id: ADMIN_SECTIONS.instanceVariables,

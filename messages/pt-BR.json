@@ -2031,7 +2031,9 @@
     "linuxNativeUnavailableHint": "Esta sessão de desktop do Linux não tem um serviço de notificações disponível, então o minddy não pode mostrar banners do sistema.",
     "linuxAutostartErrorHint": "As notificações em segundo plano estão ativadas, mas não foi possível configurar o minddy para iniciar no login. Desative e ative esta configuração de novo para tentar outra vez.",
     "linuxBackgroundEnabledToast": "O minddy iniciará oculto no seu próximo login no Linux.",
-    "linuxBackgroundDisabledToast": "O minddy não iniciará automaticamente no login no Linux."
+    "linuxBackgroundDisabledToast": "O minddy não iniciará automaticamente no login no Linux.",
+    "selfHostedIosHint": "O aplicativo para iOS não recebe notificações de um servidor auto-hospedado. Sua caixa de entrada continua atualizada.",
+    "selfHostedDesktopHint": "Em um servidor auto-hospedado, o aplicativo para desktop só mostra notificações enquanto o minddy está em execução ou sua janela está oculta."
   },
   "Issue": {
     "entity": "Ticket",
@@ -5809,6 +5811,36 @@
       "offTitle": "Desativar o relay do minddy?",
       "offDescription": "As contas do GitHub e do GitLab conectadas pelo relay deixam de funcionar até você configurar seu próprio app e reconectá-las.",
       "offConfirm": "Desativar"
+    },
+    "push": {
+      "title": "Notificações push",
+      "help": "Os navegadores recebem as notificações direto desta instância. Nada passa pelo minddy.",
+      "loadError": "Não foi possível carregar as configurações das notificações push. Recarregue a página.",
+      "browsers": "Navegadores",
+      "on": "Ativado",
+      "off": "Desativado",
+      "signedFile": "Assinadas com as chaves VAPID do arquivo de ambiente.",
+      "signedInstance": "Assinadas com as chaves que esta instância criou em {date}.",
+      "signedInstanceUndated": "Assinadas com as chaves que esta instância criou.",
+      "offPartial": "O arquivo de ambiente tem só uma das variáveis MINDDY_PUBLIC_VAPID_PUBLIC_KEY e VAPID_PRIVATE_KEY. Adicione a outra ou remova as duas para que a instância crie as próprias chaves.",
+      "offInvalidSubject": "VAPID_SUBJECT precisa começar com mailto: ou https://. Corrija no arquivo de ambiente ou remova para usar o endereço desta instância.",
+      "offNeedsHttps": "O push precisa de um endereço HTTPS. Sirva o minddy por HTTPS ou defina VAPID_SUBJECT com um endereço mailto:.",
+      "offUnreadable": "Não foi possível ler as chaves da instância no banco de dados dela. Verifique os logs do servidor; a instância tenta de novo a cada minuto.",
+      "contact": "Contato informado aos serviços de push",
+      "contactAddress": "O endereço desta instância. Defina VAPID_SUBJECT para usar outro.",
+      "contactFile": "Definido por VAPID_SUBJECT no arquivo de ambiente.",
+      "regenerateLabel": "Chaves",
+      "regenerateHint": "Substitua só se a chave privada puder ter vazado. Depois, cada navegador precisa se inscrever de novo, o que o minddy faz na próxima vez que for aberto nele.",
+      "regenerate": "Gerar de novo",
+      "regenerateTitle": "Gerar novas chaves push?",
+      "regenerateDescription": "Os navegadores deixam de receber notificações até o minddy ser aberto neles de novo.",
+      "regenerated": "Novas chaves push criadas",
+      "apps": "Aplicativos para iOS, macOS e Windows",
+      "appsHint": "A Apple e a Microsoft só aceitam notificações enviadas com as credenciais do minddy, que uma instância auto-hospedada não tem. O aplicativo para desktop continua mostrando notificações enquanto está em execução.",
+      "errors": {
+        "fileKeys": "O arquivo de ambiente define as chaves VAPID. Altere-as lá.",
+        "storage": "Não foi possível salvar as novas chaves. Verifique os logs do servidor e tente de novo."
+      }
     },
     "providerSelectLabel": "Provedor de {role}",
     "providerFieldLabel": "Provedor de {role}",

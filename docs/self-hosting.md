@@ -53,7 +53,8 @@ Storage, and Realtime.
 | Auth email | SMTP configured in Supabase/GoTrue, or none ([without Auth mail](self-hosting-auth.md#run-without-auth-mail)) | No; recommended for a public service |
 | Application email | Resend, explicitly configured, or no provider; `console` is development-only | No |
 | AI | Per-user provider keys reachable from the server, the optional instance AI (providers added in Administration → AI, or `OPENROUTER_API_KEY`, shared with every account), or managed AI in the cloud edition | No |
-| GitHub, GitLab, application email, Web Push, scheduled routines | Operator-owned accounts and explicit configuration | No |
+| GitHub, GitLab, application email, scheduled routines | Operator-owned accounts and explicit configuration | No |
+| Web Push (browsers) | The instance's own VAPID pair, created on first start, or a pair in the environment file | No; needs an HTTPS address |
 
 A Supabase Cloud project receives Storage and Realtime security updates from
 Supabase. An operator-run Supabase must not run a Storage (`storage-api`) or
@@ -133,6 +134,36 @@ for a public address.
 Do not configure a Minddy Cloud URL, key, sender address, analytics host, VAPID
 subject, or Apple bundle ID on a third-party instance. An absent optional
 integration stays disabled; it does not fall back to Minddy infrastructure.
+
+### Push notifications
+
+A self-hosted instance pushes to browsers without a relay (MIN-856). When the
+environment file sets neither `MINDDY_PUBLIC_VAPID_PUBLIC_KEY` nor
+`VAPID_PRIVATE_KEY`, the instance generates a VAPID pair on its first start and
+stores it as the `web_push_vapid` row of `app_config`, readable only by
+`service_role` and encrypted by the system-scope codec when content encryption
+is on (`lib/server/push/instance-vapid.ts`). Concurrent first starts keep the
+first row written. Each server process reads the row at startup and every
+minute; only the public key is published to the process environment, as
+`MINDDY_INSTANCE_VAPID_PUBLIC_KEY`.
+
+- A pair in the environment file always wins and is never mixed with the
+  generated one: setting only one half turns Web Push off.
+- The VAPID subject is `VAPID_SUBJECT` when set (it must start with `mailto:`
+  or `https://`), else the HTTPS origin of `MINDDY_PUBLIC_APP_URL`. On plain
+  HTTP without `VAPID_SUBJECT`, Web Push stays off; browsers also refuse push
+  outside HTTPS and `localhost`.
+- Administration → Instance → Push notifications shows the source and subject
+  and regenerates the generated pair (fresh second factor required). Existing
+  browser subscriptions then fail with 403 until the app re-subscribes, which
+  it does when it next opens in that browser. Other processes switch within
+  two minutes.
+- Browsers deliver through their vendor's push service (Google, Mozilla,
+  Apple), which sees the instance's IP address, timing and payload size, not
+  the encrypted content. Devices need internet access to that service.
+- APNs (iOS and macOS apps) and WNS (Windows app) need minddy's publisher
+  credentials, so a self-hosted instance does not reach those apps. The desktop
+  app falls back to local banners while it runs; the iOS app shows no push.
 
 ## Prerequisites
 

@@ -2031,7 +2031,9 @@
     "linuxNativeUnavailableHint": "This Linux desktop session has no notification service available, so minddy can't show system banners.",
     "linuxAutostartErrorHint": "Background notifications are on, but minddy couldn't be set to start at login. Turn this setting off and on again to retry.",
     "linuxBackgroundEnabledToast": "minddy will start hidden at your next Linux login.",
-    "linuxBackgroundDisabledToast": "minddy won't start automatically at Linux login."
+    "linuxBackgroundDisabledToast": "minddy won't start automatically at Linux login.",
+    "selfHostedIosHint": "The iOS app can't receive notifications from a self-hosted server. Your inbox still updates.",
+    "selfHostedDesktopHint": "On a self-hosted server, the desktop app shows notifications only while minddy is running or its window is hidden."
   },
   "Issue": {
     "entity": "Issue",
@@ -5809,6 +5811,36 @@
       "offTitle": "Turn off minddy's relay?",
       "offDescription": "GitHub and GitLab accounts connected through the relay stop working until you set up your own app and reconnect them.",
       "offConfirm": "Turn off"
+    },
+    "push": {
+      "title": "Push notifications",
+      "help": "Browsers receive notifications straight from this instance. Nothing goes through minddy.",
+      "loadError": "The push notification settings couldn't be loaded. Reload the page.",
+      "browsers": "Browsers",
+      "on": "On",
+      "off": "Off",
+      "signedFile": "Signed with the VAPID keys from the environment file.",
+      "signedInstance": "Signed with keys this instance created on {date}.",
+      "signedInstanceUndated": "Signed with keys this instance created.",
+      "offPartial": "The environment file has only one of MINDDY_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY. Add the other, or remove both so the instance creates its own keys.",
+      "offInvalidSubject": "VAPID_SUBJECT must start with mailto: or https://. Fix it in the environment file, or remove it to use this instance's address.",
+      "offNeedsHttps": "Push needs an HTTPS address. Serve minddy over HTTPS, or set VAPID_SUBJECT to a mailto: address.",
+      "offUnreadable": "The instance's keys couldn't be read from its database. Check the server logs; the instance tries again every minute.",
+      "contact": "Contact given to push services",
+      "contactAddress": "This instance's address. Set VAPID_SUBJECT to use another one.",
+      "contactFile": "Set by VAPID_SUBJECT in the environment file.",
+      "regenerateLabel": "Keys",
+      "regenerateHint": "Replace them only if the private key may have leaked. Every browser then has to subscribe again, which minddy does the next time it's opened there.",
+      "regenerate": "Regenerate",
+      "regenerateTitle": "Regenerate the push keys?",
+      "regenerateDescription": "Browsers stop receiving notifications until minddy is opened in them again.",
+      "regenerated": "New push keys created",
+      "apps": "iOS, macOS and Windows apps",
+      "appsHint": "Apple and Microsoft only accept notifications sent with minddy's own credentials, which a self-hosted instance doesn't have. The desktop app still shows notifications while it's running.",
+      "errors": {
+        "fileKeys": "The environment file sets the VAPID keys. Change them there.",
+        "storage": "The new keys couldn't be saved. Check the server logs, then try again."
+      }
     },
     "providerSelectLabel": "Provider for {role}",
     "providerFieldLabel": "{role} provider",

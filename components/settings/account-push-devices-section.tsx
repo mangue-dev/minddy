@@ -25,6 +25,7 @@ import type { PushDevice } from "@/lib/types";
 import {AppTooltip} from "@/components/ui/app-tooltip";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { MetaList } from "@/components/ui/meta-list";
+import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 
 /**
  * “Push notifications” (MIN-183) — the card by which you turn on, turn off and
@@ -44,6 +45,11 @@ import { MetaList } from "@/components/ui/meta-list";
  * refused (unrecoverable from the page — only the browser settings
  * reopen), iOS without PWA installed (the push there requires adding to the
  * home screen, and the switch could do nothing other than fail).
+ *
+ * A self-hosted instance (MIN-856) pushes to browsers with its own VAPID
+ * pair, but it cannot reach the iOS, macOS or Windows apps: APNs and WNS need
+ * minddy's own credentials. Those apps then say so instead of the generic
+ * "not configured" hint.
  */
 export function AccountPushDevicesSection() {
   const t = useTranslations("Push");
@@ -53,6 +59,7 @@ export function AccountPushDevicesSection() {
   const queryClient = useQueryClient();
 
   const { devices, capabilities, loading } = usePushDevicesQuery();
+  const selfHosted = useRuntimeConfig().edition === "self-hosted";
   const [permission, setPermission] = useState<
     NotificationPermission | "unsupported" | null
   >(null);
@@ -303,7 +310,15 @@ export function AccountPushDevicesSection() {
                 ? capabilities.wns
                 : capabilities.web
           )
-        ? t("notConfiguredHint")
+        ? t(
+            !selfHosted
+              ? "notConfiguredHint"
+              : iosAppPush
+                ? "selfHostedIosHint"
+                : nativeDesktopTransport !== null
+                  ? "selfHostedDesktopHint"
+                  : "notConfiguredHint"
+          )
         : permission === "unsupported"
           ? t("unsupportedHint")
           : permission === "denied"

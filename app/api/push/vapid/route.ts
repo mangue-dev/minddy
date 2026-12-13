@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { capability } from "@/lib/server/capabilities";
+import { currentVapidKeys } from "@/lib/server/push/vapid";
 
 /**
  * GET /api/push/vapid — the server's VAPID public key (MIN-183).
@@ -11,16 +11,17 @@ import { capability } from "@/lib/server/capabilities";
  *
  * The only caller is the service worker's `pushsubscriptionchange` handler:
  * when the browser runs a subscription on its own, the worker must
- * resubscribe, and it doesn't have access to inlined variables in the client bundle
- * (`MINDDY_PUBLIC_VAPID_PUBLIC_KEY` is supplied at process start, never embedded in the build).
+ * resubscribe, and it doesn't have access to the runtime configuration of
+ * the page.
  *
- * `key: null` when push is not configured — the worker stops there instead
- * than subscribing with `undefined`.
+ * The key comes from the environment file or from the instance's own pair
+ * (MIN-856). `key: null` when push is not configured — the worker stops
+ * there instead of subscribing with `undefined`.
  */
 export function GET() {
-  return NextResponse.json({
-    key: capability("webPush").configured
-      ? process.env.MINDDY_PUBLIC_VAPID_PUBLIC_KEY!.trim()
-      : null,
-  });
+  return NextResponse.json(
+    { key: currentVapidKeys()?.publicKey ?? null },
+    // The instance's pair can be regenerated: never serve a former key.
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
