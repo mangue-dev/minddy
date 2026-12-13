@@ -84,8 +84,11 @@ export function numoModelIsInstanceDefined(provider: AiProviderChoice | null | u
   return provider === SHARED_AI_PROVIDER;
 }
 
-/** Numo's default provider: the route of the Numo usage. */
-export async function getNumoProvider(userId: string): Promise<AiProviderChoice> {
+/**
+ * Numo's default provider: the route of the Numo usage, or `null` on an
+ * instance without shared AI where no credential serves it yet (MIN-862).
+ */
+export async function getNumoProvider(userId: string): Promise<AiProviderChoice | null> {
   return (await getAiRoutes(userId)).assistant_model;
 }
 
@@ -130,8 +133,8 @@ export interface NumoTierPreference {
 }
 
 export interface NumoPreferences {
-  /** Numo's default provider: the route of Numo conversations. */
-  provider: AiProviderChoice;
+  /** Numo's default provider: the route of Numo conversations; null when none exists. */
+  provider: AiProviderChoice | null;
   /**
    * The standard tier's model, which a Numo request that is not sorted runs.
    * Null while the instance sets the model: a saved choice is ignored.
@@ -157,11 +160,14 @@ export async function getNumoPreferences(userId: string): Promise<NumoPreference
   const provider = routes.assistant_model;
   const locked = numoModelIsInstanceDefined(provider);
   // A choice saved before MIN-954 under the instance provider stays in the
-  // table for the previous release, but is no longer read.
+  // table for the previous release, but is no longer read. Without a
+  // provider there is no model to describe, only the instance's levels.
   const [preferences, applicationModels, applicationLevels] = await Promise.all([
-    locked ? Promise.resolve(null) : getNumoProviderTiers(userId, provider),
-    Promise.all(AI_TASK_TIERS.map((tier) => numoApplicationModel(provider, tier))),
-    Promise.all(AI_TASK_TIERS.map((tier) => numoApplicationReasoningLevel(provider, tier))),
+    locked || !provider ? Promise.resolve(null) : getNumoProviderTiers(userId, provider),
+    Promise.all(AI_TASK_TIERS.map((tier) => provider ? numoApplicationModel(provider, tier) : null)),
+    Promise.all(AI_TASK_TIERS.map((tier) => provider
+      ? numoApplicationReasoningLevel(provider, tier)
+      : getAssistantReasoningLevel(tier))),
   ]);
   const tiers = Object.fromEntries(AI_TASK_TIERS.map((tier, index) => [tier, {
     model: preferences?.[tier].model ?? null,

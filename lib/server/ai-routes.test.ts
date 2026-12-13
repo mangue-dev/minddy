@@ -173,7 +173,19 @@ describe("call-type routes", () => {
     expect(routes.assistant_model).toBe("openai");
     expect(routes.smart_fill_model).toBe("openai");
     // Anthropic cannot transcribe nor embed: those roles keep no provider.
-    expect(routes.transcription_model).toBe("minddy");
+    expect(routes.transcription_model).toBeNull();
     expect(h.tables.user_ai_usage_routes).toHaveLength(1);
+  });
+
+  it("names no provider for an unrouted role on an instance without shared AI (MIN-862)", async () => {
+    h.managed = false;
+    const routes = await getAiRoutes("user");
+    expect(Object.values(routes).every((provider) => provider === null)).toBe(true);
+    expect(ids(await getAiProviderOptions("user", "assistant_model"))).not.toContain("minddy");
+    // A credential connected now takes the roles it can serve, and only those.
+    await routeUnservedUsages("user", "anthropic");
+    const routed = await getAiRoutes("user");
+    expect(routed.assistant_model).toBe("anthropic");
+    expect(routed.issue_embedding_model).toBeNull();
   });
 });

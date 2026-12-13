@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ProviderOptionLabel } from "@/components/ai-provider-label";
 import { useSharedAi } from "@/lib/use-shared-ai";
 import { ModelCombobox } from "@/components/agent/model-combobox";
@@ -43,10 +44,16 @@ import { modelCatalogCapabilityForKey } from "@/lib/model-catalog-capability";
  * text feature run, the embedding model, speech to text, and decisions
  * (MIN-980). No feature chooses a provider or a model of its own. Choices
  * apply at once and roll back if the server refuses them.
+ *
+ * An instance without shared AI where the account has no working key has no
+ * provider to choose (MIN-862): the models give way to the empty state of the
+ * connected providers, whose one action adds a key.
  */
 export function AccountAiKeysSection() {
   const t = useTranslations("Account");
   const sharedAi = useSharedAi();
+  const { keys, loading } = useAiKeysQuery();
+  const noProvider = sharedAi === null && !loading && !keys.some((key) => key.validated_at);
   return (
     <section aria-labelledby="minddy-ai-title" className="space-y-5">
       <header className="space-y-1">
@@ -60,32 +67,45 @@ export function AccountAiKeysSection() {
         title={t("aiConnectedProviders")} variant="block">
         <ByokConnectPanel mode="settings" />
       </SettingsGroup>
-      <SettingsGroup anchor={SETTINGS_SECTIONS.accountAiUsages} title={t("aiUsagesTitle")}>
-        <LanguageModelRows />
-        <RoleRow role="embedding" />
-        <RoleRow role="transcription" />
-        <DecisionRow />
-      </SettingsGroup>
+      {!noProvider && (
+        <SettingsGroup anchor={SETTINGS_SECTIONS.accountAiUsages} title={t("aiUsagesTitle")}>
+          <LanguageModelRows />
+          <RoleRow role="embedding" />
+          <RoleRow role="transcription" />
+          <DecisionRow />
+        </SettingsGroup>
+      )}
     </section>
   );
 }
 
-/** Provider choice for a call type; a single option is shown as plain text. */
-function ProviderSelect({ value, options, onChange, ariaLabel, disabled }: {
-  value: AiProviderChoice;
+/**
+ * Provider choice for a call type. Only listed providers are ever shown
+ * (MIN-862): a route the list lacks reads as no choice yet, never as a
+ * provider of its own. A single option already chosen is shown as plain text.
+ */
+function ProviderSelect({ value, options, onChange, ariaLabel, loading }: {
+  value: AiProviderChoice | null;
   options: AiProviderOption[];
   onChange: (value: AiProviderChoice) => void;
   ariaLabel: string;
-  disabled?: boolean;
+  loading?: boolean;
 }) {
-  const current = options.find((option) => option.id === value) ?? { id: value, label: value };
-  if (options.length <= 1) {
+  const t = useTranslations("Account");
+  if (loading) return <Skeleton className="h-9 w-full" />;
+  const current = options.find((option) => option.id === value);
+  if (options.length === 0) {
+    return <span className="flex h-9 items-center text-sm text-muted-foreground sm:justify-end">{t("aiProviderNone")}</span>;
+  }
+  if (options.length === 1 && current) {
     return <span className="flex h-9 items-center text-sm sm:justify-end"><ProviderOptionLabel option={current} /></span>;
   }
   return (
-    <Select value={value} onValueChange={(next) => onChange(next as AiProviderChoice)} disabled={disabled}>
+    <Select value={current?.id ?? ""} onValueChange={(next) => onChange(next as AiProviderChoice)}>
       <SelectTrigger className="w-full" aria-label={ariaLabel}>
-        <SelectValue><ProviderOptionLabel option={current} /></SelectValue>
+        <SelectValue placeholder={t("aiProviderChoose")}>
+          {current ? <ProviderOptionLabel option={current} /> : null}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (
@@ -134,7 +154,7 @@ function LanguageModelRows() {
   const preferences = useNumoPreferencesQuery();
   const save = useSaveNumoPreferences(() => toast.error(t("numoModelSaveError")));
   const data = preferences.data;
-  const provider = data?.provider ?? SHARED_AI_PROVIDER;
+  const provider = data?.provider ?? null;
   const label = t("aiRole_llm");
   return (
     <>
@@ -144,7 +164,7 @@ function LanguageModelRows() {
         control={
           <UsageControls
             provider={<ProviderSelect value={provider} options={data?.providers ?? []}
-              ariaLabel={t("aiUsageProvider", { usage: label })} disabled={!data}
+              ariaLabel={t("aiUsageProvider", { usage: label })} loading={preferences.isPending}
               onChange={(next) => save.mutate({ provider: next, default_model: null, reasoning_level: null })} />}
           />
         }
@@ -153,7 +173,7 @@ function LanguageModelRows() {
             every other read does; only a preference that never loaded is an error. */}
         {preferences.error && !data && <p role="alert" className="py-2 text-sm text-destructive">{t("numoModelLoadError")}</p>}
       </SettingsRow>
-      {data && !data.model_locked && AI_TASK_TIERS.map((tier) => {
+      {data && provider && !data.model_locked && AI_TASK_TIERS.map((tier) => {
         const tierLabel = t(TIER_LABEL_KEYS[tier].label);
         const choice = data.tiers[tier];
         return (
@@ -190,8 +210,10 @@ function RoleRow({ role }: { role: Exclude<AiModelRole, "llm"> }) {
   const routes = useAiRoutesQuery();
   const { keys } = useAiKeysQuery();
   const setRoute = useSetAiRoute(() => toast.error(t("aiUsageSaveError")));
-  const provider = routes.data?.routes[usageKey] ?? SHARED_AI_PROVIDER;
-  const key = provider === SHARED_AI_PROVIDER ? undefined : keys.find((entry) => entry.provider === provider);
+  const provider = routes.data?.routes[usageKey] ?? null;
+  const key = !provider || provider === SHARED_AI_PROVIDER
+    ? undefined
+    : keys.find((entry) => entry.provider === provider);
   const label = t(`aiRole_${role}`);
   return (
     <SettingsRow
@@ -200,7 +222,7 @@ function RoleRow({ role }: { role: Exclude<AiModelRole, "llm"> }) {
       control={
         <UsageControls
           provider={<ProviderSelect value={provider} options={routes.data?.options[usageKey] ?? []}
-            ariaLabel={t("aiUsageProvider", { usage: label })} disabled={!routes.data}
+            ariaLabel={t("aiUsageProvider", { usage: label })} loading={routes.isPending}
             onChange={(next) => setRoute.mutate({ usage: usageKey, provider: next })} />}
           model={key ? <KeyModel aiKey={key} usageKey={usageKey} label={label} /> : undefined}
         />
@@ -291,8 +313,8 @@ function DecisionRow() {
                   ))}
                 </SelectContent>
               </Select>
-              <ProviderSelect value={provider ?? SHARED_AI_PROVIDER} options={options}
-                ariaLabel={t("aiUsageProvider", { usage: label })} disabled={!data}
+              <ProviderSelect value={provider} options={options}
+                ariaLabel={t("aiUsageProvider", { usage: label })} loading={query.isPending}
                 onChange={(next) => save.mutate({ provider: next })} />
             </>
           }

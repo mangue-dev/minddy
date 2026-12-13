@@ -3268,6 +3268,8 @@
     "aiProviderMinddy": "minddy Cloud",
     "aiProviderInstance": "IA de l’instance",
     "aiProviderNone": "Aucun fournisseur",
+    "aiProviderChoose": "Choisir un fournisseur",
+    "aiNoProviderEmpty": "Aucun fournisseur d'IA n'est connecté. Ajoutez une clé API pour utiliser Numo et les fonctions d'IA.",
     "aiProviderMinddyHint": "Utilise votre offre minddy Cloud. Aucune clé API n’est nécessaire.",
     "aiProviderInstanceHint": "Fournie par l’administrateur de cette instance. Aucune clé API n’est nécessaire.",
     "aiProviderGeneric": "Générique (OpenAI-compatible)",

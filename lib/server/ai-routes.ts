@@ -34,9 +34,14 @@ import type { AiProviderOption } from "@/lib/ai-provider-options";
  * Since MIN-954 a route is chosen per model ROLE (LLM, embeddings, speech to
  * text): the role's call type holds the row, and every call type of the role
  * follows it. Rows saved for other call types before are ignored.
+ *
+ * On an instance with no shared AI, a call type with no route has no
+ * provider: its route reads `null`, never the shared provider, so no screen
+ * offers a provider that does not exist (MIN-862). A credential takes those
+ * call types when it is connected (`routeUnservedUsages`).
  */
 
-export type AiRoutes = Record<ByokModelKey, AiProviderChoice>;
+export type AiRoutes = Record<ByokModelKey, AiProviderChoice | null>;
 
 interface KeyRow {
   id: string;
@@ -64,12 +69,16 @@ async function readRoutes(userId: string): Promise<Array<{ usage_key: ByokModelK
   return (data ?? []) as Array<{ usage_key: ByokModelKey; ai_key_id: string }>;
 }
 
-/** The provider of every call type; the shared AI where no route exists. */
+/**
+ * The provider of every call type: the shared AI where no route exists, or
+ * `null` on an instance that has none.
+ */
 export async function getAiRoutes(userId: string): Promise<AiRoutes> {
   const [rows, keys] = await Promise.all([readRoutes(userId), readKeys(userId)]);
   const providerByKey = new Map(keys.map((key) => [key.id, key.provider]));
+  const unrouted = sharedAiSource() ? SHARED_AI_PROVIDER : null;
   const routes = Object.fromEntries(
-    BYOK_MODEL_KEYS.map((usageKey) => [usageKey, SHARED_AI_PROVIDER]),
+    BYOK_MODEL_KEYS.map((usageKey) => [usageKey, unrouted]),
   ) as AiRoutes;
   for (const row of rows) {
     if (roleUsageKey(row.usage_key) !== row.usage_key) continue;
@@ -157,7 +166,7 @@ export async function routeUnservedUsages(userId: string, provider: AgentProvide
   const key = keys.find((entry) => entry.provider === provider);
   if (!key) return;
   const usageKeys = Object.values(ROLE_USAGE_KEYS).filter((usageKey) =>
-    routes[usageKey] === SHARED_AI_PROVIDER && keyServesUsage(key, usageKey));
+    routes[usageKey] === null && keyServesUsage(key, usageKey));
   if (usageKeys.length === 0) return;
   const { error, status } = await getServiceClient().from("user_ai_usage_routes").upsert(
     usageKeys.map((usageKey) => ({ user_id: userId, usage_key: usageKey, ai_key_id: key.id })),

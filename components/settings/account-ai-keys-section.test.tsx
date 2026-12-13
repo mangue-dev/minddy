@@ -2,7 +2,7 @@
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "@/messages/en.json";
 import type { AiKey } from "@/lib/agent-keys-api";
 import type { AiProviderOption } from "@/lib/ai-provider-options";
@@ -12,16 +12,17 @@ const minddy: AiProviderOption = { id: "minddy", label: "minddy Cloud" };
 const anthropic: AiProviderOption = { id: "anthropic", label: "Anthropic" };
 
 const h = vi.hoisted(() => ({
+  sharedAi: "cloud_plan" as "cloud_plan" | "instance" | null,
   keys: [] as AiKey[],
   saveNumo: vi.fn(),
   setRoute: vi.fn(),
   numo: null as null | {
-    provider: string; default_model: string | null; application_model: string | null; model_locked?: boolean;
+    provider: string | null; default_model: string | null; application_model: string | null; model_locked?: boolean;
     tiers: Record<string, { model: string | null; reasoning_level: string | null; application_model: string | null }>;
     providers: unknown[];
   },
   numoError: null as Error | null,
-  routes: {} as Record<string, string>,
+  routes: {} as Record<string, string | null>,
   options: [] as unknown[],
   saveDecisions: vi.fn(),
   decisions: null as null | {
@@ -29,6 +30,7 @@ const h = vi.hoisted(() => ({
     model: string | null; default_model: string | null; providers: unknown[];
   },
 }));
+vi.mock("@/lib/use-shared-ai", () => ({ useSharedAi: () => h.sharedAi }));
 // With AI, as these suites assume (MIN-851).
 vi.mock("@/lib/use-ai-availability", async () =>
   (await import("@/test/ai-available-mock")).aiAvailableModule);
@@ -43,7 +45,7 @@ vi.mock("@/lib/use-numo-preferences-query", () => ({
 }));
 vi.mock("@/lib/use-ai-routes-query", () => ({
   useAiRoutesQuery: () => ({ data: {
-    routes: new Proxy(h.routes, { get: (target, usage: string) => target[usage] ?? "minddy" }),
+    routes: new Proxy(h.routes, { get: (target, usage: string) => usage in target ? target[usage] : "minddy" }),
     options: new Proxy({}, { get: () => h.options }),
   } }),
   useSetAiRoute: () => ({ mutate: h.setRoute }),
@@ -83,7 +85,7 @@ vi.mock("sonner", async (importOriginal) => ({
 }));
 vi.mock("@/components/ui/select", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  Select: ({ value, disabled, onValueChange, children }: { value: string; disabled?: boolean; onValueChange: (value: string) => void; children: ReactNode }) => <select aria-label="Fixture provider" value={value} disabled={disabled} onChange={(event) => onValueChange(event.target.value)}>{children}</select>,
+  Select: ({ value, disabled, onValueChange, children }: { value: string; disabled?: boolean; onValueChange: (value: string) => void; children: ReactNode }) => <select aria-label="Fixture provider" value={value} disabled={disabled} onChange={(event) => onValueChange(event.target.value)}>{value === "" && <option value="">No choice yet</option>}{children}</select>,
   SelectTrigger: () => null,
   SelectValue: () => null,
   SelectContent: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -95,6 +97,7 @@ let host: HTMLDivElement;
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  h.sharedAi = "cloud_plan";
   h.keys = [];
   const tier = { model: null, reasoning_level: null, application_model: "provider/model" };
   h.numo = {
@@ -265,4 +268,77 @@ it("offers no decision model on minddy Cloud, where the instance sets it (MIN-98
   h.decisions = { ...h.decisions!, provider: "minddy" };
   await render();
   expect(host.querySelector('select[aria-label="Fixture model byok"]')).toBeNull();
+});
+
+describe("on a self-hosted instance without instance AI (MIN-862)", () => {
+  const anthropicOnly = () => {
+    h.sharedAi = null;
+    h.keys = [anthropicKey()];
+    h.numo = { ...h.numo!, provider: "anthropic", providers: [anthropic] };
+    // Anthropic serves neither embeddings nor speech to text.
+    h.routes = { issue_embedding_model: null, transcription_model: null };
+    h.options = [];
+    h.decisions = { ...h.decisions!, provider: null, providers: [] };
+  };
+
+  it("shows no model choice at all while no provider is connected", async () => {
+    h.sharedAi = null;
+    await render();
+    expect(host.textContent).toContain("General API credentials");
+    expect(host.textContent).not.toContain(messages.Account.aiUsagesTitle);
+    expect(host.textContent).not.toContain("minddy Cloud");
+    expect(providerSelects()).toHaveLength(0);
+    expect(host.querySelector('select[aria-label^="Fixture model"]')).toBeNull();
+  });
+
+  it("keeps the models hidden while the only key is unconfirmed", async () => {
+    h.sharedAi = null;
+    h.keys = [{ ...anthropicKey(), validated_at: null }];
+    await render();
+    expect(host.textContent).not.toContain(messages.Account.aiUsagesTitle);
+  });
+
+  it("offers only the connected key, and no provider where it cannot serve", async () => {
+    anthropicOnly();
+    await render();
+    const text = host.textContent ?? "";
+    expect(text).toContain(messages.Account.aiUsagesTitle);
+    expect(text).toContain("Anthropic");
+    expect(text).not.toContain("minddy Cloud");
+    // Embeddings and speech to text say they have no provider rather than inventing one.
+    expect(text.split(messages.Account.aiProviderNone)).toHaveLength(4);
+    // Only the kind of model for decisions is a choice; the key's tiers are shown.
+    expect(providerSelects()).toHaveLength(1);
+    expect(host.querySelectorAll('select[aria-label="Fixture model assistant"]')).toHaveLength(3);
+  });
+
+  it("asks for a provider rather than showing one the account never chose", async () => {
+    const openai: AiProviderOption = { id: "openai", label: "OpenAI" };
+    anthropicOnly();
+    h.options = [anthropic, openai];
+    await render();
+    const embedding = providerSelects()[0]!;
+    expect(embedding.value).toBe("");
+    expect([...embedding.options].map((option) => option.value)).toEqual(["", "anthropic", "openai"]);
+    await change(embedding, "openai");
+    expect(h.setRoute).toHaveBeenCalledWith({ usage: "issue_embedding_model", provider: "openai" });
+  });
+
+  it("shows no model picker for a language model without a provider", async () => {
+    anthropicOnly();
+    h.numo = { ...h.numo!, provider: null, providers: [anthropic, { id: "openai", label: "OpenAI" }] };
+    await render();
+    expect(providerSelects()[0]!.value).toBe("");
+    expect(host.querySelector('select[aria-label="Fixture model assistant"]')).toBeNull();
+  });
+});
+
+it("offers the instance AI with personal keys on a self-hosted instance (MIN-862)", async () => {
+  const instance: AiProviderOption = { id: "minddy", label: "Instance AI" };
+  h.sharedAi = "instance";
+  h.numo = { ...h.numo!, model_locked: true, providers: [instance, anthropic] };
+  h.options = [instance, anthropic];
+  await render();
+  expect(host.textContent).toContain(messages.Account.aiUsagesTitle);
+  expect([...providerSelects()[0]!.options].map((option) => option.textContent)).toEqual(["Instance AI", "Anthropic"]);
 });

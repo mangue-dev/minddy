@@ -26,7 +26,7 @@ import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-import { SettingsRow } from "./settings-ui";
+import { SettingsEmpty, SettingsRow } from "./settings-ui";
 import { numoPreferencesQueryKey } from "@/lib/use-numo-preferences-query";
 import { ProviderLogo } from "@/components/model-logo";
 import {
@@ -249,6 +249,11 @@ export function ByokConnectPanel({
         </div>
       ))}
 
+      {/* Without shared AI or a key nothing can run (MIN-862): say so above
+          the one action that fixes it. */}
+      {mode === "settings" && !managedAiAvailable && keys.length === 0 && !adding && (
+        <SettingsEmpty className="py-0">{t("aiNoProviderEmpty")}</SettingsEmpty>
+      )}
       {/* Adding starts by choosing the provider: the form below opens
           with it already selected. */}
       {mode === "settings" && !adding && (

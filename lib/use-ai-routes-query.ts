@@ -7,7 +7,8 @@ import { aiKeysQueryKey } from "./use-ai-keys-query";
 
 /** The provider of each AI call type, and the providers each one can choose (MIN-826). */
 export interface AiRoutesState {
-  routes: Record<ByokModelKey, AiProviderChoice>;
+  /** Null where no provider serves the call type (an instance without shared AI). */
+  routes: Record<ByokModelKey, AiProviderChoice | null>;
   options: Record<ByokModelKey, AiProviderOption[]>;
 }
 
