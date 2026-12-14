@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   updateUser: vi.fn(),
   signInWithPassword: vi.fn(),
   signUp: vi.fn(),
+  listFactors: vi.fn(),
   config: {} as Record<string, unknown>,
 }));
 vi.mock("./supabase", () => ({ getSupabase: () => h.sdk ?? ({ auth: {
@@ -27,6 +28,7 @@ vi.mock("./supabase", () => ({ getSupabase: () => h.sdk ?? ({ auth: {
   updateUser: h.updateUser,
   signInWithPassword: h.signInWithPassword,
   signUp: h.signUp,
+  mfa: { listFactors: h.listFactors },
   onAuthStateChange: (callback: typeof h.callback) => {
     h.callback = callback;
     return { data: { subscription: { unsubscribe: h.unsubscribe } } };
@@ -56,9 +58,11 @@ let lastUser: unknown;
 let explicitSignOut: () => Promise<void>;
 let writeMetadata: (patch: Record<string, unknown>) => Promise<void>;
 let signUp: ReturnType<typeof useAuth>["signUpWithPassword"];
+let totpFactorId: ReturnType<typeof useAuth>["firstTotpFactorId"];
 function Snapshot() {
-  const { user, session, loading, oauthProviders, signOut, updateUserMetadata, signUpWithPassword } = useAuth();
+  const { user, session, loading, oauthProviders, signOut, updateUserMetadata, signUpWithPassword, firstTotpFactorId } = useAuth();
   signUp = signUpWithPassword;
+  totpFactorId = firstTotpFactorId;
   explicitSignOut = signOut;
   writeMetadata = updateUserMetadata;
   providers = oauthProviders;
@@ -86,6 +90,7 @@ beforeEach(async () => {
   h.signOut.mockReset(); h.leaveProtectedScreen.mockClear(); h.updateUser.mockReset();
   h.signInWithPassword.mockReset().mockResolvedValue({ data: {}, error: null });
   h.signUp.mockReset().mockResolvedValue({ data: { session: null }, error: null });
+  h.listFactors.mockReset();
   h.config = {};
   renders = 0;
   host = document.createElement("div"); document.body.append(host);
@@ -402,6 +407,30 @@ describe("metadata writes", () => {
     expect((lastUser as { user_metadata: unknown }).user_metadata).toEqual({ locale: "en", onboarding_steps: ["numo", "mcp"] });
     await act(async () => { lateAnswer(answer({ locale: "en", onboarding_steps: ["numo"] })); });
     expect((lastUser as { user_metadata: unknown }).user_metadata).toEqual({ locale: "en", onboarding_steps: ["numo", "mcp"] });
+  });
+});
+
+describe("second factor (MIN-1171)", () => {
+  const factor = (id: string, factor_type: string, status: string) => ({
+    id, factor_type, status, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z",
+  });
+
+  it("reads the verified TOTP factor from the stored session, without a request", async () => {
+    const session = savedSession();
+    const withFactors = { ...session, user: { ...session.user, factors: [
+      factor("pending", "totp", "unverified"), factor("phone", "phone", "verified"), factor("totp-1", "totp", "verified"),
+    ] } } as Session;
+    h.getSession.mockResolvedValue(result(withFactors));
+    expect(await totpFactorId()).toBe("totp-1");
+    expect(h.listFactors).not.toHaveBeenCalled();
+  });
+
+  it("asks the server when the stored session lists no factor, and passes its failure on", async () => {
+    h.getSession.mockResolvedValue(result(savedSession()));
+    h.listFactors.mockResolvedValueOnce({ data: { totp: [{ id: "totp-2" }] }, error: null });
+    expect(await totpFactorId()).toBe("totp-2");
+    h.listFactors.mockResolvedValueOnce({ data: null, error: transientFailure() });
+    await expect(totpFactorId()).rejects.toMatchObject({ name: "AuthRetryableFetchError" });
   });
 });
 

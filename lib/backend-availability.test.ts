@@ -86,6 +86,13 @@ describe("isRepeatableAuthRequest", () => {
     expect(isRepeatableAuthRequest(`${AUTH}/user`, { method: "PUT", body: JSON.stringify({ email: "changed address" }) })).toBe(false);
     expect(isRepeatableAuthRequest("https://auth.example.test/rest/v1/issues")).toBe(false);
   });
+
+  it("retries opening a second-factor challenge, never the check that spends the code (MIN-1171)", () => {
+    expect(isRepeatableAuthRequest(`${AUTH}/factors/factor-1/challenge`, { method: "POST", body: "{}" })).toBe(true);
+    expect(isRepeatableAuthRequest(`${AUTH}/factors/factor-1/verify`, { method: "POST", body: "{}" })).toBe(false);
+    expect(isRepeatableAuthRequest(`${AUTH}/factors`, { method: "POST", body: "{}" })).toBe(false);
+    expect(isRepeatableAuthRequest(`${AUTH}/factors/factor-1`, { method: "DELETE" })).toBe(false);
+  });
 });
 
 describe("browserBackendFetch", () => {

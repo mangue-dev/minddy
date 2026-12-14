@@ -126,8 +126,10 @@ function fetchWithDeadline(input: RequestInfo | URL, init: RequestInit | undefin
 /**
  * Whether an auth request can be sent a second time without effect beyond
  * the first (MIN-1064). Only these: a password sign-in (a second one opens
- * one more session), reading the account or the auth settings, and writing
- * account metadata alone. Never a request that sends an email, spends a
+ * one more session), reading the account or the auth settings, writing
+ * account metadata alone, and opening a second-factor challenge (MIN-1171:
+ * an unused challenge expires on its own; the code is spent by `/verify`,
+ * which is not retried). Never a request that sends an email, spends a
  * single-use code or rotates a refresh token (auth-js retries that one
  * itself), and never a password or email change.
  */
@@ -143,6 +145,7 @@ export function isRepeatableAuthRequest(url: string, init?: RequestInit): boolea
   const method = (init?.method ?? "GET").toUpperCase();
   if (method === "GET") return path.endsWith("/auth/v1/user") || path.endsWith("/auth/v1/settings");
   if (method === "POST") {
+    if (/\/auth\/v1\/factors\/[^/]+\/challenge$/.test(path)) return true;
     return path.endsWith("/auth/v1/token") && parsed.searchParams.get("grant_type") === "password";
   }
   if (method === "PUT" && path.endsWith("/auth/v1/user") && typeof init?.body === "string") {
