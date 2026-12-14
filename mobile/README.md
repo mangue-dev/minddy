@@ -613,8 +613,13 @@ The web side is covered by the root suite:
 npx vitest run lib/mobile lib/apple-app-site-association.test.ts components/billing/purchases-hidden.test.tsx
 ```
 
-After adding a Capacitor plugin, run `npm --prefix mobile run sync` and commit
-the updated `ios/App/CapApp-SPM/Package.swift`.
+After adding a Capacitor plugin or updating `@capacitor/ios`, run
+`npm --prefix mobile run sync` and commit the updated
+`ios/App/CapApp-SPM/Package.swift` with its `symlinks/` folder. Capacitor
+points each Swift package dependency at a relative link there (for example
+`symlinks/capacitor-ios` → `node_modules/@capacitor/ios`), so the package keeps
+the identity `capacitor-ios` and the link resolves on every machine after
+`npm --prefix mobile ci`.
 
 ## What is not done here yet
 
