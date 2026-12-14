@@ -111,7 +111,7 @@ jobs:
 
       - name: Upload the empty CodeQL result
         if: env.FULL_ANALYSIS != 'true'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: ${{ runner.temp }}/swift.sarif
           category: /language:swift
@@ -136,7 +136,7 @@ jobs:
           git diff --exit-code -- ios
 
       - if: env.FULL_ANALYSIS == 'true'
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: swift
           build-mode: manual
@@ -157,6 +157,6 @@ jobs:
           COMPILER_INDEX_STORE_ENABLE=NO
 
       - if: env.FULL_ANALYSIS == 'true'
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: /language:swift
