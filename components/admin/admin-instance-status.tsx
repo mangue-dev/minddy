@@ -381,7 +381,7 @@ function UpdatesGroup({ status, ops }: { status: InstanceStatusView; ops: Instan
   const running = update?.state === "running" || ops.inFlight?.operation === "update";
   const installed = status.release ?? (BUNDLE_RELEASE || null);
 
-  if (ops.local) return <LocalUpdatesGroup />;
+  if (ops.local) return <LocalUpdatesGroup image={status.image ?? null} />;
   return (
     <SettingsGroup id={adminSectionAnchor(ADMIN_SECTIONS.instanceUpdates)} title={t("health.updates")}>
       {installed ? (
@@ -515,7 +515,8 @@ export function UpdateButton({ ops, from, to }: { ops: InstanceOperations; from:
 }
 
 /** The desktop app's local instance runs the app's own release. */
-function LocalUpdatesGroup() {
+/** The local instance's release, and the image it really runs, so a test can say what it ran on (MIN-1160). */
+function LocalUpdatesGroup({ image }: { image: InstanceStatusView["image"] }) {
   const t = useTranslations("Admin");
   const tAccount = useTranslations("Account");
   const bridge = getDesktopBridge();
@@ -551,6 +552,18 @@ function LocalUpdatesGroup() {
           </div>
         }
       />
+      {image ? (
+        <SettingsRow
+          label={t("health.serverImage")}
+          orientation="vertical"
+          control={
+            <div className="flex min-w-0 flex-col gap-0.5 font-mono text-xs">
+              <span className="break-all">{image.reference}</span>
+              {image.id ? <span className="break-all text-muted-foreground">{image.id}</span> : null}
+            </div>
+          }
+        />
+      ) : null}
     </SettingsGroup>
   );
 }
