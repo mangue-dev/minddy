@@ -32,5 +32,11 @@ export interface PublicRuntimeConfig {
    * field, which the interface reads as public.
    */
   publicReachability?: PublicReachability;
+  /**
+   * The desktop app's own local instance, where administrators need no second
+   * factor (`lib/local-owner-admin.ts`). Two-factor authentication is not
+   * offered there (MIN-1164). Absent from an older instance: not waived.
+   */
+  secondFactorWaived?: boolean;
   capabilities: Record<string, { state: string; configured: boolean }>;
 }

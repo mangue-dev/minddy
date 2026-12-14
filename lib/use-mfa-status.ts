@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 
 export interface MfaStatus {
   enabled: boolean;
@@ -34,4 +35,13 @@ export const mfaStatusQueryOptions = {
 export function useMfaStatusQuery() {
   const { data, isPending } = useQuery(mfaStatusQueryOptions);
   return { status: data ?? null, loading: isPending };
+}
+
+/**
+ * Whether this is the desktop app's own local instance, where administrators
+ * need no second factor and two-factor authentication is not offered
+ * (MIN-1164). The server refuses its activation there too.
+ */
+export function useSecondFactorWaived(): boolean {
+  return useOptionalRuntimeConfig()?.secondFactorWaived === true;
 }

@@ -2,6 +2,7 @@ import "server-only";
 
 import { resolveCapabilities, resolvePublicReachability } from "@/lib/capabilities";
 import { resolveDeploymentEdition } from "@/lib/env";
+import { resolveLocalOwnerAdmin } from "@/lib/local-owner-admin";
 import type { PublicRuntimeConfig } from "@/lib/public-runtime-config";
 import { declaredSupabaseProjectRef } from "@/lib/supabase-project-ref";
 import { webPushPublicKey } from "@/lib/web-push-config";
@@ -139,6 +140,7 @@ export function resolveRuntimeConfig(env: RuntimeConfigEnvironment): RuntimeConf
       },
       vapidPublicKey: webPushPublicKey(env),
       publicReachability: resolvePublicReachability(env),
+      secondFactorWaived: resolveLocalOwnerAdmin(env) === "active",
       capabilities: Object.fromEntries(
         Object.entries(capabilities).map(([id, capability]) => [id, {
           state: capability.state,

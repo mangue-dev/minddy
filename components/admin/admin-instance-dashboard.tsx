@@ -36,6 +36,7 @@ import { INSTANCE_VARIABLE_THEMES, adminListIncludes, type InstanceVariableTheme
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
 import { useAdminCapabilities } from "@/lib/use-admin-capabilities";
 import { isImeComposing } from "@/lib/keyboard/ime";
+import { useSecondFactorWaived } from "@/lib/use-mfa-status";
 
 /**
  * `/admin` → “Instance”: the instance's health and operations first
@@ -65,6 +66,19 @@ function useLocksSelfOut(): (list: string | null) => boolean {
     if ((user?.app_metadata as { role?: string } | undefined)?.role === "admin") return false;
     return !adminListIncludes(list, user?.email);
   }, [user]);
+}
+
+/**
+ * A variable's help text. On the desktop app's local instance, administrators
+ * need no second factor (MIN-1164), so the administrator addresses' help says
+ * nothing about one.
+ */
+function useVariableDescription(): (key: string) => string {
+  const t = useTranslations("Admin");
+  const waived = useSecondFactorWaived();
+  return useCallback((key) => waived && key === "ADMIN_EMAILS"
+    ? t("instance.adminEmailsLocalDesc")
+    : t(`instance.vars.${key}.desc` as AdminKey), [t, waived]);
 }
 
 /** Case- and accent-insensitive, so « adresse » finds « Adresses ». */
@@ -177,6 +191,7 @@ function InstanceVariables({
     [queryClient],
   );
 
+  const describe = useVariableDescription();
   // A variable matches by its name, its label, its help or its theme.
   const byTheme = useMemo(() => {
     const needle = normalizeSearch(query.trim());
@@ -186,7 +201,7 @@ function InstanceVariables({
         const haystack = normalizeSearch([
           variable.key,
           t(`instance.vars.${variable.key}.label` as AdminKey),
-          t(`instance.vars.${variable.key}.desc` as AdminKey),
+          describe(variable.key),
           t(`instance.themes.${variable.theme}.title`),
         ].join(" "));
         if (!haystack.includes(needle)) continue;
@@ -194,7 +209,7 @@ function InstanceVariables({
       map.set(variable.theme, [...(map.get(variable.theme) ?? []), variable]);
     }
     return map;
-  }, [query, t, variables]);
+  }, [describe, query, t, variables]);
 
   const write = useCallback(async (variable: VariableView, perform: () => Promise<void>, success: string) => {
     const done = await run(async () => {
@@ -308,6 +323,7 @@ function VariableRow({
   // Removing the override brings the file list back: it must still name you.
   const removalLocksOut = variable.key === "ADMIN_EMAILS" && locksSelfOut(variable.fileValue);
   const label = t(`instance.vars.${variable.key}.label` as AdminKey);
+  const describe = useVariableDescription();
   const shown = variable.kind === "boolean" && variable.value
     ? t(variable.value === "1" ? "instance.on" : "instance.off")
     : variable.value;
@@ -322,7 +338,7 @@ function VariableRow({
           <SourceBadge source={variable.source} />
         </span>
       }
-      hint={t(`instance.vars.${variable.key}.desc` as AdminKey)}
+      hint={describe(variable.key)}
       control={
         <div className="flex items-center gap-1">
           <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
@@ -458,6 +474,8 @@ function EditDialog({
 }) {
   const t = useTranslations("Admin");
   const tCommon = useTranslations("Common");
+  const describe = useVariableDescription();
+  const waived = useSecondFactorWaived();
   // A secret never comes back to the browser: its field always starts empty.
   const initial = variable.kind === "secret" ? "" : variable.value ?? "";
   const [draft, setDraft] = useState(initial);
@@ -526,7 +544,7 @@ function EditDialog({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{label}</DialogTitle>
-          <DialogDescription>{t(`instance.vars.${variable.key}.desc` as AdminKey)}</DialogDescription>
+          <DialogDescription>{describe(variable.key)}</DialogDescription>
         </DialogHeader>
         {field}
         {selfOut ? (
@@ -537,7 +555,8 @@ function EditDialog({
         <div className="flex flex-col gap-1 text-xs text-muted-foreground">
           {variable.source === "file" || variable.source === "both" ? <span>{t("instance.overridesFile")}</span> : null}
           <span>{t(`instance.applies.${variable.applies}`)}</span>
-          {variable.sensitive ? <span>{t("instance.sensitiveNote")}</span> : null}
+          {/* No code to ask for on the local instance: the app signs its account in again (MIN-857). */}
+          {variable.sensitive && !waived ? <span>{t("instance.sensitiveNote")}</span> : null}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>

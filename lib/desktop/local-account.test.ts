@@ -3,12 +3,16 @@ import { describe, expect, it } from "vitest";
 import {
   LOCAL_ACCOUNT_EMAIL,
   LOCAL_INSTANCE_ORIGIN,
+  factorIdsFromList,
   localDisplayName,
   localSupabaseKeys,
   mayReceiveLocalSession,
   ownerIdFromUserList,
   parseEnvFile,
+  secondFactorAccountId,
   sessionFromTokenResponse,
+  waivesSecondFactor,
+  withSecondFactorOff,
 } from "./local-account";
 
 describe("desktop local account", () => {
@@ -56,5 +60,33 @@ describe("desktop local account", () => {
     expect(localDisplayName("Camille Roy\n", "camille")).toBe("Camille Roy");
     expect(localDisplayName(undefined, "camille")).toBe("camille");
     expect(localDisplayName("", "")).toBe("minddy");
+  });
+
+  describe("a second factor the local instance no longer offers (MIN-1164)", () => {
+    it("reads the waiver from the instance's own environment", () => {
+      expect(waivesSecondFactor({ MINDDY_LOCAL_OWNER_ADMIN: "1" })).toBe(true);
+      expect(waivesSecondFactor({ MINDDY_LOCAL_OWNER_ADMIN: "1", MINDDY_EDITION: "self-hosted" })).toBe(true);
+      expect(waivesSecondFactor({})).toBe(false);
+      expect(waivesSecondFactor({ MINDDY_LOCAL_OWNER_ADMIN: "0" })).toBe(false);
+      expect(waivesSecondFactor({ MINDDY_LOCAL_OWNER_ADMIN: "1", MINDDY_EDITION: "cloud" })).toBe(false);
+    });
+
+    it("names the account only when the grant shows two-factor authentication on", () => {
+      expect(secondFactorAccountId({ user: { id: "u1", app_metadata: { mfa_enabled: true } } })).toBe("u1");
+      expect(secondFactorAccountId({ user: { id: "u1", app_metadata: { mfa_enabled: false } } })).toBeNull();
+      expect(secondFactorAccountId({ user: { id: "u1" } })).toBeNull();
+      expect(secondFactorAccountId(null)).toBeNull();
+    });
+
+    it("turns the flag off and keeps the rest of the metadata", () => {
+      expect(withSecondFactorOff({ provider: "email", mfa_enabled: true })).toEqual({ provider: "email", mfa_enabled: false });
+      expect(withSecondFactorOff(undefined)).toEqual({ mfa_enabled: false });
+    });
+
+    it("lists factor ids from either GoTrue shape", () => {
+      expect(factorIdsFromList([{ id: "a" }, { id: "" }, {}, { id: "b" }])).toEqual(["a", "b"]);
+      expect(factorIdsFromList({ factors: [{ id: "c" }] })).toEqual(["c"]);
+      expect(factorIdsFromList("nope")).toEqual([]);
+    });
   });
 });

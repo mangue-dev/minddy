@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import {useAuth} from "@/lib/auth-context";
 import {SettingsGroup, SettingsEmpty, SettingsListRow, SettingsRow} from "@/components/settings/settings-ui";
 import {SETTINGS_SECTIONS} from "@/lib/settings-sections";
-import {mfaStatusQueryKey, useMfaStatusQuery} from "@/lib/use-mfa-status";
+import {mfaStatusQueryKey, useMfaStatusQuery, useSecondFactorWaived} from "@/lib/use-mfa-status";
 import {canAddOtpauthCode, mfaVerifyErrorKey} from "@/lib/mfa";
 import {OtpInput} from "@/components/otp-input";
 import {isMobileDeviceLabel} from "@/lib/device-label";
@@ -75,6 +75,9 @@ export function AccountSecuritySection() {
   const queryClient = useQueryClient();
 
   const { status } = useMfaStatusQuery();
+  // The desktop app's local instance offers no second factor (MIN-1164); an
+  // account that turned one on before keeps the card, to turn it off.
+  const offersTwoFactor = !useSecondFactorWaived() || status?.enabled === true;
   const [stage, setStage] = useState<Stage>("idle");
   const [busy, setBusy] = useState(false);
 
@@ -327,186 +330,188 @@ export function AccountSecuritySection() {
  are a stack WIZARD, not key/value rows. The front-bordered
  inserts have lost their frame — they are IN the card, and the double-bordered
  was part of the noise. */}
-      <SettingsGroup
-        anchor={SETTINGS_SECTIONS.accountSecurity}
-        title={t("title")}
-        variant="block"
-      >
-        {status === null ? (
-          <TextLinesSkeleton lines={2} />
-        ) : stage === "codes" ? (
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <p className="text-sm font-medium">{t("codesTitle")}</p>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {t("codesDescription")}
-              </p>
-            </div>
+      {offersTwoFactor && (
+        <SettingsGroup
+          anchor={SETTINGS_SECTIONS.accountSecurity}
+          title={t("title")}
+          variant="block"
+        >
+          {status === null ? (
+            <TextLinesSkeleton lines={2} />
+          ) : stage === "codes" ? (
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <p className="text-sm font-medium">{t("codesTitle")}</p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {t("codesDescription")}
+                </p>
+              </div>
 
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-sm sm:grid-cols-2">
-              {recoveryCodes.map((c) => (
-                <li key={c} className="tabular-nums">
-                  {c}
-                </li>
-              ))}
-            </ul>
+              <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 font-mono text-sm sm:grid-cols-2">
+                {recoveryCodes.map((c) => (
+                  <li key={c} className="tabular-nums">
+                    {c}
+                  </li>
+                ))}
+              </ul>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => void copyCodes()}>
-                <CopyStateIcon copied={copied} />
-                {tc("copy")}
-              </Button>
-              <Button variant="outline" size="sm" onClick={downloadCodes}>
-                <HugeiconsIcon icon={Download01Icon} className="size-4" />
-                {t("downloadCodes")}
-              </Button>
-            </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => void copyCodes()}>
+                  <CopyStateIcon copied={copied} />
+                  {tc("copy")}
+                </Button>
+                <Button variant="outline" size="sm" onClick={downloadCodes}>
+                  <HugeiconsIcon icon={Download01Icon} className="size-4" />
+                  {t("downloadCodes")}
+                </Button>
+              </div>
 
-            <label className="flex items-start gap-2.5 text-sm">
-              <Checkbox
-                className="mt-0.5"
-                checked={acknowledged}
-                onCheckedChange={(next) => setAcknowledged(next === true)}
-              />
-              <span>{t("codesAcknowledge")}</span>
-            </label>
-
-            <Button
-              size="sm"
-              disabled={!acknowledged}
-              onClick={() => {
-                setRecoveryCodes([]);
-                setStage("idle");
-              }}
-            >
-              {t("codesDone")}
-            </Button>
-          </div>
-        ) : stage === "enrolling" ? (
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <p className="text-sm font-medium">{t("enrollScanTitle")}</p>
-              <p className="text-xs text-muted-foreground">{t("enrollScanHint")}</p>
-              {qrCode && (
-                // The QR is an inline SVG returned by GoTrue (data-uri): nothing to
-                // load, and the white background is necessary in dark theme.
-                <img
-                  src={qrCode}
-                  alt={t("enrollQrAlt")}
-                  className="size-44 rounded-md bg-white p-2"
+              <label className="flex items-start gap-2.5 text-sm">
+                <Checkbox
+                  className="mt-0.5"
+                  checked={acknowledged}
+                  onCheckedChange={(next) => setAcknowledged(next === true)}
                 />
-              )}
-              {otpauthUri && canAddOtpauthCode(navigator.userAgent) && (
-                // The phone cannot scan the QR code it is showing: the
-                // `otpauth:` link hands the secret to the system, which offers
-                // to add the code to Passwords or to an authenticator app.
-                // The iOS shell opens it outside the WebView.
-                <Button asChild variant="outline" size="sm">
-                  <a href={otpauthUri}>
-                    <HugeiconsIcon icon={Key01Icon} className="size-4" />
-                    {t("enrollAddToPasswordManager")}
-                  </a>
-                </Button>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {t("enrollManualKey")}{" "}
-                <code className="select-all font-mono text-foreground">{secret}</code>
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <label htmlFor="mfa-enroll-code" className="block text-sm font-medium">
-                {t("enrollCodeLabel")}
+                <span>{t("codesAcknowledge")}</span>
               </label>
-              <OtpInput
-                id="mfa-enroll-code"
-                value={code}
-                onChange={setCode}
-                disabled={busy}
-                aria-label={t("enrollCodeLabel")}
-                errorId={codeError ? "mfa-enroll-code-error" : undefined}
-                onComplete={(value) => void confirmEnrollment(value)}
-              />
-              {codeError && <p id="mfa-enroll-code-error" role="alert" className="text-sm text-destructive">{codeError}</p>}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+
+              <Button
+                size="sm"
+                disabled={!acknowledged}
+                onClick={() => {
+                  setRecoveryCodes([]);
+                  setStage("idle");
+                }}
+              >
+                {t("codesDone")}
+              </Button>
+            </div>
+          ) : stage === "enrolling" ? (
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <p className="text-sm font-medium">{t("enrollScanTitle")}</p>
+                <p className="text-xs text-muted-foreground">{t("enrollScanHint")}</p>
+                {qrCode && (
+                  // The QR is an inline SVG returned by GoTrue (data-uri): nothing to
+                  // load, and the white background is necessary in dark theme.
+                  <img
+                    src={qrCode}
+                    alt={t("enrollQrAlt")}
+                    className="size-44 rounded-md bg-white p-2"
+                  />
+                )}
+                {otpauthUri && canAddOtpauthCode(navigator.userAgent) && (
+                  // The phone cannot scan the QR code it is showing: the
+                  // `otpauth:` link hands the secret to the system, which offers
+                  // to add the code to Passwords or to an authenticator app.
+                  // The iOS shell opens it outside the WebView.
+                  <Button asChild variant="outline" size="sm">
+                    <a href={otpauthUri}>
+                      <HugeiconsIcon icon={Key01Icon} className="size-4" />
+                      {t("enrollAddToPasswordManager")}
+                    </a>
+                  </Button>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {t("enrollManualKey")}{" "}
+                  <code className="select-all font-mono text-foreground">{secret}</code>
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="mfa-enroll-code" className="block text-sm font-medium">
+                  {t("enrollCodeLabel")}
+                </label>
+                <OtpInput
+                  id="mfa-enroll-code"
+                  value={code}
+                  onChange={setCode}
+                  disabled={busy}
+                  aria-label={t("enrollCodeLabel")}
+                  errorId={codeError ? "mfa-enroll-code-error" : undefined}
+                  onComplete={(value) => void confirmEnrollment(value)}
+                />
+                {codeError && <p id="mfa-enroll-code-error" role="alert" className="text-sm text-destructive">{codeError}</p>}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Button
+                    size="sm"
+                    disabled={busy || code.length !== 6}
+                    onClick={() => void confirmEnrollment(code)}
+                  >
+                    {busy && <Spinner />}
+                    {t("enrollConfirm")}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => void cancelEnrollment()}
+                  >
+                    {tc("cancel")}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : status.enabled ? (
+            /* Enabled: the same block, but silent. He notes the state and
+   gives the two maintenance gestures — he does not congratulate anyone. */
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <p className="text-sm font-medium">{t("enabledCardTitle")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("recoveryCodesLeft", { count: status.unusedRecoveryCodes })}
+                </p>
+                {status.unusedRecoveryCodes === 0 && (
+                  <p role="status" className="text-xs text-destructive">{t("noRecoveryCodesLeft")}</p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
-                  size="sm"
-                  disabled={busy || code.length !== 6}
-                  onClick={() => void confirmEnrollment(code)}
-                >
-                  {busy && <Spinner />}
-                  {t("enrollConfirm")}
-                </Button>
-                <Button
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   disabled={busy}
-                  onClick={() => void cancelEnrollment()}
+                  onClick={() => setRegenerateOpen(true)}
                 >
-                  {tc("cancel")}
+                  {t("regenerateCodes")}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => setDisableOpen(true)}
+                >
+                  {t("disableButton")}
                 </Button>
               </div>
             </div>
-          </div>
-        ) : status.enabled ? (
-          /* Enabled: the same block, but silent. He notes the state and
- gives the two maintenance gestures — he does not congratulate anyone. */
-          <div className="space-y-3">
-            <div className="space-y-1">
-              <p className="text-sm font-medium">{t("enabledCardTitle")}</p>
-              <p className="text-xs text-muted-foreground">
-                {t("recoveryCodesLeft", { count: status.unusedRecoveryCodes })}
-              </p>
-              {status.unusedRecoveryCodes === 0 && (
-                <p role="status" className="text-xs text-destructive">{t("noRecoveryCodesLeft")}</p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => setRegenerateOpen(true)}
-              >
-                {t("regenerateCodes")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => setDisableOpen(true)}
-              >
-                {t("disableButton")}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          /* Inactive: the recommendation. The title names what is at stake —
- not the functionality, which is already written just above. */
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-medium">{t("recommendTitle")}</p>
-                <Badge variant="secondary" className="border-primary/30 text-primary">
-                  {t("recommendedBadge")}
-                </Badge>
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {t("recommendBody")}
-              </p>
-              {providerLabel && (
+          ) : (
+            /* Inactive: the recommendation. The title names what is at stake —
+   not the functionality, which is already written just above. */
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-medium">{t("recommendTitle")}</p>
+                  <Badge variant="secondary" className="border-primary/30 text-primary">
+                    {t("recommendedBadge")}
+                  </Badge>
+                </div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  {t("oauthNote", { provider: providerLabel })}
+                  {t("recommendBody")}
                 </p>
-              )}
+                {providerLabel && (
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {t("oauthNote", { provider: providerLabel })}
+                  </p>
+                )}
+              </div>
+              <Button size="sm" disabled={busy} onClick={() => void startEnrollment()}>
+                {busy && <Spinner />}
+                {t("enableButton")}
+              </Button>
             </div>
-            <Button size="sm" disabled={busy} onClick={() => void startEnrollment()}>
-              {busy && <Spinner />}
-              {t("enableButton")}
-            </Button>
-          </div>
-        )}
-      </SettingsGroup>
+          )}
+        </SettingsGroup>
+      )}
 
       <LocalAccountPasswordGroup />
 

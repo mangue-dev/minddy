@@ -97,6 +97,20 @@ describe("resolveRuntimeConfig", () => {
     }).public.publicReachability).toBe("local");
   });
 
+  it("tells the browser where the local owner needs no second factor (MIN-1164)", () => {
+    const local = {
+      ...baseEnvironment,
+      MINDDY_EDITION: "self-hosted",
+      MINDDY_PUBLIC_APP_URL: "http://localhost:6463",
+      MINDDY_LOCAL_OWNER_ADMIN: "1",
+    };
+    expect(resolveRuntimeConfig(local).public.secondFactorWaived).toBe(true);
+    expect(resolveRuntimeConfig({ ...local, MINDDY_LOCAL_OWNER_ADMIN: undefined }).public.secondFactorWaived).toBe(false);
+    // A marker copied to a server keeps two-factor authentication on offer.
+    expect(resolveRuntimeConfig({ ...local, MINDDY_PUBLIC_APP_URL: "https://tickets.example.test" })
+      .public.secondFactorWaived).toBe(false);
+  });
+
   it("tells the browser which edition the instance runs (MIN-849)", () => {
     expect(resolveRuntimeConfig({ ...baseEnvironment, MINDDY_EDITION: "cloud" }).public.edition).toBe("cloud");
     expect(resolveRuntimeConfig({ ...baseEnvironment, MINDDY_EDITION: "self-hosted" }).public.edition).toBe("self-hosted");

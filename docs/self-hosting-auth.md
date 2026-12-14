@@ -104,7 +104,8 @@ affected.
    the database to grant yourself a role. An administrator without MFA who
    opens `/admin` gets a screen that sends them to the security settings; the
    desktop app's local instance is the only one that waives the second factor
-   (`MINDDY_LOCAL_OWNER_ADMIN`). The doctor fails when a
+   (`MINDDY_LOCAL_OWNER_ADMIN`), and it does not offer two-factor
+   authentication at all. The doctor fails when a
    `GOTRUE_MFA_TOTP_*_ENABLED` switch is `false`.
 4. Request a password reset and verify that its email opens the local password
    screen, or, without Auth mail, create a reset link from the account sheet.
