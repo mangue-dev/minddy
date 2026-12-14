@@ -162,9 +162,10 @@ for (const app of apps) {
 
 // Refusal 2b — the local instance runs the release's own server image, pinned
 // by digest (MIN-1147). Without the image export of docs/desktop-release.md,
-// the build falls back to a mutable tag, possibly an older release's.
+// the build has no server image, or a development image (MIN-1160). The
+// identity file's reference carries no tag (`ghcr.io/<owner>/minddy@sha256:…`).
 const shell = await readFile(path.join(repo, "desktop", "dist", "main.js"), "utf8").catch(() => "");
-if (!/ghcr\.io\/[^"\s]+\/minddy:v[^"@\s]+@sha256:[0-9a-f]{64}/.test(shell)) {
+if (!/ghcr\.io\/[^"\s]+\/minddy(?::v[^"@\s]+)?@sha256:[0-9a-f]{64}/.test(shell)) {
   fail(
     "desktop/dist/main.js does not pin the release's server image by digest. Export the " +
       "release images (docs/desktop-release.md, \"Publish macOS\") and rebuild."

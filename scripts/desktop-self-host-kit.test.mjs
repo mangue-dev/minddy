@@ -72,20 +72,50 @@ test("a release build runs its own images, pinned by digest", () => {
   );
 });
 
-test("a development build falls back to the newest release by tag, unless pinning is required", () => {
+test("never falls back on a published release by tag (MIN-1160)", () => {
+  // Without images, a development build has none: the app refuses to install.
   const images = desktopServerImages({ version: "0.51.0-dev", compatibilityEntry: ROW, env: {} });
-  assert.deepEqual(images, {
-    release: "0.50.0",
-    server: "ghcr.io/mangue-dev/minddy:v0.50.0",
-    ops: "ghcr.io/mangue-dev/minddy-ops:v0.50.0",
-    scheduler: ROW.referenceCompose.schedulerImage,
-    pinned: false,
-  });
+  assert.deepEqual(images, { release: "0.51.0-dev", server: null, ops: null, scheduler: ROW.referenceCompose.schedulerImage, pinned: false });
+  assert.ok(!JSON.stringify(images).includes(ROW.minddyRelease));
+  // A release build without its digests is an error, not a tag.
   assert.throws(
     () => desktopServerImages({ version: "0.51.0", compatibilityEntry: ROW, env: { MINDDY_DESKTOP_REQUIRE_PINNED_IMAGES: "1" } }),
     /needs MINDDY_SERVER_IMAGE/,
   );
+  assert.throws(
+    () => desktopServerImages({
+      version: "0.51.0",
+      compatibilityEntry: ROW,
+      env: { MINDDY_SERVER_IMAGE: "ghcr.io/mangue-dev/minddy:v0.51.0", MINDDY_OPS_IMAGE: "ghcr.io/mangue-dev/minddy-ops:v0.51.0" },
+    }),
+    /MINDDY_SERVER_IMAGE must be/,
+  );
   assert.throws(() => desktopServerImages({ version: "0.51.0", compatibilityEntry: { minddyRelease: "0.50.0" }, env: {} }), /scheduler/);
+});
+
+test("a development build runs the images built from its own tree", async () => {
+  const { devImageEnv, devImageTag, devImages } = await import("./desktop-dev-images.mjs");
+  const commit = "0123456789abcdef0123456789abcdef01234567";
+  assert.equal(devImageTag({ commit, dirty: false }), "dev-0123456789ab");
+  assert.equal(devImageTag({ commit, dirty: true, now: new Date("2026-12-14T10:15:00.123Z") }), "dev-0123456789ab-dirty-20261214t101500z");
+  const built = devImages(devImageTag({ commit, dirty: true }));
+  const env = Object.fromEntries(devImageEnv(built).split("\n").map((line) => line.replace(/^export /, "").split(/=(.*)/s).slice(0, 2)));
+  const images = desktopServerImages({ version: "0.51.0", compatibilityEntry: ROW, env });
+  assert.deepEqual(images, { release: "0.51.0", server: built.server, ops: built.ops, scheduler: ROW.referenceCompose.schedulerImage, pinned: false });
+  // Swapped, or demanded pinned by a release build: refused.
+  assert.throws(() => desktopServerImages({ version: "0.51.0", compatibilityEntry: ROW, env: { MINDDY_SERVER_IMAGE: built.ops, MINDDY_OPS_IMAGE: built.server } }), /must be/);
+  assert.throws(
+    () => desktopServerImages({ version: "0.51.0", compatibilityEntry: ROW, env: { ...env, MINDDY_DESKTOP_REQUIRE_PINNED_IMAGES: "1" } }),
+    /pinned by an sha256 digest\.$/,
+  );
+});
+
+test("the server image carries its newest migration for the app to compare", () => {
+  const dockerfile = readFileSync(join(REPO, "Dockerfile"), "utf8");
+  const dockerignore = readFileSync(join(REPO, ".dockerignore"), "utf8");
+  assert.match(dockerignore, /^!supabase\/migrations\/\*\*$/m);
+  assert.match(dockerfile, /supabase\/migrations .*> \/app\/\.minddy-schema/);
+  assert.match(dockerfile, /^COPY --from=build --chown=minddy:minddy \/app\/\.minddy-schema \.\/\.minddy-schema$/m);
 });
 
 test("the bootstrap works in the instance folder the app names, else in the clone", () => {

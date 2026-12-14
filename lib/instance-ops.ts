@@ -166,6 +166,18 @@ export interface InstanceStatusView {
   operations: InstanceOperationView[];
   /** Whether this dashboard may ask for operations (an agent that answers). */
   canOperate: boolean;
+  /**
+   * The image this server runs, as the desktop app's local instance reports
+   * it (MIN-1160): its reference and, for one built here, its image id.
+   * Absent where nothing reports one.
+   */
+  image?: InstanceServerImageView | null;
+}
+
+export interface InstanceServerImageView {
+  reference: string;
+  /** `sha256:…`, the local image id; the reference already holds a published image's digest. */
+  id: string | null;
 }
 
 /** An operation still waiting for, or running on, the agent. */

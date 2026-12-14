@@ -77,6 +77,29 @@ addresses (`localhost`, `127.0.0.1`, `[::1]`). This flow works on macOS,
 Windows, and Linux, including **Connect to a Server… > Use an existing
 installation > On this computer** for a local clone folder.
 
+### The local instance in a development build
+
+The local instance runs the server image of the version its kit (migrations,
+bootstrap scripts, Supabase configuration) comes from. A release build reads
+its images, pinned by digest, from the published release. A development build
+never falls back on a published release by tag: build the images from this
+working tree first, then build the app with them:
+
+```bash
+eval "$(node scripts/desktop-dev-images.mjs)"   # docker build of the server and ops images
+npm --prefix desktop start
+```
+
+The script tags the images `minddy-dev/minddy:dev-<commit>` and
+`minddy-dev/minddy-ops:dev-<commit>`, with `-dirty-<time>` when the tree has
+uncommitted changes, and exports `MINDDY_SERVER_IMAGE` and `MINDDY_OPS_IMAGE`.
+Without them the build logs that it has no server image, and the app refuses to
+install or update a local instance. Before any migration runs, the app also
+reads the newest migration stamped in the image (`/app/.minddy-schema`, written
+by the `Dockerfile`) and refuses an image older than its kit, or one without
+the stamp. **Administration › Instance › Updates** shows the image the instance
+runs and its image id, so a test says what it ran on.
+
 ## Verify startup and recovery
 
 Run the desktop and session regression tests from the repository root:
