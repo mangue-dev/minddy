@@ -113,6 +113,15 @@ export function originReachability(value: string | undefined): PublicReachabilit
 }
 
 /**
+ * Whether people can be invited into a project (MIN-1166). An instance only
+ * this computer can open has nobody else to invite: an invitation, an invite
+ * link and joining a project all need someone who can reach it.
+ */
+export function invitationsReachPeople(reachability: PublicReachability): boolean {
+  return reachability !== "local";
+}
+
+/**
  * The reach of this instance. The Cloud edition is always public: its
  * development servers run on localhost but stand for the hosted service. An
  * invalid edition reads as public too, since startup refuses it anyway.

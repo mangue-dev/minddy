@@ -31,6 +31,7 @@ import { useHiddenProjects } from "@/lib/use-hidden-projects";
 import { openProjectSharePanel } from "@/lib/project-share-panel";
 import type { Project } from "@/lib/types";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
+import { useCanInvite } from "@/lib/use-public-reachability";
 import { useRoutineSchedulingConfigured } from "@/lib/use-routines-query";
 import { ROUTINE_ICON } from "@/components/feature-icons";
 
@@ -120,6 +121,8 @@ export function useProjectContextActions({
   const { user } = useAuth();
   // A routine runs from the scheduler (MIN-863): none is offered without it.
   const routineSchedulingConfigured = useRoutineSchedulingConfigured();
+  // Nobody else reaches a local instance (MIN-1166): no one to invite.
+  const canInvite = useCanInvite();
   const { openCreateIssue, openCreateObjective } = useCreate();
   const router = useAppRouter();
   const pathname = usePathname();
@@ -188,7 +191,7 @@ export function useProjectContextActions({
           : []),
         // The owner and members invite (MIN-1105); the share panel holds the
         // whole of member management (MIN-1089), for the project under the pointer.
-        ...(writable
+        ...(writable && canInvite
           ? [{
             id: "project-invite",
             label: tMembers("inviteToProject"),
@@ -236,7 +239,7 @@ export function useProjectContextActions({
       }
       return actions;
     },
-    [createActions, isHidden, router, setProjectHidden, t, tc, tMembers, user],
+    [canInvite, createActions, isHidden, router, setProjectHidden, t, tc, tMembers, user],
   );
 
   const tabActions = useCallback(

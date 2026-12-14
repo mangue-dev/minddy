@@ -52,6 +52,7 @@ import { useAppRouter } from "@/lib/use-app-router";
 import { usePlanGates } from "@/lib/use-billing-query";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
 import { useIsAdmin } from "@/lib/use-is-admin";
+import { useCanInvite } from "@/lib/use-public-reachability";
 
 /** Right-aligned project tag shown on palette rows (orb + name), AutoKap-style. */
 export function projectChip(project: Project) {
@@ -114,6 +115,8 @@ export function useShellCommandGroups({
   const { open: openScratchpad } = useScratchpad();
   const openAssistant = useAssistantPanelActions().open;
   const numoAvailable = useNumoAvailable();
+  // Nobody else reaches a local instance (MIN-1166): no one to invite.
+  const canInvite = useCanInvite();
   const { setOpen: setCheatsheetOpen } = useCheatsheet();
   const { agentsAllowed, projectLimitReached } = usePlanGates();
 
@@ -176,7 +179,7 @@ export function useShellCommandGroups({
       // The owner and members invite (MIN-1105); the share panel holds the
       // whole of member management, so the palette opens it rather than the
       // settings (MIN-1089).
-      if (capabilitiesForProject(currentProject, user?.id).canWrite) {
+      if (canInvite && capabilitiesForProject(currentProject, user?.id).canWrite) {
         createItems.push({
           key: "invite-to-project",
           label: tMembers("inviteToProject"),
@@ -513,7 +516,7 @@ export function useShellCommandGroups({
     }
 
     return groups;
-  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, numoAvailable, agentsAllowed, projectLimitReached, openExport, documentationHref, t, ti, tk, tPages, tScratch, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
+  }, [projects, switcherProjects, projectById, projectDrafts, openProjectDraft, creationDrafts, tDrafts, currentProject, createPageFromPalette, createPageInNewTab, router, openCreateProject, openCreateIssue, openCreateObjective, openScratchpad, openAssistant, numoAvailable, canInvite, agentsAllowed, projectLimitReached, openExport, documentationHref, t, ti, tk, tPages, tScratch, tExport, tProjects, tMembers, user?.id, setCheatsheetOpen]);
 
   // ── Settings: one line per CARD, not per tab ───────────────────────
   // A settings tab is a column of cards, and people type the card's words

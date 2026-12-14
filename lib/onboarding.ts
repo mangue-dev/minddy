@@ -34,6 +34,11 @@ export interface OnboardingSignals {
    * its step is left out of the journey.
    */
   hasAi?: boolean;
+  /**
+   * Whether anyone else can reach the instance (MIN-1166). On a local
+   * instance nobody can be invited, so the invite step is left out.
+   */
+  canInvite?: boolean;
 }
 
 export interface OnboardingStep {
@@ -101,7 +106,7 @@ export function onboardingNeedsIssueCount(
 const CONTRIBUTOR_STEPS: readonly OnboardingStepId[] = ["tickets", "invite", "mcp"];
 
 export function resolveOnboardingState({
-  meta, projectCount, issueCount, canContribute = true, hasAi = true,
+  meta, projectCount, issueCount, canContribute = true, hasAi = true, canInvite = true,
 }: OnboardingSignals & { meta: Record<string, unknown> | null | undefined }): OnboardingState {
   const acknowledged = readAcknowledgedSteps(meta);
   const completed: Record<OnboardingStepId, boolean> = {
@@ -123,6 +128,7 @@ export function resolveOnboardingState({
   const steps = ONBOARDING_STEPS
     .filter((id) => canContribute || !CONTRIBUTOR_STEPS.includes(id))
     .filter((id) => hasAi || id !== "numo")
+    .filter((id) => canInvite || id !== "invite")
     .map((id) => ({ id, completed: completed[id] }));
   const currentIndex = steps.findIndex((step) => !step.completed);
   const completedCount = steps.filter((step) => step.completed).length;

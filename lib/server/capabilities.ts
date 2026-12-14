@@ -6,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { CAPABILITY_UNAVAILABLE } from "@/lib/capability-availability";
 
 import {
+  invitationsReachPeople,
   resolveCapabilities,
   resolvePublicReachability,
   type CapabilityId,
@@ -24,6 +25,14 @@ export function capability(id: CapabilityId): CapabilityStatus {
 /** Who can open this instance's public address (MIN-867). */
 export function publicReachability(): PublicReachability {
   return resolvePublicReachability(process.env);
+}
+
+/**
+ * Whether this instance can invite anyone (MIN-1166). Only this computer
+ * opens a local instance: an invitation or an invite link would reach nobody.
+ */
+export function instanceCanInvite(): boolean {
+  return invitationsReachPeople(publicReachability());
 }
 
 export class CapabilityUnavailableError extends Error {

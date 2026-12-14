@@ -36,6 +36,7 @@ import { useProjects } from "@/lib/projects-context";
 import { useInvitationResponder } from "@/lib/use-invitations-query";
 import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { useOnboardingChecklist } from "@/lib/use-onboarding";
+import { useCanInvite } from "@/lib/use-public-reachability";
 import { cn } from "@/lib/utils";
 
 // The import wizard (CSV parsing, column mapping) loads on its first opening.
@@ -64,6 +65,9 @@ export function OnboardingScreen() {
   const pathname = usePathname();
   const { user } = useAuth();
   const mobile = useMobileLayout() === true;
+  // Nobody else reaches a local instance (MIN-1166): there is no project of
+  // someone else to join.
+  const canJoin = useCanInvite();
   const [busy, setBusy] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
@@ -281,7 +285,7 @@ export function OnboardingScreen() {
                 </Button>
               ))}
               {invitations.length > 0 ? secondary(t("projectCta"), openCreateProject) : primary(t("projectCta"), openCreateProject)}
-              {secondary(t("joinCta"), () => setJoinOpen(true))}
+              {canJoin && secondary(t("joinCta"), () => setJoinOpen(true))}
             </>
           )}
           {step === "tickets" && (projects.length === 0
@@ -330,7 +334,7 @@ export function OnboardingScreen() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <OnboardingJoinDialog open={joinOpen} onOpenChange={setJoinOpen} />
+      {canJoin && <OnboardingJoinDialog open={joinOpen} onOpenChange={setJoinOpen} />}
       {/* The same member management as the Share panel, over the tour: an
           invitation sent or the invite link copied completes the step. */}
       {inviteProjectId && (

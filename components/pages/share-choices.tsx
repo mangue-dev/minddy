@@ -15,7 +15,8 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { type SceneIcon } from "@/components/illustrations/iso-icon";
-import { ReachabilityNote, usePublicReachability } from "@/components/reachability-note";
+import { ReachabilityNote } from "@/components/reachability-note";
+import { usePublicReachability } from "@/lib/use-public-reachability";
 import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";

@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   presenceFor: [] as (string | null | undefined)[],
   open: vi.fn(),
   canWrite: true,
+  instanceCanInvite: true,
   tutorial: null as null | { id: string; enabled: boolean; action?: { label: string; run: () => void } },
 }));
 vi.mock("next-intl", () => ({
@@ -31,6 +32,7 @@ vi.mock("@/lib/use-project-presence", () => ({
 }));
 vi.mock("@/lib/use-members-query", () => ({ useMembersQuery: () => ({ members: mocks.members, loading: false }) }));
 vi.mock("@/lib/use-project-capabilities", () => ({ useProjectCapabilities: () => ({ canWrite: mocks.canWrite }) }));
+vi.mock("@/lib/use-public-reachability", () => ({ useCanInvite: () => mocks.instanceCanInvite }));
 vi.mock("@/components/tutorials/feature-tutorial", () => ({
   FeatureTutorial: ({ children, ...props }: { children: React.ReactNode; id: string; enabled: boolean; action?: { label: string; run: () => void } }) => {
     mocks.tutorial = props;
@@ -61,6 +63,7 @@ beforeEach(() => {
   mocks.members = Array.from({ length: 10 }, (_, index) => member(index));
   mocks.present = [];
   mocks.canWrite = true;
+  mocks.instanceCanInvite = true;
   mocks.tutorial = null;
   host = document.createElement("div");
   document.body.append(host);
@@ -140,6 +143,19 @@ describe("ProjectShareButton", () => {
     mocks.members = [member(0)];
     mocks.canWrite = false;
     await render();
+    expect(mocks.tutorial!.enabled).toBe(false);
+  });
+
+  it("keeps only a link to share on an instance nobody else can reach (MIN-1166)", async () => {
+    mocks.instanceCanInvite = false;
+    mocks.members = [member(0)];
+    await render();
+    expect(host.innerHTML).toBe("");
+
+    const linkShare = { kind: "page" as const, name: "Notes", label: "Share page", onOpen: vi.fn() };
+    await render({ linkShare });
+    expect(host.querySelector("button")).toBeTruthy();
+    // Alone in the project, but there is nobody to invite.
     expect(mocks.tutorial!.enabled).toBe(false);
   });
 

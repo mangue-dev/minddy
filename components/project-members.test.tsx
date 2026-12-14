@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
     { token: string; role: "member" | "reader"; canComment: boolean } | null,
   inviteLinkError: false,
   refetchInviteLink: vi.fn(),
+  instanceCanInvite: true,
 }));
 vi.mock("next-intl", () => ({
   useFormatter: () => ({ dateTime: (date: Date) => date.toISOString().slice(0, 10) }),
@@ -45,6 +46,7 @@ vi.mock("@/lib/use-invite-link-query", () => ({
 vi.mock("@/components/pages/share-choices", () => ({
   ShareLinkField: ({ url }: { url: string }) => <input readOnly value={url} data-invite-link />,
 }));
+vi.mock("@/lib/use-public-reachability", () => ({ useCanInvite: () => mocks.instanceCanInvite }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: { id: mocks.userId } }) }));
 vi.mock("@/lib/use-billing-query", () => ({ usePlanGates: () => ({ maxMembersPerProject: mocks.maxMembers }) }));
 vi.mock("@/lib/use-collaborators-query", () => ({ useCollaboratorsQuery: () => mocks.collaborators }));
@@ -81,6 +83,7 @@ beforeEach(async () => {
   }));
   mocks.isOwner = true;
   mocks.canInvite = true;
+  mocks.instanceCanInvite = true;
   mocks.seats = undefined;
   mocks.maxMembers = null;
   mocks.userId = "u-other";
@@ -235,6 +238,15 @@ describe("share panel — the same member management in a narrow column (MIN-108
     expect(host.textContent).not.toContain(en.Members.pendingInvitations);
     expect(host.querySelector("[data-invite-link]")).toBeNull();
     expect([...memberNames()].map((name) => name.textContent)).toEqual(["Owner", "Bo Lind"]);
+  });
+
+  it("shows only the members on an instance nobody else can reach (MIN-1166)", async () => {
+    mocks.instanceCanInvite = false;
+    await renderPanel();
+    expect(host.querySelector("form")).toBeNull();
+    expect(host.querySelector("[data-invite-link]")).toBeNull();
+    expect(host.textContent).not.toContain(en.Members.pendingInvitations);
+    expect([...host.querySelectorAll("h3")].map((heading) => heading.textContent)).toEqual([`${en.Members.membersLabel} 2`]);
   });
 
   it("lets a member invite against the owner's plan, without choosing an invitation's role later", async () => {

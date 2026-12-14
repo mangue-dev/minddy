@@ -3,16 +3,8 @@
 import { useTranslations } from "next-intl";
 import type { PublicReachability } from "@/lib/capabilities";
 import type { MessageKey } from "@/lib/i18n-keys";
-import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
+import { usePublicReachability } from "@/lib/use-public-reachability";
 import { cn } from "@/lib/utils";
-
-/**
- * Who can open this instance's address (MIN-867). Public outside a runtime
- * configuration (an isolated test tree) and on an instance too old to say.
- */
-export function usePublicReachability(): PublicReachability {
-  return useOptionalRuntimeConfig()?.publicReachability ?? "public";
-}
 
 /** What the note is about: a link to open, or what reaches the instance from outside. */
 export type ReachabilitySubject = "link" | "integration" | "feedback";

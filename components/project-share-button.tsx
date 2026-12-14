@@ -13,6 +13,7 @@ import type { Member } from "@/lib/types";
 import { useMembersQuery } from "@/lib/use-members-query";
 import { useProjectPresence } from "@/lib/use-project-presence";
 import { useProjectCapabilities } from "@/lib/use-project-capabilities";
+import { useCanInvite } from "@/lib/use-public-reachability";
 import { FeatureTutorial } from "@/components/tutorials/feature-tutorial";
 import { cn } from "@/lib/utils";
 
@@ -85,7 +86,9 @@ export function ProjectPresenceFaces({
  * sharing what the screen shows by link, and the member list.
  *
  * For project screens only. A share guest sees neither the button nor the
- * faces: a link gives no view of the project's members.
+ * faces: a link gives no view of the project's members. On a local instance
+ * nobody else can be invited (MIN-1166): the button stays only where the
+ * screen has a link to share, and disappears elsewhere.
  */
 export function ProjectShareButton({
   projectId,
@@ -107,8 +110,11 @@ export function ProjectShareButton({
   const present = useProjectPresence(usable && faces ? projectId : null);
   // Read even without faces: the share tutorial needs the member count.
   const { members, loading } = useMembersQuery(projectId ?? null, usable);
-  const { canWrite: canInvite } = useProjectCapabilities(projectId);
+  const { canWrite } = useProjectCapabilities(projectId);
+  const instanceCanInvite = useCanInvite();
+  const canInvite = canWrite && instanceCanInvite;
   if (!projectId || guest) return null;
+  if (!instanceCanInvite && !linkShare) return null;
   const open = () => openProjectSharePanel({ projectId, linkShare });
 
   return (

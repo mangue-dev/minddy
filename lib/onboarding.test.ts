@@ -63,6 +63,13 @@ describe("resolveOnboardingState", () => {
     expect(state.allComplete).toBe(true);
   });
 
+  it("leaves the invite step out on an instance nobody else can reach (MIN-1166)", () => {
+    const state = resolve([], { projectCount: 1, issueCount: 3, canInvite: false });
+    expect(state.steps.map((step) => step.id)).toEqual(["project", "tickets", "numo", "mcp"]);
+    expect(state.currentStepId).toBe("numo");
+    expect(state.currentStepNumber).toBe(3);
+  });
+
   it("requires explicit Numo discovery even after completing the other new steps", () => {
     const state = resolve(["project", "tickets", "invite", "mcp"]);
     expect(state.currentStepId).toBe("numo");

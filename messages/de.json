@@ -189,6 +189,7 @@
     "invitationDailyLimit": "Du hast heute viele Einladungen verschickt. Versuch es morgen noch einmal.",
     "ownerOnly": "Dies kann nur der Projekteigentümer tun.",
     "readerCannotInvite": "Leser können niemanden einladen und keine Einladungen verwalten.",
+    "localInstanceCannotInvite": "Diese Instanz antwortet nur auf diesem Computer, daher kann niemand sonst eingeladen werden.",
     "inviteLinkNotFound": "Dieser Einladungslink funktioniert nicht mehr.",
     "inviteLinkProjectFull": "In diesem Projekt ist kein Platz für weitere Gäste. Wende dich an den Eigentümer.",
     "smartAssignNotAllowed": "Dein KI-Nutzungsbudget ist aufgebraucht. Smart Assign wird im nächsten Zeitraum fortgesetzt.",

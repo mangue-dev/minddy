@@ -20,7 +20,7 @@ import { sendPushToUser } from "@/lib/server/push/send";
 import { sendInvitationEmail } from "@/lib/server/invitation-email";
 import { loadInvitationProjectIcon } from "@/lib/server/invitation-email-icon";
 import { findAvatarSeed } from "@/lib/server/avatar-seeds";
-import { capability } from "@/lib/server/capabilities";
+import { capability, instanceCanInvite } from "@/lib/server/capabilities";
 import { hasTrustedAddress, instanceHasMail, isAddressUnverified } from "@/lib/server/address-trust";
 import type { Invitation } from "@/lib/types";
 import { isMemberRole, type MemberRole } from "@/lib/project-roles";
@@ -97,6 +97,7 @@ export function canInvite(access: Pick<ProjectAccess, "canWrite">): boolean {
 type InviteError =
   | "projectNotFound"
   | "readerCannotInvite"
+  | "localInstanceCannotInvite"
   | "invalidEmail"
   | "collaboratorNotFound"
   | "invalidRole"
@@ -155,6 +156,9 @@ export async function inviteMember({
   if (!access) return { ok: false, status: 404, errorKey: "projectNotFound" };
   if (!canInvite(access)) {
     return { ok: false, status: 403, errorKey: "readerCannotInvite" };
+  }
+  if (!instanceCanInvite()) {
+    return { ok: false, status: 403, errorKey: "localInstanceCannotInvite" };
   }
 
   if (!isMemberRole(role) || typeof canComment !== "boolean") {

@@ -11,6 +11,7 @@ import { getProjectAccess } from "@/lib/server/project-access";
 import { getMemberLimit } from "@/lib/server/entitlements";
 import { decodeProjectName } from "@/lib/server/project-content";
 import { canInvite } from "@/lib/server/members";
+import { instanceCanInvite } from "@/lib/server/capabilities";
 import { isMemberRole, type MemberRole } from "@/lib/project-roles";
 import { notifyInviter } from "./invitation-response";
 
@@ -90,7 +91,12 @@ async function toLink(row: LinkRow, actorId: string): Promise<InviteLink> {
   };
 }
 
-type LinkError = "projectNotFound" | "readerCannotInvite" | "invalidRole" | "databaseError";
+type LinkError =
+  | "projectNotFound"
+  | "readerCannotInvite"
+  | "localInstanceCannotInvite"
+  | "invalidRole"
+  | "databaseError";
 type LinkResult =
   | { ok: true; link: InviteLink }
   | { ok: false; status: number; errorKey: LinkError };
@@ -101,6 +107,8 @@ async function guard(projectId: string, actorId: string): Promise<
   const access = await getProjectAccess(actorId, projectId);
   if (!access) return { ok: false, status: 404, errorKey: "projectNotFound" };
   if (!canInvite(access)) return { ok: false, status: 403, errorKey: "readerCannotInvite" };
+  // Nobody else opens a local instance (MIN-1166): its link would reach no one.
+  if (!instanceCanInvite()) return { ok: false, status: 403, errorKey: "localInstanceCannotInvite" };
   return { ok: true };
 }
 
