@@ -27,6 +27,14 @@ updates:
       # Pinned to the exact version the Radix primitives depend on, so the app
       # ships one copy. Bump it together with those primitives, not alone.
       - dependency-name: "@radix-ui/react-slot"
+      # oxlint 1.97.0's RuleTester crashes on any report inside a namespace
+      # (TSModuleDeclaration gained an `attributes` visitor key the AST leaves
+      # undefined), which fails tools/oxlint/anti-slop/rules.test.ts. Skip
+      # that release only; the next one is tried as usual.
+      - dependency-name: oxlint
+        versions: ["1.97.0"]
+      - dependency-name: "@oxlint/plugins"
+        versions: ["1.97.0"]
     groups:
       minor-and-patch:
         patterns:
