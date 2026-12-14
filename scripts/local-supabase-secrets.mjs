@@ -12,7 +12,9 @@
  * - a Docker network whose published ports bind to 127.0.0.1 by default,
  *   named by `SUPABASE_NETWORK_ID`, which the CLI also reads from that file;
  * - a `docker` wrapper (MIN-1162) that gives each published port that
- *   address explicitly, since Docker Desktop ignores the network's default.
+ *   address explicitly, since Docker Desktop ignores the network's default;
+ *   on Windows, a Docker API proxy does the same
+ *   (`scripts/docker-loopback-proxy.mjs`, MIN-1174).
  *
  * The CLI offers no setting for the Postgres password (it stays `postgres`):
  * publishing on the loopback is what keeps the database off the local network.

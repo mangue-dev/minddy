@@ -32,6 +32,7 @@ import {
   networkBindsLoopback,
   withLocalSupabaseSecrets,
 } from "./local-supabase-secrets.mjs";
+import { dockerSocketPath, proxyEndpoint, startLoopbackDockerProxy } from "./docker-loopback-proxy.mjs";
 import { migrate, psqlDatabase } from "./self-hosting-migrate.mjs";
 import { reconcileBuckets } from "./reconcile-storage-buckets.mjs";
 import { selfHostRoot } from "./self-host-root.mjs";
@@ -432,10 +433,11 @@ export function exposedContainers(portsByContainer) {
  *
  * The stack is stopped and started again, once, only when that can change
  * something: a setting the running containers miss, or ports that the
- * loopback `docker` wrapper (`loopbackPublish`) will publish on 127.0.0.1
- * when the CLI creates the containers again. Ports still published beyond
- * the loopback after that fail the bootstrap: the database must not answer
- * the network. Without the wrapper (Windows) they are reported, and the
+ * loopback `docker` wrapper or proxy (`loopbackPublish`) will publish on
+ * 127.0.0.1 when the CLI creates the containers again. Ports still published
+ * beyond the loopback after that fail the bootstrap: the database must not
+ * answer the network. Without the wrapper or proxy (no Docker command on PATH, or a
+ * Docker endpoint the Windows proxy cannot reach) they are reported, and the
  * stack keeps running as it is rather than restarting for nothing.
  *
  * `supabase stop` without `--no-backup` keeps the data in its Docker volumes.
@@ -518,20 +520,51 @@ export function findExecutable(name, pathValue, { skip = null, isExecutable = is
 }
 
 /**
- * MIN-1162 — writes the loopback `docker` wrapper (`loopbackDockerWrapper`)
- * to a private folder of its own, for the Supabase CLI commands of one run.
- * Returns the environment that puts it first on PATH and `dispose`, which
- * removes it; null on Windows, where the CLI looks up `docker.exe` and no
- * script can stand in for it, and when no Docker command is on PATH.
+ * The Docker engine the `docker` command talks to, in `DOCKER_HOST` syntax:
+ * `DOCKER_HOST` itself, else the endpoint of the current Docker context.
+ * Null when neither can be read.
  */
-export function prepareLoopbackDocker({
+export function currentDockerHost({ env = process.env, spawn = spawnSync } = {}) {
+  if (env.DOCKER_HOST) return env.DOCKER_HOST;
+  const result = spawn("docker", ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], {
+    encoding: "utf8",
+    env,
+  });
+  const host = result.status === 0 ? String(result.stdout ?? "").trim() : "";
+  return host || null;
+}
+
+/**
+ * Makes the containers the Supabase CLI creates during one run publish their
+ * ports on the loopback only:
+ *
+ * - macOS and Linux (MIN-1162): the loopback `docker` wrapper
+ *   (`loopbackDockerWrapper`) in a private folder first on PATH;
+ * - Windows (MIN-1174), where the CLI only starts `docker.exe`: the Docker API
+ *   proxy of `scripts/docker-loopback-proxy.mjs`, on a named pipe the CLI
+ *   reaches through `DOCKER_HOST`.
+ *
+ * Returns the environment to give the CLI and `dispose`, which removes the
+ * wrapper or stops the proxy; null without a Docker command on PATH, or on
+ * Windows with a Docker endpoint that is neither a named pipe nor a socket.
+ */
+export async function prepareLoopbackDocker({
   platform = process.platform,
   pathValue = process.env.PATH,
   dryRun = false,
   isExecutable = isExecutableFile,
   directory = () => mkdtempSync(join(tmpdir(), "minddy-docker-")),
+  dockerHost = () => currentDockerHost(),
+  startProxy = startLoopbackDockerProxy,
 } = {}) {
-  if (dryRun || platform === "win32") return null;
+  if (dryRun) return null;
+  if (platform === "win32") {
+    const upstream = dockerSocketPath(dockerHost());
+    if (!upstream) return null;
+    const endpoint = proxyEndpoint(platform);
+    const proxy = await startProxy({ upstream, socketPath: endpoint.socketPath });
+    return { env: { DOCKER_HOST: endpoint.dockerHost }, dispose: () => proxy.stop() };
+  }
   const realDocker = findExecutable("docker", pathValue, { isExecutable });
   if (!realDocker) return null;
   const folder = directory();
@@ -649,7 +682,7 @@ async function reconcileAndVerify({ dbUrl, appValues, dryRun, local }) {
 export async function startStack(argv = []) {
   const options = parseArgs(argv);
   const { secrets } = prepareLocalStackSecrets(options.envFile, { dryRun: options.dryRun });
-  const loopback = prepareLoopbackDocker({ dryRun: options.dryRun });
+  const loopback = await prepareLoopbackDocker({ dryRun: options.dryRun });
   const stackEnv = { ...Object.fromEntries(LOCAL_STACK_KEYS.map((key) => [key, secrets[key]])), ...loopback?.env };
   try {
     ensureLoopbackNetwork(stackEnv[NETWORK_ID_KEY], { dryRun: options.dryRun });
@@ -663,7 +696,7 @@ export async function startStack(argv = []) {
       loopbackPublish: Boolean(loopback),
     });
   } finally {
-    loopback?.dispose();
+    await loopback?.dispose();
   }
   console.log("✓ Supabase stack started.");
 }
@@ -703,7 +736,7 @@ export async function main(argv = process.argv.slice(2)) {
         ? ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")]
         : ["start"];
       // MIN-1162: the containers this start creates publish on the loopback.
-      const loopback = prepareLoopbackDocker({ dryRun: options.dryRun });
+      const loopback = await prepareLoopbackDocker({ dryRun: options.dryRun });
       const startEnv = { ...stackEnv, ...loopback?.env };
       try {
         run("supabase", startArgs, { dryRun: options.dryRun, env: startEnv });
@@ -715,7 +748,7 @@ export async function main(argv = process.argv.slice(2)) {
           loopbackPublish: Boolean(loopback),
         });
       } finally {
-        loopback?.dispose();
+        await loopback?.dispose();
       }
     }
     const status = readLocalStatus({ dryRun: options.dryRun, env: stackEnv });
