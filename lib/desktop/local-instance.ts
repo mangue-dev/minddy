@@ -403,7 +403,7 @@ export function serverContainerPlan(found: ObservedContainer | undefined, image:
  * same release with another image, goes through the update sequence: backup,
  * migrations, start, health check, and back to the previous image on failure.
  */
-export function needsUpdate(state: Pick<LocalInstanceState, "release" | "image">, release: string, image: string): boolean {
+export function needsUpdate(state: Pick<LocalInstanceState, "release" | "image">, release: string, image: string | null): boolean {
   return state.release !== null && (state.release !== release || state.image !== image);
 }
 

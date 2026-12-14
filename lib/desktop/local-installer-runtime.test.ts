@@ -166,4 +166,13 @@ describe("local installer flow (MIN-1147)", () => {
     expect(steps).toEqual(["image:failed"]);
     expect(mocks.startLocalRuntime).not.toHaveBeenCalled();
   });
+  it("migrates nothing when the server image is older than the kit (MIN-1160)", async () => {
+    const { BackendFailure } = await import("../../desktop/src/local-backend");
+    mocks.backendInstall.mockRejectedValue(new BackendFailure({ code: "serverImageTooOld" }));
+    const { result, steps } = await install();
+    expect(result).toEqual({ error: { code: "serverImageTooOld" } });
+    expect(steps).toEqual(["image:failed"]);
+    expect(mocks.backendMigrate).not.toHaveBeenCalled();
+    expect(mocks.startLocalRuntime).not.toHaveBeenCalled();
+  });
 });

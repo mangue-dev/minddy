@@ -34,6 +34,11 @@ ENV MINDDY_GIT_COMMIT_SHA=$MINDDY_GIT_COMMIT_SHA
 
 RUN pnpm run build
 
+# The newest migration this image was built with (MIN-1160): the desktop app
+# reads it before migrating and refuses an image older than its own kit.
+RUN ls supabase/migrations | grep '\.sql$' | sort | tail -n 1 | sed 's/\.sql$//' > /app/.minddy-schema \
+    && test -s /app/.minddy-schema
+
 FROM node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS runtime
 
 ENV NODE_ENV=production
@@ -60,6 +65,7 @@ COPY --from=build --chown=minddy:minddy /app/public ./public
 COPY --from=build --chown=minddy:minddy /app/supabase/email-templates ./supabase/email-templates
 COPY --from=build --chown=minddy:minddy /app/.next/standalone ./
 COPY --from=build --chown=minddy:minddy /app/.next/static ./.next/static
+COPY --from=build --chown=minddy:minddy /app/.minddy-schema ./.minddy-schema
 
 USER minddy
 

@@ -93,13 +93,22 @@ export function assembleKit(repo, output) {
 
 const PINNED_IMAGE = /^ghcr\.io\/[a-z0-9][a-z0-9._-]*\/minddy(-ops)?(?::v[0-9A-Za-z.-]+)?@sha256:[0-9a-f]{64}$/;
 
+/** What `scripts/desktop-dev-images.mjs` tags the images it builds from the working tree. */
+export const DEV_IMAGE_REPOSITORY = "minddy-dev/minddy";
+const DEV_IMAGE = /^minddy-dev\/minddy(-ops)?:dev-[0-9A-Za-z._-]+$/;
+
 /**
- * The images the app runs. A release build gets the server and operations
- * images of its own version, pinned by digest, from the published release
- * (`desktop-release.yml` reads `minddy-vX-container.txt` and sets
- * `MINDDY_SERVER_IMAGE` and `MINDDY_OPS_IMAGE`). A development build, which
- * has no published image of its own, runs the newest compatible release by
- * tag; `MINDDY_DESKTOP_REQUIRE_PINNED_IMAGES=1` refuses that fallback.
+ * The images the app runs, always of the version its kit comes from (MIN-1160).
+ *
+ * A release build gets the server and operations images of its own version,
+ * pinned by digest, from the published release (`desktop-release.yml` reads
+ * `minddy-vX-container.txt` and sets `MINDDY_SERVER_IMAGE` and
+ * `MINDDY_OPS_IMAGE`). A development build runs the images
+ * `scripts/desktop-dev-images.mjs` built from the same working tree as its
+ * kit. Without either, the build has no server image (`server: null`) and the
+ * app refuses to install a local instance rather than run another release's
+ * image against this kit's migrations. `MINDDY_DESKTOP_REQUIRE_PINNED_IMAGES=1`
+ * accepts digests only.
  */
 export function desktopServerImages({ version, compatibilityEntry, env = process.env }) {
   const scheduler = compatibilityEntry.referenceCompose?.schedulerImage;
@@ -108,28 +117,33 @@ export function desktopServerImages({ version, compatibilityEntry, env = process
   }
   const server = env.MINDDY_SERVER_IMAGE?.trim();
   const ops = env.MINDDY_OPS_IMAGE?.trim();
-  if (server || ops) {
+  const requirePinned = env.MINDDY_DESKTOP_REQUIRE_PINNED_IMAGES === "1";
+  if (!server && !ops) {
+    if (requirePinned) {
+      throw new Error("A release build needs MINDDY_SERVER_IMAGE and MINDDY_OPS_IMAGE (see desktop-release.yml).");
+    }
+    return { release: version, server: null, ops: null, scheduler, pinned: false };
+  }
+  const dev = !requirePinned && DEV_IMAGE.test(server ?? "") && DEV_IMAGE.test(ops ?? "");
+  if (!dev) {
     if (!server || !PINNED_IMAGE.test(server) || server.includes("/minddy-ops")) {
-      throw new Error("MINDDY_SERVER_IMAGE must be ghcr.io/<owner>/minddy pinned by an sha256 digest.");
+      throw new Error(
+        `MINDDY_SERVER_IMAGE must be ghcr.io/<owner>/minddy pinned by an sha256 digest${requirePinned ? "" : `, or ${DEV_IMAGE_REPOSITORY}:dev-<tag> from scripts/desktop-dev-images.mjs`}.`,
+      );
     }
     if (!ops || !PINNED_IMAGE.test(ops) || !ops.includes("/minddy-ops")) {
-      throw new Error("MINDDY_OPS_IMAGE must be ghcr.io/<owner>/minddy-ops pinned by an sha256 digest.");
+      throw new Error(
+        `MINDDY_OPS_IMAGE must be ghcr.io/<owner>/minddy-ops pinned by an sha256 digest${requirePinned ? "" : `, or ${DEV_IMAGE_REPOSITORY}-ops:dev-<tag> from scripts/desktop-dev-images.mjs`}.`,
+      );
     }
+  } else if (server.includes("/minddy-ops") || !ops.includes("/minddy-ops")) {
+    throw new Error(`MINDDY_SERVER_IMAGE must be ${DEV_IMAGE_REPOSITORY}:dev-<tag> and MINDDY_OPS_IMAGE ${DEV_IMAGE_REPOSITORY}-ops:dev-<tag>.`);
+  }
+  if (!dev) {
     for (const image of [server, ops]) {
       const tag = /:v([0-9A-Za-z.-]+)@/.exec(image)?.[1];
       if (tag && tag !== version) throw new Error(`${image} is not the image of version ${version}.`);
     }
-    return { release: version, server, ops, scheduler, pinned: true };
   }
-  if (env.MINDDY_DESKTOP_REQUIRE_PINNED_IMAGES === "1") {
-    throw new Error("A release build needs MINDDY_SERVER_IMAGE and MINDDY_OPS_IMAGE (see desktop-release.yml).");
-  }
-  const release = compatibilityEntry.minddyRelease;
-  return {
-    release,
-    server: `ghcr.io/mangue-dev/minddy:v${release}`,
-    ops: `ghcr.io/mangue-dev/minddy-ops:v${release}`,
-    scheduler,
-    pinned: false,
-  };
+  return { release: version, server, ops, scheduler, pinned: !dev };
 }

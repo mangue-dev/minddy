@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getDeploymentEdition } from "@/lib/env";
-import type { InstanceOperationView, InstanceStatusView, InstanceTransport } from "@/lib/instance-ops";
+import type { InstanceOperationView, InstanceServerImageView, InstanceStatusView, InstanceTransport } from "@/lib/instance-ops";
 import { actorNames } from "@/lib/server/instance-variables";
 import { readOperationHistory, type InstanceOperationEntry } from "@/lib/server/instance-ops/history";
 import { pendingRequestIds } from "@/lib/server/instance-ops/requests";
@@ -101,6 +101,14 @@ export function buildStatusView({ cloud, read, pending, history, names, jobs }: 
   };
 }
 
+/** The image the desktop app started this server from (`MINDDY_SERVER_IMAGE`, MIN-1160), else null. */
+export function serverImageView(env: Record<string, string | undefined> = process.env): InstanceServerImageView | null {
+  const reference = env.MINDDY_SERVER_IMAGE?.trim();
+  if (!reference) return null;
+  const id = env.MINDDY_SERVER_IMAGE_ID?.trim();
+  return { reference, id: id && /^sha256:[0-9a-f]{64}$/.test(id) ? id : null };
+}
+
 /** Reads everything the view needs; a part that fails reads as empty. */
 export async function instanceStatus(): Promise<InstanceStatusView> {
   const cloud = getDeploymentEdition() === "cloud";
@@ -121,5 +129,5 @@ export async function instanceStatus(): Promise<InstanceStatusView> {
       return null;
     }),
   ]);
-  return buildStatusView({ cloud, read, pending, history, names, jobs });
+  return { ...buildStatusView({ cloud, read, pending, history, names, jobs }), image: cloud ? null : serverImageView() };
 }
