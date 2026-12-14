@@ -13,7 +13,9 @@ const state = vi.hoisted(() => ({
   dialog: null as null | { open: boolean; onConfirm: () => Promise<void>; title: string },
   hideDialog: null as null | { open: boolean; onConfirm: () => void; title: string },
   hidden: new Set<string>(), setProjectHidden: vi.fn(),
+  canInvite: true,
 }));
+vi.mock("@/lib/use-public-reachability", () => ({ useCanInvite: () => state.canInvite }));
 vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
 vi.mock("next-intl", () => ({ useTranslations: (ns: string) => (key: string) => `${ns}.${key}` }));
 vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
@@ -50,7 +52,7 @@ const render = () => act(() => root.render(<Probe />));
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
-  state.pathname = "/projects/a/settings"; state.user = { id: "owner" }; state.dialog = null; state.hideDialog = null; state.hidden = new Set();
+  state.pathname = "/projects/a/settings"; state.user = { id: "owner" }; state.dialog = null; state.hideDialog = null; state.hidden = new Set(); state.canInvite = true;
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
@@ -78,6 +80,12 @@ describe("useProjectContextActions", () => {
     await render();
     const reader = { ...project("b", "owner"), my_role: "reader" } as Project;
     expect(actions.projectActions(reader).map((entry) => entry.id)).not.toContain("project-invite");
+  });
+
+  it("offers no Invite on an instance nobody else can reach (MIN-1166)", async () => {
+    state.canInvite = false;
+    await render();
+    expect(actions.projectActions(project("b")).map((entry) => entry.id)).toEqual(["project-new", "project-settings", "project-hide", "project-trash"]);
   });
 
   it("asks before hiding the right-clicked project, and shows a hidden one at once", async () => {

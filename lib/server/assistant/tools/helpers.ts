@@ -85,6 +85,8 @@ export const SETTINGS_ERROR_MESSAGES = {
   invalidSmartAssignFromStatus:
     "Unknown start status for Smart Assign: pass backlog or todo.",
   invalidSmartTriageMode: "Unknown Smart triage mode: the only mode is 'rules'.",
+  localInstanceCannotInvite:
+    "This minddy instance runs on this computer only: nobody else can open it, so nobody can be invited. Relay this meaning in the user's language.",
   collaboratorNotFound:
     "No collaborator matches that person. Use the email address instead, and do not guess whether the account exists.",
   transferTargetNotMember: "The new owner must already be a member of the project.",

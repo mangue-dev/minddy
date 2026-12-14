@@ -189,6 +189,7 @@
     "invitationDailyLimit": "You've sent a lot of invitations today. Try again tomorrow.",
     "ownerOnly": "Only the project owner can do this.",
     "readerCannotInvite": "Readers can't invite people or manage invitations.",
+    "localInstanceCannotInvite": "This instance only answers on this computer, so nobody else can be invited.",
     "inviteLinkNotFound": "This invite link no longer works.",
     "inviteLinkProjectFull": "This project has no room for another guest. Ask its owner.",
     "smartAssignNotAllowed": "Your AI usage budget is used up. Smart Assign resumes next period.",

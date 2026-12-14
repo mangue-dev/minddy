@@ -31,7 +31,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { RowsSkeleton } from "@/components/loading-skeletons";
-import { ReachabilityNote, usePublicReachability } from "@/components/reachability-note";
+import { ReachabilityNote } from "@/components/reachability-note";
+import { usePublicReachability } from "@/lib/use-public-reachability";
 import { SettingsEmpty, SettingsGroup, SettingsListRow } from "@/components/settings/settings-ui";
 import { PagePublishDialog, pageShareKey } from "@/components/pages/page-publish-dialog";
 import { ViewShareDialog, viewShareKey } from "@/components/view-share-flow";

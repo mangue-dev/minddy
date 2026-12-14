@@ -58,6 +58,7 @@ import { HelpHint } from "@/components/settings/help-hint";
 import { CloseProjectDraftDialog } from "@/components/close-project-draft-dialog";
 import { OnboardingJoinDialog } from "@/components/home/onboarding-join-dialog";
 import { useAnalytics } from "@/lib/use-analytics";
+import { useCanInvite } from "@/lib/use-public-reachability";
 import { useTrackView } from "@/lib/use-track-view";
 import { TruncatedText } from "@/components/ui/truncated-text";
 import { PROJECTS_KEY } from "@/lib/query-keys";
@@ -140,6 +141,8 @@ export function CreateProjectWizard({
     deleteProjectDraft,
   } = useProjects();
   const { track } = useAnalytics();
+  // Nobody else reaches a local instance (MIN-1166): no team to join there.
+  const canJoin = useCanInvite();
   const createdProjectRef = useRef<Awaited<ReturnType<typeof createProject>> | null>(null);
   /** One number per opening of the wizard, bumped by `reset()`. The close
       button stays live while `finish()` runs: a result that comes back after
@@ -559,7 +562,9 @@ export function CreateProjectWizard({
       title: t("wizardProjectTitle"),
       // Not a project to create but a team to join: the way there sits with
       // the step's buttons, between Continue and Back (MIN-907).
-      secondaryAction: { label: t("wizardJoinLink"), icon: UserAdd01Icon, onClick: openJoin },
+      secondaryAction: canJoin
+        ? { label: t("wizardJoinLink"), icon: UserAdd01Icon, onClick: openJoin }
+        : undefined,
       subtitle: t("dialogDescription", {
         entityPlural: tIssue("entityPlural").toLowerCase(),
       }),
@@ -820,7 +825,7 @@ export function CreateProjectWizard({
         resumeConnectionId={gitResumeConnectionId}
       />
 
-      <OnboardingJoinDialog open={joinOpen} onOpenChange={setJoinOpen} />
+      {canJoin && <OnboardingJoinDialog open={joinOpen} onOpenChange={setJoinOpen} />}
     </>
   );
 }

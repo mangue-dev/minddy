@@ -1,6 +1,7 @@
 "use client";
 
 import { useAiAvailability } from "@/lib/use-ai-availability";
+import { useCanInvite } from "@/lib/use-public-reachability";
 import { createContext, createElement, useContext, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -88,6 +89,8 @@ export function useOnboarding(): UseOnboardingResult {
   // keys load, which counts as loading below.
   const ai = useAiAvailability();
   const hasAi = ai.loading || ai.runs("llm");
+  // Nobody else reaches a local instance: no invite step (MIN-1166).
+  const canInvite = useCanInvite();
 
   const { counts, loading: summaryLoading } = useHomeSummaryQuery({
     enabled: !!user && onboardingNeedsIssueCount(effectiveMeta, projectsLoading ? null : projects.length),
@@ -101,8 +104,9 @@ export function useOnboarding(): UseOnboardingResult {
         issueCount: counts.created,
         canContribute,
         hasAi,
+        canInvite,
       }),
-    [effectiveMeta, projects.length, counts.created, canContribute, hasAi],
+    [effectiveMeta, projects.length, counts.created, canContribute, hasAi, canInvite],
   );
 
   const loading = !user || projectsLoading || summaryLoading || ai.loading;

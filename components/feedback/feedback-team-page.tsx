@@ -61,6 +61,7 @@ import { EmptyScene } from "@/components/empty-scene";
 import { AppContentHeader, APP_CONTENT_HEADER_LEADING_INSET } from "@/components/app-content-header";
 import { ProjectShareButton } from "@/components/project-share-button";
 import { openProjectSharePanel } from "@/lib/project-share-panel";
+import { useCanInvite } from "@/lib/use-public-reachability";
 import { DeferredFeedbackSetupWizard } from "@/components/feedback/deferred-feedback-setup-wizard";
 import { feedbackDetailOptions } from "@/lib/secondary-view-queries";
 import { feedbackNeedsHumanReview, feedbackSelectionItems, matchesFeedbackState, secondarySelectionId } from "@/lib/secondary-view-selection";
@@ -1563,6 +1564,8 @@ function FeedbackDetail({
   const tCommon = useTranslations("Common");
   const tIssue = useTranslations("Issue");
   const tPicker = useTranslations("Picker");
+  // The share panel only invites here: nothing to share on a local instance (MIN-1166).
+  const canInvite = useCanInvite();
   const format = useFormatter();
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -1866,10 +1869,12 @@ function FeedbackDetail({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem className="app-desktop:hidden" onSelect={() => openProjectSharePanel({ projectId })}>
-                <HugeiconsIcon icon={Upload06Icon} className="size-4" />
-                {tCommon("share")}
-              </DropdownMenuItem>
+              {canInvite && (
+                <DropdownMenuItem className="app-desktop:hidden" onSelect={() => openProjectSharePanel({ projectId })}>
+                  <HugeiconsIcon icon={Upload06Icon} className="size-4" />
+                  {tCommon("share")}
+                </DropdownMenuItem>
+              )}
               {/* IA Review (MIN-54): the team can publish feedback that the
                   review hasn't let it go yet. To dismiss it is
                   become a status — it arises in the key/value table. */}

@@ -32,6 +32,7 @@ import {
 } from "@/lib/project-share-panel";
 import { useProjects } from "@/lib/projects-context";
 import { useProjectPresence } from "@/lib/use-project-presence";
+import { useCanInvite } from "@/lib/use-public-reachability";
 import { cn } from "@/lib/utils";
 
 type LinkKind = NonNullable<ProjectSharePanelRequest["linkShare"]>["kind"];
@@ -58,6 +59,9 @@ const LINK_SHARED_TITLE = {
  * their roles, the same member management as the project settings, so nobody
  * has to go there. Where the screen shows something that can be shared by
  * link, that link is a second tab; the panel always opens on the project.
+ *
+ * On a local instance nobody else can be invited (MIN-1166): the panel holds
+ * only the link of what is on screen, without the project part.
  *
  * The same floating side panel as an issue, a sheet from the bottom on a
  * phone. Mounted once in the shell and opened through
@@ -100,6 +104,7 @@ function PanelBody({ request, open }: { request: ProjectSharePanelRequest; open:
     [others, user],
   );
   const [tab, setTab] = useState<"project" | "link">("project");
+  const canInvite = useCanInvite();
 
   const members = (
     <div className="flex flex-col gap-6">
@@ -116,10 +121,14 @@ function PanelBody({ request, open }: { request: ProjectSharePanelRequest; open:
             project: () => <TypedMentionChip type="project" id={projectId} />,
           })}
         </SidePanelTitle>
-        <SidePanelDescription className="sr-only">{t("inviteToProject")}</SidePanelDescription>
+        <SidePanelDescription className="sr-only">
+          {!canInvite && linkShare ? linkShare.label : t("inviteToProject")}
+        </SidePanelDescription>
       </SidePanelHeader>
       <SidePanelBody className="pt-0">
-        {linkShare ? (
+        {linkShare && !canInvite ? (
+          <LinkShare linkShare={linkShare} enabled={open} />
+        ) : linkShare ? (
           <Tabs value={tab} onValueChange={(value) => setTab(value === "link" ? "link" : "project")}>
             <TabsList variant="line" className={cn(TAB_LIST_DENSE, "w-full -translate-x-3")}>
               {/* Each tab carries the name of what it shares: the project,

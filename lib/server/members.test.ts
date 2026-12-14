@@ -359,6 +359,26 @@ beforeEach(() => {
   sendInvitationEmail.mockClear();
 });
 
+describe("inviteMember — an instance only this computer opens (MIN-1166)", () => {
+  it("refuses to invite anyone, and sends nothing", async () => {
+    vi.stubEnv("MINDDY_EDITION", "self-hosted");
+    vi.stubEnv("MINDDY_PUBLIC_APP_URL", "http://localhost:3000");
+    await expect(inviteMember({ projectId: PROJECT, actorId: OWNER, email: "nouvelle@example.test" }))
+      .resolves.toMatchObject({ ok: false, status: 403, errorKey: "localInstanceCannotInvite" });
+    await settle();
+    expect(invitationRows).toHaveLength(0);
+    expect(sendInvitationEmail).not.toHaveBeenCalled();
+  });
+
+  it("still invites on an instance the local network reaches", async () => {
+    vi.stubEnv("MINDDY_EDITION", "self-hosted");
+    vi.stubEnv("MINDDY_PUBLIC_APP_URL", "http://192.168.1.50:3000");
+    const result = await inviteMember({ projectId: PROJECT, actorId: OWNER, email: "nouvelle@example.test" });
+    expect(result.ok).toBe(true);
+    expect(invitationRows).toHaveLength(1);
+  });
+});
+
 describe("inviteMember — an address without an account", () => {
   it("retains an invitation when application email is disabled", async () => {
     vi.stubEnv("EMAIL_PROVIDER", "");

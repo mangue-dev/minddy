@@ -62,6 +62,7 @@ import { ShareLinkField } from "@/components/pages/share-choices";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useInviteLinkQuery } from "@/lib/use-invite-link-query";
 import { useCapability } from "@/lib/use-capability";
+import { useCanInvite } from "@/lib/use-public-reachability";
 
 function displayName(m: Pick<Member, "email" | "full_name">): string {
   return resolveDisplayName(m);
@@ -353,7 +354,7 @@ export function ProjectMembers({
     members,
     invitations,
     isOwner,
-    canInvite,
+    canInvite: roleCanInvite,
     seats,
     loading,
     invite,
@@ -365,6 +366,10 @@ export function ProjectMembers({
     updateInvitationRole,
     transferOwnership,
   } = useMembersQuery(projectId, enabled);
+  // A local instance has nobody else to invite (MIN-1166): no form, no
+  // invite link, no pending invitations; the member list stays.
+  const instanceCanInvite = useCanInvite();
+  const canInvite = roleCanInvite && instanceCanInvite;
   // The plan caps project guests rather than collaboration itself (MIN-199),
   // so the form remains visible with a counter and disables only when the last
   // slot is occupied. This mirrors the server RPC: non-owner members (readers

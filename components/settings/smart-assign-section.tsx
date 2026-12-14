@@ -35,6 +35,7 @@ import {
 } from "@/lib/smart-assign-backfill-api";
 import {useProjects} from "@/lib/projects-context";
 import {useMembersQuery} from "@/lib/use-members-query";
+import { useCanInvite } from "@/lib/use-public-reachability";
 import {UserAvatar} from "@/components/user-avatar";
 import {displayName} from "@/lib/display-name";
 import {
@@ -104,6 +105,8 @@ export function SmartAssignSection({
   const { updateProject, refetch: refetchProjects } = useProjects();
   const queryClient = useQueryClient();
   const { members, loading } = useMembersQuery(project.id, true);
+  // Nobody else reaches a local instance (MIN-1166): no one to invite.
+  const canInvite = useCanInvite();
 
   // Mirror the toggle locally so it flips instantly, then reconcile from the
   // project (Realtime / refetch) — the account-preferences pattern.
@@ -307,7 +310,7 @@ export function SmartAssignSection({
             icon={UserCircleSceneIcon}
             title={t("smartAssignSoloHint")}
           >
-            {isOwner && (
+            {isOwner && canInvite && (
               <Button asChild size="sm">
                 <Link href={`${projectPath(project.id)}/settings?tab=members`}>
                   {tm("inviteByEmail")}

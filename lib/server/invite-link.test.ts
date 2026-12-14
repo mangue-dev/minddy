@@ -111,6 +111,18 @@ describe("invite link (MIN-1105)", () => {
     expect(links).toHaveLength(0);
   });
 
+  it("creates no link on an instance only this computer opens (MIN-1166)", async () => {
+    vi.stubEnv("MINDDY_EDITION", "self-hosted");
+    vi.stubEnv("MINDDY_PUBLIC_APP_URL", "http://localhost:3000");
+    try {
+      const result = await getInviteLink("p1", "member-1");
+      expect(result).toEqual({ ok: false, status: 403, errorKey: "localInstanceCannotInvite" });
+      expect(links).toHaveLength(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("keeps the comment option for readers only", async () => {
     const reader = await updateInviteLinkRole("p1", "member-1", "reader", true);
     expect(reader.ok && reader.link).toMatchObject({ role: "reader", canComment: true });
