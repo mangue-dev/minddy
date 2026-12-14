@@ -91,8 +91,12 @@ const compatibility = JSON.parse(
   await readFile(path.join(repo, "deploy", "self-hosted", "compatibility.json"), "utf8")
 );
 const serverImages = desktopServerImages({ version, compatibilityEntry: latestCompatibilityEntry(compatibility.entries) });
-if (!serverImages.pinned) {
-  console.log(`[build:desktop] development build: the local instance runs ${serverImages.server} by tag.`);
+if (!serverImages.server) {
+  console.log(
+    "[build:desktop] no server image: this build cannot install a local instance. Build one from this tree with `node scripts/desktop-dev-images.mjs` (see desktop/README.md)."
+  );
+} else if (!serverImages.pinned) {
+  console.log(`[build:desktop] development build: the local instance runs ${serverImages.server}, built from this tree.`);
 }
 const kit = assembleKit(repo, path.join(OUT_DIR, "self-host"));
 console.log(`[build:desktop] self-hosting kit: ${Object.keys(kit.manifest.files).length} files`);

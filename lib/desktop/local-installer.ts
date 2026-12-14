@@ -114,6 +114,8 @@ export const INSTALL_MESSAGE_CODES = [
   "healthTimeout",
   "updateRolledBack",
   "kitInvalid",
+  "serverImageMissing",
+  "serverImageTooOld",
 ] as const;
 export type InstallMessageCode = (typeof INSTALL_MESSAGE_CODES)[number];
 export type InstallMessage =
