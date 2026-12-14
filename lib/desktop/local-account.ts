@@ -16,6 +16,8 @@
  * Everything here is pure; `desktop/src/local-account.ts` runs it.
  */
 
+import { resolveLocalOwnerAdmin } from "@/lib/local-owner-admin";
+
 /** Where the app serves the local instance it manages (`pnpm self-host:local`). */
 export const LOCAL_INSTANCE_ORIGIN = "http://localhost:6463";
 
@@ -103,4 +105,39 @@ export function ownerIdFromUserList(body: unknown, email = LOCAL_ACCOUNT_EMAIL):
     (user) => typeof user === "object" && user !== null && (user as { email?: unknown }).email === email,
   ) as { id?: unknown } | undefined;
   return typeof owner?.id === "string" ? owner.id : null;
+}
+
+/**
+ * Whether the instance's server waives its administrators' second factor
+ * (`lib/local-owner-admin.ts`), read from its `.env.local`. The app always
+ * serves it on this computer's loopback, whatever port it picked.
+ */
+export function waivesSecondFactor(env: Record<string, string>): boolean {
+  return resolveLocalOwnerAdmin({ ...env, MINDDY_PUBLIC_APP_URL: LOCAL_INSTANCE_ORIGIN }) === "active";
+}
+
+/**
+ * The account a password grant signed in, when its two-factor authentication
+ * is on (`app_metadata.mfa_enabled`), or null. The database then refuses the
+ * first-level session that grant returns (MIN-1164).
+ */
+export function secondFactorAccountId(body: unknown): string | null {
+  const user = (body as { user?: { id?: unknown; app_metadata?: { mfa_enabled?: unknown } } } | null)?.user;
+  return user?.app_metadata?.mfa_enabled === true && typeof user.id === "string" ? user.id : null;
+}
+
+/** The account's application metadata with two-factor authentication off, the rest kept. */
+export function withSecondFactorOff(appMetadata: unknown): Record<string, unknown> {
+  const current = typeof appMetadata === "object" && appMetadata !== null ? appMetadata as Record<string, unknown> : {};
+  return { ...current, mfa_enabled: false };
+}
+
+/** The factor ids of a GoTrue admin factor list. */
+export function factorIdsFromList(body: unknown): string[] {
+  const factors = Array.isArray(body) ? body : (body as { factors?: unknown } | null)?.factors;
+  if (!Array.isArray(factors)) return [];
+  return factors.flatMap((factor) => {
+    const id = (factor as { id?: unknown } | null)?.id;
+    return typeof id === "string" && id ? [id] : [];
+  });
 }

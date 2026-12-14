@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 
+import { secondFactorWaived } from "@/lib/server/admin";
 import { getAuthedUser } from "@/lib/server/api-auth";
 import { disableMfa, enableMfa, getMfaStatus, issueRecoveryCodes } from "@/lib/server/mfa";
 import { captureServerEvent } from "@/lib/server/posthog";
@@ -44,6 +45,13 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = await getAuthedUser(request);
   if (!auth.ok) return auth.response;
+  // The desktop app's own instance offers no second factor (MIN-1164). Its
+  // administrators need none there, and the app signs its account in with a
+  // password alone, which the database would refuse once 2FA was on.
+  if (secondFactorWaived()) {
+    const t = await getTranslations("ApiErrors");
+    return NextResponse.json({ error: t("mfaUnavailableLocally") }, { status: 403 });
+  }
   if (
     !hasFreshAal2Verification(auth.claims) ||
     !hasFreshPrimaryAuthentication(auth.claims)

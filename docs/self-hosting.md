@@ -302,7 +302,14 @@ instance, so there is no email or password to type. The installer also writes
 `MINDDY_LOCAL_OWNER_ADMIN=1`: the server then waives the second factor for
 administrators, but only on the self-hosted edition with a loopback
 `MINDDY_PUBLIC_APP_URL` (`lib/local-owner-admin.ts`), and ignores the marker
-with a warning anywhere else. **Set my password** in the security settings gives
+with a warning anywhere else. Where it applies, two-factor authentication is not
+offered (MIN-1164): the runtime configuration tells the browser
+(`secondFactorWaived`), the security settings hide it, and
+`POST /api/account/mfa` refuses to turn it on. The app signs its account in with
+the password alone, and the database's pre-request check refuses that
+first-level session once `mfa_enabled` is set, so a factor enrolled with an
+earlier release is turned off with the service key before the app hands the
+session over (`desktop/src/local-account.ts`). **Set my password** in the security settings gives
 that account a password for a browser on the same computer and updates the
 keychain copy. A failed step says why in plain words when it recognizes the
 cause (`lib/desktop/local-docker.ts`); **Try again** resumes without downloading

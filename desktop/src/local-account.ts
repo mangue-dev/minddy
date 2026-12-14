@@ -7,11 +7,15 @@ import { app, safeStorage } from "electron";
 
 import {
   LOCAL_ACCOUNT_EMAIL,
+  factorIdsFromList,
   localDisplayName,
   localSupabaseKeys,
   ownerIdFromUserList,
   parseEnvFile,
+  secondFactorAccountId,
   sessionFromTokenResponse,
+  waivesSecondFactor,
+  withSecondFactorOff,
   type LocalAccountSession,
   type LocalSupabaseKeys,
 } from "@/lib/desktop/local-account";
@@ -29,12 +33,17 @@ function accountFile(): string {
   return path.join(app.getPath("userData"), ACCOUNT_FILE);
 }
 
-function readKeys(root: string): LocalSupabaseKeys | null {
+function readEnv(root: string): Record<string, string> | null {
   try {
-    return localSupabaseKeys(parseEnvFile(readFileSync(path.join(root, ".env.local"), "utf8")));
+    return parseEnvFile(readFileSync(path.join(root, ".env.local"), "utf8"));
   } catch {
     return null;
   }
+}
+
+function readKeys(root: string): LocalSupabaseKeys | null {
+  const env = readEnv(root);
+  return env ? localSupabaseKeys(env) : null;
 }
 
 function readStored(): StoredAccount | null {
@@ -143,16 +152,65 @@ export async function localAccountSession(root: string | null): Promise<LocalAcc
     return null;
   }
   try {
-    const response = await fetch(`${keys.url}/auth/v1/token?grant_type=password`, {
-      method: "POST",
-      headers: { apikey: keys.anonKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: stored.email, password }),
-      signal: AbortSignal.timeout(15_000),
-    });
-    return response.ok ? sessionFromTokenResponse(await response.json()) : null;
+    let grant = await passwordGrant(keys, stored.email, password);
+    // Two-factor authentication turned on before this instance stopped
+    // offering it (MIN-1164): the database would refuse this session, and its
+    // owner, who needs no second factor here, would face a code prompt.
+    const enrolled = secondFactorAccountId(grant);
+    // Should that fail, the first session still goes through, code prompt included.
+    const turnedOff = enrolled && waivesSecondFactor(readEnv(root) ?? {})
+      ? await turnOffSecondFactor(keys, enrolled).catch(() => false)
+      : false;
+    if (turnedOff) {
+      grant = await passwordGrant(keys, stored.email, password);
+    }
+    return sessionFromTokenResponse(grant);
   } catch {
     return null;
   }
+}
+
+/** The GoTrue answer of a password sign-in, or null when it refused. */
+async function passwordGrant(keys: LocalSupabaseKeys, email: string, password: string): Promise<unknown> {
+  const response = await fetch(`${keys.url}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: keys.anonKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  return response.ok ? response.json() : null;
+}
+
+/**
+ * Turns two-factor authentication off for an account of the local instance,
+ * as its security settings would: the flag first, since a flag left without
+ * its factor would lock the account, then the factors and recovery codes.
+ * True once the flag is off; what may remain after is inert without it.
+ */
+async function turnOffSecondFactor(keys: LocalSupabaseKeys, userId: string): Promise<boolean> {
+  const account = `/admin/users/${encodeURIComponent(userId)}`;
+  const current = await admin(keys, account, { method: "GET" });
+  if (!current.ok) return false;
+  const { app_metadata: appMetadata } = (await current.json()) as { app_metadata?: unknown };
+  const updated = await admin(keys, account, {
+    method: "PUT",
+    body: JSON.stringify({ app_metadata: withSecondFactorOff(appMetadata) }),
+  });
+  if (!updated.ok) return false;
+  try {
+    const factors = await admin(keys, `${account}/factors`, { method: "GET" });
+    for (const factorId of factors.ok ? factorIdsFromList(await factors.json()) : []) {
+      await admin(keys, `${account}/factors/${encodeURIComponent(factorId)}`, { method: "DELETE" });
+    }
+    await fetch(`${keys.url}/rest/v1/mfa_recovery_codes?user_id=eq.${encodeURIComponent(userId)}`, {
+      method: "DELETE",
+      headers: { apikey: keys.serviceRoleKey, Authorization: `Bearer ${keys.serviceRoleKey}` },
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    // The flag is off: the account signs in at the first level either way.
+  }
+  return true;
 }
 
 /**

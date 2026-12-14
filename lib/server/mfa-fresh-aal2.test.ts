@@ -220,6 +220,22 @@ describe("MFA mutations", () => {
     expect(disableMfa).toHaveBeenCalledWith(userId);
   });
 
+  it("refuses activation on the desktop app's local instance, where it is not offered (MIN-1164)", async () => {
+    vi.stubEnv("MINDDY_LOCAL_OWNER_ADMIN", "1");
+    vi.stubEnv("MINDDY_EDITION", "self-hosted");
+    vi.stubEnv("MINDDY_PUBLIC_APP_URL", "http://localhost:6463");
+    try {
+      const activation = await activateMfa(request("/api/account/mfa"));
+      expect(activation.status).toBe(403);
+      expect(await activation.json()).toEqual({ error: "mfaUnavailableLocally" });
+      expect(enableMfa).not.toHaveBeenCalled();
+      // Turning off a factor enabled earlier stays possible.
+      expect((await revokeMfa(request("/api/account/mfa", "DELETE"))).status).toBe(200);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("replaces recovery codes after fresh AAL2", async () => {
     const response = await regenerateRecoveryCodes(
       request("/api/account/mfa/recovery-codes")

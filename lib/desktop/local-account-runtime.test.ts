@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * `desktop/src/local-account.ts` against a fake GoTrue: the admin calls that
- * create or recover the owner, the keychain round trip, and the password grant.
+ * create or recover the owner, the keychain round trip, the password grant,
+ * and turning off a second factor the local instance no longer offers.
  */
 const dirs = vi.hoisted(() => ({ userData: "" }));
 // Only the asynchronous keychain API exists here: Electron 46 removes the
@@ -26,7 +27,14 @@ vi.mock("../../desktop/node_modules/electron", () => ({
 
 let server: Server;
 let root: string;
-let users: Array<{ id: string; email: string; password: string }>;
+interface FakeUser {
+  id: string;
+  email: string;
+  password: string;
+  app_metadata?: Record<string, unknown>;
+  factors?: string[];
+}
+let users: FakeUser[];
 let calls: string[];
 
 beforeEach(async () => {
@@ -51,16 +59,34 @@ beforeEach(async () => {
         users.push({ id: `u${users.length + 1}`, email: json.email, password: json.password });
         return send(200, { id: users.at(-1)!.id });
       }
-      if (request.method === "GET" && request.url?.startsWith("/auth/v1/admin/users")) return send(200, { users });
-      if (request.method === "PUT" && request.url?.startsWith("/auth/v1/admin/users/")) {
-        const user = users.find((entry) => request.url!.endsWith(entry.id));
-        if (!user) return send(404, {});
-        user.password = json.password;
-        return send(200, { id: user.id });
+      const one = /^\/auth\/v1\/admin\/users\/([^/?]+)(\/factors(?:\/([^/?]+))?)?$/.exec(request.url ?? "");
+      const target = one ? users.find((entry) => entry.id === one[1]) : undefined;
+      if (one && one[2] && target) {
+        if (request.method === "GET") return send(200, (target.factors ?? []).map((id) => ({ id, status: "verified" })));
+        if (request.method === "DELETE" && one[3]) {
+          target.factors = (target.factors ?? []).filter((id) => id !== one[3]);
+          return send(200, {});
+        }
       }
+      if (request.method === "GET" && one && !one[2]) return target ? send(200, target) : send(404, {});
+      if (request.method === "GET" && request.url?.startsWith("/auth/v1/admin/users")) return send(200, { users });
+      if (request.method === "PUT" && one && !one[2]) {
+        if (!target) return send(404, {});
+        if (json.password !== undefined) target.password = json.password;
+        if (json.app_metadata !== undefined) target.app_metadata = json.app_metadata;
+        return send(200, { id: target.id });
+      }
+      if (request.method === "DELETE" && request.url?.startsWith("/rest/v1/mfa_recovery_codes?")) return send(204, null);
       if (request.method === "POST" && request.url === "/auth/v1/token?grant_type=password") {
         const user = users.find((entry) => entry.email === json.email && entry.password === json.password);
-        return user ? send(200, { access_token: "access", refresh_token: "refresh" }) : send(400, { error: "invalid_grant" });
+        if (!user) return send(400, { error: "invalid_grant" });
+        // The access token carries the flag: the database refuses that session.
+        const enrolled = user.app_metadata?.mfa_enabled === true;
+        return send(200, {
+          access_token: enrolled ? "access-with-2fa" : "access",
+          refresh_token: "refresh",
+          user: { id: user.id, app_metadata: user.app_metadata ?? {} },
+        });
       }
       send(404, {});
     });
@@ -139,6 +165,41 @@ describe("desktop local account runtime", () => {
     const stored = JSON.parse(readFileSync(path.join(dirs.userData, "local-account.json"), "utf8"));
     expect(Buffer.from(stored.password, "base64").toString()).toBe("enc:Chosen-pass-1");
     await expect(localAccountSession(root)).resolves.toEqual({ access_token: "access", refresh_token: "refresh" });
+  });
+
+  describe("two-factor authentication turned on earlier (MIN-1164)", () => {
+    const withMarker = (marker: string | null) => {
+      const file = path.join(root, ".env.local");
+      const env = readFileSync(file, "utf8").replace(/^MINDDY_LOCAL_OWNER_ADMIN=.*\n/m, "");
+      writeFileSync(file, marker === null ? env : `${env}MINDDY_LOCAL_OWNER_ADMIN=${marker}\n`);
+    };
+    const enroll = () => Object.assign(users[0], {
+      app_metadata: { provider: "email", mfa_enabled: true },
+      factors: ["factor-1"],
+    });
+
+    it("turns it off before handing the session over, on the instance that waives it", async () => {
+      withMarker("1");
+      const { ensureLocalAccount, localAccountSession } = await import("../../desktop/src/local-account");
+      await ensureLocalAccount(root);
+      enroll();
+      await expect(localAccountSession(root)).resolves.toEqual({ access_token: "access", refresh_token: "refresh" });
+      expect(users[0].app_metadata).toEqual({ provider: "email", mfa_enabled: false });
+      expect(users[0].factors).toEqual([]);
+      expect(calls).toContain("DELETE /rest/v1/mfa_recovery_codes?user_id=eq.u1 service");
+      expect(calls.at(-1)).toBe("POST /auth/v1/token?grant_type=password anon");
+    });
+
+    it("leaves it on where the instance does not waive it", async () => {
+      withMarker("0");
+      const { ensureLocalAccount, localAccountSession } = await import("../../desktop/src/local-account");
+      await ensureLocalAccount(root);
+      enroll();
+      await expect(localAccountSession(root)).resolves.toEqual({ access_token: "access-with-2fa", refresh_token: "refresh" });
+      expect(users[0].app_metadata).toEqual({ provider: "email", mfa_enabled: true });
+      expect(users[0].factors).toEqual(["factor-1"]);
+      expect(calls.some((call) => call.startsWith("PUT ") || call.startsWith("DELETE "))).toBe(false);
+    });
   });
 
   it("refuses to create or sign in the account without a keychain", async () => {

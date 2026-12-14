@@ -11,6 +11,8 @@ const auth = vi.hoisted(() => ({
   verifyTotp: vi.fn(),
   user: { email: "me@example.com", app_metadata: {} } as { email: string; app_metadata: Record<string, unknown> },
 }));
+const local = vi.hoisted(() => ({ secondFactorWaived: false }));
+vi.mock("@/lib/use-mfa-status", () => ({ useSecondFactorWaived: () => local.secondFactorWaived }));
 vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -109,7 +111,10 @@ const type = async (input: HTMLInputElement, value: string) => flush(() => {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
+const renderDashboard = () => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard /></NextIntlClientProvider></QueryClientProvider>);
+
 beforeEach(async () => {
+  local.secondFactorWaived = false;
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", fetchMock);
   instanceStatus = agentStatus();
@@ -126,7 +131,7 @@ beforeEach(async () => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard /></NextIntlClientProvider></QueryClientProvider>));
+  await flush(renderDashboard);
   // The capabilities load first; the variables query waits for them.
   await flush();
   await flush();
@@ -145,6 +150,26 @@ describe("Instance tab (MIN-847)", () => {
     expect(host.textContent).toContain("••••6789");
     expect(host.textContent).toContain("From the file");
     expect(host.textContent).not.toMatch(/gh-secret/);
+  });
+
+  it("mentions no second factor on the desktop app's local instance (MIN-1164)", async () => {
+    const adminRow = () => Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("ADMIN_EMAILS"))!;
+    const secretRow = () => Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("GITHUB_APP_CLIENT_SECRET"))!;
+    expect(adminRow().textContent).toContain("two-factor authentication");
+    await flush(() => button("Edit", secretRow()).click());
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("asks for your two-factor code");
+    await flush(() => button("Cancel", document.querySelector('[role="dialog"]')!).click());
+
+    local.secondFactorWaived = true;
+    await flush(() => root.unmount());
+    root = createRoot(host);
+    await flush(renderDashboard);
+    await flush();
+    await flush();
+    expect(adminRow().textContent).toContain("Confirmed addresses that may open this dashboard");
+    expect(adminRow().textContent).not.toContain("two-factor");
+    await flush(() => button("Edit", secretRow()).click());
+    expect(document.querySelector('[role="dialog"]')!.textContent).not.toContain("two-factor");
   });
 
   it("never pre-fills a secret and saves what is typed", async () => {

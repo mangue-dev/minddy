@@ -20,6 +20,8 @@ const h = vi.hoisted(() => ({
   sessionsFailed: false,
   fetch: vi.fn(),
   revokeStatus: 204,
+  mfaEnabled: false,
+  secondFactorWaived: false,
 }));
 // The real AuthProvider runs, so the assertion reaches the SDK call itself.
 // With AI, as these suites assume (MIN-851).
@@ -50,7 +52,8 @@ vi.mock("@/lib/use-auth-sessions-query", async (importActual) => ({
 }));
 vi.mock("@/lib/use-mfa-status", () => ({
   mfaStatusQueryKey: ["mfa-status"],
-  useMfaStatusQuery: () => ({ status: { enabled: false, unusedRecoveryCodes: 0 } }),
+  useMfaStatusQuery: () => ({ status: { enabled: h.mfaEnabled, unusedRecoveryCodes: 0 } }),
+  useSecondFactorWaived: () => h.secondFactorWaived,
 }));
 vi.mock("@/components/otp-input", () => ({ OtpInput: () => null }));
 vi.mock("@/components/settings/settings-ui", () => ({
@@ -133,6 +136,8 @@ beforeEach(async () => {
   h.fetch = vi.fn(async (url: string, init?: RequestInit) =>
     init?.method === "DELETE" ? new Response(null, { status: h.revokeStatus }) : Response.json({ external: {} }));
   h.revokeStatus = 204;
+  h.mfaEnabled = false;
+  h.secondFactorWaived = false;
   vi.stubGlobal("fetch", h.fetch);
   h.signOut.mockResolvedValue({ error: null });
   h.sessionsFailed = false;
@@ -172,6 +177,21 @@ async function rerender() {
     </NextIntlClientProvider>,
   ));
 }
+
+it("offers two-factor authentication, except on the local instance that waives it (MIN-1164)", async () => {
+  const twoFactorCard = () => [...host.querySelectorAll("h2")].some(h2 => h2.textContent === "Two-factor authentication");
+  expect(twoFactorCard()).toBe(true);
+  expect(button("Turn on")).toBeTruthy();
+
+  h.secondFactorWaived = true;
+  await rerender();
+  expect(twoFactorCard()).toBe(false);
+
+  // Turned on before the instance stopped offering it: the card stays, to turn it off.
+  h.mfaEnabled = true;
+  await rerender();
+  expect(twoFactorCard()).toBe(true);
+});
 
 it("lists the live sessions and marks this device", async () => {
   h.sessions = [...h.sessions, session({ id: "unknown" })];

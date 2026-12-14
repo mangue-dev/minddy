@@ -6,7 +6,7 @@ import { AiAutoRotateIcon as CycleIcon, GitBranchIcon as GitBranch, InboxIcon as
 import { SMART_FILL_ICON } from "@/components/feature-icons";
 import { NumoFace } from "@/components/numo-face";
 import { useAuth } from "@/lib/auth-context";
-import { useMfaStatusQuery } from "@/lib/use-mfa-status";
+import { useMfaStatusQuery, useSecondFactorWaived } from "@/lib/use-mfa-status";
 import type { SidebarBrowseTarget } from "@/components/secondary-sidebar";
 import { SettingsShell, type SettingsTab } from "@/components/settings-shell";
 import { AccountProfileSection } from "@/components/settings/account-profile-section";
@@ -50,6 +50,8 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
   // Without that it only exists for those who think to look for it — that is to say
   // for those who don't need it.
   const { status: mfa } = useMfaStatusQuery();
+  // Not on the desktop app's local instance, which offers none (MIN-1164).
+  const recommendsTwoFactor = !useSecondFactorWaived() && mfa !== null && !mfa.enabled;
   // Without AI (MIN-851) the tabs of AI features are left out.
   const hasAi = useAiRoleAvailable("llm");
 
@@ -71,7 +73,7 @@ export default function AccountSettingsPage({ browse }: { browse?: SidebarBrowse
       value: "security",
       label: t("securityTab"),
       icon: LockIcon,
-      indicator: mfa && !mfa.enabled ? t("securityTabIndicator") : undefined,
+      indicator: recommendsTwoFactor ? t("securityTabIndicator") : undefined,
       content: <AccountSecuritySection />,
     },
     // How minddy looks and behaves on my screens.
