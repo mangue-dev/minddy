@@ -9,7 +9,7 @@ import {
 } from "@/lib/desktop/local-runtime-platform";
 import { createLocalRuntimeLifecycle } from "@/lib/desktop/local-runtime-lifecycle";
 import { LOCAL_INSTANCE_ORIGIN } from "@/lib/desktop/local-account";
-import { dockerStateProblem } from "@/lib/desktop/local-docker";
+import { DOCKER_ENGINE_MINIMUM, dockerAction, dockerStateProblem } from "@/lib/desktop/local-docker";
 import {
   MAX_AUTOMATIC_RESTARTS,
   containerName,
@@ -43,11 +43,15 @@ import {
 } from "./local-instance-store";
 import { moveLocalAccount } from "./local-account";
 import { prepareLocalStackSecrets } from "./local-stack-secrets";
-import { ensureDockerRunning, runTool, toolchainPathPrefix } from "./local-toolchain";
+import { ensureDockerRunning, logDockerTo, runTool, toolchainPathPrefix } from "./local-toolchain";
 
 export const LOCAL_SELF_HOST_ORIGIN = LOCAL_INSTANCE_ORIGIN;
 const LOCAL_RUNTIME_FILE = "local-runtime.json";
 const RUNTIME_LOG = "runtime.log";
+
+// Why the app started, waited for or installed Docker, in the instance's log
+// and so in its diagnostic (MIN-1161): the running instance's, else the default one.
+logDockerTo((line) => appendLog({ id: running?.id ?? DEFAULT_INSTANCE_ID }, RUNTIME_LOG, `[${new Date().toISOString()}] ${line}`));
 
 /**
  * MIN-1147 — the local server the window shows, in one of two forms:
@@ -245,8 +249,12 @@ async function requireDocker(signal: AbortSignal): Promise<void> {
   });
   if (!remaining) return;
   const problem = dockerStateProblem(remaining.state);
-  const fix = remaining.state === "missing" ? "install" : remaining.state === "stopped" ? "start" : remaining.state === "outdated" ? "upgrade" : "grant";
-  throw Object.assign(new BackendFailure(installMessage(problem ?? "localStartFailed")), { fix });
+  const fix = dockerAction(remaining.state);
+  const detail =
+    remaining.state === "outdated"
+      ? installMessage("dockerOutdatedVersion", { version: remaining.version ?? "?", minimum: DOCKER_ENGINE_MINIMUM })
+      : installMessage(problem ?? "localStartFailed");
+  throw Object.assign(new BackendFailure(detail), { fix: fix === "none" ? "retry" : fix });
 }
 
 /**

@@ -14,6 +14,7 @@ import { parseEnvFile } from "./local-account";
  */
 const mocks = vi.hoisted(() => ({
   runTool: vi.fn(),
+  dockerStatus: vi.fn(),
   installToolchain: vi.fn(),
   startLocalRuntime: vi.fn(),
   stopLocalRuntime: vi.fn(),
@@ -36,7 +37,12 @@ vi.mock("../../desktop/node_modules/electron", () => ({
 }));
 vi.mock("../../desktop/src/local-toolchain", async () => {
   const actual = await vi.importActual<typeof import("../../desktop/src/local-toolchain")>("../../desktop/src/local-toolchain");
-  return { InstallFailure: actual.InstallFailure, installToolchain: mocks.installToolchain, runTool: mocks.runTool };
+  return {
+    InstallFailure: actual.InstallFailure,
+    dockerStatus: mocks.dockerStatus,
+    installToolchain: mocks.installToolchain,
+    runTool: mocks.runTool,
+  };
 });
 vi.mock("../../desktop/src/local-runtime", () => ({
   startLocalRuntime: mocks.startLocalRuntime,
@@ -87,6 +93,7 @@ beforeEach(() => {
     stdout: argv[0] === "supabase" ? "2.115.0" : "28.1.1|28.1.1",
     output: "",
   }));
+  mocks.dockerStatus.mockResolvedValue({ state: "ready", version: "28.1.1" });
   mocks.installToolchain.mockResolvedValue(undefined);
   mocks.startLocalRuntime.mockResolvedValue(undefined);
   mocks.stopLocalRuntime.mockResolvedValue(undefined);
@@ -174,5 +181,25 @@ describe("local installer flow (MIN-1147)", () => {
     expect(steps).toEqual(["image:failed"]);
     expect(mocks.backendMigrate).not.toHaveBeenCalled();
     expect(mocks.startLocalRuntime).not.toHaveBeenCalled();
+  });
+
+  // MIN-1161: an installed Docker that is slow to answer is waited for.
+  it("starts a Docker that does not answer yet instead of installing it", async () => {
+    mocks.dockerStatus
+      .mockResolvedValueOnce({ state: "unresponsive" })
+      .mockResolvedValue({ state: "ready", version: "28.1.1" });
+    const { result } = await install();
+    expect(result.error).toBeUndefined();
+    expect(mocks.installToolchain).toHaveBeenCalledWith(["docker-start"], expect.anything(), expect.any(Function));
+  });
+
+  it("stops before updating a Docker that turned out too old once started", async () => {
+    mocks.dockerStatus
+      .mockResolvedValueOnce({ state: "stopped" })
+      .mockResolvedValue({ state: "outdated", version: "26.1.4" });
+    const { result } = await install();
+    expect(mocks.installToolchain).toHaveBeenCalledWith(["docker-start"], expect.anything(), expect.any(Function));
+    expect(result).toEqual({ error: { code: "dockerOutdatedVersion", values: { version: "26.1.4", minimum: "27.0.0" } } });
+    expect(mocks.backendInstall).not.toHaveBeenCalled();
   });
 });

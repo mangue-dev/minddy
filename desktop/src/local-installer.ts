@@ -5,6 +5,7 @@ import {
   LOCAL_INSTALL_STEPS,
   LOCAL_PREREQUISITES,
   LOCAL_PREREQUISITE_INFO,
+  dockerPrerequisite,
   evaluatePrerequisite,
   installMessage,
   withAdminEmail,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/desktop/local-installer";
 import { LOCAL_ACCOUNT_EMAIL } from "@/lib/desktop/local-account";
 import { databaseVolume, type LocalInstanceState } from "@/lib/desktop/local-instance";
+import { DOCKER_ENGINE_MINIMUM } from "@/lib/desktop/local-docker";
 import { toolchainPlan } from "@/lib/desktop/local-toolchain";
 import { BackendFailure, SERVER_RELEASE, dockerCliBackend } from "./local-backend";
 import { ensureLocalAccount } from "./local-account";
@@ -34,7 +36,7 @@ import {
 } from "./local-instance-store";
 import { markManaged, startLocalRuntime, stopLocalRuntime, writeLocalRuntimeInstance } from "./local-runtime";
 import { prepareLocalStackSecrets } from "./local-stack-secrets";
-import { InstallFailure, installToolchain, runTool } from "./local-toolchain";
+import { InstallFailure, dockerStatus, installToolchain, runTool } from "./local-toolchain";
 
 /**
  * MIN-1147 — installs the instance the app manages: the Supabase CLI and
@@ -48,10 +50,15 @@ export const LOCAL_INSTALL_RELEASE = SERVER_RELEASE;
 
 let current: { controller: AbortController; step: LocalInstallStep | null } | null = null;
 
-/** Probes the tools of the local instance, in parallel. */
+/**
+ * Probes the tools of the local instance, in parallel. Docker is read with
+ * what the computer says of Docker Desktop (`dockerStatus`): installed but
+ * silent is never "missing".
+ */
 export async function checkLocalPrerequisites(): Promise<LocalPrerequisiteResult[]> {
   return Promise.all(
     LOCAL_PREREQUISITES.map(async (id) => {
+      if (id === "docker") return dockerPrerequisite(await dockerStatus());
       const probe = await runTool(LOCAL_PREREQUISITE_INFO[id].probe, { timeoutMs: 15_000 });
       return evaluatePrerequisite(id, probe);
     }),
@@ -128,6 +135,13 @@ export async function runLocalInstall(
     });
     if (plan.length > 0) {
       const missing = (await checkLocalPrerequisites()).find((result) => result.state !== "ready");
+      // A Docker that was only stopped can turn out too old once it answers:
+      // updating it restarts it, which the page asks about first.
+      if (missing?.id === "docker" && missing.state === "outdated" && !plan.includes("docker-upgrade")) {
+        throw new InstallFailure(
+          installMessage("dockerOutdatedVersion", { version: missing.version ?? "?", minimum: DOCKER_ENGINE_MINIMUM }),
+        );
+      }
       if (missing) {
         throw new InstallFailure(installMessage("toolStillMissing", { tool: LOCAL_PREREQUISITE_INFO[missing.id].name }));
       }

@@ -11,6 +11,7 @@ import {
   signedByDocker,
   supabaseCliAsset,
   toolchainPathEntries,
+  toolchainPathFallbacks,
   toolchainPlan,
 } from "./local-toolchain";
 import type { LocalPrerequisiteResult } from "./local-installer";
@@ -30,6 +31,12 @@ describe("toolchain plan", () => {
     ]);
     expect(toolchainPlan([ready("supabase"), { id: "docker", state: "outdated", version: "24.0.0" }])).toEqual(["docker-upgrade"]);
     expect(toolchainPlan([ready("supabase"), { id: "docker", state: "permission" }])).toEqual(["docker-grant"]);
+    expect(toolchainPlan([ready("supabase"), { id: "docker", state: "missing" }])).toEqual(["docker"]);
+  });
+
+  // MIN-1161: a Docker that answers slowly is waited for, never installed again.
+  it("starts an unresponsive Docker rather than installing it", () => {
+    expect(toolchainPlan([ready("supabase"), { id: "docker", state: "unresponsive" }])).toEqual(["docker-start"]);
   });
 });
 
@@ -75,6 +82,11 @@ describe("toolchain on this computer", () => {
       "C:\\Program Files\\Docker\\Docker\\resources\\bin",
     ]);
     expect(toolchainPathEntries("linux", "/home/c/.config/minddy/toolchain", "/home/c")).toHaveLength(1);
+  });
+
+  it("keeps Docker's and Homebrew's folders reachable when the login shell did not answer", () => {
+    expect(toolchainPathFallbacks("darwin")).toEqual(["/usr/local/bin", "/opt/homebrew/bin"]);
+    expect(toolchainPathFallbacks("win32")).toEqual([]);
   });
 
   it("asks once for root on Linux, quoting the person's names", () => {

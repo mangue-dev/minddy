@@ -37,9 +37,11 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * it carries that logic itself (about 7.5 KB unminified). Raised again for
  * MIN-1147: the shell installs, updates, backs up, restores and watches the
  * local instance itself (its Docker backend, runtime and menu, about 55 KB
- * unminified), where it used to start a clone's launcher.
+ * unminified), where it used to start a clone's launcher. Raised again for
+ * MIN-1161: the shell tells a slow Docker from a missing one, starts Docker
+ * Desktop without its window and logs why (about 8 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 270_000;
+const MAX_BUNDLE_BYTES = 280_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 
