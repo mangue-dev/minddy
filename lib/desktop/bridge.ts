@@ -47,6 +47,8 @@ export interface DesktopServerChoiceBridge {
   fixDocker(action: LocalDockerFix): Promise<{ error?: InstallMessage }>;
   onRuntimeStatus(handler: (status: LocalRuntimeStatus | null) => void): () => void;
   openToolDownload(tool: LocalPrerequisiteId): void;
+  /** Shows the local instance's logs, where a failure's command output is (MIN-1162). */
+  openLog(): void;
   /** Leave the page for the selected server, cancelling an installation in progress. */
   close(): void;
 }

@@ -20,7 +20,7 @@ import {
   type ObservedContainer,
 } from "@/lib/desktop/local-instance";
 import { IMAGE_SCHEMA_FILE, imageCompatibility, newestMigration, parseImageSchema } from "@/lib/desktop/local-image";
-import { installMessage, lastOutputLine, type InstallMessage } from "@/lib/desktop/local-installer";
+import { installMessage, kitProblemCode, lastOutputLine, type InstallMessage } from "@/lib/desktop/local-installer";
 import {
   appendLog,
   instanceBackupsDir,
@@ -72,8 +72,14 @@ export class BackendFailure extends Error {
   }
 }
 
-/** Turns a failed command into the message the person reads: a known Docker problem, else its last line. */
+/**
+ * Turns a failed command into the message the person reads: a situation the
+ * kit names, a known Docker problem, else `fallback`. The output itself goes
+ * to the logs with the failure, never to the page (MIN-1162).
+ */
 export function failureOf(result: RunResult, fallback: InstallMessage = installMessage("localStartFailed")): BackendFailure {
+  const named = kitProblemCode(result.output);
+  if (named) return new BackendFailure(installMessage(named), result.output);
   const problem = classifyDockerFailure(result.output);
   if (problem) {
     // The button the error screen offers for it (Docker started, upgraded,
@@ -82,8 +88,7 @@ export function failureOf(result: RunResult, fallback: InstallMessage = installM
     const failure = new BackendFailure(installMessage(problem), result.output);
     return fix ? Object.assign(failure, { fix }) : failure;
   }
-  const line = lastOutputLine(result.output);
-  return new BackendFailure(line ? { text: line } : fallback, result.output);
+  return new BackendFailure(fallback, result.output);
 }
 
 export type Report = (line: string) => void;

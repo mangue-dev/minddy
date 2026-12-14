@@ -1,7 +1,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import {
   BrowserWindow,
   Menu,
@@ -132,6 +132,7 @@ import {
   DEFAULT_INSTANCE_ID,
   forgetKeys,
   instanceBackupsDir,
+  instanceLogsDir,
   readInstance,
   removeInstanceFolder,
 } from "./local-instance-store";
@@ -446,6 +447,13 @@ function serverChoiceIpcHandlers() {
     },
     cancelInstall: cancelLocalInstall,
     openExternal: (url) => void openDesktopExternal(url),
+    // The runtime and backend logs of the instance the page is about, where a
+    // failure's command output went (MIN-1162).
+    openLog: () => {
+      const logs = instanceLogsDir({ id: DEFAULT_INSTANCE_ID });
+      mkdirSync(logs, { recursive: true, mode: 0o700 });
+      void shell.openPath(logs);
+    },
     close: () => {
       if (!mainWindow) return;
       cancelLocalInstall();

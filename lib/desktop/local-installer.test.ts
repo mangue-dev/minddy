@@ -5,8 +5,10 @@ import {
   evaluatePrerequisite,
   findWindowsExecutable,
   installerCommand,
+  kitProblemCode,
   lastOutputLine,
   loginShellPathProbe,
+  pageMessage,
   withAdminEmail,
   withConfigOverrides,
   withLocalOwnerAdmin,
@@ -115,5 +117,20 @@ describe("local installer processes", () => {
     expect(lastOutputLine("first\n\u001b[32mProgress: resolved 10\u001b[39m\n\n")).toBe("Progress: resolved 10");
     expect(lastOutputLine("\n  \n")).toBeUndefined();
     expect(lastOutputLine("x".repeat(400), 20)).toHaveLength(20);
+  });
+});
+
+describe("what the page shows (MIN-1162)", () => {
+  it("names a situation the kit marks with a catalog code, and only a catalog code", () => {
+    expect(kitProblemCode("Supabase bootstrap failed: … stopped. [minddy:localStackExposed]\n")).toBe("localStackExposed");
+    expect(kitProblemCode("[minddy:notACode]")).toBeNull();
+    expect(kitProblemCode("Error: port is already allocated")).toBeNull();
+  });
+
+  it("turns a printed line into nothing while running, and into a catalog failure when it failed", () => {
+    expect(pageMessage({ code: "dockerWaiting" }, false)).toEqual({ code: "dockerWaiting" });
+    expect(pageMessage({ text: "→ supabase start" }, false)).toBeUndefined();
+    expect(pageMessage({ text: "exit status 1" }, true)).toEqual({ code: "localStartFailed" });
+    expect(pageMessage(undefined, true)).toBeUndefined();
   });
 });

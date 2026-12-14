@@ -31,3 +31,5 @@ export function withLocalSupabaseSecrets(
 export function loopbackNetworkCreateArgs(networkId?: string): string[];
 export function networkBindsLoopback(options: unknown): boolean;
 export function exposedBindings(ports: unknown): string[];
+export function loopbackDockerWrapper(realDocker: string): string;
+export function kitProblem(code: string): string;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -16,10 +17,12 @@ import {
   exposedContainers,
   parseEnv,
   prepareLocalStackSecrets,
+  findExecutable,
+  prepareLoopbackDocker,
   reconcileLocalStack,
   runningTotp,
 } from "./bootstrap-supabase.mjs";
-import { LOCAL_NETWORK_ID, hasOwnLocalSecrets, parseLocalEnv } from "./local-supabase-secrets.mjs";
+import { LOCAL_NETWORK_ID, hasOwnLocalSecrets, loopbackDockerWrapper, parseLocalEnv } from "./local-supabase-secrets.mjs";
 import { EXPECTED_BUCKETS, parseArgs as parseStorageArgs } from "./reconcile-storage-buckets.mjs";
 import { checkLocalConfig, localDatabaseContainer, verificationSql } from "./verify-supabase-bootstrap.mjs";
 import { BASELINE_VERSION } from "./repair-squashed-migration-history.mjs";
@@ -231,16 +234,18 @@ function reconcile({
   ports = LOOPBACK_PORTS,
   portsAfterRestart = LOOPBACK_PORTS,
   dryRun = false,
+  loopbackPublish = true,
 } = {}) {
   let restarted = false;
   const calls = [];
   const logs = [];
-  const outcome = reconcileLocalStack({
+  const outcome = () => reconcileLocalStack({
     startArgs: ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")],
     dryRun,
     configText: TOTP_CONFIG,
     jwtSecret: "own-secret",
     env: { SUPABASE_NETWORK_ID: LOCAL_NETWORK_ID },
+    loopbackPublish,
     inspectEnv: (container) => {
       calls.push(["inspect", container]);
       return authEnv;
@@ -255,7 +260,14 @@ function reconcile({
     },
     log: (line) => logs.push(line),
   });
-  return { outcome, calls, logs };
+  let result;
+  let error;
+  try {
+    result = outcome();
+  } catch (caught) {
+    error = caught;
+  }
+  return { outcome: result, error, calls, logs };
 }
 
 const RESTART = [
@@ -279,24 +291,99 @@ test("a local stack still signing with another JWT secret is restarted with the 
   assert.doesNotMatch(logs.join("\n"), /super-secret|own-secret/, "secrets never reach the output");
 });
 
-test("a local stack publishing ports on every interface is restarted on the loopback network", () => {
-  const { outcome, calls, logs } = reconcile({
-    ports: {
-      supabase_db_minddy: { "5432/tcp": [{ HostIp: "0.0.0.0", HostPort: "54322" }, { HostIp: "::", HostPort: "54322" }] },
-      supabase_kong_minddy: { "8000/tcp": [{ HostIp: "127.0.0.1", HostPort: "54321" }] },
-    },
-  });
+const EVERY_INTERFACE = {
+  supabase_db_minddy: { "5432/tcp": [{ HostIp: "0.0.0.0", HostPort: "54322" }, { HostIp: "::", HostPort: "54322" }] },
+  supabase_kong_minddy: { "8000/tcp": [{ HostIp: "127.0.0.1", HostPort: "54321" }] },
+};
+
+test("a stack published on every interface is created again through the loopback wrapper", () => {
+  const { outcome, calls, logs } = reconcile({ ports: EVERY_INTERFACE });
   assert.equal(outcome, "restarted");
   assert.deepEqual(calls.slice(2), [...RESTART, ["ports", "minddy"]]);
   assert.match(logs.join("\n"), /supabase_db_minddy \(0\.0\.0\.0:54322, :::54322\)/);
-  assert.doesNotMatch(logs.join("\n"), /still publishes/);
 });
 
-test("a stack Docker keeps publishing beyond the loopback after the restart is reported", () => {
-  const exposed = { supabase_db_minddy: { "5432/tcp": [{ HostIp: "0.0.0.0", HostPort: "54322" }] } };
-  const { outcome, logs } = reconcile({ ports: exposed, portsAfterRestart: exposed });
+test("ports still published beyond the loopback after the restart stop the stack and fail with a catalog code", () => {
+  const { error, calls } = reconcile({ ports: EVERY_INTERFACE, portsAfterRestart: EVERY_INTERFACE });
+  assert.match(error?.message ?? "", /still publishes ports beyond this computer: supabase_db_minddy \(0\.0\.0\.0:54322, :::54322\)/);
+  assert.match(error.message, /\[minddy:localStackExposed\]$/);
+  assert.deepEqual(calls.slice(2), [...RESTART, ["ports", "minddy"], ["supabase", "stop", LOCAL_NETWORK_ID]]);
+  assert.equal(calls.filter((call) => call[1] === "start").length, 1, "one restart, never a loop");
+});
+
+test("without the wrapper, exposed ports are reported and the stack is not restarted for nothing", () => {
+  const { outcome, calls, logs } = reconcile({ ports: EVERY_INTERFACE, loopbackPublish: false });
+  assert.equal(outcome, "exposed");
+  assert.deepEqual(calls, [["inspect", "supabase_auth_minddy"], ["ports", "minddy"]]);
+  assert.match(logs.join("\n"), /publishes ports beyond this computer: supabase_db_minddy/);
+});
+
+test("without the wrapper, a restart for a setting reports ports it could not move", () => {
+  const { outcome, error, logs } = reconcile({
+    authEnv: ["GOTRUE_MFA_TOTP_ENROLL_ENABLED=false", "GOTRUE_MFA_TOTP_VERIFY_ENABLED=false"],
+    ports: EVERY_INTERFACE,
+    portsAfterRestart: EVERY_INTERFACE,
+    loopbackPublish: false,
+  });
+  assert.equal(error, undefined);
   assert.equal(outcome, "restarted");
-  assert.match(logs.join("\n"), /still publishes ports beyond this computer: supabase_db_minddy \(0\.0\.0\.0:54322\)/);
+  assert.match(logs.join("\n"), /still publishes ports beyond this computer/);
+});
+
+/** Runs the wrapper with a stand-in Docker that prints each argument on its own line. */
+function wrapped(args) {
+  const dir = mkdtempSync(join(tmpdir(), "minddy-wrapper-"));
+  try {
+    const fake = join(dir, "real docker's");
+    writeFileSync(fake, "#!/bin/sh\nfor a do printf '%s\\n' \"$a\"; done\n", { mode: 0o700 });
+    const wrapper = join(dir, "docker");
+    writeFileSync(wrapper, loopbackDockerWrapper(fake), { mode: 0o700 });
+    const result = spawnSync(wrapper, args, { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.split("\n").slice(0, -1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("the docker wrapper publishes create and run ports on the loopback and passes the rest through", { skip: process.platform === "win32" }, () => {
+  assert.deepEqual(
+    wrapped(["create", "--name", "supabase_kong_minddy", "-e", "KONG_DNS_ORDER=LAST,A", "-p", "54321:8000", "--publish", "54329:5432/udp", "-p", "8080", "image"]),
+    ["create", "--name", "supabase_kong_minddy", "-e", "KONG_DNS_ORDER=LAST,A", "-p", "127.0.0.1:54321:8000", "--publish", "127.0.0.1:54329:5432/udp", "-p", "127.0.0.1::8080", "image"],
+  );
+  assert.deepEqual(wrapped(["container", "run", "-p", "1:2", "image"]), ["container", "run", "-p", "127.0.0.1:1:2", "image"]);
+  // An address already given is kept, and so are values with spaces or quotes.
+  assert.deepEqual(wrapped(["run", "-p", "0.0.0.0:1:2", "--health-cmd", "curl -sf 'http://x' \"$HOME\"", "image"]), [
+    "run", "-p", "0.0.0.0:1:2", "--health-cmd", "curl -sf 'http://x' \"$HOME\"", "image",
+  ]);
+  // Other commands are untouched, `-p` included.
+  assert.deepEqual(wrapped(["exec", "db", "psql", "-p", "5432:1"]), ["exec", "db", "psql", "-p", "5432:1"]);
+  assert.deepEqual(wrapped([]), []);
+});
+
+test("the wrapper is written first on PATH, outside Windows, and removed after the run", () => {
+  assert.equal(prepareLoopbackDocker({ platform: "win32", pathValue: "/usr/bin" }), null);
+  assert.equal(prepareLoopbackDocker({ platform: "darwin", pathValue: "/nowhere", isExecutable: () => false }), null);
+  assert.equal(prepareLoopbackDocker({ platform: "darwin", dryRun: true }), null);
+  const root = mkdtempSync(join(tmpdir(), "minddy-loopback-"));
+  try {
+    const folder = join(root, "wrapper");
+    mkdirSync(folder);
+    const loopback = prepareLoopbackDocker({
+      platform: "linux",
+      pathValue: "relative:/opt/docker/bin",
+      isExecutable: (file) => file === "/opt/docker/bin/docker",
+      directory: () => folder,
+    });
+    assert.equal(loopback?.env.PATH, `${folder}:relative:/opt/docker/bin`);
+    assert.match(readFileSync(join(folder, "docker"), "utf8"), /exec '\/opt\/docker\/bin\/docker' "\$@"/);
+    assert.equal(statSync(join(folder, "docker")).mode & 0o777, 0o700);
+    loopback.dispose();
+    assert.equal(existsSync(folder), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+  assert.equal(findExecutable("docker", "/a:/b", { isExecutable: (file) => file.startsWith("/b"), skip: "/a" }), "/b/docker");
 });
 
 test("a local stack already on its own keys, TOTP and the loopback is not restarted", () => {

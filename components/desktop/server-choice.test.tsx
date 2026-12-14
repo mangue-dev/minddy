@@ -51,6 +51,7 @@ function serverChoice(overrides: Partial<DesktopServerChoiceBridge> = {}): Deskt
       return () => {};
     }),
     openToolDownload: vi.fn(),
+    openLog: vi.fn(),
     close: vi.fn(),
     ...overrides,
   };
@@ -229,9 +230,21 @@ describe("DesktopServerChoice", () => {
     expect(container.textContent).toContain(messages.DesktopWelcome.progressHeading);
     await click(messages.DesktopWelcome.cancel);
     expect(bridge.cancelInstall).toHaveBeenCalledOnce();
-    await act(async () => progress?.({ step: "start", state: "failed", detail: { text: "port 6463 is already in use" } }));
-    expect(container.textContent).toContain("port 6463 is already in use");
+    await act(async () => progress?.({ step: "start", state: "failed", detail: { code: "localStackExposed" } }));
+    expect(container.textContent).toContain(messages.DesktopWelcome.localStackExposed);
     expect(container.textContent).toContain(messages.DesktopWelcome.retry);
+    await click(messages.DesktopWelcome.viewLog);
+    expect(bridge.openLog).toHaveBeenCalledOnce();
+  });
+
+  it("never shows a line a command printed (MIN-1162)", async () => {
+    const bridge = serverChoice({
+      state: vi.fn().mockResolvedValue(choiceState({ installRunning: true })),
+    });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    await act(async () => progress?.({ step: "prepare", state: "running", detail: { text: "→ the running local Supabase stack publishes ports" } }));
+    expect(container.textContent).not.toContain("Supabase stack");
   });
 
   it("says why an installation was refused before any step", async () => {

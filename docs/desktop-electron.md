@@ -401,8 +401,11 @@ The page talks to the shell through `DesktopBridge.serverChoice`. The main
 process (`desktop/src/server-choice.ts`) answers it only from the main window's
 top frame on `minddy-app://welcome/`, so no server's page, Cloud's included,
 can reach it. The bridge carries an address, a tool id or a Docker fix from a
-fixed list, never a path. Installer and runtime messages travel as
-`DesktopWelcome` catalog codes or raw command lines; the page translates them.
+fixed list, never a path. Installer and runtime messages reach the page only
+as `DesktopWelcome` catalog codes, which it translates; a line a command
+printed goes to the instance's `runtime.log`, and the page's **View log** link
+opens that folder. A kit failure that the page should name ends with a
+`[minddy:<code>]` marker, which the shell maps to its catalog code.
 The runtime status (`starting`, `updating` with its step, or `failed` with the
 fix it offers) reaches the page through `onRuntimeStatus`, which shows the
 update steps or the failure with its button.
