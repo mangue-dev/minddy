@@ -141,6 +141,7 @@ function setup() {
       fixDocker: vi.fn(async () => ({})),
       cancelInstall: vi.fn(),
       openExternal: vi.fn(),
+      openLog: vi.fn(),
       close: vi.fn(),
     }),
     navigation: navigationHandlers<FakeEvent>(deps.navigation),
