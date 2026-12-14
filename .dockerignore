@@ -19,6 +19,9 @@ docs/**
 supabase/*
 !supabase/email-templates
 !supabase/email-templates/**
+# Read only to stamp the image with its newest migration (MIN-1160).
+!supabase/migrations
+!supabase/migrations/**
 .claude
 .deepsec
 tools

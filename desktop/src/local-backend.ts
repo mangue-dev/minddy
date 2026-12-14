@@ -19,6 +19,7 @@ import {
   type LocalInstanceState,
   type ObservedContainer,
 } from "@/lib/desktop/local-instance";
+import { IMAGE_SCHEMA_FILE, imageCompatibility, newestMigration, parseImageSchema } from "@/lib/desktop/local-image";
 import { installMessage, lastOutputLine, type InstallMessage } from "@/lib/desktop/local-installer";
 import {
   appendLog,
@@ -45,11 +46,16 @@ import { runTool, toolEnvironment, type RunResult } from "./local-toolchain";
  */
 
 /** Injected by `scripts/build-desktop.mjs` (see `scripts/desktop-self-host-kit.mjs`). */
-declare const __MINDDY_SERVER_IMAGE__: string;
-declare const __MINDDY_OPS_IMAGE__: string;
+declare const __MINDDY_SERVER_IMAGE__: string | null;
+declare const __MINDDY_OPS_IMAGE__: string | null;
 declare const __MINDDY_SCHEDULER_IMAGE__: string;
 declare const __MINDDY_SELF_HOSTING_RELEASE__: string;
 
+/**
+ * The server and operations images of the kit's own version; null in a
+ * development build that was not given images built from its tree, which
+ * then cannot install or update a local instance (MIN-1160).
+ */
 export const SERVER_IMAGE = __MINDDY_SERVER_IMAGE__;
 export const OPS_IMAGE = __MINDDY_OPS_IMAGE__;
 export const SCHEDULER_IMAGE = __MINDDY_SCHEDULER_IMAGE__;
@@ -93,7 +99,7 @@ export interface LocalBackend {
   /** Starts the database stack alone, its migrations untouched: what a backup before an update needs. */
   startDatabase(state: LocalInstanceState, signal: AbortSignal, report: Report): Promise<void>;
   /** Starts the database stack (applying migrations), then the server and the scheduler. */
-  start(state: LocalInstanceState, signal: AbortSignal, report: Report, options?: { image?: string }): Promise<void>;
+  start(state: LocalInstanceState, signal: AbortSignal, report: Report, options?: { image?: string | null }): Promise<void>;
   /** Stops the server, the scheduler and the database stack; the data stays in the volumes. */
   stop(state: LocalInstanceState): Promise<void>;
   status(state: LocalInstanceState): Promise<InstanceStatus>;
@@ -235,10 +241,48 @@ async function imagePresent(state: LocalInstanceState, image: string): Promise<b
   return (await docker(state, ["image", "inspect", "--format", "{{.Id}}", image], { timeoutMs: 30_000 })).ok;
 }
 
-async function pull(state: LocalInstanceState, image: string, signal: AbortSignal, report: Report): Promise<void> {
-  if (await imagePresent(state, image)) return;
+/** The image, present on this computer; a build without one stops here with the reason. */
+async function pull(state: LocalInstanceState, image: string | null, signal: AbortSignal, report: Report): Promise<string> {
+  if (!image) throw new BackendFailure(installMessage("serverImageMissing"));
+  if (await imagePresent(state, image)) return image;
   const result = await docker(state, ["pull", image], { signal, timeoutMs: 60 * 60_000, report });
   if (!result.ok) throw failureOf(result, installMessage("dockerPullFailed"));
+  return image;
+}
+
+/** The newest migration of the kit the app ships. */
+function kitSchema(): string {
+  const migrations = Object.keys(verifiedKit().files)
+    .filter((file) => file.startsWith("supabase/migrations/"))
+    .map((file) => file.slice("supabase/migrations/".length));
+  const newest = newestMigration(migrations);
+  if (!newest) throw new BackendFailure(installMessage("kitInvalid"));
+  return newest;
+}
+
+/**
+ * Refuses a server image older than the kit's migrations, before they run
+ * (MIN-1160): the image's newest migration is stamped in it by the
+ * Dockerfile, and an image without the stamp predates the check.
+ */
+async function ensureImageMatchesKit(state: LocalInstanceState, image: string): Promise<void> {
+  const read = await docker(
+    state,
+    ["run", "--rm", "--network", "none", "--entrypoint", "cat", image, IMAGE_SCHEMA_FILE],
+    { timeoutMs: 60_000 },
+  );
+  const imageSchema = read.ok ? parseImageSchema(read.stdout) : null;
+  const kit = kitSchema();
+  const verdict = imageCompatibility(imageSchema, kit);
+  appendLog(state, BACKEND_LOG, `image ${image}: schema ${imageSchema ?? "unknown"}, kit ${kit} → ${verdict}`);
+  if (verdict !== "compatible") throw new BackendFailure(installMessage("serverImageTooOld"), read.output);
+}
+
+/** What the server reports in Administration › Instance: the image it runs and its id. */
+async function imageIdentity(state: LocalInstanceState, image: string): Promise<Record<string, string>> {
+  const inspect = await docker(state, ["image", "inspect", "--format", "{{.Id}}", image], { timeoutMs: 30_000 });
+  const id = inspect.ok ? inspect.stdout.trim() : "";
+  return { MINDDY_SERVER_IMAGE: image, ...(/^sha256:[0-9a-f]{64}$/.test(id) ? { MINDDY_SERVER_IMAGE_ID: id } : {}) };
 }
 
 async function listContainers(state: LocalInstanceState): Promise<ObservedContainer[]> {
@@ -303,7 +347,7 @@ async function startContainers(state: LocalInstanceState, image: string, signal:
     // Docker reads the file on this computer; it is written only for this
     // start and holds what `.env.local` already holds.
     const envFile = path.join(instanceDir(state.id), ".server.env");
-    writeFileAtomic(envFile, appContainerEnvironment(readFileSync(instanceEnvFile(state), "utf8"), state));
+    writeFileAtomic(envFile, appContainerEnvironment(readFileSync(instanceEnvFile(state), "utf8"), state, await imageIdentity(state, image)));
     try {
       const result = await docker(
         state,
@@ -351,7 +395,10 @@ async function bootstrap(state: LocalInstanceState, signal: AbortSignal, report:
 
 export const dockerCliBackend: LocalBackend = {
   async install(state, signal, report) {
-    for (const image of [SERVER_IMAGE, SCHEDULER_IMAGE]) await pull(state, image, signal, report);
+    const server = await pull(state, SERVER_IMAGE, signal, report);
+    await pull(state, SCHEDULER_IMAGE, signal, report);
+    // Before anything migrates: the kit's schema must not be ahead of the server.
+    await ensureImageMatchesKit(state, server);
     mkdirSync(instanceBackupsDir(state), { recursive: true, mode: 0o700 });
     ensureBackupPassphrase(state);
   },
@@ -365,8 +412,7 @@ export const dockerCliBackend: LocalBackend = {
   },
 
   async start(state, signal, report, options = {}) {
-    const image = options.image ?? SERVER_IMAGE;
-    await pull(state, image, signal, report);
+    const image = await pull(state, options.image ?? SERVER_IMAGE, signal, report);
     await pull(state, SCHEDULER_IMAGE, signal, report);
     await bootstrap(state, signal, report);
     await startContainers(state, image, signal, report);
@@ -396,7 +442,7 @@ export const dockerCliBackend: LocalBackend = {
     const backups = instanceBackupsDir(state);
     mkdirSync(backups, { recursive: true, mode: 0o700 });
     const passphrase = ensureBackupPassphrase(state);
-    await pull(state, OPS_IMAGE, signal, report);
+    const ops = await pull(state, OPS_IMAGE, signal, report);
     const result = await docker(
       state,
       [
@@ -411,7 +457,7 @@ export const dockerCliBackend: LocalBackend = {
         "--volume", `${passphrase}:/srv/minddy-config/backup.passphrase:ro`,
         "--volume", `${backups}:/srv/minddy-backups`,
         "--volume", `supabase_storage_${state.projectId}:/srv/minddy-storage/storage:ro`,
-        OPS_IMAGE, "backup", "--output", "/srv/minddy-backups",
+        ops, "backup", "--output", "/srv/minddy-backups",
         "--storage", "/srv/minddy-storage/storage",
         "--passphrase-file", "/srv/minddy-config/backup.passphrase",
       ],
@@ -440,7 +486,7 @@ export const dockerCliBackend: LocalBackend = {
     // in the current project's volumes until the person removes it.
     const next: LocalInstanceState = { ...state, projectId: newProjectId(randomBytes(4).toString("hex")) };
     try {
-      await pull(state, OPS_IMAGE, signal, report);
+      const ops = await pull(state, OPS_IMAGE, signal, report);
       report("Opening the archive and checking every file.");
       const open = await docker(
         state,
@@ -451,7 +497,7 @@ export const dockerCliBackend: LocalBackend = {
           "--volume", `${path.dirname(archive)}:/srv/minddy-archive:ro`,
           "--volume", `${passphrase}:/srv/minddy-config/backup.passphrase:ro`,
           "--volume", `${work}:/srv/minddy-work`,
-          OPS_IMAGE, "backup-open", `/srv/minddy-archive/${path.basename(archive)}`,
+          ops, "backup-open", `/srv/minddy-archive/${path.basename(archive)}`,
           "--into", "/srv/minddy-work/archive", "--passphrase-file", "/srv/minddy-config/backup.passphrase",
         ],
         { signal, timeoutMs: 60 * 60_000, report },
@@ -486,7 +532,7 @@ export const dockerCliBackend: LocalBackend = {
           "--env", "MINDDY_BACKUP_DB_URL", "--env", "MINDDY_RESTORE_MIGRATE_URL",
           "--volume", `${path.join(work, "minddy.env")}:/srv/minddy-config/minddy.env:ro`,
           "--volume", `${opened}:/srv/minddy-work/archive:ro`,
-          OPS_IMAGE, "restore-database", "/srv/minddy-work/archive",
+          ops, "restore-database", "/srv/minddy-work/archive",
         ],
         {
           signal,
@@ -506,7 +552,7 @@ export const dockerCliBackend: LocalBackend = {
             "run", "--rm", "--network", "none", "--user", "0:0", "--entrypoint", "cp",
             "--volume", `${path.join(opened, "storage")}:/srv/minddy-storage-archive:ro`,
             "--volume", `supabase_storage_${next.projectId}:/srv/minddy-storage`,
-            OPS_IMAGE, "-a", "/srv/minddy-storage-archive/.", "/srv/minddy-storage/",
+            ops, "-a", "/srv/minddy-storage-archive/.", "/srv/minddy-storage/",
           ],
           { signal, timeoutMs: 60 * 60_000 },
         );
