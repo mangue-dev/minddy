@@ -15,6 +15,7 @@
 !scripts/self-hosting-encryption.mjs
 !scripts/bootstrap-supabase.mjs
 !scripts/local-supabase-secrets.mjs
+!scripts/docker-loopback-proxy.mjs
 !scripts/prepare-self-hosted-functions.mjs
 !scripts/reconcile-storage-buckets.mjs
 !scripts/verify-supabase-bootstrap.mjs

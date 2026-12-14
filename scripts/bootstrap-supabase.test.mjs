@@ -17,6 +17,7 @@ import {
   exposedContainers,
   parseEnv,
   prepareLocalStackSecrets,
+  currentDockerHost,
   findExecutable,
   prepareLoopbackDocker,
   reconcileLocalStack,
@@ -361,15 +362,14 @@ test("the docker wrapper publishes create and run ports on the loopback and pass
   assert.deepEqual(wrapped([]), []);
 });
 
-test("the wrapper is written first on PATH, outside Windows, and removed after the run", () => {
-  assert.equal(prepareLoopbackDocker({ platform: "win32", pathValue: "/usr/bin" }), null);
-  assert.equal(prepareLoopbackDocker({ platform: "darwin", pathValue: "/nowhere", isExecutable: () => false }), null);
-  assert.equal(prepareLoopbackDocker({ platform: "darwin", dryRun: true }), null);
+test("the wrapper is written first on PATH, outside Windows, and removed after the run", async () => {
+  assert.equal(await prepareLoopbackDocker({ platform: "darwin", pathValue: "/nowhere", isExecutable: () => false }), null);
+  assert.equal(await prepareLoopbackDocker({ platform: "darwin", dryRun: true }), null);
   const root = mkdtempSync(join(tmpdir(), "minddy-loopback-"));
   try {
     const folder = join(root, "wrapper");
     mkdirSync(folder);
-    const loopback = prepareLoopbackDocker({
+    const loopback = await prepareLoopbackDocker({
       platform: "linux",
       pathValue: "relative:/opt/docker/bin",
       isExecutable: (file) => file === "/opt/docker/bin/docker",
@@ -378,12 +378,50 @@ test("the wrapper is written first on PATH, outside Windows, and removed after t
     assert.equal(loopback?.env.PATH, `${folder}:relative:/opt/docker/bin`);
     assert.match(readFileSync(join(folder, "docker"), "utf8"), /exec '\/opt\/docker\/bin\/docker' "\$@"/);
     assert.equal(statSync(join(folder, "docker")).mode & 0o777, 0o700);
-    loopback.dispose();
+    await loopback.dispose();
     assert.equal(existsSync(folder), false);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
   assert.equal(findExecutable("docker", "/a:/b", { isExecutable: (file) => file.startsWith("/b"), skip: "/a" }), "/b/docker");
+});
+
+test("on Windows the CLI reaches Docker through the loopback proxy, stopped after the run", async () => {
+  const started = [];
+  let stopped = 0;
+  const startProxy = async (options) => {
+    started.push(options);
+    return { stop: async () => void stopped++ };
+  };
+  const loopback = await prepareLoopbackDocker({
+    platform: "win32",
+    dockerHost: () => "npipe:////./pipe/dockerDesktopLinuxEngine",
+    startProxy,
+  });
+  assert.equal(started.length, 1);
+  assert.equal(started[0].upstream, "\\\\.\\pipe\\dockerDesktopLinuxEngine");
+  assert.match(started[0].socketPath, /^\\\\\.\\pipe\\minddy-docker-[0-9a-f]{24}$/);
+  assert.match(loopback?.env.DOCKER_HOST ?? "", /^npipe:\/\/\/\/\.\/pipe\/minddy-docker-[0-9a-f]{24}$/);
+  assert.equal(loopback.env.DOCKER_HOST.slice(-24), started[0].socketPath.slice(-24));
+  assert.equal(loopback.env.PATH, undefined);
+  await loopback.dispose();
+  assert.equal(stopped, 1);
+
+  // A TCP endpoint may need TLS, which the proxy does not speak: no proxy.
+  assert.equal(await prepareLoopbackDocker({ platform: "win32", dockerHost: () => "tcp://localhost:2375", startProxy }), null);
+  assert.equal(await prepareLoopbackDocker({ platform: "win32", dockerHost: () => null, startProxy }), null);
+  assert.equal(await prepareLoopbackDocker({ platform: "win32", dryRun: true, startProxy }), null);
+  assert.equal(started.length, 1);
+});
+
+test("the Docker endpoint comes from DOCKER_HOST, else from the current context", () => {
+  const never = () => assert.fail("docker context inspect ran");
+  assert.equal(currentDockerHost({ env: { DOCKER_HOST: "unix:///x.sock" }, spawn: never }), "unix:///x.sock");
+  assert.equal(
+    currentDockerHost({ env: {}, spawn: () => ({ status: 0, stdout: "npipe:////./pipe/docker_engine\r\n" }) }),
+    "npipe:////./pipe/docker_engine",
+  );
+  assert.equal(currentDockerHost({ env: {}, spawn: () => ({ status: 1, stdout: "" }) }), null);
 });
 
 test("a local stack already on its own keys, TOTP and the loopback is not restarted", () => {

@@ -69,7 +69,7 @@ COPY deploy/self-hosted/compatibility.json deploy/self-hosted/functions-bundle.j
 COPY supabase/migrations supabase/migrations
 COPY scripts/self-hosting-ops.mjs scripts/self-hosting-install.mjs scripts/self-hosting-doctor.mjs \
      scripts/self-hosting-migrate.mjs scripts/self-hosting-encryption.mjs scripts/bootstrap-supabase.mjs \
-     scripts/local-supabase-secrets.mjs scripts/prepare-self-hosted-functions.mjs \
+     scripts/local-supabase-secrets.mjs scripts/docker-loopback-proxy.mjs scripts/prepare-self-hosted-functions.mjs \
      scripts/reconcile-storage-buckets.mjs scripts/verify-supabase-bootstrap.mjs \
      scripts/self-hosting-backup.mjs scripts/rewrap-data-root.mjs scripts/self-host-root.mjs scripts/
 # The backup verification opens a sample of data keys with the archived root key.

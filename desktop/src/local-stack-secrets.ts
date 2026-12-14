@@ -58,8 +58,8 @@ export async function prepareLocalStackSecrets(root: string, { notify = true } =
 /**
  * Creates the network whose published ports default to this computer. Docker
  * Desktop ignores that default (MIN-1162): the bootstrap's `docker` wrapper
- * gives each port 127.0.0.1 itself, and the network still covers an engine
- * that honors it.
+ * (its Docker API proxy on Windows, MIN-1174) gives each port 127.0.0.1
+ * itself, and the network still covers an engine that honors it.
  */
 async function ensureLoopbackNetwork(root: string): Promise<void> {
   const existing = await runTool(["docker", "network", "inspect", LOCAL_NETWORK_ID], { cwd: root, timeoutMs: 30_000 });
