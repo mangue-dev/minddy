@@ -20,7 +20,7 @@ import {
   type LocalInstanceState,
   type UpdateStep,
 } from "@/lib/desktop/local-instance";
-import { MANAGED_INSTALL_MARKER, installMessage, withLocalOwnerAdmin } from "@/lib/desktop/local-installer";
+import { MANAGED_INSTALL_MARKER, installMessage, pageMessage, withLocalOwnerAdmin } from "@/lib/desktop/local-installer";
 import type { LocalRuntimeStatus } from "@/lib/desktop/server-choice";
 import {
   BackendFailure,
@@ -37,6 +37,7 @@ import {
   instanceDir,
   instancesRoot,
   readInstance,
+  RUNTIME_LOG,
   readLog,
   writeFileAtomic,
   writeInstance,
@@ -47,7 +48,6 @@ import { ensureDockerRunning, logDockerTo, runTool, toolchainPathPrefix } from "
 
 export const LOCAL_SELF_HOST_ORIGIN = LOCAL_INSTANCE_ORIGIN;
 const LOCAL_RUNTIME_FILE = "local-runtime.json";
-const RUNTIME_LOG = "runtime.log";
 
 // Why the app started, waited for or installed Docker, in the instance's log
 // and so in its diagnostic (MIN-1161): the running instance's, else the default one.
@@ -215,7 +215,16 @@ export function onLocalRuntimeStatus(listener: (status: LocalRuntimeStatus | nul
   statusListener = listener;
 }
 
+/**
+ * The page shows catalog messages only (MIN-1162): a command's own line stays
+ * in `runtime.log`, which every caller writes before reporting.
+ */
 function setStatus(next: LocalRuntimeStatus | null): void {
+  if (next?.detail) {
+    const { detail, ...rest } = next;
+    const shown = pageMessage(detail, next.phase === "failed");
+    next = shown ? { ...rest, detail: shown } : rest;
+  }
   status = next;
   statusListener(next);
 }
@@ -264,10 +273,8 @@ async function requireDocker(signal: AbortSignal): Promise<void> {
  * in the instance's backups folder whatever happens.
  */
 async function updateInstance(state: LocalInstanceState, signal: AbortSignal): Promise<LocalInstanceState> {
-  const report = (step: UpdateStep) => (line: string) => {
-    log(state, line);
-    setStatus({ phase: "updating", step, release: SERVER_RELEASE, detail: { text: line } });
-  };
+  // A command's lines go to the log; the page shows the step.
+  const report = (line: string) => log(state, line);
   const step = (name: UpdateStep) => {
     log(state, `update to ${SERVER_RELEASE}: ${name}`);
     setStatus({ phase: "updating", step: name, release: SERVER_RELEASE });
@@ -277,19 +284,19 @@ async function updateInstance(state: LocalInstanceState, signal: AbortSignal): P
   step("backup");
   // A hot backup needs the database: its stack starts as it is, migrations
   // untouched. No backup, no update: the data is never changed without one.
-  await backend.startDatabase(state, signal, report("backup"));
-  const archive = await backend.dump(state, signal, report("backup"));
+  await backend.startDatabase(state, signal, report);
+  const archive = await backend.dump(state, signal, report);
   log(state, `backup before the update: ${archive}`);
 
   step("pull");
-  await backend.install(state, signal, report("pull"));
+  await backend.install(state, signal, report);
 
   step("migrate");
-  await backend.migrate(state, signal, report("migrate"));
+  await backend.migrate(state, signal, report);
 
   try {
     step("start");
-    await backend.start(state, signal, report("start"), { image: SERVER_IMAGE });
+    await backend.start(state, signal, report, { image: SERVER_IMAGE });
     step("check");
     await waitForHealth(state, signal);
   } catch (error) {
@@ -298,7 +305,7 @@ async function updateInstance(state: LocalInstanceState, signal: AbortSignal): P
     if (signal.aborted) throw error;
     if (state.image && state.image !== SERVER_IMAGE) {
       log(state, `the new server did not start or answer; starting ${state.image} again.`);
-      await backend.start(state, signal, report("check"), { image: state.image }).catch(() => undefined);
+      await backend.start(state, signal, report, { image: state.image }).catch(() => undefined);
       throw new BackendFailure(installMessage("updateRolledBack", { release: SERVER_RELEASE }), error instanceof BackendFailure ? error.output : "");
     }
     throw error;
@@ -324,10 +331,7 @@ async function startInstance(id: string, signal: AbortSignal): Promise<void> {
   if (needsUpdate(state, SERVER_RELEASE, SERVER_IMAGE)) {
     current = await updateInstance(state, signal);
   } else {
-    await backend.start(state, signal, (line) => {
-      log(state, line);
-      setStatus({ phase: "starting", detail: { text: line } });
-    }, { image: state.image ?? SERVER_IMAGE });
+    await backend.start(state, signal, (line) => log(state, line), { image: state.image ?? SERVER_IMAGE });
     await waitForHealth(state, signal);
     if (state.release === null || state.image === null) {
       current = { ...state, release: SERVER_RELEASE, image: SERVER_IMAGE };
@@ -398,7 +402,7 @@ function startManaged(root: string): Promise<void> {
         setStatus({
           phase: "failed",
           step: status?.step,
-          detail: failure?.detail ?? (error instanceof Error ? { text: error.message } : installMessage("localStartFailed")),
+          detail: failure?.detail ?? installMessage("localStartFailed"),
           fix: (error as { fix?: LocalRuntimeStatus["fix"] }).fix ?? (failure ? "retry" : undefined),
         });
         const state = readInstance(id);
@@ -488,10 +492,7 @@ export async function restoreLocalInstance(archive: string, passphrase?: string)
   setStatus({ phase: "starting" });
   const controller = new AbortController();
   try {
-    const restored = await backend.restore(state, archive, controller.signal, (line) => {
-      log(state, line);
-      setStatus({ phase: "starting", detail: { text: line } });
-    }, { passphrase });
+    const restored = await backend.restore(state, archive, controller.signal, (line) => log(state, line), { passphrase });
     writeInstance({ ...restored, release: SERVER_RELEASE, image: SERVER_IMAGE });
     log(restored, `restored ${path.basename(archive)}; the previous data stays in project ${state.projectId}.`);
   } catch (error) {

@@ -313,6 +313,9 @@ export function removeInstanceFolder(id: string): void {
 // Logs
 // ---------------------------------------------------------------------------
 
+/** The log of what the app did with the instance: starts, updates, failures. */
+export const RUNTIME_LOG = "runtime.log";
+
 /** Appends to one of the instance's logs, rotating it past `LOG_ROTATE_BYTES`. */
 export function appendLog(state: Pick<LocalInstanceState, "id">, name: string, text: string): void {
   try {

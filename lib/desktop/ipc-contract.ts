@@ -102,6 +102,7 @@ interface SendChannels {
   "minddy:install-update": [];
   "minddy:server-choice:cancel-install": [];
   "minddy:server-choice:tool-download": [tool: LocalPrerequisiteId];
+  "minddy:server-choice:open-log": [];
   "minddy:server-choice:close": [];
 }
 
@@ -261,6 +262,8 @@ export const DESKTOP_IPC: Contract = {
   "minddy:server-choice:tool-download": send("welcome", ([tool]) =>
     LOCAL_PREREQUISITES.includes(tool as LocalPrerequisiteId) ? [tool as LocalPrerequisiteId] : null,
   ),
+  // The local instance's own logs folder, never a path from the page.
+  "minddy:server-choice:open-log": send("welcome", noArgs),
   "minddy:server-choice:close": send("welcome", noArgs),
 
   "minddy:window-material-state": {

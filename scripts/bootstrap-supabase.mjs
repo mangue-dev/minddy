@@ -25,6 +25,9 @@ import {
   SERVICE_ROLE_KEY,
   NETWORK_ID_KEY,
   exposedBindings,
+  LOOPBACK_ADDRESS,
+  kitProblem,
+  loopbackDockerWrapper,
   loopbackNetworkCreateArgs,
   networkBindsLoopback,
   withLocalSupabaseSecrets,
@@ -33,8 +36,20 @@ import { migrate, psqlDatabase } from "./self-hosting-migrate.mjs";
 import { reconcileBuckets } from "./reconcile-storage-buckets.mjs";
 import { selfHostRoot } from "./self-host-root.mjs";
 import { verifyInstance } from "./verify-supabase-bootstrap.mjs";
-import { chmodSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, dirname, resolve } from "node:path";
+import {
+  accessSync,
+  chmodSync,
+  constants as fsConstants,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 
@@ -412,10 +427,17 @@ export function exposedContainers(portsByContainer) {
  *   refuses TOTP enrollment, and with it the admin dashboard;
  * - the installation's JWT secret (MIN-1142): a stack started with the CLI's
  *   public secret keeps accepting keys anyone can sign;
- * - the published ports (MIN-1142): a stack started outside the loopback
- *   network answers the local network.
+ * - the published ports (MIN-1142, MIN-1162): a stack published beyond the
+ *   loopback answers the local network.
  *
- * On any difference the stack is stopped and started again, once.
+ * The stack is stopped and started again, once, only when that can change
+ * something: a setting the running containers miss, or ports that the
+ * loopback `docker` wrapper (`loopbackPublish`) will publish on 127.0.0.1
+ * when the CLI creates the containers again. Ports still published beyond
+ * the loopback after that fail the bootstrap: the database must not answer
+ * the network. Without the wrapper (Windows) they are reported, and the
+ * stack keeps running as it is rather than restarting for nothing.
+ *
  * `supabase stop` without `--no-backup` keeps the data in its Docker volumes.
  */
 export function reconcileLocalStack({
@@ -424,6 +446,7 @@ export function reconcileLocalStack({
   configText = readFileSync(CONFIG_FILE, "utf8"),
   jwtSecret = null,
   env = {},
+  loopbackPublish = false,
   inspectEnv = inspectContainerEnv,
   inspectPorts = inspectPublishedPorts,
   exec = run,
@@ -446,8 +469,14 @@ export function reconcileLocalStack({
   }
   const projectId = localProjectId(configText);
   const exposed = projectId ? exposedContainers(inspectPorts(projectId)) : [];
-  if (exposed.length > 0) reasons.push(`publishes ports beyond this computer: ${exposed.join("; ")}`);
-  if (reasons.length === 0) return Array.isArray(authEnv) ? "current" : "unknown";
+  if (exposed.length > 0 && loopbackPublish) reasons.push(`publishes ports beyond this computer: ${exposed.join("; ")}`);
+  if (reasons.length === 0) {
+    if (exposed.length > 0) {
+      log(`⚠ the local Supabase stack publishes ports beyond this computer: ${exposed.join("; ")}. Block these ports in the firewall.`);
+      return "exposed";
+    }
+    return Array.isArray(authEnv) ? "current" : "unknown";
+  }
   log(
     `→ the running local Supabase stack ${reasons.join(", and ")}. ` +
       "Restarting it to apply this installation's settings; the data stays in its Docker volumes."
@@ -456,12 +485,61 @@ export function reconcileLocalStack({
   exec("supabase", startArgs, { env });
   const stillExposed = projectId ? exposedContainers(inspectPorts(projectId)) : [];
   if (stillExposed.length > 0) {
-    log(
-      `⚠ the local Supabase stack still publishes ports beyond this computer: ${stillExposed.join("; ")}. ` +
-        "Docker did not apply the loopback network; block these ports in the firewall."
-    );
+    const message = `the local Supabase stack still publishes ports beyond this computer: ${stillExposed.join("; ")}.`;
+    if (loopbackPublish) {
+      // Stopped rather than left answering the network; the data stays in its volumes.
+      exec("supabase", ["stop"], { env });
+      fail(`${message} Docker did not publish them on ${LOOPBACK_ADDRESS}, so the stack was stopped. ${kitProblem("localStackExposed")}`);
+    }
+    log(`⚠ ${message} Block these ports in the firewall.`);
   }
   return "restarted";
+}
+
+/** Whether `file` is a file this account may run. */
+function isExecutableFile(file) {
+  try {
+    accessSync(file, fsConstants.X_OK);
+    return statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** The first `name` on `pathValue` this account may run, skipping `skip`; null when there is none. */
+export function findExecutable(name, pathValue, { skip = null, isExecutable = isExecutableFile } = {}) {
+  for (const folder of (pathValue ?? "").split(delimiter)) {
+    // A relative entry would resolve against the working folder.
+    if (!folder || !isAbsolute(folder) || folder === skip) continue;
+    const candidate = join(folder, name);
+    if (isExecutable(candidate)) return candidate;
+  }
+  return null;
+}
+
+/**
+ * MIN-1162 — writes the loopback `docker` wrapper (`loopbackDockerWrapper`)
+ * to a private folder of its own, for the Supabase CLI commands of one run.
+ * Returns the environment that puts it first on PATH and `dispose`, which
+ * removes it; null on Windows, where the CLI looks up `docker.exe` and no
+ * script can stand in for it, and when no Docker command is on PATH.
+ */
+export function prepareLoopbackDocker({
+  platform = process.platform,
+  pathValue = process.env.PATH,
+  dryRun = false,
+  isExecutable = isExecutableFile,
+  directory = () => mkdtempSync(join(tmpdir(), "minddy-docker-")),
+} = {}) {
+  if (dryRun || platform === "win32") return null;
+  const realDocker = findExecutable("docker", pathValue, { isExecutable });
+  if (!realDocker) return null;
+  const folder = directory();
+  writeFileSync(join(folder, "docker"), loopbackDockerWrapper(realDocker), { mode: 0o700 });
+  return {
+    env: { PATH: [folder, pathValue].filter(Boolean).join(delimiter) },
+    dispose: () => rmSync(folder, { recursive: true, force: true }),
+  };
 }
 
 /**
@@ -571,11 +649,22 @@ async function reconcileAndVerify({ dbUrl, appValues, dryRun, local }) {
 export async function startStack(argv = []) {
   const options = parseArgs(argv);
   const { secrets } = prepareLocalStackSecrets(options.envFile, { dryRun: options.dryRun });
-  const stackEnv = Object.fromEntries(LOCAL_STACK_KEYS.map((key) => [key, secrets[key]]));
-  ensureLoopbackNetwork(stackEnv[NETWORK_ID_KEY], { dryRun: options.dryRun });
-  const startArgs = ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")];
-  run("supabase", startArgs, { dryRun: options.dryRun, env: stackEnv });
-  reconcileLocalStack({ startArgs, dryRun: options.dryRun, jwtSecret: secrets[JWT_SECRET_KEY], env: stackEnv });
+  const loopback = prepareLoopbackDocker({ dryRun: options.dryRun });
+  const stackEnv = { ...Object.fromEntries(LOCAL_STACK_KEYS.map((key) => [key, secrets[key]])), ...loopback?.env };
+  try {
+    ensureLoopbackNetwork(stackEnv[NETWORK_ID_KEY], { dryRun: options.dryRun });
+    const startArgs = ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")];
+    run("supabase", startArgs, { dryRun: options.dryRun, env: stackEnv });
+    reconcileLocalStack({
+      startArgs,
+      dryRun: options.dryRun,
+      jwtSecret: secrets[JWT_SECRET_KEY],
+      env: stackEnv,
+      loopbackPublish: Boolean(loopback),
+    });
+  } finally {
+    loopback?.dispose();
+  }
   console.log("✓ Supabase stack started.");
 }
 
@@ -613,8 +702,21 @@ export async function main(argv = process.argv.slice(2)) {
       const startArgs = options.minimal
         ? ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")]
         : ["start"];
-      run("supabase", startArgs, { dryRun: options.dryRun, env: stackEnv });
-      reconcileLocalStack({ startArgs, dryRun: options.dryRun, jwtSecret: secrets[JWT_SECRET_KEY], env: stackEnv });
+      // MIN-1162: the containers this start creates publish on the loopback.
+      const loopback = prepareLoopbackDocker({ dryRun: options.dryRun });
+      const startEnv = { ...stackEnv, ...loopback?.env };
+      try {
+        run("supabase", startArgs, { dryRun: options.dryRun, env: startEnv });
+        reconcileLocalStack({
+          startArgs,
+          dryRun: options.dryRun,
+          jwtSecret: secrets[JWT_SECRET_KEY],
+          env: startEnv,
+          loopbackPublish: Boolean(loopback),
+        });
+      } finally {
+        loopback?.dispose();
+      }
     }
     const status = readLocalStatus({ dryRun: options.dryRun, env: stackEnv });
     if (!options.dryRun && (status.ANON_KEY !== secrets[ANON_KEY] || status.SERVICE_ROLE_KEY !== secrets[SERVICE_ROLE_KEY])) {

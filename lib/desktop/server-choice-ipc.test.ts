@@ -40,6 +40,7 @@ function dependencies() {
     fixDocker: vi.fn().mockResolvedValue({}),
     cancelInstall: vi.fn(),
     openExternal: vi.fn(),
+    openLog: vi.fn(),
     close: vi.fn(),
   };
 }
@@ -84,6 +85,27 @@ describe("server choice IPC", () => {
     const report = deps.install.mock.calls[0][0] as (progress: unknown) => void;
     report({ step: "image", state: "running" });
     expect(contents.send).toHaveBeenCalledWith("minddy:server-choice:progress", { step: "image", state: "running" });
+  });
+
+  it("sends the page catalog messages only, and opens the logs (MIN-1162)", async () => {
+    const { deps, handler } = await setup();
+    const event = { sender: contents, senderFrame: mainFrame };
+    deps.install.mockImplementationOnce(async (report: (progress: unknown) => void) => {
+      report({ step: "prepare", state: "running", detail: { text: "→ supabase start" } });
+      report({ step: "prepare", state: "failed", detail: { text: "exit status 1" } });
+      return { error: { text: "exit status 1" } };
+    });
+    expect(await handler("install")(event)).toEqual({ error: { code: "localStartFailed" } });
+    expect(contents.send).toHaveBeenCalledWith("minddy:server-choice:progress", { step: "prepare", state: "running" });
+    expect(contents.send).toHaveBeenCalledWith("minddy:server-choice:progress", {
+      step: "prepare",
+      state: "failed",
+      detail: { code: "localStartFailed" },
+    });
+    deps.retryRuntime.mockResolvedValueOnce({ error: { code: "localStackExposed" } });
+    expect(await handler("runtime-retry")(event)).toEqual({ error: { code: "localStackExposed" } });
+    handler("open-log")(event);
+    expect(deps.openLog).toHaveBeenCalledOnce();
   });
 
   it("runs only the Docker fixes of its closed list (MIN-1147)", async () => {

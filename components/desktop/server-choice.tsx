@@ -108,10 +108,26 @@ function requirementLabel(t: T, result: LocalPrerequisiteResult): ReactNode {
   }
 }
 
+/**
+ * A message in the page's language. A line a command printed is never shown
+ * (MIN-1162): the main process sends catalog messages, and the log has the rest.
+ */
 function say(t: T, message: InstallMessage | undefined): string {
-  if (!message) return "";
-  if ("text" in message) return message.text;
+  if (!message || "text" in message) return "";
   return t(message.code, message.values);
+}
+
+/** Opens the local instance's logs, where a failure's details are. */
+function LogLink({ t, bridge }: { t: T; bridge: DesktopServerChoiceBridge }) {
+  return (
+    <button
+      type="button"
+      onClick={() => bridge.openLog()}
+      className="justify-self-start text-xs font-medium underline-offset-4 hover:underline"
+    >
+      {t("viewLog")}
+    </button>
+  );
 }
 
 /** One staggered entrance, the landing's blur and fade (`hero-reveal`). */
@@ -540,14 +556,19 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
                         {say(t, entry.detail)}
                       </span>
                     )}
-                    {state === "failed" && tool && (
-                      <button
-                        type="button"
-                        onClick={() => bridge.openToolDownload(tool)}
-                        className="col-start-2 mt-1.5 justify-self-start text-xs font-medium underline-offset-4 hover:underline"
-                      >
-                        {t("installManually")}
-                      </button>
+                    {state === "failed" && (
+                      <span className="col-start-2 mt-1.5 flex gap-4">
+                        {tool && (
+                          <button
+                            type="button"
+                            onClick={() => bridge.openToolDownload(tool)}
+                            className="text-xs font-medium underline-offset-4 hover:underline"
+                          >
+                            {t("installManually")}
+                          </button>
+                        )}
+                        <LogLink t={t} bridge={bridge} />
+                      </span>
                     )}
                   </li>
                 );
@@ -685,7 +706,10 @@ function RuntimeView({
       )}
       {failed && (
         <Enter index={3}>
-          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{t("runtimeDiagnosticHint")}</p>
+          <div className="mt-4 grid gap-2">
+            <LogLink t={t} bridge={bridge} />
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("runtimeDiagnosticHint")}</p>
+          </div>
         </Enter>
       )}
     </div>

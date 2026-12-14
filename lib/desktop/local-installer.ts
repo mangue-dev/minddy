@@ -91,8 +91,10 @@ export type LocalInstallStepState = "pending" | "running" | "done" | "skipped" |
 
 /**
  * What the installer says, as a catalog key (`DesktopWelcome` namespace) the
- * page translates, or as a raw line a command printed. The main process never
- * carries localized copy: the page that shows it owns its language.
+ * page translates, or as a raw line a command printed, which only the logs
+ * keep: `pageMessage` turns it into a catalog message before the page gets
+ * it. The main process never carries localized copy: the page that shows it
+ * owns its language.
  */
 export const INSTALL_MESSAGE_CODES = [
   "downloadProgress",
@@ -126,6 +128,7 @@ export const INSTALL_MESSAGE_CODES = [
   "kitInvalid",
   "serverImageMissing",
   "serverImageTooOld",
+  "localStackExposed",
 ] as const;
 export type InstallMessageCode = (typeof INSTALL_MESSAGE_CODES)[number];
 export type InstallMessage =
@@ -134,6 +137,27 @@ export type InstallMessage =
 
 export function installMessage(code: InstallMessageCode, values?: Record<string, string>): InstallMessage {
   return values ? { code, values } : { code };
+}
+
+/**
+ * A situation the self-hosting kit names in its output as `[minddy:<code>]`
+ * (`kitProblem` in `scripts/local-supabase-secrets.mjs`), when the catalog
+ * has that code.
+ */
+export function kitProblemCode(output: string): InstallMessageCode | null {
+  const code = /\[minddy:([A-Za-z]+)\]/.exec(output)?.[1];
+  return code && (INSTALL_MESSAGE_CODES as readonly string[]).includes(code) ? (code as InstallMessageCode) : null;
+}
+
+/**
+ * What the page may show of a message (MIN-1162): a catalog message, never a
+ * line a command printed, which stays in the instance's logs the page links
+ * to. A failure known by no code reads `localStartFailed`; progress without
+ * one shows nothing beside its step.
+ */
+export function pageMessage(message: InstallMessage | undefined, failed: boolean): InstallMessage | undefined {
+  if (!message || "code" in message) return message;
+  return failed ? installMessage("localStartFailed") : undefined;
 }
 
 export interface LocalInstallProgress {

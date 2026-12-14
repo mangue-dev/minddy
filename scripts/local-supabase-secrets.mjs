@@ -9,11 +9,13 @@
  *   own opaque `sb_publishable_…` / `sb_secret_…` keys. They live in the
  *   installation's `.env.local` under the `SUPABASE_AUTH_*` names the CLI reads
  *   from the environment, so the repository never holds them;
- * - a Docker network whose published ports bind to 127.0.0.1 only, named by
- *   `SUPABASE_NETWORK_ID`, which the CLI also reads from that file.
+ * - a Docker network whose published ports bind to 127.0.0.1 by default,
+ *   named by `SUPABASE_NETWORK_ID`, which the CLI also reads from that file;
+ * - a `docker` wrapper (MIN-1162) that gives each published port that
+ *   address explicitly, since Docker Desktop ignores the network's default.
  *
  * The CLI offers no setting for the Postgres password (it stays `postgres`):
- * the loopback network is what keeps the database off the local network.
+ * publishing on the loopback is what keeps the database off the local network.
  *
  * Pure functions only, shared by `scripts/bootstrap-supabase.mjs` and the
  * desktop app (`desktop/src/local-runtime.ts`), which fixes instances whose
@@ -206,4 +208,55 @@ export function exposedBindings(ports) {
     }
   }
   return exposed;
+}
+
+/**
+ * MIN-1162 — Docker Desktop 4.102 (engine 29.10) ignores the loopback
+ * network's default address: a port published without an address
+ * (`-p 54321:8000`, the only form the Supabase CLI uses) answers on every
+ * interface, IPv4 and IPv6. The CLI has no setting for that address, but it
+ * creates each container by running the `docker` command it finds on PATH.
+ *
+ * This POSIX wrapper goes first on that PATH: `docker create` and
+ * `docker run` get `127.0.0.1:` before each `-p` / `--publish` value that
+ * names no address, then the real Docker command runs with the arguments
+ * otherwise unchanged. Every other command passes through untouched.
+ * `realDocker` is an absolute path, quoted for the shell here.
+ */
+export function loopbackDockerWrapper(realDocker) {
+  const quoted = `'${String(realDocker).replaceAll("'", `'\\''`)}'`;
+  return `#!/bin/sh
+# Written by minddy's Supabase bootstrap (MIN-1162): publishes the local
+# stack's ports on ${LOOPBACK_ADDRESS} only, then runs Docker's own command.
+rewrite=
+case "$1" in
+  create|run) rewrite=1 ;;
+  container) case "$2" in create|run) rewrite=1 ;; esac ;;
+esac
+if [ -n "$rewrite" ]; then
+  publish=
+  for argument do
+    shift
+    if [ -n "$publish" ]; then
+      case "$argument" in
+        *:*:*) ;;
+        *[!0-9a-z:/-]*) ;;
+        [0-9]*:[0-9]*) argument="${LOOPBACK_ADDRESS}:$argument" ;;
+        [0-9]*) argument="${LOOPBACK_ADDRESS}::$argument" ;;
+      esac
+    fi
+    case "$argument" in
+      -p|--publish) publish=1 ;;
+      *) publish= ;;
+    esac
+    set -- "$@" "$argument"
+  done
+fi
+exec ${quoted} "$@"
+`;
+}
+
+/** The marker a failure carries so the desktop app can name it in its catalog (`DesktopWelcome.<code>`). */
+export function kitProblem(code) {
+  return `[minddy:${code}]`;
 }

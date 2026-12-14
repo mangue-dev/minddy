@@ -5,6 +5,7 @@ import { protocol } from "electron";
 import {
   LOCAL_PREREQUISITE_INFO,
   installMessage,
+  pageMessage,
   type InstallMessage,
   type LocalInstallProgress,
   type LocalPrerequisiteResult,
@@ -29,7 +30,14 @@ interface ServerChoiceDependencies {
   fixDocker: (action: LocalDockerFix) => Promise<{ error?: InstallMessage }>;
   cancelInstall: () => void;
   openExternal: (url: string) => void;
+  openLog: () => void;
   close: () => void;
+}
+
+/** An answer as the page may show it: catalog messages only (`pageMessage`). */
+async function forPage(answer: { error?: InstallMessage } | Promise<{ error?: InstallMessage }>): Promise<{ error?: InstallMessage }> {
+  const { error } = await answer;
+  return error ? { error: pageMessage(error, true) } : {};
 }
 
 type ServerChoiceChannel = Extract<keyof DesktopIpcHandlers<unknown>, `minddy:server-choice:${string}`>;
@@ -53,17 +61,23 @@ export function serverChoiceHandlers<E extends { sender: DesktopIpcTarget & { is
     },
     // Repeated clicks share one folder dialog and one startup
     // (`createLocalStartupSelection` behind `useExistingInstallation`).
-    "minddy:server-choice:existing": () => deps.useExistingInstallation(),
+    "minddy:server-choice:existing": () => forPage(deps.useExistingInstallation()),
     "minddy:server-choice:prerequisites": () => deps.prerequisites(),
-    "minddy:server-choice:runtime-retry": () => deps.retryRuntime(),
+    "minddy:server-choice:runtime-retry": () => forPage(deps.retryRuntime()),
     "minddy:server-choice:docker-fix": (_event, action) =>
-      action === null ? { error: installMessage("localStartFailed") } : deps.fixDocker(action),
+      action === null ? { error: installMessage("localStartFailed") } : forPage(deps.fixDocker(action)),
     "minddy:server-choice:install": ({ sender }) =>
-      deps.install((progress) => {
-        if (!sender.isDestroyed()) sendDesktopEvent(sender, "minddy:server-choice:progress", progress);
-      }),
+      forPage(
+        deps.install((progress) => {
+          if (sender.isDestroyed()) return;
+          const { detail, ...rest } = progress;
+          const shown = pageMessage(detail, progress.state === "failed");
+          sendDesktopEvent(sender, "minddy:server-choice:progress", shown ? { ...rest, detail: shown } : rest);
+        }),
+      ),
     "minddy:server-choice:cancel-install": () => deps.cancelInstall(),
     "minddy:server-choice:tool-download": (_event, tool) => deps.openExternal(LOCAL_PREREQUISITE_INFO[tool].url),
+    "minddy:server-choice:open-log": () => deps.openLog(),
     "minddy:server-choice:close": () => deps.close(),
   };
 }

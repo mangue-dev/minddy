@@ -25,6 +25,8 @@ import { ensureLocalAccount } from "./local-account";
 import { writeLocalEncryption } from "./local-encryption";
 import {
   DEFAULT_INSTANCE_ID,
+  RUNTIME_LOG,
+  appendLog,
   createInstance,
   instanceDir,
   instanceEnvFile,
@@ -104,18 +106,13 @@ export async function runLocalInstall(
   const attempt = { controller: new AbortController(), step: null as LocalInstallStep | null };
   current = attempt;
   const { signal } = attempt.controller;
-  let lastReport = 0;
   const begin = (step: LocalInstallStep) => {
     attempt.step = step;
     report({ step, state: "running" });
   };
-  const live = (step: LocalInstallStep) => (line: string) => {
-    // Throttled: an image pull prints a line per layer and per second.
-    const now = Date.now();
-    if (now - lastReport < 250) return;
-    lastReport = now;
-    report({ step, state: "running", detail: { text: line } });
-  };
+  // A command's lines stay in the instance's logs (`runKit` writes the kit's
+  // to `backend.log`): the page shows catalog messages only (MIN-1162).
+  const quiet = () => {};
   const canceled = () => {
     if (signal.aborted) throw new InstallFailure(installMessage("installCanceled"));
   };
@@ -153,7 +150,7 @@ export async function runLocalInstall(
     const state = await instanceToInstall();
     const root = instanceDir(state.id);
     markManaged(root);
-    await dockerCliBackend.install(state, signal, live("image"));
+    await dockerCliBackend.install(state, signal, quiet);
     canceled();
     report({ step: "image", state: "done" });
 
@@ -170,7 +167,7 @@ export async function runLocalInstall(
     report({ step: "configure", state: "done" });
 
     begin("prepare");
-    await dockerCliBackend.migrate(state, signal, live("prepare"));
+    await dockerCliBackend.migrate(state, signal, quiet);
     canceled();
     report({ step: "prepare", state: "done" });
 
@@ -196,6 +193,12 @@ export async function runLocalInstall(
             ? { text: error.message }
             : installMessage("localStartFailed");
     const failed = attempt.step ?? LOCAL_INSTALL_STEPS[0];
+    // What the page will not show, for the log it links to.
+    appendLog(
+      { id: DEFAULT_INSTANCE_ID },
+      RUNTIME_LOG,
+      `[${new Date().toISOString()}] install failed at ${failed}: ${error instanceof Error ? error.message : String(error)}`,
+    );
     report({ step: failed, state: "failed", detail });
     return { error: detail };
   } finally {

@@ -347,8 +347,8 @@ Supabase CLI shares, and publishes its ports on every interface. Local mode of
 | What | Where it lives | Notes |
 | --- | --- | --- |
 | JWT secret, `anon` and `service_role` keys signed with it, `sb_publishable_…` and `sb_secret_…` keys | `.env.local`, as `SUPABASE_AUTH_JWT_SECRET`, `SUPABASE_AUTH_ANON_KEY`, `SUPABASE_AUTH_SERVICE_ROLE_KEY`, `SUPABASE_AUTH_PUBLISHABLE_KEY`, `SUPABASE_AUTH_SECRET_KEY` | Generated once per installation. The CLI reads these names from the environment and from `.env.local`; the bootstrap also passes them to every CLI command. `MINDDY_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are kept equal to them. |
-| Docker network `minddy_local` | `SUPABASE_NETWORK_ID` in `.env.local` | Created with `com.docker.network.bridge.host_binding_ipv4=127.0.0.1`, so the API (54321), PostgreSQL (54322) and, in the full profile, Studio and Mailpit publish on the loopback only. A network named by hand is kept, and its ports are checked. |
-| PostgreSQL password | Fixed by the Supabase CLI: `postgres` | The CLI offers no setting for it. The loopback network keeps the database off the network; programs on the same computer can still reach it. |
+| Docker network `minddy_local` | `SUPABASE_NETWORK_ID` in `.env.local` | Created with `com.docker.network.bridge.host_binding_ipv4=127.0.0.1`. Docker Desktop ignores that option, so on macOS and Linux the bootstrap also runs the Supabase CLI with a `docker` wrapper first on `PATH` that publishes each port on `127.0.0.1`: the API (54321), PostgreSQL (54322) and, in the full profile, Studio and Mailpit stay on the loopback. If a port is still published beyond the loopback after a restart, the bootstrap stops the stack and fails; on Windows it only warns. A network named by hand is kept, and its ports are checked. |
+| PostgreSQL password | Fixed by the Supabase CLI: `postgres` | The CLI offers no setting for it. Publishing on the loopback keeps the database off the network; programs on the same computer can still reach it. |
 
 After `supabase start`, the bootstrap inspects the running containers and
 restarts the stack once (`supabase stop` keeps the Docker volumes) when Auth

@@ -58,6 +58,7 @@ const bridge: DesktopBridge = {
     fixDocker: (action) => ipc.invoke("minddy:server-choice:docker-fix", action),
     onRuntimeStatus: (handler) => ipc.subscribe("minddy:server-choice:runtime", handler),
     openToolDownload: (tool) => ipc.send("minddy:server-choice:tool-download", tool),
+    openLog: () => ipc.send("minddy:server-choice:open-log"),
     close: () => ipc.send("minddy:server-choice:close"),
   },
 
