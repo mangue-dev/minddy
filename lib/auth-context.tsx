@@ -756,7 +756,18 @@ export function AuthProvider({
   }, []);
 
   const firstTotpFactorId = useCallback(async () => {
-    const { data, error } = await getSupabase().auth.mfa.listFactors();
+    const supabase = getSupabase();
+    // The session a sign-in stores lists the account's factors: reading it
+    // costs no request. On the iOS app, the challenge screen's request for
+    // the same list could die on a dropped connection and leave the screen
+    // without a factor to verify (MIN-1171). The server still checks that
+    // the factor belongs to the account when the code is verified.
+    const { data: stored } = await supabase.auth.getSession();
+    const storedFactor = stored.session?.user.factors?.find(
+      (factor) => factor.factor_type === "totp" && factor.status === "verified",
+    );
+    if (storedFactor) return storedFactor.id;
+    const { data, error } = await supabase.auth.mfa.listFactors();
     if (error) throw error;
     return data.totp[0]?.id ?? null;
   }, []);

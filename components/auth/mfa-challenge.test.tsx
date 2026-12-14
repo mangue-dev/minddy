@@ -64,15 +64,70 @@ afterEach(async () => {
 });
 
 describe("MfaChallenge", () => {
-  it("keeps a factor load failure visible after switching modes", async () => {
+  const alert = () => host.querySelector('[role="alert"]')?.textContent;
+  const submit = () => act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  /** What auth-js throws when WebKit cuts a request off (MIN-1171). */
+  const abortedRequest = () => Object.assign(new Error("Fetch is aborted"), { name: "AuthRetryableFetchError", status: 0 });
+
+  it("keeps a factor load failure visible after switching modes, in words of its own", async () => {
     state.firstTotpFactorId.mockRejectedValue(new Error("Factor unavailable"));
     await render();
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe("Factor unavailable");
+    expect(alert()).toBe(messages.Auth.mfaGenericError);
 
     await act(async () => button(messages.Auth.mfaLostDevice).click());
     await act(async () => button(messages.Auth.mfaBackToCode).click());
 
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe("Factor unavailable");
+    expect(alert()).toBe(messages.Auth.mfaGenericError);
+  });
+
+  it("says the server did not answer, never the browser's text, and loads the factor again with the code (MIN-1171)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    state.firstTotpFactorId.mockRejectedValueOnce(abortedRequest()).mockResolvedValueOnce("factor");
+    state.verifyTotp.mockResolvedValue(undefined);
+    const onVerified = vi.fn();
+    await render({ onVerified });
+    expect(alert()).toBe(messages.Auth.errorNetwork);
+
+    await act(async () => setValue(host.querySelector("#mfa-code") as HTMLInputElement, "123456"));
+    expect(button(messages.Auth.mfaVerify).disabled).toBe(false);
+    await submit();
+    await flush();
+
+    expect(state.verifyTotp).toHaveBeenCalledWith("factor", "123456");
+    expect(onVerified).toHaveBeenCalledTimes(1);
+    expect(alert()).toBeUndefined();
+  });
+
+  it("translates a code check cut off on its way", async () => {
+    state.firstTotpFactorId.mockResolvedValue("factor");
+    state.verifyTotp.mockRejectedValue(abortedRequest());
+    await render();
+    await act(async () => setValue(host.querySelector("#mfa-code") as HTMLInputElement, "123456"));
+    await submit();
+    await flush();
+    expect(alert()).toBe(messages.Auth.errorNetwork);
+  });
+
+  it("keeps the browser's text and a server failure's internals out of the recovery form", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    state.firstTotpFactorId.mockResolvedValue("factor");
+    fetchMock
+      .mockRejectedValueOnce(new TypeError("Load failed"))
+      .mockResolvedValueOnce(Response.json({ error: "relation does not exist" }, { status: 500 }))
+      .mockResolvedValueOnce(Response.json({ error: "That recovery code is not valid." }, { status: 400 }));
+    await render();
+    await act(async () => button(messages.Auth.mfaLostDevice).click());
+    await act(async () => setValue(host.querySelector("#mfa-recovery-code") as HTMLInputElement, "ABCD-EFGH-IJKL"));
+
+    await submit();
+    await flush();
+    expect(alert()).toBe(messages.Auth.errorNetwork);
+    await submit();
+    await flush();
+    expect(alert()).toBe(messages.Auth.mfaGenericError);
+    await submit();
+    await flush();
+    expect(alert()).toBe("That recovery code is not valid.");
   });
 
   it("stays busy until the caller's recovery follow-up has finished", async () => {

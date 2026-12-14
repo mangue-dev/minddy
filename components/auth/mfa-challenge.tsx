@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { AUTH_SUBMIT_CLASS } from "@/components/auth/auth-chrome";
 import { useAuth } from "@/lib/auth-context";
+import { isBackendUnavailableError } from "@/lib/backend-availability";
 import { RECOVERY_CODE_LENGTH, mfaVerifyErrorKey } from "@/lib/mfa";
 import { OtpInput } from "@/components/otp-input";
 
@@ -22,6 +23,22 @@ import { OtpInput } from "@/components/otp-input";
  * let's use it, not afterwards.
  */
 const AUTH_SECONDARY_CLASS = "h-12 w-full justify-center rounded-full text-[0.9375rem] font-medium";
+
+/** What this screen says when a request fails: never the raw error text. */
+type ChallengeFailureKey = "errorNetwork" | "mfaGenericError";
+
+/**
+ * A request that got no answer, as opposed to one the server refused. The
+ * iOS app used to show WebKit's own "Fetch is aborted" here (MIN-1171).
+ */
+function isTransportFailure(error: unknown): boolean {
+  const status = (error as { status?: unknown } | null)?.status;
+  return isBackendUnavailableError(error) && !(typeof status === "number" && status >= 500);
+}
+
+function failureKey(error: unknown): ChallengeFailureKey {
+  return isTransportFailure(error) ? "errorNetwork" : "mfaGenericError";
+}
 
 export function MfaChallenge({
   onVerified,
@@ -41,35 +58,48 @@ export function MfaChallenge({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Loading the TOTP factor fails independently of a verification: kept
-  // apart so switching modes, which clears `error`, never hides why Verify
-  // stays disabled.
-  const [factorError, setFactorError] = useState<string | null>(null);
+  // apart so switching modes, which clears `error`, never hides why the
+  // factor is missing until a submitted code loads it again.
+  const [factorError, setFactorError] = useState<ChallengeFailureKey | null>(null);
+
+  /** The factor to verify, or null with the reason shown. */
+  const loadFactor = useCallback(async () => {
+    try {
+      const id = await firstTotpFactorId();
+      setFactorError(id ? null : "mfaGenericError");
+      return id;
+    } catch (e) {
+      console.error("[auth] second factor not loaded:", e);
+      setFactorError(failureKey(e));
+      return null;
+    }
+  }, [firstTotpFactorId]);
 
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
-      try {
-        const id = await firstTotpFactorId();
-        if (!cancelled) setFactorId(id);
-      } catch (e) {
-        if (!cancelled) setFactorError((e as Error).message);
-      }
-    })();
+    void loadFactor().then((id) => {
+      if (!cancelled && id) setFactorId(id);
+    });
     return () => {
       cancelled = true;
     };
-  }, [firstTotpFactorId]);
+  }, [loadFactor]);
 
   const submitCode = async (submitted: string) => {
-    if (!factorId || busy) return;
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      await verifyTotp(factorId, submitted.trim());
+      // A factor that failed to load is asked for again: the code the
+      // person typed is the retry, with no reload of the screen.
+      const id = factorId ?? (await loadFactor());
+      if (!id) return;
+      setFactorId(id);
+      await verifyTotp(id, submitted.trim());
       onVerified();
     } catch (err) {
       // Never the GoTrue message: it is in English and in jargon.
-      setError(t(mfaVerifyErrorKey(err)));
+      setError(isTransportFailure(err) ? t("errorNetwork") : t(mfaVerifyErrorKey(err)));
       setCode("");
     } finally {
       setBusy(false);
@@ -81,22 +111,38 @@ export function MfaChallenge({
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch("/api/account/mfa/recover", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: recoveryCode.trim() }),
-      });
+      let response: Response;
+      try {
+        response = await fetch("/api/account/mfa/recover", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: recoveryCode.trim() }),
+        });
+      } catch (err) {
+        // No answer: the browser's own text ("Load failed") says nothing.
+        console.error("[auth] recovery request failed:", err);
+        setError(t("errorNetwork"));
+        return;
+      }
       if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as { error?: string };
-        throw new Error(body.error ?? t("mfaGenericError"));
+        // A refusal carries the server's translated reason; a server failure
+        // carries an internal message, which stays out of the screen.
+        const body = response.status < 500
+          ? ((await response.json().catch(() => ({}))) as { error?: string })
+          : {};
+        setError(body.error ?? t("mfaGenericError"));
+        return;
       }
       await onRecovered();
     } catch (err) {
-      setError((err as Error).message);
+      console.error("[auth] recovery failed:", err);
+      setError(t("mfaGenericError"));
     } finally {
       setBusy(false);
     }
   };
+
+  const factorMessage = factorError ? t(factorError) : null;
 
   return (
     <div className="w-full max-w-[380px] space-y-8">
@@ -128,7 +174,7 @@ export function MfaChallenge({
               disabled={busy}
               autoFocus
               aria-label={t("mfaCodeLabel")}
-              errorId={error ?? factorError ? "mfa-code-error" : undefined}
+              errorId={error ?? factorMessage ? "mfa-code-error" : undefined}
               // Six digits entered (or pasted, or filled in by the manager
               // password entry) = intent to validate. Wait for a click from
               // more adds nothing: there is no other field to fill in.
@@ -136,13 +182,13 @@ export function MfaChallenge({
             />
           </div>
 
-          {(error ?? factorError) && (
-            <p id="mfa-code-error" role="alert" className="text-sm text-destructive">{error ?? factorError}</p>
+          {(error ?? factorMessage) && (
+            <p id="mfa-code-error" role="alert" className="text-sm text-destructive">{error ?? factorMessage}</p>
           )}
 
           <Button
             type="submit"
-            disabled={busy || code.length !== 6 || !factorId}
+            disabled={busy || code.length !== 6}
             className={AUTH_SUBMIT_CLASS}
           >
             {busy && <Spinner />}
