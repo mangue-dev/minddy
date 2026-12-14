@@ -12,14 +12,14 @@
  * runs it.
  */
 
-import { DOCKER_VERSION_PROBE, evaluateDocker } from "./local-docker";
+import { DOCKER_VERSION_PROBE, evaluateDocker, type DockerProbe, type DockerStatus } from "./local-docker";
 import { MANAGED_SUPABASE_CLI_VERSION, type ToolchainAction } from "./local-toolchain";
 
 /** The tools of the local instance, in the order the window lists them. */
 export const LOCAL_PREREQUISITES = ["supabase", "docker"] as const;
 export type LocalPrerequisiteId = (typeof LOCAL_PREREQUISITES)[number];
 
-export type LocalPrerequisiteState = "ready" | "missing" | "outdated" | "stopped" | "permission";
+export type LocalPrerequisiteState = "ready" | "missing" | "outdated" | "stopped" | "unresponsive" | "permission";
 
 export interface LocalPrerequisiteResult {
   id: LocalPrerequisiteId;
@@ -32,6 +32,13 @@ export interface LocalPrerequisiteResult {
 export interface ProbeOutput {
   ok: boolean;
   stdout: string;
+  /**
+   * Why a command did not finish on its own: it ran past its deadline, or its
+   * executable could not be found. Absent when it exited, whatever its code.
+   */
+  failure?: "timeout" | "not-found";
+  /** The exit code, when the command exited. */
+  code?: number | null;
 }
 
 /** What each tool is called and how the app asks for its version. Product names stay untranslated. */
@@ -51,6 +58,11 @@ export const LOCAL_PREREQUISITE_INFO: Record<
   },
 };
 
+/** Docker's state as the requirements list shows it. */
+export function dockerPrerequisite(docker: DockerStatus): LocalPrerequisiteResult {
+  return docker.version ? { id: "docker", state: docker.state, version: docker.version } : { id: "docker", state: docker.state };
+}
+
 function firstVersion(text: string): string | undefined {
   return text.match(/\d+\.\d+(?:\.\d+)?/)?.[0];
 }
@@ -62,13 +74,9 @@ function firstVersion(text: string): string | undefined {
  */
 export function evaluatePrerequisite(
   id: LocalPrerequisiteId,
-  probe: ProbeOutput & { output?: string },
+  probe: DockerProbe,
 ): LocalPrerequisiteResult {
-  if (id === "docker") {
-    const docker = evaluateDocker(probe);
-    const state = docker.state === "missing" ? "missing" : docker.state;
-    return docker.version ? { id, state, version: docker.version } : { id, state };
-  }
+  if (id === "docker") return dockerPrerequisite(evaluateDocker(probe));
   if (!probe.ok) return { id, state: "missing" };
   const version = firstVersion(probe.stdout);
   if (version !== MANAGED_SUPABASE_CLI_VERSION) return version ? { id, state: "outdated", version } : { id, state: "outdated" };
@@ -108,6 +116,8 @@ export const INSTALL_MESSAGE_CODES = [
   "dockerPortBusy",
   "dockerPermission",
   "dockerOutdated",
+  "dockerOutdatedVersion",
+  "dockerUnresponsive",
   "dockerPullFailed",
   "dockerMissing",
   "noFreePorts",

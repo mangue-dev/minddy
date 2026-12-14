@@ -30,6 +30,7 @@ import {
   type LocalInstallStep,
   type LocalPrerequisiteResult,
 } from "@/lib/desktop/local-installer";
+import { DOCKER_ENGINE_MINIMUM } from "@/lib/desktop/local-docker";
 import { TOOLCHAIN_ACTIONS, type ToolchainAction } from "@/lib/desktop/local-toolchain";
 import { UPDATE_STEPS, type UpdateStep } from "@/lib/desktop/local-instance";
 import {
@@ -85,6 +86,27 @@ const TOOL_DOWNLOAD: Record<ToolchainAction, (typeof LOCAL_PREREQUISITES)[number
   "docker-upgrade": "docker",
   "docker-grant": "docker",
 };
+
+/** What the app will do about a tool, as its line in the requirements list says it. */
+function requirementLabel(t: T, result: LocalPrerequisiteResult): ReactNode {
+  const version = result.version ?? "?";
+  switch (result.state) {
+    case "ready":
+      return <MetaList className="justify-end" items={[t("requirementReady"), result.version]} />;
+    case "outdated":
+      return result.id === "docker"
+        ? t("requirementDockerOutdated", { version, minimum: DOCKER_ENGINE_MINIMUM })
+        : t("requirementWillReplace", { version });
+    case "stopped":
+      return t("requirementWillStart");
+    case "unresponsive":
+      return t("requirementWillWait");
+    case "permission":
+      return t("requirementWillGrant");
+    case "missing":
+      return t("requirementWillInstall");
+  }
+}
 
 function say(t: T, message: InstallMessage | undefined): string {
   if (!message) return "";
@@ -304,6 +326,7 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
     if (choice) getDesktopBridge()?.openExternal(serverGuideUrl(choice.cloudOrigin, locale));
   };
   const toolSteps = TOOLCHAIN_ACTIONS.filter((action) => progress[action]);
+  const dockerRequirement = requirements?.find((entry) => entry.id === "docker");
   const steps: LocalInstallStep[] = [...toolSteps, ...LOCAL_INSTALL_STEPS];
 
   if (runtime && !runtimeDismissed && !installing) {
@@ -457,17 +480,7 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
                 {LOCAL_PREREQUISITES.map((id) => {
                   const result = requirements?.find((entry) => entry.id === id);
                   const state = result?.state ?? "checking";
-                  const label = !result
-                    ? t("checking")
-                    : result.state === "ready"
-                      ? <MetaList className="justify-end" items={[t("requirementReady"), result.version]} />
-                      : result.state === "outdated"
-                        ? t("requirementWillReplace", { version: result.version ?? "?" })
-                        : result.state === "stopped"
-                          ? t("requirementWillStart")
-                          : result.state === "permission"
-                            ? t("requirementWillGrant")
-                            : t("requirementWillInstall");
+                  const label = !result ? t("checking") : requirementLabel(t, result);
                   return (
                     <li key={id} className="flex min-h-10 items-center gap-2.5 border-t border-current/10 px-4 py-1.5 text-sm first:border-t-0">
                       <StateDot state={state} />
@@ -478,7 +491,12 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
                 })}
               </ul>
               {requirements?.some((entry) => entry.state !== "ready") && (
-                <p className="px-4 pt-1 pb-3 text-xs leading-relaxed opacity-70">{t("requirementsAutomatic")}</p>
+                <p className="px-4 pt-1 pb-3 text-xs leading-relaxed opacity-70">
+                  {t("requirementsAutomatic")}
+                  {/* Install is the consent: what it does to Docker is said first. */}
+                  {dockerRequirement?.state === "outdated" && ` ${t("dockerUpdateRestarts")}`}
+                  {dockerRequirement?.state === "missing" && getDesktopBridge()?.platform !== "linux" && ` ${t("dockerLicenseNote")}`}
+                </p>
               )}
             </div>
           </Enter>
@@ -650,6 +668,8 @@ function RuntimeView({
       )}
       {failed && (
         <Enter index={2}>
+          {/* The update button is the consent: the restart is said first. */}
+          {fix === "upgrade" && <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t("dockerUpdateRestarts")}</p>}
           <div className="mt-6 flex justify-end gap-2">
             <Button variant="outline" className="rounded-full" disabled={busy} onClick={onOtherOptions}>
               {t("runtimeOtherOptions")}

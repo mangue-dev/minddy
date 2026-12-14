@@ -24,8 +24,10 @@ describe("local installer prerequisites", () => {
     });
   });
 
-  it("tells a missing, stopped, refused, old and ready Docker apart", () => {
-    expect(evaluatePrerequisite("docker", { ok: false, stdout: "", output: "docker: command not found" }).state).toBe("missing");
+  it("tells a missing, stopped, slow, refused, old and ready Docker apart", () => {
+    expect(evaluatePrerequisite("docker", { ok: false, stdout: "", output: "", failure: "not-found" }).state).toBe("missing");
+    expect(evaluatePrerequisite("docker", { ok: false, stdout: "", output: "", failure: "not-found", installed: true }).state).toBe("stopped");
+    expect(evaluatePrerequisite("docker", { ok: false, stdout: "", output: "", failure: "timeout" })).toEqual({ id: "docker", state: "unresponsive" });
     expect(
       evaluatePrerequisite("docker", { ok: false, stdout: "28.1.1|", output: "Cannot connect to the Docker daemon at unix:///var/run/docker.sock" }),
     ).toMatchObject({ state: "stopped" });

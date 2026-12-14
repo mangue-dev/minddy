@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Readable, Transform } from "node:stream";
@@ -21,9 +21,16 @@ import { localRuntimeStopSpec, posixQuote } from "@/lib/desktop/local-runtime-pl
 import {
   DOCKER_START_TIMEOUT_MS,
   DOCKER_VERSION_PROBE,
+  describeDockerProbe,
   dockerAction,
+  dockerDesktopAppPath,
+  dockerDesktopProcessProbe,
+  dockerDesktopRunning,
+  dockerSettingsFile,
   dockerStartCommands,
   evaluateDocker,
+  withQuietDockerSettings,
+  type DockerState,
   type DockerStatus,
 } from "@/lib/desktop/local-docker";
 import {
@@ -37,6 +44,7 @@ import {
   supabaseCliAsset,
   toolchainArch,
   toolchainPathEntries,
+  toolchainPathFallbacks,
   type ToolchainAction,
 } from "@/lib/desktop/local-toolchain";
 
@@ -81,7 +89,9 @@ export async function toolEnvironment(): Promise<NodeJS.ProcessEnv> {
   if (process.platform === "win32") env.NoDefaultCurrentDirectoryInExePath = "1";
   // Windows names it `Path`; a second `PATH` key would leave the child guessing.
   const key = Object.keys(env).find((name) => name.toUpperCase() === "PATH") ?? "PATH";
-  env[key] = [...toolchainPathPrefix(), base].filter(Boolean).join(path.delimiter);
+  const known = new Set((base ?? "").split(path.delimiter));
+  const fallbacks = toolchainPathFallbacks(process.platform).filter((entry) => !known.has(entry) && existsSync(entry));
+  env[key] = [...toolchainPathPrefix(), base, ...fallbacks].filter(Boolean).join(path.delimiter);
   return env;
 }
 
@@ -118,12 +128,12 @@ export async function runTool(
     let stdout = "";
     let output = "";
     let settled = false;
-    const finish = (ok: boolean) => {
+    const finish = (ok: boolean, outcome: Pick<RunResult, "failure" | "code"> = {}) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       options.signal?.removeEventListener("abort", abort);
-      resolve({ ok, stdout, output });
+      resolve({ ok, stdout, output, ...outcome });
     };
     const child = spawn(spec.command, spec.args, {
       cwd: options.cwd,
@@ -148,7 +158,9 @@ export async function runTool(
       }
     };
     const abort = () => { kill(); finish(false); };
-    const timer = options.timeoutMs ? setTimeout(abort, options.timeoutMs) : undefined;
+    const timer = options.timeoutMs
+      ? setTimeout(() => { kill(); finish(false, { failure: "timeout" }); }, options.timeoutMs)
+      : undefined;
     options.signal?.addEventListener("abort", abort, { once: true });
     const collect = (chunk: Buffer, isStdout: boolean) => {
       const text = chunk.toString();
@@ -160,8 +172,9 @@ export async function runTool(
     };
     child.stdout.on("data", (chunk: Buffer) => collect(chunk, true));
     child.stderr.on("data", (chunk: Buffer) => collect(chunk, false));
-    child.once("error", () => finish(false));
-    child.once("close", (code) => finish(code === 0));
+    // The executable is not there: the only spawn error that says a tool is missing.
+    child.once("error", (error: NodeJS.ErrnoException) => finish(false, error.code === "ENOENT" ? { failure: "not-found" } : {}));
+    child.once("close", (code) => finish(code === 0, { code }));
   });
 }
 
@@ -288,46 +301,150 @@ async function dockerResponds(): Promise<RunResult> {
   return runTool(DOCKER_VERSION_PROBE, { timeoutMs: 15_000 });
 }
 
-/** Docker as it is now: missing, stopped, refused, too old or ready. */
+let dockerLog: (line: string) => void = () => {};
+let lastDockerLine = "";
+
+/** Where the app writes why it decided what it did about Docker (the instance's `runtime.log`). */
+export function logDockerTo(sink: (line: string) => void): void {
+  dockerLog = sink;
+}
+
+/** One line per change: a wait that probes every few seconds logs once. */
+function noteDocker(line: string): void {
+  if (line === lastDockerLine) return;
+  lastDockerLine = line;
+  dockerLog(line);
+}
+
+/** Whether Docker Desktop is installed on this computer, whether or not it answers. */
+function dockerDesktopInstalled(): boolean {
+  const app = dockerDesktopAppPath(process.platform);
+  return app !== null && existsSync(app);
+}
+
+/** The version of the installed Docker Desktop app, for the log (macOS only). */
+async function dockerDesktopVersion(): Promise<string | undefined> {
+  if (process.platform !== "darwin" || !dockerDesktopInstalled()) return undefined;
+  const plist = path.join(dockerDesktopAppPath("darwin")!, "Contents", "Info.plist");
+  const result = await runTool(["plutil", "-extract", "CFBundleShortVersionString", "raw", "-o", "-", plist], { timeoutMs: 5_000 });
+  return result.ok ? result.stdout.trim() || undefined : undefined;
+}
+
+/** Whether Docker Desktop's own process runs, its engine started or not. */
+async function dockerDesktopProcessRunning(): Promise<boolean> {
+  if (process.platform === "linux" && !dockerDesktopInstalled()) return false;
+  return dockerDesktopRunning(process.platform, await runTool(dockerDesktopProcessProbe(process.platform), { timeoutMs: 10_000 }));
+}
+
+/** Reads one probe of Docker, knowing whether Docker Desktop is installed. */
+function readDocker(probe: RunResult): DockerStatus {
+  return evaluateDocker({ ...probe, installed: dockerDesktopInstalled() });
+}
+
+/**
+ * Docker as it is now: missing, stopped, slow to answer, refused, too old or
+ * ready. The probe and the conclusion go to the log.
+ */
 export async function dockerStatus(): Promise<DockerStatus> {
   const probe = await dockerResponds();
-  return evaluateDocker({ ok: probe.ok, stdout: probe.stdout, output: probe.output });
+  const installed = dockerDesktopInstalled();
+  const status = evaluateDocker({ ...probe, installed });
+  noteDocker(describeDockerProbe({ ...probe, installed }, status, await dockerDesktopVersion()));
+  return status;
 }
 
 async function waitForDocker(ctx: Context): Promise<void> {
   let denied = false;
+  let last: DockerStatus | null = null;
   const ready = await waitFor(
     ctx,
     async () => {
-      const result = await dockerResponds();
-      const status = evaluateDocker({ ok: result.ok, stdout: result.stdout, output: result.output });
+      last = readDocker(await dockerResponds());
       // On Linux a refused socket will not change before a new sign-in:
       // say so now rather than after twenty minutes.
-      denied = status.state === "permission";
-      return status.state === "ready" || status.state === "outdated" || denied;
+      denied = last.state === "permission";
+      return last.state === "ready" || last.state === "outdated" || denied;
     },
     20 * 60_000,
     "dockerWaiting",
   );
+  noteDocker(`docker wait: ${ready ? (last as DockerStatus | null)?.state : "gave up"}`);
   if (denied) throw fail("linuxSessionRestart");
   if (ready) return;
   throw fail("dockerTimeout");
 }
 
 /**
- * Starts Docker without showing its window: `docker desktop start` where
- * Docker Desktop has it, else the app opened hidden; on Linux the service,
- * through the system's consent when it needs one.
+ * Before Docker Desktop starts: its dashboard and welcome survey turned off
+ * where the person never chose (`DOCKER_QUIET_SETTINGS`). Best effort: a
+ * file the app cannot read or write leaves Docker as it was.
  */
-async function startDockerInBackground(signal?: AbortSignal): Promise<void> {
-  for (const argv of dockerStartCommands(process.platform)) {
-    if (signal?.aborted) return;
-    const result = await runTool(argv, { timeoutMs: 60_000, signal });
-    if (result.ok) return;
+function quietDockerDesktop(): void {
+  const file = dockerSettingsFile(process.platform, os.homedir(), process.env.APPDATA);
+  if (!file) return;
+  try {
+    const current = existsSync(file) ? readFileSync(file, "utf8") : null;
+    const next = withQuietDockerSettings(current);
+    if (next === null) return;
+    mkdirSync(path.dirname(file), { recursive: true });
+    const temp = `${file}.minddy-${process.pid}`;
+    writeFileSync(temp, next, { mode: current === null ? 0o644 : statSync(file).mode & 0o777 });
+    renameSync(temp, file);
+    noteDocker(`docker settings: dashboard at startup turned off in ${file}`);
+  } catch (error) {
+    noteDocker(`docker settings: left as they were (${error instanceof Error ? error.message : String(error)})`);
   }
 }
 
-async function installMacDocker(ctx: Context): Promise<void> {
+/**
+ * Starts Docker without showing its window: `docker desktop start` where
+ * Docker Desktop has it, else the app opened hidden; on Linux the service,
+ * through the system's consent when it needs one. A Docker Desktop that runs
+ * already is only asked to start its engine, never opened again; an engine
+ * that is slow to answer is left to finish. Returns whether Docker may now
+ * come up, so a computer where nothing could start it fails at once.
+ */
+async function startDockerInBackground(signal: AbortSignal | undefined, state: DockerState): Promise<boolean> {
+  const running = process.platform === "linux" ? false : await dockerDesktopProcessRunning();
+  if (state === "unresponsive" && (running || process.platform === "linux")) {
+    noteDocker("docker start: already starting, waiting for it");
+    return true;
+  }
+  if (!running) quietDockerDesktop();
+  for (const argv of dockerStartCommands(process.platform, { running })) {
+    if (signal?.aborted) return false;
+    const result = await runTool(argv, { timeoutMs: 60_000, signal });
+    // `docker desktop start --detach` exits 0 even when it could not reach a
+    // Docker Desktop that is not running (MIN-1161): a start counts only once
+    // Docker Desktop's process is there.
+    const started = result.ok && (running || process.platform === "linux" || (await dockerDesktopAppears(signal)));
+    noteDocker(
+      `docker start: ${argv.slice(0, 3).join(" ")} -> ${result.ok ? (started ? "ok" : "exit 0, Docker Desktop did not start") : (result.failure ?? `exit ${result.code ?? "?"}`)}`,
+    );
+    if (started) return true;
+  }
+  // A Docker Desktop that runs may still bring its engine up on its own.
+  return running;
+}
+
+/** Whether Docker Desktop's process shows up within a few seconds of a start. */
+async function dockerDesktopAppears(signal: AbortSignal | undefined): Promise<boolean> {
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline && !signal?.aborted) {
+    if (await dockerDesktopProcessRunning()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+  }
+  return false;
+}
+
+/**
+ * Docker Desktop for macOS, from its signed disk image. A first install runs
+ * Docker's own command-line installer, which accepts the license up front, so
+ * Docker never shows its license or welcome window; it needs an administrator,
+ * asked by macOS in its own dialog. An update copies the new app over the old
+ * one, whose license is already accepted.
+ */
+async function installMacDocker(ctx: Context, upgrade: boolean): Promise<void> {
   const url = dockerDesktopUrl("darwin", toolchainArch(process.arch))!;
   const dmg = path.join(ctx.temp, "Docker.dmg");
   await downloadVerified(ctx, url, dmg);
@@ -339,21 +456,32 @@ async function installMacDocker(ctx: Context): Promise<void> {
     await must(runTool(["codesign", "--verify", "--deep", "--strict", `-R=${DOCKER_CODE_REQUIREMENT}`, bundle]), "verifyFailed");
     const identity = await runTool(["codesign", "-dv", "--verbose=2", bundle]);
     if (!signedByDocker(identity.output)) throw fail("verifyFailed");
-    const copied = await runTool(["ditto", bundle, "/Applications/Docker.app"], { signal: ctx.signal });
-    if (!copied.ok) {
-      // A standard account cannot write /Applications: macOS asks for an
-      // administrator, in its own dialog.
-      const command = `ditto ${posixQuote(bundle)} '/Applications/Docker.app'`;
+    if (upgrade) {
+      const copied = await runTool(["ditto", bundle, "/Applications/Docker.app"], { signal: ctx.signal });
+      if (!copied.ok) {
+        // A standard account cannot write /Applications: macOS asks for an
+        // administrator, in its own dialog.
+        const command = `ditto ${posixQuote(bundle)} '/Applications/Docker.app'`;
+        await must(
+          runTool(["osascript", "-e", `do shell script ${JSON.stringify(command)} with administrator privileges`], { signal: ctx.signal }),
+          "localStartFailed",
+        );
+      }
+    } else {
+      ctx.detail(installMessage("systemPasswordPrompt"));
+      const installer = path.join(bundle, "Contents", "MacOS", "install");
+      const command = `${posixQuote(installer)} --accept-license --user=${posixQuote(os.userInfo().username)}`;
       await must(
         runTool(["osascript", "-e", `do shell script ${JSON.stringify(command)} with administrator privileges`], { signal: ctx.signal }),
         "localStartFailed",
       );
     }
+    noteDocker(`docker ${upgrade ? "update" : "install"}: Docker Desktop ${(await dockerDesktopVersion()) ?? "?"} in place`);
   } finally {
     await runTool(["hdiutil", "detach", mount, "-quiet"]);
   }
-  await startDockerInBackground(ctx.signal);
-  await waitForDocker(ctx);
+  if (!dockerDesktopInstalled()) throw fail("localStartFailed");
+  await startAndWait(ctx);
 }
 
 async function installWindowsDocker(ctx: Context): Promise<void> {
@@ -371,16 +499,34 @@ async function installWindowsDocker(ctx: Context): Promise<void> {
     "verifyFailed",
   );
   ctx.detail(installMessage("dockerInstallerOpen"));
-  // The installer needs elevation: Start-Process asks through UAC, then the
-  // installer shows Docker's own license and options.
+  // The installer needs elevation, which Start-Process asks through UAC.
+  // `--quiet --accept-license` installs or updates without Docker's own
+  // windows: no options, no license to accept at the first start.
   await must(
     runTool(
-      ["powershell", "-NoProfile", "-Command", `Start-Process -FilePath '${literal}' -ArgumentList 'install' -Verb RunAs -Wait`],
+      [
+        "powershell",
+        "-NoProfile",
+        "-Command",
+        `Start-Process -FilePath '${literal}' -ArgumentList 'install','--quiet','--accept-license' -Verb RunAs -Wait`,
+      ],
       { signal: ctx.signal },
     ),
     "dockerTimeout",
   );
-  await startDockerInBackground(ctx.signal);
+  noteDocker("docker install: Docker Desktop installer finished");
+  await startAndWait(ctx);
+}
+
+/**
+ * Docker started in the background and waited for, unless it already answers.
+ * Nothing on the computer able to start it fails at once rather than after
+ * the whole wait.
+ */
+async function startAndWait(ctx: Context): Promise<void> {
+  const status = await dockerStatus();
+  if (status.state === "ready" || status.state === "outdated") return;
+  if (!(await startDockerInBackground(ctx.signal, status.state))) throw fail("dockerTimeout");
   await waitForDocker(ctx);
 }
 
@@ -401,13 +547,18 @@ async function linuxPrivileged(ctx: Context, installDocker: boolean): Promise<vo
   await must(runTool(["pkexec", "sh", script], { signal: ctx.signal, onOutput: outputLine(ctx) }), "linuxManual");
 }
 
-/** Docker Desktop's installer, which also upgrades an older Docker Desktop in place. */
-async function installDockerDesktop(ctx: Context): Promise<void> {
+/**
+ * Docker Desktop's installer, which also upgrades an older Docker Desktop in
+ * place. The page said beforehand that an update restarts Docker.
+ */
+async function installDockerDesktop(ctx: Context, upgrade: boolean): Promise<void> {
   if (process.platform === "darwin") {
-    // Replacing a running Docker.app would leave it half old, half new.
-    await runTool(["docker", "desktop", "stop"], { timeoutMs: 120_000 });
-    await runTool(["osascript", "-e", 'quit app "Docker"'], { timeoutMs: 60_000 });
-    return installMacDocker(ctx);
+    if (upgrade) {
+      // Replacing a running Docker.app would leave it half old, half new.
+      await runTool(["docker", "desktop", "stop"], { timeoutMs: 120_000 });
+      await runTool(["osascript", "-e", 'quit app "Docker"'], { timeoutMs: 60_000 });
+    }
+    return installMacDocker(ctx, upgrade);
   }
   return installWindowsDocker(ctx);
 }
@@ -415,18 +566,25 @@ async function installDockerDesktop(ctx: Context): Promise<void> {
 async function installAction(action: ToolchainAction, ctx: Context): Promise<void> {
   if (action === "supabase") return installSupabaseCli(ctx);
   if (process.platform === "linux") {
+    // An engine that is slow to answer needs time, not the system's password.
+    if (action === "docker-start" && (await dockerStatus()).state === "unresponsive") return waitForDocker(ctx);
     // Installing, upgrading, starting and granting are one prompt on Linux.
     await linuxPrivileged(ctx, action === "docker" || action === "docker-upgrade");
     return waitForDocker(ctx);
   }
   switch (action) {
     case "docker":
+      // Docker Desktop that is there is started, never installed again.
+      if (dockerDesktopInstalled()) {
+        noteDocker("docker install: Docker Desktop is installed, starting it instead");
+        return startAndWait(ctx);
+      }
+      return installDockerDesktop(ctx, false);
     case "docker-upgrade":
-      return installDockerDesktop(ctx);
+      return installDockerDesktop(ctx, true);
     case "docker-start":
     case "docker-grant":
-      await startDockerInBackground(ctx.signal);
-      return waitForDocker(ctx);
+      return startAndWait(ctx);
   }
 }
 
@@ -486,11 +644,11 @@ export async function ensureDockerRunning(
   let status = await dockerStatus();
   if (dockerAction(status.state) === "start") {
     onWaiting();
-    await startDockerInBackground(signal);
+    const starting = await startDockerInBackground(signal, status.state);
     const deadline = Date.now() + DOCKER_START_TIMEOUT_MS;
-    while (Date.now() < deadline && !signal.aborted) {
+    while (starting && Date.now() < deadline && !signal.aborted) {
       status = await dockerStatus();
-      if (status.state !== "stopped") break;
+      if (status.state !== "stopped" && status.state !== "unresponsive") break;
       await new Promise((resolve) => setTimeout(resolve, 2_000));
     }
   }

@@ -87,7 +87,9 @@ export function toolchainPlan(results: readonly LocalPrerequisiteResult[]): Tool
   const plan: ToolchainAction[] = [];
   if (state("supabase") !== "ready") plan.push("supabase");
   const docker = state("docker");
-  if (docker === "stopped") plan.push("docker-start");
+  // Installed but stopped, or slow to answer: started and waited for, never
+  // installed again.
+  if (docker === "stopped" || docker === "unresponsive") plan.push("docker-start");
   else if (docker === "outdated") plan.push("docker-upgrade");
   else if (docker === "permission") plan.push("docker-grant");
   else if (docker !== "ready") plan.push("docker");
@@ -138,6 +140,16 @@ export function toolchainPathEntries(
       ? ["/Applications/Docker.app/Contents/Resources/bin", join(home, ".docker", "bin")]
       : []),
   ];
+}
+
+/**
+ * Folders that hold `docker` and its helpers on macOS (Docker Desktop's
+ * symlinks, Homebrew) but that only a login shell puts on PATH. An app opened
+ * from the Dock whose login shell did not answer would miss them; they go
+ * after the login PATH, so they never shadow what the person chose.
+ */
+export function toolchainPathFallbacks(platform: NodeJS.Platform): string[] {
+  return platform === "darwin" ? ["/usr/local/bin", "/opt/homebrew/bin"] : [];
 }
 
 /**
