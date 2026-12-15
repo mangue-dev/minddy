@@ -27,6 +27,7 @@ import {
 } from "@/lib/mobile/ai-consent";
 import { supportedLocaleForTag } from "@/i18n/config";
 import { useNativeMobile } from "@/lib/native-app";
+import { useAnyAiAvailable } from "@/lib/use-ai-availability";
 import { publicPathForLocale, routeByKey } from "@/lib/public-routes";
 
 function subscribe(onChange: () => void): () => void {
@@ -62,20 +63,24 @@ export function useAnswerAiConsent(): (value: AiConsent) => void {
  * asking the same person again. It opens again when the server refuses AI work for
  * want of consent, so the person can allow it from where they tried. Closing
  * it without choosing keeps the question for the next launch. Renders nothing
- * outside the app.
+ * outside the app, nor where no AI serves the account (MIN-1165): there is
+ * nothing to consent to, and the sheet would promise features the account
+ * does not have. It waits until the AI is known, so it needs the account's
+ * query client above it.
  */
 export function AiConsentGate() {
   const t = useTranslations("AiConsent");
   const locale = useLocale();
   const { user } = useAuth();
   const native = useNativeMobile();
+  const hasAi = useAnyAiAvailable();
   const [open, setOpen] = useState(false);
   const answerConsent = useAnswerAiConsent();
   const userId = user?.id ?? null;
   const accountAnswer = parseAiConsent(user?.user_metadata?.[AI_CONSENT_META_KEY]);
 
   useEffect(() => {
-    if (!native || !userId || readAiConsent() !== null) return;
+    if (!native || !hasAi || !userId || readAiConsent() !== null) return;
     if (accountAnswer) {
       writeAiConsent(accountAnswer);
       return;
@@ -92,7 +97,7 @@ export function AiConsentGate() {
     });
     observer.observe(root, { attributes: true, attributeFilter: [FIRST_RUN_PENDING_ATTRIBUTE] });
     return () => observer.disconnect();
-  }, [native, userId, accountAnswer]);
+  }, [native, hasAi, userId, accountAnswer]);
 
   useEffect(() => {
     if (!native) return;
@@ -105,7 +110,7 @@ export function AiConsentGate() {
     };
   }, [native]);
 
-  if (!native) return null;
+  if (!native || !hasAi) return null;
 
   const privacyHref = publicPathForLocale(routeByKey("privacy"), supportedLocaleForTag(locale) ?? "en");
   const answer = (value: AiConsent) => {

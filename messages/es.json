@@ -1860,6 +1860,7 @@
     "inviteNobody": "Nadie por ahora",
     "importTitle": "Importar tus incidencias",
     "importDesc": "¿Ya tienes un backlog? minddy lee exportaciones CSV de Linear, Jira, Notion, Trello y GitHub, y Numo empareja las columnas por ti. Este paso es opcional y puedes hacerlo más tarde desde los ajustes del proyecto.",
+    "importDescNoAi": "¿Ya tienes un backlog? minddy lee exportaciones CSV de Linear, Jira, Notion, Trello y GitHub. Este paso es opcional y puedes hacerlo más tarde desde los ajustes del proyecto.",
     "importProviderPicker": "De dónde vienes",
     "importGuide_linear_1": "En Linear, abre la vista que contiene tus incidencias.",
     "importGuide_linear_2": "{shortcut} → «Export issues as CSV».",

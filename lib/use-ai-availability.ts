@@ -78,6 +78,16 @@ export function useAiRoleAvailable(role: AiModelRole): boolean {
   return !loading && runs(role);
 }
 
+/**
+ * Whether any AI serves the account, whatever the role: settled, and a shared
+ * AI or a validated key of its own. False while it loads. What speaks of AI
+ * in general, such as the mobile app's consent (MIN-907), shows only then.
+ */
+export function useAnyAiAvailable(): boolean {
+  const { loading, source } = useAiAvailability();
+  return !loading && source !== "none";
+}
+
 /** Numo and every text feature (Smart Fill, promotion, routines) run on the LLM. */
 export function useNumoAvailable(): boolean {
   return useAiRoleAvailable("llm");
