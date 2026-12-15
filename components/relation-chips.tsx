@@ -18,6 +18,7 @@ import { RelationIcon } from "@/components/issue-indicators";
 import { RelationGroupHeader, RelationRemoveButton, RelationRow, relationToneClass } from "@/components/relation-rows";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { Unlink04Icon } from "@hugeicons/core-free-icons";
 
 export type ChipRelation = DisplayRelation;
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
@@ -139,7 +140,7 @@ export function RelationChips({
         );
       })}
       {onRemove ? (
-        <ConfirmDeleteDialog
+        <ConfirmDeleteDialog icon={Unlink04Icon}
           open={removeTarget !== null}
           onOpenChange={(open) => {
             if (!open) setRemoveTarget(null);

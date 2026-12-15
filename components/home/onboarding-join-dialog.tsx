@@ -1,14 +1,14 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Upload06Icon } from "@hugeicons/core-free-icons";
+import { Upload06Icon, UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { CopyStateIcon, CopyStatus } from "@/components/ui/copy-state-icon";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth-context";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 import { useAnalytics } from "@/lib/use-analytics";
@@ -66,7 +66,7 @@ export function OnboardingJoinDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader icon={UserAdd01Icon}>
           <DialogTitle>{t("joinTitle")}</DialogTitle>
           <DialogDescription>{t("joinDesc")}</DialogDescription>
         </DialogHeader>
@@ -109,6 +109,7 @@ export function OnboardingJoinDialog({
         <p className="text-xs text-muted-foreground">
           {t("joinOutroInbox")}
         </p>
+        <DialogFooter showCloseButton />
       </DialogContent>
     </Dialog>
   );

@@ -1,6 +1,6 @@
 "use client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, Alert01Icon, AlertCircleIcon, Cancel01Icon, Home01Icon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Alert01Icon, AlertCircleIcon, Cancel01Icon, Home01Icon, MoreHorizontalIcon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   DndContext,
@@ -424,11 +424,11 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
     </div>
     <Dialog open={Boolean(renaming)} onOpenChange={(open) => { if (!open) setRenaming(null); }}>
       <DialogContent className="sm:max-w-sm">
-        <DialogHeader><DialogTitle>{t("rename")}</DialogTitle><DialogDescription>{t("renameHint")}</DialogDescription></DialogHeader>
+        <DialogHeader icon={PencilEdit02Icon}><DialogTitle>{t("rename")}</DialogTitle><DialogDescription>{t("renameHint")}</DialogDescription></DialogHeader>
         <form onSubmit={(event) => { event.preventDefault(); if (renaming) void session.update(renaming.id, { custom_name: name.trim() || null }).then(() => { if (!session.getSnapshot().error) setRenaming(null); }); }}>
           <label htmlFor="app-tab-name" className="mb-2 block text-sm">{t("name")}</label>
           <Input id="app-tab-name" autoFocus value={name} maxLength={APP_TAB_MAX_NAME} onChange={(event) => setName(event.target.value)} />
-          <DialogFooter className="mt-4"><Button type="button" variant="outline" onClick={() => setRenaming(null)}>{common("cancel")}</Button>
+          <DialogFooter className="mt-6"><Button type="button" variant="outline" onClick={() => setRenaming(null)}>{common("cancel")}</Button>
             <Button type="submit" disabled={busy}>{common("save")}</Button></DialogFooter>
         </form>
       </DialogContent>

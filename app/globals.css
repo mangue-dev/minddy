@@ -591,6 +591,26 @@ button[data-variant="ghost"] {
 button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
   background-color: var(--control-hover);
 }
+/* A dialog's actions are stacked at full width (MIN-1155): the way out is a
+   filled button under the main action, never a bare line of text. */
+[data-slot="dialog-footer"] > button[data-variant="ghost"] {
+  background-color: var(--control);
+}
+[data-slot="dialog-footer"] > button[data-variant="ghost"]:is(:active, [data-pressed]):not(:disabled) {
+  background-color: var(--control-hover);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="dialog-footer"] > button[data-variant="ghost"]:hover:not(:disabled) {
+    background-color: var(--control-hover);
+  }
+}
+/* A dialog that asks something carries an icon in its head and its own
+   Cancel or Close among its actions (MIN-1155): the cross in its corner, or
+   in a phone sheet's title bar, would be a second way out. */
+[data-slot="dialog-content"]:has([data-slot="dialog-icon"]) > [data-slot="dialog-close"],
+.mobile-bottom-sheet:has([data-slot="dialog-icon"]) > [data-mobile-sheet-close] {
+  display: none;
+}
 
 
 
@@ -4135,6 +4155,11 @@ html[data-integrated-caption-controls] {
     align-items: center;
     justify-content: center;
   }
+  /* A dialog with an icon has no cross (MIN-1155): its title bar keeps no
+     room for one, and the title and description use the sheet's width. */
+  .mobile-bottom-sheet:has([data-slot="dialog-icon"]) [data-slot="dialog-header"] {
+    padding-inline: 0;
+  }
   .mobile-bottom-sheet [data-mobile-sheet-header] {
     min-height: 44px;
     padding-right: var(--mobile-sheet-close-inset);
@@ -4366,8 +4391,7 @@ html[data-integrated-caption-controls] {
     border-radius: 0;
     padding: 0;
   }
-  .mobile-bottom-sheet :is([data-slot="dialog-footer"], [data-slot="side-panel-footer"]),
-  [data-slot="alert-dialog-footer"] {
+  .mobile-bottom-sheet :is([data-slot="dialog-footer"], [data-slot="side-panel-footer"]) {
     /* On a phone the actions of a sheet are stacked, each the full width,
        never side by side: the main action on top, then the way out, then
        any side action. The markup lists them in the desktop's order, main
@@ -4394,8 +4418,7 @@ html[data-integrated-caption-controls] {
   .mobile-bottom-sheet [data-sheet-auxiliary-action] > button:is(:active, [data-pressed]) {
     background: var(--control-hover);
   }
-  .mobile-bottom-sheet :is([data-slot="dialog-footer"], [data-slot="side-panel-footer"]) > button,
-  [data-slot="alert-dialog-footer"] > button {
+  .mobile-bottom-sheet :is([data-slot="dialog-footer"], [data-slot="side-panel-footer"]) > button {
     min-height: 44px;
     height: auto;
     min-width: 0;
@@ -4403,13 +4426,12 @@ html[data-integrated-caption-controls] {
     white-space: normal;
     margin: 0;
   }
-  [data-slot="alert-dialog-footer"] > * { order: 0; min-width: 0; }
+  .mobile-bottom-sheet [data-slot="dialog-footer"] > * { order: 0; min-width: 0; }
   [data-slot="alert-dialog-cancel"] { border: 0; box-shadow: none; }
   /* A stacked action is a filled button, never a bare line of text: the way
      out of a sheet (cancel, back) takes the control's fill, under the main
      action's accent. */
   .mobile-bottom-sheet :is([data-slot="dialog-footer"], [data-slot="side-panel-footer"], [data-mobile-sheet-actions]) > :is(button, a):is([data-variant="ghost"], [data-variant="link"]),
-  [data-slot="alert-dialog-footer"] > :is(button, a):is([data-variant="ghost"], [data-variant="link"]),
   [data-slot="alert-dialog-cancel"] {
     width: 100%;
     min-height: 44px;
@@ -4419,7 +4441,6 @@ html[data-integrated-caption-controls] {
     text-decoration: none;
   }
   .mobile-bottom-sheet :is([data-slot="dialog-footer"], [data-slot="side-panel-footer"], [data-mobile-sheet-actions]) > :is(button, a):is([data-variant="ghost"], [data-variant="link"]):is(:active, [data-pressed]),
-  [data-slot="alert-dialog-footer"] > :is(button, a):is([data-variant="ghost"], [data-variant="link"]):is(:active, [data-pressed]),
   [data-slot="alert-dialog-cancel"]:is(:active, [data-pressed]) {
     background: var(--control-hover);
   }
@@ -4428,7 +4449,6 @@ html[data-integrated-caption-controls] {
     padding: 16px calc(var(--mobile-sheet-inline) + var(--mobile-sheet-column)) 16px var(--mobile-sheet-inline);
     translate: 0 0 !important;
   }
-  [data-slot="alert-dialog-header"] { text-align: left; place-items: start; }
   .mobile-bottom-sheet [data-mobile-sheet-actions] {
     position: sticky;
     bottom: 0;

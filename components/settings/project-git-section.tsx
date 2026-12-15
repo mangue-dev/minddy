@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { GitBranchIcon, LinkOffIcon as Link2Off } from "@hugeicons/core-free-icons";
+import { GitBranchIcon, LinkOffIcon as Link2Off, Unlink04Icon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useRef, useState, type ReactNode, type SVGProps } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
@@ -309,7 +309,7 @@ export function ProjectGitSection({ projectId }: { projectId: string }) {
           </>,
         )}
 
-        <ConfirmDeleteDialog
+        <ConfirmDeleteDialog icon={Unlink04Icon}
           open={confirmUnlink}
           onOpenChange={setConfirmUnlink}
           title={t("gitUnlinkTitle")}

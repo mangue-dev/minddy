@@ -4,7 +4,7 @@ import { PageMentionScope } from "@/lib/page-mention-scope";
 import { PAGE_COLUMN } from "@/components/pages/page-column";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert01Icon, Message01Icon, MoreHorizontalIcon, CheckIcon } from "@hugeicons/core-free-icons";
+import { Alert01Icon, Message01Icon, MoreHorizontalIcon, CheckIcon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { hasVisibleOpenDialog } from "@/lib/visible-overlays";
 
 // An open PAGE (MIN-270): its header, its body, and what links them to the
@@ -1371,7 +1371,7 @@ function PageSurface({
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={Delete02Icon} tone="destructive">
             <AlertDialogTitle>
               {t("subpageDeleteTitle", { count: pendingCount })}
             </AlertDialogTitle>

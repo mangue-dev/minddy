@@ -19,6 +19,7 @@ import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
 import { useAuth } from "@/lib/auth-context";
 import { canSetLocalPassword, setLocalPassword } from "@/lib/desktop/local-reauth";
 import { MIN_PASSWORD_LENGTH, passwordMeetsPolicy } from "@/lib/password-policy";
+import { LockPasswordIcon } from "@hugeicons/core-free-icons";
 
 /**
  * Account settings → “Password”, on the desktop app's local instance only
@@ -89,7 +90,7 @@ export function LocalAccountPasswordGroup() {
       />
       <Dialog open={open} onOpenChange={close}>
         <DialogContent>
-          <DialogHeader>
+          <DialogHeader icon={LockPasswordIcon}>
             <DialogTitle>{t("localPasswordButton")}</DialogTitle>
             <DialogDescription>{t("localPasswordDialogDescription")}</DialogDescription>
           </DialogHeader>

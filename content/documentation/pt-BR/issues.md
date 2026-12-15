@@ -250,10 +250,10 @@
       "caption": "Confira o destino antes de adicionar o recurso. Este link de exemplo não foi enviado.",
       "revision": 58,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-15",
       "viewport": [
         496,
-        212
+        346
       ],
       "theme": "light",
       "padding": 24,

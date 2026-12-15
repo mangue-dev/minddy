@@ -2,7 +2,7 @@
 
 import { PageHeading } from "@/components/page-heading";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, Search01Icon, Undo02Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Search01Icon, Undo02Icon, UserRemove01Icon, ShieldUserIcon } from "@hugeicons/core-free-icons";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import type {ReactNode} from "react";
@@ -670,7 +670,7 @@ function UserSheet({
       </SheetContent>
       <AlertDialog open={roleChange === "grant"} onOpenChange={(open) => !open && setRoleChange(null)}>
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={ShieldUserIcon}>
             <AlertDialogTitle>{t("users.roleGrantTitle", { name: user.name })}</AlertDialogTitle>
             <AlertDialogDescription>{t("users.roleGrantDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
@@ -680,7 +680,7 @@ function UserSheet({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={UserRemove01Icon}
         open={roleChange === "revoke"}
         onOpenChange={(open) => !open && setRoleChange(null)}
         title={t("users.roleRemoveTitle", { name: user.name })}

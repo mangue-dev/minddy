@@ -552,7 +552,7 @@ function EditDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
+        <DialogHeader icon={PencilEdit02Icon}>
           <DialogTitle>{label}</DialogTitle>
           <DialogDescription>{describe(variable.key)}</DialogDescription>
         </DialogHeader>

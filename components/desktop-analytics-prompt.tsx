@@ -1,13 +1,12 @@
 "use client";
 
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Analytics01Icon } from "@hugeicons/core-free-icons";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth-context";
 import { isNativeApp } from "@/lib/native-app";
 import {
@@ -108,19 +107,18 @@ export function DesktopAnalyticsPrompt() {
         // its description, which other sheets leave to screen readers.
         data-sheet-keeps-description
       >
-        <div className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground app-mobile:hidden">
-          <HugeiconsIcon icon={Analytics01Icon} className="size-4" />
-        </div>
-        <DialogTitle className="mt-3 text-base app-mobile:mt-0">{t("promptTitle")}</DialogTitle>
-        <DialogDescription className="leading-relaxed">
-          {t("description")} {t("promptSettingsHint")}
-        </DialogDescription>
-        <div data-mobile-sheet-actions className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <DialogHeader icon={Analytics01Icon}>
+          <DialogTitle>{t("promptTitle")}</DialogTitle>
+          <DialogDescription className="leading-relaxed">
+            {t("description")} {t("promptSettingsHint")}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
           <Button variant="outline" onClick={() => choose("declined")}>
             {t("promptDecline")}
           </Button>
           <Button onClick={() => choose("accepted")}>{t("promptAccept")}</Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

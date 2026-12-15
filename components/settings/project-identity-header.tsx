@@ -207,7 +207,7 @@ export function ProjectIdentityHeader({
         </StatsFigureStrip>
       </div>
 
-      <FormDialog
+      <FormDialog icon={Globe02Icon}
         open={siteOpen}
         onOpenChange={(open) => !icon.importing && setSiteOpen(open)}
         title={t("importSiteIconTitle")}

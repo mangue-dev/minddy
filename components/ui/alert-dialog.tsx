@@ -5,6 +5,10 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
 import { Button } from "./button"
+import { DialogFooter, DialogHeader } from "./dialog"
+import { DIALOG_DESCRIPTION_CLASS, DIALOG_TITLE_CLASS } from "./dialog-text"
+import type { DialogIconTone } from "./dialog-icon"
+import type { AppIcon } from "@/components/icon"
 import { Sheet, SheetClose, SheetDescription, SheetTitle, SheetTrigger } from "./sheet"
 import { MobileSheetContent } from "./mobile-sheet"
 import { useMobileLayout } from "@/lib/use-mobile-layout"
@@ -98,52 +102,22 @@ function ModalAlertDialogContent({
   )
 }
 
-function AlertDialogHeader({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="alert-dialog-header"
-      className={cn(
-        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-left sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
-        className
-      )}
-      {...props}
-    />
-  )
+/* A confirmation is a dialog: its head, title, description and actions are
+   the dialog's own (components/ui/dialog.tsx), with the same slots, so one
+   set of rules lays out both, on a desktop and in a phone's sheet. Only the
+   Radix primitives differ, for the alertdialog role and its focus. */
+
+/** The dialog's head; a confirmation always has an icon. */
+function AlertDialogHeader(props: Omit<React.ComponentProps<typeof DialogHeader>, "icon"> & {
+  icon: AppIcon
+  tone?: DialogIconTone
+}) {
+  return <DialogHeader {...props} />
 }
 
-function AlertDialogFooter({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="alert-dialog-footer"
-      className={cn(
-        "flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function AlertDialogMedia({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="alert-dialog-media"
-      className={cn(
-        "mb-2 inline-flex size-10 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-6",
-        className
-      )}
-      {...props}
-    />
-  )
+/** The dialog's stacked actions. */
+function AlertDialogFooter(props: React.ComponentProps<"div">) {
+  return <DialogFooter {...props} />
 }
 
 function ModalAlertDialogTitle({
@@ -152,11 +126,8 @@ function ModalAlertDialogTitle({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
   return (
     <AlertDialogPrimitive.Title
-      data-slot="alert-dialog-title"
-      className={cn(
-        "text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
-        className
-      )}
+      data-slot="dialog-title"
+      className={cn(DIALOG_TITLE_CLASS, className)}
       {...props}
     />
   )
@@ -168,11 +139,8 @@ function ModalAlertDialogDescription({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
   return (
     <AlertDialogPrimitive.Description
-      data-slot="alert-dialog-description"
-      className={cn(
-        "text-sm text-balance text-muted-foreground md:text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
-        className
-      )}
+      data-slot="dialog-description"
+      className={cn(DIALOG_DESCRIPTION_CLASS, className)}
       {...props}
     />
   )
@@ -249,6 +217,9 @@ function AlertDialogContent({
       role="alertdialog"
       data-mobile-dialog
       data-mobile-alert
+      // What a confirmation is about to do has to be read: its sheet keeps
+      // the description, centred under the title like a consent's.
+      data-sheet-keeps-description
       data-size={size}
       data-layer={overFloatingSurface ? "over-floating" : undefined}
       className={cn("group/alert-dialog-content mobile-bottom-sheet gap-4 p-4", className)}
@@ -257,23 +228,14 @@ function AlertDialogContent({
   )
 }
 
-function AlertDialogTitle({ className, ...props }: React.ComponentProps<typeof ModalAlertDialogTitle>) {
-  if (!React.useContext(MobileAlertDialog)) return <ModalAlertDialogTitle className={className} {...props} />
-  return <SheetTitle data-slot="alert-dialog-title" className={cn("text-base font-medium", className)} {...props} />
+function AlertDialogTitle(props: React.ComponentProps<typeof ModalAlertDialogTitle>) {
+  if (!React.useContext(MobileAlertDialog)) return <ModalAlertDialogTitle {...props} />
+  return <SheetTitle {...props} />
 }
 
-function AlertDialogDescription({ className, ...props }: React.ComponentProps<typeof ModalAlertDialogDescription>) {
-  if (!React.useContext(MobileAlertDialog)) return <ModalAlertDialogDescription className={className} {...props} />
-  // A sheet hides its description unless asked: a confirmation's says what
-  // is about to happen.
-  return (
-    <SheetDescription
-      data-slot="alert-dialog-description"
-      data-sheet-keeps-description
-      className={cn("text-sm text-balance text-muted-foreground *:[a]:underline *:[a]:underline-offset-3", className)}
-      {...props}
-    />
-  )
+function AlertDialogDescription(props: React.ComponentProps<typeof ModalAlertDialogDescription>) {
+  if (!React.useContext(MobileAlertDialog)) return <ModalAlertDialogDescription {...props} />
+  return <SheetDescription {...props} />
 }
 
 function AlertDialogAction({
@@ -316,7 +278,6 @@ export {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogMedia,
   AlertDialogOverlay,
   AlertDialogPortal,
   AlertDialogTitle,

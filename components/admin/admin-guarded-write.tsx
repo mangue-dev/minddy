@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/lib/auth-context";
 import { replayLocalSignIn } from "@/lib/desktop/local-reauth";
 import type { MessageKey } from "@/lib/i18n-keys";
+import { LockPasswordIcon } from "@hugeicons/core-free-icons";
 
 /**
  * Admin writes that ask for a recent second factor (MIN-847, MIN-857): the
@@ -144,7 +145,7 @@ export function ReauthDialog({
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
+        <DialogHeader icon={LockPasswordIcon}>
           <DialogTitle>{t("instance.reauthTitle")}</DialogTitle>
           <DialogDescription>{description ?? t("instance.reauthDescription")}</DialogDescription>
         </DialogHeader>

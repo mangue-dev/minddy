@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ComputerIcon, Download01Icon, Key01Icon, SmartPhone01Icon } from "@hugeicons/core-free-icons";
+import { ComputerIcon, Download01Icon, Key01Icon, SmartPhone01Icon, Logout03Icon, SecurityLockIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import {useState} from "react";
 import {useFormatter, useTranslations} from "next-intl";
 import {useQueryClient} from "@tanstack/react-query";
@@ -569,7 +569,7 @@ export function AccountSecuritySection() {
         )}
       </SettingsGroup>
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Logout03Icon}
         open={toRevoke !== null}
         onOpenChange={(open) => {
           if (!open) setToRevoke(null);
@@ -587,7 +587,7 @@ export function AccountSecuritySection() {
         }}
       />
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Logout03Icon}
         open={signOutOthersOpen}
         onOpenChange={setSignOutOthersOpen}
         title={t("signOutOthersConfirmTitle")}
@@ -601,7 +601,7 @@ export function AccountSecuritySection() {
         }}
       />
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={SecurityLockIcon}
         open={disableOpen}
         onOpenChange={setDisableOpen}
         title={t("disableConfirmTitle")}
@@ -617,7 +617,7 @@ export function AccountSecuritySection() {
 
       <AlertDialog open={regenerateOpen} onOpenChange={setRegenerateOpen}>
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={RefreshIcon}>
             <AlertDialogTitle>{t("regenerateConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("regenerateConfirmDescription")}

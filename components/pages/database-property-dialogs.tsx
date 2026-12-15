@@ -4,7 +4,7 @@ import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { Add01Icon, ArrowDown01Icon, Delete02Icon, DragDropVerticalIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowDown01Icon, Delete02Icon, DragDropVerticalIcon, Tag01Icon, TableIcon, Alert02Icon } from "@hugeicons/core-free-icons";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type Modifier } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -107,7 +107,7 @@ export function DatabaseOptionsDialog({
     options.find((option) => option.id === id)?.name);
   return (
     <>
-    <FormDialog
+    <FormDialog icon={Tag01Icon}
       open={open}
       onOpenChange={(next) => {
         if (!next) close();
@@ -338,7 +338,7 @@ function DatabaseColumnDialog({
   return (
     <>
       {!warning && (
-        <FormDialog
+        <FormDialog icon={TableIcon}
           open={open}
           onOpenChange={(next) => {
             if (!next && !busy && !warning) onClose();
@@ -447,7 +447,7 @@ function DatabaseColumnDialog({
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={Alert02Icon}>
             <AlertDialogTitle>{t("conversionWarningTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {isDatabaseMetadataType(type)

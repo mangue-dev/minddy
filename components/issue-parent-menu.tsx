@@ -6,6 +6,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   ArrowRight01Icon,
   Unlink01Icon,
+  Unlink04Icon,
 } from "@hugeicons/core-free-icons";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import {
@@ -92,7 +93,7 @@ export function IssueParentMenu({
         </>
       )}
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={confirmParent !== null}
         onOpenChange={(next) => !next && setConfirmParent(null)}
         title={t("unlinkParentDialogTitle", { id: confirmParent ?? "" })}

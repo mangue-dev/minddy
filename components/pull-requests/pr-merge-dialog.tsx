@@ -4,7 +4,7 @@ import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Edit04Icon } from "@hugeicons/core-free-icons";
+import { Edit04Icon, GitMergeIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
@@ -93,7 +93,7 @@ export function PrMergeDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader icon={GitMergeIcon}>
           <DialogTitle>{t("confirmMergeTitle")}</DialogTitle>
         </DialogHeader>
         <Tabs value={tab} onValueChange={(value) => setTab(value as "numo" | "manual")}>
@@ -153,7 +153,7 @@ export function PrMergeDialog({
                 </p>
               </div>
             ) : null}
-            <DialogFooter>
+            <DialogFooter className="mt-3">
               <Button variant="outline" disabled={merging} onClick={onCancel ?? (() => onOpenChange(false))}>
                 {tCommon("cancel")}
               </Button>

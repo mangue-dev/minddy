@@ -7,10 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { RowsSkeleton } from "@/components/loading-skeletons";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ForgeUserAvatar } from "@/components/git/forge-user-avatar";
 import { usePrMembersQuery } from "@/lib/use-pr-members-query";
 import { prEndpoint, requestPullRequestReviewerApi } from "@/lib/agent-api";
+import { UserAdd01Icon } from "@hugeicons/core-free-icons";
 
 export function PrRequestReview({
   prId,
@@ -30,6 +31,7 @@ export function PrRequestReview({
   canRequestHuman?: boolean;
 }) {
   const t = useTranslations("PullRequests");
+  const tc = useTranslations("Common");
   const [search, setSearch] = useState("");
   const [sending, setSending] = useState<string | null>(null);
   const { members, loading } = usePrMembersQuery(prEndpoint(prId), open && canRequestHuman);
@@ -64,7 +66,7 @@ export function PrRequestReview({
         className="sm:max-w-md"
         data-testid="pr-request-review-dialog"
       >
-        <DialogHeader>
+        <DialogHeader icon={UserAdd01Icon}>
           <DialogTitle>{t("requestReviewer")}</DialogTitle>
           <DialogDescription>{t("requestReviewerHint")}</DialogDescription>
         </DialogHeader>
@@ -104,6 +106,11 @@ export function PrRequestReview({
             ))
           )}
         </div>
+        <DialogFooter>
+          <Button type="button" variant="ghost" disabled={!!sending} onClick={() => onOpenChange(false)}>
+            {tc("cancel")}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

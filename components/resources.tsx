@@ -3,7 +3,7 @@
 
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, AttachmentIcon, Cancel01Icon, ClipboardTypeIcon, Delete02Icon, Download01Icon, Edit04Icon, File02Icon, Link02Icon, LinkSquare02Icon, ViewIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, AttachmentIcon, Cancel01Icon, ClipboardTypeIcon, Delete02Icon, Download01Icon, Edit04Icon, File02Icon, Link02Icon, LinkSquare02Icon, ViewIcon, Link04Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/app-link";
 import { isPlainNavigationClick } from "@/components/editor-node-link";
@@ -439,6 +439,7 @@ export function AddLinkDialog({
   onSubmit: (url: string) => Promise<void>;
 }) {
   const t = useTranslations("Resources");
+  const tCommon = useTranslations("Common");
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -457,7 +458,7 @@ export function AddLinkDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader icon={Link04Icon}>
           <DialogTitle>{t("linkDialogTitle")}</DialogTitle>
         </DialogHeader>
         <form
@@ -509,7 +510,10 @@ export function AddLinkDialog({
             aria-invalid={error ? true : undefined}
           />
           {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-          <DialogFooter>
+          <DialogFooter className="mt-3">
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              {tCommon("cancel")}
+            </Button>
             <Button type="submit" disabled={busy || !value.trim()}>
               {busy && <Spinner className="size-4" />}
               {t("addLinkSubmit")}
@@ -567,7 +571,7 @@ export function RenameResourceDialog({
           input.setSelectionRange(0, resourceNameStemLength(input.value));
         }}
       >
-        <DialogHeader>
+        <DialogHeader icon={PencilEdit02Icon}>
           <DialogTitle>{t("renameDialogTitle")}</DialogTitle>
         </DialogHeader>
         <form
@@ -612,7 +616,7 @@ export function RenameResourceDialog({
             aria-invalid={error ? true : undefined}
           />
           {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-          <DialogFooter>
+          <DialogFooter className="mt-3">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               {tCommon("cancel")}
             </Button>

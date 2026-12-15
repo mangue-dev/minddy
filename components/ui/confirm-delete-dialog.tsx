@@ -1,7 +1,9 @@
 "use client"
 
 import * as React from "react"
+import { Delete02Icon } from "@hugeicons/core-free-icons"
 import { Spinner } from "./spinner"
+import type { AppIcon } from "@/components/icon"
 import { useValueWhileOpen } from "@/lib/use-dialog-close-content"
 
 import {
@@ -40,6 +42,9 @@ export interface ConfirmDeleteDialogProps {
   testId?: string
   /** Opened from a popover or menu: see `AlertDialogContent`. */
   overFloatingSurface?: boolean
+  /** The icon at the head of the dialog: a bin by default. A removal that
+      deletes nothing (a member, a link) names its own. */
+  icon?: AppIcon
 }
 
 export function ConfirmDeleteDialog({
@@ -54,6 +59,7 @@ export function ConfirmDeleteDialog({
   closeOnConfirm = true,
   testId,
   overFloatingSurface,
+  icon = Delete02Icon,
 }: ConfirmDeleteDialogProps) {
   const [isPending, setIsPending] = React.useState(false)
   const isLoading = isLoadingProp ?? isPending
@@ -77,7 +83,7 @@ export function ConfirmDeleteDialog({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent data-testid={testId} overFloatingSurface={overFloatingSurface}>
-        <AlertDialogHeader>
+        <AlertDialogHeader icon={icon} tone="destructive">
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {description && (
             <AlertDialogDescription>{description}</AlertDialogDescription>

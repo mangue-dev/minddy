@@ -5,7 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowDown01Icon, ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Book02Icon, CreditCardIcon, Delete02Icon, FolderLibraryIcon, HelpCircleIcon, Home01Icon, KeyboardIcon, LogOutIcon, NewspaperIcon, Comment01Icon, Settings01Icon, Shield01Icon, CheckIcon } from "@hugeicons/core-free-icons";
 import { AppIcon } from "@/components/icon";
 import { useMobileAccountIdentity } from "@/components/mobile-account";
-import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
 import {
   memo,
@@ -894,9 +894,12 @@ function AccountButton({
         </DialogContent>
       </Dialog>
       <Dialog open={confirmationOpen} onOpenChange={setConfirmationOpen}>
-        <DialogContent aria-describedby={confirmationDescriptionId}>
-          <DialogTitle>{t("signOutConfirmTitle")}</DialogTitle>
-          <p id={confirmationDescriptionId} className="text-sm text-muted-foreground">{t("signOutConfirmDescription")}</p>
+        {/* A confirmation: its sheet keeps the sentence under the title. */}
+        <DialogContent data-sheet-keeps-description>
+          <DialogHeader icon={LogOutIcon} tone="destructive">
+            <DialogTitle>{t("signOutConfirmTitle")}</DialogTitle>
+            <DialogDescription>{t("signOutConfirmDescription")}</DialogDescription>
+          </DialogHeader>
           <DialogFooter><Button variant="outline" onClick={() => setConfirmationOpen(false)}>{tCommon("cancel")}</Button><Button variant="destructive" onClick={confirmSignOut}>{t("signOut")}</Button></DialogFooter>
         </DialogContent>
       </Dialog>

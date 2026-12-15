@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FormDialog } from "@/components/form-dialog";
 import { useIsSendShortcut } from "@/lib/keyboard/use-send-mode";
 import { usePromptActionLabel } from "@/components/prompt-action";
+import { AiBrain01Icon } from "@hugeicons/core-free-icons";
 
 /**
  * The dialog for the “Custom” entry of a ticket's “Copy as prompt” submenu.
@@ -51,7 +52,7 @@ export function CustomPromptDialog({
   };
 
   return (
-    <FormDialog
+    <FormDialog icon={AiBrain01Icon}
       open={open}
       onOpenChange={onOpenChange}
       title={t("customPromptTitle")}

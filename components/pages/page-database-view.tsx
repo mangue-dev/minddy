@@ -1604,7 +1604,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
       </BulkIssueActionsPresence>
       {documentMenu.dialogs}
       <AlertDialog open={duplicateTargets.length > 0} onOpenChange={(open) => { if (!open) setDuplicateTargets([]); }}>
-        <AlertDialogContent><AlertDialogHeader>
+        <AlertDialogContent><AlertDialogHeader icon={Copy01Icon}>
           <AlertDialogTitle>{t("duplicateEntries", { count: duplicateTargets.length })}</AlertDialogTitle>
           <AlertDialogDescription>{t("duplicateEntriesBody", { count: duplicateTargets.length })}</AlertDialogDescription>
         </AlertDialogHeader><AlertDialogFooter>
@@ -1619,7 +1619,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={Delete02Icon} tone="destructive">
             <AlertDialogTitle>
               {remove.length > 1
                 ? t("deleteEntries", { count: remove.length })

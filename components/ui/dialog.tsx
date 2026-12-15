@@ -10,6 +10,9 @@ import { releasePoppersBelow } from "@/lib/overlay-dismiss"
 import { Button } from "./button"
 import { CloseButton } from "./close-button"
 import { COARSE_INSET_HIT_AREA } from "./touch-target"
+import { DialogIcon, type DialogIconTone } from "./dialog-icon"
+import { DIALOG_DESCRIPTION_CLASS, DIALOG_TITLE_CLASS } from "./dialog-text"
+import type { AppIcon } from "@/components/icon"
 import { Sheet, SheetClose, SheetDescription, SheetTitle, SheetTrigger } from "./sheet"
 import { MobileSheetContent } from "./mobile-sheet"
 import { useMobileLayout } from "@/lib/use-mobile-layout"
@@ -18,7 +21,9 @@ import { OverlayOpenProvider, useFrozenWhileClosed, useOverlayOpen } from "@/com
 /**
  * Minddy's dialog. Two layers live in this one file:
  *
- * - the modal primitive below (`ModalDialog*`): a centered modal;
+ * - the modal primitive below (`ModalDialog*`): a centered modal, headed by
+ *   an icon, a centred title and description, its actions stacked at full
+ *   width (`DialogHeader`, `DialogFooter`);
  * - the exported `Dialog*` components at the end, which hand the whole dialog to
  *   the shared mobile sheet (components/ui/mobile-sheet.tsx) when the app uses
  *   its mobile layout, as every phone does.
@@ -119,13 +124,32 @@ function ModalDialogContent({
   )
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+/**
+ * The head of a dialog (MIN-1155): its icon centred on top, then the title
+ * and the description, centred under it. `icon` is required so that no
+ * dialog forgets it; `null` is for the rare dialog that is a tool rather
+ * than a question (a comment thread), and says so at its call site.
+ */
+function DialogHeader({
+  icon,
+  tone,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"div"> & {
+  icon: AppIcon | null
+  /** `destructive` for a deletion: the icon takes the danger colour. */
+  tone?: DialogIconTone
+}) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2", className)}
+      className={cn("flex flex-col items-center gap-1.5 text-center", icon && "pt-2 app-mobile:pt-0", className)}
       {...props}
-    />
+    >
+      {icon && <DialogIcon icon={icon} tone={tone} className="mb-3.5 app-mobile:hidden" />}
+      {children}
+    </div>
   )
 }
 
@@ -141,17 +165,23 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        // Stacked at full width, as in a phone's sheet: the main action on
+        // top, then the way out. The markup lists the main action last.
+        // mt-2 on top of the content's gap-4 sets the actions 24px under the
+        // last field, further than the fields are from each other.
+        "mt-2 flex flex-col-reverse gap-2 *:w-full",
         className
       )}
       {...props}
     >
-      {children}
+      {/* The way out comes first in the markup, so that it stacks under
+          the main action. */}
       {showCloseButton && (
         <ModalDialogClose asChild>
           <FooterCloseButton />
         </ModalDialogClose>
       )}
+      {children}
     </div>
   )
 }
@@ -173,7 +203,7 @@ function ModalDialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-base leading-none font-medium", className)}
+      className={cn(DIALOG_TITLE_CLASS, className)}
       {...props}
     />
   )
@@ -186,10 +216,7 @@ function ModalDialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn(
-        "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
-        className
-      )}
+      className={cn(DIALOG_DESCRIPTION_CLASS, className)}
       {...props}
     />
   )

@@ -29,6 +29,7 @@ import { supportedLocaleForTag } from "@/i18n/config";
 import { useNativeMobile } from "@/lib/native-app";
 import { useAnyAiAvailable } from "@/lib/use-ai-availability";
 import { publicPathForLocale, routeByKey } from "@/lib/public-routes";
+import { SparklesIcon } from "@hugeicons/core-free-icons";
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(AI_CONSENT_CHANGE_EVENT, onChange);
@@ -121,7 +122,7 @@ export function AiConsentGate() {
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogContent>
-        <AlertDialogHeader>
+        <AlertDialogHeader icon={SparklesIcon}>
           <AlertDialogTitle>{t("title")}</AlertDialogTitle>
           <AlertDialogDescription>{t("body")}</AlertDialogDescription>
         </AlertDialogHeader>

@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AppWindowIcon as AppWindow, GlobeIcon } from "@hugeicons/core-free-icons";
+import { AppWindowIcon as AppWindow, GlobeIcon, Unlink04Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 import { useTranslations, useFormatter } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -105,7 +105,7 @@ export function AccountConnectedAppsSection() {
         )}
       </SettingsGroup>
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={!!toRevoke}
         onOpenChange={(open) => !open && setToRevoke(null)}
         title={t("connectedAppRevokeTitle", { name: toRevoke?.client_name ?? "" })}

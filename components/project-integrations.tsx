@@ -4,7 +4,7 @@ import { ObjectiveValue } from "@/components/issue-property-fields";
 import { useObjectivesQuery } from "@/lib/use-objectives-query";
 import { updateIntegrationObjectiveApi } from "@/lib/integrations-api";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, Delete02Icon, Target02Icon, MessageMultiple01Icon, MoreHorizontalIcon, Plug01Icon, WebhookIcon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Delete02Icon, Target02Icon, MessageMultiple01Icon, MoreHorizontalIcon, Plug01Icon, WebhookIcon, Unlink04Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 import { useTranslations, useFormatter } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -439,7 +439,7 @@ export function ProjectIntegrations({
         onSaved={invalidate}
       />
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={!!toRevoke}
         onOpenChange={(open) => !open && setToRevoke(null)}
         title={t("integrationRevokeTitle", { name: toRevoke?.name ?? "" })}
