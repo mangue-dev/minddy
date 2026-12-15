@@ -64,6 +64,7 @@
     "clean": "node scripts/clean.mjs",
     "captures:timeline": "node captures/timeline/index.mjs",
     "deploy": "bash deploy.sh",
+    "changelog:sync-history": "node scripts/changelog-sync-history.mjs",
     "test:changelog": "node --test scripts/changelog.test.mjs && vitest run lib/changelog.test.ts lib/changelog-illustrations.test.ts lib/server/changelog.test.ts",
     "check:documentation": "node scripts/documentation-check.mjs",
     "check:route-js-budget": "node scripts/check-route-js-budget.mjs",

@@ -83,7 +83,9 @@ production versions. Prepare one localized release draft using the existing
 changelog skill and `scripts/changelog-add.mjs`. Small updates use compact text;
 substantial releases use illustrated bentos. The protected promotion workflow
 publishes the content only after the exact SHA's successful production
-deployment. See [the changelog workflow](changelog.md) for the schema, storage
+deployment. After publication, `npm run changelog:sync-history` adds the
+version to the checked-in history that instances without the production catalog
+show. See [the changelog workflow](changelog.md) for the schema, storage
 configuration, performance budgets, and historical backfill.
 
 ## Documentation gate

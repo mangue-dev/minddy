@@ -1,5 +1,406 @@
 [
   {
+    "version": "0.50.0",
+    "layout": "bento",
+    "copy": {
+      "en": {
+        "title": "Invite your team, share with guests and start faster",
+        "summary": "Members can invite by email or by link, guests can comment and edit a shared page, every project screen gets a Share button, and new members land on a welcome card."
+      },
+      "fr": {
+        "title": "Invitez votre équipe, partagez avec des invités et démarrez plus vite",
+        "summary": "Les membres invitent par email ou par lien, les invités commentent et modifient une page partagée, chaque écran de projet a son bouton Partager, et les nouveaux membres arrivent sur une carte de bienvenue."
+      },
+      "de": {
+        "title": "Lade dein Team ein, teile mit Gästen und leg schneller los",
+        "summary": "Mitglieder laden per E-Mail oder Link ein, Gäste kommentieren und bearbeiten eine geteilte Seite, jeder Projektbildschirm hat einen Teilen-Button, und neue Mitglieder landen auf einer Willkommenskarte."
+      },
+      "pt-BR": {
+        "title": "Convide sua equipe, compartilhe com convidados e comece mais rápido",
+        "summary": "Membros convidam por email ou por link, convidados comentam e editam uma página compartilhada, cada tela de projeto ganha um botão Compartilhar e novos membros chegam a um cartão de boas-vindas."
+      },
+      "it": {
+        "title": "Invita il tuo team, condividi con gli ospiti e parti più in fretta",
+        "summary": "I membri invitano via email o tramite link, gli ospiti commentano e modificano una pagina condivisa, ogni schermata di progetto ha un pulsante Condividi e i nuovi membri trovano una scheda di benvenuto."
+      },
+      "es": {
+        "title": "Invita a tu equipo, comparte con invitados y empieza más rápido",
+        "summary": "Los miembros invitan por email o por enlace, los invitados comentan y editan una página compartida, cada pantalla de proyecto tiene un botón Compartir y los nuevos miembros llegan a una tarjeta de bienvenida."
+      }
+    },
+    "publishedAt": "2026-12-11T17:25:02Z",
+    "sha": "b729901f25e45d444740c32571b42bf1dabe275f",
+    "deploymentId": 8478192096,
+    "featureIds": [
+      "member-invitations-0500",
+      "guest-sharing-0500",
+      "project-share-panel-0500",
+      "collaboration-board-0500",
+      "member-welcome-0500",
+      "auto-router-0500",
+      "pull-request-states-0500",
+      "recurrence-intervals-0500",
+      "project-routines-0500",
+      "agent-memory-setup-0500",
+      "commit-links-0500",
+      "files-and-exports-0500",
+      "faster-and-one-accent-0500",
+      "app-store-0500"
+    ]
+  },
+  {
+    "version": "0.45.1",
+    "layout": "compact",
+    "copy": {
+      "en": {
+        "title": "Fixes for 0.45",
+        "summary": "Accounts can be deleted again, the iPhone app opens without a reload, and the complete self-hosted profile no longer exposes Supabase Studio."
+      },
+      "fr": {
+        "title": "Correctifs de la 0.45",
+        "summary": "La suppression de compte fonctionne de nouveau, l’application iPhone s’ouvre sans rechargement et le profil auto-hébergé complet n’expose plus Supabase Studio."
+      },
+      "de": {
+        "title": "Korrekturen für 0.45",
+        "summary": "Konten lassen sich wieder löschen, die iPhone-App öffnet ohne Neuladen, und das vollständige selbst gehostete Profil gibt Supabase Studio nicht mehr frei."
+      },
+      "pt-BR": {
+        "title": "Correções da 0.45",
+        "summary": "Já é possível excluir contas de novo, o aplicativo para iPhone abre sem recarregar e o perfil auto-hospedado completo não expõe mais o Supabase Studio."
+      },
+      "it": {
+        "title": "Correzioni della 0.45",
+        "summary": "Gli account si possono di nuovo eliminare, l’app per iPhone si apre senza ricaricare e il profilo self-hosted completo non espone più Supabase Studio."
+      },
+      "es": {
+        "title": "Correcciones de la 0.45",
+        "summary": "Ya se pueden volver a eliminar cuentas, la app para iPhone se abre sin recargar y el perfil autoalojado completo deja de exponer Supabase Studio."
+      }
+    },
+    "publishedAt": "2026-12-05T22:29:49Z",
+    "sha": "dd65919baef2db744d650e64cb13456a22d33166",
+    "deploymentId": 8316833205,
+    "featureIds": [
+      "account-deletion-0451",
+      "ios-first-launch-0451",
+      "self-hosted-studio-0451",
+      "sync-and-sign-in-0451"
+    ]
+  },
+  {
+    "version": "0.45.0",
+    "layout": "bento",
+    "copy": {
+      "en": {
+        "title": "One Cloud plan, mentions across projects and a file library",
+        "summary": "A single paid plan sold through Stripe, mentions of anyone and any page, reworked page comments, a library of every file, and issues that follow your commits."
+      },
+      "fr": {
+        "title": "Une offre Cloud unique, des mentions entre projets et une bibliothèque de fichiers",
+        "summary": "Une seule offre payante vendue par Stripe, la mention de n’importe qui et de n’importe quelle page, des commentaires de page repensés, une bibliothèque de tous vos fichiers et des tickets qui suivent vos commits."
+      },
+      "de": {
+        "title": "Ein Cloud-Plan, Erwähnungen über Projekte hinweg und eine Dateibibliothek",
+        "summary": "Ein einziger bezahlter Plan, verkauft über Stripe, Erwähnungen von allen Personen und Seiten, überarbeitete Seitenkommentare, eine Bibliothek aller Dateien und Tickets, die deinen Commits folgen."
+      },
+      "pt-BR": {
+        "title": "Um plano Cloud, menções entre projetos e uma biblioteca de arquivos",
+        "summary": "Um único plano pago vendido pela Stripe, menções a qualquer pessoa e qualquer página, comentários de página reformulados, uma biblioteca com todos os arquivos e tickets que acompanham seus commits."
+      },
+      "it": {
+        "title": "Un piano Cloud, menzioni tra progetti e una libreria di file",
+        "summary": "Un solo piano a pagamento venduto tramite Stripe, menzioni di chiunque e di qualsiasi pagina, commenti delle pagine rivisti, una libreria di tutti i file e ticket che seguono i tuoi commit."
+      },
+      "es": {
+        "title": "Un plan Cloud, menciones entre proyectos y una biblioteca de archivos",
+        "summary": "Un único plan de pago vendido a través de Stripe, menciones de cualquier persona y cualquier página, comentarios de página renovados, una biblioteca con todos los archivos e incidencias que siguen tus commits."
+      }
+    },
+    "publishedAt": "2026-12-04T01:57:55Z",
+    "sha": "341cd2be6d364ff63d3e16771adf0f7826db940f",
+    "deploymentId": 8274320761,
+    "featureIds": [
+      "cloud-plan-0450",
+      "mentions-everywhere-0450",
+      "page-comment-threads-0450",
+      "attachment-library-0450",
+      "commit-tracking-0450",
+      "comment-images-0450",
+      "feature-tutorials-0450",
+      "numo-and-agents-0450",
+      "effort-estimates-0450",
+      "sign-in-and-devices-0450",
+      "smaller-changes-0450"
+    ]
+  },
+  {
+    "version": "0.40.0",
+    "layout": "bento",
+    "copy": {
+      "en": {
+        "title": "Numo works alongside you, and minddy comes to iPhone",
+        "summary": "Numo acts in the background, remembers what you tell it and keeps reminders. minddy has a native iOS app, and databases, the Inbox and routines were reworked."
+      },
+      "fr": {
+        "title": "Numo travaille à vos côtés, et minddy arrive sur iPhone",
+        "summary": "Numo agit en arrière-plan, retient ce que vous lui dites et tient des rappels. minddy a une application iOS native, et les bases de données, l’Inbox et les routines ont été retravaillées."
+      },
+      "de": {
+        "title": "Numo arbeitet an deiner Seite, und minddy kommt aufs iPhone",
+        "summary": "Numo handelt im Hintergrund, merkt sich, was du ihm sagst, und führt Wiedervorlagen. minddy hat eine native iOS-App, und Datenbanken, Posteingang und Routinen wurden überarbeitet."
+      },
+      "pt-BR": {
+        "title": "O Numo trabalha ao seu lado, e o minddy chega ao iPhone",
+        "summary": "O Numo age em segundo plano, lembra do que você diz e mantém lembretes. O minddy tem um aplicativo iOS nativo, e os bancos de dados, a caixa de entrada e as rotinas foram reformulados."
+      },
+      "it": {
+        "title": "Numo lavora al tuo fianco, e minddy arriva su iPhone",
+        "summary": "Numo agisce in background, ricorda ciò che gli dici e tiene i promemoria. minddy ha un'app iOS nativa, e database, Posta in arrivo e routine sono stati rivisti."
+      },
+      "es": {
+        "title": "Numo trabaja a tu lado, y minddy llega al iPhone",
+        "summary": "Numo actúa en segundo plano, recuerda lo que le dices y lleva recordatorios. minddy tiene una aplicación nativa para iOS, y las bases de datos, la bandeja de entrada y las rutinas se han rehecho."
+      }
+    },
+    "publishedAt": "2026-11-17T23:53:18Z",
+    "sha": "4d356ffae48f7f03b894ee5c06537b93663299ff",
+    "deploymentId": 7869724718,
+    "featureIds": [
+      "numo-background-0400",
+      "ios-app-0400",
+      "numo-memory-0400",
+      "numo-reminders-0400",
+      "numo-conversations-0400",
+      "numo-conversation-search-0400",
+      "inbox-0400",
+      "smart-rules-and-objectives-0400",
+      "page-databases-0400",
+      "coding-agent-prompts-0400",
+      "routines-home-0400",
+      "ai-usage-and-models-0400",
+      "issue-graph-0400",
+      "project-navigation-0400",
+      "sign-in-0400",
+      "smaller-changes-0400",
+      "self-hosting-0400"
+    ]
+  },
+  {
+    "version": "0.30.1",
+    "layout": "compact",
+    "copy": {
+      "en": {
+        "title": "0.30 on Windows",
+        "summary": "The Windows app moves to the 0.30 release. Its build failed in 0.30.0, so Windows users stayed on 0.20.1 until now."
+      },
+      "fr": {
+        "title": "La 0.30 sur Windows",
+        "summary": "L’application Windows passe à la version 0.30. Sa compilation avait échoué en 0.30.0 : les utilisateurs de Windows étaient restés en 0.20.1 jusqu’ici."
+      },
+      "de": {
+        "title": "0.30 unter Windows",
+        "summary": "Die Windows-App wechselt auf Version 0.30. Ihr Build war bei 0.30.0 fehlgeschlagen, daher blieb Windows bisher auf 0.20.1."
+      },
+      "pt-BR": {
+        "title": "A 0.30 no Windows",
+        "summary": "O aplicativo para Windows passa para a versão 0.30. A compilação dele tinha falhado na 0.30.0, então quem usa Windows continuou na 0.20.1 até agora."
+      },
+      "it": {
+        "title": "La 0.30 su Windows",
+        "summary": "L’app per Windows passa alla versione 0.30. La sua build era fallita con la 0.30.0, quindi su Windows si è rimasti alla 0.20.1 fino a ora."
+      },
+      "es": {
+        "title": "La 0.30 en Windows",
+        "summary": "La aplicación para Windows pasa a la versión 0.30. Su compilación había fallado en la 0.30.0, así que en Windows te quedaste en la 0.20.1 hasta ahora."
+      }
+    },
+    "publishedAt": "2026-11-04T23:49:31Z",
+    "sha": "a8d925f58e0e1ce56dafe69a16f66fabddd67086",
+    "deploymentId": 7561036299,
+    "featureIds": [
+      "windows-app-0301"
+    ]
+  },
+  {
+    "version": "0.30.0",
+    "layout": "bento",
+    "copy": {
+      "en": {
+        "title": "Describe the work, minddy fills in the rest",
+        "summary": "Smart Fill writes issue titles, pull request discussions reach your issues, mentions show what they point to, and minddy gets a new look, faster screens and full keyboard access."
+      },
+      "fr": {
+        "title": "Décrivez le travail, minddy complète le reste",
+        "summary": "Smart Fill rédige les titres des tickets, les discussions de pull request arrivent dans vos tickets, les mentions montrent ce qu’elles désignent, et minddy change de look, avec des écrans plus rapides et un accès complet au clavier."
+      },
+      "de": {
+        "title": "Beschreib die Arbeit, minddy ergänzt den Rest",
+        "summary": "Smart Fill schreibt Tickettitel, Diskussionen aus Pull Requests landen in deinen Tickets, Erwähnungen zeigen, worauf sie verweisen, und minddy bekommt ein neues Aussehen, schnellere Ansichten und vollständige Bedienung per Tastatur."
+      },
+      "pt-BR": {
+        "title": "Descreva o trabalho, o minddy preenche o resto",
+        "summary": "O Smart Fill escreve os títulos dos tickets, as discussões das pull requests chegam aos seus tickets, as menções mostram para onde apontam, e o minddy ganha um visual novo, telas mais rápidas e acesso completo pelo teclado."
+      },
+      "it": {
+        "title": "Descrivi il lavoro, minddy compila il resto",
+        "summary": "Smart Fill scrive i titoli dei ticket, le discussioni delle pull request arrivano nei tuoi ticket, le menzioni mostrano ciò a cui puntano e minddy ha un aspetto nuovo, schermate più rapide e un accesso completo da tastiera."
+      },
+      "es": {
+        "title": "Describe el trabajo y minddy completa el resto",
+        "summary": "Smart Fill escribe el título de cada incidencia, las conversaciones de las pull requests llegan a tus incidencias, las menciones muestran a qué apuntan, y minddy estrena aspecto, pantallas más rápidas y acceso completo por teclado."
+      }
+    },
+    "publishedAt": "2026-11-04T22:02:27Z",
+    "sha": "26349d0022d631b53539a71a6929a487ded72fc1",
+    "deploymentId": 7559066776,
+    "featureIds": [
+      "smart-fill-titles-0300",
+      "pull-request-comments-0300",
+      "mention-hover-cards-0300",
+      "project-statistics-0300",
+      "numo-files-0300",
+      "ai-provider-per-use-0300",
+      "selection-actions-0300",
+      "drafts-tray-0300",
+      "pages-side-panel-0300",
+      "command-palette-0300",
+      "keyboard-and-screen-readers-0300",
+      "new-look-0300",
+      "faster-navigation-0300",
+      "mobile-0300",
+      "desktop-0300",
+      "instance-administration-0300"
+    ]
+  },
+  {
+    "version": "0.20.1",
+    "layout": "compact",
+    "copy": {
+      "en": {
+        "title": "Security update for self-hosted instances",
+        "summary": "The complete self-hosted profile moves to a Supabase release that fixes Storage and Realtime vulnerabilities. Minddy Cloud is not affected."
+      },
+      "fr": {
+        "title": "Mise à jour de sécurité pour les instances auto-hébergées",
+        "summary": "Le profil auto-hébergé complet passe à une version de Supabase qui corrige des failles de Storage et de Realtime. Minddy Cloud n’est pas concerné."
+      },
+      "de": {
+        "title": "Sicherheitsupdate für selbst gehostete Instanzen",
+        "summary": "Das vollständige selbst gehostete Profil wechselt zu einer Supabase-Version, die Sicherheitslücken in Storage und Realtime behebt. Minddy Cloud ist nicht betroffen."
+      },
+      "pt-BR": {
+        "title": "Atualização de segurança para instâncias auto-hospedadas",
+        "summary": "O perfil auto-hospedado completo passa para uma versão do Supabase que corrige vulnerabilidades no Storage e no Realtime. O Minddy Cloud não é afetado."
+      },
+      "it": {
+        "title": "Aggiornamento di sicurezza per le istanze self-hosted",
+        "summary": "Il profilo self-hosted completo passa a una release di Supabase che corregge vulnerabilità di Storage e Realtime. Minddy Cloud non è interessato."
+      },
+      "es": {
+        "title": "Actualización de seguridad para instancias autoalojadas",
+        "summary": "El perfil autoalojado completo pasa a una versión de Supabase que corrige vulnerabilidades de Storage y Realtime. Minddy Cloud no se ve afectado."
+      }
+    },
+    "publishedAt": "2026-10-23T10:16:48Z",
+    "sha": "2f7baf6ee816a16c35306d2e6390177063096f8f",
+    "deploymentId": 7275705908,
+    "featureIds": [
+      "self-hosted-supabase-security-0201"
+    ]
+  },
+  {
+    "version": "0.20.0",
+    "layout": "bento",
+    "copy": {
+      "en": {
+        "title": "Work together in real time",
+        "summary": "Live editing in pages, descriptions and plans, project roles, search by meaning, routines that react to events, and a Numo focused on tracking your work."
+      },
+      "fr": {
+        "title": "Travailler ensemble en temps réel",
+        "summary": "L’édition en direct des pages, descriptions et plans, des rôles de projet, la recherche par le sens, des routines déclenchées par des événements et un Numo centré sur le suivi."
+      },
+      "de": {
+        "title": "Gemeinsam in Echtzeit arbeiten",
+        "summary": "Live-Bearbeitung von Seiten, Beschreibungen und Plänen, Projektrollen, Suche nach Bedeutung, Routinen, die auf Ereignisse reagieren, und ein Numo, der sich auf die Nachverfolgung konzentriert."
+      },
+      "pt-BR": {
+        "title": "Trabalhe em conjunto em tempo real",
+        "summary": "Edição ao vivo de páginas, descrições e planos, funções de projeto, busca pelo sentido, rotinas que reagem a eventos e um Numo focado em acompanhar seu trabalho."
+      },
+      "it": {
+        "title": "Lavorare insieme in tempo reale",
+        "summary": "Modifica dal vivo di pagine, descrizioni e piani, ruoli di progetto, ricerca per significato, routine che reagiscono agli eventi e un Numo concentrato sul monitoraggio del lavoro."
+      },
+      "es": {
+        "title": "Trabaja en equipo en tiempo real",
+        "summary": "Edición en directo de páginas, descripciones y planes, roles de proyecto, búsqueda por el sentido, rutinas que reaccionan a eventos y un Numo centrado en el seguimiento de tu trabajo."
+      }
+    },
+    "publishedAt": "2026-10-20T16:41:44Z",
+    "sha": "2c0e9b956e620e5cb8b7245ceeb9b24ddbe7ea70",
+    "deploymentId": 7205575687,
+    "featureIds": [
+      "live-collaboration-0200",
+      "project-roles-0200",
+      "issues-by-meaning-0200",
+      "event-routines-0200",
+      "numo-page-context-0200",
+      "coding-agent-handoff-0200",
+      "pull-requests-on-boards-0200",
+      "attachment-cards-0200",
+      "faster-issue-creation-0200",
+      "mobile-layout-0200",
+      "theme-palettes-0200",
+      "settings-and-sessions-0200",
+      "everyday-polish-0200",
+      "desktop-reliability-0200"
+    ]
+  },
+  {
+    "version": "0.11.1",
+    "layout": "bento",
+    "copy": {
+      "en": {
+        "title": "Smoother work, from planning to delivery",
+        "summary": "A steadier workspace, clearer code reviews, and better visibility into Numo and your AI budget."
+      },
+      "fr": {
+        "title": "Un travail plus fluide, du plan à la livraison",
+        "summary": "Un espace plus stable, des revues de code plus claires et un meilleur suivi de Numo et de votre budget IA."
+      },
+      "de": {
+        "title": "Flüssiger arbeiten, von der Planung bis zur Lieferung",
+        "summary": "Ein stabilerer Arbeitsbereich, klarere Code-Reviews und mehr Überblick über Numo und dein KI-Budget."
+      },
+      "pt-BR": {
+        "title": "Mais fluidez, do planejamento à entrega",
+        "summary": "Um espaço mais estável, revisões de código mais claras e mais visibilidade sobre o Numo e seu orçamento de IA."
+      },
+      "it": {
+        "title": "Un lavoro più fluido, dal piano alla consegna",
+        "summary": "Uno spazio più stabile, revisioni del codice più chiare e maggiore visibilità su Numo e sul budget IA."
+      },
+      "es": {
+        "title": "Más fluidez, del plan a la entrega",
+        "summary": "Un espacio más estable, revisiones de código más claras y mejor seguimiento de Numo y de tu presupuesto de IA."
+      }
+    },
+    "publishedAt": "2026-10-06T16:22:50Z",
+    "sha": "fc2d751d7e00082221c69858f712b0e21f0ee1c8",
+    "deploymentId": 6889375083,
+    "featureIds": [
+      "steadier-workspace-0111",
+      "clearer-code-reviews-0111",
+      "numo-delivery-follow-up-0111",
+      "ai-budget-overview-0111",
+      "relations-at-creation-0111",
+      "objective-deadline-progress-0111",
+      "creation-and-csv-previews-0111",
+      "workspace-navigation-0111"
+    ]
+  },
+  {
     "version": "0.11.0",
     "layout": "bento",
     "copy": {

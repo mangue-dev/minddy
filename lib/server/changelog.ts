@@ -4,7 +4,7 @@ import path from "node:path";
 import { cache } from "react";
 import type { Locale } from "@/i18n/config";
 import type { ChangelogFeatureDetail, ChangelogIndexEntry, ChangelogPageContent, ChangelogRelease, ChangelogReleaseSummary } from "@/lib/changelog-types";
-import { validateIndex, validateRelease, toIndexEntry, isSupportedChangelogVersion, MAX_RELEASE_BYTES, MAX_PAGE_BYTES } from "@/scripts/changelog-lib.mjs";
+import { validateIndex, validateRelease, toIndexEntry, isSupportedChangelogVersion, releasesUpTo, MAX_RELEASE_BYTES, MAX_PAGE_BYTES } from "@/scripts/changelog-lib.mjs";
 import historicalIndex from "@/content/changelog/index.json";
 
 export const CHANGELOG_PAGE_SIZE = 4;
@@ -39,6 +39,15 @@ async function remoteJson(file: string, budget: number): Promise<unknown | null>
   } catch { return null; }
 }
 
+/**
+ * The checked-in history an instance announces without a catalog: every
+ * published release up to its own version (MIN-1181), never one it does not
+ * run. `scripts/changelog-sync-history.mjs` keeps it up to the last release.
+ */
+export function embeddedHistory(version = process.env.NEXT_PUBLIC_APP_VERSION): ChangelogIndexEntry[] {
+  return releasesUpTo(validateIndex(historicalIndex).filter(r => isSupportedChangelogVersion(r.version)), version);
+}
+
 /** Only the publication index can make a release visible; draft files are never read. */
 export const getChangelogIndex = cache(async (): Promise<ChangelogIndexEntry[]> => {
   const remote = await remoteJson("index.json", 1024 * 1024);
@@ -48,7 +57,7 @@ export const getChangelogIndex = cache(async (): Promise<ChangelogIndexEntry[]> 
       if (index.length) return index;
     } catch { /* Keep verified history during a catalog outage. */ }
   }
-  return validateIndex(historicalIndex).filter(r => isSupportedChangelogVersion(r.version));
+  return embeddedHistory();
 });
 
 export const getChangelogRelease = cache(async (version: string): Promise<ChangelogRelease | null> => {

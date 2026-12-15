@@ -87,6 +87,12 @@ and then uploads immutable release content before updating the public index.
 Only that index makes content visible. Retries keep the original entry, date,
 and version; redeploying the same version creates no second announcement.
 
+Development servers and self-hosted instances read no production catalog: they
+show the checked-in history, bounded by their own version. Once a version is
+published, run `npm run changelog:sync-history` to copy it into
+`content/changelog/index.json` and `releases/`, and commit the result with the
+release record so the next release ships it.
+
 For historical backfill, use successful production deployment records, shipped
 commits, and verified equivalent patches across rewritten histories. Run
 `node scripts/changelog-backfill.mjs --dry-run`, review
