@@ -14,6 +14,7 @@
  * the admin dashboard (client). The fetch itself lives server-side.
  */
 import { dedupeModelVariants } from "@/lib/model-variants";
+import { nativeAnthropicModelId } from "@/lib/anthropic-model-capabilities";
 import { BYOK_MODEL_KEYS, type ByokModelKey } from "@/lib/ai-surfaces";
 import type { ModelCatalogCapability } from "@/lib/model-catalog-capability";
 import {
@@ -74,7 +75,8 @@ export interface ByokCatalogEntry {
 /**
  * The provider's native models, derived from an OpenRouter-shaped list:
  * filtered on the vendor prefix and requested capability, cleared of routers
- * and version duplicates, then stripped of the prefix.
+ * and version duplicates, then stripped of the prefix. Anthropic's ids get
+ * their native dashes back (`claude-sonnet-5.5` → `claude-sonnet-5-5`).
  */
 export function byokModelsForProvider(
   models: readonly ByokCatalogSourceModel[],
@@ -98,7 +100,10 @@ export function byokModelsForProvider(
       .filter((m) => capability !== "text" || !NON_CHAT_RE.test(m.id.slice(prefix.length)))
       // Same Chat Completions limit as the account listings (MIN-979).
       .filter((m) => capability !== "text" || !NOT_ON_CHAT_COMPLETIONS_RE.test(m.id.slice(prefix.length)))
-      .map((m) => ({ id: m.id.slice(prefix.length), name: m.name ?? m.id })),
+      .map((m) => {
+        const id = m.id.slice(prefix.length);
+        return { id: provider === "anthropic" ? nativeAnthropicModelId(id) : id, name: m.name ?? m.id };
+      }),
   ).sort((a, b) => a.id.localeCompare(b.id));
 }
 

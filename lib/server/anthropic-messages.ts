@@ -1,4 +1,5 @@
 import "server-only";
+import { nativeAnthropicModelId } from "@/lib/anthropic-model-capabilities";
 
 /**
  * Native Anthropic Messages transport behind the shared chat contract (MIN-826).
@@ -285,7 +286,8 @@ export function toAnthropicMessagesBody(body: Json): Json {
   const toolChoice = tools ? toAnthropicToolChoice(body.tool_choice, body.parallel_tool_calls) : undefined;
   const stop = typeof body.stop === "string" ? [body.stop] : Array.isArray(body.stop) ? body.stop : undefined;
   return {
-    model: body.model,
+    // A stored or recommended id may carry OpenRouter's dotted version.
+    model: typeof body.model === "string" ? nativeAnthropicModelId(body.model) : body.model,
     max_tokens: body.max_tokens ?? body.max_completion_tokens,
     ...(system ? { system } : {}),
     messages,

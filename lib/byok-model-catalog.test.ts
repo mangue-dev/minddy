@@ -27,7 +27,8 @@ const INDEX = [
 describe("byokModelsForProvider", () => {
   it("strips the vendor prefix and keeps only that vendor's models", () => {
     const models = byokModelsForProvider(INDEX, "anthropic");
-    expect(models.map((m) => m.id)).toEqual(["claude-haiku-4.5", "claude-sonnet-5"]);
+    // Anthropic's API wants its own dashes: `claude-haiku-4.5` answers 404.
+    expect(models.map((m) => m.id)).toEqual(["claude-haiku-4-5", "claude-sonnet-5"]);
     expect(models[1].name).toBe("Claude Sonnet 5");
   });
 

@@ -2,6 +2,7 @@ import "server-only";
 
 import { AI_MODEL_CONFIG_FIELDS, providerConfigKey } from "@/lib/ai-model-config";
 import { parseModelConfigFile } from "@/lib/ai-model-config-file";
+import { nativeAnthropicModelId } from "@/lib/anthropic-model-capabilities";
 import { getDeploymentEdition } from "@/lib/env";
 import { afterOrNow } from "@/lib/server/after-safe";
 
@@ -81,13 +82,18 @@ export function recommendedModelsUrl(
   }
 }
 
-/** The recommendable values of a file, or null when it is not a valid one. */
+/**
+ * The recommendable values of a file, or null when it is not a valid one.
+ * Anthropic defaults are read in Anthropic's own spelling: a file exported
+ * before the catalog wrote it (`claude-sonnet-5.5`) would get a 404.
+ */
 export function recommendedValuesFromFile(input: unknown): Record<string, string> | null {
   const parsed = parseModelConfigFile(input);
   if (!parsed.ok) return null;
   const values: Record<string, string> = {};
   for (const [key, value] of Object.entries(parsed.values)) {
-    if (value && RECOMMENDABLE_KEYS.has(key)) values[key] = value;
+    if (!value || !RECOMMENDABLE_KEYS.has(key)) continue;
+    values[key] = key.startsWith("byok_default_anthropic_") ? nativeAnthropicModelId(value) : value;
   }
   return values;
 }

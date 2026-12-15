@@ -124,6 +124,10 @@ describe("toAnthropicMessagesBody", () => {
     expect(toAnthropicMessagesBody({ model: "m", messages: [], tools: [{ type: "function", function: { name: "a" } }], tool_choice: "required" }))
       .toMatchObject({ tool_choice: { type: "any" } });
   });
+
+  it("sends a stored dotted id in Anthropic's own spelling", () => {
+    expect(toAnthropicMessagesBody({ model: "claude-sonnet-5.5", messages: [] })).toMatchObject({ model: "claude-sonnet-5-5" });
+  });
 });
 
 describe("toChatCompletionsResponse", () => {

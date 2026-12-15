@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  nativeAnthropicModelId,
   parseClaudeCapabilities,
   rememberClaudeCapabilities,
   resetClaudeCapabilities,
@@ -45,5 +46,18 @@ describe("Claude capabilities", () => {
     });
     expect(isAdaptiveClaude("claude-haiku-4-5")).toBe(false);
     expect(isAlwaysThinkingClaude("claude-haiku-4-5")).toBe(false);
+  });
+});
+
+describe("nativeAnthropicModelId", () => {
+  it("writes OpenRouter's dotted versions with Anthropic's dashes", () => {
+    expect(nativeAnthropicModelId("claude-sonnet-5.5")).toBe("claude-sonnet-5-5");
+    expect(nativeAnthropicModelId("claude-3.5-sonnet")).toBe("claude-3-5-sonnet");
+  });
+
+  it("leaves native ids and snapshot dates as they are", () => {
+    expect(nativeAnthropicModelId("claude-sonnet-5-5")).toBe("claude-sonnet-5-5");
+    expect(nativeAnthropicModelId("claude-opus-4-5-20251101")).toBe("claude-opus-4-5-20251101");
+    expect(nativeAnthropicModelId("claude-sonnet-5")).toBe("claude-sonnet-5");
   });
 });

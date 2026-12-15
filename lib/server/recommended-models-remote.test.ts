@@ -74,6 +74,11 @@ describe("recommendedValuesFromFile", () => {
     });
   });
 
+  it("reads an Anthropic default exported with a dot in Anthropic's own spelling", () => {
+    const dotted = { ...FILE, providerDefaults: { byok_default_anthropic_llm_model_standard: "claude-sonnet-5.5" } };
+    expect(recommendedValuesFromFile(dotted)?.byok_default_anthropic_llm_model_standard).toBe("claude-sonnet-5-5");
+  });
+
   it("refuses what is not a models file", () => {
     expect(recommendedValuesFromFile("<html>")).toBeNull();
     expect(recommendedValuesFromFile({ ...FILE, version: 99 })).toBeNull();
