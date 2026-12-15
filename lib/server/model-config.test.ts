@@ -282,9 +282,26 @@ describe("the shared provider of a role (MIN-852)", () => {
       .toEqual({ model: "openai/gpt-5-mini", provider: "openrouter" });
   });
 
-  it("moves a role whose provider lost its key to the default provider's default model", () => {
+  it("ignores an OpenRouter id saved without a provider on an instance without OpenRouter (MIN-1180)", () => {
     expect(resolveFromValues("smart_fill_model", { llm_model_light: "openai/gpt-5-mini" }, null, ["openai"]))
-      .toEqual({ model: openAiLight, provider: "openai", providerUnavailable: true });
+      .toEqual({ model: openAiLight, provider: "openai" });
+    const anthropicLight = aiModelFallback("byok_default_anthropic_llm_model_light");
+    for (const tier of ["light", "standard", "complex"] as const) {
+      const resolved = resolveFromValues(
+        "assistant_model",
+        { llm_model_light: "deepseek/deepseek-v4-flash", llm_model_standard: "deepseek/deepseek-v4-flash", llm_model_complex: "openai/gpt-5.5" },
+        tier,
+        ["anthropic"],
+      );
+      expect(resolved.provider).toBe("anthropic");
+      expect(resolved.model).not.toContain("/");
+      expect(resolved.providerUnavailable).toBeUndefined();
+    }
+    expect(resolveFromValues("smart_fill_model", {}, null, ["anthropic"]))
+      .toEqual({ model: anthropicLight, provider: "anthropic" });
+  });
+
+  it("moves a role whose provider lost its key to the default provider's default model", () => {
     expect(resolveFromValues(
       "smart_fill_model",
       { llm_model_light: "gpt-5.2-mini", llm_provider: "openai" },

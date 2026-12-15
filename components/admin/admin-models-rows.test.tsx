@@ -80,6 +80,17 @@ describe("roleProviderState (MIN-852)", () => {
     expect(state).toMatchObject({ serving: ["openai"], listed: "openai", unavailable: false });
   });
 
+  it("does not read a saved model as OpenRouter's on an instance without OpenRouter (MIN-1180)", () => {
+    const values = { llm_model_light: "deepseek/deepseek-v4-flash" };
+    expect(roleProviderState("llm_model_light", values, ["anthropic"]))
+      .toMatchObject({ chosen: "anthropic", listed: "anthropic", unavailable: false, savedModelApplies: false });
+    // With OpenRouter configured, the historical reading stays.
+    expect(roleProviderState("llm_model_light", values, ["openrouter", "anthropic"]))
+      .toMatchObject({ chosen: "openrouter", unavailable: false, savedModelApplies: true });
+    expect(roleProviderState("llm_model_light", { ...values, llm_provider: "anthropic" }, ["anthropic"]))
+      .toMatchObject({ chosen: "anthropic", savedModelApplies: true });
+  });
+
   it("runs a role whose provider left on the default one", () => {
     const state = roleProviderState("llm_model_light", { llm_provider: "google" }, ["anthropic"]);
     expect(state).toMatchObject({ chosen: "google", listed: "anthropic", unavailable: true });

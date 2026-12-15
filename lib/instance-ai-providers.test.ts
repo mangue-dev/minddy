@@ -4,6 +4,7 @@ import {
   defaultInstanceAiProvider,
   instanceAiProvidersIn,
   openRouterModelId,
+  savedModelReadsAsOpenRouter,
 } from "@/lib/instance-ai-providers";
 
 describe("the instance AI's providers (MIN-852)", () => {
@@ -19,6 +20,14 @@ describe("the instance AI's providers (MIN-852)", () => {
     expect(defaultInstanceAiProvider(["anthropic", "openai"])).toBe("anthropic");
     // Anthropic serves no embeddings.
     expect(defaultInstanceAiProvider(["anthropic", "openai"], "issue_embedding_model")).toBe("openai");
+  });
+
+  it("names no provider when none configured serves the role (MIN-1180)", () => {
+    expect(defaultInstanceAiProvider(["anthropic"], "issue_embedding_model")).toBeNull();
+    expect(defaultInstanceAiProvider([])).toBeNull();
+    expect(savedModelReadsAsOpenRouter(["anthropic"])).toBe(false);
+    expect(savedModelReadsAsOpenRouter(["anthropic", "openrouter"])).toBe(true);
+    expect(savedModelReadsAsOpenRouter([])).toBe(true);
   });
 
   it("names a native model the way OpenRouter's catalog does, for its price", () => {

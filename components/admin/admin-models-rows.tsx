@@ -267,8 +267,9 @@ export function LlmRow({
   const descKey = `fields.${modelField.key}.desc` as AdminKey;
   const providerState = roleProviderState(modelField.key, values, providers);
   const hint = t.has(descKey) ? t(descKey) : undefined;
-  // A role whose provider has no key runs its fallback's default model.
-  const savedModel = providerState.unavailable ? null : values[modelField.key]?.trim() || null;
+  // A role whose provider has no key runs its fallback's default model, and
+  // an OpenRouter id is not a model of another provider (MIN-1180).
+  const savedModel = providerState.savedModelApplies ? values[modelField.key]?.trim() || null : null;
   const storedLevel = values[reasoningField.key];
   const savedLevel = isReasoningLevel(storedLevel) ? storedLevel : null;
   const [busy, setBusy] = useState(false);
@@ -367,7 +368,7 @@ function ModelRow({
   const isDecision = field.catalogCapability === "decision";
   const providerState = roleProviderState(field.key, values, isDecision ? ["openrouter"] : providers);
   const hint = desc ?? undefined;
-  const saved = providerState.unavailable ? "" : values[field.key] ?? "";
+  const saved = providerState.savedModelApplies ? values[field.key] ?? "" : "";
   const [busy, setBusy] = useState(false);
 
   const run = async (write: () => Promise<void>) => {

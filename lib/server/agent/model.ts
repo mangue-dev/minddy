@@ -239,7 +239,7 @@ export interface ResolvedAgentEndpoint {
  * (MIN-852), given by the caller; the default provider otherwise.
  */
 function resolvePlatformAgentEndpoint(provider?: AgentProviderId): ResolvedAgentEndpoint {
-  const listed = provider ?? defaultInstanceAiProvider(sharedAiProviders());
+  const listed = provider ?? defaultInstanceAiProvider(sharedAiProviders()) ?? "openrouter";
   const platform = sharedPlatformKey(listed);
   const baseUrl = platform?.baseUrl ?? resolveProviderBaseUrl(listed);
   if (!platform || !baseUrl) throw new ManagedAgentServiceUnavailableError();

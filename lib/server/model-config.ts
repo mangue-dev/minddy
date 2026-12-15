@@ -17,6 +17,7 @@ import {
   defaultInstanceAiProvider,
   INSTANCE_AI_PROVIDER_IDS,
   isInstanceAiProvider,
+  savedModelReadsAsOpenRouter,
   type InstanceAiProviderId,
 } from "@/lib/instance-ai-providers";
 import { sharedAiProviders } from "@/lib/managed-services";
@@ -32,7 +33,8 @@ import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
  * Each role's model runs on a provider of the shared AI (MIN-852), stored
  * beside it (`providerConfigKey`: one for the three language-model tiers, one
  * each for embeddings and speech to text): a model saved without one is an
- * OpenRouter id, and a role left at its default takes the default provider
+ * OpenRouter id when the instance has OpenRouter (an id of no provider it
+ * has otherwise, ignored: MIN-1180), and a role left at its default takes the default provider
  * (`defaultInstanceAiProvider`) with that provider's default model. A role
  * whose provider was removed runs on the default provider instead, so a
  * removed provider never stops every AI feature; the AI tab says so.
@@ -84,12 +86,20 @@ export function resolveFromValues(
     return { model: model || aiModelFallback(roleKey), provider: "openrouter" };
   }
   const stored = values[providerConfigKey(roleKey)]?.trim();
-  let provider: InstanceAiProviderId = isInstanceAiProvider(stored)
-    ? stored
-    : model ? "openrouter" : defaultInstanceAiProvider(configured, roleKey);
+  const fallback = defaultInstanceAiProvider(configured, roleKey) ?? "openrouter";
+  let provider: InstanceAiProviderId;
+  if (isInstanceAiProvider(stored)) provider = stored;
+  else if (model && savedModelReadsAsOpenRouter(configured)) provider = "openrouter";
+  else {
+    // A model saved without a provider is an OpenRouter id: on an instance
+    // without OpenRouter it would reach a provider that does not know it
+    // (MIN-1180). The role runs its default provider's model instead.
+    provider = fallback;
+    model = "";
+  }
   let providerUnavailable = false;
   if (configured.length > 0 && (!configured.includes(provider) || !providerSupportsModelKey(provider, roleKey))) {
-    provider = defaultInstanceAiProvider(configured, roleKey);
+    provider = fallback;
     model = "";
     providerUnavailable = true;
   }

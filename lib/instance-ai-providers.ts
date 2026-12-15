@@ -50,13 +50,26 @@ export function instanceAiProvidersIn(env: Record<string, string | undefined>): 
  * The provider a role runs on when the administrator chose none: OpenRouter
  * when it is configured (a model saved before providers could be chosen is an
  * OpenRouter id), else the first configured provider that serves the role.
+ * `null` when no configured provider serves it (MIN-1180): the caller decides
+ * what that means rather than reading a provider the instance does not have.
  */
 export function defaultInstanceAiProvider(
   configured: readonly InstanceAiProviderId[],
   modelKey?: string,
-): InstanceAiProviderId {
+): InstanceAiProviderId | null {
   const serving = modelKey ? configured.filter((id) => providerSupportsModelKey(id, modelKey)) : configured;
-  return serving.includes("openrouter") ? "openrouter" : serving[0] ?? "openrouter";
+  return serving.includes("openrouter") ? "openrouter" : serving[0] ?? null;
+}
+
+/**
+ * Whether a model saved without a provider reads as an OpenRouter id, as it
+ * did before providers could be chosen (MIN-1180). Only when OpenRouter is a
+ * provider of the instance, or the instance lists none (minddy Cloud's plan
+ * AI runs on OpenRouter); otherwise the saved id belongs to no provider the
+ * instance has and the role takes its default provider's model.
+ */
+export function savedModelReadsAsOpenRouter(configured: readonly InstanceAiProviderId[]): boolean {
+  return configured.length === 0 || configured.includes("openrouter");
 }
 
 /**

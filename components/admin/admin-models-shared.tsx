@@ -13,6 +13,7 @@ import {
 import {
   defaultInstanceAiProvider,
   isInstanceAiProvider,
+  savedModelReadsAsOpenRouter,
   type InstanceAiProviderId,
 } from "@/lib/instance-ai-providers";
 import type { ModelConfigFileError } from "@/lib/ai-model-config-file";
@@ -72,6 +73,12 @@ export interface RoleProviderState {
   serving: InstanceAiProviderId[];
   /** Set when `chosen` is not a provider of the instance: the role runs on `listed` with its default model. */
   unavailable: boolean;
+  /**
+   * Whether the saved model belongs to `listed`. A model saved without a
+   * provider is an OpenRouter id; on an instance without OpenRouter the role
+   * runs its provider's default model instead (MIN-1180).
+   */
+  savedModelApplies: boolean;
 }
 
 export function roleProviderState(
@@ -82,11 +89,21 @@ export function roleProviderState(
   const raw = values[providerConfigKey(modelKey)]?.trim() ?? "";
   const stored = isInstanceAiProvider(raw) ? raw : null;
   const serving = providers.filter((provider) => providerSupportsModelKey(provider, modelKey));
-  const fallback = defaultInstanceAiProvider(providers, modelKey);
-  const chosen = stored ?? (values[modelKey]?.trim() ? "openrouter" : fallback);
+  const fallback = defaultInstanceAiProvider(providers, modelKey) ?? "openrouter";
+  // Read like the runtime (`resolveFromValues`): a model saved without a
+  // provider is an OpenRouter id only where OpenRouter is configured (MIN-1180).
+  const legacyOpenRouter = !stored && !!values[modelKey]?.trim() && savedModelReadsAsOpenRouter(providers);
+  const chosen = stored ?? (legacyOpenRouter ? "openrouter" : fallback);
   // Without any shared provider there is nothing to fall back on.
   const unavailable = providers.length > 0 && !serving.includes(chosen);
-  return { stored, chosen, listed: unavailable ? fallback : chosen, serving, unavailable };
+  return {
+    stored,
+    chosen,
+    listed: unavailable ? fallback : chosen,
+    serving,
+    unavailable,
+    savedModelApplies: !unavailable && (stored !== null || legacyOpenRouter),
+  };
 }
 
 /**
