@@ -44,7 +44,7 @@ vi.mock("@/components/admin/admin-models-shared", async (importOriginal) => ({
   patchConfig: patch,
 }));
 
-import { RoleProviderRow } from "./admin-models-rows";
+import { ConfigRow, RoleProviderRow } from "./admin-models-rows";
 import { roleProviderState } from "./admin-models-shared";
 import { getAiConfigField, type AiConfigField } from "@/lib/ai-model-config";
 
@@ -132,5 +132,24 @@ describe("RoleProviderRow (MIN-852)", () => {
     );
     expect(container.querySelector("select")).toBeNull();
     expect(container.textContent).toContain(messages.Admin.aiProviders.roleUnserved);
+  });
+});
+
+describe("decision engine row (MIN-1183)", () => {
+  const engine = field("decision_engine");
+
+  it("locks the language model when no provider of the instance runs a decision model", () => {
+    render(<ConfigRow field={engine} values={{}} providers={["anthropic"]} onSaved={() => {}} />);
+    const toggle = container.querySelector<HTMLButtonElement>("#cfg-decision_engine");
+    expect(toggle?.getAttribute("aria-checked")).toBe("true");
+    expect(toggle?.disabled).toBe(true);
+    expect(container.querySelector("[data-hint]")?.textContent).toBe(messages.Admin.decisionModelUnserved);
+  });
+
+  it("leaves the choice to the administrator once OpenRouter is configured", () => {
+    render(<ConfigRow field={engine} values={{}} providers={["anthropic", "openrouter"]} onSaved={() => {}} />);
+    const toggle = container.querySelector<HTMLButtonElement>("#cfg-decision_engine");
+    expect(toggle?.getAttribute("aria-checked")).toBe("false");
+    expect(toggle?.disabled).toBe(false);
   });
 });

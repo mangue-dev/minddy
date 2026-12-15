@@ -5251,6 +5251,7 @@
         "desc": "El único modelo que responde a todas las decisiones de IA de la instancia: Smart Fill, Smart Assign, relaciones, revisión de eventos y revisión de sugerencias. Solo se proponen modelos de decisión, y cada elección se prueba con una llamada antes de guardarse. El umbral de confianza se calibró con Jev: otro modelo puede recurrir al modelo de lenguaje con más o menos frecuencia."
       }
     },
+    "decisionModelUnserved": "Ningún proveedor de esta instancia ejecuta un modelo de decisión, así que las decisiones usan el modelo de tareas simples. Añade OpenRouter para elegir un modelo de decisión.",
     "decisionModelErrors": {
       "catalog_unavailable": "El catálogo de modelos de decisión no está disponible. Se mantiene el modelo actual.",
       "not_a_decision_model": "Este modelo no es un modelo de decisión. Se mantiene el modelo actual.",

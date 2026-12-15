@@ -9,7 +9,7 @@ import { SettingsGroup } from "@/components/settings/settings-ui";
 import { byokProviderFromConfigKey, type ByokCatalogProvider } from "@/lib/byok-model-catalog";
 import { AI_TIER_REASONING_KEYS, tierOfModelKey } from "@/lib/ai-router";
 import { AI_MODEL_CONFIG_FIELDS, AI_MODEL_CONFIG_GROUPS, type AiConfigField, type AiConfigGroup } from "@/lib/ai-model-config";
-import { DECISION_ENGINE_CONFIG_KEY, toDecisionEngine } from "@/lib/decision-engine";
+import { DECISION_ENGINE_CONFIG_KEY, effectiveDecisionEngine } from "@/lib/decision-engine";
 import { ADMIN_SECTIONS, adminSectionAnchor, type AdminSectionId } from "@/lib/admin-sections";
 import { ByokSection } from "@/components/admin/admin-models-byok";
 import { ConfigRow, LlmRow, RoleProviderRow } from "@/components/admin/admin-models-rows";
@@ -193,7 +193,7 @@ function ModelGroupCard({
           onSaved={onSaved}
         />
       ) : null}
-      {visibleFields(fields, values).map((field) => {
+      {visibleFields(fields, values, providers).map((field) => {
         if (values === null) return <RowSkeleton key={field.key} />;
         // No provider offers these models: the provider row says what to add.
         if (unserved && providerModels.includes(field)) return null;
@@ -231,10 +231,16 @@ function ModelGroupCard({
 /**
  * The decision model only answers in decision-model mode (MIN-980): with the
  * language model as the engine, its picker would set a model nothing runs.
- * The reasoning level and the provider are set in the model's row.
+ * The same holds when no provider of the instance runs one (MIN-1183): the
+ * engine row says so. The reasoning level and the provider are set in the
+ * model's row.
  */
-function visibleFields(fields: AiConfigField[], values: ConfigValues | null): AiConfigField[] {
-  const llmEngine = toDecisionEngine(values?.[DECISION_ENGINE_CONFIG_KEY]) === "llm";
+function visibleFields(
+  fields: AiConfigField[],
+  values: ConfigValues | null,
+  providers: readonly InstanceAiProviderId[],
+): AiConfigField[] {
+  const llmEngine = effectiveDecisionEngine(values?.[DECISION_ENGINE_CONFIG_KEY], providers) === "llm";
   return fields.filter((field) =>
     field.kind !== "reasoning" && field.kind !== "provider" && !(llmEngine && field.catalogCapability === "decision"));
 }

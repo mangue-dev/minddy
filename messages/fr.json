@@ -5251,6 +5251,7 @@
         "desc": "Le modèle unique qui répond à toutes les décisions IA de l'instance : Smart Fill, Smart Assign, relations, tri des événements et relecture des retours. Seuls les modèles de décision sont proposés, et chaque choix est testé par un appel avant d'être enregistré. Le seuil de confiance a été calibré sur Jev, le modèle par défaut : un autre modèle peut retomber plus ou moins souvent sur le modèle de langage."
       }
     },
+    "decisionModelUnserved": "Aucun fournisseur de cette instance ne fait tourner de modèle de décision : les décisions passent donc par le modèle des tâches simples. Ajoutez OpenRouter pour choisir un modèle de décision.",
     "decisionModelErrors": {
       "catalog_unavailable": "Le catalogue des modèles de décision est indisponible. Le modèle actuel est conservé.",
       "not_a_decision_model": "Ce modèle n'est pas un modèle de décision. Le modèle actuel est conservé.",

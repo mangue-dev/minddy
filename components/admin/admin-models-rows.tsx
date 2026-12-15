@@ -15,7 +15,7 @@ import { providerConfigKey, type AiConfigField } from "@/lib/ai-model-config";
 import { getAgentProvider } from "@/lib/agent-providers";
 import type { InstanceAiProviderId } from "@/lib/instance-ai-providers";
 import { isReasoningLevel, toReasoningLevel } from "@/lib/agent-reasoning";
-import { toDecisionEngine } from "@/lib/decision-engine";
+import { decisionModelServed, toDecisionEngine } from "@/lib/decision-engine";
 import { isImeComposing } from "@/lib/keyboard/ime";
 import {
   ConfigSaveError,
@@ -63,7 +63,9 @@ export function ConfigRow({
     case "count":
       return <ModelIdRow field={field} label={label} desc={desc} value={value} onSaved={onSaved} numeric />;
     case "engine":
-      return <EngineRow field={field} label={label} desc={desc} value={value} onSaved={onSaved} />;
+      return (
+        <EngineRow field={field} label={label} desc={desc} value={value} providers={providers} onSaved={onSaved} />
+      );
     case "model":
       return (
         <ModelRow
@@ -188,23 +190,28 @@ export function RoleProviderRow({
 /**
  * The instance's decision engine (MIN-980), as a switch: on, the language
  * model answers decisions; off, the decision model does. Accounts follow it
- * unless they chose their own.
+ * unless they chose their own. When no provider of the instance runs a
+ * decision model (MIN-1183), the switch shows the language model it falls
+ * back to, locked, and says why.
  */
 function EngineRow({
   field,
   label,
   desc,
   value,
+  providers,
   onSaved,
 }: {
   field: AiConfigField;
   label: string;
   desc: string | null;
   value: string | null;
+  providers: readonly InstanceAiProviderId[];
   onSaved: OnSaved;
 }) {
   const t = useTranslations("Admin");
   const saved = toDecisionEngine(value ?? field.fallback);
+  const modelServed = decisionModelServed(providers);
   const [busy, setBusy] = useState(false);
 
   const toggle = async (useLlm: boolean) => {
@@ -225,16 +232,16 @@ function EngineRow({
   return (
     <SettingsRow
       label={label}
-      hint={desc ?? undefined}
+      hint={modelServed ? (desc ?? undefined) : t("decisionModelUnserved")}
       htmlFor={`cfg-${field.key}`}
       control={
         <>
           {busy ? <Spinner className="shrink-0" /> : null}
           <Switch
             id={`cfg-${field.key}`}
-            checked={saved === "llm"}
+            checked={!modelServed || saved === "llm"}
             onCheckedChange={(checked) => void toggle(checked)}
-            disabled={busy}
+            disabled={busy || !modelServed}
           />
         </>
       }

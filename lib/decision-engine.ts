@@ -46,3 +46,24 @@ export function providerServesDecisions(provider: AgentProviderId, engine: Decis
   if (engine === "model") return provider === "openrouter";
   return providerSupportsModelCapability(provider, "text");
 }
+
+/**
+ * The engine the instance's decisions really run (MIN-1183). The decision
+ * model only runs through OpenRouter: when the instance AI has providers but
+ * none of them serves it (Anthropic alone, for example), decisions go to the
+ * language model, whatever was saved, so Smart Fill, Smart Assign and triage
+ * keep working without the administrator touching anything. An instance
+ * without providers keeps its saved engine: its members decide on their own keys.
+ */
+export function effectiveDecisionEngine(
+  stored: string | null | undefined,
+  providers: readonly AgentProviderId[],
+): DecisionEngine {
+  const engine = toDecisionEngine(stored);
+  return engine === "model" && !decisionModelServed(providers) ? "llm" : engine;
+}
+
+/** Whether a provider of the instance serves the decision model; no providers reads as served. */
+export function decisionModelServed(providers: readonly AgentProviderId[]): boolean {
+  return providers.length === 0 || providers.some((provider) => providerServesDecisions(provider, "model"));
+}

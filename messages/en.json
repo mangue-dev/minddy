@@ -5251,6 +5251,7 @@
         "desc": "The one model answering every AI decision of the instance: Smart Fill, Smart Assign, relations, background screening and the feedback review. Only decision models are listed, and each choice is test-called before it is saved. The confidence threshold was calibrated on Jev, the default model: another model may fall back to the language model more or less often."
       }
     },
+    "decisionModelUnserved": "No provider of this instance runs a decision model, so decisions use the simple tasks model. Add OpenRouter to choose a decision model.",
     "decisionModelErrors": {
       "catalog_unavailable": "The decision model catalog is unavailable. The current model was kept.",
       "not_a_decision_model": "This model is not a decision model. The current model was kept.",

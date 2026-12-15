@@ -6,7 +6,7 @@ import { DatabaseOperationError } from "@/lib/server/failure-diagnostics";
 import { getAgentProvider, isKnownAgentProvider, type AgentProviderId } from "@/lib/agent-providers";
 import { DECISION_MODEL_CONFIG_KEY } from "@/lib/ai-model-config";
 import type { AiProviderOption } from "@/lib/ai-provider-options";
-import { sharedAiSource } from "@/lib/managed-services";
+import { sharedAiProviders, sharedAiSource } from "@/lib/managed-services";
 import { resolveByokFeatureDefaultModel } from "@/lib/server/model-defaults";
 import { resolveConfiguredModel } from "@/lib/server/model-config";
 import { getAiRoutes, sharedAiServesAccount } from "@/lib/server/ai-routes";
@@ -14,9 +14,9 @@ import { hasInstancePlanBudget } from "@/lib/server/usage";
 import { SHARED_AI_PROVIDER, type AiProviderChoice } from "@/lib/ai-surfaces";
 import {
   DECISION_ENGINE_CONFIG_KEY,
+  effectiveDecisionEngine,
   isDecisionEngine,
   providerServesDecisions,
-  toDecisionEngine,
   type DecisionEngine,
 } from "@/lib/decision-engine";
 import type { AiUsageBillTo } from "@/lib/server/ai-usage";
@@ -60,11 +60,12 @@ const EMPTY_PREFERENCES: DecisionPreferences = {
 };
 
 /** The instance's engine; the default when the row is unset or unreadable. */
+/** The engine the instance's decisions run: the saved one, or the language model when nothing serves it (MIN-1183). */
 export async function getInstanceDecisionEngine(): Promise<DecisionEngine> {
   const values = await getAppConfigValues([DECISION_ENGINE_CONFIG_KEY]).catch(
     () => ({}) as Record<string, string | null>,
   );
-  return toDecisionEngine(values[DECISION_ENGINE_CONFIG_KEY]);
+  return effectiveDecisionEngine(values[DECISION_ENGINE_CONFIG_KEY], sharedAiProviders());
 }
 
 function toProviderChoice(value: string | null | undefined): AiProviderChoice | null {
@@ -140,11 +141,25 @@ export interface DecisionContext {
    * a plan without access removes it, and at run time an exhausted cap does too.
    */
   managed: boolean;
+  /**
+   * The providers the shared AI runs on (MIN-1183): it answers the decision
+   * model only through OpenRouter. Empty reads as able to answer both engines.
+   */
+  sharedProviders?: readonly AgentProviderId[];
 }
 
 function canServe(provider: AiProviderChoice, engine: DecisionEngine, context: DecisionContext): boolean {
-  if (provider === SHARED_AI_PROVIDER) return context.managed;
+  if (provider === SHARED_AI_PROVIDER) {
+    const shared = context.sharedProviders ?? [];
+    return context.managed && (shared.length === 0 || shared.some((id) => providerServesDecisions(id, engine)));
+  }
   return context.providers.includes(provider) && providerServesDecisions(provider, engine);
+}
+
+/** Whether anything this account can use answers decisions with this engine. */
+function engineServed(engine: DecisionEngine, context: DecisionContext): boolean {
+  return canServe(SHARED_AI_PROVIDER, engine, context) ||
+    context.providers.some((provider) => providerServesDecisions(provider, engine));
 }
 
 /** The provider of an account that named none (see the module comment). */
@@ -153,7 +168,7 @@ export function defaultDecisionProvider(
   context: DecisionContext,
 ): AiProviderChoice | null {
   if (canServe(context.llmProvider, engine, context)) return context.llmProvider;
-  if (context.managed) return SHARED_AI_PROVIDER;
+  if (canServe(SHARED_AI_PROVIDER, engine, context)) return SHARED_AI_PROVIDER;
   return context.providers.find((provider) => providerServesDecisions(provider, engine)) ?? null;
 }
 
@@ -165,7 +180,12 @@ export function decisionRouteFrom(
   context: DecisionContext,
   preferences: DecisionPreferences,
 ): DecisionRoute {
-  const engine = preferences.engine ?? context.instanceEngine;
+  const preferred = preferences.engine ?? context.instanceEngine;
+  // A decision model nothing of the account can run (MIN-1183): the language
+  // model answers instead, so decisions never stop.
+  const engine = preferred === "model" && !engineServed("model", context) && engineServed("llm", context)
+    ? "llm"
+    : preferred;
   const chosen = preferences.provider && canServe(preferences.provider, engine, context)
     ? preferences.provider
     : null;
@@ -201,6 +221,7 @@ async function readDecisionContext(userId: string, tolerant: boolean): Promise<D
     providers,
     llmProvider: routes?.assistant_model ?? SHARED_AI_PROVIDER,
     managed,
+    sharedProviders: sharedAiProviders(),
   };
 }
 
