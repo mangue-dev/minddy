@@ -5514,8 +5514,8 @@
       "featureStateOf": "{feature}: {state}",
       "featureIncomplete": "Per completare «{feature}», manca:",
       "featureState": {
-        "incomplete": "Incompleta",
-        "disabled": "Disattivata"
+        "incomplete": "Da completare",
+        "disabled": "Da attivare"
       },
       "missing": "Manca:",
       "missingList": "Manca: {keys}",

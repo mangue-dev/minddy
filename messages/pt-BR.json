@@ -5514,8 +5514,8 @@
       "featureStateOf": "{feature}: {state}",
       "featureIncomplete": "Para terminar de configurar “{feature}”, falta:",
       "featureState": {
-        "incomplete": "Incompleto",
-        "disabled": "Desativado"
+        "incomplete": "A completar",
+        "disabled": "A ativar"
       },
       "missing": "Falta:",
       "missingList": "Falta: {keys}",
