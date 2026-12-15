@@ -16,16 +16,11 @@ const REQUIRED_CONFIG = [
   'enabled = true',
   'extra_search_path = ["public", "extensions"]',
 ];
-const REQUIRED_APP_CONFIG = [
-  "assistant_model",
-  "fallback_model",
-  "transcription_model",
-  "dictate_model",
-  "smart_assign_model",
-  "feedback_analysis_model",
-  "feedback_embedding_model",
-];
-const REQUIRED_TABLES = ["projects", "issues", "attachments", "feedback_posts", "pages", "conversations"];
+// `app_config` must exist, but none of its rows: an absent setting is the
+// product default (`clearAppConfigValue`), and saving a model deletes the
+// rows it retires, such as `assistant_model` (MIN-1097). Requiring the rows
+// the first migration seeds failed every later update of such an instance.
+const REQUIRED_TABLES = ["projects", "issues", "attachments", "feedback_posts", "pages", "conversations", "app_config"];
 
 function fail(message) {
   throw new Error(`Supabase verification failed: ${message}`);
@@ -85,8 +80,6 @@ with checks as (
   union all
   select 'tables', array(select unnest(array[${REQUIRED_TABLES.map((value) => `'${value}'`).join(",")}]) except select tablename from pg_tables where schemaname = 'public')::text[]
   union all
-  select 'app_config', array(select unnest(array[${REQUIRED_APP_CONFIG.map((value) => `'${value}'`).join(",")}]) except select key from public.app_config)::text[]
-  union all
   select 'policies', array(select unnest(array[${policyNames.map((value) => `'${value}'`).join(",")}]) except select policyname from pg_policies where schemaname = 'storage' and tablename = 'objects')::text[]
   union all
   select 'realtime_policies', array(select unnest(array['members_receive_broadcasts','members_receive_page_presence','members_track_page_presence']) except select policyname from pg_policies where schemaname = 'realtime' and tablename = 'messages')::text[]
@@ -111,7 +104,7 @@ export async function verifyInstance(options) {
     fail(failures.map(([name, missing]) => `${name} : ${missing.join(", ")}`).join(" ; "));
   }
   await reconcileBuckets(options);
-  console.log(`✓ Verification passed: ${Object.keys(EXPECTED_BUCKETS).join(", ")}, vector, Realtime, and application values.`);
+  console.log(`✓ Verification passed: ${Object.keys(EXPECTED_BUCKETS).join(", ")}, vector, and Realtime.`);
 }
 
 export async function main(argv = process.argv.slice(2)) {
