@@ -26,6 +26,7 @@ import { HomeNumoBrief } from "@/components/home/home-numo-brief";
 import { NumoIntro } from "@/components/assistant/numo-intro";
 import { HomeInvitations } from "@/components/home/home-invitations";
 import { HomeAiSetupNotice } from "@/components/home/home-ai-setup-notice";
+import { HomeWithoutAi, useHomeWithoutAiLoading } from "@/components/home/home-without-ai";
 import { DesktopInstallBanner } from "@/components/home/desktop-install-banner";
 import { MobileInstallHint } from "@/components/home/mobile-install-hint";
 
@@ -124,8 +125,9 @@ const REVEAL_CLASS =
  * summary, the greeting leaves. No banner or notice sits in it: the page is a
  * conversation. The suggestions above the composer are the ones Numo wrote
  * with its summary, or the fixed home set until it has written any. Without
- * an AI provider there is no conversation: Home keeps the greeting and the
- * account notices.
+ * an AI provider there is no conversation: under the greeting, Home lists
+ * the issues waiting for the reader, the current cycle, unread notifications
+ * and recent projects (`HomeWithoutAi`, MIN-1168), then the account notices.
  */
 export default function HomePage() {
   return (
@@ -167,8 +169,14 @@ function HomeConversation() {
   const blankConversation = !chat.conversationId && chat.messages.length === 0 && !isBusy;
   const aiAvailability = useAiSurfaceAvailability("assistant");
   const aiUnavailable = !aiAvailability.loading && !aiAvailability.available;
+  // Without AI, Home lists what minddy knows without a model (MIN-1168), and
+  // its entrance waits for those reads as it waits for Numo's word.
+  const withoutAiLoading = useHomeWithoutAiLoading(aiUnavailable);
   const introRef = useRef<HTMLDivElement>(null);
-  const { revealed, complete } = useHomeReveal(!!user && greetingSettled && !briefLoading && !invitationsLoading && !aiAvailability.loading, introRef);
+  const { revealed, complete } = useHomeReveal(
+    !!user && greetingSettled && !briefLoading && !invitationsLoading && !aiAvailability.loading && !withoutAiLoading,
+    introRef,
+  );
   // Complete: the mobile app's launch screen need not wait for the shell's
   // other startup reads (lib/mobile/launch-cover.ts). Revealed by the cap,
   // Home is still missing a part (the name, Numo's word): the launch screen
@@ -261,14 +269,16 @@ function HomeConversation() {
                 data-pending-content={complete ? undefined : ""}
               >
                 {welcome}
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-8">
                   <HomeInvitations />
-                  {/* Without AI, Smart Assign and instruction proposals
-                      have nothing to act on: a way to add a key replaces
-                      them (MIN-851). */}
-                  <HomeAiSetupNotice />
-                  <DesktopInstallBanner />
-                  <MobileInstallHint key={user?.id} />
+                  <HomeWithoutAi />
+                  <div className="flex flex-col gap-3">
+                    {/* Under what Home shows, one line to add a key
+                        (MIN-851, MIN-1168). */}
+                    <HomeAiSetupNotice />
+                    <DesktopInstallBanner />
+                    <MobileInstallHint key={user?.id} />
+                  </div>
                 </div>
               </div>
             </div>

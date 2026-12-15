@@ -85,7 +85,6 @@ describe("raw palette classes only shrink", () => {
   "components/cycle/cycle-header.tsx": 1,
   "components/feedback/feedback-settings-shared.tsx": 2,
   "components/feedback/feedback-team-page.tsx": 16,
-  "components/home/home-ai-setup-notice.tsx": 3,
   "components/inbox-row.tsx": 4,
   "components/integration-indicator.tsx": 2,
   "components/integrations/create-integration-wizard.tsx": 2,

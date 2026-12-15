@@ -1936,10 +1936,12 @@
     "invitationLine": "<b>{inviter}</b> lädt dich ein, <b>{project}</b> beizutreten.",
     "aiSetupInvite": "Numo und Smart Fill brauchen einen API-Schlüssel für KI.",
     "aiSetupCta": "Schlüssel hinzufügen",
-    "aiSetupWarningTitle": "Keine KI eingerichtet",
-    "aiSetupWarningDesc": "Numo, Smart Fill und das Diktieren bleiben ohne Schlüssel ausgeblendet. Jedes Mitglied fügt seinen eigenen in den KI-Einstellungen hinzu.",
-    "aiSetupWarningDescInstance": "Numo, Smart Fill und das Diktieren bleiben ohne KI ausgeblendet. Jedes Mitglied kann in den KI-Einstellungen einen Schlüssel hinzufügen, oder du teilst einen mit allen Konten.",
-    "aiSetupShareCta": "Eine KI mit allen Konten teilen"
+    "aiSetupInviteInstance": "Numo und Smart Fill brauchen eine KI. <key>Füge einen Schlüssel hinzu</key> oder <share>teile eine KI mit allen Konten</share>.",
+    "waitingTitle": "Deine Tickets",
+    "cycleOpen": "Zyklus öffnen",
+    "cycleProgress": "{done} von {total, plural, one {# Ticket} other {# Tickets}} erledigt",
+    "recentProjectsTitle": "Letzte Projekte",
+    "noProjectBody": "Ein Projekt enthält deine Tickets, Seiten und Ziele."
   },
   "GlobalBoard": {
     "emptyNoProject": "Erstelle dein erstes Projekt"

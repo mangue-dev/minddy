@@ -6,7 +6,7 @@ import { getServiceClient } from "@/lib/supabase-service";
 import { feedbackPostStore } from "@/lib/server/feedback-post-store";
 import { ensureCycles, toCycleInfo, todayInTz } from "@/lib/server/cycles";
 import { resolveCyclePrefs } from "@/lib/cycle-prefs";
-import { CLOSED_STATUSES } from "@/lib/issue-constants";
+import { CLOSED_STATUSES, OPEN_STATUSES } from "@/lib/issue-constants";
 import { dueSoonUpperBound, isDueSoon } from "@/lib/due-soon";
 import type {
   BoardCycles,
@@ -55,6 +55,21 @@ const DUE_SOON_LIMIT = 50;
  */
 const TRIAGE_LIMIT = 30;
 const NEW_FEEDBACK_LIMIT = 30;
+
+/**
+ * Open tickets assigned to the reader, for Home without AI (MIN-1168): the
+ * page shows a handful, so the ceiling only keeps a crowded account from
+ * reading its whole queue. `assignedTotal` stays exact (`count: "exact"`).
+ */
+const ASSIGNED_LIMIT = 30;
+
+/**
+ * How many recent ticket movements are read to rank the reader's projects by
+ * activity (MIN-1168). Only `project_id` comes back, so no content is
+ * decrypted; Home keeps the first few distinct projects.
+ */
+const RECENT_ACTIVITY_SAMPLE = 100;
+const RECENT_PROJECTS_LIMIT = 5;
 
 /** Columns of a return from the “To be sorted” queue — cf. HomeSummaryFeedback. */
 const SUMMARY_FEEDBACK_COLUMNS = "id, project_id, title, vote_count, created_at";
@@ -188,11 +203,34 @@ export async function GET(request: NextRequest) {
       .order("created_at", { ascending: true })
       .limit(TRIAGE_LIMIT)
   );
+  // Open tickets assigned to the reader (MIN-1168), the last moved first;
+  // Home orders the few it shows by deadline and progress.
+  const readAssigned = () => Promise.resolve(
+    issueStore(auth.supabase).select(SUMMARY_ISSUE_COLUMNS, { count: "exact" })
+      .is("projects.deleted_at", null)
+      .is("deleted_at", null)
+      .eq("assignee_id", auth.user.id)
+      .in("status", [...OPEN_STATUSES])
+      .order("updated_at", { ascending: false })
+      .limit(ASSIGNED_LIMIT)
+  );
+  // The projects where tickets moved last (MIN-1168). It reads no cycle-owned
+  // column, so the cycle reconciliation does not invalidate it.
+  const recentActivityRead = Promise.resolve(
+    issueStore(auth.supabase).select("project_id, projects!inner(deleted_at)")
+      .is("projects.deleted_at", null)
+      .is("deleted_at", null)
+      .order("updated_at", { ascending: false })
+      .limit(RECENT_ACTIVITY_SAMPLE)
+  );
   let dueSoonRead = readDueSoon();
   let triageRead = readTriage();
+  let assignedRead = readAssigned();
   // An early error response leaves these reads unawaited; they must not reject unhandled.
   dueSoonRead.catch(() => undefined);
   triageRead.catch(() => undefined);
+  assignedRead.catch(() => undefined);
+  recentActivityRead.catch(() => undefined);
 
   const prefs = resolveCyclePrefs(
     (auth.user.user_metadata ?? null) as Record<string, unknown> | null
@@ -214,6 +252,7 @@ export async function GET(request: NextRequest) {
     if (ensured.issuesMoved) {
       dueSoonRead = readDueSoon();
       triageRead = readTriage();
+      assignedRead = readAssigned();
     }
   }
 
@@ -224,7 +263,7 @@ export async function GET(request: NextRequest) {
   // have downloaded each ticket. Only one remains: the card that aligned
   // “open / in progress / to me” gave way to “Waiting for me”, which
   // shows lines to act on rather than numbers.
-  const [totalRes, cycleIssuesRes, dueSoonRes, triageRes, myProjectsRes] =
+  const [totalRes, cycleIssuesRes, dueSoonRes, triageRes, myProjectsRes, assignedRes, recentActivityRes] =
     await Promise.all([
       totalRead,
       currentCycleId
@@ -236,6 +275,8 @@ export async function GET(request: NextRequest) {
       dueSoonRead,
       triageRead,
       myProjectsRead,
+      assignedRead,
+      recentActivityRead,
     ]);
 
   const firstError =
@@ -243,7 +284,9 @@ export async function GET(request: NextRequest) {
     cycleIssuesRes.error ||
     dueSoonRes.error ||
     triageRes.error ||
-    myProjectsRes.error;
+    myProjectsRes.error ||
+    assignedRes.error ||
+    recentActivityRes.error;
   if (firstError) {
     console.error("[api/me/summary] load failed:", firstError.message);
     return NextResponse.json({ error: t("databaseError") }, { status: 500 });
@@ -257,6 +300,15 @@ export async function GET(request: NextRequest) {
     toSummaryIssue
   );
   const triageTotal = triageRes.count ?? triage.length;
+
+  const assigned: HomeSummaryIssue[] = ((assignedRes.data ?? []) as SummaryRow[]).map(
+    toSummaryIssue
+  );
+  const assignedTotal = assignedRes.count ?? assigned.length;
+
+  const recentProjectIds = [
+    ...new Set(((recentActivityRes.data ?? []) as { project_id: string }[]).map((row) => row.project_id)),
+  ].slice(0, RECENT_PROJECTS_LIMIT);
 
   const dueSoon: HomeSummaryIssue[] = ((dueSoonRes.data ?? []) as SummaryRow[])
     .map(toSummaryIssue)
@@ -309,6 +361,9 @@ export async function GET(request: NextRequest) {
     dueSoon,
     triage,
     triageTotal,
+    assigned,
+    assignedTotal,
+    recentProjectIds,
     newFeedback: newFeedback.posts,
     newFeedbackTotal: newFeedback.total,
     relations,
