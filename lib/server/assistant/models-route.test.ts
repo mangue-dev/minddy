@@ -97,6 +97,8 @@ vi.mock("@/lib/managed-services", () => ({
   isSharedAiEnabled: () => true,
   sharedAiSource: () => "cloud_plan",
   sharedAiProviders: () => ["openrouter"],
+  // minddy Cloud's plan AI runs every model role (MIN-1182).
+  sharedAiRoles: () => ["llm", "embedding", "transcription"],
 }));
 
 vi.stubEnv("OPENROUTER_API_KEY", "platform-key");
