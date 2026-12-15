@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
 import { useAccountPreference } from "@/components/settings/use-account-preference";
 import { SETTINGS_SECTIONS } from "@/lib/settings-sections";
+import { useSemanticSearchAvailable } from "@/lib/use-ai-availability";
 import {
   ISSUE_INDEXING_META_KEY,
   resolveIssueIndexing,
@@ -76,6 +77,7 @@ export function AccountSmartFillSection() {
     ISSUE_INDEXING_META_KEY,
     resolveIssueIndexing,
   );
+  const embeddingAvailable = useSemanticSearchAvailable();
 
   return (
     <>
@@ -208,24 +210,27 @@ export function AccountSmartFillSection() {
         />
       </SettingsGroup>
 
-      <SettingsGroup
-        anchor={SETTINGS_SECTIONS.accountIssueIndexing}
-        title={ta("issueIndexingTitle")}
-      >
-        <SettingsRow
-          htmlFor="account-issue-indexing"
-          label={ta("issueIndexingLabel")}
-          hint={ta("issueIndexingDesc")}
-          control={
-            <Switch
-              id="account-issue-indexing"
-              checked={indexing}
-              onCheckedChange={(v) => void setIndexing(v)}
-              disabled={!ready}
-            />
-          }
-        />
-      </SettingsGroup>
+      {/* Indexing computes embeddings: without an embedding model it does nothing (MIN-1182). */}
+      {embeddingAvailable ? (
+        <SettingsGroup
+          anchor={SETTINGS_SECTIONS.accountIssueIndexing}
+          title={ta("issueIndexingTitle")}
+        >
+          <SettingsRow
+            htmlFor="account-issue-indexing"
+            label={ta("issueIndexingLabel")}
+            hint={ta("issueIndexingDesc")}
+            control={
+              <Switch
+                id="account-issue-indexing"
+                checked={indexing}
+                onCheckedChange={(v) => void setIndexing(v)}
+                disabled={!ready}
+              />
+            }
+          />
+        </SettingsGroup>
+      ) : null}
     </>
   );
 }

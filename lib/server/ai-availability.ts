@@ -1,7 +1,7 @@
 import "server-only";
 
 import { ROLE_USAGE_KEYS, surfaceForModelKey, type AiModelRole } from "@/lib/ai-surfaces";
-import { sharedAiSource } from "@/lib/managed-services";
+import { sharedAiRoles, sharedAiSource } from "@/lib/managed-services";
 import { rolesServedByOwnKeys, sharedAiServesAccount } from "@/lib/server/ai-routes";
 import { ManagedAiUnavailableError } from "@/lib/server/ai-runtime";
 import { usesByokForSurface } from "@/lib/server/byok-usage";
@@ -25,6 +25,9 @@ export type AiAvailabilitySource = "plan" | "instance" | "own_key" | "none";
  * instance AI away from the account: it keeps only its own keys. A plan
  * that cannot be read leaves the instance AI in place, as budget checks do.
  *
+ * The instance AI counts for a role only when one of its providers runs it:
+ * Anthropic alone gives no embeddings and no speech to text (MIN-1182).
+ *
  * A key counts once its route names it and it can name a model for the
  * role: a generic endpoint without a chosen model leaves the call on the
  * shared AI (`resolveAiRuntime`), so it gives no AI of its own.
@@ -35,7 +38,10 @@ export async function aiAvailabilityFor(
 ): Promise<AiAvailabilitySource> {
   const shared = sharedAiSource();
   if (shared === "cloud_plan") return "plan";
-  if (shared === "instance" && (await sharedAiServesAccount(userId))) return "instance";
+  // The instance AI serves only the roles its providers run (MIN-1182).
+  if (shared === "instance" && sharedAiRoles().includes(role) && (await sharedAiServesAccount(userId))) {
+    return "instance";
+  }
   const served = await rolesServedByOwnKeys(userId);
   if (!served.has(role)) return "none";
   const usageKey = ROLE_USAGE_KEYS[role];

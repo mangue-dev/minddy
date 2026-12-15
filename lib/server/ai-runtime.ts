@@ -7,6 +7,7 @@ import {
   type ProviderRequestProfile,
 } from "@/lib/agent-providers";
 import {
+  roleOfUsageKey,
   SHARED_AI_PROVIDER,
   surfaceForModelKey,
   type AiProviderChoice,
@@ -32,6 +33,7 @@ import {
   type InstanceAiProviderId,
 } from "@/lib/instance-ai-providers";
 import type { ResolvedModel } from "@/lib/server/model-config";
+import { sharedAiRoles, sharedAiSource } from "@/lib/managed-services";
 import {
   resolvePlatformApiKey,
   sharedPlatformKey,
@@ -174,6 +176,12 @@ export async function resolveAiRuntime(params: {
     }
   }
 
+  // An instance AI whose providers do not run this role (embeddings or speech
+  // to text on Anthropic alone, MIN-1182) has nothing to call: refuse before
+  // any request rather than send it to a provider without a key.
+  if (sharedAiSource() === "instance" && !sharedAiRoles().includes(roleOfUsageKey(params.modelKey))) {
+    throw new ManagedAiUnavailableError();
+  }
   const choice = sharedChoice(rootChoice, modelOverride, params.modelKey, routing?.tier);
   return withRouting(platformRuntime(
     params.catalogOnly

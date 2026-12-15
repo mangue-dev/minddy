@@ -34,6 +34,8 @@ import {
   vocabularyTerms,
 } from "@/lib/dictation-vocabulary";
 import { aiConsentRefusal } from "@/lib/server/ai-consent";
+import { hasAi } from "@/lib/server/ai-availability";
+import { getTranslations } from "next-intl/server";
 
 // A long dictation takes longer to come back than a short one: the road
 // takes the maximum budget of the platform, under which the timeout of
@@ -94,6 +96,16 @@ export async function POST(request: NextRequest) {
     return Response.json(
       { error: "audio too large", max_bytes: MAX_AUDIO_BYTES },
       { status: 413 },
+    );
+  }
+
+  // Nothing runs speech to text for this account (an instance AI on Anthropic
+  // alone, MIN-1182): say so instead of failing inside the provider call.
+  if (!(await hasAi(user.id, "transcription"))) {
+    const t = await getTranslations("ApiErrors");
+    return Response.json(
+      { error: t("aiProviderUnavailable"), code: "ai_provider_unavailable" },
+      { status: 503 },
     );
   }
 

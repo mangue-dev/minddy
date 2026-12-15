@@ -1,3 +1,4 @@
+import type { AiModelRole } from "@/lib/ai-surfaces";
 import type { PublicReachability } from "@/lib/capabilities";
 import type { DeploymentEdition } from "@/lib/env";
 
@@ -44,5 +45,6 @@ export interface PublicRuntimeConfig {
    * (MIN-1163). Absent from an older instance: Auth decides.
    */
   signupsClosed?: boolean;
-  capabilities: Record<string, { state: string; configured: boolean }>;
+  /** `roles`: the model roles the instance AI runs (MIN-1182), on `instanceAi` only. */
+  capabilities: Record<string, { state: string; configured: boolean; roles?: readonly AiModelRole[] }>;
 }

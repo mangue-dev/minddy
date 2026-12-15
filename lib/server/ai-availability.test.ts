@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   tables: { user_ai_keys: [] as Row[], user_ai_usage_routes: [] as Row[] } as Record<string, Row[]>,
   managed: false,
   instance: false,
+  instanceRoles: ["llm", "embedding", "transcription"] as string[],
   plans: {} as Record<string, { aiAccess: boolean } | Error>,
   // Accounts whose routed key cannot name a model (a generic endpoint without one).
   noModel: new Set<string>(),
@@ -33,7 +34,12 @@ function table(name: string) {
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({ from: table }) }));
 vi.mock("@/lib/managed-services", () => {
   const sharedAiSource = () => (h.instance ? "instance" : h.managed ? "cloud_plan" : null);
-  return { isManagedAiEnabled: () => h.managed, sharedAiSource, isSharedAiEnabled: () => sharedAiSource() !== null };
+  return {
+    isManagedAiEnabled: () => h.managed,
+    sharedAiSource,
+    sharedAiRoles: () => (h.instance ? h.instanceRoles : h.managed ? ["llm", "embedding", "transcription"] : []),
+    isSharedAiEnabled: () => sharedAiSource() !== null,
+  };
 });
 vi.mock("@/lib/server/instance-usage-plans", () => ({
   effectiveInstanceUsagePlan: async (userId: string) => {
@@ -61,6 +67,7 @@ const route = (userId: string, usageKey: string, provider: string): Row => ({
 beforeEach(() => {
   h.managed = false;
   h.instance = false;
+  h.instanceRoles = ["llm", "embedding", "transcription"];
   h.plans = {};
   h.noModel = new Set();
   h.tables = {
@@ -107,6 +114,18 @@ describe("aiAvailabilityFor", () => {
     expect(await aiAvailabilityFor("bob")).toBe("instance");
     expect(await aiAvailabilityFor("alice", "transcription")).toBe("instance");
     await expect(assertAiAvailable("bob")).resolves.toBeUndefined();
+  });
+
+  it("counts the instance AI only for the roles its providers run (MIN-1182)", async () => {
+    h.instance = true;
+    h.instanceRoles = ["llm"];
+    expect(await aiAvailabilityFor("bob")).toBe("instance");
+    expect(await aiAvailabilityFor("bob", "transcription")).toBe("none");
+    expect(await aiAvailabilityFor("bob", "embedding")).toBe("none");
+    // An account's own key still serves what the instance AI does not.
+    h.tables.user_ai_keys!.push(key("alice", "openai"));
+    h.tables.user_ai_usage_routes!.push(route("alice", "transcription_model", "openai"));
+    expect(await aiAvailabilityFor("alice", "transcription")).toBe("own_key");
   });
 
   it("takes the instance AI from an account whose usage plan gives no access (MIN-864)", async () => {

@@ -21,6 +21,7 @@ import {
   isKnownAgentProvider,
   type AgentProviderId,
 } from "@/lib/agent-providers";
+import { AI_MODEL_ROLES, ROLE_USAGE_KEYS, type AiModelRole } from "@/lib/ai-surfaces";
 import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
 
 export type InstanceAiProviderId = AgentProviderId;
@@ -44,6 +45,17 @@ export function instanceAiProvidersIn(env: Record<string, string | undefined>): 
   const listed = new Set((env[INSTANCE_AI_PROVIDERS_ENV] ?? "").split(",").map((id) => id.trim()));
   if (env[OPENROUTER_FILE_KEY]?.trim()) listed.add("openrouter");
   return INSTANCE_AI_PROVIDER_IDS.filter((id) => listed.has(id));
+}
+
+/**
+ * The model roles these providers can run (MIN-1182): the LLM, embeddings
+ * and speech to text, each when at least one provider offers that model
+ * family. Anthropic alone runs the LLM only, so the features built on
+ * embeddings (search by meaning) or speech to text (dictation) stay hidden.
+ */
+export function instanceAiRoles(providers: readonly InstanceAiProviderId[]): AiModelRole[] {
+  return AI_MODEL_ROLES.filter((role) =>
+    providers.some((provider) => providerSupportsModelKey(provider, ROLE_USAGE_KEYS[role])));
 }
 
 /**

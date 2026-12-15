@@ -8,7 +8,9 @@
  */
 export type SharedAiSource = "cloud_plan" | "instance";
 
-type CapabilityFlags = Record<string, { configured: boolean } | undefined>;
+import type { AiModelRole } from "@/lib/ai-surfaces";
+
+type CapabilityFlags = Record<string, { configured: boolean; roles?: readonly AiModelRole[] } | undefined>;
 
 /** The shared AI the instance's capabilities announce, or `null` when there is none. */
 export function sharedAiFromCapabilities(
@@ -17,4 +19,16 @@ export function sharedAiFromCapabilities(
   if (capabilities?.managedAi?.configured === true) return "cloud_plan";
   if (capabilities?.instanceAi?.configured === true) return "instance";
   return null;
+}
+
+/**
+ * The model roles the shared AI runs (MIN-1182): every role on minddy Cloud,
+ * the roles its providers offer on an instance, `undefined` when unknown
+ * (every role, as before the capabilities carried them).
+ */
+export function sharedAiRolesFromCapabilities(
+  capabilities: CapabilityFlags | null | undefined,
+): readonly AiModelRole[] | undefined {
+  if (capabilities?.managedAi?.configured === true) return undefined;
+  return capabilities?.instanceAi?.roles;
 }

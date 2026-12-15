@@ -93,6 +93,9 @@ const AI_SETTINGS_SECTIONS: readonly SettingsSectionId[] = [
   "project-feedback-translation",
 ];
 
+/** Sections that need an embedding model (MIN-1182): issue indexing. */
+const EMBEDDING_SETTINGS_SECTIONS: readonly SettingsSectionId[] = ["account-issue-indexing"];
+
 /** Whether a settings tab is shown to an account, given whether it has AI. */
 export function isSettingsTabShown(tab: AccountSettingsTab | ProjectSettingsTab, hasAi: boolean): boolean {
   return hasAi ||
@@ -272,6 +275,7 @@ export function useSettingsSections(): SettingsSection[] {
   const tStats = useTranslations("Stats");
   const tProjectStats = useTranslations("ProjectStats");
   const hasAi = useAiRoleAvailable("llm");
+  const hasEmbedding = useAiRoleAvailable("embedding");
 
   return useMemo(() => {
     const accountTabs: Record<AccountSettingsTab, string> = {
@@ -1033,8 +1037,9 @@ export function useSettingsSections(): SettingsSection[] {
       }),
     ];
     return sections.filter((section) =>
-      isSettingsTabShown(section.tab, hasAi) && (hasAi || !AI_SETTINGS_SECTIONS.includes(section.id)));
-  }, [hasAi,
+      isSettingsTabShown(section.tab, hasAi) && (hasAi || !AI_SETTINGS_SECTIONS.includes(section.id)) &&
+      (hasEmbedding || !EMBEDDING_SETTINGS_SECTIONS.includes(section.id)));
+  }, [hasAi, hasEmbedding,
     tAccount,
     tSecurity,
     tData,

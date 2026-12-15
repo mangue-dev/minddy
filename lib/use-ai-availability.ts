@@ -13,7 +13,7 @@ import {
 import { useAuthOptional } from "@/lib/auth-context";
 import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 import { aiKeysQueryKey } from "@/lib/use-ai-keys-query";
-import { sharedAiFromCapabilities } from "@/lib/shared-ai";
+import { sharedAiFromCapabilities, sharedAiRolesFromCapabilities } from "@/lib/shared-ai";
 
 /**
  * Stand-in client for trees without a QueryClientProvider (public surfaces).
@@ -54,6 +54,11 @@ export function useAiAvailability() {
     keysQuery.data?.shared_ai === true;
   const sharedAi = accountSharedAi(instanceAiSince ? "instance" : offeredSharedAi, keysQuery.data?.shared_ai);
   const managedAi = sharedAi !== null;
+  // The roles the shared AI runs (MIN-1182): the keys response is current, the
+  // capabilities stand in until it arrives. Unknown means every role.
+  const sharedRoles = sharedAi === "cloud_plan"
+    ? undefined
+    : keysQuery.data?.shared_ai_roles ?? sharedAiRolesFromCapabilities(config?.capabilities);
   const keys = keysQuery.data?.keys ?? NO_KEYS;
   const loading = offeredSharedAi !== "cloud_plan" &&
     (Boolean(auth?.loading) || (readKeys && keysQuery.isPending));
@@ -62,8 +67,8 @@ export function useAiAvailability() {
     [managedAi, keys],
   );
   const runs = useCallback(
-    (role: AiModelRole) => isAiRoleAvailable(managedAi, keys, role),
-    [managedAi, keys],
+    (role: AiModelRole) => isAiRoleAvailable(managedAi, keys, role, sharedRoles),
+    [managedAi, keys, sharedRoles],
   );
   return { source: aiAvailabilitySource(sharedAi, keys), loading, serves, runs };
 }
@@ -96,4 +101,12 @@ export function useNumoAvailable(): boolean {
 /** Dictation needs speech to text. */
 export function useDictationAvailable(): boolean {
   return useAiRoleAvailable("transcription");
+}
+
+/**
+ * Search by meaning (related issues, semantic results in pickers, mentions
+ * and the palette) needs an embedding model (MIN-1182).
+ */
+export function useSemanticSearchAvailable(): boolean {
+  return useAiRoleAvailable("embedding");
 }
