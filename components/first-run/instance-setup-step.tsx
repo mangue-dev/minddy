@@ -231,7 +231,7 @@ function VariablesForm({ keys, extra, onSaved, onCancel }: {
 
   if (!variablesQuery.data) {
     return variablesQuery.isError
-      ? <p className="mt-2 text-xs text-destructive">{t("instance.loadError")}</p>
+      ? <p role="alert" className="mt-2 text-xs text-destructive">{t("instance.loadError")}</p>
       : <Skeleton className="mt-3 h-32 rounded-xl" />;
   }
   const variables = new Map(variablesQuery.data.map((variable) => [variable.key, variable]));
