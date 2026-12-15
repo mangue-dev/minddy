@@ -4,7 +4,7 @@ import { memo, useMemo, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GitBranchIcon, Unlink01Icon } from "@hugeicons/core-free-icons";
+import { GitBranchIcon, Unlink01Icon, Unlink04Icon } from "@hugeicons/core-free-icons";
 import { toast } from "sonner";
 
 import { PropertyRow } from "@/components/issue-property-fields";
@@ -124,7 +124,7 @@ export const IssueCodeWorkSection = memo(function IssueCodeWorkSection({
           )}
         </div>
       )}
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={unlinking !== null}
         onOpenChange={(open) => { if (!open) setUnlinking(null); }}
         title={t("unlinkCommitTitle", { sha: unlinking ? shortSha(unlinking.sha) : "" })}

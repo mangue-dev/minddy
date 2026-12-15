@@ -9,6 +9,7 @@ import {
   GitMergeIcon,
   RepeatIcon,
   TaskDone01Icon,
+  GitPullRequestIcon,
 } from "@hugeicons/core-free-icons";
 import {
   AlertDialog,
@@ -306,7 +307,7 @@ export function usePrContextActions({
     return (
       <AlertDialog open onOpenChange={(open) => { if (!open) setConfirm(null); }}>
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={GitPullRequestIcon}>
             <AlertDialogTitle>{t("confirmStateChangeTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("confirmStateChangeDescription", {

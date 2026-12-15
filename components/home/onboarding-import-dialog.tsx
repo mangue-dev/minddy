@@ -11,13 +11,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/auth-context";
 import { useProjects } from "@/lib/projects-context";
 import { useOfferedProjects } from "@/lib/use-offered-projects";
 import { useAnalytics } from "@/lib/use-analytics";
 import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { ImportWizardDialog } from "@/components/import/import-wizard-dialog";
+import { FileImportIcon } from "@hugeicons/core-free-icons";
 
 /**
  * Import an existing backlog from onboarding (MIN-98).
@@ -68,11 +69,12 @@ export function OnboardingImportDialog({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
+          <DialogHeader icon={FileImportIcon}>
             <DialogTitle>{t("importTitle")}</DialogTitle>
             <DialogDescription>{t(numoAvailable ? "importDesc" : "importDescNoAi")}</DialogDescription>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">{t("importNoProject")}</p>
+          <DialogFooter showCloseButton />
         </DialogContent>
       </Dialog>
     );

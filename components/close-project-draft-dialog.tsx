@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { FloppyDiskIcon } from "@hugeicons/core-free-icons";
 
 /**
  * What we ask when the project creation wizard closes en route.
@@ -42,19 +43,15 @@ export function CloseProjectDraftDialog({
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
-        <AlertDialogHeader>
+        <AlertDialogHeader icon={FloppyDiskIcon}>
           <AlertDialogTitle>{t("draftCloseTitle")}</AlertDialogTitle>
           <AlertDialogDescription>
             {t("draftCloseDescription")}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {/* Three buttons in a modal calibrated for two (`max-w-sm`): they
- fit because the labels are short, and `flex-wrap` is the
- belt — a translation that gets longer goes to the line IN the
- box instead of overflowing it.
- The order of the DOM is that of the moving stack read from bottom to top
- (`flex-col-reverse`); online, “Abandon” goes back to the left to leave the pair you really choose on the right. */}
-        <AlertDialogFooter className="sm:flex-wrap">
+        {/* Stacked from the last child: Save on top, then Discard, then the
+            way back to the draft. */}
+        <AlertDialogFooter>
           <AlertDialogCancel>{t("draftCloseCancel")}</AlertDialogCancel>
           {/* `variant`, not a colored `className`: `AlertDialogAction`
  places the button classes on a parent Slot, so a color
@@ -63,7 +60,6 @@ export function CloseProjectDraftDialog({
           <AlertDialogAction
             variant="destructive"
             onClick={onDiscard}
-            className="sm:order-first sm:mr-auto"
           >
             {t("draftCloseDiscard")}
           </AlertDialogAction>

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, PencilEdit02Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, PencilEdit02Icon, PlusSignIcon, CreditCardIcon } from "@hugeicons/core-free-icons";
 import { toast } from "sonner";
 
 import { SettingsGroup, SettingsRow } from "@/components/settings/settings-ui";
@@ -219,7 +219,7 @@ export function AdminUsagePlans() {
 
       <Dialog open={draft !== null} onOpenChange={(open) => !open && !saving && setDraft(null)}>
         <DialogContent>
-          <DialogHeader>
+          <DialogHeader icon={CreditCardIcon}>
             <DialogTitle>{draft?.id ? t("usagePlans.editTitle") : t("usagePlans.createTitle")}</DialogTitle>
             <DialogDescription>{t("usagePlans.dialogDescription")}</DialogDescription>
           </DialogHeader>

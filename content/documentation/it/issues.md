@@ -249,10 +249,10 @@
       "caption": "Controlla la destinazione prima di aggiungere la risorsa. Questo link d’esempio non è stato inviato.",
       "revision": 58,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-15",
       "viewport": [
         496,
-        212
+        346
       ],
       "theme": "light",
       "padding": 24,

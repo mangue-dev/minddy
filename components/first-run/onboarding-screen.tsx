@@ -38,6 +38,7 @@ import { useMobileLayout } from "@/lib/use-mobile-layout";
 import { useOnboardingChecklist } from "@/lib/use-onboarding";
 import { useCanInvite } from "@/lib/use-public-reachability";
 import { cn } from "@/lib/utils";
+import { NextIcon } from "@hugeicons/core-free-icons";
 
 // The instance step (MIN-1167) carries the administration sections: only an
 // administrator of a self-hosted instance loads them.
@@ -340,7 +341,7 @@ export function OnboardingScreen() {
       {/* Skipping cannot be undone: the tour does not come back. */}
       <AlertDialog open={skipOpen} onOpenChange={setSkipOpen}>
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={NextIcon}>
             <AlertDialogTitle>{t("skipConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>{t("skipConfirmDesc")}</AlertDialogDescription>
           </AlertDialogHeader>

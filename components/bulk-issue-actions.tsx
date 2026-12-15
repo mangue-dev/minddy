@@ -2,7 +2,7 @@
 
 import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, CommandIcon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, CommandIcon, Unlink04Icon } from "@hugeicons/core-free-icons";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
@@ -234,7 +234,7 @@ export function BulkIssueActions({
           onConfirm={() => linked(onDelete)}
         />
       )}
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={pendingUnlink !== null}
         onOpenChange={(open) => {
           if (!open) setPendingUnlink(null);

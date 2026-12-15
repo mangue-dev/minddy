@@ -25,7 +25,7 @@ import {
 import type { ContextMenuAction } from "@/components/issue-context-menu";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { Add01Icon, Alert01Icon, ArrowRight01Icon, ArrowUp01Icon, Cancel01Icon, CancelCircleIcon as Ban, Clock01Icon, CircleIcon, Delete02Icon, GitMergeIcon, GlobeIcon, LanguageCircleIcon, Link02Icon, LockIcon, MessageMultiple01Icon, MoreHorizontalIcon, SentIcon, Upload06Icon, Shield01Icon, SparklesIcon, Tag01Icon, Target01Icon, Undo02Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, Alert01Icon, ArrowRight01Icon, ArrowUp01Icon, Cancel01Icon, CancelCircleIcon as Ban, Clock01Icon, CircleIcon, Delete02Icon, GitMergeIcon, GlobeIcon, LanguageCircleIcon, Link02Icon, LockIcon, MessageMultiple01Icon, MoreHorizontalIcon, SentIcon, Upload06Icon, Shield01Icon, SparklesIcon, Tag01Icon, Target01Icon, Undo02Icon, Unlink04Icon, SpamIcon } from "@hugeicons/core-free-icons";
 import { useFeedbackCategories } from "@/lib/use-feedback-categories";
 import { feedbackFiltersForRequestedPost, feedbackQueryOptions } from "@/lib/feedback-query";
 import { DEFAULT_FEEDBACK_SORT, DEFAULT_FEEDBACK_STATE, type FeedbackSelectionHint } from "@/lib/feedback-selection-hint";
@@ -1471,7 +1471,7 @@ function FeedbackTeamPageInner({ browse }: { browse?: SidebarBrowseTarget }) {
         onDeleted={refresh}
       />
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={pendingBulkStatus?.status === "spam" ? SpamIcon : Cancel01Icon}
         open={pendingBulkStatus !== null}
         onOpenChange={(open) => { if (!open) setPendingBulkStatus(null); }}
         title={pendingBulkStatus?.status === "spam"
@@ -2408,7 +2408,7 @@ function FeedbackDetail({
       {/* Refuse/discard. Nothing is destroyed — the status is replaced later
           suddenly — but both see each other from the outside: one displays a no on the
           board, the other takes the return. The box says which one. */}
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={confirmStatus === "spam" ? SpamIcon : Cancel01Icon}
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title={
@@ -2441,7 +2441,7 @@ function FeedbackDetail({
           onChanged();
         }}
       />
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={unlinkOpen && !!post.issue}
         onOpenChange={setUnlinkOpen}
         title={t("unlinkIssueTitle", {
@@ -2522,7 +2522,7 @@ function MergeDialog({
   return (
     <Dialog open={!!confirming} onOpenChange={(next) => !next && setConfirming(null)}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader icon={GitMergeIcon}>
           <DialogTitle>{t("mergeConfirmTitle")}</DialogTitle>
           <DialogDescription>
             {t("mergeConfirmDesc", { title: confirming?.title ?? "" })}

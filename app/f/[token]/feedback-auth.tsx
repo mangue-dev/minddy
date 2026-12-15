@@ -1,6 +1,5 @@
 "use client";
 
-import { HugeiconsIcon } from "@hugeicons/react";
 import { MailValidation01Icon } from "@hugeicons/core-free-icons";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -117,8 +116,8 @@ export function FeedbackAuthDialog({
     return (
       <Dialog open={open} onOpenChange={close}>
         <DialogContent data-sheet-keeps-description className="sm:max-w-sm">
-          <div className="flex flex-col items-center gap-5 pt-2 text-center">
-            <DialogHeader className="items-center gap-1.5 text-center">
+          <div className="flex flex-col items-center gap-5 text-center">
+            <DialogHeader icon={MailValidation01Icon}>
               <DialogTitle>{t("authUnavailableTitle")}</DialogTitle>
               <DialogDescription className="text-balance">{t("authUnavailableBody")}</DialogDescription>
             </DialogHeader>
@@ -141,12 +140,9 @@ export function FeedbackAuthDialog({
             if (step === "email") sendCode();
             else if (code.length === 6) verify(code);
           }}
-          className="flex flex-col items-center gap-5 pt-2 text-center"
+          className="flex flex-col items-center gap-5 text-center"
         >
-          <span className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <HugeiconsIcon icon={MailValidation01Icon} className="size-5" />
-          </span>
-          <DialogHeader className="items-center gap-1.5 text-center">
+          <DialogHeader icon={MailValidation01Icon}>
             <DialogTitle>{step === "email" ? t("authTitle") : t("authCodeTitle")}</DialogTitle>
             <DialogDescription className="text-balance">
               {step === "email"
@@ -175,6 +171,9 @@ export function FeedbackAuthDialog({
               <Button type="submit" className="w-full" disabled={pending || !email.trim()}>
                 {pending && <Spinner />}
                 {t("sendCode")}
+              </Button>
+              <Button type="button" variant="outline" className="w-full" onClick={() => close(false)}>
+                {tc("cancel")}
               </Button>
             </div>
           ) : (
@@ -232,6 +231,12 @@ export function FeedbackAuthDialog({
                 </>
               )}
             </div>
+          )}
+
+          {step === "code" && (
+            <Button type="button" variant="outline" className="w-full" onClick={() => close(false)}>
+              {tc("cancel")}
+            </Button>
           )}
         </form>
       </DialogContent>

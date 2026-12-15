@@ -547,7 +547,7 @@ export function BlockMenu({
       }}
     >
       <AlertDialogContent>
-        <AlertDialogHeader>
+        <AlertDialogHeader icon={Delete02Icon} tone="destructive">
           <AlertDialogTitle>
             {t("blockDeleteTitle", { count: pendingDelete?.count ?? 1 })}
           </AlertDialogTitle>

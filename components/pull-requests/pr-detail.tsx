@@ -6,7 +6,7 @@ import { PrLinkedIssues, linkedIssues } from "./pr-linked-issues";
 
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AppIcon } from "@/components/icon";
-import { ArrowLeft01Icon, ArrowUp01Icon, Cancel01Icon, Edit04Icon, HistoryIcon, Link02Icon, LinkSquare01Icon, Message01Icon, MessageSquareQuoteIcon, MoreHorizontalIcon, CheckIcon, ViewIcon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowUp01Icon, Cancel01Icon, Edit04Icon, HistoryIcon, Link02Icon, LinkSquare01Icon, Message01Icon, MessageSquareQuoteIcon, MoreHorizontalIcon, CheckIcon, ViewIcon, PencilEdit02Icon, GitPullRequestIcon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   commentTarget,
@@ -514,7 +514,7 @@ export function ThreadComment({
       {historyOpen ? (
         <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
           <DialogContent>
-            <DialogHeader>
+            <DialogHeader icon={HistoryIcon}>
               <DialogTitle>{t("previousVersionsTitle")}</DialogTitle>
             </DialogHeader>
             <div className="flex max-h-96 min-w-0 flex-col gap-4 overflow-y-auto">
@@ -2028,7 +2028,7 @@ export function PrDetail({
 
       <Dialog open={editingTitle} onOpenChange={(open) => !maintenanceAction && setEditingTitle(open)}>
         <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+          <DialogHeader icon={PencilEdit02Icon}>
             <DialogTitle>{t("editPrTitle")}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
@@ -2086,7 +2086,7 @@ export function PrDetail({
         }}
       >
         <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+          <DialogHeader icon={GitPullRequestIcon}>
             <DialogTitle>{t("confirmStateChangeTitle")}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
@@ -2118,7 +2118,7 @@ export function PrDetail({
       </Dialog>
 
       {/* Review dialogue — all three verdicts share the same form. */}
-      <FormDialog
+      <FormDialog icon={reviewVerdict === "approve" && !reviewFromFiles ? CheckmarkCircle02Icon : Message01Icon}
         open={reviewDialogOpen}
         onOpenChange={(next) => {
           if (!next && !submitting) {

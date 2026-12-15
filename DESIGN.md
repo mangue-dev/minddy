@@ -231,6 +231,44 @@ Every control is named, and every name is reachable without guessing.
   they never hold essential information that a touch user can't reach
   another way.
 
+## Dialog anatomy
+
+Every dialog and alert dialog has the same shape, from the same parts:
+`AlertDialogHeader`, `AlertDialogFooter`, `AlertDialogTitle` and
+`AlertDialogDescription` render the dialog's own, with the same slots, so one
+set of rules in `app/globals.css` lays out both.
+
+- **An icon on top.** `DialogHeader` and `AlertDialogHeader` take a required
+  `icon` and draw it centred in a round badge (`DialogIcon`,
+  `components/ui/dialog-icon.tsx`). Pick the icon for what the dialog does (a
+  pencil to rename, a link to link, a door to sign out). `tone="destructive"`
+  paints it red for a deletion; `ConfirmDeleteDialog` does that by default
+  with a bin, and takes another `icon` for a removal that deletes nothing (a
+  member, a link, a session). `FormDialog` requires an `icon` too.
+- **A centred head.** The title and its description are centred under the
+  icon. Labels and fields in the body keep their left alignment.
+- **On a phone, the sheet's title bar.** A sheet leaves the icon out. Its
+  title bar holds the title, centred and larger; a confirmation, or a sheet
+  marked `data-sheet-keeps-description`, keeps its description centred under
+  it. Other sheets leave the description to screen readers.
+- **Stacked actions.** `DialogFooter` and `AlertDialogFooter` stack their
+  buttons at full width, the main action on top and the way out under it.
+  The markup lists the main action last. A ghost way out is filled with
+  `--control`, never a bare line of text.
+- **Its own way out, no cross.** Every dialog with an icon has a Cancel
+  among its actions, or a Close (`DialogFooter showCloseButton`) when it only
+  informs. It shows no close cross, in its corner or in a sheet's title bar:
+  `app/globals.css` hides the cross once the head carries an icon. Escape
+  still closes it.
+- **Room above the actions.** The actions sit 24px under the content, further
+  than the fields are from each other: the footer's `mt-2` adds to the
+  content's `gap-4`. A footer inside a form or column with another gap sets
+  its own margin to reach 24px.
+- **Tools are not questions.** A dialog that hosts a tool rather than asking
+  something (the command palette, a wizard, a composer, a comment thread, a
+  menu of destinations) keeps its own layout. Its `DialogHeader`, if it has
+  one, passes `icon={null}`.
+
 ## Destructive actions ask first
 
 No gesture removes data, access or a working link in a single click. Every

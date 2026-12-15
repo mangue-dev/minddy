@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { GiftIcon, CheckIcon } from "@hugeicons/core-free-icons";
+import { GiftIcon, CheckIcon, CreditCardIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -348,7 +348,7 @@ export function PlanSection() {
 
       <AlertDialog open={confirmCancelOpen} onOpenChange={setConfirmCancelOpen}>
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={CreditCardIcon} tone="destructive">
             <AlertDialogTitle>{t("cancelConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {periodEnd

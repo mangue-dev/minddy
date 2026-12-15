@@ -248,10 +248,10 @@
       "caption": "Vérifiez la destination avant d’ajouter la ressource. Ce lien d’exemple n’a pas été envoyé.",
       "revision": 58,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-15",
       "viewport": [
         496,
-        212
+        346
       ],
       "theme": "light",
       "padding": 24,

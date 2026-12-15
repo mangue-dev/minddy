@@ -2,7 +2,7 @@
 
 import { orderIssuesForSearch } from "@/lib/issue-search-order";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Link02Icon } from "@hugeicons/core-free-icons";
+import { Link02Icon, Link04Icon } from "@hugeicons/core-free-icons";
 import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -143,7 +143,7 @@ export function PrLinkIssue({
         }}
       >
         <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+          <DialogHeader icon={Link04Icon}>
             <DialogTitle>{t("linkIssueTitle")}</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">

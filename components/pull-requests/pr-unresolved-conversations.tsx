@@ -5,6 +5,7 @@ import {
   ArrowDown01Icon,
   FilterIcon,
   CheckIcon,
+  CheckmarkCircle02Icon,
 } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { usePromptAnnouncement, usePromptDelivery } from "@/lib/prompt-delivery-context";
@@ -291,7 +292,7 @@ export function PrUnresolvedConversations({
         onOpenChange={(next) => !resolvingOutdated && setConfirmOutdated(next)}
       >
         <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+          <DialogHeader icon={CheckmarkCircle02Icon}>
             <DialogTitle>{t("resolveOutdatedDialogTitle")}</DialogTitle>
             <DialogDescription>
               {t("resolveOutdatedDialogDescription", {
@@ -327,7 +328,7 @@ export function PrUnresolvedConversations({
         onOpenChange={(next) => !resolvingAll && setConfirmResolveAll(next)}
       >
         <DialogContent className="sm:max-w-md">
-          <DialogHeader>
+          <DialogHeader icon={CheckmarkCircle02Icon}>
             <DialogTitle>{t("resolveAllDialogTitle")}</DialogTitle>
             <DialogDescription>
               {t("resolveAllDialogDescription", { count: unresolved.length })}

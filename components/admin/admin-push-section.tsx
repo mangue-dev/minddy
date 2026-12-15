@@ -12,6 +12,7 @@ import { ReauthDialog, SaveError, useGuardedWrite, type ErrorKeys } from "@/comp
 import { StateMark } from "@/components/admin/admin-instance-status";
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
 import type { MessageKey } from "@/lib/i18n-keys";
+import { RefreshIcon } from "@hugeicons/core-free-icons";
 
 /**
  * Administration → Instance → Push notifications (MIN-856), self-hosted only.
@@ -142,7 +143,7 @@ export function AdminPushSection() {
         ) : null}
         <SettingsRow label={t("push.apps")} hint={t("push.appsHint")} orientation="vertical" />
       </SettingsGroup>
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={RefreshIcon}
         open={confirming}
         onOpenChange={setConfirming}
         title={t("push.regenerateTitle")}

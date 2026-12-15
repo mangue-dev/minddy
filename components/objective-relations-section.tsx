@@ -13,7 +13,7 @@
 
 import { issueHref, objectiveHref } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Link02Icon } from "@hugeicons/core-free-icons";
+import { Link02Icon, Unlink04Icon } from "@hugeicons/core-free-icons";
 import { useAppRouter } from "@/lib/use-app-router";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { RelationGroupHeader, RelationRemoveButton, RelationRow } from "@/components/relation-rows";
@@ -346,7 +346,7 @@ export const ObjectiveRelationsSection = memo(function ObjectiveRelationsSection
         </div>
       </PopoverContent>
     </Popover>
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={removeTarget !== null}
         onOpenChange={(open) => {
           if (!open) setRemoveTarget(null);

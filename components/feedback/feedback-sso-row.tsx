@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowDown01Icon, Cancel01Icon, MoreHorizontalIcon, Refresh01Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, Cancel01Icon, MoreHorizontalIcon, Refresh01Icon, ViewIcon, ViewOffIcon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -150,7 +150,7 @@ export function FeedbackSsoRow({
             </CollapsibleContent>
           </Collapsible>
 
-          <ConfirmDeleteDialog
+          <ConfirmDeleteDialog icon={RefreshIcon}
             open={confirmRotate}
             onOpenChange={setConfirmRotate}
             title={t("feedbackSsoRotateConfirmTitle")}

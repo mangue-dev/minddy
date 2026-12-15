@@ -151,7 +151,7 @@ function TutorialCard({
         // A sheet starts with its title bar, beside the close button; the
         // figure and the text come under it.
         <>
-          <DialogHeader>
+          <DialogHeader icon={icon}>
             {/* A sheet's title bar is text alone, centred beside the close button. */}
             <DialogTitle>{t(title)}</DialogTitle>
           </DialogHeader>

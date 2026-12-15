@@ -38,7 +38,9 @@ export function CheckoutSuccessDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="gap-5 text-left"
+        // Centred like every dialog (MIN-1155); the drawn check stands where
+        // the others carry their icon.
+        className="justify-items-center gap-5 text-center"
       >
         <SuccessMark reduce={!!reduce} />
         <div className="space-y-2">

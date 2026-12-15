@@ -3,7 +3,7 @@
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Copy01Icon, Edit04Icon, LinkSquare01Icon, Mail01Icon, Unlink04Icon } from "@hugeicons/core-free-icons";
+import { Copy01Icon, Edit04Icon, LinkSquare01Icon, Mail01Icon, Unlink04Icon, Link04Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useId, useState } from "react";
 import { getMarkRange, type Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
@@ -98,7 +98,7 @@ export function MarkdownLinkEditDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader icon={Link04Icon}>
           <DialogTitle>
             {t(hasLink ? "selectionEditLink" : "selectionAddLink")}
           </DialogTitle>
@@ -149,12 +149,11 @@ export function MarkdownLinkEditDialog({
               {error}
             </p>
           ) : null}
-          {/* The buttons are the footer's own children: in the phone's bottom
-              sheet they stack, full width, Save first; on a desktop removing
-              the link sits apart on the left. */}
-          <DialogFooter className="[.mobile-bottom-sheet_&]:!grid-cols-1">
+          {/* The footer stacks its children from the last: Save on top, then
+              Cancel, then removing the link. */}
+          <DialogFooter className="mt-3">
             {hasLink ? (
-              <Button type="button" variant="destructive" className="sm:mr-auto" onClick={removeLink}>
+              <Button type="button" variant="destructive" onClick={removeLink}>
                 {t("selectionRemoveLink")}
               </Button>
             ) : null}
@@ -165,7 +164,7 @@ export function MarkdownLinkEditDialog({
             >
               {tCommon("cancel")}
             </Button>
-            <Button type="submit" className="[.mobile-bottom-sheet_&]:order-first">{tCommon("save")}</Button>
+            <Button type="submit">{tCommon("save")}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

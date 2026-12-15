@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Download01Icon, Upload01Icon } from "@hugeicons/core-free-icons";
+import { Download01Icon, Upload01Icon, FileImportIcon, Delete02Icon } from "@hugeicons/core-free-icons";
 import {useEffect, useRef, useState} from "react";
 import {useTranslations} from "next-intl";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -290,7 +290,7 @@ export function AccountDataSection() {
         }}
       >
         <DialogContent>
-          <DialogHeader>
+          <DialogHeader icon={FileImportIcon}>
             <DialogTitle>{t("importResultTitle")}</DialogTitle>
             <DialogDescription>{t("importResultDescription")}</DialogDescription>
           </DialogHeader>
@@ -316,7 +316,7 @@ export function AccountDataSection() {
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={Delete02Icon} tone="destructive">
             <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {ownedCount > 0

@@ -11,6 +11,7 @@ import {
   PencilEdit02Icon,
   Unlink01Icon,
   ViewIcon,
+  Unlink04Icon,
 } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -356,7 +357,7 @@ export function ProjectSharesSection({ projectId, isOwner }: { projectId: string
           }}
         />
       )}
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={target !== null}
         onOpenChange={(open) => {
           if (!open) setTarget(null);

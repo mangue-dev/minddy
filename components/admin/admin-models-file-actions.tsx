@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { FileExportIcon, FileImportIcon } from "@hugeicons/core-free-icons";
+import { FileExportIcon, FileImportIcon, File01Icon } from "@hugeicons/core-free-icons";
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -153,7 +153,7 @@ export function ModelsFileActions({
 
       <Dialog open={pending !== null} onOpenChange={(open) => !open && !busy && setPending(null)}>
         <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
+          <DialogHeader icon={File01Icon}>
             <DialogTitle>{t("modelsFile.previewTitle")}</DialogTitle>
             <DialogDescription>
               {pending && pending.changes.length > 0

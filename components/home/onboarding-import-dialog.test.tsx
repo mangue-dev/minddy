@@ -23,7 +23,7 @@ vi.mock("@/components/ui/dialog", () => {
   return {
     Dialog: ({ open, children }: { open: boolean; children: ReactNode }) =>
       open ? createElement("div", null, children) : null,
-    DialogContent: pass, DialogHeader: pass, DialogTitle: pass, DialogDescription: pass,
+    DialogContent: pass, DialogHeader: pass, DialogTitle: pass, DialogDescription: pass, DialogFooter: pass,
   };
 });
 // The wizard's first step as text: its title and the description under it.

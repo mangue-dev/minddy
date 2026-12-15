@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import { useTranslations } from "next-intl";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { useUnlinkPullRequestIssue } from "@/lib/use-unlink-pull-request-issue";
+import { Unlink04Icon } from "@hugeicons/core-free-icons";
 
 type UnlinkTarget = { prId: string; issueId: string; identifier: string };
 const UnlinkContext = createContext<{
@@ -37,7 +38,7 @@ export function PrUnlinkConfirmationProvider({ children }: {
   return (
     <UnlinkContext.Provider value={value}>
       {children}
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         testId="pr-unlink-confirmation"
         open={!!target}
         onOpenChange={(open) => {

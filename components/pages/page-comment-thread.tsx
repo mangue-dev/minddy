@@ -390,7 +390,7 @@ export function PageCommentThread({
           // The “⋯” menu of a comment and its confirmation live above it.
           onInteractOutside={keepOverlayOpenForPopper}
         >
-          <DialogHeader className="shrink-0 border-b border-border/60 px-4 py-3">
+          <DialogHeader icon={null} className="shrink-0 border-b border-border/60 px-4 py-3">
             <DialogTitle className="text-base">
               {fresh ? t("commentOnSelection") : t("comments")}
             </DialogTitle>

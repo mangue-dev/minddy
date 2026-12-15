@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Cancel01Icon, SmartPhone01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { AppIcon } from "@/components/icon";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MobileSheetScrollArea } from "@/components/ui/mobile-sheet";
 import { MobilePwaGuideSteps } from "@/components/marketing/mobile-pwa-install-guide";
 import { standaloneMobileInstallGuideCopy } from "@/components/marketing/mobile-install-guide-copy";
@@ -100,14 +100,16 @@ export function MobileInstallHint() {
       {dismissButton}
     </div>
     <DialogContent data-pwa-install-guide="android" className="flex flex-col gap-4 overflow-hidden">
-      <DialogHeader className="shrink-0 pr-12 text-left">
+      <DialogHeader icon={SmartPhone01Icon} className="shrink-0">
         <DialogTitle>{t("pwaInstallTitle")}</DialogTitle>
         <DialogDescription>{copy.androidBody}</DialogDescription>
       </DialogHeader>
       <MobileSheetScrollArea className="min-h-0 overflow-y-auto">
         <MobilePwaGuideSteps copy={copy} locale={locale} id="home-pwa-install-guide" manualAndroid compact />
       </MobileSheetScrollArea>
-      {canPrompt && <Button type="button" className="min-h-11 w-full shrink-0" disabled={installing} onClick={() => void install()}>{copy.uiInstallApp}</Button>}
+      <DialogFooter showCloseButton className="shrink-0">
+        {canPrompt && <Button type="button" className="min-h-11" disabled={installing} onClick={() => void install()}>{copy.uiInstallApp}</Button>}
+      </DialogFooter>
     </DialogContent>
   </Dialog>;
 }

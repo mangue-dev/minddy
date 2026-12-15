@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, ArrowDown01Icon, Delete02Icon, Edit04Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowDown01Icon, Delete02Icon, Edit04Icon, LayoutGridIcon } from "@hugeicons/core-free-icons";
 import { DndContext, DragOverlay, MouseSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { DragCursor } from "@/components/drag-cursor";
 import { DRAG_ACTIVATION_DISTANCE, DRAGGED_PILL_BG, HORIZONTAL_DRAG, SETTLE_DROP_ANIMATION } from "@/lib/drag-feel";
@@ -107,7 +107,7 @@ function ViewNameDialog({ open, onOpenChange, title, initialName, onSubmit }: {
     if (open) setName(initialName);
   }, [open, initialName]);
   return (
-    <FormDialog open={open} onOpenChange={onOpenChange} title={title}
+    <FormDialog icon={LayoutGridIcon} open={open} onOpenChange={onOpenChange} title={title}
       className="sm:max-w-sm" submitLabel={tc("save")} cancelLabel={tc("cancel")}
       submitDisabled={!name.trim()} submitting={busy}
       onSubmit={async () => {

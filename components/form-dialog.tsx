@@ -7,7 +7,8 @@ import { DictateButton } from "@/components/ai-elements/dictate-button";
 import { SendShortcutTooltip } from "@/components/send-shortcut";
 import type { DictationContext } from "@/lib/dictation-context";
 import { useValueWhileOpen } from "@/lib/use-dialog-close-content";
-import { useMobileLayout } from "@/lib/use-mobile-layout";
+import type { AppIcon } from "@/components/icon";
+import { cn } from "@/lib/utils";
 
 /**
  * The base of small modal forms: same native closure (cross,
@@ -21,6 +22,7 @@ import { useMobileLayout } from "@/lib/use-mobile-layout";
 export function FormDialog({
   open,
   onOpenChange,
+  icon,
   title: titleProp,
   description: descriptionProp,
   children,
@@ -39,6 +41,8 @@ export function FormDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The icon centred at the head of the dialog (`DialogHeader`). */
+  icon: AppIcon;
   title: ReactNode;
   description?: ReactNode;
   children: ReactNode;
@@ -80,7 +84,7 @@ export function FormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={className} {...contentProps}>
-        <DialogHeader>
+        <DialogHeader icon={icon}>
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
@@ -128,11 +132,12 @@ export function FormDialogActions({
   };
   className?: string;
 }) {
-  const mobile = useMobileLayout() === true;
   return (
-    <DialogFooter className={className}>
+    <DialogFooter className={cn("mt-3", className)}>
       {dictation ? (
-        <div data-sheet-auxiliary-action className="mr-auto">
+        // Stacked with the other actions, dictation is a button with its
+        // label, under the way out (app/globals.css styles it in a sheet).
+        <div data-sheet-auxiliary-action>
           <DictateButton
             onTranscription={dictation.onTranscription}
             context={dictation.context}
@@ -140,10 +145,8 @@ export function FormDialogActions({
             disabled={dictation.disabled || submitting}
             onProcessingChange={dictation.onProcessingChange}
             autoStart={dictation.autoStart}
-            // In a phone's sheet the actions are stacked and this one is a
-            // button with its label (app/globals.css).
-            showLabel={mobile}
-            className={mobile ? undefined : "mr-auto -ml-2"}
+            showLabel
+            className="min-h-9 w-full justify-center bg-control text-foreground hover:bg-control-hover"
           />
         </div>
       ) : null}

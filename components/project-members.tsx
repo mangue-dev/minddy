@@ -10,6 +10,8 @@ import {
   RefreshIcon,
   UserAdd01Icon,
   UserRemove01Icon,
+  UserSwitchIcon,
+  ShieldUserIcon,
 } from "@hugeicons/core-free-icons";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import Link from "@/components/app-link";
@@ -300,7 +302,7 @@ function InviteLinkSection({
           <ShareLinkField url={url} title={t("inviteLinkTitle")} onShared={onShared} />
         </div>
       )}
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={RefreshIcon}
         open={confirmReset}
         onOpenChange={setConfirmReset}
         title={t("resetInviteLinkTitle")}
@@ -871,7 +873,7 @@ export function ProjectMembers({
         </MembersSection>
       )}
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={UserRemove01Icon}
         open={removeTarget !== null}
         onOpenChange={(open) => {
           if (!open) setRemoveTarget(null);
@@ -892,7 +894,7 @@ export function ProjectMembers({
         }}
       />
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={UserRemove01Icon}
         open={cancelInvitationTarget !== null}
         onOpenChange={(open) => {
           if (!open) setCancelInvitationTarget(null);
@@ -918,7 +920,7 @@ export function ProjectMembers({
         }}
       >
         <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
+          <DialogHeader icon={ShieldUserIcon}>
             <DialogTitle>
               {t("demoteTitle", {
                 name: demoteTarget ? displayName(demoteTarget) : "",
@@ -949,7 +951,7 @@ export function ProjectMembers({
       </Dialog>
 
       {/* The owner gives the project away: confirmed like a removal. */}
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={UserSwitchIcon}
         open={transferTarget !== null}
         onOpenChange={(open) => {
           if (!open) setTransferTarget(null);
@@ -960,7 +962,7 @@ export function ProjectMembers({
         description={
           <span className="flex flex-col gap-2">
             <span>{t("transferDescription")}</span>
-            <span className="flex list-disc flex-col gap-1.5 pl-5" role="list">
+            <span className="flex list-disc flex-col gap-1.5 pl-5 text-left" role="list">
               <span role="listitem" className="list-item">{t("transferBecomeMember")}</span>
               <span role="listitem" className="list-item">{t("transferRoutinesPaused")}</span>
               {/* Plans and subscriptions exist only with minddy Cloud's billing (MIN-1151). */}

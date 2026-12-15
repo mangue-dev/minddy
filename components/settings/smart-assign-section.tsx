@@ -2,7 +2,7 @@
 
 import { projectPath } from "@/lib/app-urls";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert01Icon, UserCircleIcon } from "@hugeicons/core-free-icons";
+import { Alert01Icon, UserCircleIcon, UserCheck01Icon } from "@hugeicons/core-free-icons";
 import {useEffect, useRef, useState, type SVGProps} from "react";
 import Link from "@/components/app-link";
 import {useTranslations} from "next-intl";
@@ -445,7 +445,7 @@ export function SmartAssignSection({
         }}
       >
         <DialogContent>
-          <DialogHeader>
+          <DialogHeader icon={UserCheck01Icon}>
             <DialogTitle>{t("smartAssignBackfillTitle")}</DialogTitle>
             <DialogDescription>
               {t("smartAssignBackfillDesc", { count: offeredCount ?? 0 })}

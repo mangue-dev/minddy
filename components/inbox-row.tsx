@@ -17,6 +17,7 @@ import {
   Delete02Icon,
   Megaphone01Icon,
   UserIcon,
+  UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
 import {
   AutomationAvatar,
@@ -549,7 +550,7 @@ export function InboxInvitationRow({
               {buttons}
               <AlertDialog open={confirming !== null} onOpenChange={setOpen}>
                 <AlertDialogContent overFloatingSurface>
-                  <AlertDialogHeader>
+                  <AlertDialogHeader icon={UserAdd01Icon}>
                     <AlertDialogTitle>{title}</AlertDialogTitle>
                     <AlertDialogDescription>{description}</AlertDialogDescription>
                   </AlertDialogHeader>

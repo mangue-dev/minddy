@@ -152,7 +152,7 @@ export function InlineEditField({
       )}
 
       {/* Mobile layout only: the same field, in the bottom sheet. */}
-      <FormDialog
+      <FormDialog icon={PencilEdit02Icon}
         open={editing && mobile}
         onOpenChange={(open) => !busy && setEditing(open)}
         title={label}

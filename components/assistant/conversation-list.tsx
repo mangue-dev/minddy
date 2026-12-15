@@ -437,7 +437,7 @@ export function ConversationList({
         }}
       >
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={Delete02Icon} tone="destructive">
             <AlertDialogTitle>{t("deleteConfirm.title")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("deleteConfirm.description")}

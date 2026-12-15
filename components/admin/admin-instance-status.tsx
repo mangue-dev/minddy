@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Alert02Icon, ArrowDown01Icon, CancelCircleIcon, Refresh01Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, ArrowDown01Icon, CancelCircleIcon, Refresh01Icon, Download01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -496,7 +496,7 @@ export function UpdateButton({ ops, from, to }: { ops: InstanceOperations; from:
       <OperationControl ops={ops} operation="update" label={t("health.updateButton")} onRun={() => setConfirming(true)} />
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={Download01Icon}>
             <AlertDialogTitle>{t("health.updateConfirmTitle", { to })}</AlertDialogTitle>
             <AlertDialogDescription>
               {from ? t("health.updateConfirmDescription", { from, to }) : t("health.updateConfirmDescriptionUnknown", { to })}
@@ -843,7 +843,7 @@ export function RestartButton({ ops }: { ops: InstanceOperations }) {
       <OperationControl ops={ops} operation="restart" label={t("health.restartButton")} onRun={() => setConfirming(true)} />
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={RefreshIcon}>
             <AlertDialogTitle>{t("health.restartConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>{t("health.restartConfirmDescription")}</AlertDialogDescription>
           </AlertDialogHeader>

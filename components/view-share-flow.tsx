@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Unlink01Icon } from "@hugeicons/core-free-icons";
+import { Unlink01Icon, Unlink04Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useId, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -396,7 +396,7 @@ export function ViewShareDialog({ projectId, viewId, name, open, onOpenChange }:
           </div>
         </DialogContent>
       </Dialog>
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={confirmRevoke}
         onOpenChange={setConfirmRevoke}
         title={t("stopSharingTitle", { name })}

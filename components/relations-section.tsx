@@ -25,6 +25,7 @@ import {
   Link02Icon,
   MessageMultiple01Icon,
   Target01Icon,
+  Unlink04Icon,
 } from "@hugeicons/core-free-icons";
 import { memo, useMemo, useRef, useState } from "react";
 import { useAppRouter } from "@/lib/use-app-router";
@@ -408,7 +409,7 @@ export const RelationsSection = memo(function RelationsSection({
           </div>
         </div>
       )}
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={removeTarget !== null}
         onOpenChange={(open) => {
           if (!open) setRemoveTarget(null);

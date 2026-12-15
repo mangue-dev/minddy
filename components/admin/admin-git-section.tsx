@@ -14,6 +14,7 @@ import { Command, StateMark, variableRowId } from "@/components/admin/admin-inst
 import { useGitRelayDocsHref } from "@/components/git/git-availability";
 import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
 import type { MessageKey } from "@/lib/i18n-keys";
+import { Unlink04Icon } from "@hugeicons/core-free-icons";
 
 /**
  * Administration → Instance → Git (MIN-854): how this self-hosted instance
@@ -123,7 +124,7 @@ export function RelaySwitch({ id, git, confirmOff, label }: {
           else setAsking(true);
         }}
       />
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={asking}
         onOpenChange={setAsking}
         title={t("git.offTitle")}

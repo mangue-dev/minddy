@@ -248,10 +248,10 @@
       "caption": "Review the destination before adding a resource. This example link has not been submitted.",
       "revision": 58,
       "reviewed": true,
-      "capturedAt": "2026-11-04",
+      "capturedAt": "2026-12-15",
       "viewport": [
         496,
-        212
+        346
       ],
       "theme": "light",
       "padding": 24,

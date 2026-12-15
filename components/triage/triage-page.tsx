@@ -11,7 +11,7 @@ import { useMobileCollectionState } from "@/lib/mobile-collection-state";
 
 import { allowInputAutoFocus } from "@/lib/mobile-sheet-focus";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Cancel01Icon, CircleDotDashedIcon as CircleDotDashed, Copy01Icon, CheckIcon, Delete02Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon, CircleDotDashedIcon as CircleDotDashed, Copy01Icon, CheckIcon, Delete02Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { TRASH_RETENTION_DAYS } from "@/lib/trash-retention";
 import type { ContextMenuAction } from "@/components/issue-context-menu";
@@ -892,7 +892,7 @@ export function TriagePage({ browse }: { browse?: SidebarBrowseTarget } = {}) {
           // must not read as a click outside the dialog.
           onInteractOutside={keepOverlayOpenForPopper}
         >
-          <DialogHeader>
+          <DialogHeader icon={confirming?.action === "decline" ? Cancel01Icon : CheckmarkCircle02Icon}>
             <DialogTitle>
               {confirming &&
                 t(

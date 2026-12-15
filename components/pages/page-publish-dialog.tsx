@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Unlink01Icon } from "@hugeicons/core-free-icons";
+import { Unlink01Icon, ViewOffSlashIcon, UserRemove01Icon } from "@hugeicons/core-free-icons";
 import { useEffect, useId, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { MIN_SHARE_PASSWORD_LENGTH } from "@/lib/share-password";
@@ -361,7 +361,7 @@ export function PagePublishDialog({
         </div>
       </DialogContent>
     </Dialog>
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={ViewOffSlashIcon}
         open={confirmRevoke}
         onOpenChange={setConfirmRevoke}
         title={t("unpublishTitle", { name: title })}
@@ -370,7 +370,7 @@ export function PagePublishDialog({
         cancelLabel={tc("cancel")}
         onConfirm={() => revoke.mutateAsync().catch(() => undefined)}
       />
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={UserRemove01Icon}
         open={guestToRemove !== null}
         onOpenChange={(next) => {
           if (!next) setGuestToRemove(null);

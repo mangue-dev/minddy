@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { GitBranchIcon as GitBranch } from "@hugeicons/core-free-icons";
+import { GitBranchIcon as GitBranch, Unlink04Icon } from "@hugeicons/core-free-icons";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -283,7 +283,7 @@ export function AccountGitConnectionsSection() {
         )}
       </SettingsGroup>
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={!!toDisconnect}
         onOpenChange={(open) => !open && setToDisconnect(null)}
         title={t("gitDisconnectTitle", {
@@ -305,7 +305,7 @@ export function AccountGitConnectionsSection() {
         onConfirm={handleDisconnect}
       />
 
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={Unlink04Icon}
         open={!!toRevoke}
         onOpenChange={(open) => !open && setToRevoke(null)}
         title={t("gitIdentityRevokeTitle", {

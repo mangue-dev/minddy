@@ -14,6 +14,7 @@ import {
   UserAdd01Icon,
   ViewIcon,
   ViewOffIcon,
+  ViewOffSlashIcon,
 } from "@hugeicons/core-free-icons";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { toast } from "sonner";
@@ -270,7 +271,7 @@ export function useProjectContextActions({
         onOpenChange={(open) => { if (!open) setTrashTarget(null); }}
         onTrashed={onTrashed}
       />
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={ViewOffSlashIcon}
         open={hideTarget !== null}
         onOpenChange={(open) => { if (!open) setHideTarget(null); }}
         title={t("hideProjectConfirmTitle", { name: shownHideTarget.current?.name ?? "" })}

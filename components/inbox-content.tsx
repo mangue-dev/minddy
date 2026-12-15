@@ -297,7 +297,7 @@ export default function InboxContent({
       />
       <AlertDialog open={clearReadOpen} onOpenChange={setClearReadOpen}>
         <AlertDialogContent overFloatingSurface>
-          <AlertDialogHeader>
+          <AlertDialogHeader icon={Delete02Icon} tone="destructive">
             <AlertDialogTitle>{t("clearReadConfirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
               {t("clearReadConfirmDescription", { count: readCount })}

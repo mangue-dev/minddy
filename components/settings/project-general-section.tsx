@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Delete02Icon, LogOutIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, LogOutIcon, Logout03Icon } from "@hugeicons/core-free-icons";
 import {useState} from "react";
 import { useAppRouter } from "@/lib/use-app-router";
 import {useTranslations} from "next-intl";
@@ -118,7 +118,7 @@ export function ProjectGeneralSection({
             }
           />
         </SettingsGroup>
-        <ConfirmDeleteDialog
+        <ConfirmDeleteDialog icon={Logout03Icon}
           open={confirmLeaveOpen}
           onOpenChange={setConfirmLeaveOpen}
           title={t("leaveProjectTitle", { name: project.name })}

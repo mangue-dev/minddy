@@ -1,7 +1,7 @@
 "use client";
 
 import { HugeiconsIcon } from "@hugeicons/react";
-import { ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
+import { ViewIcon, ViewOffIcon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -57,7 +57,7 @@ export function ProjectVisibilityRow({ project }: { project: Project }) {
           </Button>
         }
       />
-      <ConfirmDeleteDialog
+      <ConfirmDeleteDialog icon={ViewOffSlashIcon}
         open={confirmHideOpen}
         onOpenChange={setConfirmHideOpen}
         title={tNav("hideProjectConfirmTitle", { name: project.name })}

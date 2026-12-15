@@ -20,6 +20,7 @@ import { linkIssueCommitApi } from "@/lib/agent-api";
 import { parseCommitRef } from "@/lib/commit-ref";
 import { shortSha } from "@/lib/issue-code-work";
 import { issueCodeWorkQueryKey } from "@/lib/use-pull-request-queries";
+import { GitCommitIcon } from "@hugeicons/core-free-icons";
 
 /**
  * Links a commit to an issue by hand (MIN-1069): the commit form of "Link to
@@ -82,7 +83,7 @@ export function LinkCommitDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!busy) onOpenChange(next); }}>
       <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+        <DialogHeader icon={GitCommitIcon}>
           <DialogTitle>{tPr("linkCommit")}</DialogTitle>
           <DialogDescription>{t("linkCommitDescription")}</DialogDescription>
         </DialogHeader>
