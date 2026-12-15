@@ -1937,10 +1937,12 @@
     "invitationLine": "<b>{inviter}</b> invites you to join <b>{project}</b>.",
     "aiSetupInvite": "Numo and Smart Fill need an AI API key.",
     "aiSetupCta": "Add a key",
-    "aiSetupWarningTitle": "No AI is configured",
-    "aiSetupWarningDesc": "Numo, Smart Fill and dictation stay hidden for anyone without a key. Each member adds their own in the AI settings.",
-    "aiSetupWarningDescInstance": "Numo, Smart Fill and dictation stay hidden for anyone without AI. Each member can add a key in the AI settings, or you can share one with every account.",
-    "aiSetupShareCta": "Share an AI with every account"
+    "aiSetupInviteInstance": "Numo and Smart Fill need AI. <key>Add a key</key> or <share>share an AI with every account</share>.",
+    "waitingTitle": "Your issues",
+    "cycleOpen": "Open the cycle",
+    "cycleProgress": "{done} of {total, plural, one {# issue} other {# issues}} done",
+    "recentProjectsTitle": "Recent projects",
+    "noProjectBody": "A project holds your issues, pages and objectives."
   },
   "GlobalBoard": {
     "emptyNoProject": "Create your first project"

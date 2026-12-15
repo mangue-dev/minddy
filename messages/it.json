@@ -1937,10 +1937,12 @@
     "invitationLine": "<b>{inviter}</b> ti invita a unirti a <b>{project}</b>.",
     "aiSetupInvite": "Numo e Smart Fill hanno bisogno di una chiave API per l'IA.",
     "aiSetupCta": "Aggiungi una chiave",
-    "aiSetupWarningTitle": "Nessuna IA configurata",
-    "aiSetupWarningDesc": "Numo, Smart Fill e la dettatura restano nascosti a chi non ha una chiave. Ogni membro aggiunge la propria nelle impostazioni IA.",
-    "aiSetupWarningDescInstance": "Numo, Smart Fill e la dettatura restano nascosti a chi non ha l'IA. Ogni membro può aggiungere una chiave nelle impostazioni IA, oppure puoi condividerne una con tutti gli account.",
-    "aiSetupShareCta": "Condividi un'IA con tutti gli account"
+    "aiSetupInviteInstance": "Numo e Smart Fill hanno bisogno di un'IA. <key>Aggiungi una chiave</key> o <share>condividi un'IA con tutti gli account</share>.",
+    "waitingTitle": "I tuoi ticket",
+    "cycleOpen": "Apri il ciclo",
+    "cycleProgress": "{total, plural, one {{done} di # ticket completato} other {{done} di # ticket completati}}",
+    "recentProjectsTitle": "Progetti recenti",
+    "noProjectBody": "Un progetto raccoglie i tuoi ticket, le pagine e gli obiettivi."
   },
   "GlobalBoard": {
     "emptyNoProject": "Crea il tuo primo progetto"

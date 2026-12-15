@@ -836,6 +836,14 @@ export interface HomeSummaryResponse {
   triage: HomeSummaryIssue[];
   triageTotal: number;
   /**
+   * Open tickets assigned to the reader (MIN-1168), the last moved first.
+   * Truncated; `assignedTotal` is the exact count.
+   */
+  assigned: HomeSummaryIssue[];
+  assignedTotal: number;
+  /** The reader's projects where tickets moved last, most recent first (MIN-1168). */
+  recentProjectIds: string[];
+  /**
    * “To be sorted” queue, second half: returns that the team has not yet decided (`status = 'open'`), oldest first. Two lists rather
    * than a single scrum: the section reserves a floor of lines for returns,
    * otherwise a late sorting — always older — would bury them all.
