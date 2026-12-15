@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useProjects } from "@/lib/projects-context";
 import { useOfferedProjects } from "@/lib/use-offered-projects";
 import { useAnalytics } from "@/lib/use-analytics";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import { ImportWizardDialog } from "@/components/import/import-wizard-dialog";
 
 /**
@@ -49,6 +50,8 @@ export function OnboardingImportDialog({
   const { user } = useAuth();
   const { projects } = useProjects();
   const { track } = useAnalytics();
+  // Numo matches the columns only where the account has AI (MIN-1165).
+  const numoAvailable = useNumoAvailable();
 
   // Import written in a project, and the route is reserved for its owner:
   // an account entered by invitation has nowhere to deposit its CSV.
@@ -67,7 +70,7 @@ export function OnboardingImportDialog({
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t("importTitle")}</DialogTitle>
-            <DialogDescription>{t("importDesc")}</DialogDescription>
+            <DialogDescription>{t(numoAvailable ? "importDesc" : "importDescNoAi")}</DialogDescription>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">{t("importNoProject")}</p>
         </DialogContent>

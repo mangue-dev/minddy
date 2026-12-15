@@ -15,6 +15,7 @@ export const aiAvailableModule = {
     runs: () => true,
   }),
   useAiRoleAvailable: () => true,
+  useAnyAiAvailable: () => true,
   useNumoAvailable: () => true,
   useDictationAvailable: () => true,
 };

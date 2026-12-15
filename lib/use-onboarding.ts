@@ -86,10 +86,10 @@ export function useOnboarding(): UseOnboardingResult {
   const canContribute = projects.length === 0 ||
     projects.some((project) => capabilitiesForProject(project, user?.id).canWrite);
 
-  // Without AI the Numo step leaves the journey (MIN-851). Kept while the
-  // keys load, which counts as loading below.
+  // Without AI the Numo step leaves the journey (MIN-851). Left out while the
+  // keys load, so no instance without AI counts it even for a render (MIN-1165).
   const ai = useAiAvailability();
-  const hasAi = ai.loading || ai.runs("llm");
+  const hasAi = !ai.loading && ai.runs("llm");
   // Nobody else reaches a local instance: no invite step (MIN-1166).
   const canInvite = useCanInvite();
   // The administrator of a self-hosted instance sets it up first (MIN-1167).

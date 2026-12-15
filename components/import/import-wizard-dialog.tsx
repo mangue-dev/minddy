@@ -12,6 +12,7 @@ import { ImportGuideBlock } from "@/components/import/import-guide";
 import { CsvDropzone } from "@/components/import/csv-dropzone";
 import { ImportMappingEditor } from "@/components/settings/import-mapping-editor";
 import { useCsvImport } from "@/lib/use-csv-import";
+import { useNumoAvailable } from "@/lib/use-ai-availability";
 import type { ImportGuide } from "@/lib/import-guides";
 import type { ImportCommitResponse } from "@/lib/import-api";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -67,6 +68,8 @@ export function ImportWizardDialog({
   const tStatus = useTranslations("Status");
 
   const [stepIndex, setStepIndex] = useState(0);
+  // Numo matches the columns only where the account has AI (MIN-1165).
+  const numoAvailable = useNumoAvailable();
 
   const handleImported = useCallback(
     (result: ImportCommitResponse) => {
@@ -110,7 +113,7 @@ export function ImportWizardDialog({
     {
       id: "source",
       title: tOnboarding("importTitle"),
-      subtitle: tOnboarding("importDesc"),
+      subtitle: tOnboarding(numoAvailable ? "importDesc" : "importDescNoAi"),
       wide: true,
       // The tool map, then the deposit: the file deposited IS the gesture,
       // a “Continue” would only repeat what was just said.

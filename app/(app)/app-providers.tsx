@@ -134,14 +134,15 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       <ThemeAccountSync />
       {/* The account's vibration switch, for the mobile app (MIN-959). */}
       <HapticsAccountSync />
-      {/* The mobile app asks before AI features send content to a model
-          provider (MIN-907). */}
-      <AiConsentGate />
       <RememberTimeZone />
       {/* The account's send shortcut, high enough that every composer reads
           it without querying Supabase (lib/keyboard/use-send-mode). */}
       <SendModeBoundary>
         <AccountQueryProvider>
+          {/* The mobile app asks before AI features send content to a model
+              provider (MIN-907), where the account has AI: it reads the AI
+              keys through this provider (MIN-1165). */}
+          <AiConsentGate />
           {/* Mentions show their hover card in the signed-in app only (MIN-879). */}
           <MentionHoverProvider card={MentionHoverCard}>
           <FirstContentWatch />
