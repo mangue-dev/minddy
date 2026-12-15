@@ -354,6 +354,29 @@ export function totpDrift(wanted, running) {
   return (wanted.enroll && !running.enroll) || (wanted.verify && !running.verify);
 }
 
+/**
+ * Whether `supabase/config.toml` closes sign-ups (`[auth] enable_signup`),
+ * as the desktop app's local instance does (MIN-1163).
+ */
+export function configuredSignupsClosed(configText) {
+  const lines = configText.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim() === "[auth]");
+  if (start < 0) return false;
+  for (const line of lines.slice(start + 1)) {
+    if (/^\s*\[/.test(line)) break;
+    const match = /^\s*enable_signup\s*=\s*(true|false)\b/.exec(line);
+    if (match) return match[1] === "false";
+  }
+  return false;
+}
+
+/** Whether a running Auth container accepts sign-ups that the config file closes. */
+export function signupDrift(closed, containerEnv) {
+  if (!closed) return false;
+  const disabled = containerEnvValue(containerEnv, "GOTRUE_DISABLE_SIGNUP");
+  return disabled !== undefined && disabled !== "true";
+}
+
 function localProjectId(configText) {
   return /^\s*project_id\s*=\s*"([^"]+)"/m.exec(configText)?.[1] ?? null;
 }
@@ -421,11 +444,13 @@ export function exposedContainers(portsByContainer) {
 
 /**
  * `supabase start` leaves an already running stack as it is, so a stack
- * started before a setting changed keeps the old one. Three settings are
+ * started before a setting changed keeps the old one. Four settings are
  * checked against the running containers:
  *
  * - TOTP (MIN-857): an installation started before `[auth.mfa.totp]` was added
  *   refuses TOTP enrollment, and with it the admin dashboard;
+ * - sign-ups (MIN-1163): the desktop app's local instance, started before its
+ *   configuration closed them, would let anyone create an account;
  * - the installation's JWT secret (MIN-1142): a stack started with the CLI's
  *   public secret keeps accepting keys anyone can sign;
  * - the published ports (MIN-1142, MIN-1162): a stack published beyond the
@@ -463,6 +488,9 @@ export function reconcileLocalStack({
   } else {
     if (totpDrift(configuredTotp(configText), runningTotp(authEnv))) {
       reasons.push("refuses TOTP two-factor authentication, which supabase/config.toml turns on");
+    }
+    if (signupDrift(configuredSignupsClosed(configText), authEnv)) {
+      reasons.push("accepts sign-ups, which supabase/config.toml closes");
     }
     const runningSecret = containerEnvValue(authEnv, "GOTRUE_JWT_SECRET");
     if (jwtSecret && runningSecret !== undefined && runningSecret !== jwtSecret) {

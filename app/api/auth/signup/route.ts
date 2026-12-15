@@ -20,7 +20,8 @@ import { getServiceClient } from "@/lib/supabase-service";
  * then signs in with the password. The address is not verified: that is the
  * documented trust model of an instance without mail (docs/self-hosting-auth.md).
  *
- * The rules of the Auth sign-up still hold: closed sign-ups stay closed, the
+ * The rules of the Auth sign-up still hold: closed sign-ups stay closed (and
+ * the desktop app's own local instance closes them whatever Auth says), the
  * password policy applies, and the route is rate-limited per client and per
  * address. With Auth mail on, the route refuses and the screen uses Auth.
  */
@@ -50,6 +51,8 @@ async function signupsOpen(): Promise<boolean> {
 }
 
 export async function POST(request: NextRequest) {
+  // The desktop app's local instance has one account, its owner's (MIN-1163).
+  if (getRuntimeConfig().public.signupsClosed) return refuse("signups_closed", 403);
   if (capability("authEmail").configured) return refuse("auth_email_on", 409);
   if (isPreviewEnv()) return refuse("signups_closed", 403);
 

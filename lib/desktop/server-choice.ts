@@ -78,6 +78,11 @@ export interface DesktopServerChoiceState {
   isCustomServer: boolean;
   /** An installation runs: a reloaded page shows its progress, not a new form. */
   installRunning: boolean;
+  /**
+   * The app installed minddy on this computer and the window shows another
+   * server: the page offers to open it again (MIN-1163).
+   */
+  localInstance: boolean;
   /** The release the app installs and updates its instance to, e.g. `0.51.0`. */
   release: string;
   /** The instance the app manages is starting, updating or failed to (MIN-1147). */

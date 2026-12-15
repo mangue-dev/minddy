@@ -12,12 +12,15 @@ interface LocalDependencies {
   stopRuntime: () => Promise<void> | void;
   startRuntime: (root: string) => Promise<void>;
   reloadWindow: () => void;
+  /** Shows the instance's logs folder. */
+  openLog: () => void;
 }
 
 type LocalChannel =
   | "minddy:local-account:session"
   | "minddy:local-account:set-password"
-  | "minddy:local-runtime:restart";
+  | "minddy:local-runtime:restart"
+  | "minddy:local-runtime:open-log";
 
 /**
  * The local instance this app installed: its channels' `local` policy admits
@@ -51,6 +54,10 @@ export function localHandlers<E>(deps: LocalDependencies): Pick<DesktopIpcHandle
       await deps.startRuntime(root);
       deps.reloadWindow();
       return true;
+    },
+    // The local sign-in page's way to the failure's details (MIN-1163).
+    "minddy:local-runtime:open-log": () => {
+      if (deps.runtimeRoot()) deps.openLog();
     },
   };
 }

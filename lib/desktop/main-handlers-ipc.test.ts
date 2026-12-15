@@ -74,6 +74,7 @@ function setup() {
       stopRuntime: vi.fn(),
       startRuntime: vi.fn(async () => {}),
       reloadWindow: vi.fn(),
+      openLog: vi.fn(),
     },
     update: {
       checkForUpdates: vi.fn(),
@@ -135,6 +136,7 @@ function setup() {
       useCloud: vi.fn(),
       connect: vi.fn(),
       useExistingInstallation: vi.fn(async () => ({})),
+      useLocal: vi.fn(async () => ({})),
       prerequisites: vi.fn(async () => []),
       install: vi.fn(async () => ({})),
       retryRuntime: vi.fn(async () => ({})),
@@ -280,6 +282,16 @@ describe("the local instance", () => {
     expect(deps.local.stopRuntime).toHaveBeenCalledTimes(1);
     expect(deps.local.startRuntime).toHaveBeenCalledWith("/clone");
     expect(deps.local.reloadWindow).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the logs only for the local instance's page while it is the selected server (MIN-1163)", async () => {
+    const { deps, call } = setup();
+    mainFrame.url = `${LOCAL}/login`;
+    await call("minddy:local-runtime:open-log");
+    expect(deps.local.openLog).not.toHaveBeenCalled();
+    selectLocal();
+    await call("minddy:local-runtime:open-log");
+    expect(deps.local.openLog).toHaveBeenCalledOnce();
   });
 
   it("neither restarts nor signs in an instance this app did not start", async () => {

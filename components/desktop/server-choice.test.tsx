@@ -23,6 +23,7 @@ const choiceState = (overrides: Partial<DesktopServerChoiceState> = {}): Desktop
   cloudOrigin: "https://www.minddy.app",
   isCustomServer: false,
   installRunning: false,
+  localInstance: false,
   release: "0.51.0",
   runtime: null,
   ...overrides,
@@ -34,6 +35,7 @@ function serverChoice(overrides: Partial<DesktopServerChoiceBridge> = {}): Deskt
     useCloud: vi.fn().mockResolvedValue(undefined),
     connect: vi.fn().mockResolvedValue({ error: { code: "serverInvalid" } }),
     useExistingInstallation: vi.fn().mockResolvedValue({}),
+    useLocal: vi.fn().mockResolvedValue({}),
     prerequisites: vi.fn().mockResolvedValue([
       { id: "supabase", state: "outdated", version: "2.90.0" },
       { id: "docker", state: "stopped" },
@@ -104,6 +106,25 @@ describe("DesktopServerChoice", () => {
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe(messages.DesktopWelcome.existingTitle);
     await click(messages.DesktopWelcome.selfHostHeading);
     expect(container.querySelector('[aria-current="page"]')?.textContent).toBe(messages.DesktopWelcome.selfHostHeading);
+  });
+
+  it("offers the way back to the instance the app installed, and to Cloud (MIN-1163)", async () => {
+    const bridge = serverChoice({
+      state: vi.fn().mockResolvedValue(choiceState({ localInstance: true, isCustomServer: true, origin: "https://tickets.example.test" })),
+    });
+    state.bridge = { serverChoice: bridge, openExternal: vi.fn() };
+    await render();
+    await click(messages.DesktopWelcome.openLocalTitle);
+    expect(bridge.useLocal).toHaveBeenCalledOnce();
+    await click(messages.DesktopWelcome.useCloud);
+    expect(bridge.useCloud).toHaveBeenCalledOnce();
+  });
+
+  it("offers neither on minddy Cloud without a local instance", async () => {
+    state.bridge = { serverChoice: serverChoice(), openExternal: vi.fn() };
+    await render();
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.openLocalTitle);
+    expect(container.textContent).not.toContain(messages.DesktopWelcome.useCloud);
   });
 
   it("groups every existing installation, local or remote, on one step", async () => {

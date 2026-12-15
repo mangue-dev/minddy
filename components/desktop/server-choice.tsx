@@ -375,7 +375,25 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
       {step === "selfhost" && (
         <div key="selfhost">
           <StepHeader index={0} title={t("selfHostHeading")} lead={t("selfHostLead")} />
-          <div className="mt-8 grid gap-3 sm:grid-cols-3">
+          {/* The minddy this app installed, while the window shows another
+              server: the way back to it (MIN-1163). */}
+          {choice?.localInstance && (
+            <Enter index={2}>
+              <div className="mt-8">
+                <Choice
+                  tone="sky"
+                  icon={ComputerIcon}
+                  title={t("openLocalTitle")}
+                  body={t("openLocalBody")}
+                  onClick={() => void runServerChoice(async () => {
+                    // A failed start shows on the runtime screen, with its fix.
+                    await bridge.useLocal();
+                  })}
+                />
+              </div>
+            </Enter>
+          )}
+          <div className={cn("grid gap-3 sm:grid-cols-3", choice?.localInstance ? "mt-3" : "mt-8")}>
             <Enter index={3}>
               <Choice large tone="mint" icon={ComputerIcon} title={t("installTitle")} body={t("installBody")} onClick={() => setStep("install")} />
             </Enter>
@@ -386,6 +404,15 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
               <Choice large tone="lavender" icon={Folder01Icon} title={t("existingTitle")} body={t("existingBody")} onClick={() => setStep("existing")} />
             </Enter>
           </div>
+          {choice?.isCustomServer && (
+            <Enter index={6}>
+              <div className="mt-4 flex justify-end">
+                <Button variant="ghost" size="sm" className="rounded-full" onClick={() => void bridge.useCloud()}>
+                  {t("useCloud")}
+                </Button>
+              </div>
+            </Enter>
+          )}
         </div>
       )}
 
@@ -469,15 +496,6 @@ export function DesktopServerChoice({ env }: { env: AppEnv }) {
           <p id="server-message" role="alert" className={cn("mt-2 min-h-4 text-xs", serverNotice?.tone === "progress" ? "text-muted-foreground" : "text-destructive")}>
             {serverNotice?.text}
           </p>
-          {choice?.isCustomServer && (
-            <Enter index={6}>
-              <div className="mt-2 flex justify-end">
-                <Button variant="ghost" size="sm" className="rounded-full" onClick={() => void bridge.useCloud()}>
-                  {t("useCloud")}
-                </Button>
-              </div>
-            </Enter>
-          )}
         </div>
       )}
 

@@ -39,6 +39,7 @@ import { isPreviewEnv, signupHref } from "@/lib/env";
 import { isNativeMobile } from "@/lib/mobile/bridge";
 import { useNativeMobile } from "@/lib/native-app";
 import { passwordMeetsPolicy } from "@/lib/password-policy";
+import { useOptionalRuntimeConfig } from "@/lib/runtime-config-provider";
 import { beginSignInHandoff, endSignInHandoff } from "@/lib/sign-in-handoff";
 import { SESSION_EXPIRED_PARAM, SESSION_EXPIRED_VALUE } from "@/lib/signed-out-redirect";
 import { useAnalytics } from "@/lib/use-analytics";
@@ -103,8 +104,10 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
     ? sanitizeInternalRedirectPath(searchParams.get("redirect"))
     : authReturnPath(searchParams) ?? sanitizeInternalRedirectPath(null);
   const sessionExpired = searchParams.get(SESSION_EXPIRED_PARAM) === SESSION_EXPIRED_VALUE;
-  // Preview closes sign-ups in Supabase Auth (MIN-766).
-  const signupOpen = !isPreviewEnv();
+  // Preview closes sign-ups in Supabase Auth (MIN-766), and the desktop app's
+  // local instance has one account, its owner's (MIN-1163).
+  const ownerOnly = useOptionalRuntimeConfig()?.signupsClosed === true;
+  const signupOpen = !isPreviewEnv() && !ownerOnly;
 
   // Back from "Forgot your password?": the password step of the same address.
   const resumeEmail = searchParams.get("email") ?? "";
@@ -349,6 +352,20 @@ export function AuthEntry({ invite }: { invite: InvitationPreview | null }) {
             <p className="text-sm leading-relaxed text-muted-foreground">
               {t("confirmationSent", { email: email.trim() })}
             </p>
+          </div>
+          <AuthBackButton onClick={backToEmail} />
+        </div>
+      </AuthColumn>
+    );
+  }
+
+  if (step === "closed" && ownerOnly) {
+    return (
+      <AuthColumn inDesktopApp={inDesktopApp} footer={null}>
+        <div className="space-y-6 text-center">
+          <div className="space-y-2">
+            <h1 className="font-display text-2xl font-semibold tracking-tight">{tPreview("signupClosedTitle")}</h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">{t("localSignupClosedBody")}</p>
           </div>
           <AuthBackButton onClick={backToEmail} />
         </div>

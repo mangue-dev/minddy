@@ -28,12 +28,14 @@ function dependencies() {
       cloudOrigin: "https://www.minddy.app",
       isCustomServer: false,
       installRunning: false,
+      localInstance: false,
       release: "0.20.1",
       runtime: null,
     })),
     useCloud: vi.fn(),
     connect: vi.fn(),
     useExistingInstallation: vi.fn().mockResolvedValue({}),
+    useLocal: vi.fn().mockResolvedValue({}),
     prerequisites: vi.fn().mockResolvedValue([]),
     install: vi.fn().mockResolvedValue({}),
     retryRuntime: vi.fn().mockResolvedValue({}),
@@ -106,6 +108,15 @@ describe("server choice IPC", () => {
     expect(await handler("runtime-retry")(event)).toEqual({ error: { code: "localStackExposed" } });
     handler("open-log")(event);
     expect(deps.openLog).toHaveBeenCalledOnce();
+  });
+
+  it("opens the instance the app installed, with catalog messages only (MIN-1163)", async () => {
+    const { deps, handler } = await setup();
+    const event = { sender: contents, senderFrame: mainFrame };
+    expect(await handler("local")(event)).toEqual({});
+    expect(deps.useLocal).toHaveBeenCalledOnce();
+    deps.useLocal.mockResolvedValueOnce({ error: { text: "docker: exit status 1" } });
+    expect(await handler("local")(event)).toEqual({ error: { code: "localStartFailed" } });
   });
 
   it("runs only the Docker fixes of its closed list (MIN-1147)", async () => {

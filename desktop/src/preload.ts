@@ -50,6 +50,7 @@ const bridge: DesktopBridge = {
     useCloud: () => ipc.invoke("minddy:server-choice:cloud"),
     connect: (origin) => ipc.invoke("minddy:server-choice:connect", origin),
     useExistingInstallation: () => ipc.invoke("minddy:server-choice:existing"),
+    useLocal: () => ipc.invoke("minddy:server-choice:local"),
     prerequisites: () => ipc.invoke("minddy:server-choice:prerequisites"),
     install: () => ipc.invoke("minddy:server-choice:install"),
     cancelInstall: () => ipc.send("minddy:server-choice:cancel-install"),
@@ -80,6 +81,7 @@ const bridge: DesktopBridge = {
   onUpdateStatus: (handler) => ipc.subscribe("minddy:update-status", handler),
   installUpdate: () => ipc.send("minddy:install-update"),
   restartLocalInstance: () => ipc.invoke("minddy:local-runtime:restart"),
+  openLocalLog: () => ipc.send("minddy:local-runtime:open-log"),
   flushStorage: () => ipc.invoke("minddy:storage:flush"),
 };
 

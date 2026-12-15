@@ -311,7 +311,15 @@ first-level session once `mfa_enabled` is set, so a factor enrolled with an
 earlier release is turned off with the service key before the app hands the
 session over (`desktop/src/local-account.ts`). **Set my password** in the security settings gives
 that account a password for a browser on the same computer and updates the
-keychain copy. A failed step says why in plain words when it recognizes the
+keychain copy. The same marker closes sign-ups (MIN-1163): the runtime
+configuration carries `signupsClosed`, `POST /api/auth/signup` refuses, and the
+app renders the instance's `supabase/config.toml` with `[auth] enable_signup =
+false` (the owner is created through Auth's admin API, which ignores it), and
+restarts a running stack that still accepts sign-ups. After **Sign out**, the
+tab's session storage keeps a marker (`lib/desktop/local-sign-out.ts`) so the
+sign-in page shows a signed-out screen instead of signing straight back in; a
+sign-in that does not finish within 30 seconds ends on a retry, never on an
+endless loading screen. A failed step says why in plain words when it recognizes the
 cause (`lib/desktop/local-docker.ts`); **Try again** resumes without downloading
 again.
 

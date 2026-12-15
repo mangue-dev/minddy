@@ -38,5 +38,11 @@ export interface PublicRuntimeConfig {
    * offered there (MIN-1164). Absent from an older instance: not waived.
    */
   secondFactorWaived?: boolean;
+  /**
+   * Sign-ups are closed whatever Supabase Auth says: the desktop app's own
+   * local instance has one account, its owner's, which the app created
+   * (MIN-1163). Absent from an older instance: Auth decides.
+   */
+  signupsClosed?: boolean;
   capabilities: Record<string, { state: string; configured: boolean }>;
 }
