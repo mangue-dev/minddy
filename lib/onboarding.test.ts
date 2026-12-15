@@ -136,6 +136,38 @@ describe("resolveOnboardingState", () => {
     }
     expect([...readAcknowledgedSteps({ ...STARTED, onboarding_steps: ["unknown", 42, "numo"] })]).toEqual(["numo"]);
   });
+
+  describe("the instance step (MIN-1167)", () => {
+    it("comes first for the administrator of an instance still to set up", () => {
+      const state = resolveOnboardingState({ ...FRESH, instanceSetup: "pending" });
+      expect(state.steps.map((step) => step.id)).toEqual(["instance", "project", "tickets", "invite", "numo", "mcp"]);
+      expect(state.currentStepId).toBe("instance");
+    });
+
+    it("is left out on minddy Cloud and for a member who is not an administrator", () => {
+      for (const instanceSetup of [null, undefined]) {
+        const state = resolveOnboardingState({ ...FRESH, instanceSetup });
+        expect(state.steps.map((step) => step.id)).not.toContain("instance");
+      }
+    });
+
+    it("is left out for an administrator arriving once another one closed it", () => {
+      const state = resolveOnboardingState({ ...FRESH, instanceSetup: "done" });
+      expect(state.steps.map((step) => step.id)).not.toContain("instance");
+      expect(state.currentStepId).toBe("project");
+    });
+
+    it("stays done in the journey of the administrator who put it off", () => {
+      const state = resolve(["instance"], { instanceSetup: "done" });
+      expect(completed(state)).toEqual(["instance"]);
+      expect(state.currentStepId).toBe("project");
+    });
+
+    it("does not send an account already working in projects back to it", () => {
+      const state = resolve(["project"], { projectCount: 1, instanceSetup: "pending" });
+      expect(state.steps.map((step) => step.id)).not.toContain("instance");
+    });
+  });
 });
 
 describe("withAcknowledgedStep", () => {

@@ -86,7 +86,7 @@ function normalizeSearch(text: string): string {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 }
 
-interface VariableView {
+export interface VariableView {
   key: string;
   theme: InstanceVariableTheme;
   kind: "secret" | "text" | "url" | "email" | "emailList" | "choice" | "boolean";
@@ -115,7 +115,12 @@ async function call(method: "PATCH" | "DELETE" | "POST", body: Record<string, un
   }
 }
 
-const ERROR_KEYS: Record<string, AdminKey> = {
+/** Writes one instance variable (MIN-1167 writes several from the onboarding). */
+export function writeInstanceVariable(key: string, value: string): Promise<void> {
+  return call("PATCH", { key, value });
+}
+
+export const INSTANCE_VARIABLE_ERROR_KEYS: Record<string, AdminKey> = {
   invalid: "instance.errors.invalid",
   invalid_email: "instance.errors.invalid_email",
   invalid_url: "instance.errors.invalid_url",
@@ -128,13 +133,11 @@ const ERROR_KEYS: Record<string, AdminKey> = {
   no_such_version: "instance.errors.no_such_version",
 };
 
-const INSTANCE_VARIABLES_QUERY_KEY = ["admin", "instance-variables"] as const;
+export const INSTANCE_VARIABLES_QUERY_KEY = ["admin", "instance-variables"] as const;
 
-export function AdminInstanceDashboard() {
-  const t = useTranslations("Admin");
-  const { instanceOverrides, cloud, statuses } = useAdminCapabilities();
-  const ops = useInstanceOperations();
-  const variablesQuery = useQuery({
+/** The instance variables, read only where they can be overridden. */
+export function useInstanceVariablesQuery(enabled: boolean): UseQueryResult<VariableView[]> {
+  return useQuery({
     queryKey: INSTANCE_VARIABLES_QUERY_KEY,
     queryFn: async (): Promise<VariableView[]> => {
       const res = await fetch("/api/admin/instance-variables", { cache: "no-store" });
@@ -142,8 +145,15 @@ export function AdminInstanceDashboard() {
       return ((await res.json()) as { variables: VariableView[] }).variables;
     },
     staleTime: 60 * 1000,
-    enabled: instanceOverrides,
+    enabled,
   });
+}
+
+export function AdminInstanceDashboard() {
+  const t = useTranslations("Admin");
+  const { instanceOverrides, cloud, statuses } = useAdminCapabilities();
+  const ops = useInstanceOperations();
+  const variablesQuery = useInstanceVariablesQuery(instanceOverrides);
   const variableKeys = useMemo(
     () => new Set((variablesQuery.data ?? []).map((variable) => variable.key)),
     [variablesQuery.data],
@@ -181,7 +191,7 @@ function InstanceVariables({
   const queryClient = useQueryClient();
   const [restartNeeded, setRestartNeeded] = useState(false);
   const [query, setQuery] = useState("");
-  const { run, reauth, closeReauth } = useGuardedWrite(ERROR_KEYS);
+  const { run, reauth, closeReauth } = useGuardedWrite(INSTANCE_VARIABLE_ERROR_KEYS);
   const variables = variablesQuery.data ?? null;
   const failed = variablesQuery.isError;
   // Resolves once the refetch has landed, so a write is reported done only
@@ -283,7 +293,7 @@ function InstanceVariables({
         ))
       )}
 
-      <ReauthDialog request={reauth} onClose={closeReauth} errorKeys={ERROR_KEYS} />
+      <ReauthDialog request={reauth} onClose={closeReauth} errorKeys={INSTANCE_VARIABLE_ERROR_KEYS} />
     </>
   );
 }
@@ -576,7 +586,7 @@ function EditDialog({
  * A change that applies after a restart: the Maintenance section's restart,
  * or the command to run on the server.
  */
-function RestartNotice({ ops }: { ops: InstanceOperations }) {
+export function RestartNotice({ ops }: { ops: InstanceOperations }) {
   const t = useTranslations("Admin");
   return (
     <div role="status" className="flex flex-col gap-2 rounded-xl border border-warning/40 bg-surface-warning px-4 py-3 text-sm">

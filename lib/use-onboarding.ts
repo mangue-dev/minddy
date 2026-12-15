@@ -2,6 +2,7 @@
 
 import { useAiAvailability } from "@/lib/use-ai-availability";
 import { useCanInvite } from "@/lib/use-public-reachability";
+import { useInstanceSetup } from "@/lib/use-instance-setup";
 import { createContext, createElement, useContext, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -91,6 +92,10 @@ export function useOnboarding(): UseOnboardingResult {
   const hasAi = ai.loading || ai.runs("llm");
   // Nobody else reaches a local instance: no invite step (MIN-1166).
   const canInvite = useCanInvite();
+  // The administrator of a self-hosted instance sets it up first (MIN-1167).
+  // Not asked once the tour is closed for good.
+  const instanceSetup = useInstanceSetup({ enabled: effectiveMeta?.[ONBOARDING_DISMISSED_META_KEY] !== true });
+  const completeInstanceSetup = instanceSetup.complete;
 
   const { counts, loading: summaryLoading } = useHomeSummaryQuery({
     enabled: !!user && onboardingNeedsIssueCount(effectiveMeta, projectsLoading ? null : projects.length),
@@ -105,11 +110,12 @@ export function useOnboarding(): UseOnboardingResult {
         canContribute,
         hasAi,
         canInvite,
+        instanceSetup: instanceSetup.step,
       }),
-    [effectiveMeta, projects.length, counts.created, canContribute, hasAi, canInvite],
+    [effectiveMeta, projects.length, counts.created, canContribute, hasAi, canInvite, instanceSetup.step],
   );
 
-  const loading = !user || projectsLoading || summaryLoading || ai.loading;
+  const loading = !user || projectsLoading || summaryLoading || ai.loading || instanceSetup.loading;
 
   // Stamp eligibility before a project or issue can make the account look established.
   const stampedRef = useRef(false);
@@ -208,6 +214,10 @@ export function useOnboarding(): UseOnboardingResult {
       if (!user) return;
       track("onboarding_step_acknowledged", { step });
       setPendingSteps((prev) => (prev.includes(step) ? prev : [...prev, step]));
+      // Done or put off, the instance step closes for every administrator.
+      if (step === "instance") {
+        void completeInstanceSetup().catch((e) => reportSaveFailure(e, "acknowledge", step));
+      }
       try {
         await updateUserMetadata({
           [ONBOARDING_VERSION_META_KEY]: ONBOARDING_CURRENT_VERSION,
@@ -222,7 +232,7 @@ export function useOnboarding(): UseOnboardingResult {
         toast.error(t("saveFailed"));
       }
     },
-    [user, updateUserMetadata, track, effectiveMeta, t],
+    [user, updateUserMetadata, track, effectiveMeta, t, completeInstanceSetup],
   );
 
   // An issue created from the form completes its step at once, before a

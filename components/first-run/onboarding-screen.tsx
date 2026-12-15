@@ -39,6 +39,13 @@ import { useOnboardingChecklist } from "@/lib/use-onboarding";
 import { useCanInvite } from "@/lib/use-public-reachability";
 import { cn } from "@/lib/utils";
 
+// The instance step (MIN-1167) carries the administration sections: only an
+// administrator of a self-hosted instance loads them.
+const InstanceSetupStep = dynamic(
+  () => import("@/components/first-run/instance-setup-step").then((m) => m.InstanceSetupStep),
+  { ssr: false },
+);
+
 // The import wizard (CSV parsing, column mapping) loads on its first opening.
 const OnboardingImportDialog = dynamic(
   () => import("@/components/home/onboarding-import-dialog").then((m) => m.OnboardingImportDialog),
@@ -99,10 +106,11 @@ export function OnboardingScreen() {
   };
 
   const titles: Record<OnboardingStepId, string> = {
-    project: t("projectTitle"), tickets: t("ticketsTitle"), invite: t("inviteTitle"),
+    instance: t("instanceTitle"), project: t("projectTitle"), tickets: t("ticketsTitle"), invite: t("inviteTitle"),
     numo: t("numoTitle"), mcp: t("mcpTitle"),
   };
-  const descriptions: Record<OnboardingStepId, string> = {
+  // The instance step says it all in its list (MIN-1167).
+  const descriptions: Partial<Record<OnboardingStepId, string>> = {
     project: t("projectDesc"), tickets: t("ticketsDesc"), invite: t("inviteDesc"),
     numo: t("numoDesc"), mcp: t("mcpDesc"),
   };
@@ -193,6 +201,19 @@ export function OnboardingScreen() {
     </ol>
   );
 
+  /* Back and skip, under every step. The instance step's skip reads "Later"
+     until everything is set up (MIN-1167). */
+  const navigation = (skipLabel: string) => (
+    <div className="grid grid-cols-2 gap-3 pt-1">
+      <Button variant="outline" className="h-12 rounded-full" disabled={busy} onClick={goBack}>
+        {tCommon("back")}
+      </Button>
+      <Button variant="outline" className="h-12 rounded-full" disabled={busy} onClick={skipStep}>
+        {skipLabel}
+      </Button>
+    </div>
+  );
+
   const leave = (action: () => Promise<void>) => run(async () => {
     await reachDestination();
     await action();
@@ -261,7 +282,7 @@ export function OnboardingScreen() {
         {progress}
         <div className="space-y-2 text-center">
           <h1 className="font-display text-2xl font-semibold tracking-tight">{titles[step]}</h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">{descriptions[step]}</p>
+          {descriptions[step] ? <p className="text-sm leading-relaxed text-muted-foreground">{descriptions[step]}</p> : null}
           {step === "tickets" && projects.length === 0 && (
             <p className="text-sm text-muted-foreground">{t("ticketsNeedProject")}</p>
           )}
@@ -310,14 +331,9 @@ export function OnboardingScreen() {
             void onboarding.acknowledgeStep("numo");
           })}
           {step === "mcp" && primary(t("mcpCta"), () => setMcpOpen(true))}
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <Button variant="outline" className="h-12 rounded-full" disabled={busy} onClick={goBack}>
-              {tCommon("back")}
-            </Button>
-            <Button variant="outline" className="h-12 rounded-full" disabled={busy} onClick={skipStep}>
-              {tCommon("skip")}
-            </Button>
-          </div>
+          {step === "instance"
+            ? <InstanceSetupStep navigation={(allReady) => navigation(allReady ? tCommon("continue") : t("instanceLater"))} />
+            : navigation(tCommon("skip"))}
         </div>
       </div>
 

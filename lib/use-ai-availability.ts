@@ -47,7 +47,12 @@ export function useAiAvailability() {
     { queryKey: aiKeysQueryKey, queryFn: fetchAiKeysApi, enabled: readKeys },
     queryClient ?? INERT_QUERY_CLIENT,
   );
-  const sharedAi = accountSharedAi(offeredSharedAi, keysQuery.data?.shared_ai);
+  // The capabilities come with the page; an instance AI an administrator
+  // connected since (in the onboarding, MIN-1167) shows in the keys response,
+  // which says whether a shared AI serves the account.
+  const instanceAiSince = offeredSharedAi === null && config?.edition === "self-hosted" &&
+    keysQuery.data?.shared_ai === true;
+  const sharedAi = accountSharedAi(instanceAiSince ? "instance" : offeredSharedAi, keysQuery.data?.shared_ai);
   const managedAi = sharedAi !== null;
   const keys = keysQuery.data?.keys ?? NO_KEYS;
   const loading = offeredSharedAi !== "cloud_plan" &&

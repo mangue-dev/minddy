@@ -8,7 +8,10 @@ import type { Project } from "./types";
 // not a first step. A stored "cycles" acknowledgment is ignored.
 // Inviting someone joined in version 3 (MIN-1105), right after the first
 // tickets: a project with work in it is worth sharing.
-export const ONBOARDING_STEPS = ["project", "tickets", "invite", "numo", "mcp"] as const;
+// Setting up the instance comes first, for the administrator of a self-hosted
+// instance only (MIN-1167): what they connect there (an AI, Git) shapes the
+// steps after it.
+export const ONBOARDING_STEPS = ["instance", "project", "tickets", "invite", "numo", "mcp"] as const;
 export type OnboardingStepId = (typeof ONBOARDING_STEPS)[number];
 
 export const ONBOARDING_STEPS_META_KEY = "onboarding_steps";
@@ -39,6 +42,13 @@ export interface OnboardingSignals {
    * instance nobody can be invited, so the invite step is left out.
    */
   canInvite?: boolean;
+  /**
+   * The "Set up your instance" step of a self-hosted instance (MIN-1167), as
+   * the server reports it for this account: `null` or absent on minddy Cloud
+   * and for anyone who is not an administrator. It belongs to the instance:
+   * once an administrator closed it, it is `done` for every one of them.
+   */
+  instanceSetup?: "pending" | "done" | null;
 }
 
 export interface OnboardingStep {
@@ -106,10 +116,15 @@ export function onboardingNeedsIssueCount(
 const CONTRIBUTOR_STEPS: readonly OnboardingStepId[] = ["tickets", "invite", "mcp"];
 
 export function resolveOnboardingState({
-  meta, projectCount, issueCount, canContribute = true, hasAi = true, canInvite = true,
+  meta, projectCount, issueCount, canContribute = true, hasAi = true, canInvite = true, instanceSetup = null,
 }: OnboardingSignals & { meta: Record<string, unknown> | null | undefined }): OnboardingState {
   const acknowledged = readAcknowledgedSteps(meta);
+  // The instance step joins the journey of the administrator who closes it,
+  // before their first project. Another administrator arriving once it is
+  // closed, or an account already working in projects, never sees it.
+  const offersInstanceSetup = acknowledged.has("instance") || (instanceSetup === "pending" && projectCount === 0);
   const completed: Record<OnboardingStepId, boolean> = {
+    instance: acknowledged.has("instance") || instanceSetup === "done",
     project: acknowledged.has("project") || projectCount > 0,
     tickets: acknowledged.has("tickets") || issueCount > 0,
     invite: acknowledged.has("invite"),
@@ -126,6 +141,7 @@ export function resolveOnboardingState({
   }
 
   const steps = ONBOARDING_STEPS
+    .filter((id) => offersInstanceSetup || id !== "instance")
     .filter((id) => canContribute || !CONTRIBUTOR_STEPS.includes(id))
     .filter((id) => hasAi || id !== "numo")
     .filter((id) => canInvite || id !== "invite")
