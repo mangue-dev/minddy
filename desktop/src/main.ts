@@ -411,12 +411,14 @@ function serverChoiceIpcHandlers() {
       cloudOrigin: DESKTOP_ORIGIN,
       isCustomServer: customServerOrigin !== null,
       installRunning: localInstallRunning(),
+      localInstance: customServerOrigin !== LOCAL_SELF_HOST_ORIGIN && installedLocalRoot() !== null,
       release: LOCAL_INSTALL_RELEASE,
       runtime: localRuntimeStatus(),
     }),
     useCloud: useMinddyCloud,
     connect: setCustomServer,
     useExistingInstallation: useLocalMinddy,
+    useLocal: () => useLocalMinddy.run(openInstalledLocal),
     prerequisites: checkLocalPrerequisites,
     install: async (report) => {
       const result = await runLocalInstall(report);
@@ -449,11 +451,7 @@ function serverChoiceIpcHandlers() {
     openExternal: (url) => void openDesktopExternal(url),
     // The runtime and backend logs of the instance the page is about, where a
     // failure's command output went (MIN-1162).
-    openLog: () => {
-      const logs = instanceLogsDir({ id: DEFAULT_INSTANCE_ID });
-      mkdirSync(logs, { recursive: true, mode: 0o700 });
-      void shell.openPath(logs);
-    },
+    openLog: openLocalLogs,
     close: () => {
       if (!mainWindow) return;
       cancelLocalInstall();
@@ -511,6 +509,25 @@ async function startLocalInstance(root: string): Promise<{ error?: InstallMessag
 
 const useLocalMinddy = createLocalStartupSelection(selectLocalMinddy);
 
+/** The instance the app installed on this computer, when there is one. */
+function installedLocalRoot(): string | null {
+  const root = readLocalRuntimeRoot();
+  return root && isInstanceRoot(root) ? root : null;
+}
+
+/**
+ * Back to the instance the app installed, from minddy Cloud or another server
+ * (MIN-1163): selected first, so its pages may ask for the account's session,
+ * then started like at launch, the window showing its progress.
+ */
+async function openInstalledLocal(): Promise<{ error?: InstallMessage }> {
+  const root = installedLocalRoot();
+  if (!root) return { error: installMessage("localStartFailed") };
+  writeDesktopServerOrigin(LOCAL_SELF_HOST_ORIGIN);
+  applyServerOrigin(LOCAL_SELF_HOST_ORIGIN, DESKTOP_ENTRY_PATH, { load: false });
+  return startLocalInstance(root);
+}
+
 async function selectLocalMinddy(): Promise<{ error?: InstallMessage }> {
   if (!mainWindow) return { error: installMessage("localStartFailed") };
   let generation = localRuntimeGeneration;
@@ -545,7 +562,11 @@ async function selectLocalMinddy(): Promise<{ error?: InstallMessage }> {
   return {};
 }
 
-function applyServerOrigin(next: string | null, entryPath = DESKTOP_ENTRY_PATH, options: { keepRuntime?: boolean } = {}): void {
+function applyServerOrigin(
+  next: string | null,
+  entryPath = DESKTOP_ENTRY_PATH,
+  options: { keepRuntime?: boolean; load?: boolean } = {},
+): void {
   if (!options.keepRuntime) localRuntimeGeneration++;
   if (next !== LOCAL_SELF_HOST_ORIGIN) void stopLocalRuntime();
   customServerOrigin = next;
@@ -555,7 +576,7 @@ function applyServerOrigin(next: string | null, entryPath = DESKTOP_ENTRY_PATH, 
   trace("server", { origin, custom: next !== null });
   applyAboutPanel();
   rebuildAppMenu();
-  if (mainWindow) {
+  if (mainWindow && options.load !== false) {
     loadDesktopWindow(mainWindow, `${origin}${entryPath}`);
     revealWindow(mainWindow);
   }
@@ -689,6 +710,13 @@ function localInstanceMenu(root: string): LocalInstanceMenu {
       showServerChoice();
     },
   };
+}
+
+/** The local instance's runtime and backend logs, in the system's file manager. */
+function openLocalLogs(): void {
+  const logs = instanceLogsDir({ id: DEFAULT_INSTANCE_ID });
+  mkdirSync(logs, { recursive: true, mode: 0o700 });
+  void shell.openPath(logs);
 }
 
 function useMinddyCloud(): void {
@@ -1163,6 +1191,7 @@ function registerIpc(): void {
         stopRuntime: stopLocalRuntime,
         startRuntime: startLocalRuntime,
         reloadWindow: () => mainWindow?.webContents.reload(),
+        openLog: openLocalLogs,
       }),
       ...updateHandlers<ShellIpcEvent>({
         checkForUpdates: checkForUpdatesManually,

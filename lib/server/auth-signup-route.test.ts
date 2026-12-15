@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({
   authEmail: false,
   preview: false,
+  signupsClosed: false,
   settings: vi.fn(),
   createUser: vi.fn(),
   updateUserById: vi.fn(),
@@ -15,7 +16,9 @@ vi.mock("@/lib/server/capabilities", () => ({
 }));
 vi.mock("@/lib/env", () => ({ isPreviewEnv: () => mocks.preview }));
 vi.mock("@/lib/runtime-config", () => ({
-  getRuntimeConfig: () => ({ public: { supabaseUrl: "https://supabase.example.test", supabaseAnonKey: "anon" } }),
+  getRuntimeConfig: () => ({
+    public: { supabaseUrl: "https://supabase.example.test", supabaseAnonKey: "anon", signupsClosed: mocks.signupsClosed },
+  }),
 }));
 vi.mock("@/lib/server/supabase-fetch", () => ({ supabaseServerFetch: mocks.settings }));
 vi.mock("@/lib/server/auth-users", () => ({ findAuthUserByEmail: mocks.findByEmail }));
@@ -40,6 +43,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.authEmail = false;
   mocks.preview = false;
+  mocks.signupsClosed = false;
   mocks.settings.mockResolvedValue(new Response(JSON.stringify({ disable_signup: false })));
   mocks.createUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
   mocks.updateUserById.mockResolvedValue({ data: {}, error: null });
@@ -71,6 +75,17 @@ describe("POST /api/auth/signup (MIN-855)", () => {
     expect((await POST(signup(valid))).status).toBe(403);
     mocks.settings.mockRejectedValueOnce(new Error("offline"));
     expect((await POST(signup({ ...valid, email: "other@example.test" }))).status).toBe(403);
+    expect(mocks.createUser).not.toHaveBeenCalled();
+  });
+
+  it("refuses every sign-up on the desktop app's local instance (MIN-1163)", async () => {
+    mocks.signupsClosed = true;
+    const response = await POST(signup(valid));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "signups_closed" });
+    mocks.authEmail = true;
+    expect((await POST(signup({ ...valid, email: "other@example.test" }))).status).toBe(403);
+    expect(mocks.settings).not.toHaveBeenCalled();
     expect(mocks.createUser).not.toHaveBeenCalled();
   });
 

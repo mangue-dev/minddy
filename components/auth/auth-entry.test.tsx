@@ -27,7 +27,7 @@ const state = vi.hoisted(() => ({
   track: vi.fn(),
   oauthProviders: ["apple", "google"] as ("apple" | "google")[],
   oauthProvidersResolved: true,
-  runtimeConfig: null as { edition: "cloud" | "self-hosted"; appUrl: string } | null,
+  runtimeConfig: null as { edition: "cloud" | "self-hosted"; appUrl: string; signupsClosed?: boolean } | null,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -241,6 +241,16 @@ describe("after the address", () => {
     await enterEmail();
     expect(host.textContent).toContain(messages.PreviewEnvironment.signupClosedTitle);
     expect(host.querySelector("#password")).toBeNull();
+  });
+
+  it("says the desktop app's local instance has one account, with no link elsewhere (MIN-1163)", async () => {
+    state.runtimeConfig = { edition: "self-hosted", appUrl: "http://localhost:6463", signupsClosed: true };
+    state.lookupAccount.mockResolvedValue({ status: "new" });
+    await render();
+    await enterEmail();
+    expect(host.textContent).toContain(messages.Auth.localSignupClosedBody);
+    expect(host.querySelector("#password")).toBeNull();
+    expect(host.querySelector("a[href*='signup']")).toBeNull();
   });
 
   it("points an account without a password to its sign-in service", async () => {

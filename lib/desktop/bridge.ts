@@ -37,6 +37,8 @@ export interface DesktopServerChoiceBridge {
   useCloud(): Promise<void>;
   connect(origin: string): Promise<{ error?: InstallMessage }>;
   useExistingInstallation(): Promise<{ error?: InstallMessage }>;
+  /** Starts the instance the app installed on this computer and shows it (MIN-1163). */
+  useLocal(): Promise<{ error?: InstallMessage }>;
   prerequisites(): Promise<LocalPrerequisiteResult[]>;
   install(): Promise<{ error?: InstallMessage }>;
   cancelInstall(): void;
@@ -187,6 +189,11 @@ export interface DesktopBridge {
    * released before it existed.
    */
   restartLocalInstance?(): Promise<boolean>;
+  /**
+   * Shows the local instance's logs folder, from that instance's own pages
+   * (MIN-1163). Optional for desktop shells released before it existed.
+   */
+  openLocalLog?(): void;
 }
 
 declare global {

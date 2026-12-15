@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthChangeEvent, Session, SupabaseClient } from "@supabase/supabase-js";
 import { createBrowserClient } from "@supabase/ssr";
 import { AuthProvider, useAuth } from "./auth-context";
+import { readLocalSignOut } from "./desktop/local-sign-out";
 
 const h = vi.hoisted(() => ({
   getSession: vi.fn(),
@@ -21,7 +22,9 @@ const h = vi.hoisted(() => ({
   signUp: vi.fn(),
   listFactors: vi.fn(),
   config: {} as Record<string, unknown>,
+  localOwner: false,
 }));
+vi.mock("@/lib/desktop/local-reauth", () => ({ isManagedLocalAccount: () => h.localOwner }));
 vi.mock("./supabase", () => ({ getSupabase: () => h.sdk ?? ({ auth: {
   getSession: h.getSession,
   signOut: h.signOut,
@@ -92,6 +95,8 @@ beforeEach(async () => {
   h.signUp.mockReset().mockResolvedValue({ data: { session: null }, error: null });
   h.listFactors.mockReset();
   h.config = {};
+  h.localOwner = false;
+  window.sessionStorage.clear();
   renders = 0;
   host = document.createElement("div"); document.body.append(host);
   root = createRoot(host); mounted = true;
@@ -356,6 +361,32 @@ describe("browser session recovery", () => {
     errors.mockRestore();
     expect(h.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(h.leaveProtectedScreen).not.toHaveBeenCalled();
+  });
+
+  it("tells the local instance's sign-in page that its owner signed out on purpose (MIN-1163)", async () => {
+    const saved = savedSession();
+    const named = { ...saved, user: { ...saved.user, user_metadata: { locale: "en", full_name: "Ada Lovelace" } } };
+    const avatar = vi.fn(async (_url: unknown, _init?: unknown) => Response.json({ avatar: "lorelei-seed-7" }));
+    vi.stubGlobal("fetch", avatar);
+    const signOutAs = async (localOwner: boolean) => {
+      h.localOwner = localOwner;
+      await emit("SIGNED_IN", named);
+      h.signOut.mockResolvedValue({ error: null });
+      const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+      await act(async () => { await explicitSignOut(); });
+      errors.mockRestore();
+    };
+    await signOutAs(false);
+    expect(readLocalSignOut()).toBeNull();
+    // The sign-out's other request (Clear-Site-Data) goes through fetch too.
+    const avatarReads = () => avatar.mock.calls.flatMap(([url], index) => (url === "/api/me/avatar" ? [index] : []));
+    expect(avatarReads()).toEqual([]);
+    await signOutAs(true);
+    // Written after the sweep of the account's keys, which would remove it,
+    // with the avatar read while the session could still ask for it.
+    expect(readLocalSignOut()).toEqual({ name: "Ada Lovelace", avatar: "lorelei-seed-7" });
+    expect(avatarReads()).toHaveLength(1);
+    expect(avatar.mock.invocationCallOrder[avatarReads()[0]!]).toBeLessThan(h.signOut.mock.invocationCallOrder.at(-1)!);
   });
 
   it("skips provider discovery when the shell does not show provider buttons", async () => {

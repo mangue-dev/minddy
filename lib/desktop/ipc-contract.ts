@@ -79,6 +79,8 @@ interface InvokeChannels {
   /** `null` when the address is not a valid server origin. */
   "minddy:server-choice:connect": { args: [origin: string | null]; result: ServerChoiceAnswer };
   "minddy:server-choice:existing": { args: []; result: ServerChoiceAnswer };
+  /** Starts the instance the app installed and shows it (MIN-1163). */
+  "minddy:server-choice:local": { args: []; result: ServerChoiceAnswer };
   "minddy:server-choice:prerequisites": { args: []; result: LocalPrerequisiteResult[] };
   "minddy:server-choice:install": { args: []; result: ServerChoiceAnswer };
   /** Starts the local instance again after a failure (MIN-1147). */
@@ -104,6 +106,7 @@ interface SendChannels {
   "minddy:server-choice:tool-download": [tool: LocalPrerequisiteId];
   "minddy:server-choice:open-log": [];
   "minddy:server-choice:close": [];
+  "minddy:local-runtime:open-log": [];
 }
 
 /**
@@ -226,6 +229,7 @@ export const DESKTOP_IPC: Contract = {
     }
   }),
   "minddy:server-choice:existing": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
+  "minddy:server-choice:local": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
   "minddy:server-choice:prerequisites": invoke("welcome", [], noArgs),
   "minddy:server-choice:install": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
   "minddy:server-choice:runtime-retry": invoke("welcome", SERVER_CHOICE_REFUSED, noArgs),
@@ -265,6 +269,8 @@ export const DESKTOP_IPC: Contract = {
   // The local instance's own logs folder, never a path from the page.
   "minddy:server-choice:open-log": send("welcome", noArgs),
   "minddy:server-choice:close": send("welcome", noArgs),
+  // The same folder, for the local instance's own sign-in page (MIN-1163).
+  "minddy:local-runtime:open-log": send("local", noArgs),
 
   "minddy:window-material-state": {
     kind: "state",

@@ -24,6 +24,7 @@ interface ServerChoiceDependencies {
   useCloud: () => void;
   connect: (origin: string) => void;
   useExistingInstallation: () => Promise<{ error?: InstallMessage }>;
+  useLocal: () => Promise<{ error?: InstallMessage }>;
   prerequisites: () => Promise<LocalPrerequisiteResult[]>;
   install: (report: (progress: LocalInstallProgress) => void) => Promise<{ error?: InstallMessage }>;
   retryRuntime: () => Promise<{ error?: InstallMessage }>;
@@ -62,6 +63,7 @@ export function serverChoiceHandlers<E extends { sender: DesktopIpcTarget & { is
     // Repeated clicks share one folder dialog and one startup
     // (`createLocalStartupSelection` behind `useExistingInstallation`).
     "minddy:server-choice:existing": () => forPage(deps.useExistingInstallation()),
+    "minddy:server-choice:local": () => forPage(deps.useLocal()),
     "minddy:server-choice:prerequisites": () => deps.prerequisites(),
     "minddy:server-choice:runtime-retry": () => forPage(deps.retryRuntime()),
     "minddy:server-choice:docker-fix": (_event, action) =>

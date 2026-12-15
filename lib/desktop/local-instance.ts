@@ -179,6 +179,10 @@ export function configPorts(configText: string): Omit<LocalInstancePorts, "app">
  * project (hence its volumes), its ports, and the PostgreSQL major its data
  * was written with. A release that moves to a newer major does not move an
  * existing instance: that takes a dump and a restore the person agrees to.
+ *
+ * Sign-ups are closed (MIN-1163): the instance has one account, which the app
+ * creates through Auth's admin API, and that API ignores the setting. The
+ * repository's own configuration keeps them open for development.
  */
 export function renderSupabaseConfig(template: string, state: LocalInstanceState): string {
   let text = withProjectId(template, state.projectId);
@@ -186,6 +190,7 @@ export function renderSupabaseConfig(template: string, state: LocalInstanceState
   text = withTomlValue(text, "db", "port", String(state.ports.db));
   text = withTomlValue(text, "db", "shadow_port", String(state.ports.shadow));
   text = withTomlValue(text, "db", "major_version", String(state.postgresMajor));
+  text = withTomlValue(text, "auth", "enable_signup", "false");
   return text;
 }
 

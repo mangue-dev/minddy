@@ -22,6 +22,8 @@ import {
   prepareLoopbackDocker,
   reconcileLocalStack,
   runningTotp,
+  configuredSignupsClosed,
+  signupDrift,
 } from "./bootstrap-supabase.mjs";
 import { LOCAL_NETWORK_ID, hasOwnLocalSecrets, loopbackDockerWrapper, parseLocalEnv } from "./local-supabase-secrets.mjs";
 import { EXPECTED_BUCKETS, parseArgs as parseStorageArgs } from "./reconcile-storage-buckets.mjs";
@@ -236,6 +238,7 @@ function reconcile({
   portsAfterRestart = LOOPBACK_PORTS,
   dryRun = false,
   loopbackPublish = true,
+  configText = TOTP_CONFIG,
 } = {}) {
   let restarted = false;
   const calls = [];
@@ -243,7 +246,7 @@ function reconcile({
   const outcome = () => reconcileLocalStack({
     startArgs: ["start", "--exclude", MINIMAL_LOCAL_EXCLUDES.join(",")],
     dryRun,
-    configText: TOTP_CONFIG,
+    configText,
     jwtSecret: "own-secret",
     env: { SUPABASE_NETWORK_ID: LOCAL_NETWORK_ID },
     loopbackPublish,
@@ -282,6 +285,21 @@ test("a local stack started with TOTP off is stopped and started again with the 
   assert.deepEqual(calls, [["inspect", "supabase_auth_minddy"], ["ports", "minddy"], ...RESTART, ["ports", "minddy"]]);
   assert.ok(!calls.some((call) => call.includes("--no-backup")), "stopping must keep the data volumes");
   assert.match(logs.join("\n"), /refuses TOTP/);
+});
+
+test("sign-ups closed by the desktop app's configuration restart a stack that still accepts them (MIN-1163)", () => {
+  const closed = `${TOTP_CONFIG}\n[auth]\nenable_signup = false\n`;
+  // `[auth.email] enable_signup` is the email provider, not sign-ups.
+  assert.equal(configuredSignupsClosed(TOTP_CONFIG), false);
+  assert.equal(configuredSignupsClosed(closed), true);
+  assert.equal(signupDrift(true, ["GOTRUE_DISABLE_SIGNUP=true"]), false);
+  assert.equal(signupDrift(true, ["JWT_SECRET=x"]), false);
+  assert.equal(signupDrift(false, ["GOTRUE_DISABLE_SIGNUP=false"]), false);
+  const authEnv = [...TOTP_ON, "GOTRUE_JWT_SECRET=own-secret", "GOTRUE_DISABLE_SIGNUP=false"];
+  const { outcome, logs } = reconcile({ configText: closed, authEnv });
+  assert.equal(outcome, "restarted");
+  assert.match(logs.join("\n"), /accepts sign-ups/);
+  assert.equal(reconcile({ authEnv }).outcome, "current", "a clone's stack keeps its open sign-ups");
 });
 
 test("a local stack still signing with another JWT secret is restarted with the installation's keys", () => {

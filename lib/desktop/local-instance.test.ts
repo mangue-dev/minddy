@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { tomlValue } from "../../scripts/supabase-config-toml.mjs";
 
 import {
   DEFAULT_PORTS,
@@ -91,6 +92,8 @@ describe("the release's Supabase configuration", () => {
     expect(configPostgresMajor(rendered)).toBe(15);
     expect(rendered).toContain('site_url = "http://localhost:6463"');
     expect(rendered).toContain("enabled = true");
+    // One account, created by the app: nobody signs up (MIN-1163).
+    expect(tomlValue(rendered, "auth", "enable_signup")).toBe("false");
   });
 
   it("reads a clone's configuration, the CLI's defaults where it is silent", () => {

@@ -111,6 +111,19 @@ describe("resolveRuntimeConfig", () => {
       .public.secondFactorWaived).toBe(false);
   });
 
+  it("closes sign-ups on the desktop app's local instance only (MIN-1163)", () => {
+    const local = {
+      ...baseEnvironment,
+      MINDDY_EDITION: "self-hosted",
+      MINDDY_PUBLIC_APP_URL: "http://localhost:6463",
+      MINDDY_LOCAL_OWNER_ADMIN: "1",
+    };
+    expect(resolveRuntimeConfig(local).public.signupsClosed).toBe(true);
+    expect(resolveRuntimeConfig({ ...local, MINDDY_LOCAL_OWNER_ADMIN: undefined }).public.signupsClosed).toBe(false);
+    expect(resolveRuntimeConfig({ ...local, MINDDY_PUBLIC_APP_URL: "https://tickets.example.test" })
+      .public.signupsClosed).toBe(false);
+  });
+
   it("tells the browser which edition the instance runs (MIN-849)", () => {
     expect(resolveRuntimeConfig({ ...baseEnvironment, MINDDY_EDITION: "cloud" }).public.edition).toBe("cloud");
     expect(resolveRuntimeConfig({ ...baseEnvironment, MINDDY_EDITION: "self-hosted" }).public.edition).toBe("self-hosted");

@@ -38,6 +38,8 @@ import { withClientRequestDeadline } from "./client-request-deadline";
 import type { User, Session } from "@supabase/supabase-js";
 import { refreshResolvedMention } from "./mention-resolution";
 import { clearAiConsent } from "@/lib/mobile/ai-consent";
+import { isManagedLocalAccount } from "@/lib/desktop/local-reauth";
+import { fetchLocalSignOutAvatar, rememberLocalSignOut } from "@/lib/desktop/local-sign-out";
 
 /**
  * Opens the session an app's authentication round brought back: an OAuth
@@ -603,6 +605,12 @@ export function AuthProvider({
 
   const signOut = useCallback(async () => {
     explicitSignOut.current = true;
+    // Read before the session goes: the desktop app's local instance signs
+    // its account back in on its sign-in page unless told not to (MIN-1163).
+    const signedOutUser = userRef.current;
+    const localOwner = isManagedLocalAccount(signedOutUser?.email);
+    // Its avatar too, for the signed-out screen: only the session can read it.
+    const localAvatar = localOwner ? await fetchLocalSignOutAvatar() : null;
     // `scope: "local"` — WITHOUT it, supabase-js goes GLOBAL in scope and revokes
     // tokens from ALL devices in the account. Disconnect from your workstation
     // dev therefore also closed production, telephone and preview. Close one
@@ -626,6 +634,12 @@ export function AuthProvider({
     clearAccountStorage();
     // And the HTTP cache, through the server's Clear-Site-Data; best effort.
     requestSiteDataClear();
+    // After the sweep above, which would remove it.
+    if (localOwner) {
+      const meta = (signedOutUser?.user_metadata ?? {}) as Record<string, unknown>;
+      const name = NAME_KEYS.map((key) => meta[key]).find((value) => typeof value === "string" && value.trim());
+      rememberLocalSignOut({ name: typeof name === "string" ? name : null, avatar: localAvatar });
+    }
     window.location.href = "/login";
   }, []);
 

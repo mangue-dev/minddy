@@ -141,6 +141,7 @@ export function resolveRuntimeConfig(env: RuntimeConfigEnvironment): RuntimeConf
       vapidPublicKey: webPushPublicKey(env),
       publicReachability: resolvePublicReachability(env),
       secondFactorWaived: resolveLocalOwnerAdmin(env) === "active",
+      signupsClosed: resolveLocalOwnerAdmin(env) === "active",
       capabilities: Object.fromEntries(
         Object.entries(capabilities).map(([id, capability]) => [id, {
           state: capability.state,

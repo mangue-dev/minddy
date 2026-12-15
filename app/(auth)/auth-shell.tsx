@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { AuthProvider } from "@/lib/auth-context";
 import { DesktopAuthBridge } from "@/components/desktop-auth-bridge";
@@ -50,6 +51,10 @@ export function AuthShell({
   // content in the center. The OAuth (consent/success) screens are simple
   // centered maps.
   const fullBleed = FULL_BLEED_ROUTES.has(pathname);
+  // While the local instance's sign-in screen covers the forms, they leave
+  // the keyboard and screen readers too (MIN-1163).
+  const [covered, setCovered] = useState(false);
+  const localSignIn = pathname === "/login" || pathname === "/signup";
 
   return (
     <AuthProvider>
@@ -57,13 +62,13 @@ export function AuthShell({
  renders nothing outside the app, and nothing until a link arrives. */}
       <DesktopAuthBridge />
       {/* The desktop app's own local instance needs no sign-in (MIN-781). */}
-      {(pathname === "/login" || pathname === "/signup") && <DesktopLocalSignIn />}
+      {localSignIn && <DesktopLocalSignIn onCover={setCovered} />}
       {/* The window moving strip no longer lives here: it is in
  the root layout, therefore on ALL screens (MIN-292). These screens
  were just one of five that were missing. */}
       {/* A column, so the preview warning (MIN-766) takes its height from
  the screen below it instead of pushing it past the fold. */}
-      <div className="auth-shell flex min-h-[100dvh] flex-col bg-background">
+      <div className="auth-shell flex min-h-[100dvh] flex-col bg-background" inert={localSignIn && covered}>
         <PreviewEnvBanner />
         {fullBleed ? (
           <div className="flex flex-1">
