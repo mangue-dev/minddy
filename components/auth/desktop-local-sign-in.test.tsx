@@ -136,12 +136,16 @@ describe("DesktopLocalSignIn", () => {
       const localSession = vi.fn().mockResolvedValue(SESSION);
       const openServerPicker = vi.fn();
       state.bridge = { localSession, openServerPicker };
-      rememberLocalSignOut("Ada Lovelace");
+      rememberLocalSignOut({ name: "Ada Lovelace", avatar: "uploaded:/api/avatars/0b5c7a52-6c2e-4d8a-9f6e-2a1d3c4b5e6f?v=2" });
       await render();
       expect(localSession).not.toHaveBeenCalled();
       expect(container.textContent).toContain(messages.Auth.localSignedOutTitle);
       expect(container.querySelector("input")).toBeNull();
       expect(onCover).toHaveBeenLastCalledWith(true);
+      // The account's avatar comes before its name, as decoration.
+      const avatar = button("Sign in as Ada Lovelace").querySelector("img");
+      expect(avatar?.getAttribute("src")).toBe("/api/avatars/0b5c7a52-6c2e-4d8a-9f6e-2a1d3c4b5e6f?v=2");
+      expect(avatar?.getAttribute("alt")).toBe("");
 
       act(() => button(messages.Auth.localChangeServer).click());
       expect(openServerPicker).toHaveBeenCalledOnce();
@@ -154,9 +158,10 @@ describe("DesktopLocalSignIn", () => {
 
     it("names no one when the account has no name", async () => {
       state.bridge = { localSession: vi.fn().mockResolvedValue(SESSION) };
-      rememberLocalSignOut(null);
+      rememberLocalSignOut({ name: null, avatar: null });
       await render();
-      expect(button(messages.Common.readSignInAgain)).toBeTruthy();
+      // No avatar is known either: no empty disc in its place.
+      expect(button(messages.Common.readSignInAgain).querySelector("img, span")).toBeNull();
     });
 
     it("never stops on a second-factor challenge the app already turned off", async () => {

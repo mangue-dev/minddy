@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { AuthColumn } from "@/components/auth/auth-chrome";
 import { RedirectingScreen } from "@/components/auth/redirecting-screen";
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/user-avatar";
 import { sanitizeInternalRedirectPath } from "@/lib/auth-redirect";
 import { getDesktopBridge } from "@/lib/desktop/bridge";
 import { LOCAL_INSTANCE_ORIGIN } from "@/lib/desktop/local-account";
@@ -27,7 +28,7 @@ type Phase =
   /** The app's session is on its way, then the app's first page. */
   | { kind: "busy" }
   /** The owner signed out on purpose (`lib/desktop/local-sign-out.ts`). */
-  | { kind: "signedOut"; name: string | null }
+  | { kind: "signedOut"; name: string | null; avatar: string | null }
   /** The app did not answer in time, or its session was refused. */
   | { kind: "failed" };
 
@@ -122,7 +123,7 @@ export function DesktopLocalSignIn({ onCover }: { onCover?: (covering: boolean) 
     const bridge = getDesktopBridge();
     if (!bridge?.localSession) return;
     const signedOut = window.location.origin === LOCAL_INSTANCE_ORIGIN ? readLocalSignOut() : null;
-    if (signedOut) setPhase({ kind: "signedOut", name: signedOut.name });
+    if (signedOut) setPhase({ kind: "signedOut", name: signedOut.name, avatar: signedOut.avatar });
     else void signIn();
     return () => {
       // Any answer that arrives after the page is gone changes nothing.
@@ -154,12 +155,14 @@ export function DesktopLocalSignIn({ onCover }: { onCover?: (covering: boolean) 
           <div className="flex flex-col items-center gap-6 text-center">
             <h1 className="font-display text-2xl font-semibold tracking-tight">{t("localSignedOutTitle")}</h1>
             <Button
-              className="h-11 w-full rounded-full"
+              className="h-11 w-full gap-2.5 rounded-full"
               onClick={() => {
                 forgetLocalSignOut();
                 void signIn();
               }}
             >
+              {/* The account's face before its name; decorative, the name says who. */}
+              {phase.avatar ? <UserAvatar seed={phase.avatar} alt="" className="size-6" /> : null}
               {phase.name ? t("localSignInAs", { name: phase.name }) : tCommon("readSignInAgain")}
             </Button>
           </div>

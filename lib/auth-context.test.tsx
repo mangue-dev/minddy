@@ -366,6 +366,8 @@ describe("browser session recovery", () => {
   it("tells the local instance's sign-in page that its owner signed out on purpose (MIN-1163)", async () => {
     const saved = savedSession();
     const named = { ...saved, user: { ...saved.user, user_metadata: { locale: "en", full_name: "Ada Lovelace" } } };
+    const avatar = vi.fn(async (_url: unknown, _init?: unknown) => Response.json({ avatar: "lorelei-seed-7" }));
+    vi.stubGlobal("fetch", avatar);
     const signOutAs = async (localOwner: boolean) => {
       h.localOwner = localOwner;
       await emit("SIGNED_IN", named);
@@ -376,9 +378,15 @@ describe("browser session recovery", () => {
     };
     await signOutAs(false);
     expect(readLocalSignOut()).toBeNull();
+    // The sign-out's other request (Clear-Site-Data) goes through fetch too.
+    const avatarReads = () => avatar.mock.calls.flatMap(([url], index) => (url === "/api/me/avatar" ? [index] : []));
+    expect(avatarReads()).toEqual([]);
     await signOutAs(true);
-    // Written after the sweep of the account's keys, which would remove it.
-    expect(readLocalSignOut()).toEqual({ name: "Ada Lovelace" });
+    // Written after the sweep of the account's keys, which would remove it,
+    // with the avatar read while the session could still ask for it.
+    expect(readLocalSignOut()).toEqual({ name: "Ada Lovelace", avatar: "lorelei-seed-7" });
+    expect(avatarReads()).toHaveLength(1);
+    expect(avatar.mock.invocationCallOrder[avatarReads()[0]!]).toBeLessThan(h.signOut.mock.invocationCallOrder.at(-1)!);
   });
 
   it("skips provider discovery when the shell does not show provider buttons", async () => {
