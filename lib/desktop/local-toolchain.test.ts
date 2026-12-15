@@ -7,6 +7,7 @@ import {
   SUPABASE_CLI_SHA256,
   dockerDesktopUrl,
   downloadPercent,
+  linuxDockerRoute,
   linuxPrivilegedScript,
   signedByDocker,
   supabaseCliAsset,
@@ -98,6 +99,19 @@ describe("toolchain on this computer", () => {
     expect(linuxPrivilegedScript({ docker: false, user: "c", dockerScript: "" })).toBe(
       "set -e\nsystemctl enable --now docker\nusermod -aG docker 'c'\n",
     );
+  });
+
+  it("starts Docker Desktop for Linux without the system prompt, whose script would fail on it", () => {
+    // Docker Engine: one prompt installs, upgrades, starts and grants.
+    for (const action of ["docker", "docker-start", "docker-upgrade", "docker-grant"] as const) {
+      expect(linuxDockerRoute(action, { state: "stopped", dockerDesktop: false })).toBe("privileged");
+    }
+    // Docker Desktop has no `docker.service` to enable and no `docker` group.
+    expect(linuxDockerRoute("docker-start", { state: "stopped", dockerDesktop: true })).toBe("start");
+    expect(linuxDockerRoute("docker", { state: "stopped", dockerDesktop: true })).toBe("start");
+    // Slow to answer: time, not a password, whichever Docker it is.
+    expect(linuxDockerRoute("docker-start", { state: "unresponsive", dockerDesktop: false })).toBe("wait");
+    expect(linuxDockerRoute("docker-start", { state: "unresponsive", dockerDesktop: true })).toBe("wait");
   });
 
   it("reports download progress only with a known size", () => {
