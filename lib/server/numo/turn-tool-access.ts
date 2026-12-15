@@ -12,6 +12,7 @@ import {
   REMINDER_TOOLS,
   REMINDER_WRITE_TOOLS,
   ROUTINE_EXCLUDED_TOOLS,
+  ROUTINE_OWNER_STARTED_TOOLS,
   WAITS_FOR_USER_TOOLS,
   numoToolCapability,
   numoToolPolicy,
@@ -66,6 +67,13 @@ export interface TurnToolMode {
   reminderGrants: readonly SensitiveCategory[] | null;
   /** The routine a `routine` turn is an occurrence of; it carries the turn's usage. */
   routineId: string | null;
+  /**
+   * A routine occurrence its owner started, on schedule or by hand, rather
+   * than one another person's action triggered (MIN-1172). Only these may call
+   * the owner's outside connections. False outside routines, and for an
+   * occurrence whose origin is unknown.
+   */
+  routineStartedByOwner: boolean;
   /** A turn that reads its own project and nothing else (a forge review, MIN-1106). */
   readOnly: boolean;
   webSearch: boolean;
@@ -73,7 +81,7 @@ export interface TurnToolMode {
 
 type TurnModeIntent = Partial<Pick<NumoTurnIntent,
   "documentation" | "projectId" | "webSearchEnabled" | "memoryEnabled" | "triggerSource" |
-  "readOnlyProject" | "routineId" | "wake" | "reminder">>;
+  "readOnlyProject" | "routineId" | "routineOrigin" | "wake" | "reminder">>;
 
 /**
  * Every producer of an intent sets at most one of these: a turn that claimed
@@ -112,6 +120,8 @@ export function turnToolMode(intent: TurnModeIntent): TurnToolMode {
     reminder: kind === "reminder" || kind === "recurring_reminder" ? intent.reminder ?? null : null,
     reminderGrants: intent.reminder?.recurring?.grants ?? null,
     routineId: kind === "routine" ? intent.routineId ?? null : null,
+    routineStartedByOwner: kind === "routine" &&
+      (intent.routineOrigin === "scheduled" || intent.routineOrigin === "manual"),
     readOnly: intent.readOnlyProject === true,
     webSearch: intent.webSearchEnabled !== false,
   };
@@ -190,6 +200,7 @@ function attendedTools(mode: TurnToolMode, grants: Parameters<typeof offeredTool
     tools = tools.filter(without(WAITS_FOR_USER_TOOLS));
   }
   if (kind === "routine") tools = tools.filter(without(ROUTINE_EXCLUDED_TOOLS));
+  if (kind === "routine" && !mode.routineStartedByOwner) tools = tools.filter(without(ROUTINE_OWNER_STARTED_TOOLS));
   if (kind === "routine" || kind === "mention") tools = tools.filter(without(REMINDER_TOOLS));
   if (kind === "reminder" || kind === "recurring_reminder") tools = tools.filter(without(REMINDER_WRITE_TOOLS));
   // The guarded tools of a background turn take the memory that allows them
@@ -208,7 +219,11 @@ const DOCUMENTATION_REFUSAL = "Only public documentation help is available in th
 
 /** Why a routine run cannot use an administrative or outward tool (MIN-1106). */
 const ROUTINE_EXCLUDED_REFUSAL =
-  "A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or call outside services. Leave it to the owner with notify_me.";
+  "A routine cannot do this: it runs unattended, so it does not administer the project or the account, act on pull requests, reply publicly or set up outside connections. Leave it to the owner with notify_me.";
+
+/** Why an occurrence another person's action triggered cannot use the owner's connections (MIN-1172). */
+const ROUTINE_TRIGGERED_REFUSAL =
+  "This occurrence was triggered by an event, not started by the routine's owner, so it cannot use the owner's MCP connections. Do not retry: state in your result which step needed a connection and was not done, and tell the owner with notify_me.";
 
 /** Why a routine run cannot use a tool that waits for the user. */
 export const UNATTENDED_REFUSAL =
@@ -259,7 +274,8 @@ export function turnToolRefusal(mode: TurnToolMode, toolName: string): string | 
       return proactiveExclusion(toolName);
     case "routine":
       if (WAITS_FOR_USER_TOOLS.has(toolName)) return UNATTENDED_REFUSAL;
-      return ROUTINE_EXCLUDED_TOOLS.has(toolName) ? ROUTINE_EXCLUDED_REFUSAL : null;
+      if (ROUTINE_EXCLUDED_TOOLS.has(toolName)) return ROUTINE_EXCLUDED_REFUSAL;
+      return ROUTINE_OWNER_STARTED_TOOLS.has(toolName) && !mode.routineStartedByOwner ? ROUTINE_TRIGGERED_REFUSAL : null;
     default:
       return null;
   }

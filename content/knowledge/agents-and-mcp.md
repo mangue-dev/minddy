@@ -16,7 +16,7 @@ Numo can write a file to download (PDF, CSV, Markdown, text, HTML, JSON, XML, SV
 
 Stopping Numo stops its turn. An external action already sent may still complete. Conversations that were waiting on code work from an earlier version are stopped automatically and return to idle.
 
-Routines are scheduled Numo requests. Each occurrence starts a new Numo conversation with the saved instruction and project context. Numo uses Minddy tools and the owner's MCP connections; routines do not change repository code. The conversation records the result and any request for user input.
+Routines are scheduled Numo requests. Each occurrence starts a new Numo conversation with the saved instruction and project context. Numo uses Minddy tools and, in an occurrence that runs on schedule or that the owner starts with Run now, the owner's MCP connections; an occurrence started by an event or a new database entry cannot call them. Routines do not change repository code. When a step cannot be done, such as a connection that fails, the occurrence names the checks it did not make and leaves the owner a message. The conversation records the result and any request for user input.
 
 minddy also exposes an OAuth-based MCP server for external tools. This is how coding agents such as Claude Code, Codex or Cursor work with minddy: they can read issues and their context, update status and properties, write plans and comments, create linked issues and objectives, and work with project pages, feedback posts, cycles, routines, and the task notebook. The MCP setup page provides the endpoint and setup instructions for supported clients. When an MCP client or Numo searches a project's issues (`minddy_list_issues` with `query`, or Numo's issue search), text matches and exact identifiers come first; a descriptive query can then add issues of the same project found by meaning, marked `match: "semantic"`, which should be read before being relied on. That search by meaning is billed to the connected account as "Issue search" and is skipped when the account turned off "Index issues". The MCP server and Numo are available on every plan; available AI usage and model choices depend on the account plan or an optional personal API key.
 
@@ -96,7 +96,9 @@ Only connect servers you trust with the information and actions you ask Numo to
 send. Remote descriptions and results cannot authorize additional actions.
 
 Project routines use the project owner's connections, including saved OAuth
-refresh tokens. A conversation continued by another member cannot use the
+refresh tokens, in occurrences that run on schedule or that the owner starts
+by hand; an occurrence started by an event or a new database entry cannot call
+them. A conversation continued by another member cannot use the
 original owner's personal connections. A routine whose project ownership has
 changed cannot use the previous owner's connections; start a new occurrence
 under the current owner.

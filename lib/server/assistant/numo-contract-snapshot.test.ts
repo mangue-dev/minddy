@@ -17,7 +17,7 @@ const { ADMIN_ASSISTANT_TOOLS } = await import("./admin-tools");
 const { buildGlobalSystemPrompt, buildSharedRules, buildSystemPrompt, toolRulesFor } = await import("./prompt");
 const { deferredToolsCatalog, searchToolsDefinition, splitToolPool } = await import("./tool-loading");
 const {
-  MEMORY_TOOLS, REMINDER_TOOLS, REMINDER_WRITE_TOOLS, ROUTINE_EXCLUDED_TOOLS, WAITS_FOR_USER_TOOLS,
+  MEMORY_TOOLS, REMINDER_TOOLS, REMINDER_WRITE_TOOLS, ROUTINE_EXCLUDED_TOOLS, ROUTINE_OWNER_STARTED_TOOLS, WAITS_FOR_USER_TOOLS,
   numoToolCapability,
 } = await import("./tool-policy");
 
@@ -111,6 +111,8 @@ describe("the Numo contract sent to the model", () => {
       reader: readerPool(false),
       "reader who comments": readerPool(true),
       routine: without(CONVERSATION_ASSISTANT_TOOLS, WAITS_FOR_USER_TOOLS, ROUTINE_EXCLUDED_TOOLS, REMINDER_TOOLS, MEMORY_TOOLS),
+      "event-triggered routine": without(CONVERSATION_ASSISTANT_TOOLS, WAITS_FOR_USER_TOOLS, ROUTINE_EXCLUDED_TOOLS,
+        ROUTINE_OWNER_STARTED_TOOLS, REMINDER_TOOLS, MEMORY_TOOLS),
       mention: without(CONVERSATION_ASSISTANT_TOOLS, REMINDER_TOOLS, MEMORY_TOOLS),
       "reminder turn": without(CONVERSATION_ASSISTANT_TOOLS, WAITS_FOR_USER_TOOLS, REMINDER_WRITE_TOOLS, MEMORY_TOOLS),
       "loaded routines": POOL,
