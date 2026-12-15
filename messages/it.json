@@ -5182,6 +5182,7 @@
     "subtitle": "Ogni scheda imposta i modelli di un tipo di lavoro, per tutta l’istanza. Ogni scelta si applica subito.",
     "loadError": "Impossibile caricare la configurazione.",
     "saved": "Impostazione salvata",
+    "recommendedByMinddy": "Consigliato da minddy",
     "fieldDefault": "Modello predefinito",
     "byokReasoningInstance": "Livello dell’istanza",
     "groups": {
@@ -5621,7 +5622,11 @@
           "title": "GitHub e GitLab",
           "desc": "Le tue app GitHub e GitLab, al posto del relay gestito o in aggiunta."
         },
-        "analytics": {
+        "ai": {
+        "title": "Modelli IA",
+        "desc": "Da dove arrivano i modelli predefiniti dell’istanza e se pubblica i propri."
+      },
+      "analytics": {
           "title": "Statistiche",
           "desc": "Le statistiche di prodotto, solo per i membri che le accettano."
         },
@@ -5792,6 +5797,10 @@
         "MINDDY_PUBLIC_CONTACT_EMAIL": {
           "label": "Indirizzo di contatto",
           "desc": "L’indirizzo mostrato nelle pagine pubbliche per domande su questa istanza."
+        },
+        "MINDDY_RECOMMENDED_MODELS_URL": {
+          "label": "Origine dei modelli consigliati",
+          "desc": "L’indirizzo da cui l’istanza legge i modelli che minddy consiglia, usati ovunque mantieni il modello predefinito. La lettura è anonima e non invia nulla sull’istanza. Scrivi off per interromperla."
         },
         "MINDDY_PUBLISH_MODEL_CONFIG": {
           "label": "Pubblicare la configurazione dei modelli",

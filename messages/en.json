@@ -5182,6 +5182,7 @@
     "subtitle": "Each card sets the models for one kind of work, for the whole instance. Every choice applies right away.",
     "loadError": "Couldn’t load the configuration.",
     "saved": "Setting saved",
+    "recommendedByMinddy": "Recommended by minddy",
     "fieldDefault": "Default model",
     "byokReasoningInstance": "Instance level",
     "groups": {
@@ -5621,7 +5622,11 @@
           "title": "GitHub and GitLab",
           "desc": "Your own forge apps, used instead of or alongside the managed relay."
         },
-        "analytics": {
+        "ai": {
+        "title": "AI models",
+        "desc": "Where the instance’s default models come from, and whether it publishes its own."
+      },
+      "analytics": {
           "title": "Analytics",
           "desc": "Product analytics, only for members who accept them."
         },
@@ -5792,6 +5797,10 @@
         "MINDDY_PUBLIC_CONTACT_EMAIL": {
           "label": "Contact address",
           "desc": "The address shown on public pages for questions about this instance."
+        },
+        "MINDDY_RECOMMENDED_MODELS_URL": {
+          "label": "Recommended models source",
+          "desc": "Where the instance reads the models minddy recommends, used wherever you keep the default model. The read is anonymous and sends nothing about the instance. Enter off to stop it."
         },
         "MINDDY_PUBLISH_MODEL_CONFIG": {
           "label": "Publish the model configuration",

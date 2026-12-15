@@ -5182,6 +5182,7 @@
     "subtitle": "Jede Karte legt die Modelle für eine Art von Arbeit fest, für die ganze Instanz. Jede Auswahl gilt sofort.",
     "loadError": "Die Konfiguration konnte nicht geladen werden.",
     "saved": "Einstellung gespeichert",
+    "recommendedByMinddy": "Von minddy empfohlen",
     "fieldDefault": "Standardmodell",
     "byokReasoningInstance": "Stufe der Instanz",
     "groups": {
@@ -5621,7 +5622,11 @@
           "title": "GitHub und GitLab",
           "desc": "Deine eigenen Forge-Apps, statt des verwalteten Relays oder zusätzlich."
         },
-        "analytics": {
+        "ai": {
+        "title": "KI-Modelle",
+        "desc": "Woher die Standardmodelle der Instanz kommen und ob sie ihre eigenen veröffentlicht."
+      },
+      "analytics": {
           "title": "Analysen",
           "desc": "Produktanalysen, nur für Mitglieder, die zustimmen."
         },
@@ -5792,6 +5797,10 @@
         "MINDDY_PUBLIC_CONTACT_EMAIL": {
           "label": "Kontaktadresse",
           "desc": "Die Adresse auf öffentlichen Seiten für Fragen zu dieser Instanz."
+        },
+        "MINDDY_RECOMMENDED_MODELS_URL": {
+          "label": "Quelle der empfohlenen Modelle",
+          "desc": "Die Adresse, unter der die Instanz die von minddy empfohlenen Modelle liest. Sie gelten überall, wo du das Standardmodell behältst. Der Abruf ist anonym und sendet nichts über die Instanz. Gib off ein, um ihn zu beenden."
         },
         "MINDDY_PUBLISH_MODEL_CONFIG": {
           "label": "Modellkonfiguration veröffentlichen",

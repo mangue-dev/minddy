@@ -453,7 +453,12 @@ Auth service calls `api.pwnedpasswords.com` for compromised-password checks;
 record this required platform traffic separately from application-provider
 traffic when capturing the full daemon. Stripe, PostHog, Vercel, OpenRouter, Resend, telemetry, feedback,
 and Minddy Cloud remain denied unless an operator explicitly declares the one
-selected provider; Minddy Cloud is never allowed.
+selected provider; Minddy Cloud is never allowed, with one exception: the
+server's anonymous `GET` of `MINDDY_RECOMMENDED_MODELS_URL` (by default
+`https://www.minddy.app/api/recommended-models`, MIN-1184). The policy allows
+that exact URL, from the `server` source, without a query string, and the
+report states whether the read is on; an empty or `off` value turns it off and
+the request is then blocked like any other Minddy Cloud destination.
 
 The report input is JSON produced by the capture layer and contains no request
 body, path, query string, header, or credential. For example:

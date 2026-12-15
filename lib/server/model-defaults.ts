@@ -19,6 +19,7 @@ import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
 import { getAppConfigValues } from "@/lib/server/app-config";
 import { modelConfigKeys, resolveFromValues, type ResolvedModel } from "@/lib/server/model-config";
 import { openRouterModelId } from "@/lib/instance-ai-providers";
+import { loadRecommendedModelValues } from "@/lib/server/recommended-models-remote";
 import type { UserByok } from "@/lib/server/agent/model";
 
 /**
@@ -33,8 +34,11 @@ import type { UserByok } from "@/lib/server/agent/model";
  * fallback) give a call type on the shared AI (MIN-852).
  */
 export async function platformChoice(modelKey: ByokModelKey, tier?: AiTaskTier | null): Promise<ResolvedModel> {
-  const values = await getAppConfigValues(modelConfigKeys(modelKey, tier));
-  return resolveFromValues(modelKey, values, tier);
+  const [values, recommended] = await Promise.all([
+    getAppConfigValues(modelConfigKeys(modelKey, tier)),
+    loadRecommendedModelValues(),
+  ]);
+  return resolveFromValues(modelKey, values, tier, undefined, recommended);
 }
 
 /**
@@ -65,9 +69,10 @@ async function providerDefaultModel(
     ? byokTierModelKey(provider, tier ?? defaultTierOfCallKey(modelKey))
     : byokFeatureDefaultModelKey(provider, roleUsageKey(modelKey));
   const keys = [featureKey, ...legacyKeysOf(featureKey)];
-  const values = await getAppConfigValues(keys);
+  const [values, recommended] = await Promise.all([getAppConfigValues(keys), loadRecommendedModelValues()]);
   const configured = keys.map((key) => values[key]?.trim()).find(Boolean);
-  return configured || aiModelFallback(featureKey).trim() || null;
+  // Then the model minddy Cloud recommends for this provider (MIN-1184).
+  return configured || recommended[featureKey] || aiModelFallback(featureKey).trim() || null;
 }
 
 /**

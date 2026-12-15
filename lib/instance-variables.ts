@@ -17,12 +17,13 @@
  * like the site name of `lib/site.ts`).
  */
 
-export type InstanceVariableTheme = "administrators" | "email" | "forges" | "analytics" | "site";
+export type InstanceVariableTheme = "administrators" | "email" | "forges" | "ai" | "analytics" | "site";
 
 export const INSTANCE_VARIABLE_THEMES: InstanceVariableTheme[] = [
   "administrators",
   "email",
   "forges",
+  "ai",
   "analytics",
   "site",
 ];
@@ -43,6 +44,8 @@ export interface InstanceVariable {
   applies: "live" | "restart";
   /** Allowed values of a `choice`; the empty value is always allowed. */
   choices?: readonly string[];
+  /** A `url` that also takes `off`, which turns its feature off. */
+  acceptsOff?: true;
   /** Multi-line secret (a PEM private key). */
   multiline?: true;
   /** Writing it needs a second factor presented within the last minutes. */
@@ -85,7 +88,10 @@ export const INSTANCE_VARIABLES: InstanceVariable[] = [
   { key: "MINDDY_PUBLIC_POSTHOG_HOST", theme: "analytics", kind: "url", applies: "restart", sensitive: true },
   { key: "MINDDY_PUBLIC_SITE_NAME", theme: "site", kind: "text", applies: "restart" },
   { key: "MINDDY_PUBLIC_CONTACT_EMAIL", theme: "site", kind: "email", applies: "restart" },
-  { key: "MINDDY_PUBLISH_MODEL_CONFIG", theme: "site", kind: "boolean", applies: "live" },
+  // The one read of minddy Cloud a self-hosted instance makes (MIN-1184): it
+  // decides where the server's requests go, hence `sensitive`.
+  { key: "MINDDY_RECOMMENDED_MODELS_URL", theme: "ai", kind: "url", acceptsOff: true, applies: "live", sensitive: true },
+  { key: "MINDDY_PUBLISH_MODEL_CONFIG", theme: "ai", kind: "boolean", applies: "live" },
 ];
 
 /** The switch of this layer: set in the environment file only. */
@@ -170,6 +176,7 @@ export function checkInstanceVariable(key: string, raw: unknown): InstanceVariab
       return { ok: true, value: [...new Set(emails)].join(",") };
     }
     case "url":
+      if (variable.acceptsOff && value.toLowerCase() === "off") return { ok: true, value: "off" };
       try {
         const url = new URL(value);
         return url.protocol === "https:" || url.protocol === "http:"

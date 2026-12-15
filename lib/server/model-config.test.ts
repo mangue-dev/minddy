@@ -328,3 +328,41 @@ describe("the shared provider of a role (MIN-852)", () => {
       .toMatchObject({ provider: "openrouter", providerUnavailable: true });
   });
 });
+
+describe("models minddy Cloud recommends (MIN-1184)", () => {
+  const recommended = {
+    llm_model_light: "openai/gpt-5.5-mini",
+    issue_embedding_model: "openai/text-embedding-4-small",
+    byok_default_anthropic_llm_model_light: "claude-haiku-5-5",
+  };
+
+  it("fills a role the administrator left empty, before the registry fallback", () => {
+    expect(resolveFromValues("smart_fill_model", {}, null, ["openrouter"], recommended))
+      .toEqual({ model: "openai/gpt-5.5-mini", provider: "openrouter" });
+    expect(resolveFromValues("brief_model", {}, null, ["openrouter"], recommended).model)
+      .toBe(aiModelFallback("llm_model_complex"));
+  });
+
+  it("never replaces the administrator's choice", () => {
+    expect(resolveFromValues("smart_fill_model", { llm_model_light: "z-ai/glm-5.3" }, null, ["openrouter"], recommended).model)
+      .toBe("z-ai/glm-5.3");
+    expect(resolveFromValues(
+      "smart_fill_model",
+      { llm_provider: "anthropic", byok_default_anthropic_llm_model_light: "claude-sonnet-5-5" },
+      null,
+      ["anthropic"],
+      recommended,
+    ).model).toBe("claude-sonnet-5-5");
+  });
+
+  it("applies a recommended role model only on the provider it was recommended for", () => {
+    // Anthropic alone: the OpenRouter id is not Anthropic's; its own recommended default is.
+    expect(resolveFromValues("smart_fill_model", {}, null, ["anthropic"], recommended))
+      .toEqual({ model: "claude-haiku-5-5", provider: "anthropic" });
+  });
+
+  it("is not available without a recommendation", () => {
+    expect(resolveFromValues("smart_fill_model", {}, null, ["anthropic"], {}).model)
+      .toBe(aiModelFallback("byok_default_anthropic_llm_model_light"));
+  });
+});

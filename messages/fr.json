@@ -5182,6 +5182,7 @@
     "subtitle": "Chaque carte fixe les modèles d’un type de travail, pour toute l’instance. Chaque choix s’applique tout de suite.",
     "loadError": "Impossible de charger la configuration.",
     "saved": "Réglage enregistré",
+    "recommendedByMinddy": "Recommandé par minddy",
     "fieldDefault": "Modèle par défaut",
     "byokReasoningInstance": "Niveau de l’instance",
     "groups": {
@@ -5621,7 +5622,11 @@
           "title": "GitHub et GitLab",
           "desc": "Vos propres apps de forge, utilisées à la place du relais géré ou en plus."
         },
-        "analytics": {
+        "ai": {
+        "title": "Modèles IA",
+        "desc": "D’où viennent les modèles par défaut de l’instance, et si elle publie les siens."
+      },
+      "analytics": {
           "title": "Statistiques",
           "desc": "Les statistiques d’usage, uniquement pour les membres qui les acceptent."
         },
@@ -5792,6 +5797,10 @@
         "MINDDY_PUBLIC_CONTACT_EMAIL": {
           "label": "Adresse de contact",
           "desc": "L’adresse affichée sur les pages publiques pour les questions sur cette instance."
+        },
+        "MINDDY_RECOMMENDED_MODELS_URL": {
+          "label": "Source des modèles recommandés",
+          "desc": "L’adresse où l’instance lit les modèles que minddy recommande, utilisés partout où vous gardez le modèle par défaut. La lecture est anonyme et n’envoie rien sur l’instance. Saisissez off pour l’arrêter."
         },
         "MINDDY_PUBLISH_MODEL_CONFIG": {
           "label": "Publier la configuration des modèles",

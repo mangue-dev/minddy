@@ -5182,6 +5182,7 @@
     "subtitle": "Cada tarjeta fija los modelos de un tipo de trabajo, para toda la instancia. Cada elección se aplica al momento.",
     "loadError": "No se pudo cargar la configuración.",
     "saved": "Ajuste guardado",
+    "recommendedByMinddy": "Recomendado por minddy",
     "fieldDefault": "Modelo predeterminado",
     "byokReasoningInstance": "Nivel de la instancia",
     "groups": {
@@ -5621,7 +5622,11 @@
           "title": "GitHub y GitLab",
           "desc": "Tus propias apps de GitHub y GitLab, en lugar del servicio de conexión gestionado o además de él."
         },
-        "analytics": {
+        "ai": {
+        "title": "Modelos de IA",
+        "desc": "De dónde vienen los modelos predeterminados de la instancia y si publica los suyos."
+      },
+      "analytics": {
           "title": "Analítica",
           "desc": "La analítica de producto, solo para los miembros que la aceptan."
         },
@@ -5792,6 +5797,10 @@
         "MINDDY_PUBLIC_CONTACT_EMAIL": {
           "label": "Dirección de contacto",
           "desc": "La dirección que aparece en las páginas públicas para preguntas sobre esta instancia."
+        },
+        "MINDDY_RECOMMENDED_MODELS_URL": {
+          "label": "Origen de los modelos recomendados",
+          "desc": "La dirección donde la instancia lee los modelos que minddy recomienda, usados allí donde mantienes el modelo predeterminado. La lectura es anónima y no envía nada sobre la instancia. Escribe off para detenerla."
         },
         "MINDDY_PUBLISH_MODEL_CONFIG": {
           "label": "Publicar la configuración de modelos",

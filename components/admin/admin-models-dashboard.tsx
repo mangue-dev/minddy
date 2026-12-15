@@ -16,6 +16,7 @@ import { ConfigRow, LlmRow, RoleProviderRow } from "@/components/admin/admin-mod
 import { AdminAiProviders } from "@/components/admin/admin-ai-providers";
 import { ModelsFileActions } from "@/components/admin/admin-models-file-actions";
 import {
+  RecommendedModelsContext,
   RowSkeleton,
   roleProviderState,
   type ConfigValues,
@@ -42,9 +43,12 @@ interface AppConfigData {
   values: ConfigValues;
   /** The providers the shared AI runs on (MIN-852). */
   providers: InstanceAiProviderId[];
+  /** What minddy Cloud recommends for the roles left empty (MIN-1184). */
+  recommended: Record<string, string>;
 }
 
 const NO_PROVIDERS: InstanceAiProviderId[] = [];
+const NO_RECOMMENDATION: Record<string, string> = {};
 
 export function AdminModelsDashboard() {
   const t = useTranslations("Admin");
@@ -56,12 +60,13 @@ export function AdminModelsDashboard() {
       const res = await fetch("/api/admin/app-config", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as Partial<AppConfigData>;
-      return { values: data.values ?? {}, providers: data.providers ?? [] };
+      return { values: data.values ?? {}, providers: data.providers ?? [], recommended: data.recommended ?? {} };
     },
     staleTime: 60 * 1000,
   });
   const values = configQuery.data?.values ?? null;
   const providers = configQuery.data?.providers ?? NO_PROVIDERS;
+  const recommended = configQuery.data?.recommended ?? NO_RECOMMENDATION;
   const error = configQuery.data ? null : ((configQuery.error as Error | null)?.message ?? null);
 
   const fieldsByGroup = useMemo(() => {
@@ -124,22 +129,24 @@ export function AdminModelsDashboard() {
       ) : (
         /* It's literally a settings screen: one card per role, one row per
            setting. Same grammar as /settings (MIN-167). */
-        <div className="flex flex-col gap-6">
-          {selfHosted ? <AdminAiProviders onChanged={providersChanged} /> : null}
-          {AI_MODEL_CONFIG_GROUPS.filter((group) => group !== "byok").map((group) => (
-            <ModelGroupCard
-              key={group}
-              group={group}
-              fields={fieldsByGroup[group]}
-              values={values}
-              providers={providers}
-              chooseProvider={selfHosted}
-              onSaved={onSaved}
-            />
-          ))}
+        <RecommendedModelsContext.Provider value={recommended}>
+          <div className="flex flex-col gap-6">
+            {selfHosted ? <AdminAiProviders onChanged={providersChanged} /> : null}
+            {AI_MODEL_CONFIG_GROUPS.filter((group) => group !== "byok").map((group) => (
+              <ModelGroupCard
+                key={group}
+                group={group}
+                fields={fieldsByGroup[group]}
+                values={values}
+                providers={providers}
+                chooseProvider={selfHosted}
+                onSaved={onSaved}
+              />
+            ))}
 
-          <ByokSection byokByProvider={byokByProvider} values={values} onSaved={onSaved} />
-        </div>
+            <ByokSection byokByProvider={byokByProvider} values={values} onSaved={onSaved} />
+          </div>
+        </RecommendedModelsContext.Provider>
       )}
     </div>
   );

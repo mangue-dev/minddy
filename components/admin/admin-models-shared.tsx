@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { createContext, useCallback, useContext } from "react";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -114,11 +114,39 @@ export function roleDefaultModel(
   field: AiConfigField,
   provider: InstanceAiProviderId,
   values: ConfigValues,
-): string | null {
-  if (provider === "openrouter") return field.fallback || null;
+  recommended: RecommendedModels = NO_RECOMMENDATION,
+): RoleDefault {
+  // What minddy Cloud recommends for an empty role (MIN-1184), as the
+  // runtime reads it (`resolveFromValues`): a role model only on the
+  // provider it was recommended for.
+  const recommendedProvider = recommended[providerConfigKey(field.key)] || "openrouter";
+  const recommendedModel = provider === recommendedProvider ? recommended[field.key] : undefined;
+  if (recommendedModel) return { model: recommendedModel, recommended: true };
+  if (provider === "openrouter") return { model: field.fallback || null, recommended: false };
   const key = providerDefaultModelKey(provider, field.key);
-  if (!key) return null;
-  return values[key]?.trim() || getAiConfigField(key)?.fallback || null;
+  if (!key) return { model: null, recommended: false };
+  const saved = values[key]?.trim();
+  if (saved) return { model: saved, recommended: false };
+  if (recommended[key]) return { model: recommended[key], recommended: true };
+  return { model: getAiConfigField(key)?.fallback || null, recommended: false };
+}
+
+/** The model a role left empty runs, and whether minddy Cloud recommended it. */
+export interface RoleDefault {
+  model: string | null;
+  recommended: boolean;
+}
+
+/** Values minddy Cloud recommends, by `app_config` key (MIN-1184). */
+export type RecommendedModels = Readonly<Record<string, string>>;
+
+const NO_RECOMMENDATION: RecommendedModels = {};
+
+/** The recommended values, provided once by the AI tab. */
+export const RecommendedModelsContext = createContext<RecommendedModels>(NO_RECOMMENDATION);
+
+export function useRecommendedModels(): RecommendedModels {
+  return useContext(RecommendedModelsContext);
 }
 
 /** Import refusals — typed table, no key assembled at runtime. */

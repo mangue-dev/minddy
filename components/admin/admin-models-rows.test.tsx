@@ -45,7 +45,7 @@ vi.mock("@/components/admin/admin-models-shared", async (importOriginal) => ({
 }));
 
 import { ConfigRow, RoleProviderRow } from "./admin-models-rows";
-import { roleProviderState } from "./admin-models-shared";
+import { roleDefaultModel, roleProviderState } from "./admin-models-shared";
 import { getAiConfigField, type AiConfigField } from "@/lib/ai-model-config";
 
 const field = (key: string): AiConfigField => {
@@ -151,5 +151,24 @@ describe("decision engine row (MIN-1183)", () => {
     const toggle = container.querySelector<HTMLButtonElement>("#cfg-decision_engine");
     expect(toggle?.getAttribute("aria-checked")).toBe("false");
     expect(toggle?.disabled).toBe(false);
+  });
+});
+
+describe("roleDefaultModel (MIN-1184)", () => {
+  const light = field("llm_model_light");
+  const recommended = {
+    llm_model_light: "openai/gpt-5.5-mini",
+    byok_default_anthropic_llm_model_light: "claude-haiku-5-5",
+  };
+
+  it("shows what minddy Cloud recommends for a role left at its default", () => {
+    expect(roleDefaultModel(light, "openrouter", {}, recommended)).toEqual({ model: "openai/gpt-5.5-mini", recommended: true });
+    expect(roleDefaultModel(light, "anthropic", {}, recommended)).toEqual({ model: "claude-haiku-5-5", recommended: true });
+  });
+
+  it("keeps the administrator's provider default and the built-in one otherwise", () => {
+    expect(roleDefaultModel(light, "anthropic", { byok_default_anthropic_llm_model_light: "claude-sonnet-5-5" }, recommended))
+      .toEqual({ model: "claude-sonnet-5-5", recommended: false });
+    expect(roleDefaultModel(light, "openrouter", {})).toEqual({ model: light.fallback, recommended: false });
   });
 });

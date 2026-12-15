@@ -6,6 +6,7 @@ import {
   writeAiConfigValue,
 } from "@/lib/server/admin-model-config";
 import { sharedAiProviders } from "@/lib/managed-services";
+import { loadRecommendedModelValues } from "@/lib/server/recommended-models-remote";
 
 const PRIVATE_HEADERS = { "Cache-Control": "private, no-store" };
 
@@ -39,8 +40,11 @@ export async function GET(request: NextRequest) {
   // Routing suffixes (MIN-263) are keys in their own right: the dashboard
   // reads them in the same object as the model they accompany.
   // `providers`: what the shared AI runs on, so each role offers those (MIN-852).
+  // `recommended`: what minddy Cloud recommends for the roles left empty
+  // (MIN-1184), shown as their default.
+  const [values, recommended] = await Promise.all([readAiConfigValues(), loadRecommendedModelValues()]);
   return NextResponse.json(
-    { values: await readAiConfigValues(), providers: sharedAiProviders() },
+    { values, providers: sharedAiProviders(), recommended },
     { headers: PRIVATE_HEADERS },
   );
 }
