@@ -26,6 +26,11 @@ const mocks = vi.hoisted(() => ({
     setPersonProperties: vi.fn(),
   },
   captureException: vi.fn(),
+  instanceSetup: {
+    step: null as "pending" | "done" | null,
+    loading: false,
+    complete: vi.fn().mockResolvedValue(undefined),
+  },
 }));
 
 // With AI, as these suites assume (MIN-851).
@@ -36,6 +41,7 @@ vi.mock("@/lib/projects-context", () => ({ useProjects: () => mocks.projects }))
 vi.mock("@/lib/use-home-summary-query", () => ({
   useHomeSummaryQuery: () => mocks.summary,
 }));
+vi.mock("@/lib/use-instance-setup", () => ({ useInstanceSetup: () => mocks.instanceSetup }));
 vi.mock("@/lib/use-analytics", () => ({ useAnalytics: () => mocks.analytics }));
 vi.mock("@/lib/analytics", () => ({ captureClientException: mocks.captureException }));
 vi.mock("next-intl", () => ({ useTranslations: (namespace: string) => (key: string) => `${namespace}.${key}` }));
@@ -69,6 +75,9 @@ describe("useOnboarding", () => {
     mocks.summary.loading = true;
     mocks.analytics.track.mockClear();
     mocks.analytics.setPersonProperties.mockClear();
+    mocks.instanceSetup.step = null;
+    mocks.instanceSetup.loading = false;
+    mocks.instanceSetup.complete.mockReset().mockResolvedValue(undefined);
     latest = null;
     container = document.createElement("div");
     document.body.appendChild(container);
@@ -232,4 +241,41 @@ describe("useOnboarding", () => {
     expect(latest!.steps.find((step) => step.id === "tickets")!.completed).toBe(true);
   });
 
+  it("opens the tour of a self-hosted instance's administrator on its setup (MIN-1167)", () => {
+    mocks.projects.loading = false;
+    mocks.summary.loading = false;
+    mocks.instanceSetup.step = "pending";
+    renderHook();
+    expect(latest!.currentStepId).toBe("instance");
+    expect(latest!.steps.map((step) => step.id)).toEqual(["instance", "project", "tickets", "invite", "numo", "mcp"]);
+  });
+
+  it("waits for the instance setup before showing the tour", () => {
+    mocks.projects.loading = false;
+    mocks.summary.loading = false;
+    mocks.instanceSetup.loading = true;
+    renderHook();
+    expect(latest!.showChecklist).toBe(false);
+  });
+
+  it("closes the instance step for every administrator when it is put off", async () => {
+    mocks.projects.loading = false;
+    mocks.summary.loading = false;
+    mocks.instanceSetup.step = "pending";
+    renderHook();
+    await act(async () => { await latest!.acknowledgeStep("instance"); });
+    expect(mocks.instanceSetup.complete).toHaveBeenCalledTimes(1);
+    expect(mocks.auth.updateUserMetadata).toHaveBeenCalledWith(expect.objectContaining({
+      onboarding_steps: ["instance"],
+    }));
+    expect(latest!.currentStepId).toBe("project");
+  });
+
+  it("does not close the instance step when another step is acknowledged", async () => {
+    mocks.projects.loading = false;
+    mocks.summary.loading = false;
+    renderHook();
+    await act(async () => { await latest!.acknowledgeStep("project"); });
+    expect(mocks.instanceSetup.complete).not.toHaveBeenCalled();
+  });
 });

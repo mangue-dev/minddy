@@ -29,7 +29,7 @@ import type { MessageKey } from "@/lib/i18n-keys";
 
 type AdminKey = MessageKey<"Admin">;
 
-interface GitChannelView {
+export interface GitChannelView {
   mode: "own" | "relay" | "off";
   ownApp: { github: boolean; gitlab: boolean };
   optedOut: boolean;
@@ -73,19 +73,76 @@ function failureKey(failure: NonNullable<GitChannelView["relay"]["failure"]>): A
   return `git.failure.${failure.reason}` as AdminKey;
 }
 
-export function AdminGitSection({ overrides }: { overrides: boolean }) {
-  const t = useTranslations("Admin");
-  const tCommon = useTranslations("Common");
-  const queryClient = useQueryClient();
-  const docsHref = useGitRelayDocsHref();
-  const { run, reauth, closeReauth } = useGuardedWrite();
-  const [confirmOff, setConfirmOff] = useState(false);
-  const [busy, setBusy] = useState<"switch" | "register" | null>(null);
-  const query = useQuery({
+/** How the instance reaches GitHub and GitLab, read by an administrator. */
+export function useGitChannel(enabled = true) {
+  return useQuery({
     queryKey: GIT_QUERY_KEY,
     queryFn: async () => readGit(await fetch("/api/admin/git", { cache: "no-store" })),
     staleTime: 30_000,
+    enabled,
   });
+}
+
+/**
+ * The switch of minddy's relay. Turning it off asks first when `confirmOff`
+ * is set, since the accounts connected through the relay stop working.
+ */
+export function RelaySwitch({ id, git, confirmOff, label }: {
+  id: string;
+  git: GitChannelView;
+  confirmOff: boolean;
+  label?: string;
+}) {
+  const t = useTranslations("Admin");
+  const tCommon = useTranslations("Common");
+  const queryClient = useQueryClient();
+  const { run, reauth, closeReauth } = useGuardedWrite();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const switchRelay = async (on: boolean) => {
+    setBusy(true);
+    await run(async () => {
+      await setRelay(on);
+      await queryClient.invalidateQueries({ queryKey: GIT_QUERY_KEY });
+      // The variable list and the capabilities show the same change.
+      await queryClient.invalidateQueries({ queryKey: ["admin"] });
+      await queryClient.invalidateQueries({ queryKey: ["admin-capabilities"] });
+    }, on ? t("git.relayTurnedOn") : t("git.relayTurnedOff"));
+    setBusy(false);
+  };
+  return (
+    <>
+      {busy ? <Spinner className="shrink-0" /> : null}
+      <Switch
+        id={id}
+        aria-label={label}
+        checked={!git.optedOut}
+        disabled={busy || git.relay.pinned}
+        onCheckedChange={(checked) => {
+          if (checked || !confirmOff) void switchRelay(checked);
+          else setAsking(true);
+        }}
+      />
+      <ConfirmDeleteDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={t("git.offTitle")}
+        description={t("git.offDescription")}
+        confirmLabel={t("git.offConfirm")}
+        cancelLabel={tCommon("cancel")}
+        onConfirm={() => switchRelay(false)}
+      />
+      <ReauthDialog request={reauth} onClose={closeReauth} />
+    </>
+  );
+}
+
+export function AdminGitSection({ overrides }: { overrides: boolean }) {
+  const t = useTranslations("Admin");
+  const queryClient = useQueryClient();
+  const docsHref = useGitRelayDocsHref();
+  const [registering, setRegistering] = useState(false);
+  const query = useGitChannel();
   const git = query.data;
 
   const anchor = adminSectionAnchor(ADMIN_SECTIONS.instanceGit);
@@ -99,19 +156,8 @@ export function AdminGitSection({ overrides }: { overrides: boolean }) {
   if (!git) return <Skeleton className="h-40 rounded-xl" />;
 
   const relayOn = !git.optedOut;
-  const switchRelay = async (on: boolean) => {
-    setBusy("switch");
-    await run(async () => {
-      await setRelay(on);
-      await queryClient.invalidateQueries({ queryKey: GIT_QUERY_KEY });
-      // The variable list and the capabilities show the same change.
-      await queryClient.invalidateQueries({ queryKey: ["admin"] });
-      await queryClient.invalidateQueries({ queryKey: ["admin-capabilities"] });
-    }, on ? t("git.relayTurnedOn") : t("git.relayTurnedOff"));
-    setBusy(null);
-  };
   const register = async () => {
-    setBusy("register");
+    setRegistering(true);
     try {
       const next = await readGit(await fetch("/api/admin/git", {
         method: "POST",
@@ -123,7 +169,7 @@ export function AdminGitSection({ overrides }: { overrides: boolean }) {
       // The section reloads and shows the state it can read.
       await queryClient.invalidateQueries({ queryKey: GIT_QUERY_KEY });
     } finally {
-      setBusy(null);
+      setRegistering(false);
     }
   };
 
@@ -151,20 +197,7 @@ export function AdminGitSection({ overrides }: { overrides: boolean }) {
           htmlFor="admin-git-relay"
           hint={t("git.relayHint")}
           orientation={overrides ? undefined : "vertical"}
-          control={overrides ? (
-            <>
-              {busy === "switch" ? <Spinner className="shrink-0" /> : null}
-              <Switch
-                id="admin-git-relay"
-                checked={relayOn}
-                disabled={busy !== null || git.relay.pinned}
-                onCheckedChange={(checked) => {
-                  if (checked) void switchRelay(true);
-                  else setConfirmOff(true);
-                }}
-              />
-            </>
-          ) : undefined}
+          control={overrides ? <RelaySwitch id="admin-git-relay" git={git} confirmOff /> : undefined}
         >
           <div className="flex flex-col gap-2 text-xs text-muted-foreground">
             <p>{t("git.relaySends")}</p>
@@ -180,7 +213,7 @@ export function AdminGitSection({ overrides }: { overrides: boolean }) {
             )}
           </div>
         </SettingsRow>
-        {usesRelay ? <RelayIdentityRow git={git} busy={busy === "register"} onRegister={register} /> : null}
+        {usesRelay ? <RelayIdentityRow git={git} busy={registering} onRegister={register} /> : null}
         {usesRelay && git.reachability !== "public" ? (
           <SettingsRow
             label={t("git.privateTitle")}
@@ -201,16 +234,6 @@ export function AdminGitSection({ overrides }: { overrides: boolean }) {
           ) : null}
         </SettingsRow>
       </SettingsGroup>
-      <ConfirmDeleteDialog
-        open={confirmOff}
-        onOpenChange={setConfirmOff}
-        title={t("git.offTitle")}
-        description={t("git.offDescription")}
-        confirmLabel={t("git.offConfirm")}
-        cancelLabel={tCommon("cancel")}
-        onConfirm={() => switchRelay(false)}
-      />
-      <ReauthDialog request={reauth} onClose={closeReauth} />
     </>
   );
 }
