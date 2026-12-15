@@ -39,6 +39,7 @@ import {
   MANAGED_SUPABASE_CLI_VERSION,
   dockerDesktopUrl,
   downloadPercent,
+  linuxDockerRoute,
   linuxPrivilegedScript,
   signedByDocker,
   supabaseCliAsset,
@@ -566,9 +567,13 @@ async function installDockerDesktop(ctx: Context, upgrade: boolean): Promise<voi
 async function installAction(action: ToolchainAction, ctx: Context): Promise<void> {
   if (action === "supabase") return installSupabaseCli(ctx);
   if (process.platform === "linux") {
-    // An engine that is slow to answer needs time, not the system's password.
-    if (action === "docker-start" && (await dockerStatus()).state === "unresponsive") return waitForDocker(ctx);
-    // Installing, upgrading, starting and granting are one prompt on Linux.
+    const route = linuxDockerRoute(action, { state: (await dockerStatus()).state, dockerDesktop: dockerDesktopInstalled() });
+    if (route === "wait") return waitForDocker(ctx);
+    if (route === "start") {
+      noteDocker("docker start: Docker Desktop for Linux, started without the system prompt");
+      return startAndWait(ctx);
+    }
+    // Installing, upgrading, starting and granting Docker Engine are one prompt.
     await linuxPrivileged(ctx, action === "docker" || action === "docker-upgrade");
     return waitForDocker(ctx);
   }
