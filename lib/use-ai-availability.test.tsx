@@ -28,9 +28,9 @@ function Harness() {
   return null;
 }
 
-function render(sharedAi: boolean) {
+function render(sharedAi: boolean, sharedAiRoles?: string[]) {
   const client = new QueryClient();
-  client.setQueryData(aiKeysQueryKey, { keys: [], shared_ai: sharedAi });
+  client.setQueryData(aiKeysQueryKey, { keys: [], shared_ai: sharedAi, shared_ai_roles: sharedAiRoles });
   act(() => root.render(createElement(QueryClientProvider, { client }, createElement(Harness))));
 }
 
@@ -53,6 +53,20 @@ describe("useAiAvailability", () => {
     render(true);
     expect(latest!.source).toBe("instance");
     expect(latest!.runs("llm")).toBe(true);
+  });
+
+  it("runs only the roles the instance AI's providers serve (MIN-1182)", () => {
+    // Anthropic alone: Numo, no dictation, no search by meaning.
+    render(true, ["llm"]);
+    expect(latest!.runs("llm")).toBe(true);
+    expect(latest!.runs("transcription")).toBe(false);
+    expect(latest!.runs("embedding")).toBe(false);
+  });
+
+  it("runs every role once the instance AI has a provider for each (MIN-1182)", () => {
+    render(true, ["llm", "embedding", "transcription"]);
+    expect(latest!.runs("transcription")).toBe(true);
+    expect(latest!.runs("embedding")).toBe(true);
   });
 
   it("has no AI while no shared AI serves the account", () => {

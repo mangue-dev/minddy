@@ -24,7 +24,7 @@ import {
   RestartNotice,
   useInstanceVariablesQuery,
   writeInstanceVariable,
-} from "@/components/admin/admin-instance-dashboard";
+} from "@/components/admin/admin-variables-dashboard";
 import { useInstanceOperations } from "@/components/admin/admin-instance-status";
 import type { CapabilityId } from "@/lib/capabilities";
 import type { MessageKey } from "@/lib/i18n-keys";

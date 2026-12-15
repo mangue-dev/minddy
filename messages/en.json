@@ -1029,6 +1029,7 @@
     "contextAdminAi": "Admin: AI",
     "contextAdminTooltip": "Instance admin dashboard in context",
     "contextAdminInstance": "Admin: Instance",
+    "contextAdminVariables": "Admin: Variables",
     "contextFeedbackSelected": "{count, plural, one {# feedback post selected} other {# feedback posts selected}}",
     "contextRoutinesSelected": "{count, plural, one {# routine selected} other {# routines selected}}",
     "contextObjectivesSelected": "{count, plural, one {# objective selected} other {# objectives selected}}",
@@ -3301,6 +3302,7 @@
     "aiProviderTitle": "AI provider",
     "aiProviderMinddy": "minddy Cloud",
     "aiProviderInstance": "Instance AI",
+    "aiRoleNotOnInstance": "The instance AI doesn’t offer this kind of model. Use a provider of your own that does.",
     "aiProviderNone": "No provider",
     "aiProviderChoose": "Choose a provider",
     "aiNoProviderEmpty": "No AI provider is connected. Add an API key to use Numo and the AI features.",
@@ -3491,6 +3493,7 @@
     "aiDecisionEngine_llm": "Language model",
     "aiDecisionEngineDefault": "{engine} (default)",
     "aiDecisionHelp": "Decision models are available on minddy Cloud and OpenRouter only.",
+    "aiDecisionHelpInstanceNoModel": "This instance’s AI has no decision model, so decisions run on a language model. An OpenRouter key of your own gives you decision models.",
     "aiDecisionHelpInstance": "Decision models are available on the instance AI and OpenRouter only.",
     "aiDecisionHelpOwnKeys": "Decision models are available on OpenRouter only.",
     "aiDecisionLoadError": "Could not load the decision settings. Reload settings.",
@@ -5145,7 +5148,8 @@
       "ai": "AI",
       "accounts": "Accounts",
       "costs": "Costs",
-      "instance": "Instance"
+      "instance": "Instance",
+      "variables": "Variables"
     },
     "billing": {
       "title": "Gift a plan",
@@ -5182,6 +5186,7 @@
     "subtitle": "Each card sets the models for one kind of work, for the whole instance. Every choice applies right away.",
     "loadError": "Couldn’t load the configuration.",
     "saved": "Setting saved",
+    "recommendedByMinddy": "Recommended by minddy",
     "fieldDefault": "Default model",
     "byokReasoningInstance": "Instance level",
     "groups": {
@@ -5251,6 +5256,7 @@
         "desc": "The one model answering every AI decision of the instance: Smart Fill, Smart Assign, relations, background screening and the feedback review. Only decision models are listed, and each choice is test-called before it is saved. The confidence threshold was calibrated on Jev, the default model: another model may fall back to the language model more or less often."
       }
     },
+    "decisionModelUnserved": "No provider of this instance runs a decision model, so decisions use the simple tasks model. Add OpenRouter to choose a decision model.",
     "decisionModelErrors": {
       "catalog_unavailable": "The decision model catalog is unavailable. The current model was kept.",
       "not_a_decision_model": "This model is not a decision model. The current model was kept.",
@@ -5449,7 +5455,7 @@
     },
     "health": {
       "title": "Health",
-      "subtitle": "How this instance is doing, its backups and its maintenance.",
+      "subtitle": "How this instance is doing: its features, updates, backups and maintenance.",
       "updated": "Updated {time}",
       "agentStaleTitle": "The host agent stopped reporting",
       "agentStale": "Its last report is from {time}. Check its timer on the server:",
@@ -5503,15 +5509,18 @@
       "diskValueFree": "{free} free",
       "diskLow": "Less than 10% of the disk is free. Backups and uploads may fail.",
       "features": "Features",
-      "featuresHelp": "What the instance configuration turns on. An incomplete feature is missing a variable: set it in the environment file, or in the instance variables below when they are on.",
+      "featuresHelp": "What this instance can do. Each feature is set up where its link leads: the Variables tab, the AI tab or the configuration file.",
+      "featuresWorking": "Working",
+      "featuresOffList": "Off",
+      "featureFix": "Set up",
+      "featureStateOf": "{feature}: {state}",
+      "featureIncomplete": "To finish setting up {feature}, set:",
       "featureState": {
-        "ready": "Ready",
-        "external": "Managed elsewhere",
         "incomplete": "Incomplete",
         "disabled": "Off"
       },
       "missing": "Missing:",
-      "featuresOff": "{count, plural, one {# feature off} other {# features off}}",
+      "missingList": "Missing: {keys}",
       "capabilities": {
         "supabase": "Database and sign-in",
         "storage": "File storage",
@@ -5601,7 +5610,6 @@
       "variablesOffHint": "Set MINDDY_CONFIG_OVERRIDES=1 in the server’s environment file and restart to change the instance variables from this page."
     },
     "instance": {
-      "title": "Instance variables",
       "subtitle": "Configure this instance without editing its files. A value set here overrides the configuration file; remove it to go back to the file.",
       "loadError": "Couldn’t load the instance variables.",
       "searchPlaceholder": "Search variables…",
@@ -5620,7 +5628,11 @@
           "title": "GitHub and GitLab",
           "desc": "Your own forge apps, used instead of or alongside the managed relay."
         },
-        "analytics": {
+        "ai": {
+        "title": "AI models",
+        "desc": "Where the instance’s default models come from, and whether it publishes its own."
+      },
+      "analytics": {
           "title": "Analytics",
           "desc": "Product analytics, only for members who accept them."
         },
@@ -5791,6 +5803,10 @@
         "MINDDY_PUBLIC_CONTACT_EMAIL": {
           "label": "Contact address",
           "desc": "The address shown on public pages for questions about this instance."
+        },
+        "MINDDY_RECOMMENDED_MODELS_URL": {
+          "label": "Recommended models source",
+          "desc": "Where the instance reads the models minddy recommends, used wherever you keep the default model. The read is anonymous and sends nothing about the instance. Enter off to stop it."
         },
         "MINDDY_PUBLISH_MODEL_CONFIG": {
           "label": "Publish the model configuration",
@@ -8092,6 +8108,17 @@
     "changeServer": "Change server",
     "offlineTitle": "You're offline",
     "offlineBody": "Check your connection, then try again."
+  },
+  "DesktopRecovery": {
+    "title": "Recover minddy",
+    "loading": "This page is taking longer to load",
+    "unresponsive": "This window is not responding",
+    "detail": "You can keep waiting or recover this window. Recovering may lose unsaved changes.",
+    "wait": "Wait",
+    "recover": "Recover window",
+    "failedMessage": "This window could not restart",
+    "failedDetail": "Quit and reopen minddy to continue. Unsaved changes may be lost.",
+    "close": "Close"
   },
   "DesktopWelcome": {
     "back": "Back",

@@ -2,7 +2,11 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSemanticIssueCache, useSemanticIssueSearch } from "./use-semantic-issue-search";
+
+const availability = vi.hoisted(() => ({ embedding: true }));
+vi.mock("@/lib/use-ai-availability", () => ({ useSemanticSearchAvailable: () => availability.embedding }));
+
+const { clearSemanticIssueCache, useSemanticIssueSearch } = await import("./use-semantic-issue-search");
 
 /** The picker-side hook (MIN-718): debounced, stale-proof, cached per scope. */
 
@@ -21,6 +25,7 @@ const render = (query: string, projectId: string | null = null) =>
   act(() => root.render(createElement(Probe, { query, projectId })));
 
 beforeEach(() => {
+  availability.embedding = true;
   vi.useFakeTimers();
   clearSemanticIssueCache();
   fetchMock.mockReset();
@@ -37,6 +42,15 @@ afterEach(async () => {
 const answer = (ids: string[]) => ({ ok: true, json: async () => ({ status: "ok", hits: ids.map((id) => ({ id })) }) });
 
 describe("useSemanticIssueSearch", () => {
+  it("never searches by meaning without an embedding model (MIN-1182)", async () => {
+    availability.embedding = false;
+    fetchMock.mockResolvedValue(answer(["a"]));
+    await render("single sign-on login");
+    expect(seen).toEqual({ ids: [], pending: false, answered: false });
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("waits for the debounce, and never asks for an identifier", async () => {
     fetchMock.mockResolvedValue(answer(["a"]));
     await render("MIN-42");

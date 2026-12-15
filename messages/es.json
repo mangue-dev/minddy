@@ -1029,6 +1029,7 @@
     "contextAdminAi": "Admin: IA",
     "contextAdminTooltip": "Panel de administración de la instancia en contexto",
     "contextAdminInstance": "Admin: Instancia",
+    "contextAdminVariables": "Admin: Variables",
     "contextFeedbackSelected": "{count, plural, one {# sugerencia seleccionada} other {# sugerencias seleccionadas}}",
     "contextRoutinesSelected": "{count, plural, one {# rutina seleccionada} other {# rutinas seleccionadas}}",
     "contextObjectivesSelected": "{count, plural, one {# objetivo seleccionado} other {# objetivos seleccionados}}",
@@ -3301,6 +3302,7 @@
     "aiProviderTitle": "Proveedor de IA",
     "aiProviderMinddy": "minddy Cloud",
     "aiProviderInstance": "IA de la instancia",
+    "aiRoleNotOnInstance": "La IA de la instancia no ofrece este tipo de modelo. Usa un proveedor propio que lo ofrezca.",
     "aiProviderNone": "Sin proveedor",
     "aiProviderChoose": "Elige un proveedor",
     "aiNoProviderEmpty": "No hay ningún proveedor de IA conectado. Añade una clave API para usar Numo y las funciones de IA.",
@@ -3491,6 +3493,7 @@
     "aiDecisionEngine_llm": "Modelo de lenguaje",
     "aiDecisionEngineDefault": "{engine} (predeterminado)",
     "aiDecisionHelp": "Los modelos de decisión solo están en minddy Cloud y OpenRouter.",
+    "aiDecisionHelpInstanceNoModel": "La IA de esta instancia no tiene modelo de decisión, así que las decisiones usan un modelo de lenguaje. Con una clave de OpenRouter propia tienes modelos de decisión.",
     "aiDecisionHelpInstance": "Los modelos de decisión solo están en la IA de la instancia y OpenRouter.",
     "aiDecisionHelpOwnKeys": "Los modelos de decisión solo están en OpenRouter.",
     "aiDecisionLoadError": "No se pudieron cargar los ajustes de las decisiones. Vuelve a cargar los ajustes.",
@@ -5145,7 +5148,8 @@
       "ai": "IA",
       "accounts": "Cuentas",
       "costs": "Costes",
-      "instance": "Instancia"
+      "instance": "Instancia",
+      "variables": "Variables"
     },
     "billing": {
       "title": "Regalar un plan",
@@ -5182,6 +5186,7 @@
     "subtitle": "Cada tarjeta fija los modelos de un tipo de trabajo, para toda la instancia. Cada elección se aplica al momento.",
     "loadError": "No se pudo cargar la configuración.",
     "saved": "Ajuste guardado",
+    "recommendedByMinddy": "Recomendado por minddy",
     "fieldDefault": "Modelo predeterminado",
     "byokReasoningInstance": "Nivel de la instancia",
     "groups": {
@@ -5251,6 +5256,7 @@
         "desc": "El único modelo que responde a todas las decisiones de IA de la instancia: Smart Fill, Smart Assign, relaciones, revisión de eventos y revisión de sugerencias. Solo se proponen modelos de decisión, y cada elección se prueba con una llamada antes de guardarse. El umbral de confianza se calibró con Jev: otro modelo puede recurrir al modelo de lenguaje con más o menos frecuencia."
       }
     },
+    "decisionModelUnserved": "Ningún proveedor de esta instancia ejecuta un modelo de decisión, así que las decisiones usan el modelo de tareas simples. Añade OpenRouter para elegir un modelo de decisión.",
     "decisionModelErrors": {
       "catalog_unavailable": "El catálogo de modelos de decisión no está disponible. Se mantiene el modelo actual.",
       "not_a_decision_model": "Este modelo no es un modelo de decisión. Se mantiene el modelo actual.",
@@ -5449,7 +5455,7 @@
     },
     "health": {
       "title": "Estado",
-      "subtitle": "El estado de esta instancia, sus copias de seguridad y su mantenimiento.",
+      "subtitle": "El estado de esta instancia: sus funciones, actualizaciones, copias de seguridad y mantenimiento.",
       "updated": "Actualizado {time}",
       "agentStaleTitle": "El agente del servidor dejó de informar",
       "agentStale": "Su último informe es de {time}. Revisa su temporizador en el servidor:",
@@ -5503,15 +5509,18 @@
       "diskValueFree": "{free} libres",
       "diskLow": "Queda menos del 10 % del disco libre. Las copias de seguridad y las subidas pueden fallar.",
       "features": "Funciones",
-      "featuresHelp": "Lo que activa la configuración de la instancia. A una función incompleta le falta una variable: defínela en el archivo de entorno o en las variables de la instancia de abajo cuando estén activadas.",
+      "featuresHelp": "Lo que puede hacer esta instancia. Cada función se configura donde lleva su enlace: la pestaña Variables, la pestaña IA o el archivo de configuración.",
+      "featuresWorking": "Activas",
+      "featuresOffList": "Desactivadas",
+      "featureFix": "Configurar",
+      "featureStateOf": "{feature}: {state}",
+      "featureIncomplete": "Para terminar de configurar «{feature}», falta:",
       "featureState": {
-        "ready": "Lista",
-        "external": "Gestionada fuera",
-        "incomplete": "Incompleta",
-        "disabled": "Desactivada"
+        "incomplete": "Sin completar",
+        "disabled": "Sin activar"
       },
       "missing": "Falta:",
-      "featuresOff": "{count, plural, one {# función desactivada} other {# funciones desactivadas}}",
+      "missingList": "Falta: {keys}",
       "capabilities": {
         "supabase": "Base de datos e inicio de sesión",
         "storage": "Almacenamiento de archivos",
@@ -5601,7 +5610,6 @@
       "variablesOffHint": "Añade MINDDY_CONFIG_OVERRIDES=1 al archivo de entorno del servidor y reinicia para cambiar las variables de la instancia desde esta página."
     },
     "instance": {
-      "title": "Variables de la instancia",
       "subtitle": "Configura esta instancia sin editar sus archivos. Un valor definido aquí sustituye al del archivo de configuración; elimínalo para volver al archivo.",
       "loadError": "No se pudieron cargar las variables de la instancia.",
       "searchPlaceholder": "Buscar variables…",
@@ -5620,7 +5628,11 @@
           "title": "GitHub y GitLab",
           "desc": "Tus propias apps de GitHub y GitLab, en lugar del servicio de conexión gestionado o además de él."
         },
-        "analytics": {
+        "ai": {
+        "title": "Modelos de IA",
+        "desc": "De dónde vienen los modelos predeterminados de la instancia y si publica los suyos."
+      },
+      "analytics": {
           "title": "Analítica",
           "desc": "La analítica de producto, solo para los miembros que la aceptan."
         },
@@ -5791,6 +5803,10 @@
         "MINDDY_PUBLIC_CONTACT_EMAIL": {
           "label": "Dirección de contacto",
           "desc": "La dirección que aparece en las páginas públicas para preguntas sobre esta instancia."
+        },
+        "MINDDY_RECOMMENDED_MODELS_URL": {
+          "label": "Origen de los modelos recomendados",
+          "desc": "La dirección donde la instancia lee los modelos que minddy recomienda, usados allí donde mantienes el modelo predeterminado. La lectura es anónima y no envía nada sobre la instancia. Escribe off para detenerla."
         },
         "MINDDY_PUBLISH_MODEL_CONFIG": {
           "label": "Publicar la configuración de modelos",
@@ -8092,6 +8108,17 @@
     "changeServer": "Cambiar de servidor",
     "offlineTitle": "No tienes conexión",
     "offlineBody": "Comprueba tu conexión y vuelve a intentarlo."
+  },
+  "DesktopRecovery": {
+    "title": "Recuperar minddy",
+    "loading": "Esta página tarda más de lo normal en cargar",
+    "unresponsive": "Esta ventana no responde",
+    "detail": "Puedes esperar o recuperar esta ventana. Al recuperarla, podrías perder los cambios sin guardar.",
+    "wait": "Esperar",
+    "recover": "Recuperar ventana",
+    "failedMessage": "Esta ventana no se pudo reiniciar",
+    "failedDetail": "Cierra minddy y vuelve a abrirlo para continuar. Los cambios sin guardar podrían perderse.",
+    "close": "Cerrar"
   },
   "DesktopWelcome": {
     "back": "Volver",

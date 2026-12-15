@@ -1,6 +1,6 @@
 "use client";
 
-import type { AiSurface, ByokFeatureModels } from "./ai-surfaces";
+import type { AiModelRole, AiSurface, ByokFeatureModels } from "./ai-surfaces";
 import type { ModelCatalogCapability } from "./model-catalog-capability";
 import type { AgentProviderId } from "./agent-providers";
 import { trackEvent } from "./analytics";
@@ -60,6 +60,8 @@ export interface AiKeysResponse {
    * instance whose usage plan gives the account no instance AI (MIN-864).
    */
   shared_ai?: boolean;
+  /** The model roles the shared AI runs (MIN-1182). */
+  shared_ai_roles?: AiModelRole[];
 }
 
 export async function fetchAiKeysApi(): Promise<AiKeysResponse> {

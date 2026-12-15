@@ -128,6 +128,7 @@ export function parsePageContext(raw: unknown): AssistantPageContext | null {
         : undefined,
     admin:
       obj.admin === "accounts" || obj.admin === "costs" || obj.admin === "ai" || obj.admin === "instance"
+        || obj.admin === "variables"
         ? obj.admin
         // A page opened before the Models tab became AI (MIN-852).
         : obj.admin === "models" ? "ai" : undefined,

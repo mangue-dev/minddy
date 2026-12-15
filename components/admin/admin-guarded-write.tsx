@@ -14,7 +14,7 @@ import { LockPasswordIcon } from "@hugeicons/core-free-icons";
 
 /**
  * Admin writes that ask for a recent second factor (MIN-847, MIN-857): the
- * Instance tab's sensitive variables and the admin role of an account. A
+ * Variables tab's sensitive variables and the admin role of an account. A
  * refusal with `reauth_required` opens a code dialog, then the write runs
  * again.
  */
@@ -107,7 +107,7 @@ export function ReauthDialog({
   request: ReauthRequest | null;
   onClose: () => void;
   errorKeys?: ErrorKeys;
-  /** What the code allows; the Instance tab's wording by default. */
+  /** What the code allows; the Variables tab's wording by default. */
   description?: string;
 }) {
   const t = useTranslations("Admin");

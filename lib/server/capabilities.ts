@@ -56,8 +56,8 @@ export function isCapabilityUnavailableError(error: unknown): error is Capabilit
 
 /**
  * The 503 a route answers when a capability it needs is absent: a sentence
- * for a person, no variable name (the Instance tab of the admin dashboard
- * names those), the stable code and the capability.
+ * for a person, no variable name (the Instance and Variables tabs of the admin
+ * dashboard name those), the stable code and the capability.
  */
 export async function capabilityUnavailableResponse(id: CapabilityId): Promise<NextResponse> {
   const t = await getTranslations("ApiErrors");

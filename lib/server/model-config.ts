@@ -17,10 +17,16 @@ import {
   defaultInstanceAiProvider,
   INSTANCE_AI_PROVIDER_IDS,
   isInstanceAiProvider,
+  savedModelReadsAsOpenRouter,
   type InstanceAiProviderId,
 } from "@/lib/instance-ai-providers";
 import { sharedAiProviders } from "@/lib/managed-services";
 import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
+import {
+  loadRecommendedModelValues,
+  recommendedModelValues,
+  type RecommendedModelValues,
+} from "@/lib/server/recommended-models-remote";
 
 /**
  * Resolving a model setting: the id the administrator chose for the key's
@@ -32,10 +38,16 @@ import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
  * Each role's model runs on a provider of the shared AI (MIN-852), stored
  * beside it (`providerConfigKey`: one for the three language-model tiers, one
  * each for embeddings and speech to text): a model saved without one is an
- * OpenRouter id, and a role left at its default takes the default provider
+ * OpenRouter id when the instance has OpenRouter (an id of no provider it
+ * has otherwise, ignored: MIN-1180), and a role left at its default takes the default provider
  * (`defaultInstanceAiProvider`) with that provider's default model. A role
  * whose provider was removed runs on the default provider instead, so a
  * removed provider never stops every AI feature; the AI tab says so.
+ *
+ * A role or provider default the administrator left empty takes the model
+ * minddy Cloud recommends (MIN-1184, `recommended-models-remote.ts`) before
+ * the registry fallback; a recommended role model only applies on the
+ * provider the recommendation names for it (OpenRouter when it names none).
  */
 
 export interface ResolvedModel {
@@ -56,11 +68,11 @@ export async function resolveConfiguredModel(
   key: string,
   tier?: AiTaskTier | null,
 ): Promise<ResolvedModel> {
-  const cfg = await getAppConfigValues(modelConfigKeys(key, tier)).catch(() => ({}) as Record<
-    string,
-    string | null
-  >);
-  return resolveFromValues(key, cfg, tier);
+  const [cfg, recommended] = await Promise.all([
+    getAppConfigValues(modelConfigKeys(key, tier)).catch(() => ({}) as Record<string, string | null>),
+    loadRecommendedModelValues(),
+  ]);
+  return resolveFromValues(key, cfg, tier, sharedAiProviders(), recommended);
 }
 
 /**
@@ -73,6 +85,7 @@ export function resolveFromValues(
   values: Record<string, string | null | undefined>,
   tier?: AiTaskTier | null,
   configured: readonly InstanceAiProviderId[] = sharedAiProviders(),
+  recommended: RecommendedModelValues = recommendedModelValues(),
 ): ResolvedModel {
   // Every key runs its role's model (MIN-954), a text call type the model of
   // its task tier (MIN-1097): a task's own historical row is no longer read.
@@ -81,21 +94,35 @@ export function resolveFromValues(
   const roleKey = roleModelKey(key, tier);
   let model = firstValue(values, [roleKey, ...legacyKeysOf(roleKey)]);
   if (!getAiConfigField(providerConfigKey(roleKey))) {
-    return { model: model || aiModelFallback(roleKey), provider: "openrouter" };
+    return { model: model || recommended[roleKey] || aiModelFallback(roleKey), provider: "openrouter" };
   }
   const stored = values[providerConfigKey(roleKey)]?.trim();
-  let provider: InstanceAiProviderId = isInstanceAiProvider(stored)
-    ? stored
-    : model ? "openrouter" : defaultInstanceAiProvider(configured, roleKey);
+  const fallback = defaultInstanceAiProvider(configured, roleKey) ?? "openrouter";
+  let provider: InstanceAiProviderId;
+  if (isInstanceAiProvider(stored)) provider = stored;
+  else if (model && savedModelReadsAsOpenRouter(configured)) provider = "openrouter";
+  else {
+    // A model saved without a provider is an OpenRouter id: on an instance
+    // without OpenRouter it would reach a provider that does not know it
+    // (MIN-1180). The role runs its default provider's model instead.
+    provider = fallback;
+    model = "";
+  }
   let providerUnavailable = false;
   if (configured.length > 0 && (!configured.includes(provider) || !providerSupportsModelKey(provider, roleKey))) {
-    provider = defaultInstanceAiProvider(configured, roleKey);
+    provider = fallback;
     model = "";
     providerUnavailable = true;
   }
+  const recommendedProvider = recommended[providerConfigKey(roleKey)] || "openrouter";
+  if (!model && provider === recommendedProvider) model = recommended[roleKey] ?? "";
   if (!model && provider !== "openrouter") {
     const defaultKey = providerDefaultModelKey(provider, roleKey);
-    if (defaultKey) model = firstValue(values, [defaultKey, ...legacyKeysOf(defaultKey)]) || aiModelFallback(defaultKey);
+    if (defaultKey) {
+      model = firstValue(values, [defaultKey, ...legacyKeysOf(defaultKey)]) ||
+        recommended[defaultKey] ||
+        aiModelFallback(defaultKey);
+    }
   }
   return {
     model: model || aiModelFallback(roleKey),

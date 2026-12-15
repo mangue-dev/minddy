@@ -25,6 +25,7 @@ import {
 } from "@/lib/server/anthropic-messages";
 import {
   claudeCapabilities,
+  nativeAnthropicModelId,
   parseClaudeCapabilities,
   rememberClaudeCapabilities,
 } from "@/lib/anthropic-model-capabilities";
@@ -67,7 +68,7 @@ async function ensureClaudeCapabilities(runtime: ResolvedAiRuntime, model: strin
   claudeLookups.set(model, Date.now());
   try {
     const response = await fetchAiProvider("anthropic",
-      `${normalizeBaseUrl(runtime.baseUrl)}/models/${encodeURIComponent(model)}`, {
+      `${normalizeBaseUrl(runtime.baseUrl)}/models/${encodeURIComponent(nativeAnthropicModelId(model))}`, {
         headers: { "x-api-key": runtime.apiKey, "anthropic-version": ANTHROPIC_API_VERSION },
         signal: AbortSignal.timeout(CLAUDE_LOOKUP_TIMEOUT_MS),
       });

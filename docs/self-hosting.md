@@ -135,6 +135,16 @@ Do not configure a Minddy Cloud URL, key, sender address, analytics host, VAPID
 subject, or Apple bundle ID on a third-party instance. An absent optional
 integration stays disabled; it does not fall back to Minddy infrastructure.
 
+The one Minddy Cloud request an instance makes on its own is the read of the
+AI models minddy recommends (MIN-1184): an anonymous `GET` of
+`MINDDY_RECOMMENDED_MODELS_URL`, by default
+`https://www.minddy.app/api/recommended-models`, at most every 6 hours, with a
+4-second timeout and a 64 KB limit. It sends nothing about the instance. The
+file only fills the AI roles an administrator keeps at their default; without
+it, the models built into the release apply. An empty or `off` value turns the
+read off, and another instance's URL reads that instance's published file
+instead (`MINDDY_PUBLISH_MODEL_CONFIG=1` there).
+
 ### Push notifications
 
 A self-hosted instance pushes to browsers without a relay (MIN-856). When the

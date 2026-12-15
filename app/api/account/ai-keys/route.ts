@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { routeUnservedUsages, routedUsagesByKey, sharedAiServesAccount } from "@/lib/server/ai-routes";
 import { surfaceForModelKey } from "@/lib/ai-surfaces";
+import { sharedAiRoles } from "@/lib/managed-services";
 import { randomUUID } from "node:crypto";
 
 import { getAuthedUser } from "@/lib/server/api-auth";
@@ -162,7 +163,9 @@ export async function GET(request: NextRequest) {
       enabled_surfaces: [...new Set((routed.get(row.id) ?? []).map(surfaceForModelKey))],
     })),
   );
-  return NextResponse.json({ keys, shared_ai: sharedAi });
+  // `shared_ai_roles`: the model roles the shared AI runs (MIN-1182), so an
+  // instance AI an administrator changed since the page loaded shows at once.
+  return NextResponse.json({ keys, shared_ai: sharedAi, shared_ai_roles: sharedAiRoles() });
 }
 
 export async function POST(request: NextRequest) {

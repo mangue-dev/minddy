@@ -138,7 +138,8 @@ See [the Auth configuration record](auth-supabase-config.md).
   a separately registered app or test-mode endpoint.
 - **The public changelog** is published to production Storage. Set
   `MINDDY_CHANGELOG_URL` on preview to read production's public changelog, or
-  preview shows the bundled history only.
+  preview shows the bundled history: every release synchronized into the
+  repository after its publication (`npm run changelog:sync-history`).
 - **Accounts are separate.** A production account does not exist on preview.
   The desktop app therefore has no preview channel (MIN-765): it opens
   production, and the team opens preview in a development shell with

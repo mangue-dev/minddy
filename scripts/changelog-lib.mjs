@@ -11,15 +11,29 @@ const NAMES = ["shield", "board", "assistant", "pages", "connections", "activity
 export const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export const MIN_CHANGELOG_VERSION = "0.11.0";
 
+/** Negative, zero or positive as `a` is older than, equal to or newer than `b`. */
+export function compareChangelogVersions(a, b) {
+  const left = a.split(".").map(Number);
+  const right = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (left[i] !== right[i]) return left[i] - right[i];
+  }
+  return 0;
+}
+
 /** Older announcements remain archived but are excluded from the public catalog. */
 export function isSupportedChangelogVersion(version) {
   if (!VERSION_PATTERN.test(version)) return false;
-  const parts = version.split(".").map(Number);
-  const minimum = MIN_CHANGELOG_VERSION.split(".").map(Number);
-  for (let i = 0; i < parts.length; i++) {
-    if (parts[i] !== minimum[i]) return parts[i] > minimum[i];
-  }
-  return true;
+  return compareChangelogVersions(version, MIN_CHANGELOG_VERSION) >= 0;
+}
+
+/**
+ * The releases an instance of `version` may announce: none newer than itself
+ * (MIN-1181). An unreadable version (a development build) bounds nothing.
+ */
+export function releasesUpTo(index, version) {
+  if (!version || !VERSION_PATTERN.test(version)) return index;
+  return index.filter(r => compareChangelogVersions(r.version, version) <= 0);
 }
 
 function assert(condition, message) {

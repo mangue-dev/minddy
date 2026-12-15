@@ -16,5 +16,8 @@ export default defineConfig({
     // The page projection bundle (MIN-295): the projection loads it
     // by path, so it must exist before the first test that passes through it.
     globalSetup: ["test/build-pages-md-setup.ts"],
+    // No test reads minddy Cloud's recommended models over the network
+    // (MIN-1184); the suites that cover the read stub it.
+    env: { MINDDY_RECOMMENDED_MODELS_URL: "" },
   },
 });

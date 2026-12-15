@@ -200,6 +200,17 @@ describe("resolveCapabilities", () => {
     expect(cloud.instanceAi.configured).toBe(false);
   });
 
+  it("names the model roles the instance AI's providers run (MIN-1182)", () => {
+    const env = { ...core, MINDDY_EDITION: "self-hosted" };
+    expect(resolveCapabilities({ ...env, MINDDY_INSTANCE_AI_PROVIDERS: "anthropic" }).instanceAi.roles)
+      .toEqual(["llm"]);
+    expect(resolveCapabilities({ ...env, MINDDY_INSTANCE_AI_PROVIDERS: "anthropic,openai" }).instanceAi.roles)
+      .toEqual(["llm", "embedding", "transcription"]);
+    expect(resolveCapabilities({ ...env, OPENROUTER_API_KEY: "or-key" }).instanceAi.roles)
+      .toEqual(["llm", "embedding", "transcription"]);
+    expect(resolveCapabilities(env).instanceAi.roles).toEqual([]);
+  });
+
   it("reports billed Cloud AI as incomplete without a management key", () => {
     const capabilities = resolveCapabilities({
       ...core,

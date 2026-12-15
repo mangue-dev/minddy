@@ -52,7 +52,7 @@ minddy resolves an `authEmail` capability (`lib/capabilities.ts`). It is on for
 the Cloud edition and for a full profile whose `SMTP_HOST` is a real provider
 rather than the upstream `supabase-mail` placeholder; `MINDDY_AUTH_EMAIL=1` or
 `0` overrides that inference, from the environment file or the admin
-dashboard's Instance tab. The doctor reports the mode.
+dashboard's Variables tab. The doctor reports the mode.
 
 With Auth mail off:
 

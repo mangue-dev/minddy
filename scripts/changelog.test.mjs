@@ -6,6 +6,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { CHANGELOG_LOCALES, validateDraft, validateRelease, validateIndex, toIndexEntry, isSupportedChangelogVersion } from "./changelog-lib.mjs";
 import { publishRelease, createStorage } from "./changelog-publish.mjs";
+import { syncHistory } from "./changelog-sync-history.mjs";
 const read = file => JSON.parse(readFileSync(new URL(`../content/changelog/${file}`, import.meta.url), "utf8"));
 const seed = read("releases/0.11.0.json");
 const draft = () => {
@@ -30,10 +31,12 @@ test("historical migration retains every feature since 0.11.0 and preserves its 
   const index = validateIndex(read("index.json"));
   const legacy = read("legacy.json");
   const releases = index.map(r => validateRelease(read(`releases/${r.version}.json`)));
-  const features = releases.flatMap(r => r.features);
   const evidence = read("backfill-evidence.json");
   const retainedIds = new Set(evidence.mappings.filter(m => isSupportedChangelogVersion(m.version)).map(m => m.id));
-  assert.deepEqual(index.map(r => r.version), ["0.11.0"]);
+  // Versions after 0.11.0 come from publication (`changelog-sync-history.mjs`), not the backfill.
+  const backfilled = releases.filter(r => r.version === "0.11.0");
+  const features = backfilled.flatMap(r => r.features);
+  assert.equal(index.at(-1).version, "0.11.0");
   assert.equal(features.length, retainedIds.size);
   assert.equal(new Set(features.map(f => f.id)).size, retainedIds.size);
   for (const original of legacy.filter(f => retainedIds.has(f.id))) {
@@ -165,4 +168,38 @@ test("the storage API's wrapped not-found responses are safe during first public
   const storage = createStorage({ base: "https://storage.example.test", token: "test" }, async () =>
     Response.json({ statusCode: "404", error: "not_found", message: "Object not found" }, { status: 400 }));
   assert.equal(await storage.index(), null);
+});
+
+test("history sync adds published releases up to the package version, verified (MIN-1181)", async () => {
+  const release = (version, publishedAt, id) => {
+    const value = structuredClone(seed);
+    Object.assign(value, { version, publishedAt, layout: "compact" });
+    value.features = [{ ...structuredClone(seed.features[0]), id }];
+    return value;
+  };
+  const next = release("0.12.0", "2026-10-10T12:00:00Z", "sync-next");
+  const later = release("0.13.0", "2026-10-20T12:00:00Z", "sync-later");
+  const local = [toIndexEntry(seed)];
+  const remote = [later, next, seed].map(toIndexEntry);
+  const readRelease = async version => [next, later].find(r => r.version === version);
+  const result = await syncHistory({ localIndex: local, remoteIndex: remote, readRelease, upTo: "0.12.0" });
+  assert.deepEqual(result.index.map(r => r.version), ["0.12.0", "0.11.0"]);
+  assert.deepEqual(result.releases.map(r => r.version), ["0.12.0"]);
+  assert.deepEqual(result.metadata, { lastPublishedDate: "2026-10-10" });
+  // Content that disagrees with its publication record is refused.
+  const tampered = async () => ({ ...next, copy: { ...next.copy, en: { title: "Other", summary: "Other" } } });
+  await assert.rejects(syncHistory({ localIndex: local, remoteIndex: remote, readRelease: tampered, upTo: "0.12.0" }), /publication record/);
+  // A checked-in version that differs from the catalog is refused too.
+  const diverged = [{ ...toIndexEntry(seed), deploymentId: 1 }];
+  await assert.rejects(syncHistory({ localIndex: diverged, remoteIndex: remote, readRelease, upTo: "0.13.0" }), /differs/);
+});
+
+test("the checked-in history covers every published version through the package version", () => {
+  const index = validateIndex(read("index.json"));
+  const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+  for (const entry of index) {
+    assert.deepEqual(toIndexEntry(validateRelease(read(`releases/${entry.version}.json`))), entry, entry.version);
+  }
+  assert.ok(index.some(r => r.version === version) || !readdirSync(new URL("../content/changelog/drafts/", import.meta.url)).includes(`${version}.json`),
+    `v${version} has a draft but is missing from the history: run node scripts/changelog-sync-history.mjs after publication`);
 });

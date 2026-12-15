@@ -14,6 +14,7 @@
  * the admin dashboard (client). The fetch itself lives server-side.
  */
 import { dedupeModelVariants } from "@/lib/model-variants";
+import { nativeAnthropicModelId } from "@/lib/anthropic-model-capabilities";
 import { BYOK_MODEL_KEYS, type ByokModelKey } from "@/lib/ai-surfaces";
 import type { ModelCatalogCapability } from "@/lib/model-catalog-capability";
 import {
@@ -33,6 +34,20 @@ const VENDOR_PREFIXES: Record<ByokCatalogProvider, string> = {
   openai: "openai/",
   anthropic: "anthropic/",
   google: "google/",
+};
+
+/**
+ * What each provider's own API serves of the models OpenRouter files under its
+ * name. OpenRouter's vendor segment is the AUTHOR, not the host: OpenAI's
+ * open-weight models (`gpt-oss-120b`, `whisper-large-v3-turbo`) run on Groq,
+ * DeepInfra and others, never on api.openai.com, which answers 404. Google's
+ * Gemini API does serve its open Gemma models, but not Chirp, a Cloud Speech
+ * model of Vertex AI that an AI Studio key cannot reach.
+ */
+const NATIVE_API: Record<ByokCatalogProvider, { openWeights: boolean; notServed?: RegExp }> = {
+  openai: { openWeights: false },
+  anthropic: { openWeights: false },
+  google: { openWeights: true, notServed: /^chirp(?:-|$)/i },
 };
 
 /** Non-conversational names excluded only from text-model pickers. */
@@ -62,6 +77,8 @@ export interface ByokCatalogSourceModel {
   textOutput?: boolean;
   /** Output capabilities published by OpenRouter. */
   outputModalities?: string[];
+  /** Public weights: hosts other than the author may be the only ones to serve it. */
+  openWeight?: boolean;
 }
 
 export interface ByokCatalogEntry {
@@ -73,8 +90,12 @@ export interface ByokCatalogEntry {
 
 /**
  * The provider's native models, derived from an OpenRouter-shaped list:
- * filtered on the vendor prefix and requested capability, cleared of routers
- * and version duplicates, then stripped of the prefix.
+ * filtered on the vendor prefix and requested capability, cleared of routers,
+ * of OpenRouter's routing variants (`:free`, `:tee`, `:batch`…, never part of
+ * a native id), of what the provider's own API does not serve (`NATIVE_API`)
+ * and of version duplicates, then stripped of the prefix. Anthropic's ids get
+ * their native dashes back (`claude-sonnet-5.5` → `claude-sonnet-5-5`); the
+ * OpenAI and Gemini APIs spell their ids as OpenRouter does.
  */
 export function byokModelsForProvider(
   models: readonly ByokCatalogSourceModel[],
@@ -82,10 +103,12 @@ export function byokModelsForProvider(
   capability: ModelCatalogCapability = "text",
 ): ByokCatalogEntry[] {
   const prefix = VENDOR_PREFIXES[provider];
+  const native = NATIVE_API[provider];
   return dedupeModelVariants(
     models
       .filter((m) => {
         if (m.router === true) return false;
+        if (m.openWeight === true && !native.openWeights) return false;
         if (capability === "transcription") {
           return m.outputModalities?.includes("transcription") === true;
         }
@@ -95,10 +118,15 @@ export function byokModelsForProvider(
         return m.textOutput !== false;
       })
       .filter((m) => m.id.startsWith(prefix))
+      .filter((m) => !m.id.includes(":", prefix.length))
+      .filter((m) => !native.notServed?.test(m.id.slice(prefix.length)))
       .filter((m) => capability !== "text" || !NON_CHAT_RE.test(m.id.slice(prefix.length)))
       // Same Chat Completions limit as the account listings (MIN-979).
       .filter((m) => capability !== "text" || !NOT_ON_CHAT_COMPLETIONS_RE.test(m.id.slice(prefix.length)))
-      .map((m) => ({ id: m.id.slice(prefix.length), name: m.name ?? m.id })),
+      .map((m) => {
+        const id = m.id.slice(prefix.length);
+        return { id: provider === "anthropic" ? nativeAnthropicModelId(id) : id, name: m.name ?? m.id };
+      }),
   ).sort((a, b) => a.id.localeCompare(b.id));
 }
 

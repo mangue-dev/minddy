@@ -15,7 +15,7 @@ const RESEND_URL = "https://api.resend.com/emails";
 /**
  * Tells every administrator that an instance variable changed (MIN-847): an
  * inbox notification always, an email too when the instance sends email.
- * Neither names the variable nor its value — the history of the Instance tab
+ * Neither names the variable nor its value — the history of the Variables tab
  * does, behind the admin check. A silent change is the risk this answers: a
  * hijacked administrator session swapping a key would show in every
  * administrator's inbox.
@@ -60,7 +60,7 @@ async function emailRecipients(actorId: string, recipients: Array<{ id: string; 
     const metadata = (await service.auth.admin.getUserById(recipient.id)).data?.user?.user_metadata;
     const locale: Locale = supportedLocaleForTag(typeof metadata?.locale === "string" ? metadata.locale : null) ?? defaultLocale;
     const t = await getTranslations({ locale, namespace: "Admin" });
-    const link = `${SITE_URL}/admin?tab=instance`;
+    const link = `${SITE_URL}/admin?tab=variables`;
     const response = await fetch(RESEND_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },

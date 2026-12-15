@@ -76,3 +76,13 @@ export function claudeCapabilities(model: string): ClaudeThinkingCapabilities | 
 export function resetClaudeCapabilities(): void {
   capabilitiesByModel.clear();
 }
+
+/**
+ * The id Anthropic's own API accepts. Its ids write versions with dashes
+ * (`claude-sonnet-5-5`) where OpenRouter, the source of the provider
+ * catalogs, writes a dot (`claude-sonnet-5.5`); Anthropic answers 404 to the
+ * dotted form. Ids already native are returned unchanged.
+ */
+export function nativeAnthropicModelId(model: string): string {
+  return model.replace(/(?<=-)(\d+)\.(\d+)(?=-|$)/g, "$1-$2");
+}

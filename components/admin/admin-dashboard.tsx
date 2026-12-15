@@ -1,7 +1,13 @@
 "use client";
 
 import { PAGE_SCROLL } from "@/components/page-heading";
-import { BotIcon, DollarCircleIcon as CircleDollarSign, ServerStack01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import {
+  BotIcon,
+  DollarCircleIcon as CircleDollarSign,
+  ServerStack01Icon,
+  SlidersHorizontalIcon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
@@ -21,6 +27,7 @@ import { useAssistantContext } from "@/lib/assistant-panel-context";
 import {
   DEFAULT_ADMIN_TAB,
   adminSectionVisible,
+  movedToVariablesTab,
   resolveAdminTab,
   visibleAdminTabs,
   type AdminTabId,
@@ -45,6 +52,10 @@ const AdminInstanceDashboard = dynamic(
   () => import("./admin-instance-dashboard").then((module) => module.AdminInstanceDashboard),
   { loading: PanelLoading },
 );
+const AdminVariablesDashboard = dynamic(
+  () => import("./admin-variables-dashboard").then((module) => module.AdminVariablesDashboard),
+  { loading: PanelLoading },
+);
 const AdminModelsDashboard = dynamic(
   () => import("./admin-models-dashboard").then((module) => module.AdminModelsDashboard),
   { loading: PanelLoading },
@@ -56,8 +67,10 @@ const AdminCostsDashboard = dynamic(
 
 /**
  * Shell of `/admin`: the administration of ONE instance (MIN-90, MIN-829).
- * Three tabs: “Accounts” (how many there are, and support on one of them),
- * “Costs” (what the AI providers cost) and “Models” (which model does what).
+ * Tabs: “Accounts” (how many there are, and support on one of them),
+ * “Costs” (what the AI providers cost), “AI” (which model does what),
+ * “Instance” (how the server is doing) and, on a self-hosted instance,
+ * “Variables” (its configuration, MIN-1185).
  *
  * The tab values of earlier releases still open the right screen
  * (`resolveAdminTab`, lib/admin-tabs.ts): `?tab=finances` is a CONTRACT, the
@@ -84,6 +97,7 @@ const ICONS: Record<AdminTab, AppIcon> = {
   costs: CircleDollarSign,
   ai: BotIcon,
   instance: ServerStack01Icon,
+  variables: SlidersHorizontalIcon,
 };
 
 /** The content column: the page content width shared by every centred page
@@ -162,17 +176,27 @@ export function AdminDashboard() {
 
   const rawTab = searchParams.get("tab");
   const requested = resolveAdminTab(rawTab);
-  const instanceOverrides = capabilities.instanceOverrides;
   const cloudInstance = capabilities.cloud;
+  // Unknown until the capabilities arrive: the Variables tab stays meanwhile.
+  const cloudKnown = capabilities.statuses ? cloudInstance : null;
   const visibleTabs = useMemo(
-    () => visibleAdminTabs(openRouterLinked),
-    [openRouterLinked],
+    () => visibleAdminTabs(openRouterLinked, cloudKnown),
+    [openRouterLinked, cloudKnown],
   );
   const active: AdminTab = requested && visibleTabs.includes(requested) ? requested : DEFAULT_TAB;
 
   // A tab value of an earlier release (`finances`, `overview`, `users`) is
   // rewritten to the tab that replaced it, so the address bar names it.
   useEffect(() => {
+    // A link to the variables of the Instance tab (MIN-1185) opens their tab,
+    // on the same row.
+    if (movedToVariablesTab(requested, window.location.hash)) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("tab", "variables");
+      const hash = window.location.hash === "#instance-variables" ? "" : window.location.hash;
+      router.replace(`${pathname}?${params}${hash}`, { scroll: false });
+      return;
+    }
     if (!rawTab || !requested || rawTab === requested) return;
     const params = new URLSearchParams(searchParams.toString());
     if (requested === DEFAULT_TAB) params.delete("tab");
@@ -200,8 +224,8 @@ export function AdminDashboard() {
 
   const sections = useAdminSections();
   const searchableSections = useMemo(
-    () => sections.filter((section) => adminSectionVisible(section, visibleTabs, { overrides: instanceOverrides, cloud: cloudInstance })),
-    [sections, visibleTabs, instanceOverrides, cloudInstance],
+    () => sections.filter((section) => adminSectionVisible(section, visibleTabs, { cloud: cloudInstance })),
+    [sections, visibleTabs, cloudInstance],
   );
   const matches = useMemo(() => {
     if (!query.trim()) return [];
@@ -347,6 +371,7 @@ export function AdminDashboard() {
               {active === "costs" && <AdminCostsDashboard />}
               {active === "ai" && <AdminModelsDashboard />}
               {active === "instance" && <AdminInstanceDashboard />}
+              {active === "variables" && <AdminVariablesDashboard />}
             </AdminHeaderSlotContext.Provider>
           </div>
         </PageScroll>

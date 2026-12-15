@@ -174,6 +174,37 @@ function matchesHost(host, rule) {
   return rule.startsWith(".") ? host.endsWith(rule) : host === rule;
 }
 
+// The one minddy Cloud request a self-hosted server makes (MIN-1184, the
+// MIN-406 exception): an anonymous GET of the public recommended-models file.
+// On by default; an empty or `off` MINDDY_RECOMMENDED_MODELS_URL turns it off.
+// Mirrors `recommendedModelsUrl` in lib/server/recommended-models-remote.ts.
+export const DEFAULT_RECOMMENDED_MODELS_URL = "https://www.minddy.app/api/recommended-models";
+
+export function recommendedModelsEndpoint(env) {
+  const raw = env.MINDDY_RECOMMENDED_MODELS_URL;
+  const value = raw === undefined ? DEFAULT_RECOMMENDED_MODELS_URL : raw.trim();
+  if (!value || value.toLowerCase() === "off") return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return { host: normalizeHost(url.hostname), path: url.pathname };
+  } catch {
+    return null;
+  }
+}
+
+function isRecommendedModelsRead(policy, source, request) {
+  const endpoint = policy.recommendedModels;
+  if (!endpoint || source !== "server" || typeof request?.url !== "string") return false;
+  try {
+    const url = new URL(request.url);
+    const method = String(request.method ?? "GET").toUpperCase();
+    return method === "GET" && normalizeHost(url.hostname) === endpoint.host && url.pathname === endpoint.path && !url.search;
+  } catch {
+    return false;
+  }
+}
+
 export function providerForHost(host) {
   const normalized = normalizeHost(host);
   return Object.entries(EGRESS_PROVIDER_HOSTS).find(([, hosts]) => hosts.some((rule) => matchesHost(normalized, rule)))?.[0] ?? null;
@@ -219,6 +250,7 @@ export function createEgressPolicy({ profile = "minimal", allowedHosts = [], env
   }
   return {
     profile,
+    recommendedModels: recommendedModelsEndpoint(env),
     requiredHosts: [...new Set(requiredHosts)],
     operatorHosts: [...new Set([...operatorHosts, ...configuredHosts])],
     deniedProviders: Object.keys(EGRESS_PROVIDER_HOSTS).filter((provider) => provider !== "minddy" && ![...operatorHosts, ...configuredHosts].some((host) => providerForHost(host) === provider)),
@@ -259,6 +291,9 @@ export function assessEgress(policy, observation) {
     if (!EGRESS_SOURCES.includes(source)) {
       return { index, source, host, decision: "blocked", reason: "unknown source" };
     }
+    if (isRecommendedModelsRead(policy, source, request)) {
+      return { index, source, host, decision: "allowed", reason: "recommended models read (MIN-406 exception)" };
+    }
     const provider = providerForHost(host);
     if (provider === "minddy") return { index, source, host, decision: "blocked", reason: "Minddy Cloud is forbidden" };
     // Configuration URLs describe the deployment, not an implicit opt-in to a
@@ -290,6 +325,7 @@ export function buildEgressReport(assessment, generatedAt) {
 - Result: **${assessment.passed ? "PASS" : "BLOCKED"}**
 - Capture sources: ${assessment.missingSources.length === 0 ? "browser, server, scheduler, and container" : `missing ${assessment.missingSources.join(", ")}`}
 - Deployment dependencies: ${assessment.policy.requiredHosts.map((host) => `\`${host}\``).join(", ")}
+- Recommended models read: ${assessment.policy.recommendedModels ? `\`${assessment.policy.recommendedModels.host}\` (server, anonymous GET)` : "off"}
 - Operator-declared providers: ${assessment.policy.operatorHosts.length === 0 ? "None." : assessment.policy.operatorHosts.map((host) => `\`${host}\``).join(", ")}
 - Disabled providers: ${assessment.policy.deniedProviders.join(", ") || "None."}
 

@@ -1,9 +1,11 @@
 import { resolveDeploymentEdition } from "@/lib/env";
 import { readPlatformApiKey } from "@/lib/platform-key";
 import type { SharedAiSource } from "@/lib/shared-ai";
+import { AI_MODEL_ROLES, type AiModelRole } from "@/lib/ai-surfaces";
 import {
   INSTANCE_AI_PROVIDERS_ENV,
   instanceAiProvidersIn,
+  instanceAiRoles,
   type InstanceAiProviderId,
 } from "@/lib/instance-ai-providers";
 
@@ -146,6 +148,17 @@ export function sharedAiSource(): SharedAiSource | null {
 /** The providers the shared AI runs on, in preference order (MIN-852). */
 export function sharedAiProviders(): InstanceAiProviderId[] {
   return managedServices().aiProviders;
+}
+
+/**
+ * The model roles the shared AI runs (MIN-1182): every role for minddy
+ * Cloud's plan AI, the roles its providers offer for an instance AI, none
+ * without a shared AI.
+ */
+export function sharedAiRoles(): AiModelRole[] {
+  const services = managedServices();
+  if (services.sharedAi === "cloud_plan") return [...AI_MODEL_ROLES];
+  return services.sharedAi === "instance" ? instanceAiRoles(services.aiProviders) : [];
 }
 
 export function isSharedAiEnabled(): boolean {

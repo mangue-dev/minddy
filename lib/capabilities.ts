@@ -30,6 +30,8 @@ export interface CapabilityStatus {
   configured: boolean;
   missing: string[];
   diagnostic: string;
+  /** The model roles the instance AI runs (MIN-1182); only on `instanceAi`. */
+  roles?: AiModelRole[];
 }
 
 export type CapabilityEnvironment = Record<string, string | undefined>;
@@ -40,7 +42,8 @@ import {
   resolveForgeRelayConfig,
 } from "@/lib/forge-relay";
 import { isLoopbackOrigin } from "@/lib/local-owner-admin";
-import { instanceAiProvidersIn } from "@/lib/instance-ai-providers";
+import type { AiModelRole } from "@/lib/ai-surfaces";
+import { instanceAiProvidersIn, instanceAiRoles } from "@/lib/instance-ai-providers";
 import { resolveVapidSubject, resolveWebPushKeySource } from "@/lib/web-push-config";
 
 /**
@@ -296,14 +299,17 @@ export function resolveCapabilities(env: CapabilityEnvironment): Record<Capabili
         state: "disabled",
         diagnostic: "Minddy Cloud serves its plan AI (managedAi) instead of an instance AI.",
       })
-    : status({
-        id: "instanceAi",
-        requirement: "optional",
-        state: instanceAiProviders.length > 0 ? "ready" : "disabled",
-        diagnostic: instanceAiProviders.length > 0
-          ? `The instance AI is on (${instanceAiProviders.join(", ")}): every account can use it; personal provider keys remain an alternative.`
-          : "No instance AI: each account adds its own AI provider key. Add a provider in Administration → AI (or set OPENROUTER_API_KEY) to share one with every account.",
-      });
+    : {
+        ...status({
+          id: "instanceAi",
+          requirement: "optional",
+          state: instanceAiProviders.length > 0 ? "ready" : "disabled",
+          diagnostic: instanceAiProviders.length > 0
+            ? `The instance AI is on (${instanceAiProviders.join(", ")}): every account can use it; personal provider keys remain an alternative.`
+            : "No instance AI: each account adds its own AI provider key. Add a provider in Administration → AI (or set OPENROUTER_API_KEY) to share one with every account.",
+        }),
+        roles: instanceAiRoles(instanceAiProviders),
+      };
 
   const clientAnalytics = present(env, "MINDDY_PUBLIC_POSTHOG_KEY") &&
     present(env, "MINDDY_PUBLIC_POSTHOG_HOST");

@@ -18,6 +18,8 @@ const h = vi.hoisted(() => ({
   // The account's usage plan on a self-hosted instance (MIN-864).
   planAccess: true,
   planBudget: true,
+  // The providers the shared AI runs on (MIN-1183).
+  sharedProviders: ["openrouter"] as string[],
 }));
 
 vi.mock("@/lib/server/app-config", () => ({
@@ -25,7 +27,12 @@ vi.mock("@/lib/server/app-config", () => ({
 }));
 vi.mock("@/lib/managed-services", () => {
   const sharedAiSource = () => (h.instance ? "instance" : h.managed ? "cloud_plan" : null);
-  return { isManagedAiEnabled: () => h.managed, sharedAiSource, isSharedAiEnabled: () => sharedAiSource() !== null };
+  return {
+    isManagedAiEnabled: () => h.managed,
+    sharedAiSource,
+    sharedAiProviders: () => (sharedAiSource() === null ? [] : h.sharedProviders),
+    isSharedAiEnabled: () => sharedAiSource() !== null,
+  };
 });
 vi.mock("@/lib/server/model-config", () => ({
   resolveConfiguredModel: async () => ({ model: "typesafe/jev-1.13" }),
@@ -118,7 +125,21 @@ describe("decisionRouteFrom", () => {
   it("defaults to a key that can answer when the instance has no minddy Cloud", () => {
     const selfHosted = { ...CONTEXT, managed: false, llmProvider: "anthropic" as const };
     expect(decisionRouteFrom(selfHosted, NONE).provider).toBe("openrouter");
-    expect(decisionRouteFrom({ ...selfHosted, providers: ["anthropic"] }, NONE).provider).toBeNull();
+    // Nothing runs the decision model: the language model answers (MIN-1183).
+    expect(decisionRouteFrom({ ...selfHosted, providers: ["anthropic"] }, NONE))
+      .toMatchObject({ engine: "llm", provider: "anthropic" });
+    expect(decisionRouteFrom({ ...selfHosted, providers: [] }, NONE).provider).toBeNull();
+  });
+
+  it("decides on the language model when the instance AI has no OpenRouter (MIN-1183)", () => {
+    const anthropicOnly = { ...CONTEXT, providers: [] as const, sharedProviders: ["anthropic" as const] };
+    expect(decisionRouteFrom(anthropicOnly, NONE)).toMatchObject({ engine: "llm", provider: "minddy" });
+    // Even when the account itself asked for the decision model.
+    expect(decisionRouteFrom(anthropicOnly, { ...NONE, engine: "model" }).engine).toBe("llm");
+    // An OpenRouter key of the account still runs the decision model, and the
+    // instance AI is never named for an engine it cannot run.
+    expect(decisionRouteFrom({ ...anthropicOnly, providers: ["openrouter"] }, NONE))
+      .toMatchObject({ engine: "model", provider: "openrouter" });
   });
 
   it("falls back to the default when a chosen key cannot serve the engine, or is gone", () => {
@@ -152,7 +173,8 @@ describe("resolveDecisionRoute", () => {
     // Its own OpenRouter key answers instead; without one, nobody does.
     await expect(resolveDecisionRoute("user-1")).resolves.toMatchObject({ provider: "openrouter" });
     h.keys = [{ provider: "anthropic", validated_at: "2026-11-01" }];
-    await expect(resolveDecisionRoute("user-1")).resolves.toMatchObject({ provider: null });
+    // Without one, the language model answers on its own key (MIN-1183).
+    await expect(resolveDecisionRoute("user-1")).resolves.toMatchObject({ engine: "llm", provider: "anthropic" });
     // A language model the account chose on the instance AI moves to its own key.
     h.preference = { engine: "llm", provider: "minddy", model: null, model_engine: null };
     await expect(resolveDecisionRoute("user-1")).resolves.toMatchObject({ engine: "llm", provider: "anthropic" });
@@ -179,6 +201,29 @@ describe("decision settings", () => {
     const settings = await getDecisionSettings("user-1");
     expect(settings.providers.map((option) => option.id)).toEqual(["openrouter"]);
     expect(settings.provider).toBe("openrouter");
+  });
+
+  it("follows an instance without a decision model, and lets an OpenRouter key bring one back (MIN-1183)", async () => {
+    h.managed = false;
+    h.instance = true;
+    h.sharedProviders = ["anthropic"];
+    try {
+      const settings = await getDecisionSettings("user-1");
+      expect(settings).toMatchObject({
+        instance_engine: "llm", current_engine: "llm", engines: ["model", "llm"], shared_engines: ["llm"],
+      });
+      expect(settings.providers.map((option) => option.id)).toEqual(["minddy", "openrouter", "anthropic"]);
+      // The decision model runs on the account's own OpenRouter key only.
+      const asModel = await updateDecisionSettings("user-1", { engine: "model" });
+      expect(asModel).toMatchObject({ current_engine: "model", provider: "openrouter" });
+      expect(asModel.providers.map((option) => option.id)).toEqual(["openrouter"]);
+      // Without one, only the language model is offered.
+      h.keys = [];
+      h.preference = null;
+      expect((await getDecisionSettings("user-1")).engines).toEqual(["llm"]);
+    } finally {
+      h.sharedProviders = ["openrouter"];
+    }
   });
 
   it("refuses a provider that cannot answer the engine", async () => {

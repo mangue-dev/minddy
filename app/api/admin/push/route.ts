@@ -24,7 +24,7 @@ import { resolveVapidSubject, resolveWebPushKeySource } from "@/lib/web-push-con
  * POST { action: "regenerate" }: replaces the instance's own pair. Every
  * browser must then subscribe again, which the app does when it next opens.
  * Refused while the environment file supplies the pair. Like the other
- * secrets of the Instance tab, it needs a second factor presented in the last
+ * secrets of the admin dashboard, it needs a second factor presented in the last
  * minutes, and it reaches every administrator's inbox.
  */
 

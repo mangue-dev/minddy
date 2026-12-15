@@ -125,7 +125,16 @@ const ids = records.flatMap(r => r.features.map(f => f.id));
 if (new Set(ids).size !== legacy.length || ids.length !== legacy.length) throw new Error("Backfill must cover each legacy entry exactly once");
 const retained = records.filter(r => isSupportedChangelogVersion(r.version));
 const retainedCount = retained.reduce((count, r) => count + r.features.length, 0);
-const index = validateIndex(retained.map(toIndexEntry));
+// Releases published after the backfill join the history through
+// `changelog-sync-history.mjs` (MIN-1181); regenerating keeps them as they are.
+let synced = [];
+try {
+  const current = validateIndex(JSON.parse(await readFile(path.join(folder, "index.json"), "utf8")));
+  const generated = new Set(records.map(r => r.version));
+  synced = current.filter(r => !generated.has(r.version));
+} catch { /* First backfill: nothing synced yet. */ }
+const index = validateIndex([...retained.map(toIndexEntry), ...synced]
+  .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)));
 const uncertainties = evidence.mappings.filter(m => m.firstPublicationUncertain && isSupportedChangelogVersion(m.version)).map(m => ({
   id: m.id, originalImplementationDate: legacy.find(e => e.id === m.id).implementationDate,
   firstConfirmedVersion: m.version,
@@ -133,7 +142,7 @@ const uncertainties = evidence.mappings.filter(m => m.firstPublicationUncertain 
 }));
 const outputs = new Map(retained.map(r => [`releases/${r.version}.json`, r]));
 outputs.set("index.json", index);
-outputs.set("metadata.json", { lastPublishedDate: records[0].publishedAt.slice(0, 10) });
+outputs.set("metadata.json", { lastPublishedDate: (index[0] ?? records[0]).publishedAt.slice(0, 10) });
 outputs.set("backfill-report.json", { legacyCount: legacy.length, migratedCount: retainedCount,
   excludedCount: ids.length - retainedCount, minimumVersion: MIN_CHANGELOG_VERSION,
   releaseCount: retained.length, uncertainties, unresolvedDeploymentIds: evidence.unresolvedDeploymentIds });

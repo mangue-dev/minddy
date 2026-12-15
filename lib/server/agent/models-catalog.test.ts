@@ -29,6 +29,7 @@ function entry(over: Partial<OpenRouterModelInfo> & { id: string }): OpenRouterM
     outputModalities: ["text"],
     textOutput: true,
     router: false,
+    openWeight: false,
     tools: true,
     pricing: { inputUsdPerMTok: 1, outputUsdPerMTok: 5 },
     reasoning: null,

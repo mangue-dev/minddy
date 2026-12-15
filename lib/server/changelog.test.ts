@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { getChangelogFeature, getChangelogIndex, getChangelogPage, getChangelogRelease } from "./changelog";
+import { embeddedHistory, getChangelogFeature, getChangelogIndex, getChangelogPage, getChangelogRelease } from "./changelog";
 import index from "@/content/changelog/index.json";
 import legacy from "@/content/changelog/legacy.json";
 const release = JSON.parse(readFileSync("content/changelog/releases/0.11.0.json", "utf8"));
@@ -16,17 +16,31 @@ describe("public changelog content", () => {
   });
   it("includes ready-to-open details in one locale and omits private evidence", async () => {
     unavailable();
-    const first = await getChangelogPage("fr");
-    expect(first.releases).toHaveLength(1);
-    expect(first.releases[0].version).toBe("0.11.0");
-    expect(first.next).toBeNull();
-    expect(first.releases[0].title).toBe("Un espace plus privé et mieux connecté");
-    expect(first.releases[0].features[0]).not.toHaveProperty("copy");
-    expect(first.releases[0].features[0].details).toEqual(release.features[0].copy.fr.details);
-    expect(first.releases[0].features[0]).not.toHaveProperty("summary");
-    expect(first.releases[0]).not.toHaveProperty("evidence");
-    expect(Buffer.byteLength(JSON.stringify(first))).toBeLessThan(48 * 1024);
+    const pages = [];
+    let after: string | undefined;
+    do {
+      const page = await getChangelogPage("fr", after);
+      pages.push(page);
+      after = page.next ?? undefined;
+    } while (after);
+    const oldest = pages.at(-1)!.releases.at(-1)!;
+    expect(oldest.version).toBe("0.11.0");
+    expect(oldest.title).toBe("Un espace plus privé et mieux connecté");
+    expect(oldest.features[0]).not.toHaveProperty("copy");
+    expect(oldest.features[0].details).toEqual(release.features[0].copy.fr.details);
+    expect(oldest.features[0]).not.toHaveProperty("summary");
+    expect(oldest).not.toHaveProperty("evidence");
+    for (const page of pages) expect(Buffer.byteLength(JSON.stringify(page))).toBeLessThan(48 * 1024);
     await expect(getChangelogPage("fr", "99.0.0")).rejects.toThrow("Unknown changelog cursor");
+  });
+  it("shows every release published up to the instance's version without a catalog (MIN-1181)", async () => {
+    unavailable();
+    expect(index.map(r => r.version)).toContain("0.50.0");
+    expect((await getChangelogIndex()).map(r => r.version)).toEqual(index.map(r => r.version));
+    expect(embeddedHistory("0.30.1").map(r => r.version)).toEqual(["0.30.1", "0.30.0", "0.20.1", "0.20.0", "0.11.1", "0.11.0"]);
+    expect(embeddedHistory("0.11.0").map(r => r.version)).toEqual(["0.11.0"]);
+    // A development build has no stable version to bound the history by.
+    expect(embeddedHistory("").map(r => r.version)).toEqual(index.map(r => r.version));
   });
   it("preserves retained feature anchors and rejects retired features and releases", async () => {
     unavailable();

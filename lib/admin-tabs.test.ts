@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { adminSectionVisible, giftSectionVisible, instanceFeatureOrder, resolveAdminTab, visibleAdminTabs } from "./admin-tabs";
+import {
+  adminSectionVisible,
+  giftSectionVisible,
+  instanceFeatureOrder,
+  movedToVariablesTab,
+  resolveAdminTab,
+  themeCapabilities,
+  visibleAdminTabs,
+} from "./admin-tabs";
 
 describe("visibleAdminTabs", () => {
   it("shows every tab while the capabilities are unknown", () => {
-    expect(visibleAdminTabs(null)).toEqual(["accounts", "costs", "ai", "instance"]);
+    expect(visibleAdminTabs(null)).toEqual(["accounts", "costs", "ai", "instance", "variables"]);
   });
 
   it("keeps costs when OpenRouter is linked", () => {
@@ -12,33 +20,45 @@ describe("visibleAdminTabs", () => {
   });
 
   it("drops the costs tab without an OpenRouter key", () => {
-    expect(visibleAdminTabs(false)).toEqual(["accounts", "ai", "instance"]);
+    expect(visibleAdminTabs(false)).toEqual(["accounts", "ai", "instance", "variables"]);
   });
 });
 
-describe("Instance tab (MIN-847, MIN-1146)", () => {
-  it("always exists: it shows the instance's health", () => {
-    expect(visibleAdminTabs(true)).toEqual(["accounts", "costs", "ai", "instance"]);
+describe("Instance and Variables tabs (MIN-847, MIN-1146, MIN-1185)", () => {
+  it("always shows the Instance tab, and the Variables tab on a self-hosted instance only", () => {
+    expect(visibleAdminTabs(true, false)).toEqual(["accounts", "costs", "ai", "instance", "variables"]);
+    expect(visibleAdminTabs(true, true)).toEqual(["accounts", "costs", "ai", "instance"]);
   });
 
-  it("lists the variables section only where the environment file allows the overrides", () => {
-    const tabs = visibleAdminTabs(true);
-    const variables = { id: "instance-variables", tab: "instance" as const };
-    const health = { id: "instance-health", tab: "instance" as const };
-    const selfHosted = { overrides: false, cloud: false };
-    expect(adminSectionVisible(variables, tabs, { overrides: true, cloud: false })).toBe(true);
-    expect(adminSectionVisible(variables, tabs, selfHosted)).toBe(false);
-    expect(adminSectionVisible(health, tabs, selfHosted)).toBe(true);
-    expect(adminSectionVisible({ id: "costs-summary", tab: "costs" }, visibleAdminTabs(false), selfHosted)).toBe(false);
+  it("lists the variables section on a self-hosted instance, overrides on or off", () => {
+    const variables = { id: "instance-variables", tab: "variables" as const };
+    expect(adminSectionVisible(variables, visibleAdminTabs(true, false), { cloud: false })).toBe(true);
+    expect(adminSectionVisible(variables, visibleAdminTabs(true, true), { cloud: true })).toBe(false);
+    expect(adminSectionVisible({ id: "costs-summary", tab: "costs" }, visibleAdminTabs(false), { cloud: false })).toBe(false);
   });
 
   it("keeps the health but not the server operations on minddy Cloud", () => {
-    const tabs = visibleAdminTabs(true);
-    const cloud = { overrides: false, cloud: true };
+    const tabs = visibleAdminTabs(true, true);
+    const cloud = { cloud: true };
     expect(adminSectionVisible({ id: "instance-health", tab: "instance" }, tabs, cloud)).toBe(true);
     expect(adminSectionVisible({ id: "instance-backups", tab: "instance" }, tabs, cloud)).toBe(false);
     expect(adminSectionVisible({ id: "instance-maintenance", tab: "instance" }, tabs, cloud)).toBe(false);
-    expect(adminSectionVisible({ id: "instance-backups", tab: "instance" }, tabs, { overrides: false, cloud: false })).toBe(true);
+    expect(adminSectionVisible({ id: "instance-backups", tab: "instance" }, tabs, { cloud: false })).toBe(true);
+  });
+
+  it("sends a link to the variables of the Instance tab to the Variables tab", () => {
+    expect(movedToVariablesTab("instance", "#instance-variables")).toBe(true);
+    expect(movedToVariablesTab("instance", "#instance-variable-GITHUB_APP_ID")).toBe(true);
+    expect(movedToVariablesTab("instance", "#instance-backups")).toBe(false);
+    expect(movedToVariablesTab("instance", "")).toBe(false);
+    expect(movedToVariablesTab("variables", "#instance-variables")).toBe(false);
+  });
+
+  it("names the group of the Variables tab that turns each feature on", () => {
+    expect(themeCapabilities("email")).toEqual(["authEmail", "transactionalEmail"]);
+    expect(themeCapabilities("forges")).toEqual(["github", "gitlab"]);
+    expect(themeCapabilities("ai")).toEqual(["instanceAi"]);
+    expect(themeCapabilities("site")).toEqual([]);
   });
 });
 

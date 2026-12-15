@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { isSemanticQuery, normalizeSemanticQuery } from "@/lib/issue-semantic-query";
+import { useSemanticSearchAvailable } from "@/lib/use-ai-availability";
 
 /**
  * Issue ids ranked by meaning for the query a picker shows (MIN-718).
@@ -58,7 +59,10 @@ export function useSemanticIssueSearch(
   options: { projectId?: string | null; enabled?: boolean } = {},
 ): SemanticIssueSearch {
   const projectId = options.projectId ?? null;
-  const enabled = options.enabled !== false && isSemanticQuery(query);
+  // Without an embedding model for this account (an instance AI on Anthropic
+  // alone, MIN-1182) nothing searches by meaning: no request, no hint, no group.
+  const available = useSemanticSearchAvailable();
+  const enabled = available && options.enabled !== false && isSemanticQuery(query);
   const normalized = normalizeSemanticQuery(query);
   const key = semanticCacheKey(projectId, normalized);
   const [state, setState] = useState<{ key: string; ids: string[]; pending: boolean; answered: boolean }>({

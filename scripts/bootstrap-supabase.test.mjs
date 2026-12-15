@@ -161,6 +161,9 @@ test("remote mode requires a database URL and the verifier covers invariants", (
   assert.match(sql, /attachments insert/);
   assert.match(sql, /supabase_realtime/);
   assert.match(sql, /members_receive_page_presence/);
+  // A setting reset to its default has no row: only the table is required.
+  assert.match(sql, /'app_config'/);
+  assert.doesNotMatch(sql, /assistant_model|from public\.app_config/);
 });
 
 test("local verification derives Storage credentials from Supabase status", () => {

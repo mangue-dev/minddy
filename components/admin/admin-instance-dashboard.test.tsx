@@ -17,7 +17,9 @@ vi.mock("@hugeicons/react", () => ({ HugeiconsIcon: () => null }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => auth }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/components/settings/settings-ui", () => ({
-  SettingsGroup: ({ children, title }: { children: React.ReactNode; title: string }) => <section><h2>{title}</h2>{children}</section>,
+  SettingsGroup: ({ children, title, action, id }: { children: React.ReactNode; title: string; action?: React.ReactNode; id?: string }) => (
+    <section id={id}><h2>{title}</h2>{action}{children}</section>
+  ),
   SettingsRow: ({ label, hint, control, children }: { label: React.ReactNode; hint: React.ReactNode; control: React.ReactNode; children: React.ReactNode }) => (
     <div data-row>{label}<p>{hint}</p>{control}{children}</div>
   ),
@@ -48,6 +50,11 @@ vi.mock("@/components/ui/confirm-delete-dialog", () => ({
 }));
 
 import { AdminInstanceDashboard } from "./admin-instance-dashboard";
+import { AdminVariablesDashboard } from "./admin-variables-dashboard";
+
+// The Instance and Variables tabs (MIN-1185) read the same queries: each test
+// renders both, as an administrator moving between them would see them.
+const AdminTabs = () => <><AdminInstanceDashboard /><AdminVariablesDashboard /></>;
 
 const variables = [
   {
@@ -111,7 +118,7 @@ const type = async (input: HTMLInputElement, value: string) => flush(() => {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
-const renderDashboard = () => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard /></NextIntlClientProvider></QueryClientProvider>);
+const renderDashboard = () => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminTabs /></NextIntlClientProvider></QueryClientProvider>);
 
 beforeEach(async () => {
   local.secondFactorWaived = false;
@@ -142,7 +149,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-describe("Instance tab (MIN-847)", () => {
+describe("Variables tab (MIN-847, MIN-1185)", () => {
   it("groups the variables by theme, says where each value comes from and hides secrets", () => {
     expect(Array.from(host.querySelectorAll("h2")).map((h) => h.textContent)).toContain("GitHub and GitLab");
     expect(host.textContent).toContain("GitHub App client secret");
@@ -263,7 +270,7 @@ describe("Instance tab (MIN-847)", () => {
 
   it("an administrator by role may leave the list", async () => {
     auth.user = { email: "me@example.com", app_metadata: { role: "admin" } };
-    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard key="role" /></NextIntlClientProvider></QueryClientProvider>));
+    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminTabs key="role" /></NextIntlClientProvider></QueryClientProvider>));
     await flush();
     await flush();
     const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.includes("ADMIN_EMAILS"))!;
@@ -280,15 +287,46 @@ describe("Instance tab (MIN-847)", () => {
   });
 });
 
-describe("Instance health (MIN-1146)", () => {
-  it("shows the services that need attention and links a missing variable to its row", () => {
+describe("Instance health (MIN-1146, MIN-1185)", () => {
+  it("shows the services that need attention, and an incomplete feature with what it misses and where to set it up", () => {
     expect(host.textContent).toContain("1 service needs attention");
     expect(host.textContent).toContain("storage");
-    const link = Array.from(host.querySelectorAll("a")).find((a) => a.textContent === "INVITATION_EMAIL_FROM")!;
+    const row = Array.from(host.querySelectorAll("[data-row]")).find((r) => r.textContent?.startsWith("Notification emails"))!;
+    expect(row.textContent).toContain("Missing: INVITATION_EMAIL_FROM, RESEND_API_KEY");
+    expect(row.querySelector("a")!.getAttribute("href")).toBe("/admin?tab=variables#instance-theme-email");
+    expect(host.textContent).toContain("WorkingDatabase and sign-in");
+  });
+
+  it("puts the state of each feature in its group of variables, and links a missing variable to its row", () => {
+    const email = host.querySelector("#instance-theme-email")!;
+    expect(email.textContent).toContain("Notification emails: Incomplete");
+    expect(email.textContent).toContain("To finish setting up Notification emails, set:");
+    const link = Array.from(email.querySelectorAll("a")).find((a) => a.textContent === "INVITATION_EMAIL_FROM")!;
     expect(link.getAttribute("href")).toBe("#instance-variable-INVITATION_EMAIL_FROM");
     // A variable the tab cannot edit is named, not linked.
-    expect(Array.from(host.querySelectorAll("a")).some((a) => a.textContent === "RESEND_API_KEY")).toBe(false);
-    expect(host.textContent).toContain("RESEND_API_KEY");
+    expect(Array.from(email.querySelectorAll("a")).some((a) => a.textContent === "RESEND_API_KEY")).toBe(false);
+    expect(email.textContent).toContain("RESEND_API_KEY");
+  });
+
+  it("still shows each feature's state when the variables cannot be edited here", async () => {
+    fetchMock.mockImplementation(async (url) => {
+      if (String(url) === "/api/admin/git") return json(gitStatus);
+      if (String(url) === "/api/admin/capabilities") return json({ capabilities, instanceOverrides: "disabled" });
+      if (String(url) === "/api/admin/instance/status") return json(instanceStatus);
+      return json({ status: "disabled" });
+    });
+    await flush(() => root.unmount());
+    root = createRoot(host);
+    await flush(renderDashboard);
+    await flush();
+    await flush();
+    expect(host.textContent).toContain(messages.Admin.health.variablesOff);
+    const email = host.querySelector("#instance-theme-email")!;
+    expect(email.textContent).toContain("To finish setting up Notification emails, set:");
+    expect(email.textContent).toContain("INVITATION_EMAIL_FROM");
+    // Nothing to edit, so no variable is linked.
+    expect(email.querySelector("a")).toBeNull();
+    expect(host.querySelector('input[type="search"]')).toBeNull();
   });
 
   it("asks the agent for a backup", async () => {
@@ -302,7 +340,7 @@ describe("Instance health (MIN-1146)", () => {
     instanceStatus = status;
     await flush(() => root.unmount());
     root = createRoot(host);
-    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard /></NextIntlClientProvider></QueryClientProvider>));
+    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminTabs /></NextIntlClientProvider></QueryClientProvider>));
     await flush();
     await flush();
   }
@@ -382,7 +420,7 @@ describe("Instance health (MIN-1146)", () => {
     instanceStatus = { ...agentStatus(), transport: "none", generatedAt: null, services: [], disk: null, backup: null, canOperate: false };
     await flush(() => root.unmount());
     root = createRoot(host);
-    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard /></NextIntlClientProvider></QueryClientProvider>));
+    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminTabs /></NextIntlClientProvider></QueryClientProvider>));
     await flush();
     await flush();
     expect(host.textContent).toContain("sudo minddyctl agent install");
@@ -397,7 +435,7 @@ describe("Git (MIN-854)", () => {
   const rerender = async () => {
     await flush(() => root.unmount());
     root = createRoot(host);
-    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminInstanceDashboard /></NextIntlClientProvider></QueryClientProvider>));
+    await flush(() => root.render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><AdminTabs /></NextIntlClientProvider></QueryClientProvider>));
     await flush();
     await flush();
   };

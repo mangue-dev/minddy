@@ -44,8 +44,8 @@ vi.mock("@/components/admin/admin-models-shared", async (importOriginal) => ({
   patchConfig: patch,
 }));
 
-import { RoleProviderRow } from "./admin-models-rows";
-import { roleProviderState } from "./admin-models-shared";
+import { ConfigRow, RoleProviderRow } from "./admin-models-rows";
+import { roleDefaultModel, roleProviderState } from "./admin-models-shared";
 import { getAiConfigField, type AiConfigField } from "@/lib/ai-model-config";
 
 const field = (key: string): AiConfigField => {
@@ -78,6 +78,17 @@ describe("roleProviderState (MIN-852)", () => {
   it("offers only the providers that serve the role", () => {
     const state = roleProviderState("issue_embedding_model", {}, ["anthropic", "openai"]);
     expect(state).toMatchObject({ serving: ["openai"], listed: "openai", unavailable: false });
+  });
+
+  it("does not read a saved model as OpenRouter's on an instance without OpenRouter (MIN-1180)", () => {
+    const values = { llm_model_light: "deepseek/deepseek-v4-flash" };
+    expect(roleProviderState("llm_model_light", values, ["anthropic"]))
+      .toMatchObject({ chosen: "anthropic", listed: "anthropic", unavailable: false, savedModelApplies: false });
+    // With OpenRouter configured, the historical reading stays.
+    expect(roleProviderState("llm_model_light", values, ["openrouter", "anthropic"]))
+      .toMatchObject({ chosen: "openrouter", unavailable: false, savedModelApplies: true });
+    expect(roleProviderState("llm_model_light", { ...values, llm_provider: "anthropic" }, ["anthropic"]))
+      .toMatchObject({ chosen: "anthropic", savedModelApplies: true });
   });
 
   it("runs a role whose provider left on the default one", () => {
@@ -121,5 +132,43 @@ describe("RoleProviderRow (MIN-852)", () => {
     );
     expect(container.querySelector("select")).toBeNull();
     expect(container.textContent).toContain(messages.Admin.aiProviders.roleUnserved);
+  });
+});
+
+describe("decision engine row (MIN-1183)", () => {
+  const engine = field("decision_engine");
+
+  it("locks the language model when no provider of the instance runs a decision model", () => {
+    render(<ConfigRow field={engine} values={{}} providers={["anthropic"]} onSaved={() => {}} />);
+    const toggle = container.querySelector<HTMLButtonElement>("#cfg-decision_engine");
+    expect(toggle?.getAttribute("aria-checked")).toBe("true");
+    expect(toggle?.disabled).toBe(true);
+    expect(container.querySelector("[data-hint]")?.textContent).toBe(messages.Admin.decisionModelUnserved);
+  });
+
+  it("leaves the choice to the administrator once OpenRouter is configured", () => {
+    render(<ConfigRow field={engine} values={{}} providers={["anthropic", "openrouter"]} onSaved={() => {}} />);
+    const toggle = container.querySelector<HTMLButtonElement>("#cfg-decision_engine");
+    expect(toggle?.getAttribute("aria-checked")).toBe("false");
+    expect(toggle?.disabled).toBe(false);
+  });
+});
+
+describe("roleDefaultModel (MIN-1184)", () => {
+  const light = field("llm_model_light");
+  const recommended = {
+    llm_model_light: "openai/gpt-5.5-mini",
+    byok_default_anthropic_llm_model_light: "claude-haiku-5-5",
+  };
+
+  it("shows what minddy Cloud recommends for a role left at its default", () => {
+    expect(roleDefaultModel(light, "openrouter", {}, recommended)).toEqual({ model: "openai/gpt-5.5-mini", recommended: true });
+    expect(roleDefaultModel(light, "anthropic", {}, recommended)).toEqual({ model: "claude-haiku-5-5", recommended: true });
+  });
+
+  it("keeps the administrator's provider default and the built-in one otherwise", () => {
+    expect(roleDefaultModel(light, "anthropic", { byok_default_anthropic_llm_model_light: "claude-sonnet-5-5" }, recommended))
+      .toEqual({ model: "claude-sonnet-5-5", recommended: false });
+    expect(roleDefaultModel(light, "openrouter", {})).toEqual({ model: light.fallback, recommended: false });
   });
 });

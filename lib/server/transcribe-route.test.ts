@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const userMetadata = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 const polish = vi.hoisted(() => vi.fn());
 const transcribe = vi.hoisted(() => vi.fn());
+const aiServed = vi.hoisted(() => ({ value: true }));
 
 vi.mock("@/lib/server/api-auth", () => ({
   getAuthedUser: async () => ({
@@ -41,6 +42,8 @@ vi.mock("@/lib/server/provider-operation-guard", () => ({
   releaseProviderOperation: async () => {},
 }));
 vi.mock("@/lib/server/dictation-polish", () => ({ polishDictationTranscript: polish }));
+vi.mock("@/lib/server/ai-availability", () => ({ hasAi: async () => aiServed.value }));
+vi.mock("next-intl/server", () => ({ getTranslations: async () => (key: string) => key }));
 
 const { POST } = await import("@/app/api/transcribe/route");
 
@@ -58,6 +61,7 @@ async function transcribe_(fields?: Record<string, string>) {
 }
 
 beforeEach(() => {
+  aiServed.value = true;
   userMetadata.value = {};
   polish.mockReset();
   polish.mockResolvedValue("Revoir les filtres.");
@@ -121,5 +125,15 @@ describe("POST /api/transcribe — provider failure", () => {
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "Transcription failed" });
     errors.mockRestore();
+  });
+});
+
+describe("POST /api/transcribe — no provider runs speech to text (MIN-1182)", () => {
+  it("answers 503 and calls no provider", async () => {
+    aiServed.value = false;
+    const response = await POST(request() as never);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "ai_provider_unavailable" });
+    expect(transcribe).not.toHaveBeenCalled();
   });
 });

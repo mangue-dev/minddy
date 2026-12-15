@@ -35,7 +35,7 @@ import { afterOrNow } from "@/lib/server/after-safe";
  * DELETE ?provider=                    removes a provider.
  *
  * Every call re-runs the live admin check, and a write also needs a second
- * factor presented in the last minutes, as the Instance tab's secrets do. On
+ * factor presented in the last minutes, as the Variables tab's secrets do. On
  * the desktop app's local instance an administrator without a second factor
  * presents a recent sign-in instead (MIN-857). Each change reaches every
  * administrator's inbox. Minddy Cloud has no instance AI: nothing here.

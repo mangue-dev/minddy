@@ -54,12 +54,17 @@ export function isAiSurfaceAvailable(
  * Whether the account can run one model role (MIN-954): the LLM (Numo, Smart
  * Fill and every text task), embeddings or speech to text. A key's routes are
  * stored per role, under the role's call type, so a key serves a role when it
- * is enabled for that call type's surface.
+ * is enabled for that call type's surface. `sharedRoles` lists the roles the
+ * shared AI runs; `undefined` means all of them (minddy Cloud).
  */
 export function isAiRoleAvailable(
   managedAi: boolean,
   keys: readonly AiSurfaceKey[],
   role: AiModelRole,
+  sharedRoles?: readonly AiModelRole[],
 ): boolean {
-  return isAiSurfaceAvailable(managedAi, keys, surfaceForModelKey(ROLE_USAGE_KEYS[role]));
+  // The shared AI serves only the roles its providers run (MIN-1182): an
+  // instance on Anthropic alone has no embeddings and no speech to text.
+  const sharedServes = managedAi && (sharedRoles === undefined || sharedRoles.includes(role));
+  return isAiSurfaceAvailable(sharedServes, keys, surfaceForModelKey(ROLE_USAGE_KEYS[role]));
 }

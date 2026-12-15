@@ -34,7 +34,7 @@ export const OPTIONAL_INTEGRATIONS = [
 
 /**
  * The variables an administrator may override from Administration →
- * Instance (MIN-847), copied from the allowlist of `lib/instance-variables.ts`
+ * Variables (MIN-847, MIN-1185), copied from the allowlist of `lib/instance-variables.ts`
  * (the same test keeps both lists equal). When the environment file sets
  * `MINDDY_CONFIG_OVERRIDES=1`, the database may hold a value the file lacks,
  * so the doctor cannot conclude from the file alone that one is missing.
@@ -62,6 +62,7 @@ export const OVERRIDABLE_VARIABLES = [
   "MINDDY_PUBLIC_POSTHOG_HOST",
   "MINDDY_PUBLIC_SITE_NAME",
   "MINDDY_PUBLIC_CONTACT_EMAIL",
+  "MINDDY_RECOMMENDED_MODELS_URL",
   "MINDDY_PUBLISH_MODEL_CONFIG",
 ];
 
@@ -69,7 +70,7 @@ export const OVERRIDABLE_VARIABLES = [
 const INSTANCE_AI_NOTE = "The instance AI's providers can also be added in Administration → AI, so check there.";
 // Without a VAPID pair in the file, the instance creates its own (MIN-856).
 const WEB_PUSH_NOTE = "Without VAPID keys in this file, the instance creates its own for Web Push over HTTPS; check the Push notifications section of the Instance tab in Administration.";
-const OVERRIDES_NOTE = "Instance overrides are enabled (MINDDY_CONFIG_OVERRIDES=1): values set in Administration → Instance win over this file, so check the actual state there.";
+const OVERRIDES_NOTE = "Instance overrides are enabled (MINDDY_CONFIG_OVERRIDES=1): values set in Administration → Variables win over this file, so check the actual state there.";
 
 export function overridesEnabled(values) {
   return values.MINDDY_CONFIG_OVERRIDES?.trim() === "1";
@@ -162,7 +163,7 @@ export function disabledCapabilities(values) {
 /**
  * The required values the file lacks. With instance overrides on, a missing
  * overridable value (ADMIN_EMAILS) may live in the database: it is reported
- * as a warning to check in Administration → Instance, not as a failure.
+ * as a warning to check in Administration → Variables, not as a failure.
  */
 export function configurationFinding(values) {
   const missing = configFindings(values);

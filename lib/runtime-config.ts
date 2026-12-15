@@ -146,6 +146,7 @@ export function resolveRuntimeConfig(env: RuntimeConfigEnvironment): RuntimeConf
         Object.entries(capabilities).map(([id, capability]) => [id, {
           state: capability.state,
           configured: capability.configured,
+          ...(capability.roles ? { roles: capability.roles } : {}),
         }]),
       ),
     },

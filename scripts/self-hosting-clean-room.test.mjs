@@ -14,6 +14,7 @@ import {
   candidateVersion,
   cloudEnvironmentFindings,
   createEgressPolicy,
+  DEFAULT_RECOMMENDED_MODELS_URL,
   parseArgs,
   parseEgressLog,
   providerForHost,
@@ -155,6 +156,34 @@ test("blocks disabled Minddy Cloud and vendor destinations with source-level evi
   const report = buildEgressReport(result, "2026-08-19T00:00:00.000Z");
   assert.doesNotMatch(report, /\/api|customers|capture|emails|board/);
   assert.match(report, /browser → `minddy\.app`: Minddy Cloud is forbidden/);
+});
+
+test("allows the recommended models read, and only it, from the server (MIN-1184)", () => {
+  const policy = createEgressPolicy({ env: { MINDDY_PUBLIC_SUPABASE_URL: "https://project.supabase.co" } });
+  const result = assessEgress(policy, {
+    sources: ["browser", "server", "scheduler", "container"],
+    requests: [
+      { source: "server", url: DEFAULT_RECOMMENDED_MODELS_URL },
+      { source: "server", url: `${DEFAULT_RECOMMENDED_MODELS_URL}?instance=abc` },
+      { source: "server", url: DEFAULT_RECOMMENDED_MODELS_URL, method: "POST" },
+      { source: "browser", url: DEFAULT_RECOMMENDED_MODELS_URL },
+      { source: "server", url: "https://www.minddy.app/api/changelog" },
+    ],
+  });
+  assert.deepEqual(result.requests.map((request) => request.decision), ["allowed", "blocked", "blocked", "blocked", "blocked"]);
+  assert.equal(result.requests[0].reason, "recommended models read (MIN-406 exception)");
+  assert.match(buildEgressReport(result, "2026-12-15T00:00:00.000Z"), /Recommended models read: `www\.minddy\.app`/);
+
+  for (const value of ["", "off"]) {
+    const off = createEgressPolicy({ env: { MINDDY_RECOMMENDED_MODELS_URL: value } });
+    assert.equal(off.recommendedModels, null);
+    const blocked = assessEgress(off, {
+      sources: ["browser", "server", "scheduler", "container"],
+      requests: [{ source: "server", url: DEFAULT_RECOMMENDED_MODELS_URL }],
+    });
+    assert.equal(blocked.requests[0].reason, "Minddy Cloud is forbidden");
+    assert.match(buildEgressReport(blocked, "2026-12-15T00:00:00.000Z"), /Recommended models read: off/);
+  }
 });
 
 test("does not turn a deployment URL into an implicit provider opt-in", () => {

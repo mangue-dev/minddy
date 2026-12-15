@@ -282,9 +282,26 @@ describe("the shared provider of a role (MIN-852)", () => {
       .toEqual({ model: "openai/gpt-5-mini", provider: "openrouter" });
   });
 
-  it("moves a role whose provider lost its key to the default provider's default model", () => {
+  it("ignores an OpenRouter id saved without a provider on an instance without OpenRouter (MIN-1180)", () => {
     expect(resolveFromValues("smart_fill_model", { llm_model_light: "openai/gpt-5-mini" }, null, ["openai"]))
-      .toEqual({ model: openAiLight, provider: "openai", providerUnavailable: true });
+      .toEqual({ model: openAiLight, provider: "openai" });
+    const anthropicLight = aiModelFallback("byok_default_anthropic_llm_model_light");
+    for (const tier of ["light", "standard", "complex"] as const) {
+      const resolved = resolveFromValues(
+        "assistant_model",
+        { llm_model_light: "deepseek/deepseek-v4-flash", llm_model_standard: "deepseek/deepseek-v4-flash", llm_model_complex: "openai/gpt-5.5" },
+        tier,
+        ["anthropic"],
+      );
+      expect(resolved.provider).toBe("anthropic");
+      expect(resolved.model).not.toContain("/");
+      expect(resolved.providerUnavailable).toBeUndefined();
+    }
+    expect(resolveFromValues("smart_fill_model", {}, null, ["anthropic"]))
+      .toEqual({ model: anthropicLight, provider: "anthropic" });
+  });
+
+  it("moves a role whose provider lost its key to the default provider's default model", () => {
     expect(resolveFromValues(
       "smart_fill_model",
       { llm_model_light: "gpt-5.2-mini", llm_provider: "openai" },
@@ -309,5 +326,43 @@ describe("the shared provider of a role (MIN-852)", () => {
     expect(resolveFromValues("issue_embedding_model", {}, null, ["anthropic", "openrouter"]).provider).toBe("openrouter");
     expect(resolveFromValues("issue_embedding_model", { issue_embedding_model_provider: "anthropic" }, null, ["anthropic", "openrouter"]))
       .toMatchObject({ provider: "openrouter", providerUnavailable: true });
+  });
+});
+
+describe("models minddy Cloud recommends (MIN-1184)", () => {
+  const recommended = {
+    llm_model_light: "openai/gpt-5.5-mini",
+    issue_embedding_model: "openai/text-embedding-4-small",
+    byok_default_anthropic_llm_model_light: "claude-haiku-5-5",
+  };
+
+  it("fills a role the administrator left empty, before the registry fallback", () => {
+    expect(resolveFromValues("smart_fill_model", {}, null, ["openrouter"], recommended))
+      .toEqual({ model: "openai/gpt-5.5-mini", provider: "openrouter" });
+    expect(resolveFromValues("brief_model", {}, null, ["openrouter"], recommended).model)
+      .toBe(aiModelFallback("llm_model_complex"));
+  });
+
+  it("never replaces the administrator's choice", () => {
+    expect(resolveFromValues("smart_fill_model", { llm_model_light: "z-ai/glm-5.3" }, null, ["openrouter"], recommended).model)
+      .toBe("z-ai/glm-5.3");
+    expect(resolveFromValues(
+      "smart_fill_model",
+      { llm_provider: "anthropic", byok_default_anthropic_llm_model_light: "claude-sonnet-5-5" },
+      null,
+      ["anthropic"],
+      recommended,
+    ).model).toBe("claude-sonnet-5-5");
+  });
+
+  it("applies a recommended role model only on the provider it was recommended for", () => {
+    // Anthropic alone: the OpenRouter id is not Anthropic's; its own recommended default is.
+    expect(resolveFromValues("smart_fill_model", {}, null, ["anthropic"], recommended))
+      .toEqual({ model: "claude-haiku-5-5", provider: "anthropic" });
+  });
+
+  it("is not available without a recommendation", () => {
+    expect(resolveFromValues("smart_fill_model", {}, null, ["anthropic"], {}).model)
+      .toBe(aiModelFallback("byok_default_anthropic_llm_model_light"));
   });
 });

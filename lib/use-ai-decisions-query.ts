@@ -9,6 +9,12 @@ export interface AiDecisionSettings {
   instance_engine: DecisionEngine;
   /** The account's own engine, or null to follow the instance. */
   engine: DecisionEngine | null;
+  /** The engine decisions run on now (MIN-1183). */
+  current_engine?: DecisionEngine;
+  /** The engines something the account can use answers. */
+  engines?: DecisionEngine[];
+  /** The engines the shared AI answers for the account. */
+  shared_engines?: DecisionEngine[];
   /** Null: automatic. */
   provider: AiProviderChoice | null;
   model: string | null;

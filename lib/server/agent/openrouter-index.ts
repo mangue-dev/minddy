@@ -67,6 +67,12 @@ export interface OpenRouterModelInfo {
  */
   router: boolean;
   /**
+   * `is_open_weight`: the weights are public, so hosts other than the author
+   * serve the model. The author's own API may not (OpenAI serves neither
+   * `gpt-oss` nor `whisper-large-v3`), which the native catalogs need to know.
+   */
+  openWeight: boolean;
+  /**
  * `supported_parameters` contains `tools`. A model that declares NO
  * parameter is deemed compatible: the absence of an announcement is not a refusal.
  */
@@ -150,6 +156,7 @@ async function fetchIndex(apiKey?: string): Promise<void> {
         tokenizer?: string;
       };
       alias_target?: { slug?: string } | null;
+      is_open_weight?: boolean;
       supported_parameters?: string[];
       reasoning?: {
         mandatory?: boolean;
@@ -183,6 +190,7 @@ async function fetchIndex(apiKey?: string): Promise<void> {
       outputModalities: outputs,
       textOutput: outputs.every((o) => o === "text"),
       router: m.architecture?.tokenizer === "Router" || !!m.alias_target,
+      openWeight: m.is_open_weight === true,
       tools: !m.supported_parameters?.length || m.supported_parameters.includes("tools"),
       reasoning: parseReasoning(m.reasoning),
       pricing:

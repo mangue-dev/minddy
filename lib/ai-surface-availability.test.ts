@@ -50,6 +50,18 @@ describe("isAiRoleAvailable", () => {
     expect(isAiRoleAvailable(false, [{ validated_at: validated, enabled_surfaces: ["voice"] }], "transcription")).toBe(true);
     expect(isAiRoleAvailable(true, [], "embedding")).toBe(true);
   });
+
+  it("gives the shared AI only the roles its providers run (MIN-1182)", () => {
+    // An instance AI on Anthropic alone: Numo, but no dictation nor search by meaning.
+    expect(isAiRoleAvailable(true, [], "llm", ["llm"])).toBe(true);
+    expect(isAiRoleAvailable(true, [], "transcription", ["llm"])).toBe(false);
+    expect(isAiRoleAvailable(true, [], "embedding", ["llm"])).toBe(false);
+    // Anthropic + OpenAI runs every role.
+    expect(isAiRoleAvailable(true, [], "embedding", ["llm", "embedding", "transcription"])).toBe(true);
+    // An account's own key still serves a role the shared AI does not.
+    const voiceKey = [{ validated_at: validated, enabled_surfaces: ["voice" as const] }];
+    expect(isAiRoleAvailable(true, voiceKey, "transcription", ["llm"])).toBe(true);
+  });
 });
 
 describe("accountSharedAi", () => {

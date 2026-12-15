@@ -335,7 +335,7 @@ export async function getAdminModelCatalog(
   capability: AdminCatalogCapability = "text",
   provider?: InstanceAiProviderId,
 ): Promise<AgentModelsCatalog> {
-  const listed = provider ?? defaultInstanceAiProvider(sharedAiProviders());
+  const listed = provider ?? defaultInstanceAiProvider(sharedAiProviders()) ?? "openrouter";
   const models = await getPlatformModelCatalog(capability, listed);
   if (capability !== "text") {
     return {

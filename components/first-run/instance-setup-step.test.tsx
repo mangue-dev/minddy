@@ -46,7 +46,7 @@ vi.mock("@/components/admin/admin-guarded-write", () => ({
   }),
   ReauthDialog: () => null,
 }));
-vi.mock("@/components/admin/admin-instance-dashboard", () => ({
+vi.mock("@/components/admin/admin-variables-dashboard", () => ({
   INSTANCE_VARIABLE_ERROR_KEYS: {},
   INSTANCE_VARIABLES_QUERY_KEY: ["admin", "instance-variables"],
   RestartNotice: () => <p>restart</p>,

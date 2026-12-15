@@ -15,7 +15,7 @@ import { providerConfigKey, type AiConfigField } from "@/lib/ai-model-config";
 import { getAgentProvider } from "@/lib/agent-providers";
 import type { InstanceAiProviderId } from "@/lib/instance-ai-providers";
 import { isReasoningLevel, toReasoningLevel } from "@/lib/agent-reasoning";
-import { toDecisionEngine } from "@/lib/decision-engine";
+import { decisionModelServed, toDecisionEngine } from "@/lib/decision-engine";
 import { isImeComposing } from "@/lib/keyboard/ime";
 import {
   ConfigSaveError,
@@ -24,6 +24,7 @@ import {
   roleDefaultModel,
   roleProviderState,
   useFieldLabel,
+  useRecommendedModels,
   type ConfigValues,
   type AdminKey,
   type OnSaved,
@@ -63,7 +64,9 @@ export function ConfigRow({
     case "count":
       return <ModelIdRow field={field} label={label} desc={desc} value={value} onSaved={onSaved} numeric />;
     case "engine":
-      return <EngineRow field={field} label={label} desc={desc} value={value} onSaved={onSaved} />;
+      return (
+        <EngineRow field={field} label={label} desc={desc} value={value} providers={providers} onSaved={onSaved} />
+      );
     case "model":
       return (
         <ModelRow
@@ -188,23 +191,28 @@ export function RoleProviderRow({
 /**
  * The instance's decision engine (MIN-980), as a switch: on, the language
  * model answers decisions; off, the decision model does. Accounts follow it
- * unless they chose their own.
+ * unless they chose their own. When no provider of the instance runs a
+ * decision model (MIN-1183), the switch shows the language model it falls
+ * back to, locked, and says why.
  */
 function EngineRow({
   field,
   label,
   desc,
   value,
+  providers,
   onSaved,
 }: {
   field: AiConfigField;
   label: string;
   desc: string | null;
   value: string | null;
+  providers: readonly InstanceAiProviderId[];
   onSaved: OnSaved;
 }) {
   const t = useTranslations("Admin");
   const saved = toDecisionEngine(value ?? field.fallback);
+  const modelServed = decisionModelServed(providers);
   const [busy, setBusy] = useState(false);
 
   const toggle = async (useLlm: boolean) => {
@@ -225,16 +233,16 @@ function EngineRow({
   return (
     <SettingsRow
       label={label}
-      hint={desc ?? undefined}
+      hint={modelServed ? (desc ?? undefined) : t("decisionModelUnserved")}
       htmlFor={`cfg-${field.key}`}
       control={
         <>
           {busy ? <Spinner className="shrink-0" /> : null}
           <Switch
             id={`cfg-${field.key}`}
-            checked={saved === "llm"}
+            checked={!modelServed || saved === "llm"}
             onCheckedChange={(checked) => void toggle(checked)}
-            disabled={busy}
+            disabled={busy || !modelServed}
           />
         </>
       }
@@ -267,8 +275,10 @@ export function LlmRow({
   const descKey = `fields.${modelField.key}.desc` as AdminKey;
   const providerState = roleProviderState(modelField.key, values, providers);
   const hint = t.has(descKey) ? t(descKey) : undefined;
-  // A role whose provider has no key runs its fallback's default model.
-  const savedModel = providerState.unavailable ? null : values[modelField.key]?.trim() || null;
+  // A role whose provider has no key runs its fallback's default model, and
+  // an OpenRouter id is not a model of another provider (MIN-1180).
+  const savedModel = providerState.savedModelApplies ? values[modelField.key]?.trim() || null : null;
+  const roleDefault = roleDefaultModel(modelField, providerState.listed, values, useRecommendedModels());
   const storedLevel = values[reasoningField.key];
   const savedLevel = isReasoningLevel(storedLevel) ? storedLevel : null;
   const [busy, setBusy] = useState(false);
@@ -313,12 +323,16 @@ export function LlmRow({
               scope="platform"
               provider={providerState.listed}
               value={{ model: savedModel, reasoningLevel: savedLevel }}
-              applicationModel={roleDefaultModel(modelField, providerState.listed, values)}
+              applicationModel={roleDefault.model}
               defaultReasoning={toReasoningLevel(reasoningField.fallback)}
               onChange={(next) => void save(next)}
               disabled={busy}
               ariaLabel={label}
-              labels={{ default: t("fieldDefault"), reset: tAccount("numoModelReset"), model: label }}
+              labels={{
+                default: roleDefault.recommended ? t("recommendedByMinddy") : t("fieldDefault"),
+                reset: tAccount("numoModelReset"),
+                model: label,
+              }}
             />
           </div>
           {busy ? <Spinner className="shrink-0" /> : null}
@@ -367,7 +381,8 @@ function ModelRow({
   const isDecision = field.catalogCapability === "decision";
   const providerState = roleProviderState(field.key, values, isDecision ? ["openrouter"] : providers);
   const hint = desc ?? undefined;
-  const saved = providerState.unavailable ? "" : values[field.key] ?? "";
+  const saved = providerState.savedModelApplies ? values[field.key] ?? "" : "";
+  const roleDefault = roleDefaultModel(field, providerState.listed, values, useRecommendedModels());
   const [busy, setBusy] = useState(false);
 
   const run = async (write: () => Promise<void>) => {
@@ -405,8 +420,8 @@ function ModelRow({
             value={saved}
             onChange={select}
             disabled={busy}
-            defaultLabel={t("fieldDefault")}
-            defaultModelId={roleDefaultModel(field, providerState.listed, values)}
+            defaultLabel={roleDefault.recommended ? t("recommendedByMinddy") : t("fieldDefault")}
+            defaultModelId={roleDefault.model}
             placeholder={tAgent("modelSearchPlaceholder")}
             emptyLabel={tAgent("modelSearchEmpty")}
             loadingLabel={tAgent("modelSearchLoading")}
@@ -426,7 +441,8 @@ function ModelRow({
  * in the provider's own namespace (`claude-sonnet-5`, not
  * `anthropic/claude-sonnet-5`), so the platform picker, which lists OpenRouter
  * ids, would write values that break at runtime. The placeholder shows the
- * built-in default; emptying the field returns to it.
+ * default (the one minddy Cloud recommends, else the built-in one, MIN-1184);
+ * emptying the field returns to it.
  */
 function ModelIdRow({
   field,
@@ -445,6 +461,7 @@ function ModelIdRow({
   numeric?: boolean;
 }) {
   const t = useTranslations("Admin");
+  const recommended = useRecommendedModels()[field.key];
   const saved = (value ?? "").trim();
   const [draft, setDraft] = useState(saved);
   useEffect(() => setDraft(saved), [saved]);
@@ -479,7 +496,7 @@ function ModelIdRow({
           <Input
             id={`cfg-${field.key}`}
             value={draft}
-            placeholder={field.fallback}
+            placeholder={recommended || field.fallback}
             disabled={busy}
             spellCheck={false}
             inputMode={numeric ? "numeric" : undefined}

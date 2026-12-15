@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createWindowStallRecovery, DESKTOP_HANG_GRACE_MS, DESKTOP_LOAD_DEADLINE_MS } from "./window-stall-recovery";
+import { createWindowStallRecovery, DESKTOP_DEV_HANG_GRACE_MS, DESKTOP_HANG_GRACE_MS, DESKTOP_LOAD_DEADLINE_MS } from "./window-stall-recovery";
 
 afterEach(() => vi.useRealTimers());
 function setup() {
@@ -100,4 +100,24 @@ it("resumes load monitoring after a transient hang and ignores prompt failures o
   controller.navigationStarted("https://minddy.example/home", false);
   stop(); await vi.advanceTimersByTimeAsync(DESKTOP_LOAD_DEADLINE_MS);
   expect(prompt).toHaveBeenCalledTimes(2);
+});
+
+it("waits the longer development grace before offering to recover a hang (MIN-1179)", async () => {
+  vi.useFakeTimers();
+  const prompt = vi.fn(async (_reason: string, _signal: AbortSignal) => false);
+  const controller = createWindowStallRecovery({
+    origin: () => "http://localhost:3000", unavailable: () => false, prompt, recover: vi.fn(),
+    hangGraceMs: DESKTOP_DEV_HANG_GRACE_MS,
+  });
+  controller.unresponsive();
+  await vi.advanceTimersByTimeAsync(DESKTOP_HANG_GRACE_MS);
+  expect(prompt).not.toHaveBeenCalled();
+  // A recompilation that ends within the grace never shows the dialog.
+  controller.responsive();
+  await vi.advanceTimersByTimeAsync(DESKTOP_DEV_HANG_GRACE_MS);
+  expect(prompt).not.toHaveBeenCalled();
+  controller.unresponsive();
+  await vi.advanceTimersByTimeAsync(DESKTOP_DEV_HANG_GRACE_MS);
+  expect(prompt).toHaveBeenCalledExactlyOnceWith("unresponsive", expect.any(AbortSignal));
+  controller.stop();
 });

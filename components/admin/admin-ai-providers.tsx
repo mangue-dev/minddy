@@ -19,7 +19,7 @@ import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
  * The providers of the instance AI (MIN-852), in Administration → AI: the
  * same list and form as an account's AI settings, over the instance's own
  * store (`/api/admin/ai-providers`). A write asks for a recent second factor,
- * like the Instance tab's secrets.
+ * like the Variables tab's secrets.
  */
 
 export const AI_PROVIDERS_QUERY_KEY = ["admin", "ai-providers"] as const;

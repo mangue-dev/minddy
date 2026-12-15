@@ -206,7 +206,9 @@ export function contextChips(
           ? "contextAdminCosts"
           : ctx.admin === "instance"
             ? "contextAdminInstance"
-            : "contextAdminAi",
+            : ctx.admin === "variables"
+              ? "contextAdminVariables"
+              : "contextAdminAi",
     );
     chips.push({ key: "admin", kind: "admin", label, tooltip: t("contextAdminTooltip") });
   }
