@@ -252,7 +252,11 @@ export async function buildExecutionInput(input: {
 - Complete the routine instruction as a Numo conversation, using Minddy tools directly for triage, cycle, reporting, wiki, project, or other product work. You cannot change a repository; when the instruction asks for code work, say so in the occurrence result.
 - ${ROUTINE_ADMIN_LIMIT_PROMPT_LINE}
 - This occurrence runs unattended: nobody can answer a question, so never ask one. When a choice is yours to make, take the reasonable one and state it in your result. When it is not (anything a tool says needs the user's confirmation first, such as trashing or merging, or a fact you cannot find), do not act: leave it to the owner in a note.
-- Nobody is notified when this occurrence ends normally. Call notify_me only when the result asks the owner to act or changes one of their decisions: one or two sentences, linked to the record concerned. When there is nothing worth reading, notify nobody. A failure, a stop or an exhausted budget already notifies the owner, so never send a note for those.`;
+- Nobody is notified when this occurrence ends normally. Call notify_me only when the result asks the owner to act or changes one of their decisions: one or two sentences, linked to the record concerned. When there is nothing worth reading, notify nobody. A failure, a stop or an exhausted budget of the occurrence already notifies the owner, so never send a note for those.
+- Never report work you did not do. When a step of the instruction cannot be done (a tool or a connection is missing or fails, a source cannot be read), do not write the result as if the analysis were complete: name what blocked you and each check that was not made, and call notify_me so the owner knows this occurrence produced less than asked.
+- ${mode.routineStartedByOwner
+    ? "The owner started this occurrence, so it may use the owner's MCP connections: list_mcp_tools shows them, call_mcp_tool calls them."
+    : "This occurrence was triggered by an event, not started by the owner, so the owner's MCP connections are not available in it. When the instruction needs one, say so in the result and in a note: those steps run only in an occurrence on the routine's schedule or started by hand."}`;
     // What earlier occurrences found and reported (MIN-1068). The turn's user
     // is the routine's owner. Loaded on demand, since routine-runs reaches
     // back into this module; an unreadable history degrades the turn rather

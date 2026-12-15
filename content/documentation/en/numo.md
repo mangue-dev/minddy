@@ -21,10 +21,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 51,
-  "sourceRevision": 51,
+  "revision": 52,
+  "sourceRevision": 52,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-13",
+  "updatedAt": "2026-12-15",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -109,14 +109,15 @@
       "components/home/home-ai-setup-notice.tsx",
       "lib/use-ai-availability.ts",
       "lib/server/ai-availability.ts",
-      "lib/managed-services.ts"
+      "lib/managed-services.ts",
+      "lib/server/numo/turn-tool-access.ts"
     ]
   },
   "review": {
-    "revision": 51,
-    "fact": "agent:claude-code (MIN-1105: the invitation line under Numo on Home, written by minddy and not repeated by the summary; checked against components/home/home-invitations.tsx and lib/server/numo/home-brief-prompt.ts; no figure affected); agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1097 Auto router: Numo's model on minddy Cloud follows the sorted difficulty of each request, source audit against lib/server/assistant/conversation-config.ts and lib/server/ai-router.ts; no figure shows this; existing figures kept, not recaptured); agent:claude-code (MIN-1097 tiers: personal-key requests are sorted and run the model and reasoning level of their difficulty, source audit against lib/server/assistant/conversation-config.ts and lib/server/assistant/model-preferences.ts; no figure shows this); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-861: Numo MCP connections on a loopback instance. Measured on 2026-12-12: dynamic registration with http://localhost:6463 and http://127.0.0.1:6463 callbacks accepted by Notion, Linear, Atlassian, PostHog, Canva, Sentry, Supabase, Vercel, Stripe, monday, PayPal, Airtable, Webflow, Wix, Hugging Face and Cloudflare bindings, each authorization page reached without a redirect error; Figma refuses registration (403) whatever the callback; Asana, HubSpot and Slack have no registration endpoint; no sign-in completed, no tool call, no token refresh; consoles of Asana, HubSpot, Slack and Google not checked; error mapping checked against lib/server/mcp-oauth.ts, lib/server/mcp-setup.ts and components/settings/account-mcp-clients.tsx, covered by lib/server/mcp-oauth.test.ts, lib/server/mcp-setup.test.ts and lib/server/mcp-routes.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-851: features hidden without AI for the account, checked against lib/use-ai-availability.ts, lib/server/ai-availability.ts, lib/settings-sections.ts and the Home notice; not checked in the running app; no figure recaptured); agent:claude-code (MIN-860: the instance AI next to minddy Cloud in #work-with-numo and #numo-execution-model, source audit against lib/server/ai-availability.ts, lib/server/ai-routes.ts and lib/server/ai-runtime.ts; no browser walkthrough; no figure recaptured)",
-    "language": "agent:claude-code (en MIN-1105 passages, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1092 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1097 Auto router passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-861 passage written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-851 passage with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-860 passages with catalog UI labels, in the locale’s register; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-13"
+    "revision": 52,
+    "fact": "agent:claude-code (MIN-1105: the invitation line under Numo on Home, written by minddy and not repeated by the summary; checked against components/home/home-invitations.tsx and lib/server/numo/home-brief-prompt.ts; no figure affected); agent:claude-code (MIN-1092: Home hides Numo's summary once an issue or pull request it names changes state, and memories decide what the summary brings up; checked against lib/server/numo/home-brief.ts, lib/server/numo/home-brief-prompt.ts and app/api/home/brief/route.ts; covered by lib/server/numo/home-brief.test.ts, lib/server/numo/home-brief-prompt.test.ts and lib/server/home-brief-route.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-1097 Auto router: Numo's model on minddy Cloud follows the sorted difficulty of each request, source audit against lib/server/assistant/conversation-config.ts and lib/server/ai-router.ts; no figure shows this; existing figures kept, not recaptured); agent:claude-code (MIN-1097 tiers: personal-key requests are sorted and run the model and reasoning level of their difficulty, source audit against lib/server/assistant/conversation-config.ts and lib/server/assistant/model-preferences.ts; no figure shows this); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (MIN-861: Numo MCP connections on a loopback instance. Measured on 2026-12-12: dynamic registration with http://localhost:6463 and http://127.0.0.1:6463 callbacks accepted by Notion, Linear, Atlassian, PostHog, Canva, Sentry, Supabase, Vercel, Stripe, monday, PayPal, Airtable, Webflow, Wix, Hugging Face and Cloudflare bindings, each authorization page reached without a redirect error; Figma refuses registration (403) whatever the callback; Asana, HubSpot and Slack have no registration endpoint; no sign-in completed, no tool call, no token refresh; consoles of Asana, HubSpot, Slack and Google not checked; error mapping checked against lib/server/mcp-oauth.ts, lib/server/mcp-setup.ts and components/settings/account-mcp-clients.tsx, covered by lib/server/mcp-oauth.test.ts, lib/server/mcp-setup.test.ts and lib/server/mcp-routes.test.ts; no figure affected; agent review, not human acceptance); agent:claude-code (MIN-851: features hidden without AI for the account, checked against lib/use-ai-availability.ts, lib/server/ai-availability.ts, lib/settings-sections.ts and the Home notice; not checked in the running app; no figure recaptured); agent:claude-code (MIN-860: the instance AI next to minddy Cloud in #work-with-numo and #numo-execution-model, source audit against lib/server/ai-availability.ts, lib/server/ai-routes.ts and lib/server/ai-runtime.ts; no browser walkthrough; no figure recaptured); agent:claude-code (MIN-1172: one sentence on routine occurrences started by an event not calling the owner's MCP connections, checked against lib/server/numo/turn-tool-access.ts and lib/server/assistant/tool-policy.ts; covered by tests, no browser walkthrough; no figure affected, existing figures kept, not recaptured)",
+    "language": "agent:claude-code (en MIN-1105 passages, self-written in English with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1092 sentences written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1097 Auto router passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-861 passage written from the code; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-851 passage with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-860 passages with catalog UI labels, in the locale’s register; self-reviewed; agent review, not human acceptance); agent:claude-code (en MIN-1172 sentences on MCP connections in routines, self-written in English; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-15"
   },
   "related": [
     "code-work",
@@ -146,7 +147,7 @@
       "src": "/documentation/en/work-with-numo-workflow.webp",
       "alt": "Numo demonstration conversation with page context, a priority-change request and its saved answer.",
       "caption": "Existing demonstration thread, localized for display. The saved answer names AUR-11 and AUR-7; this capture does not prove a new execution.",
-      "revision": 51,
+      "revision": 52,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -163,7 +164,7 @@
       "src": "/documentation/en/numo-permissions-and-approvals-workflow.svg",
       "alt": "Permission matrix for Numo project actions, personal connections and routines.",
       "caption": "Project access and explicit instructions limit Numo actions; external content cannot grant permission.",
-      "revision": 51,
+      "revision": 52,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -224,7 +225,7 @@
       "src": "/documentation/en/numo-execution-model-flow.svg",
       "alt": "Diagram: Persist the intent, message and request UUID. Claim turn, checkpoint tools and their outcomes. Wait for your answer when input is needed. Replay durable events; reconcile uncertain writes.",
       "caption": "Read the stages in order. Persist the intent, message and request UUID. Claim turn, checkpoint tools and their outcomes. Wait for your answer when input is needed. Replay durable events; reconcile uncertain writes.",
-      "revision": 51,
+      "revision": 52,
       "reviewed": true,
       "capturedAt": "2026-10-16",
       "viewport": [
@@ -256,7 +257,7 @@
       "src": "/documentation/en/numo-mcp-connections-workflow.webp",
       "alt": "Personal MCP settings, empty connection list and Add another MCP server control.",
       "caption": "Numo connections are personal; project routines use the project owner’s connections.",
-      "revision": 51,
+      "revision": 52,
       "reviewed": true,
       "capturedAt": "2026-11-17",
       "viewport": [
@@ -273,7 +274,7 @@
       "src": "/documentation/en/numo-mcp-connections-config-workflow.webp",
       "alt": "Notion connection wizard showing the sign-in method known from the catalog.",
       "caption": "Sign-in step for a catalog service. No credentials were entered and no server was contacted.",
-      "revision": 51,
+      "revision": 52,
       "reviewed": true,
       "capturedAt": "2026-11-04",
       "viewport": [
@@ -350,7 +351,7 @@ A request may reach an external provider. Disabling its connection stops new cal
 
 ### Personal and scheduled context {#context}
 
-Conversations cannot borrow another member's personal MCP connections. Project routines use the project owner's connections and AI budget. After an ownership transfer, the former owner's routines in the project are paused; the new owner creates the routines that should continue. An old occurrence cannot keep using the former owner's credentials. Numo runs on the server: it does not read files on your computer or use your personal sessions.
+Conversations cannot borrow another member's personal MCP connections. Project routines use the project owner's connections and AI budget; an occurrence started by an event or a new database entry cannot call those connections. After an ownership transfer, the former owner's routines in the project are paused; the new owner creates the routines that should continue. An old occurrence cannot keep using the former owner's credentials. Numo runs on the server: it does not read files on your computer or use your personal sessions.
 
 Numo can leave a message in your Inbox, with a push alert, when a routine finds something that needs your attention or when you ask it to tell you later. The message goes only to the account Numo works for, which in a routine is its owner. The Messages from Numo switch in [notification preferences](/docs/notifications-and-inbox#notification-preferences) turns these messages off.
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CONVERSATION_ASSISTANT_TOOLS } from "@/lib/server/assistant/tools";
-import { readerToolSet, turnToolMode } from "./turn-tool-access";
+import { offeredTools, readerToolSet, turnToolMode, turnToolRefusal } from "./turn-tool-access";
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 
@@ -57,5 +57,45 @@ describe("turnToolMode", () => {
     expect(turnToolMode({ reminder })).toMatchObject({ kind: "reminder", routineId: null, reminder });
     expect(turnToolMode({ documentation: { articleId: null }, routineId: "routine" }).routineId).toBeNull();
     expect(turnToolMode({})).toMatchObject({ routineId: null, reminder: null });
+  });
+});
+
+describe("a routine occurrence and the owner's MCP connections (MIN-1172)", () => {
+  const offered = (routineOrigin?: "scheduled" | "manual" | "event" | "database") =>
+    offeredTools(turnToolMode({ routineId: "routine", projectId: PROJECT, routineOrigin }),
+      { adminGrant: null, readerAccess: null }).map((tool) => tool.function.name);
+
+  it("lets an occurrence the owner started list and call the connections", () => {
+    for (const origin of ["scheduled", "manual"] as const) {
+      const mode = turnToolMode({ routineId: "routine", projectId: PROJECT, routineOrigin: origin });
+      expect(mode.routineStartedByOwner).toBe(true);
+      expect(offered(origin)).toEqual(expect.arrayContaining(["list_mcp_tools", "call_mcp_tool"]));
+      expect(turnToolRefusal(mode, "call_mcp_tool")).toBeNull();
+      expect(turnToolRefusal(mode, "list_mcp_tools")).toBeNull();
+    }
+  });
+
+  it("keeps them from an occurrence someone else's action triggered, or of unknown origin", () => {
+    for (const origin of ["event", "database", undefined] as const) {
+      const mode = turnToolMode({ routineId: "routine", projectId: PROJECT, routineOrigin: origin });
+      expect(mode.routineStartedByOwner).toBe(false);
+      expect(offered(origin)).not.toContain("call_mcp_tool");
+      expect(offered(origin)).not.toContain("list_mcp_tools");
+      expect(turnToolRefusal(mode, "call_mcp_tool")).toMatch(/triggered by an event/);
+      expect(turnToolRefusal(mode, "list_mcp_tools")).toMatch(/triggered by an event/);
+    }
+  });
+
+  it("never lets a routine set up a connection, whoever started it", () => {
+    for (const origin of ["scheduled", "manual", "event", "database"] as const) {
+      const mode = turnToolMode({ routineId: "routine", projectId: PROJECT, routineOrigin: origin });
+      expect(offered(origin)).not.toContain("configure_mcp_connection");
+      expect(turnToolRefusal(mode, "configure_mcp_connection")).toMatch(/set up outside connections/);
+    }
+  });
+
+  it("leaves conversations their connections", () => {
+    expect(turnToolMode({ routineOrigin: "event" }).routineStartedByOwner).toBe(false);
+    expect(turnToolRefusal(turnToolMode({}), "call_mcp_tool")).toBeNull();
   });
 });

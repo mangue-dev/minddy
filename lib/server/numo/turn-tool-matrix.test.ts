@@ -190,6 +190,9 @@ const KINDS: Kind[] = [
     access: access("reader", true) },
   { name: "routine occurrence", intent: { routineId: "70000000-0000-4000-8000-000000000011", projectId: PROJECT,
     routineOrigin: "manual", adminSession: ADMIN_SESSION }, access: access("owner"), adminLive: true },
+  // Started by someone else's action: no call through the owner's connections (MIN-1172).
+  { name: "routine occurrence triggered by an event", intent: { routineId: "70000000-0000-4000-8000-000000000011",
+    projectId: PROJECT, routineOrigin: "event" }, access: access("owner") },
   { name: "one-off reminder", intent: { reminder: REMINDER, projectId: PROJECT }, access: access("member") },
   { name: "recurring reminder with grants", intent: {
     reminder: { ...REMINDER, recurring: { firedAt: "2026-12-01T18:00:00Z", grants: ["administration", "notification"] } },

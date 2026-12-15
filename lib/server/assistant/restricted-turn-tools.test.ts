@@ -64,20 +64,31 @@ describe("a turn pinned to one project", () => {
 describe("a routine occurrence (MIN-1106)", () => {
   const routine = (): ToolContext => ({ ...context(), mode: turnToolMode({ routineId: "routine-1", projectId: PINNED }) });
 
-  it("never administers, acts on the forge, replies publicly or calls outside", async () => {
+  it("never administers, acts on the forge, replies publicly or sets up a connection", async () => {
     for (const [tool, args] of [
       ["invite_member", { project_id: PINNED, email: "a@example.com" }],
       ["update_member_role", { project_id: PINNED, user_id: "u", role: "member" }],
       ["create_routine", { project_id: PINNED }],
       ["merge_pull_request", { project_id: PINNED, pull_request_id: "pr" }],
       ["respond_to_feedback", { project_id: PINNED, feedback_post_id: "f", body: "x" }],
-      ["call_mcp_tool", { connection_id: "c", tool: "t" }],
+      ["configure_mcp_connection", { preset_id: "p" }],
       ["update_account_settings", {}],
       ["cancel_invitation", { project_id: PINNED, invitation_id: "i" }],
     ] as const) {
       expect(errorOf(await executeTool(tool, { ...args }, routine()))).toContain("A routine cannot do this");
     }
     expect(h.getProjectAccess).not.toHaveBeenCalled();
+  });
+
+  it("calls the owner's connections only when the owner started it (MIN-1172)", async () => {
+    const triggered: ToolContext = {
+      ...context(),
+      mode: turnToolMode({ routineId: "routine-1", projectId: PINNED, routineOrigin: "event" }),
+    };
+    for (const tool of ["call_mcp_tool", "list_mcp_tools"]) {
+      expect(errorOf(await executeTool(tool, { connection_id: "c", tool: "t" }, triggered)))
+        .toContain("triggered by an event");
+    }
   });
 
   it("keeps organizing work", async () => {

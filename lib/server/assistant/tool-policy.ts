@@ -147,6 +147,13 @@ interface PolicyTraits {
    * sensitivity: the undo of a write the routine exclusion already covers.
    */
   notInRoutine?: true;
+  /**
+   * Offered to a routine occurrence only when its owner started it, on its
+   * schedule or by hand, never when another person's action triggered it
+   * (MIN-1172): the owner's outside connections act with the owner's own
+   * credentials.
+   */
+  routine?: "owner_started";
 }
 
 /**
@@ -166,9 +173,12 @@ type NumoToolPolicy = PolicyTraits & (
 
 export const NUMO_TOOL_POLICY = {
   // ── The user's own data and the outside world ───────────────────────
-  list_mcp_tools: { scope: "personal", capability: "personal", reads: true, resultLimit: MCP_MAX_RESULT_BYTES },
+  list_mcp_tools: {
+    scope: "personal", capability: "personal", reads: true, routine: "owner_started", resultLimit: MCP_MAX_RESULT_BYTES,
+  },
   call_mcp_tool: {
-    scope: "personal", capability: "personal_write", sensitive: "external", resultLimit: MCP_MAX_RESULT_BYTES,
+    scope: "personal", capability: "personal_write", sensitive: "external", routine: "owner_started",
+    resultLimit: MCP_MAX_RESULT_BYTES,
   },
   list_mcp_presets: { family: "mcpConnections", scope: "personal", capability: "personal", reads: true },
   configure_mcp_connection: { family: "mcpConnections", scope: "personal", capability: "personal_write", sensitive: "external" },
@@ -457,16 +467,27 @@ function numoToolsWhere(match: (policy: NumoToolPolicy) => boolean): ReadonlySet
  * owner's account, often on text other people wrote (a comment, a feedback
  * post, a synced issue), so it may organize the project's work but not
  * administer the project or the account, act on the forge, answer publicly or
- * call outside services.
+ * set up outside services. Calling the owner's existing connections is
+ * decided by the trigger instead (`ROUTINE_OWNER_STARTED_TOOLS`).
  */
 export const ROUTINE_EXCLUDED_TOOLS = numoToolsWhere((policy) =>
-  policy.capability === "admin" ||
-  policy.sensitive === "account" ||
-  policy.sensitive === "administration" ||
-  policy.sensitive === "external" ||
-  policy.sensitive === "pull_request" ||
-  policy.sensitive === "public_reply" ||
-  policy.notInRoutine === true);
+  policy.routine !== "owner_started" && (
+    policy.capability === "admin" ||
+    policy.sensitive === "account" ||
+    policy.sensitive === "administration" ||
+    policy.sensitive === "external" ||
+    policy.sensitive === "pull_request" ||
+    policy.sensitive === "public_reply" ||
+    policy.notInRoutine === true));
+
+/**
+ * The owner's outside connections (MIN-1172): an occurrence its owner started,
+ * on schedule or by hand, runs the instruction the owner wrote and may call
+ * them, as it did before MIN-1106. One that another person's action
+ * triggered (an event, a database row) does not have them, so text written by
+ * someone else cannot drive a call made with the owner's credentials.
+ */
+export const ROUTINE_OWNER_STARTED_TOOLS = numoToolsWhere((policy) => policy.routine === "owner_started");
 
 /** Tools that wait for an answer: nobody is there to give one in an unattended turn. */
 export const WAITS_FOR_USER_TOOLS = numoToolsWhere((policy) => policy.waitsForUser === true);

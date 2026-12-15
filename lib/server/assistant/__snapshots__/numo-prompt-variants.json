@@ -83,7 +83,28 @@
       "- Task notebook: tick, rewrite or replace tasks of the user's notebook (update_scratchpad_tasks, set_scratchpad, edit_scratchpad_text)",
       "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (list_routine_runs, read_routine_occurrence)"
     ],
-    "sent": "list_projects, list_mcp_tools, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, search_tools"
+    "sent": "list_projects, list_mcp_tools, call_mcp_tool, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, search_tools"
+  },
+  "event-triggered routine": {
+    "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search",
+    "sharedRules": "aa375928994cd70d",
+    "catalog": [
+      "- Saved views: kanban views of a project or the cross-project board (list_global_filter_options, list_views, create_view, update_view)",
+      "- MCP connections: set up a connection to another service's MCP server (list_mcp_presets)",
+      "- Project settings and members: project settings and statistics, invitations, roles and members (get_project_stats)",
+      "- Integrations: API integrations and webhooks of a project (list_integrations)",
+      "- Pages and databases: create and edit wiki pages, databases, their entries and views, and the calculations under their number columns; answer and resolve a page's comment threads (create_page, create_page_database, update_page_database, list_page_database_views, update_page_database_views, update_page, append_to_page, edit_page_text, add_page_comment, resolve_page_thread)",
+      "- Issue relations and backlog: link issues (blocks, relates, duplicates) and propose a starting backlog (link_issues)",
+      "- Issue comments: delete one of the user's own comments on an issue (delete_comment)",
+      "- Objectives and categories: create and edit objectives and their comments, create, rename and order categories (add_objective_comment, create_objective, update_objective, create_category, update_category, reorder_categories)",
+      "- Feedback: the public feedback board: read posts, answer, link, promote and configure it (get_feedback_board, list_feedback, get_feedback, promote_feedback_to_issue, link_feedback_to_objective, link_feedback_to_issue, unlink_feedback, add_feedback_comment, update_feedback)",
+      "- Account and usage: the user's settings, statistics and AI usage (get_account_settings, get_user_stats, get_plan_usage)",
+      "- Trash: list what was deleted and restore it (list_trash, restore_from_trash)",
+      "- Cycles: the user's personal planning cycle: read, fill, add, move and remove issues (get_cycle, fill_cycle, add_issues_to_cycle, move_issues, remove_issues_from_cycle)",
+      "- Task notebook: tick, rewrite or replace tasks of the user's notebook (update_scratchpad_tasks, set_scratchpad, edit_scratchpad_text)",
+      "- Routines: work the whole PROJECT shares, run on a schedule or triggered by project events (every member sees it): create, change and read their runs (list_routine_runs, read_routine_occurrence)"
+    ],
+    "sent": "list_projects, get_help, list_inbox, list_issues, search_issues, get_issue, list_members, get_objective, list_objectives, list_conversation_attachments, read_conversation_attachment, create_file, view_image, embed_image, add_resource, list_categories, create_issue, update_issues, append_to_plan, update_plan_tasks, edit_issue_text, list_pages, search_pages, get_page, set_issue_categories, add_comment, journal_write, journal_close, notify_me, triage_decision, move_to_trash, get_scratchpad, add_scratchpad_tasks, web_search, list_routines, list_pull_requests, read_pull_request, search_tools"
   },
   "mention": {
     "rules": "You are autonomous: do what is asked, then say what you did. | What still needs a confirmation (ask_user) first | NEVER change an issue's status on your own initiative | Images | Starting a project | Deleting vs canceling — two different gestures, do the one asked for. | Act on what the user asks | Search before guessing | Mentions | You do not write code. | Routines | Notes to the user | Your journal | Pull requests | Web search",
