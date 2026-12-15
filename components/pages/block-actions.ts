@@ -21,7 +21,7 @@
 // Both are written below, along with what they fix.
 
 import type { Editor, JSONContent } from "@tiptap/core";
-import { Fragment, Slice } from "@tiptap/pm/model";
+import { Fragment, Slice, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { TextSelection } from "@tiptap/pm/state";
 import { BlockSelection, anchorBlockOf, isBlockSelection } from "@/components/editor/block-selection";
 import {
@@ -29,6 +29,7 @@ import {
   type PageBlock,
 } from "@/components/pages/blocks/types";
 import { flashBlockAt } from "@/components/pages/block-flash";
+import { MAX_QUOTE_LENGTH } from "@/lib/page-comments";
 
 /**
  * The width of the BUTTONS of the gutter, in pixels: the `+` and the handle,
@@ -640,7 +641,35 @@ export function blockLink(href: string, blockId: string): string {
 
 /** The ID of the first block in the selection — what “copy link” is aiming for. */
 export function selectedBlockId(editor: Editor): string | null {
-  return selectedBlockIds(editor)[0] ?? null;
+  const range = blockRange(editor);
+  return range ? blockAnchorAt(editor.state.doc, range.from)?.blockId ?? null : null;
+}
+
+const LIST_ITEM_NODES = new Set(["listItem", "taskItem"]);
+
+/**
+ * What a comment or a block link on the block starting at `pos` anchors to.
+ *
+ * Anchors live on first-level blocks only (block-comments.ts, block links).
+ * A list item is a block of its own in the gutter, but carries no id: a
+ * comment on it anchors to its list and quotes the item's own line, so the
+ * thread opens on that task rather than on the whole list (MIN-1152). The
+ * line excludes the item's sub-items, which are lines of their own.
+ */
+export function blockAnchorAt(
+  doc: ProseMirrorNode,
+  pos: number
+): { blockId: string; quote?: string } | null {
+  if (pos < 0 || pos > doc.content.size) return null;
+  const $pos = doc.resolve(pos);
+  const top = $pos.depth === 0 ? doc.nodeAt(pos) : $pos.node(1);
+  const id = top?.attrs?.[BLOCK_ID_ATTRIBUTE];
+  if (typeof id !== "string" || !id) return null;
+  if ($pos.depth === 0) return { blockId: id };
+  const item = doc.nodeAt(pos);
+  if (!item || !LIST_ITEM_NODES.has(item.type.name)) return { blockId: id };
+  const line = item.firstChild?.isTextblock ? item.firstChild.textContent.trim() : "";
+  return line ? { blockId: id, quote: line.slice(0, MAX_QUOTE_LENGTH) } : { blockId: id };
 }
 
 /** Return the cursor to the document, at the start of the range — what the menu does in

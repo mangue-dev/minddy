@@ -64,6 +64,7 @@ import {
   type PageColorKind,
 } from "@/components/pages/blocks";
 import {
+  blockAnchorAt,
   blockMenuAbilities,
   blockRange,
   blockLink,
@@ -313,8 +314,9 @@ export function BlockMenu({
     close();
   };
   const commentBlock = () => {
-    const blockId = selectedBlockId(editor);
-    if (blockId && onComment) onComment({ blockId, startNew: true });
+    const range = blockRange(editor);
+    const anchor = range ? blockAnchorAt(editor.state.doc, range.from) : null;
+    if (anchor && onComment) onComment({ ...anchor, startNew: true });
     close();
   };
   const deleteSelection = () => {
