@@ -203,6 +203,29 @@ describe("decision settings", () => {
     expect(settings.provider).toBe("openrouter");
   });
 
+  it("follows an instance without a decision model, and lets an OpenRouter key bring one back (MIN-1183)", async () => {
+    h.managed = false;
+    h.instance = true;
+    h.sharedProviders = ["anthropic"];
+    try {
+      const settings = await getDecisionSettings("user-1");
+      expect(settings).toMatchObject({
+        instance_engine: "llm", current_engine: "llm", engines: ["model", "llm"], shared_engines: ["llm"],
+      });
+      expect(settings.providers.map((option) => option.id)).toEqual(["minddy", "openrouter", "anthropic"]);
+      // The decision model runs on the account's own OpenRouter key only.
+      const asModel = await updateDecisionSettings("user-1", { engine: "model" });
+      expect(asModel).toMatchObject({ current_engine: "model", provider: "openrouter" });
+      expect(asModel.providers.map((option) => option.id)).toEqual(["openrouter"]);
+      // Without one, only the language model is offered.
+      h.keys = [];
+      h.preference = null;
+      expect((await getDecisionSettings("user-1")).engines).toEqual(["llm"]);
+    } finally {
+      h.sharedProviders = ["openrouter"];
+    }
+  });
+
   it("refuses a provider that cannot answer the engine", async () => {
     await expect(updateDecisionSettings("user-1", { provider: "anthropic" }))
       .rejects.toMatchObject({ code: "provider_unavailable" });

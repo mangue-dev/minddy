@@ -23,5 +23,6 @@ export function useAiKeysQuery({ enabled = true }: { enabled?: boolean } = {}) {
     enabled,
   });
   // `sharedAi`: whether the shared AI serves this account (MIN-864), unknown until read.
-  return { keys: data?.keys ?? [], sharedAi: data?.shared_ai, loading: enabled && isPending };
+  // `sharedAiRoles`: the model roles it runs (MIN-1182), unknown until read.
+  return { keys: data?.keys ?? [], sharedAi: data?.shared_ai, sharedAiRoles: data?.shared_ai_roles, loading: enabled && isPending };
 }

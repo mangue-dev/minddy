@@ -12,11 +12,12 @@ import {
   SHARED_AI_PROVIDER,
   ROLE_USAGE_KEYS,
   type AiModelRole,
+  roleOfUsageKey,
   roleUsageKey,
   type AiProviderChoice,
   type ByokModelKey,
 } from "@/lib/ai-surfaces";
-import { sharedAiSource } from "@/lib/managed-services";
+import { sharedAiRoles, sharedAiSource } from "@/lib/managed-services";
 import { providerServesModelKey } from "@/lib/model-catalog-capability";
 import { DatabaseOperationError } from "@/lib/server/failure-diagnostics";
 import { effectiveInstanceUsagePlan } from "@/lib/server/instance-usage-plans";
@@ -62,6 +63,16 @@ export async function sharedAiServesAccount(userId: string): Promise<boolean> {
   }
 }
 
+/**
+ * The model roles the shared AI runs for this account (MIN-1182): none when it
+ * does not serve the account, and on an instance only the roles its providers
+ * run, so Anthropic alone gives no embeddings and no speech to text. A role
+ * outside this list has no provider until the account routes a key to it.
+ */
+async function sharedRolesFor(userId: string): Promise<ReadonlySet<AiModelRole>> {
+  return new Set(await sharedAiServesAccount(userId) ? sharedAiRoles() : []);
+}
+
 interface KeyRow {
   id: string;
   provider: string;
@@ -89,15 +100,14 @@ async function readRoutes(userId: string): Promise<Array<{ usage_key: ByokModelK
 }
 
 /**
- * The provider of every call type: the shared AI where no route exists, or
- * `null` when the account has none (`sharedAiServesAccount`).
+ * The provider of every call type: the shared AI where no route exists and it
+ * runs the call type's role, else `null` (`sharedRolesFor`).
  */
 export async function getAiRoutes(userId: string): Promise<AiRoutes> {
-  const [rows, keys, shared] = await Promise.all([readRoutes(userId), readKeys(userId), sharedAiServesAccount(userId)]);
+  const [rows, keys, shared] = await Promise.all([readRoutes(userId), readKeys(userId), sharedRolesFor(userId)]);
   const providerByKey = new Map(keys.map((key) => [key.id, key.provider]));
-  const unrouted = shared ? SHARED_AI_PROVIDER : null;
   const routes = Object.fromEntries(
-    BYOK_MODEL_KEYS.map((usageKey) => [usageKey, unrouted]),
+    BYOK_MODEL_KEYS.map((usageKey) => [usageKey, shared.has(roleOfUsageKey(usageKey)) ? SHARED_AI_PROVIDER : null]),
   ) as AiRoutes;
   for (const row of rows) {
     if (roleUsageKey(row.usage_key) !== row.usage_key) continue;
@@ -117,9 +127,9 @@ function sharedAiProviderLabel(): string {
   return sharedAiSource() === "cloud_plan" ? "minddy Cloud" : "Instance AI";
 }
 
-function optionsFor(keys: KeyRow[], usageKey: ByokModelKey, shared: boolean): AiProviderOption[] {
+function optionsFor(keys: KeyRow[], usageKey: ByokModelKey, shared: ReadonlySet<AiModelRole>): AiProviderOption[] {
   return [
-    ...(shared ? [{ id: SHARED_AI_PROVIDER, label: sharedAiProviderLabel() }] : []),
+    ...(shared.has(roleOfUsageKey(usageKey)) ? [{ id: SHARED_AI_PROVIDER, label: sharedAiProviderLabel() }] : []),
     ...keys.filter((key) => keyServesUsage(key, usageKey)).map((key) => ({
       id: key.provider as AgentProviderId,
       label: getAgentProvider(key.provider)?.label ?? key.provider,
@@ -132,13 +142,13 @@ export async function getAiProviderOptions(
   userId: string,
   usageKey: ByokModelKey,
 ): Promise<AiProviderOption[]> {
-  const [keys, shared] = await Promise.all([readKeys(userId), sharedAiServesAccount(userId)]);
+  const [keys, shared] = await Promise.all([readKeys(userId), sharedRolesFor(userId)]);
   return optionsFor(keys, usageKey, shared);
 }
 
 /** Providers the account can choose for every call type, from one key read. */
 export async function getAllAiProviderOptions(userId: string): Promise<Record<ByokModelKey, AiProviderOption[]>> {
-  const [keys, shared] = await Promise.all([readKeys(userId), sharedAiServesAccount(userId)]);
+  const [keys, shared] = await Promise.all([readKeys(userId), sharedRolesFor(userId)]);
   return Object.fromEntries(BYOK_MODEL_KEYS.map((usageKey) => [usageKey, optionsFor(keys, usageKey, shared)])) as
     Record<ByokModelKey, AiProviderOption[]>;
 }
@@ -163,6 +173,9 @@ export async function setAiRoute(
     if (!(await sharedAiServesAccount(userId))) {
       throw new AiRouteError("Your usage plan does not include the instance AI.");
     }
+    if (!sharedAiRoles().includes(roleOfUsageKey(usageKey))) {
+      throw new AiRouteError("The instance AI does not run this kind of model.");
+    }
     const { error, status } = await service.from("user_ai_usage_routes")
       .delete().eq("user_id", userId).eq("usage_key", usageKey);
     if (error) throw new DatabaseOperationError("delete_ai_route", error, status);
@@ -178,13 +191,13 @@ export async function setAiRoute(
 }
 
 /**
- * Without shared AI for the account (none on the instance, or a usage plan
- * without access), a call type with no route has no provider at all: a newly
- * connected credential takes every call type still unrouted that it can
- * serve. With shared AI nothing moves until the account chooses.
+ * A call type the shared AI does not run for the account (none on the
+ * instance, a usage plan without access, or a role no instance provider runs:
+ * MIN-1182) has no provider at all: a newly connected credential takes every
+ * such call type it can serve. What the shared AI runs stays on it until the
+ * account chooses.
  */
 export async function routeUnservedUsages(userId: string, provider: AgentProviderId): Promise<void> {
-  if (await sharedAiServesAccount(userId)) return;
   const [routes, keys] = await Promise.all([getAiRoutes(userId), readKeys(userId)]);
   const key = keys.find((entry) => entry.provider === provider);
   if (!key) return;

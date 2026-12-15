@@ -14,6 +14,8 @@ const anthropic: AiProviderOption = { id: "anthropic", label: "Anthropic" };
 const h = vi.hoisted(() => ({
   sharedAi: "cloud_plan" as "cloud_plan" | "instance" | null,
   keys: [] as AiKey[],
+  // The roles the instance AI runs (MIN-1182); undefined reads as every role.
+  sharedAiRoles: undefined as string[] | undefined,
   saveNumo: vi.fn(),
   setRoute: vi.fn(),
   numo: null as null | {
@@ -28,6 +30,7 @@ const h = vi.hoisted(() => ({
   decisions: null as null | {
     instance_engine: "model" | "llm"; engine: "model" | "llm" | null; provider: string | null;
     model: string | null; default_model: string | null; providers: unknown[];
+    current_engine?: "model" | "llm"; engines?: Array<"model" | "llm">; shared_engines?: Array<"model" | "llm">;
   },
 }));
 vi.mock("@/lib/use-shared-ai", () => ({ useSharedAi: () => h.sharedAi }));
@@ -54,7 +57,7 @@ vi.mock("@/components/ai-provider-label", () => ({
   ProviderOptionLabel: ({ option }: { option: { label: string } }) => <span>{option.label}</span>,
 }));
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
-vi.mock("@/lib/use-ai-keys-query", () => ({ aiKeysQueryKey: ["keys"], useAiKeysQuery: () => ({ keys: h.keys, loading: false }) }));
+vi.mock("@/lib/use-ai-keys-query", () => ({ aiKeysQueryKey: ["keys"], useAiKeysQuery: () => ({ keys: h.keys, sharedAiRoles: h.sharedAiRoles, loading: false }) }));
 vi.mock("@/lib/agent-keys-api", () => ({ updateAiKeyPreferencesApi: vi.fn() }));
 vi.mock("@/components/settings/byok-connect-panel", () => ({ ByokConnectPanel: () => <div>General API credentials</div> }));
 vi.mock("@/components/agent/model-combobox", () => ({
@@ -99,6 +102,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   h.sharedAi = "cloud_plan";
   h.keys = [];
+  h.sharedAiRoles = undefined;
   const tier = { model: null, reasoning_level: null, application_model: "provider/model" };
   h.numo = {
     provider: "minddy", default_model: null, application_model: "provider/model",
@@ -268,6 +272,52 @@ it("offers no decision model on minddy Cloud, where the instance sets it (MIN-98
   h.decisions = { ...h.decisions!, provider: "minddy" };
   await render();
   expect(host.querySelector('select[aria-label="Fixture model byok"]')).toBeNull();
+});
+
+describe("on an instance whose AI runs the language model only (MIN-1182, MIN-1183)", () => {
+  const instanceAi: AiProviderOption = { id: "minddy", label: "Instance AI" };
+  const openai: AiProviderOption = { id: "openai", label: "OpenAI" };
+  beforeEach(() => {
+    h.sharedAi = "instance";
+    h.sharedAiRoles = ["llm"];
+    h.routes = { issue_embedding_model: null, transcription_model: null };
+    h.options = [openai];
+    h.decisions = {
+      instance_engine: "llm", engine: null, current_engine: "llm", engines: ["llm"], shared_engines: ["llm"],
+      provider: "minddy", model: null, default_model: null, providers: [instanceAi],
+    };
+  });
+
+  it("says the instance does not run embeddings or speech to text, and offers the account's own providers", async () => {
+    await render();
+    const notice = messages.Account.aiRoleNotOnInstance;
+    expect((host.textContent ?? "").split(notice)).toHaveLength(3);
+    expect([...providerSelects()[1]!.options].map((option) => option.value)).toContain("openai");
+    await change(providerSelects()[1]!, "openai");
+    expect(h.setRoute).toHaveBeenCalledWith({ usage: "issue_embedding_model", provider: "openai" });
+  });
+
+  it("drops the notice once the account routes its own key to the role", async () => {
+    h.routes = { issue_embedding_model: "openai", transcription_model: "openai" };
+    await render();
+    expect(host.textContent).not.toContain(messages.Account.aiRoleNotOnInstance);
+  });
+
+  it("shows the language model as the only kind for decisions, with nothing to choose", async () => {
+    await render();
+    const text = host.textContent ?? "";
+    expect(text).toContain("Language model (default)");
+    expect(text).not.toContain("Decision model");
+    expect(providerSelects().some((select) => [...select.options].some((option) => option.value === "llm"))).toBe(false);
+  });
+
+  it("offers the decision model again once the account's own OpenRouter key answers it", async () => {
+    h.decisions = { ...h.decisions!, engines: ["model", "llm"] };
+    await render();
+    const engine = providerSelects().find((select) => [...select.options].some((option) => option.value === "model"));
+    expect([...engine!.options].map((option) => option.value)).toEqual(["model", "llm"]);
+    expect(engine!.value).toBe("llm");
+  });
 });
 
 describe("on a self-hosted instance without instance AI (MIN-862)", () => {

@@ -203,18 +203,26 @@ function LanguageModelRows() {
   );
 }
 
-/** Embeddings or speech to text: a provider, and a key's model for it. */
+/**
+ * Embeddings or speech to text: a provider, and a key's model for it. An
+ * instance AI whose providers do not run the role (Anthropic alone, MIN-1182)
+ * is not offered for it: the row says so, and the account's own providers
+ * that run it remain to choose.
+ */
 function RoleRow({ role }: { role: Exclude<AiModelRole, "llm"> }) {
   const usageKey = ROLE_USAGE_KEYS[role];
   const t = useTranslations("Account");
+  const sharedAi = useSharedAi();
   const routes = useAiRoutesQuery();
-  const { keys } = useAiKeysQuery();
+  const { keys, sharedAi: servesAccount, sharedAiRoles } = useAiKeysQuery();
   const setRoute = useSetAiRoute(() => toast.error(t("aiUsageSaveError")));
   const provider = routes.data?.routes[usageKey] ?? null;
   const key = !provider || provider === SHARED_AI_PROVIDER
     ? undefined
     : keys.find((entry) => entry.provider === provider);
   const label = t(`aiRole_${role}`);
+  const notOnInstance = sharedAi === "instance" && servesAccount !== false &&
+    sharedAiRoles !== undefined && !sharedAiRoles.includes(role);
   return (
     <SettingsRow
       label={label}
@@ -227,7 +235,11 @@ function RoleRow({ role }: { role: Exclude<AiModelRole, "llm"> }) {
           model={key ? <KeyModel aiKey={key} usageKey={usageKey} label={label} /> : undefined}
         />
       }
-    />
+    >
+      {notOnInstance && !provider && !routes.isPending && (
+        <p className="text-sm text-muted-foreground">{t("aiRoleNotOnInstance")}</p>
+      )}
+    </SettingsRow>
   );
 }
 
@@ -284,7 +296,12 @@ function DecisionRow() {
   const save = useSaveAiDecisions(() => toast.error(t("aiUsageSaveError")));
   const data = query.data;
   const instanceEngine = data?.instance_engine ?? "model";
-  const engine = data?.engine ?? instanceEngine;
+  // What decisions run on now, and only the engines something the account
+  // can use answers (MIN-1183): no decision model without OpenRouter.
+  const engine = data?.current_engine ?? data?.engine ?? instanceEngine;
+  const engines: readonly DecisionEngine[] = data?.engines?.length ? data.engines : DECISION_ENGINES;
+  const noSharedDecisionModel = sharedAi === "instance" && data?.shared_engines !== undefined &&
+    !data.shared_engines.includes("model");
   const provider = data?.provider ?? null;
   const ownKey = provider && provider !== SHARED_AI_PROVIDER ? provider : null;
   const label = t("aiRole_decision");
@@ -297,23 +314,28 @@ function DecisionRow() {
       label={label}
       hint={t("aiRoleHint_decision")}
       help={t(sharedAi === "cloud_plan" ? "aiDecisionHelp"
-        : sharedAi === "instance" ? "aiDecisionHelpInstance" : "aiDecisionHelpOwnKeys")}
+        : noSharedDecisionModel ? "aiDecisionHelpInstanceNoModel"
+          : sharedAi === "instance" ? "aiDecisionHelpInstance" : "aiDecisionHelpOwnKeys")}
       control={
         <UsageControls
           provider={
             <>
-              <Select value={engine} disabled={!data}
-                // The instance's kind follows the administrator rather than pinning it.
-                onValueChange={(next) => save.mutate({ engine: next === instanceEngine ? null : next as DecisionEngine })}>
-                <SelectTrigger className="w-full" aria-label={t("aiDecisionEngineLabel")}>
-                  <SelectValue>{engineLabel(engine)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {DECISION_ENGINES.map((value) => (
-                    <SelectItem key={value} value={value}>{engineLabel(value)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {engines.length === 1 && engines[0] === engine ? (
+                <span className="flex h-9 items-center text-sm sm:justify-end">{engineLabel(engine)}</span>
+              ) : (
+                <Select value={engine} disabled={!data}
+                  // The instance's kind follows the administrator rather than pinning it.
+                  onValueChange={(next) => save.mutate({ engine: next === instanceEngine ? null : next as DecisionEngine })}>
+                  <SelectTrigger className="w-full" aria-label={t("aiDecisionEngineLabel")}>
+                    <SelectValue>{engineLabel(engine)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {engines.map((value) => (
+                      <SelectItem key={value} value={value}>{engineLabel(value)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
               <ProviderSelect value={provider} options={options}
                 ariaLabel={t("aiUsageProvider", { usage: label })} loading={query.isPending}
                 onChange={(next) => save.mutate({ provider: next })} />

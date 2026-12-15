@@ -17,6 +17,8 @@ const h = vi.hoisted(() => ({
   instance: false,
   // The usage plan of the account on a self-hosted instance (MIN-864).
   plan: null as { aiAccess: boolean } | null,
+  // The roles the instance AI's providers run (MIN-1182).
+  instanceRoles: ["llm", "embedding", "transcription"] as string[],
 }));
 
 function table(name: string) {
@@ -60,7 +62,12 @@ vi.mock("@/lib/server/user-ai-key-content", () => ({
 }));
 vi.mock("@/lib/managed-services", () => {
   const sharedAiSource = () => (h.instance ? "instance" : h.managed ? "cloud_plan" : null);
-  return { isManagedAiEnabled: () => h.managed, sharedAiSource, isSharedAiEnabled: () => sharedAiSource() !== null };
+  const sharedAiRoles = () => {
+    const source = sharedAiSource();
+    if (source === "cloud_plan") return ["llm", "embedding", "transcription"];
+    return source === "instance" ? h.instanceRoles : [];
+  };
+  return { isManagedAiEnabled: () => h.managed, sharedAiSource, sharedAiRoles, isSharedAiEnabled: () => sharedAiSource() !== null };
 });
 vi.mock("@/lib/server/safe-fetch", () => ({ assertPublicHttpUrl: async () => {} }));
 vi.mock("@/lib/server/instance-usage-plans", () => ({ effectiveInstanceUsagePlan: async () => h.plan }));
@@ -85,6 +92,7 @@ beforeEach(() => {
   h.managed = true;
   h.instance = false;
   h.plan = null;
+  h.instanceRoles = ["llm", "embedding", "transcription"];
 });
 
 const ids = (options: Array<{ id: string }>) => options.map((option) => option.id);
@@ -175,6 +183,25 @@ describe("call-type routes", () => {
     // A plan with access gives the instance AI back.
     h.plan = { aiAccess: true };
     expect(ids(await getAiProviderOptions("user", "assistant_model"))).toContain("minddy");
+  });
+
+  it("offers the instance AI only for the roles its providers run (MIN-1182)", async () => {
+    h.managed = false;
+    h.instance = true;
+    // Anthropic alone: the language model, no embeddings, no speech to text.
+    h.instanceRoles = ["llm"];
+    const routes = await getAiRoutes("user");
+    expect(routes.assistant_model).toBe("minddy");
+    expect(routes.issue_embedding_model).toBeNull();
+    expect(routes.transcription_model).toBeNull();
+    expect(ids(await getAiProviderOptions("user", "issue_embedding_model"))).toEqual(["openai"]);
+    await expect(setAiRoute("user", "transcription_model", "minddy")).rejects.toBeInstanceOf(AiRouteError);
+    // The account's own key takes the roles the instance does not run, and only those.
+    await routeUnservedUsages("user", "openai");
+    const routed = await getAiRoutes("user");
+    expect(routed.assistant_model).toBe("minddy");
+    expect(routed.issue_embedding_model).toBe("openai");
+    expect(routed.transcription_model).toBe("openai");
   });
 
   it("keeps the minddy Cloud name on Minddy Cloud only", async () => {
