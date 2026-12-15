@@ -335,20 +335,20 @@ test("with instance overrides on, the doctor no longer concludes from the file a
     SUPABASE_SERVICE_ROLE_KEY: "service",
     CRON_SECRET: "cron",
   };
-  // ADMIN_EMAILS may be set in Administration → Instance.
+  // ADMIN_EMAILS may be set in Administration → Variables.
   assert.equal(configurationFinding(complete).state, "fail");
   const overridden = configurationFinding({ ...complete, MINDDY_CONFIG_OVERRIDES: "1" });
   assert.equal(overridden.state, "warn");
-  assert.match(overridden.detail, /ADMIN_EMAILS.*Administration → Instance/);
+  assert.match(overridden.detail, /ADMIN_EMAILS.*Administration → Variables/);
   // CRON_SECRET never comes from the database.
   assert.equal(configurationFinding({ ...complete, CRON_SECRET: "", MINDDY_CONFIG_OVERRIDES: "1" }).state, "fail");
 
-  assert.doesNotMatch(optionalCapabilitiesFinding({}).detail, /Administration → Instance/);
-  assert.match(optionalCapabilitiesFinding({ MINDDY_CONFIG_OVERRIDES: "1" }).detail, /analytics.*Administration → Instance/);
+  assert.doesNotMatch(optionalCapabilitiesFinding({}).detail, /Administration → Variables/);
+  assert.match(optionalCapabilitiesFinding({ MINDDY_CONFIG_OVERRIDES: "1" }).detail, /analytics.*Administration → Variables/);
 
   const authOff = authEmailFinding({}, "managed");
   assert.equal(withOverridesNote(authOff, {}, ["MINDDY_AUTH_EMAIL"]), authOff);
-  assert.match(withOverridesNote(authOff, { MINDDY_CONFIG_OVERRIDES: "1" }, ["MINDDY_AUTH_EMAIL"]).detail, /Administration → Instance/);
+  assert.match(withOverridesNote(authOff, { MINDDY_CONFIG_OVERRIDES: "1" }, ["MINDDY_AUTH_EMAIL"]).detail, /Administration → Variables/);
   const authOn = authEmailFinding({ MINDDY_AUTH_EMAIL: "1", SMTP_HOST: "smtp.example.test" }, "full");
   assert.equal(withOverridesNote(authOn, { MINDDY_CONFIG_OVERRIDES: "1" }, ["MINDDY_AUTH_EMAIL"]), authOn);
   // Infrastructure secrets are never overridable.

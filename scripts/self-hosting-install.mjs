@@ -576,7 +576,7 @@ export async function collectOptions(options) {
     return value;
   });
   // The one-command installation asks three questions; the defaults below
-  // stay available as options and from Administration → Instance.
+  // stay available as options and from Administration → Variables.
   if (options.ops) return options;
   if (options.encryption === undefined) {
     options.encryption = await ask("Workspace encryption (enabled/disabled)", "enabled", encryptionChoice);

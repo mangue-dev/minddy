@@ -9,10 +9,11 @@
  */
 
 import type { CapabilityId } from "@/lib/capabilities";
+import type { InstanceVariableTheme } from "@/lib/instance-variables";
 
-export type AdminTabId = "accounts" | "costs" | "ai" | "instance";
+export type AdminTabId = "accounts" | "costs" | "ai" | "instance" | "variables";
 
-export const ADMIN_TABS: AdminTabId[] = ["accounts", "costs", "ai", "instance"];
+export const ADMIN_TABS: AdminTabId[] = ["accounts", "costs", "ai", "instance", "variables"];
 
 export const DEFAULT_ADMIN_TAB: AdminTabId = "accounts";
 
@@ -37,14 +38,24 @@ export function resolveAdminTab(value: string | null | undefined): AdminTabId | 
 }
 
 /**
+ * The instance variables had a section of the Instance tab before they got
+ * their own tab (MIN-1185): a link of that time, `?tab=instance#instance-variables`
+ * or to one variable's row, opens the Variables tab.
+ */
+export function movedToVariablesTab(tab: AdminTabId | null, hash: string): boolean {
+  return tab === "instance" && /^#instance-variables?(?:-|$)/.test(hash);
+}
+
+/**
  * Tabs present in the rail. The “Costs” screen reads the OpenRouter
  * ledger, so an instance without shared AI (Minddy Cloud's included AI or
  * the instance AI, MIN-860) has nothing to show there and the tab disappears.
  */
-export function visibleAdminTabs(sharedAiConfigured: boolean | null): AdminTabId[] {
-  // The Instance tab shows the instance's health everywhere (MIN-1146); its
-  // variables section is the part that depends on the instance (below).
-  return ADMIN_TABS.filter((tab) => tab !== "costs" || sharedAiConfigured !== false);
+export function visibleAdminTabs(sharedAiConfigured: boolean | null, cloud: boolean | null = null): AdminTabId[] {
+  // The Instance tab shows the instance's health everywhere (MIN-1146). The
+  // Variables tab configures a self-hosted server, which minddy Cloud is not.
+  return ADMIN_TABS.filter((tab) =>
+    (tab !== "costs" || sharedAiConfigured !== false) && (tab !== "variables" || cloud !== true));
 }
 
 /** Sections that act on the server itself, which minddy Cloud does not show. */
@@ -53,17 +64,16 @@ export function visibleAdminTabs(sharedAiConfigured: boolean | null): AdminTabId
 const SERVER_SECTIONS = new Set(["ai-providers", "costs-usage-plans", "instance-backups", "instance-git", "instance-jobs", "instance-maintenance", "instance-updates"]);
 
 /**
- * Whether a search section has a destination: its tab is shown, the instance
- * variables (MIN-847) exist only where the environment file lets the admin
- * dashboard override them, and minddy Cloud shows no server operations.
+ * Whether a search section has a destination: its tab is shown, and minddy
+ * Cloud shows no server operations. The Variables tab always opens on a
+ * self-hosted instance, if only to say how to turn editing on (MIN-1185).
  */
 export function adminSectionVisible(
   section: { id: string; tab: AdminTabId },
   tabs: readonly AdminTabId[],
-  instance: { overrides: boolean; cloud: boolean },
+  instance: { cloud: boolean },
 ): boolean {
   if (!tabs.includes(section.tab)) return false;
-  if (section.id === "instance-variables") return instance.overrides;
   return !(instance.cloud && SERVER_SECTIONS.has(section.id));
 }
 
@@ -84,6 +94,32 @@ const INSTANCE_FEATURES: CapabilityId[] = [
   "supabase", "storage", "scheduler", "authEmail", "transactionalEmail", "managedAi", "instanceAi", "github", "gitlab",
   "webPush", "apns", "wns", "analytics", "managedBilling",
 ];
+
+/**
+ * The group of the Variables tab that holds each capability's variables
+ * (MIN-1185); the group's header shows the capability's state. The others are
+ * set in the configuration file alone (the database, storage, the scheduler)
+ * or by minddy Cloud itself. The instance AI's providers are added in the AI
+ * tab, but its group holds where the recommended models come from.
+ */
+export const CAPABILITY_VARIABLE_THEMES: Partial<Record<CapabilityId, InstanceVariableTheme>> = {
+  authEmail: "email",
+  transactionalEmail: "email",
+  github: "forges",
+  gitlab: "forges",
+  instanceAi: "ai",
+  analytics: "analytics",
+};
+
+/** The capabilities a group of the Variables tab configures, in the Instance tab's order. */
+export function themeCapabilities(theme: InstanceVariableTheme): CapabilityId[] {
+  return instanceFeatureOrder(false).filter((id) => CAPABILITY_VARIABLE_THEMES[id] === theme);
+}
+
+/** The anchor of a group of the Variables tab. */
+export function variableThemeAnchor(theme: InstanceVariableTheme): string {
+  return `instance-theme-${theme}`;
+}
 
 /**
  * The features the Instance tab's health lists, in order. One shared AI per

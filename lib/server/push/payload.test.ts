@@ -170,7 +170,7 @@ describe("buildPushPayload", () => {
     expect(buildPushPayload(ctx, rowOf("instance_config_changed"), "en")).toMatchObject({
       title: "Alice",
       body: en.Inbox.titleInstanceConfigChanged,
-      url: "/admin?tab=instance",
+      url: "/admin?tab=variables",
     });
   });
 

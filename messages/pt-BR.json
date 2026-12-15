@@ -1029,6 +1029,7 @@
     "contextAdminAi": "Admin: IA",
     "contextAdminTooltip": "Painel de administração da instância no contexto",
     "contextAdminInstance": "Admin: Instância",
+    "contextAdminVariables": "Admin: Variáveis",
     "contextFeedbackSelected": "{count, plural, =0 {# feedbacks selecionados} one {# feedback selecionado} other {# feedbacks selecionados}}",
     "contextRoutinesSelected": "{count, plural, =0 {# rotinas selecionadas} one {# rotina selecionada} other {# rotinas selecionadas}}",
     "contextObjectivesSelected": "{count, plural, =0 {# objetivos selecionados} one {# objetivo selecionado} other {# objetivos selecionados}}",
@@ -5145,7 +5146,8 @@
       "ai": "IA",
       "accounts": "Contas",
       "costs": "Custos",
-      "instance": "Instância"
+      "instance": "Instância",
+      "variables": "Variáveis"
     },
     "billing": {
       "title": "Oferecer um plano",
@@ -5451,7 +5453,7 @@
     },
     "health": {
       "title": "Estado",
-      "subtitle": "O estado desta instância, seus backups e sua manutenção.",
+      "subtitle": "O estado desta instância: recursos, atualizações, backups e manutenção.",
       "updated": "Atualizado {time}",
       "agentStaleTitle": "O agente do servidor parou de responder",
       "agentStale": "O último relatório é de {time}. Confira o timer dele no servidor:",
@@ -5505,15 +5507,18 @@
       "diskValueFree": "{free} livres",
       "diskLow": "Menos de 10% do disco está livre. Backups e envios de arquivos podem falhar.",
       "features": "Recursos",
-      "featuresHelp": "O que a configuração da instância ativa. Falta uma variável a um recurso incompleto: defina-a no arquivo de ambiente ou nas variáveis da instância abaixo, quando estiverem ativadas.",
+      "featuresHelp": "O que esta instância pode fazer. Cada recurso é configurado onde o link leva: a aba Variáveis, a aba IA ou o arquivo de configuração.",
+      "featuresWorking": "Ativos",
+      "featuresOffList": "Desativados",
+      "featureFix": "Configurar",
+      "featureStateOf": "{feature}: {state}",
+      "featureIncomplete": "Para terminar de configurar “{feature}”, falta:",
       "featureState": {
-        "ready": "Pronto",
-        "external": "Gerenciado fora",
         "incomplete": "Incompleto",
         "disabled": "Desativado"
       },
       "missing": "Falta:",
-      "featuresOff": "{count, plural, =0 {Nenhum recurso desativado} one {# recurso desativado} other {# recursos desativados}}",
+      "missingList": "Falta: {keys}",
       "capabilities": {
         "supabase": "Banco de dados e login",
         "storage": "Armazenamento de arquivos",
@@ -5603,7 +5608,6 @@
       "variablesOffHint": "Defina MINDDY_CONFIG_OVERRIDES=1 no arquivo de ambiente do servidor e reinicie para alterar as variáveis da instância por esta página."
     },
     "instance": {
-      "title": "Variáveis da instância",
       "subtitle": "Configure esta instância sem editar os arquivos dela. Um valor definido aqui substitui o do arquivo de configuração; remova-o para voltar ao arquivo.",
       "loadError": "Não foi possível carregar as variáveis da instância.",
       "searchPlaceholder": "Buscar variáveis…",

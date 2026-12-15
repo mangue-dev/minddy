@@ -213,7 +213,7 @@ export interface AssistantPageContext {
   /** The settings surface the assistant was opened from. */
   settings?: "account" | "project";
   /** The admin dashboard tab the assistant was opened from (MIN-829). */
-  admin?: "accounts" | "costs" | "ai" | "instance";
+  admin?: "accounts" | "costs" | "ai" | "instance" | "variables";
   /**
    * Context pinned by hand from the composer (@ button), as opposed to the
    * rest of this object, inferred from the page. It survives navigation: the

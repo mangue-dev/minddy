@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert02Icon, ArrowDown01Icon, CancelCircleIcon, Refresh01Icon, Download01Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -43,8 +44,8 @@ import {
   type InstanceStatusView,
   type InstanceUpdateView,
 } from "@/lib/instance-ops";
-import { ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
-import { instanceFeatureOrder } from "@/lib/admin-tabs";
+import { ADMIN_SECTION_PARAM, ADMIN_SECTIONS, adminSectionAnchor } from "@/lib/admin-sections";
+import { CAPABILITY_VARIABLE_THEMES, instanceFeatureOrder, variableThemeAnchor } from "@/lib/admin-tabs";
 import { useAdminCapabilities } from "@/lib/use-admin-capabilities";
 import { useCopyFeedback } from "@/lib/use-copy-feedback";
 import { useLiveNow, useTimeAgo } from "@/lib/use-live-now";
@@ -254,14 +255,7 @@ function serviceCondition(service: InstanceServiceView): ServiceCondition {
   return "stopped";
 }
 
-export function AdminInstanceStatus({
-  ops,
-  variableKeys,
-}: {
-  ops: InstanceOperations;
-  /** Variables this tab can edit: a missing one links to its row. */
-  variableKeys: ReadonlySet<string>;
-}) {
+export function AdminInstanceStatus({ ops }: { ops: InstanceOperations }) {
   const t = useTranslations("Admin");
   const { status, failed } = ops;
 
@@ -285,7 +279,7 @@ export function AdminInstanceStatus({
     <>
       <HealthGroup status={status} local={ops.local} />
       {cloud ? null : <UpdatesGroup status={status} ops={ops} />}
-      <FeaturesGroup variableKeys={variableKeys} />
+      <ServicesGroup />
       {cloud ? null : (
         <>
           <BackupsGroup status={status} ops={ops} />
@@ -568,96 +562,98 @@ function LocalUpdatesGroup({ image }: { image: InstanceStatusView["image"] }) {
   );
 }
 
-const STATE_TONES: Record<CapabilityStatus["state"], "ok" | "warn" | "bad"> = {
-  ready: "ok",
-  external: "ok",
-  incomplete: "warn",
-  disabled: "warn",
-};
-
-function FeaturesGroup({ variableKeys }: { variableKeys: ReadonlySet<string> }) {
-  const t = useTranslations("Admin");
-  const tCapabilities = useTranslations("Capabilities");
-  const { statuses, cloud } = useAdminCapabilities();
-  const [showOff, setShowOff] = useState(false);
+/**
+ * Where a service is set up (MIN-1185): the instance AI in the AI tab, push
+ * notifications in their section of this tab, a service with variables in
+ * its group of the Variables tab, anything else in the manual.
+ */
+export function useServicePlace(): (id: CapabilityId) => { href: string; internal: boolean } {
+  const { cloud } = useAdminCapabilities();
   const locale = useLocale();
+  return useCallback((id) => {
+    if (!cloud) {
+      if (id === "instanceAi") {
+        return { href: `/admin?tab=ai&${ADMIN_SECTION_PARAM}=${ADMIN_SECTIONS.aiProviders}`, internal: true };
+      }
+      if (id === "webPush") {
+        return { href: `/admin?tab=instance&${ADMIN_SECTION_PARAM}=${ADMIN_SECTIONS.instancePush}`, internal: true };
+      }
+      const theme = CAPABILITY_VARIABLE_THEMES[id];
+      if (theme) return { href: `/admin?tab=variables#${variableThemeAnchor(theme)}`, internal: true };
+    }
+    const docs = CAPABILITY_DOCUMENTATION[id];
+    return {
+      href: documentationHref(docs.id, locale, { edition: cloud ? "cloud" : "self-hosted", section: docs.section }),
+      internal: false,
+    };
+  }, [cloud, locale]);
+}
+
+/** A link to where a service is set up. */
+export function ServiceLink({ id, children }: { id: CapabilityId; children: ReactNode }) {
+  const place = useServicePlace()(id);
+  const className = "rounded text-xs text-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  return place.internal ? (
+    <Link href={place.href} className={className}>{children}</Link>
+  ) : (
+    <a href={place.href} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>
+  );
+}
+
+/**
+ * The services of the instance (MIN-1185), as a summary: each one that needs
+ * attention on its own row, with what is missing and a link to where it is
+ * set up, then the ones that work, then the ones that are off, each linked
+ * to where it is turned on.
+ */
+function ServicesGroup() {
+  const t = useTranslations("Admin");
+  const { statuses, cloud } = useAdminCapabilities();
   const ordered = useMemo(
     () => instanceFeatureOrder(cloud)
       .map((id) => statuses?.[id]).filter((entry): entry is CapabilityStatus => !!entry),
     [statuses, cloud],
   );
-  // The manual section that says how to turn a feature on (MIN-1151).
-  const howToEnable = (id: CapabilityId) => {
-    const docs = CAPABILITY_DOCUMENTATION[id];
-    return documentationHref(docs.id, locale, { edition: cloud ? "cloud" : "self-hosted", section: docs.section });
-  };
-  if (!statuses) return <Skeleton className="h-40 rounded-xl" />;
+  if (!statuses) return <Skeleton className="h-28 rounded-xl" />;
   const incomplete = ordered.filter((entry) => entry.state === "incomplete");
   const working = ordered.filter((entry) => entry.configured);
   const off = ordered.filter((entry) => entry.state === "disabled");
-
-  const row = (entry: CapabilityStatus) => (
-    <SettingsRow
-      key={entry.id}
-      label={t(`health.capabilities.${entry.id}`)}
-      control={entry.state === "ready" ? null : <StateMark tone={STATE_TONES[entry.state]} label={t(`health.featureState.${entry.state}`)} />}
-    >
-      {entry.state === "incomplete" ? (
-        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-          {entry.missing.length > 0 ? (
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              {t("health.missing")}
-              {entry.missing.map((key) => variableKeys.has(key) ? (
-                <a
-                  key={key}
-                  href={`#${variableRowId(key)}`}
-                  className="rounded font-mono text-foreground underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    document.getElementById(variableRowId(key))?.scrollIntoView({ behavior: "smooth", block: "center" });
-                  }}
-                >
-                  {key}
-                </a>
-              ) : (
-                <code key={key} className="font-mono text-foreground/80">{key}</code>
-              ))}
-            </span>
-          ) : null}
-          {entry.missing.length === 0 ? <span className="select-text">{entry.diagnostic}</span> : null}
-        </div>
-      ) : null}
-    </SettingsRow>
-  );
+  const name = (entry: CapabilityStatus) => t(`health.capabilities.${entry.id}`);
 
   return (
     <SettingsGroup title={t("health.features")} help={t("health.featuresHelp")}>
-      {incomplete.map(row)}
-      {working.map(row)}
+      {incomplete.map((entry) => (
+        <SettingsRow
+          key={entry.id}
+          label={name(entry)}
+          hint={entry.missing.length > 0
+            ? t("health.missingList", { keys: entry.missing.join(", ") })
+            : entry.diagnostic}
+          control={
+            <span className="flex shrink-0 items-center gap-3">
+              <StateMark tone="warn" label={t("health.featureState.incomplete")} />
+              <ServiceLink id={entry.id}>{t("health.featureFix")}</ServiceLink>
+            </span>
+          }
+        />
+      ))}
+      {working.length > 0 ? (
+        <SettingsRow
+          label={t("health.featuresWorking")}
+          hint={working.map(name).join(", ")}
+          orientation="vertical"
+        />
+      ) : null}
       {off.length > 0 ? (
-        <Collapsible open={showOff} onOpenChange={setShowOff} className="py-3">
-          <CollapsibleTrigger className="flex items-center gap-1 rounded text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-            {t("health.featuresOff", { count: off.length })}
-            <HugeiconsIcon icon={ArrowDown01Icon} className={cn("size-3.5 transition-transform", showOff && "rotate-180")} />
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <ul className="mt-2 flex flex-col gap-1.5 text-sm">
-              {off.map((entry) => (
-                <li key={entry.id} className="flex items-center justify-between gap-3">
-                  {t(`health.capabilities.${entry.id}`)}
-                  <a
-                    href={howToEnable(entry.id)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded text-xs text-muted-foreground underline underline-offset-2 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {tCapabilities("howToEnable")}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </CollapsibleContent>
-        </Collapsible>
+        <SettingsRow label={t("health.featuresOffList")} orientation="vertical">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {off.map((entry) => (
+              <li key={entry.id}>
+                <ServiceLink id={entry.id}>{name(entry)}</ServiceLink>
+              </li>
+            ))}
+          </ul>
+        </SettingsRow>
       ) : null}
     </SettingsGroup>
   );

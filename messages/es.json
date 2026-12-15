@@ -1029,6 +1029,7 @@
     "contextAdminAi": "Admin: IA",
     "contextAdminTooltip": "Panel de administración de la instancia en contexto",
     "contextAdminInstance": "Admin: Instancia",
+    "contextAdminVariables": "Admin: Variables",
     "contextFeedbackSelected": "{count, plural, one {# sugerencia seleccionada} other {# sugerencias seleccionadas}}",
     "contextRoutinesSelected": "{count, plural, one {# rutina seleccionada} other {# rutinas seleccionadas}}",
     "contextObjectivesSelected": "{count, plural, one {# objetivo seleccionado} other {# objetivos seleccionados}}",
@@ -5145,7 +5146,8 @@
       "ai": "IA",
       "accounts": "Cuentas",
       "costs": "Costes",
-      "instance": "Instancia"
+      "instance": "Instancia",
+      "variables": "Variables"
     },
     "billing": {
       "title": "Regalar un plan",
@@ -5451,7 +5453,7 @@
     },
     "health": {
       "title": "Estado",
-      "subtitle": "El estado de esta instancia, sus copias de seguridad y su mantenimiento.",
+      "subtitle": "El estado de esta instancia: sus funciones, actualizaciones, copias de seguridad y mantenimiento.",
       "updated": "Actualizado {time}",
       "agentStaleTitle": "El agente del servidor dejó de informar",
       "agentStale": "Su último informe es de {time}. Revisa su temporizador en el servidor:",
@@ -5505,15 +5507,18 @@
       "diskValueFree": "{free} libres",
       "diskLow": "Queda menos del 10 % del disco libre. Las copias de seguridad y las subidas pueden fallar.",
       "features": "Funciones",
-      "featuresHelp": "Lo que activa la configuración de la instancia. A una función incompleta le falta una variable: defínela en el archivo de entorno o en las variables de la instancia de abajo cuando estén activadas.",
+      "featuresHelp": "Lo que puede hacer esta instancia. Cada función se configura donde lleva su enlace: la pestaña Variables, la pestaña IA o el archivo de configuración.",
+      "featuresWorking": "Activas",
+      "featuresOffList": "Desactivadas",
+      "featureFix": "Configurar",
+      "featureStateOf": "{feature}: {state}",
+      "featureIncomplete": "Para terminar de configurar «{feature}», falta:",
       "featureState": {
-        "ready": "Lista",
-        "external": "Gestionada fuera",
         "incomplete": "Incompleta",
         "disabled": "Desactivada"
       },
       "missing": "Falta:",
-      "featuresOff": "{count, plural, one {# función desactivada} other {# funciones desactivadas}}",
+      "missingList": "Falta: {keys}",
       "capabilities": {
         "supabase": "Base de datos e inicio de sesión",
         "storage": "Almacenamiento de archivos",
@@ -5603,7 +5608,6 @@
       "variablesOffHint": "Añade MINDDY_CONFIG_OVERRIDES=1 al archivo de entorno del servidor y reinicia para cambiar las variables de la instancia desde esta página."
     },
     "instance": {
-      "title": "Variables de la instancia",
       "subtitle": "Configura esta instancia sin editar sus archivos. Un valor definido aquí sustituye al del archivo de configuración; elimínalo para volver al archivo.",
       "loadError": "No se pudieron cargar las variables de la instancia.",
       "searchPlaceholder": "Buscar variables…",

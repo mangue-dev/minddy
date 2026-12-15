@@ -40,8 +40,8 @@ export function useAdminCapabilities(options: { enabled?: boolean } = {}) {
   };
   /**
    * Whether the admin dashboard may edit the instance variables (MIN-847).
-   * Unlike the capabilities, unknown reads as `false`: the Instance tab exists
-   * on few instances, and must not flash on all the others.
+   * Unlike the capabilities, unknown reads as `false`: the variables are
+   * editable on few instances, and must not flash on all the others.
    */
   const instanceOverrides = data?.instanceOverrides === "enabled";
   /** minddy Cloud: the instance runs no server an administrator operates. */

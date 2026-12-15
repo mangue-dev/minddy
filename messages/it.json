@@ -1029,6 +1029,7 @@
     "contextAdminAi": "Admin: IA",
     "contextAdminTooltip": "Dashboard di amministrazione dell’istanza nel contesto",
     "contextAdminInstance": "Admin: Istanza",
+    "contextAdminVariables": "Admin: Variabili",
     "contextFeedbackSelected": "{count, plural, one {# feedback selezionato} other {# feedback selezionati}}",
     "contextRoutinesSelected": "{count, plural, one {# routine selezionata} other {# routine selezionate}}",
     "contextObjectivesSelected": "{count, plural, one {# obiettivo selezionato} other {# obiettivi selezionati}}",
@@ -5145,7 +5146,8 @@
       "ai": "IA",
       "accounts": "Account",
       "costs": "Costi",
-      "instance": "Istanza"
+      "instance": "Istanza",
+      "variables": "Variabili"
     },
     "billing": {
       "title": "Regala un piano",
@@ -5451,7 +5453,7 @@
     },
     "health": {
       "title": "Stato",
-      "subtitle": "Lo stato di questa istanza, i suoi backup e la sua manutenzione.",
+      "subtitle": "Lo stato di questa istanza: funzionalità, aggiornamenti, backup e manutenzione.",
       "updated": "Aggiornato {time}",
       "agentStaleTitle": "L’agente del server non risponde più",
       "agentStale": "Il suo ultimo rapporto risale a {time}. Controlla il suo timer sul server:",
@@ -5505,15 +5507,18 @@
       "diskValueFree": "{free} liberi",
       "diskLow": "Meno del 10% del disco è libero. Backup e caricamenti potrebbero non riuscire.",
       "features": "Funzionalità",
-      "featuresHelp": "Ciò che la configurazione dell’istanza attiva. A una funzionalità incompleta manca una variabile: impostala nel file di ambiente o nelle variabili dell’istanza qui sotto, quando sono attive.",
+      "featuresHelp": "Cosa può fare questa istanza. Ogni funzionalità si configura dove porta il suo link: la scheda Variabili, la scheda IA o il file di configurazione.",
+      "featuresWorking": "Attive",
+      "featuresOffList": "Disattivate",
+      "featureFix": "Configura",
+      "featureStateOf": "{feature}: {state}",
+      "featureIncomplete": "Per completare «{feature}», manca:",
       "featureState": {
-        "ready": "Pronta",
-        "external": "Gestita altrove",
         "incomplete": "Incompleta",
         "disabled": "Disattivata"
       },
       "missing": "Manca:",
-      "featuresOff": "{count, plural, one {# funzionalità disattivata} other {# funzionalità disattivate}}",
+      "missingList": "Manca: {keys}",
       "capabilities": {
         "supabase": "Database e accesso",
         "storage": "Archiviazione file",
@@ -5603,7 +5608,6 @@
       "variablesOffHint": "Imposta MINDDY_CONFIG_OVERRIDES=1 nel file di ambiente del server e riavvia per modificare le variabili dell’istanza da questa pagina."
     },
     "instance": {
-      "title": "Variabili dell’istanza",
       "subtitle": "Configura questa istanza senza modificarne i file. Un valore impostato qui sostituisce quello del file di configurazione; rimuovilo per tornare al file.",
       "loadError": "Impossibile caricare le variabili dell’istanza.",
       "searchPlaceholder": "Cerca variabili…",

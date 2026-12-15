@@ -1029,6 +1029,7 @@
     "contextAdminAi": "Admin: AI",
     "contextAdminTooltip": "Instance admin dashboard in context",
     "contextAdminInstance": "Admin: Instance",
+    "contextAdminVariables": "Admin: Variables",
     "contextFeedbackSelected": "{count, plural, one {# feedback post selected} other {# feedback posts selected}}",
     "contextRoutinesSelected": "{count, plural, one {# routine selected} other {# routines selected}}",
     "contextObjectivesSelected": "{count, plural, one {# objective selected} other {# objectives selected}}",
@@ -5145,7 +5146,8 @@
       "ai": "AI",
       "accounts": "Accounts",
       "costs": "Costs",
-      "instance": "Instance"
+      "instance": "Instance",
+      "variables": "Variables"
     },
     "billing": {
       "title": "Gift a plan",
@@ -5451,7 +5453,7 @@
     },
     "health": {
       "title": "Health",
-      "subtitle": "How this instance is doing, its backups and its maintenance.",
+      "subtitle": "How this instance is doing: its features, updates, backups and maintenance.",
       "updated": "Updated {time}",
       "agentStaleTitle": "The host agent stopped reporting",
       "agentStale": "Its last report is from {time}. Check its timer on the server:",
@@ -5505,15 +5507,18 @@
       "diskValueFree": "{free} free",
       "diskLow": "Less than 10% of the disk is free. Backups and uploads may fail.",
       "features": "Features",
-      "featuresHelp": "What the instance configuration turns on. An incomplete feature is missing a variable: set it in the environment file, or in the instance variables below when they are on.",
+      "featuresHelp": "What this instance can do. Each feature is set up where its link leads: the Variables tab, the AI tab or the configuration file.",
+      "featuresWorking": "Working",
+      "featuresOffList": "Off",
+      "featureFix": "Set up",
+      "featureStateOf": "{feature}: {state}",
+      "featureIncomplete": "To finish setting up {feature}, set:",
       "featureState": {
-        "ready": "Ready",
-        "external": "Managed elsewhere",
         "incomplete": "Incomplete",
         "disabled": "Off"
       },
       "missing": "Missing:",
-      "featuresOff": "{count, plural, one {# feature off} other {# features off}}",
+      "missingList": "Missing: {keys}",
       "capabilities": {
         "supabase": "Database and sign-in",
         "storage": "File storage",
@@ -5603,7 +5608,6 @@
       "variablesOffHint": "Set MINDDY_CONFIG_OVERRIDES=1 in the server’s environment file and restart to change the instance variables from this page."
     },
     "instance": {
-      "title": "Instance variables",
       "subtitle": "Configure this instance without editing its files. A value set here overrides the configuration file; remove it to go back to the file.",
       "loadError": "Couldn’t load the instance variables.",
       "searchPlaceholder": "Search variables…",

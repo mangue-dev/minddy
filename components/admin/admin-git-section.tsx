@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -225,13 +226,13 @@ export function AdminGitSection({ overrides }: { overrides: boolean }) {
         ) : null}
         <SettingsRow label={t("git.ownTitle")} hint={t("git.ownHint")} orientation="vertical">
           {overrides ? (
-            <button
-              type="button"
+            // The forge variables live in the Variables tab (MIN-1185).
+            <Link
+              href={`/admin?tab=variables#${variableRowId("GITHUB_APP_ID")}`}
               className="self-start rounded text-xs text-foreground underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => document.getElementById(variableRowId("GITHUB_APP_ID"))?.scrollIntoView({ behavior: "smooth", block: "center" })}
             >
               {t("git.ownLink")}
-            </button>
+            </Link>
           ) : null}
         </SettingsRow>
       </SettingsGroup>

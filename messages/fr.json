@@ -1029,6 +1029,7 @@
     "contextAdminAi": "Admin : IA",
     "contextAdminTooltip": "Tableau d’administration de l’instance en contexte",
     "contextAdminInstance": "Admin : Instance",
+    "contextAdminVariables": "Admin : Variables",
     "contextFeedbackSelected": "{count, plural, one {# retour sélectionné} other {# retours sélectionnés}}",
     "contextRoutinesSelected": "{count, plural, one {# routine sélectionnée} other {# routines sélectionnées}}",
     "contextObjectivesSelected": "{count, plural, one {# objectif sélectionné} other {# objectifs sélectionnés}}",
@@ -5145,7 +5146,8 @@
       "ai": "IA",
       "accounts": "Comptes",
       "costs": "Coûts",
-      "instance": "Instance"
+      "instance": "Instance",
+      "variables": "Variables"
     },
     "billing": {
       "title": "Offrir un plan",
@@ -5451,7 +5453,7 @@
     },
     "health": {
       "title": "État",
-      "subtitle": "L’état de cette instance, ses sauvegardes et sa maintenance.",
+      "subtitle": "L’état de cette instance : ses fonctionnalités, ses mises à jour, ses sauvegardes et sa maintenance.",
       "updated": "Mis à jour {time}",
       "agentStaleTitle": "L’agent de l’hôte ne répond plus",
       "agentStale": "Son dernier relevé date de {time}. Vérifiez son minuteur sur le serveur :",
@@ -5505,15 +5507,18 @@
       "diskValueFree": "{free} libres",
       "diskLow": "Moins de 10 % du disque est libre. Les sauvegardes et les envois de fichiers risquent d’échouer.",
       "features": "Fonctionnalités",
-      "featuresHelp": "Ce que la configuration de l’instance active. Une fonctionnalité incomplète attend une variable : renseignez-la dans le fichier d’environnement, ou dans les variables de l’instance ci-dessous quand elles sont activées.",
+      "featuresHelp": "Ce que cette instance sait faire. Chaque fonctionnalité se règle là où mène son lien : l’onglet Variables, l’onglet IA ou le fichier de configuration.",
+      "featuresWorking": "Actives",
+      "featuresOffList": "Désactivées",
+      "featureFix": "Configurer",
+      "featureStateOf": "{feature} : {state}",
+      "featureIncomplete": "Pour finir de configurer « {feature} », renseignez :",
       "featureState": {
-        "ready": "Prête",
-        "external": "Gérée ailleurs",
         "incomplete": "Incomplète",
         "disabled": "Désactivée"
       },
       "missing": "Manque :",
-      "featuresOff": "{count, plural, one {# fonctionnalité désactivée} other {# fonctionnalités désactivées}}",
+      "missingList": "Manque : {keys}",
       "capabilities": {
         "supabase": "Base de données et connexion",
         "storage": "Stockage des fichiers",
@@ -5603,7 +5608,6 @@
       "variablesOffHint": "Ajoutez MINDDY_CONFIG_OVERRIDES=1 au fichier d’environnement du serveur et redémarrez pour modifier les variables de l’instance depuis cette page."
     },
     "instance": {
-      "title": "Variables de l’instance",
       "subtitle": "Configurez cette instance sans modifier ses fichiers. Une valeur définie ici remplace celle du fichier de configuration ; retirez-la pour revenir au fichier.",
       "loadError": "Impossible de charger les variables de l’instance.",
       "searchPlaceholder": "Rechercher une variable…",

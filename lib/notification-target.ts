@@ -52,8 +52,9 @@ export interface NotificationTarget {
  * a goal notification can carry a context `issue_id`.
  */
 export function notificationTargetPath(n: NotificationTarget): string | null {
-  // An instance variable changed: its history is in the admin dashboard.
-  if (n.type === "instance_config_changed") return "/admin?tab=instance";
+  // An instance variable changed: its history is in the admin dashboard's
+  // Variables tab (MIN-1185).
+  if (n.type === "instance_config_changed") return "/admin?tab=variables";
   // The routine passes BEFORE the project test: without a project the link
   // goes through `/routines`, which finds the routine's project itself.
   if (n.routine_id) return routineHref(n.routine_id, n.project_id);

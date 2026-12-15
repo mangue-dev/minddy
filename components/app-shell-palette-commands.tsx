@@ -23,8 +23,7 @@ import {
   Target01Icon,
   TaskEdit01Icon,
   UserAdd01Icon,
-  UserGroupIcon,
-} from "@hugeicons/core-free-icons";
+  UserGroupIcon, SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
 import type { AppIcon } from "@/components/icon";
 import type { PaletteGroup, PaletteItem } from "@/components/header-search-pill";
 import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
@@ -536,8 +535,17 @@ export function useShellCommandGroups({
   const tAdmin = useTranslations("Admin");
   const adminGroups = useMemo<PaletteGroup[]>(() => {
     if (!isAdmin) return [];
-    const tabIcons: Record<AdminTabId, AppIcon> = { accounts: UserGroupIcon, costs: DollarCircleIcon, ai: BotIcon, instance: ServerStack01Icon };
-    const tabs = visibleAdminTabs(adminCapabilities.sharedAiConfigured());
+    const tabIcons: Record<AdminTabId, AppIcon> = {
+      accounts: UserGroupIcon,
+      costs: DollarCircleIcon,
+      ai: BotIcon,
+      instance: ServerStack01Icon,
+      variables: SlidersHorizontalIcon,
+    };
+    const tabs = visibleAdminTabs(
+      adminCapabilities.sharedAiConfigured(),
+      adminCapabilities.statuses ? adminCapabilities.cloud : null,
+    );
     const tabRows: PaletteItem[] = tabs.map((tab) => ({
       key: `admin-tab-${tab}`,
       label: tAdmin(`tabs.${tab}`),
@@ -547,7 +555,7 @@ export function useShellCommandGroups({
       entityType: "navigation",
       onSelect: () => router.push(`/admin?tab=${tab}`),
     }));
-    const sectionRows: PaletteItem[] = adminSections.filter((section) => adminSectionVisible(section, tabs, { overrides: adminCapabilities.instanceOverrides, cloud: adminCapabilities.cloud })).map((section) => {
+    const sectionRows: PaletteItem[] = adminSections.filter((section) => adminSectionVisible(section, tabs, { cloud: adminCapabilities.cloud })).map((section) => {
       const href = `/admin?tab=${section.tab}&${ADMIN_SECTION_PARAM}=${section.id}`;
       return {
         key: `admin-section-${section.id}`,

@@ -229,7 +229,7 @@ export type NotificationType =
   | "pr_opened"
   /** An administrator changed an instance variable from the admin dashboard
       (MIN-847): sent to every administrator, the actor named, no target —
-      the change itself is read in the Instance tab's history. */
+      the change itself is read in the Variables tab's history. */
   | "instance_config_changed"
   /** I was mentioned in a wiki PAGE (MIN-278). */
   | "page_mention"

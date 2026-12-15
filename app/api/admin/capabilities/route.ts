@@ -17,7 +17,8 @@ export async function GET(request: NextRequest) {
   }
   return NextResponse.json({
     capabilities: capabilities(),
-    // Whether the Instance tab exists (MIN-847): never on Minddy Cloud.
+    // Whether the Variables tab may edit the variables (MIN-847, MIN-1185):
+    // never on Minddy Cloud.
     instanceOverrides: instanceOverridesStatus(),
   });
 }

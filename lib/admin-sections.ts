@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Activity, Clock01Icon, GitBranchIcon, Download01Icon, DatabaseIcon, Refresh01Icon, ServerStack01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, Notification01Icon, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon } from "@hugeicons/core-free-icons";
+import { Activity, Clock01Icon, GitBranchIcon, Download01Icon, DatabaseIcon, Refresh01Icon, DollarCircleIcon as CircleDollarSign, FileExportIcon, FlowIcon as Workflow, KeyRoundIcon as KeyRound, Mic01Icon as Mic, Notification01Icon, PieChart, ReceiptText, Search01Icon, Sparkles, UserGroupIcon as Users, VectorSquareIcon, SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
 import { useTranslations } from "next-intl";
 import type { AppIcon } from "@/components/icon";
 import type { MessageKey } from "@/lib/i18n-keys";
@@ -87,6 +87,7 @@ export function useAdminSections(): AdminSection[] {
       costs: t("tabs.costs"),
       ai: t("tabs.ai"),
       instance: t("tabs.instance"),
+      variables: t("tabs.variables"),
     };
     const section = (value: Omit<AdminSection, "tabLabel">): AdminSection => ({
       ...value,
@@ -243,9 +244,9 @@ export function useAdminSections(): AdminSection[] {
       }),
       section({
         id: ADMIN_SECTIONS.instanceVariables,
-        tab: "instance",
-        icon: ServerStack01Icon,
-        title: t("instance.title"),
+        tab: "variables",
+        icon: SlidersHorizontalIcon,
+        title: t("tabs.variables"),
         keywords: [
           "environment",
           "variables",
@@ -254,6 +255,7 @@ export function useAdminSections(): AdminSection[] {
           "EMAIL_PROVIDER",
           "GITHUB_APP_ID",
           "GITLAB_OAUTH_CLIENT_ID",
+          "MINDDY_RECOMMENDED_MODELS_URL",
           "POSTHOG_API_KEY",
         ],
       }),

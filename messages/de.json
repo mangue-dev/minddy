@@ -1029,6 +1029,7 @@
     "contextAdminAi": "Admin: KI",
     "contextAdminTooltip": "Admin-Dashboard der Instanz im Kontext",
     "contextAdminInstance": "Admin: Instanz",
+    "contextAdminVariables": "Admin: Variablen",
     "contextFeedbackSelected": "{count, plural, one {# Feedback ausgewählt} other {# Feedbacks ausgewählt}}",
     "contextRoutinesSelected": "{count, plural, one {# Routine ausgewählt} other {# Routinen ausgewählt}}",
     "contextObjectivesSelected": "{count, plural, one {# Ziel ausgewählt} other {# Ziele ausgewählt}}",
@@ -5145,7 +5146,8 @@
       "ai": "KI",
       "accounts": "Konten",
       "costs": "Kosten",
-      "instance": "Instanz"
+      "instance": "Instanz",
+      "variables": "Variablen"
     },
     "billing": {
       "title": "Einen Plan verschenken",
@@ -5451,7 +5453,7 @@
     },
     "health": {
       "title": "Zustand",
-      "subtitle": "Zustand dieser Instanz, ihre Backups und ihre Wartung.",
+      "subtitle": "Zustand dieser Instanz: ihre Funktionen, Updates, Backups und Wartung.",
       "updated": "Aktualisiert {time}",
       "agentStaleTitle": "Der Host-Agent meldet sich nicht mehr",
       "agentStale": "Seine letzte Meldung ist von {time}. Prüfe seinen Timer auf dem Server:",
@@ -5505,15 +5507,18 @@
       "diskValueFree": "{free} frei",
       "diskLow": "Weniger als 10 % des Speichers sind frei. Backups und Uploads können fehlschlagen.",
       "features": "Funktionen",
-      "featuresHelp": "Was die Konfiguration der Instanz einschaltet. Einer unvollständigen Funktion fehlt eine Variable: Setze sie in der Umgebungsdatei oder unten in den Instanzvariablen, wenn diese aktiviert sind.",
+      "featuresHelp": "Was diese Instanz kann. Jede Funktion wird dort eingerichtet, wohin ihr Link führt: im Tab Variablen, im Tab KI oder in der Konfigurationsdatei.",
+      "featuresWorking": "Aktiv",
+      "featuresOffList": "Aus",
+      "featureFix": "Einrichten",
+      "featureStateOf": "{feature}: {state}",
+      "featureIncomplete": "Damit „{feature}“ funktioniert, fehlt noch:",
       "featureState": {
-        "ready": "Bereit",
-        "external": "Extern verwaltet",
         "incomplete": "Unvollständig",
         "disabled": "Aus"
       },
       "missing": "Fehlt:",
-      "featuresOff": "{count, plural, one {# Funktion aus} other {# Funktionen aus}}",
+      "missingList": "Fehlt: {keys}",
       "capabilities": {
         "supabase": "Datenbank und Anmeldung",
         "storage": "Dateispeicher",
@@ -5603,7 +5608,6 @@
       "variablesOffHint": "Setze MINDDY_CONFIG_OVERRIDES=1 in der Umgebungsdatei des Servers und starte neu, um die Instanzvariablen auf dieser Seite zu ändern."
     },
     "instance": {
-      "title": "Variablen der Instanz",
       "subtitle": "Konfiguriere diese Instanz, ohne ihre Dateien zu bearbeiten. Ein hier gesetzter Wert ersetzt den der Konfigurationsdatei; entferne ihn, um zur Datei zurückzukehren.",
       "loadError": "Die Variablen der Instanz konnten nicht geladen werden.",
       "searchPlaceholder": "Variablen suchen…",
