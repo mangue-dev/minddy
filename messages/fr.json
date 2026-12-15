@@ -1860,6 +1860,7 @@
     "inviteNobody": "Personne pour l'instant",
     "importTitle": "Importer vos tickets",
     "importDesc": "Vous arrivez avec un backlog ? minddy lit les exports CSV de Linear, Jira, Notion, Trello et GitHub, et Numo rapproche les colonnes pour vous. Cette étape est facultative : vous pourrez importer plus tard depuis les réglages du projet.",
+    "importDescNoAi": "Vous arrivez avec un backlog ? minddy lit les exports CSV de Linear, Jira, Notion, Trello et GitHub. Cette étape est facultative : vous pourrez importer plus tard depuis les réglages du projet.",
     "importProviderPicker": "Outil de départ",
     "importGuide_linear_1": "Dans Linear, ouvrez la vue qui contient vos tickets.",
     "importGuide_linear_2": "{shortcut} → « Export issues as CSV ».",

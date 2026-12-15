@@ -26,6 +26,12 @@ const mocks = vi.hoisted(() => ({
     setPersonProperties: vi.fn(),
   },
   captureException: vi.fn(),
+  ai: {
+    source: "own_key" as const,
+    loading: false,
+    serves: () => true,
+    runs: () => true,
+  },
   instanceSetup: {
     step: null as "pending" | "done" | null,
     loading: false,
@@ -33,9 +39,11 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-// With AI, as these suites assume (MIN-851).
-vi.mock("@/lib/use-ai-availability", async () =>
-  (await import("@/test/ai-available-mock")).aiAvailableModule);
+// With AI, as these suites assume (MIN-851), unless a test changes it.
+vi.mock("@/lib/use-ai-availability", async () => ({
+  ...(await import("@/test/ai-available-mock")).aiAvailableModule,
+  useAiAvailability: () => mocks.ai,
+}));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/lib/projects-context", () => ({ useProjects: () => mocks.projects }));
 vi.mock("@/lib/use-home-summary-query", () => ({
@@ -75,6 +83,7 @@ describe("useOnboarding", () => {
     mocks.summary.loading = true;
     mocks.analytics.track.mockClear();
     mocks.analytics.setPersonProperties.mockClear();
+    mocks.ai.loading = false;
     mocks.instanceSetup.step = null;
     mocks.instanceSetup.loading = false;
     mocks.instanceSetup.complete.mockReset().mockResolvedValue(undefined);
@@ -103,7 +112,24 @@ describe("useOnboarding", () => {
     expect(latest?.showChecklist).toBe(false);
   });
 
-  it("exposes the onboarding checklist once an eligible account is fully loaded", () => {
+  it("leaves the Numo step out while AI availability loads (MIN-1165)", () => {
+    mocks.projects.loading = false;
+    mocks.summary.loading = false;
+    mocks.ai.loading = true;
+
+    renderHook();
+
+    expect(latest?.loading).toBe(true);
+    expect(latest?.steps.map((step) => step.id)).not.toContain("numo");
+
+    mocks.ai.loading = false;
+    renderHook();
+
+    expect(latest?.loading).toBe(false);
+    expect(latest?.steps.map((step) => step.id)).toContain("numo");
+  });
+
+    it("exposes the onboarding checklist once an eligible account is fully loaded", () => {
     mocks.projects.loading = false;
     mocks.summary.loading = false;
 

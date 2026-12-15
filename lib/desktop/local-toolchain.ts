@@ -18,6 +18,7 @@
  * Everything here is pure; `desktop/src/local-toolchain.ts` runs it.
  */
 
+import type { DockerState } from "./local-docker";
 import type { LocalPrerequisiteResult } from "./local-installer";
 import { posixQuote } from "./local-runtime-platform";
 
@@ -170,6 +171,26 @@ export function linuxPrivilegedScript(options: {
   // most often a missing `docker` group, not a stopped service.
   lines.push(`usermod -aG docker ${posixQuote(options.user)}`);
   return `${lines.join("\n")}\n`;
+}
+
+/**
+ * How a Docker step runs on Linux.
+ *
+ * - `wait`: an engine slow to answer needs time, not the system's password.
+ * - `start`: Docker Desktop for Linux runs as the person's own service, with
+ *   no `docker.service` to enable and no `docker` group to join: the script
+ *   below would fail on it. It is started as on macOS, without a prompt, and
+ *   never installed again (MIN-1173).
+ * - `privileged`: Docker Engine is a system service. Installing, upgrading,
+ *   starting and granting go through `linuxPrivilegedScript`, in one prompt.
+ */
+export function linuxDockerRoute(
+  action: Exclude<ToolchainAction, "supabase">,
+  options: { state: DockerState; dockerDesktop: boolean },
+): "wait" | "start" | "privileged" {
+  if (action === "docker-start" && options.state === "unresponsive") return "wait";
+  if (options.dockerDesktop && (action === "docker" || action === "docker-start")) return "start";
+  return "privileged";
 }
 
 /** A download's progress as a whole percentage, or null without a known size. */
