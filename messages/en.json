@@ -8093,6 +8093,17 @@
     "offlineTitle": "You're offline",
     "offlineBody": "Check your connection, then try again."
   },
+  "DesktopRecovery": {
+    "title": "Recover minddy",
+    "loading": "This page is taking longer to load",
+    "unresponsive": "This window is not responding",
+    "detail": "You can keep waiting or recover this window. Recovering may lose unsaved changes.",
+    "wait": "Wait",
+    "recover": "Recover window",
+    "failedMessage": "This window could not restart",
+    "failedDetail": "Quit and reopen minddy to continue. Unsaved changes may be lost.",
+    "close": "Close"
+  },
   "DesktopWelcome": {
     "back": "Back",
     "selfHostHeading": "Self-host minddy",

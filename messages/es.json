@@ -8093,6 +8093,17 @@
     "offlineTitle": "No tienes conexión",
     "offlineBody": "Comprueba tu conexión y vuelve a intentarlo."
   },
+  "DesktopRecovery": {
+    "title": "Recuperar minddy",
+    "loading": "Esta página tarda más de lo normal en cargar",
+    "unresponsive": "Esta ventana no responde",
+    "detail": "Puedes esperar o recuperar esta ventana. Al recuperarla, podrías perder los cambios sin guardar.",
+    "wait": "Esperar",
+    "recover": "Recuperar ventana",
+    "failedMessage": "Esta ventana no se pudo reiniciar",
+    "failedDetail": "Cierra minddy y vuelve a abrirlo para continuar. Los cambios sin guardar podrían perderse.",
+    "close": "Cerrar"
+  },
   "DesktopWelcome": {
     "back": "Volver",
     "selfHostHeading": "Autoalojar minddy",

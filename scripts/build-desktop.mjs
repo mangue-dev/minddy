@@ -42,8 +42,10 @@ const OUT_DIR = path.join(repo, "desktop", "dist");
  * Desktop without its window and logs why (about 8 KB unminified). Raised
  * again for MIN-1164: the shell turns off a second factor its local instance
  * no longer offers before signing its account in (about 3 KB unminified).
+ * Raised again for MIN-1179: the recovery dialogs speak the window's language,
+ * so the shell carries their six translations (about 5 KB unminified).
  */
-const MAX_BUNDLE_BYTES = 285_000;
+const MAX_BUNDLE_BYTES = 290_000;
 
 await mkdir(OUT_DIR, { recursive: true });
 

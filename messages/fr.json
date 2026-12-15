@@ -8093,6 +8093,17 @@
     "offlineTitle": "Vous êtes hors ligne",
     "offlineBody": "Vérifiez votre connexion, puis réessayez."
   },
+  "DesktopRecovery": {
+    "title": "Récupérer minddy",
+    "loading": "Cette page met plus de temps que prévu à charger",
+    "unresponsive": "Cette fenêtre ne répond plus",
+    "detail": "Vous pouvez attendre ou récupérer cette fenêtre. Les modifications non enregistrées peuvent alors être perdues.",
+    "wait": "Attendre",
+    "recover": "Récupérer la fenêtre",
+    "failedMessage": "Cette fenêtre n’a pas pu redémarrer",
+    "failedDetail": "Quittez puis rouvrez minddy pour continuer. Les modifications non enregistrées peuvent être perdues.",
+    "close": "Fermer"
+  },
   "DesktopWelcome": {
     "back": "Retour",
     "selfHostHeading": "Auto-héberger minddy",

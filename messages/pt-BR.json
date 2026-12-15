@@ -8093,6 +8093,17 @@
     "offlineTitle": "Você está offline",
     "offlineBody": "Verifique sua conexão e tente novamente."
   },
+  "DesktopRecovery": {
+    "title": "Recuperar o minddy",
+    "loading": "Esta página está demorando mais para carregar",
+    "unresponsive": "Esta janela não está respondendo",
+    "detail": "Você pode esperar ou recuperar esta janela. Ao recuperá-la, alterações não salvas podem ser perdidas.",
+    "wait": "Esperar",
+    "recover": "Recuperar janela",
+    "failedMessage": "Não foi possível reiniciar esta janela",
+    "failedDetail": "Feche e abra o minddy de novo para continuar. Alterações não salvas podem ser perdidas.",
+    "close": "Fechar"
+  },
   "DesktopWelcome": {
     "back": "Voltar",
     "selfHostHeading": "Auto-hospedar o minddy",

@@ -61,7 +61,14 @@ import {
   isDesktopServerUnavailable,
 } from "@/lib/desktop/server-unavailable";
 import { createRendererRecovery, desktopRendererRecoveryHtml } from "@/lib/desktop/renderer-recovery";
-import { createWindowStallRecovery } from "@/lib/desktop/window-stall-recovery";
+import { createWindowStallRecovery, DESKTOP_DEV_HANG_GRACE_MS } from "@/lib/desktop/window-stall-recovery";
+import {
+  desktopRecoveryLocale,
+  desktopRecoveryMessages,
+  restartFailedCopy,
+  stallPromptCopy,
+  type DesktopRecoveryMessages,
+} from "@/lib/desktop/recovery-copy";
 import { loadLocalRecoveryDocument } from "@/lib/desktop/local-recovery-load";
 import { loadDesktopWindow } from "@/lib/desktop/window-load";
 import { createLocalStartupSelection } from "@/lib/desktop/local-startup-selection";
@@ -377,6 +384,23 @@ function setNativeNotificationsAvailable(available: boolean): void {
   if (state && mainWindow && !mainWindow.isDestroyed()) {
     sendDesktopEvent(mainWindow.webContents, "minddy:linux-background:changed", state);
   }
+}
+
+/**
+ * The words of the recovery dialogs, in the window's interface language
+ * (MIN-1179): its `NEXT_LOCALE` cookie for the current server, else the system.
+ */
+async function recoveryMessagesFor(window: BrowserWindow): Promise<DesktopRecoveryMessages> {
+  let cookieLocale: string | undefined;
+  try {
+    if (!window.isDestroyed()) {
+      const [cookie] = await window.webContents.session.cookies.get({ url: origin, name: "NEXT_LOCALE" });
+      cookieLocale = cookie?.value;
+    }
+  } catch {
+    // No cookie store to read: the system language decides.
+  }
+  return desktopRecoveryMessages(desktopRecoveryLocale(cookieLocale, app.getPreferredSystemLanguages()));
 }
 
 function rebuildAppMenu(): void {
@@ -969,23 +993,20 @@ function createWindow(
     },
     failed: () => {
       console.error("[desktop] renderer_recovery_failed");
-      void dialog.showMessageBox(window, {
-        type: "error",
-        message: "This window could not restart",
-        detail: "Quit and reopen minddy to continue. Unsaved changes may be lost.",
-        buttons: ["Close"],
-      }).catch(() => {});
+      void recoveryMessagesFor(window)
+        .then((messages) => dialog.showMessageBox(window, { type: "error", ...restartFailedCopy(messages) }))
+        .catch(() => {});
     },
   });
   const stallRecovery = createWindowStallRecovery({
     origin: () => origin,
     unavailable: () => quitting || quittingForUpdate || window.isDestroyed() || window.webContents.isDestroyed(),
+    // A development build waits out `next dev` recompiling a route (MIN-1179).
+    hangGraceMs: app.isPackaged ? undefined : DESKTOP_DEV_HANG_GRACE_MS,
     prompt: async (reason, signal) => {
+      const messages = await recoveryMessagesFor(window);
       const { response } = await dialog.showMessageBox(window, {
-        type: "warning", title: "Recover minddy",
-        message: reason === "loading" ? "This page is taking longer to load" : "This window is not responding",
-        detail: "You can keep waiting or recover this window. Recovering may lose unsaved changes.",
-        buttons: ["Wait", "Recover window"], defaultId: 0, cancelId: 0, signal,
+        type: "warning", ...stallPromptCopy(reason, messages), defaultId: 0, cancelId: 0, signal,
       });
       return response === 1;
     },

@@ -1,5 +1,11 @@
 export const DESKTOP_LOAD_DEADLINE_MS = 30_000;
 export const DESKTOP_HANG_GRACE_MS = 5_000;
+/**
+ * The grace of a development build (MIN-1179). Under `next dev`, the page can
+ * stop answering for several seconds while a route recompiles, typically when
+ * the window comes back to the front; that is not a hang worth a dialog.
+ */
+export const DESKTOP_DEV_HANG_GRACE_MS = 30_000;
 export type WindowStall = "loading" | "unresponsive";
 
 interface Options {
@@ -8,6 +14,8 @@ interface Options {
   prompt: (reason: WindowStall, signal: AbortSignal) => Promise<boolean>;
   recover: (reason: WindowStall) => void;
   schedule?: (work: () => void, delay: number) => () => void;
+  /** How long an unresponsive window waits before the dialog; defaults to `DESKTOP_HANG_GRACE_MS`. */
+  hangGraceMs?: number;
 }
 
 /** Offer recovery once per stalled episode; never discard work automatically. */
@@ -16,6 +24,7 @@ export function createWindowStallRecovery(options: Options) {
     const timer = setTimeout(work, delay);
     return () => clearTimeout(timer);
   });
+  const hangGrace = options.hangGraceMs ?? DESKTOP_HANG_GRACE_MS;
   let generation = 0;
   let loading = false;
   let hung = false;
@@ -49,7 +58,7 @@ export function createWindowStallRecovery(options: Options) {
       // A hang takes priority if the load dialog was open when it began.
       if (hung && !hangPrompted && !prompt && !options.unavailable()) {
         cancelHang?.();
-        cancelHang = schedule(() => offer("unresponsive"), DESKTOP_HANG_GRACE_MS);
+        cancelHang = schedule(() => offer("unresponsive"), hangGrace);
       }
     });
   };
@@ -78,7 +87,7 @@ export function createWindowStallRecovery(options: Options) {
     unresponsive() {
       hung = true;
       if (!hangPrompted && !cancelHang && !options.unavailable()) {
-        cancelHang = schedule(() => { cancelHang = undefined; offer("unresponsive"); }, DESKTOP_HANG_GRACE_MS);
+        cancelHang = schedule(() => { cancelHang = undefined; offer("unresponsive"); }, hangGrace);
       }
     },
     responsive() {

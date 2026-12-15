@@ -8093,6 +8093,17 @@
     "offlineTitle": "Du bist offline",
     "offlineBody": "Prüfe deine Verbindung und versuche es erneut."
   },
+  "DesktopRecovery": {
+    "title": "minddy wiederherstellen",
+    "loading": "Diese Seite lädt länger als üblich",
+    "unresponsive": "Dieses Fenster reagiert nicht",
+    "detail": "Du kannst warten oder dieses Fenster wiederherstellen. Dabei können ungespeicherte Änderungen verloren gehen.",
+    "wait": "Warten",
+    "recover": "Fenster wiederherstellen",
+    "failedMessage": "Dieses Fenster konnte nicht neu starten",
+    "failedDetail": "Beende minddy und öffne es erneut, um weiterzumachen. Ungespeicherte Änderungen können verloren gehen.",
+    "close": "Schließen"
+  },
   "DesktopWelcome": {
     "back": "Zurück",
     "selfHostHeading": "minddy selbst hosten",
