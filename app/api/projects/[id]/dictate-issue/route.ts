@@ -12,6 +12,8 @@ import {
   type OpenRouterUsage,
 } from "@/lib/server/ai-usage";
 import { fetchAiChat, resolveAiRuntime } from "@/lib/server/ai-runtime";
+import { providerErrorFromResponse } from "@/lib/server/ai-provider-errors";
+import { dictationFailureResponse } from "@/lib/server/dictation-failure";
 import { checkSessionRateLimit } from "@/lib/server/session-rate-limit";
 import { ensureUsageBudget } from "@/lib/server/usage";
 import {
@@ -550,10 +552,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       );
       const response = call.response;
       model = call.model;
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`LLM error (${response.status}): ${errorText.slice(0, 200)}`);
-      }
+      if (!response.ok) throw await providerErrorFromResponse(aiRuntime.provider, model, response);
       const data = (await response.json()) as {
         choices?: { message?: OpenRouterMessage }[];
         id?: string;
@@ -611,9 +610,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   } catch (err) {
     console.error("[api/dictate-issue] loop failed:", err);
     if (usageRows.length > 0) after(() => recordAiUsage(usageRows));
-    // OpenRouter's per-account cap held where the pre-flight did not (MIN-761).
-    if (isPlanLimitError(err)) return planLimitResponse(err);
-    return NextResponse.json({ error: "Dictation processing failed" }, { status: 502 });
+    // A budget, a throttled provider or a key's own model gone each say so
+    // (MIN-1193); OpenRouter's per-account cap held where the pre-flight did
+    // not (MIN-761).
+    return dictationFailureResponse(err, aiRuntime.mode);
   }
 
   if (usageRows.length > 0) after(() => recordAiUsage(usageRows));

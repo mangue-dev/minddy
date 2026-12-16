@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { dictationFailureMessage } from "@/lib/dictation-failure-message";
 import type { ObjectiveStatus } from "@/lib/objective-constants";
 import type { ObjectiveDraftPatch } from "@/lib/types";
 
@@ -72,7 +73,10 @@ export function useObjectiveDictation({
         }),
         signal: controller.signal,
       });
-      if (!res.ok) throw new Error(t("dictateFailed"));
+      if (!res.ok) {
+        toast.error((await dictationFailureMessage(res)) ?? t("dictateFailed"));
+        return;
+      }
       const data = (await res.json()) as {
         patch: ObjectiveDraftPatch;
         reply: string;

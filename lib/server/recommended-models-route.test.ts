@@ -8,8 +8,10 @@ import { NextRequest } from "next/server";
  */
 
 const readAiConfigValues = vi.hoisted(() => vi.fn());
+const unservedModelKeys = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/server/admin-model-config", () => ({ readAiConfigValues }));
+vi.mock("@/lib/server/model-availability", () => ({ unservedModelKeys }));
 
 const { GET } = await import("@/app/api/recommended-models/route");
 const request = (query = "") => new NextRequest(`https://www.minddy.app/api/recommended-models${query}`);
@@ -19,6 +21,7 @@ beforeEach(() => {
     llm_model_light: "openai/gpt-5-mini",
     jev_model: "liquid/d1",
   });
+  unservedModelKeys.mockReset().mockResolvedValue([]);
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -42,6 +45,13 @@ describe("GET /api/recommended-models", () => {
       version: 3,
       tasks: { llm_model_light: { model: "openai/gpt-5-mini" }, jev_model: { model: "liquid/d1" } },
     });
+  });
+
+  it("leaves out a model OpenRouter no longer lists (MIN-1193)", async () => {
+    vi.stubEnv("MINDDY_EDITION", "cloud");
+    unservedModelKeys.mockResolvedValue(["llm_model_light"]);
+    const file = await (await GET(request())).json();
+    expect(file.tasks).toEqual({ jev_model: { model: "liquid/d1" } });
   });
 
   it("serves a self-hosted instance whose operator opted in", async () => {

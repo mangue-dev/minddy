@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getDeploymentEdition } from "@/lib/env";
 import { readAiConfigValues } from "@/lib/server/admin-model-config";
 import { buildModelConfigFile } from "@/lib/ai-model-config-file";
+import { unservedModelKeys } from "@/lib/server/model-availability";
 
 /**
  * GET /api/recommended-models — this instance's model configuration as the
@@ -17,6 +18,10 @@ import { buildModelConfigFile } from "@/lib/ai-model-config-file";
  * is public by design, so it is cached at the edge rather than recomputed per
  * request.
  *
+ * A role whose saved model OpenRouter no longer lists is left out (MIN-1193):
+ * the instances that follow the file then run their built-in model for it
+ * rather than inherit an id that fails every call.
+ *
  * `?download=1` asks the browser to save it.
  */
 export const dynamic = "force-dynamic";
@@ -30,7 +35,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   try {
-    const file = buildModelConfigFile(await readAiConfigValues());
+    const values = await readAiConfigValues();
+    for (const key of await unservedModelKeys(values)) values[key] = null;
+    const file = buildModelConfigFile(values);
     const download = request.nextUrl.searchParams.get("download") === "1";
     return NextResponse.json(file, {
       headers: {

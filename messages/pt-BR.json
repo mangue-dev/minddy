@@ -161,6 +161,8 @@
     "memberLimitReached": "Seu plano permite até {limit} convidados por projeto. Faça upgrade para convidar mais pessoas.",
     "agentsNotInPlan": "O trabalho com o Numo não está disponível nesta conta.",
     "usageBudgetExceeded": "Seu orçamento de uso de IA acabou. Ele é renovado no próximo período. Você também pode fazer upgrade.",
+    "dictationRateLimited": "O Numo está recebendo pedidos demais. Tente o ditado de novo em um minuto.",
+    "dictationModelUnavailable": "O modelo escolhido para sua própria chave não responde mais. Escolha outro nas configurações.",
     "aiProviderUnavailable": "Nenhum provedor de IA está configurado para esta conta. Adicione sua própria chave de API para usar o Numo.",
     "numoInvalidModel": "Este modelo não é válido. Escolha um da lista.",
     "numoInvalidProvider": "Este provedor não é válido. Escolha um da lista.",
@@ -5271,6 +5273,7 @@
       }
     },
     "decisionModelUnserved": "Nenhum provedor desta instância executa um modelo de decisão, então as decisões usam o modelo de tarefas simples. Adicione OpenRouter para escolher um modelo de decisão.",
+    "modelUnserved": "OpenRouter não oferece mais este modelo, então esta função usa o próprio modelo padrão. Escolha outro modelo.",
     "decisionModelErrors": {
       "catalog_unavailable": "O catálogo de modelos de decisão está indisponível. O modelo atual foi mantido.",
       "not_a_decision_model": "Este modelo não é um modelo de decisão. O modelo atual foi mantido.",

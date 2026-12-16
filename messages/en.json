@@ -161,6 +161,8 @@
     "memberLimitReached": "Your plan allows up to {limit} guests per project. Upgrade to invite more.",
     "agentsNotInPlan": "Numo work is unavailable on this account.",
     "usageBudgetExceeded": "Your AI usage budget is used up. It resets next period. You can also upgrade.",
+    "dictationRateLimited": "Numo is receiving too many requests. Try your dictation again in a minute.",
+    "dictationModelUnavailable": "The model chosen for your own key no longer answers. Choose another one in Settings.",
     "aiProviderUnavailable": "No AI provider is configured for this account. Add your own API key to use Numo.",
     "numoInvalidModel": "This model isn't valid. Choose one from the list.",
     "numoInvalidProvider": "This provider isn't valid. Choose one from the list.",
@@ -5271,6 +5273,7 @@
       }
     },
     "decisionModelUnserved": "No provider of this instance runs a decision model, so decisions use the simple tasks model. Add OpenRouter to choose a decision model.",
+    "modelUnserved": "OpenRouter no longer offers this model, so this role runs on its default model. Choose another model.",
     "decisionModelErrors": {
       "catalog_unavailable": "The decision model catalog is unavailable. The current model was kept.",
       "not_a_decision_model": "This model is not a decision model. The current model was kept.",

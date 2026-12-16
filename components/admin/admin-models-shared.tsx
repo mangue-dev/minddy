@@ -224,6 +224,19 @@ export function useRecommendedModels(): RecommendedModels {
   return useContext(RecommendedModelsContext);
 }
 
+const NO_UNSERVED: readonly string[] = [];
+
+/**
+ * The model keys whose saved OpenRouter model OpenRouter no longer lists
+ * (MIN-1193), provided once by the AI tab: their row says so, since the
+ * role quietly runs its default model meanwhile.
+ */
+export const UnservedModelsContext = createContext<readonly string[]>(NO_UNSERVED);
+
+export function useModelUnserved(key: string): boolean {
+  return useContext(UnservedModelsContext).includes(key);
+}
+
 /** Import refusals — typed table, no key assembled at runtime. */
 export const FILE_ERROR_KEYS: Record<ModelConfigFileError | "refused", AdminKey> = {
   invalid_json: "modelsFile.errors.invalid_json",

@@ -23,6 +23,7 @@ import {
   roleProviderState,
   useFieldLabel,
   useConfigSaveErrorToast,
+  useModelUnserved,
   useRecommendedModels,
   type ConfigValues,
   type AdminKey,
@@ -274,7 +275,9 @@ export function LlmRow({
   const label = useFieldLabel()(modelField);
   const descKey = `fields.${modelField.key}.desc` as AdminKey;
   const providerState = roleProviderState(modelField.key, values, providers);
-  const hint = t.has(descKey) ? t(descKey) : undefined;
+  // A saved model OpenRouter dropped runs the default model meanwhile (MIN-1193).
+  const unserved = useModelUnserved(modelField.key);
+  const hint = unserved ? t("modelUnserved") : t.has(descKey) ? t(descKey) : undefined;
   // A role whose provider has no key runs its fallback's default model, and
   // an OpenRouter id is not a model of another provider (MIN-1180).
   const savedModel = providerState.savedModelApplies ? values[modelField.key]?.trim() || null : null;
@@ -379,7 +382,9 @@ function ModelRow({
   // exists on OpenRouter, so it has no provider (MIN-852).
   const isDecision = field.catalogCapability === "decision";
   const providerState = roleProviderState(field.key, values, isDecision ? ["openrouter"] : providers);
-  const hint = desc ?? undefined;
+  // A saved model OpenRouter dropped runs the default model meanwhile (MIN-1193).
+  const unserved = useModelUnserved(field.key);
+  const hint = unserved ? t("modelUnserved") : desc ?? undefined;
   const saved = providerState.savedModelApplies ? values[field.key] ?? "" : "";
   const roleDefault = roleDefaultModel(field, providerState.listed, values, useRecommendedModels());
   const [busy, setBusy] = useState(false);

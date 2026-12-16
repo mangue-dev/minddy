@@ -163,6 +163,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { CopyStateIcon } from "@/components/ui/copy-state-icon";
+import { dictationFailureMessage } from "@/lib/dictation-failure-message";
 
 /**
  * Returns team tab (MIN-37) — two triage-style panels: list
@@ -2902,6 +2903,11 @@ function InternalFeedbackDialog({
         body: JSON.stringify({ runId, transcript, draft, history }),
       });
       if (!res.ok) {
+        const failure = await dictationFailureMessage(res);
+        if (failure) {
+          toast.error(failure);
+          return { ok: false, handled: true };
+        }
         if (res.status === 503) {
           toast.error(tDictate("unavailable"));
           return { ok: false, handled: true };

@@ -24,6 +24,7 @@ import {
   resolveAiRuntime,
   resolveUnbilledAiRuntime,
 } from "@/lib/server/ai-runtime";
+import { providerErrorFromResponse } from "@/lib/server/ai-provider-errors";
 import { polishDictationTranscript } from "@/lib/server/dictation-polish";
 import { hasAi } from "@/lib/server/ai-availability";
 import { getServiceClient } from "@/lib/supabase-service";
@@ -400,11 +401,7 @@ export async function runFeedbackVoicePass({
     "Numo (minddy)",
     "[feedback-voice]",
   );
-  if (!response.ok) {
-    throw new Error(
-      `LLM error (${response.status}): ${(await response.text()).slice(0, 200)}`
-    );
-  }
+  if (!response.ok) throw await providerErrorFromResponse(effectiveRuntime.provider, model, response);
   const data = (await response.json()) as {
     choices?: { message?: OpenRouterMessage }[];
     id?: string;

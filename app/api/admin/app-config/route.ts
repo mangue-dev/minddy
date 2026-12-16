@@ -7,6 +7,7 @@ import {
 } from "@/lib/server/admin-model-config";
 import { sharedAiProviders } from "@/lib/managed-services";
 import { loadRecommendedModelValues } from "@/lib/server/recommended-models-remote";
+import { unservedModelKeys } from "@/lib/server/model-availability";
 
 const PRIVATE_HEADERS = { "Cache-Control": "private, no-store" };
 
@@ -42,9 +43,12 @@ export async function GET(request: NextRequest) {
   // `providers`: what the shared AI runs on, so each role offers those (MIN-852).
   // `recommended`: what minddy Cloud recommends for the roles left empty
   // (MIN-1184), shown as their default.
+  // `unserved`: the roles whose saved model OpenRouter no longer lists
+  // (MIN-1193), which run their built-in model until the setting changes.
   const [values, recommended] = await Promise.all([readAiConfigValues(), loadRecommendedModelValues()]);
+  const unserved = await unservedModelKeys(values);
   return NextResponse.json(
-    { values, providers: sharedAiProviders(), recommended },
+    { values, providers: sharedAiProviders(), recommended, unserved },
     { headers: PRIVATE_HEADERS },
   );
 }

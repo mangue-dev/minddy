@@ -14,7 +14,7 @@ import {
   type AiSurface,
   type ByokModelKey,
 } from "@/lib/ai-surfaces";
-import { aiModelFallback } from "@/lib/ai-model-config";
+import { aiModelFallback, stripModelSuffix } from "@/lib/ai-model-config";
 import {
   defaultTierOfCallKey,
   isLlmCallKey,
@@ -81,6 +81,15 @@ export interface ResolvedAiRuntime {
    * ledger. Absent on embeddings and speech to text.
    */
   routing?: AiRouting;
+  /**
+   * The role's built-in model, set when the shared AI runs another model on
+   * OpenRouter. `fetchAiChat` replays a call on it once when OpenRouter no
+   * longer serves the configured model (a withdrawn `:free` variant, a
+   * retired id: MIN-1193), so one stale setting does not stop every Numo
+   * feature. Never set on an account's own key, which keeps the model its
+   * owner chose.
+   */
+  fallbackModel?: string;
 }
 
 /**
@@ -183,13 +192,13 @@ export async function resolveAiRuntime(params: {
     throw new ManagedAiUnavailableError();
   }
   const choice = sharedChoice(rootChoice, modelOverride, params.modelKey, routing?.tier);
-  return withRouting(platformRuntime(
+  return withFallback(withRouting(platformRuntime(
     params.catalogOnly
       ? sharedPlatformKey(choice.provider)
       : await resolvePlatformApiKey(params.userId, choice.provider),
     choice.model,
     choice.provider,
-  ), routing);
+  ), routing), modelOverride ? null : aiModelFallback(params.modelKey, routing?.tier));
 }
 
 /**
@@ -212,6 +221,18 @@ function sharedChoice(
 
 function withRouting(runtime: ResolvedAiRuntime, routing: AiRouting | undefined): ResolvedAiRuntime {
   return routing ? { ...runtime, routing } : runtime;
+}
+
+/**
+ * Adds the role's built-in model as the replay target of a model OpenRouter
+ * no longer serves (MIN-1193). Only on OpenRouter: the registry defaults are
+ * OpenRouter ids, which another provider would not know. A conversation's
+ * own model (`modelOverride`) gets none: its user chose it.
+ */
+export function withFallback(runtime: ResolvedAiRuntime, fallback: string | null): ResolvedAiRuntime {
+  if (!fallback || runtime.provider !== "openrouter") return runtime;
+  if (stripModelSuffix(runtime.model) === fallback) return runtime;
+  return { ...runtime, fallbackModel: fallback };
 }
 
 /**
@@ -253,5 +274,8 @@ export async function resolveUnbilledAiRuntime(modelKey: ByokModelKey): Promise<
   const routing = routingOf(modelKey);
   const choice = sharedChoice(await platformChoice(modelKey, routing?.tier), null, modelKey, routing?.tier);
   const platformKey = await resolvePlatformApiKey(null, choice.provider);
-  return withRouting(platformRuntime(platformKey, choice.model, choice.provider), routing);
+  return withFallback(
+    withRouting(platformRuntime(platformKey, choice.model, choice.provider), routing),
+    aiModelFallback(modelKey, routing?.tier),
+  );
 }

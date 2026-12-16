@@ -446,6 +446,86 @@ describe("per-account managed keys (MIN-761)", () => {
   });
 });
 
+describe("a model OpenRouter no longer serves (MIN-1193)", () => {
+  const WITHDRAWN = "meta/muse-ember-1.1:free";
+  const LIGHT_DEFAULT = "deepseek/deepseek-v4-flash";
+  const gone = () => new Response(JSON.stringify({
+    error: {
+      message: "This model is unavailable for free. The paid version is available now - use this slug instead: meta/muse-ember-1.1",
+      code: 404,
+    },
+  }), { status: 404 });
+  const ok = () => new Response(JSON.stringify({ choices: [] }), { status: 200 });
+  const sentModels = () => safeFetchResponse.mock.calls.map((call) => JSON.parse(String(call[1]?.body)).model);
+  const chat = (runtime: Awaited<ReturnType<typeof resolveAiRuntime>>, model = runtime.model) =>
+    fetchAiChat(runtime, model, (m) => ({ model: m, messages: [] }), "t", "[t]");
+
+  beforeEach(() => {
+    config.clear();
+    config.set("llm_model_light", WITHDRAWN);
+    getUserByok.mockReset().mockResolvedValue(null);
+    safeFetchResponse.mockReset();
+    process.env.MINDDY_EDITION = "cloud";
+    process.env.MINDDY_MANAGED_AI = "1";
+    process.env.OPENROUTER_API_KEY = "platform-key";
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("gives a shared OpenRouter runtime its role's built-in model", async () => {
+    await expect(resolveAiRuntime({ userId: "u1", modelKey: "smart_fill_model" }))
+      .resolves.toMatchObject({ model: WITHDRAWN, fallbackModel: LIGHT_DEFAULT });
+    await expect(resolveUnbilledAiRuntime("smart_fill_model"))
+      .resolves.toMatchObject({ model: WITHDRAWN, fallbackModel: LIGHT_DEFAULT });
+  });
+
+  it("gives none to a role already on its default, a conversation's model or an account's key", async () => {
+    config.set("llm_model_light", LIGHT_DEFAULT);
+    expect((await resolveAiRuntime({ userId: "u1", modelKey: "smart_fill_model" })).fallbackModel).toBeUndefined();
+    config.set("llm_model_light", WITHDRAWN);
+    expect((await resolveAiRuntime({ userId: "u1", modelKey: "assistant_model", modelOverride: "vendor/picked" }))
+      .fallbackModel).toBeUndefined();
+    getUserByok.mockResolvedValue({
+      provider: "openrouter",
+      apiKey: "user-key",
+      baseUrl: "https://openrouter.ai/api/v1",
+      featureModels: {},
+    });
+    expect((await resolveAiRuntime({ userId: "u1", modelKey: "smart_fill_model" })).fallbackModel).toBeUndefined();
+  });
+
+  it("runs the built-in model when OpenRouter no longer serves the configured one", async () => {
+    const runtime = await resolveAiRuntime({ userId: "u1", modelKey: "smart_fill_model" });
+    safeFetchResponse.mockResolvedValueOnce(gone()).mockResolvedValueOnce(ok());
+
+    const call = await chat(runtime);
+
+    expect(call.response.status).toBe(200);
+    // Loops keep the model that worked for their next rounds.
+    expect(call.model).toBe(LIGHT_DEFAULT);
+    expect(sentModels()).toEqual([WITHDRAWN, LIGHT_DEFAULT]);
+  });
+
+  it("replays nothing but a 404 on the configured model, and only once", async () => {
+    const runtime = await resolveAiRuntime({ userId: "u1", modelKey: "smart_fill_model" });
+
+    // A refusal of the key does not depend on the model.
+    safeFetchResponse.mockResolvedValueOnce(new Response("Insufficient credits", { status: 402 }));
+    expect((await chat(runtime)).response.status).toBe(402);
+    expect(sentModels()).toEqual([WITHDRAWN]);
+
+    // A model a caller chose for one request is not the configured one.
+    safeFetchResponse.mockReset().mockResolvedValueOnce(gone());
+    expect((await chat(runtime, "vendor/other")).response.status).toBe(404);
+    expect(sentModels()).toEqual(["vendor/other"]);
+
+    // The built-in model failing too ends the call.
+    safeFetchResponse.mockReset().mockResolvedValue(gone());
+    expect((await chat(runtime)).response.status).toBe(404);
+    expect(sentModels()).toEqual([WITHDRAWN, LIGHT_DEFAULT]);
+  });
+});
+
 describe("fetchAiChat native transports (MIN-979)", () => {
   beforeEach(() => safeFetchResponse.mockReset());
 
