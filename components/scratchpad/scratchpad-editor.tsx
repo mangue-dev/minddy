@@ -17,6 +17,7 @@ import {
   stripScratchpadSpacers,
 } from "@/lib/scratchpad";
 import { RichEditor, editorMarkdown } from "@/components/editor/rich-editor";
+import { adoptDocument } from "@/components/editor/adopt-document";
 import { useAttachmentImageUploads } from "@/components/editor/document-uploads";
 import { SECTION_COPY_REFRESH, SectionCopy } from "@/components/scratchpad/section-copy-extension";
 import { mountWidgetRoot } from "@/components/editor/widget-root";
@@ -352,10 +353,12 @@ export function ScratchpadEditor({
           const emitUpdate = opts?.emitUpdate ?? false;
           // Merged or remote Markdown: keep the blocks it did not change as
           // they are — IDs, colors, pills — like pages absorb an agent edit.
-          next.commands.setContent(
-            reconcileBodyBlocks(next.getJSON(), bodyFromMarkdown(content, "notebook"), "notebook"),
-            { emitUpdate }
-          );
+          // Applied as the steps between the two documents, so the caret of
+          // whoever is writing stays where it is (adopt-document.ts).
+          const target = reconcileBodyBlocks(next.getJSON(), bodyFromMarkdown(content, "notebook"), "notebook");
+          if (!adoptDocument(next, target, { emitUpdate })) {
+            next.commands.setContent(target, { emitUpdate });
+          }
           if (!emitUpdate) lastSubmittedRef.current = getMarkdown(next);
         };
       if (removeSettledRef)
