@@ -812,6 +812,13 @@
     "storage": false
   },
   {
+    "file": "app/api/projects/[id]/pages/[pageId]/icon/route.ts",
+    "operation": "from",
+    "resource": "pages",
+    "line": 34,
+    "storage": false
+  },
+  {
     "file": "app/api/projects/[id]/route.ts",
     "operation": "from",
     "resource": "projects",
@@ -2901,7 +2908,7 @@
     "file": "lib/server/assistant/tools/saved-views.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 167,
+    "line": 168,
     "storage": false
   },
   {
@@ -3699,42 +3706,42 @@
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "page_database_imports",
-    "line": 59,
+    "line": 60,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 315,
+    "line": 326,
     "storage": true
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 324,
+    "line": 335,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "rpc",
     "resource": null,
-    "line": 365,
+    "line": 376,
     "storage": false
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 379,
+    "line": 390,
     "storage": true
   },
   {
     "file": "lib/server/database-import.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 388,
+    "line": 399,
     "storage": true
   },
   {
@@ -12827,49 +12834,49 @@
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 294,
+    "line": 300,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 347,
+    "line": 353,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 375,
+    "line": 381,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 424,
+    "line": 432,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 433,
+    "line": 444,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 460,
+    "line": 469,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 481,
+    "line": 490,
     "storage": false
   },
   {

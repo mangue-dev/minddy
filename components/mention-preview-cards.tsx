@@ -30,6 +30,8 @@ import { displayName } from "@/lib/display-name";
 import type { MentionPreview, PreviewProject } from "@/lib/mention-preview";
 import { workProgress } from "@/lib/use-objectives-query";
 import type { IssueCardCategory, IssueCardObjective, Member, Project } from "@/lib/types";
+import { PageIconGlyph } from "@/components/page-icon";
+import { pageIconValue } from "@/lib/page-icon";
 
 /**
  * The bodies of the mention hover cards (MIN-879), one per target type. They
@@ -239,8 +241,8 @@ function PagePreviewCard({ preview }: { preview: Extract<MentionPreview, { type:
     <div className="flex flex-col gap-2">
       <ProjectLine project={preview.project} />
       <Head
-        figure={preview.icon
-          ? <span className="text-sm leading-none">{preview.icon}</span>
+        figure={pageIconValue(preview.icon)
+          ? <span className="text-sm leading-none"><PageIconGlyph icon={preview.icon} /></span>
           : <HugeiconsIcon icon={preview.database ? DatabaseIcon : Book02Icon} className="size-4 text-(--mention-page)" aria-hidden />}
         title={preview.title.trim() || tPages("untitled")}
       />
@@ -310,7 +312,8 @@ function DatabaseRows({ database }: { database: NonNullable<Extract<MentionPrevi
               <tr key={index} className="h-10">
                 <td className="h-10 overflow-hidden border-b border-border/40 p-0">
                   <span className="flex h-10 min-w-0 items-center gap-2 overflow-hidden px-2">
-                    {row.icon ?? <HugeiconsIcon icon={File02Icon} className="size-4 shrink-0 text-muted-foreground" />}
+                    <PageIconGlyph icon={row.icon} className="size-4"
+                      fallback={<HugeiconsIcon icon={File02Icon} className="size-4 shrink-0 text-muted-foreground" />} />
                     <span className="min-w-0 truncate">{row.title.trim() || tPages("untitled")}</span>
                   </span>
                 </td>

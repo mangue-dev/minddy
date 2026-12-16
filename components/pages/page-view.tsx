@@ -1237,6 +1237,8 @@ function PageSurface({
         <div data-page-column="" className={cn("page-column relative mx-auto w-full px-6 py-10", panel ? page.database_schema != null ? PAGE_COLUMN.panelDatabase : PAGE_COLUMN.panelDocument : page.database_schema != null ? PAGE_COLUMN.database : PAGE_COLUMN.document)}>
           {page.database_schema != null && canWrite && <DatabaseSetupBanner projectId={projectId} page={summary ?? page} />}
           <PageHeader
+            projectId={projectId}
+            pageId={pageId}
             title={title}
             icon={icon}
             // A NEW page — without a name and without content — puts the cursor in its

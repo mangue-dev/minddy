@@ -66,6 +66,7 @@ import {
   normalizeResourceName,
   resourceNameStemLength,
 } from "@/lib/resource-name";
+import { PageIconGlyph } from "@/components/page-icon";
 
 // The reader renders Markdown and highlighted code; it opens from a pill, so
 // boards that list cards do not load it with their first content (MIN-880).
@@ -863,11 +864,11 @@ export function ResourcePills({
   /** Page and link figures stay direct too, matching the file-type icons. */
   const pageIcon = (emoji: string | null | undefined) =>
     <ResourceFigure>
-      {emoji ? (
-        <span className="text-xs leading-none">{emoji}</span>
-      ) : (
-        <HugeiconsIcon icon={File02Icon} className="size-4 text-indigo-500 dark:text-indigo-400" aria-hidden />
-      )}
+      <span className="text-xs leading-none">
+        <PageIconGlyph icon={emoji} className="size-4" fallback={
+          <HugeiconsIcon icon={File02Icon} className="size-4 text-indigo-500 dark:text-indigo-400" aria-hidden />
+        } />
+      </span>
     </ResourceFigure>;
 
   const linkIcon = (iconDataUrl: string | null | undefined) => (
@@ -1011,11 +1012,13 @@ export function ResourcePills({
               : faviconTile
           ) : pageId ? (
             <ResourceTile
-              icon={a.page?.icon ? (
-                <span className="text-2xl leading-none">{a.page.icon}</span>
-              ) : (
-                <HugeiconsIcon icon={File02Icon} className="size-6 text-indigo-500 dark:text-indigo-400" aria-hidden />
-              )}
+              icon={
+                <span className="text-2xl leading-none">
+                  <PageIconGlyph icon={a.page?.icon} fallback={
+                    <HugeiconsIcon icon={File02Icon} className="size-6 text-indigo-500 dark:text-indigo-400" aria-hidden />
+                  } />
+                </span>
+              }
             />
           ) : previewKind === "image" && path ? (
             <ResourceThumbnail

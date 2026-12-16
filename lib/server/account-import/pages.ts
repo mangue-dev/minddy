@@ -1,5 +1,8 @@
 import "server-only";
 
+import { pageIconValue } from "@/lib/page-icon";
+import { pageFileIdFromSrc, pageFileProjectFromSrc, pageFileUrl } from "@/lib/page-files";
+
 import { randomUUID } from "node:crypto";
 import { encodePage } from "@/lib/server/page-content";
 import { encodeAttachmentValue } from "@/lib/server/attachment-content";
@@ -40,7 +43,7 @@ export async function importPages(context: ImportContext): Promise<void> {
     if (!sourceId || !projectId || !targetId) return [];
     return [{
       ...pick(source, ["title", "icon", "content", "position", "favorite", "favorite_position", "version", "database_revision", "created_at", "updated_at", "deleted_at", "deleted_by"]),
-      icon: source.icon ?? null, database_schema: source.database_schema == null ? null : isDatabaseSchema(source.database_schema) ? source.database_schema : scopeError(),
+      icon: transferredIcon(source.icon, projectIds), database_schema: source.database_schema == null ? null : isDatabaseSchema(source.database_schema) ? source.database_schema : scopeError(),
       database_title_name: source.database_title_name ?? null,
       property_values: (source.property_values && typeof source.property_values === "object" && !Array.isArray(source.property_values) ? { ...source.property_values as DatabaseValues } : {}),
       id: targetId,
@@ -106,4 +109,17 @@ export async function importPageFiles(context: ImportContext): Promise<void> {
   }
   await upsertRows(service, "page_files", pageFiles);
   result.attachments += pageFiles.length;
+}
+
+/**
+ * A page's icon in the destination (MIN-1153): an image icon names a page file
+ * by its project, whose id the transfer may change; the file keeps its id.
+ */
+function transferredIcon(icon: unknown, projectIds: Map<string, string>): string | null {
+  if (typeof icon !== "string") return null;
+  const value = pageIconValue(icon);
+  if (value?.kind !== "image") return value ? icon : null;
+  const projectId = mapId(pageFileProjectFromSrc(value.src), projectIds);
+  const fileId = pageFileIdFromSrc(value.src);
+  return projectId && fileId ? pageFileUrl(projectId, fileId) : null;
 }

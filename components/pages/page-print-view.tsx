@@ -16,6 +16,8 @@ import { pageKey, usePagesQuery } from "@/lib/use-pages-query";
 import { descendantIds } from "@/lib/pages";
 import { PageEditor } from "@/components/pages/page-editor";
 import type { PagesLookup } from "@/components/pages/pages-lookup";
+import { PageIconGlyph } from "@/components/page-icon";
+import { pageIconValue } from "@/lib/page-icon";
 
 /**
  * The PDF of a page, and it's the PRINT of the browser that makes it
@@ -116,9 +118,9 @@ export function PagePrintView({
             className={index > 0 ? "break-before-page pt-10 print:pt-0" : undefined}
           >
             <h1 className="flex items-start gap-3 text-3xl leading-tight font-bold tracking-tight">
-              {page.icon ? (
+              {pageIconValue(page.icon) ? (
                 <span aria-hidden className="shrink-0">
-                  {page.icon}
+                  <PageIconGlyph icon={page.icon} />
                 </span>
               ) : (
                 <HugeiconsIcon icon={File02Icon} aria-hidden className="mt-1.5 size-6 shrink-0 text-muted-foreground" />

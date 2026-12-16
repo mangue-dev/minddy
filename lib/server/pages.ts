@@ -1,6 +1,7 @@
 import { scheduleRoutineEvents } from "@/lib/server/routine-hooks";
 import "server-only";
 
+import { normalizePageIcon } from "@/lib/page-icon";
 import { storePageVersion, hasRecentPageVersion } from "./page-version-store";
 import { type DatabaseValues, isDatabasePropertyValue, isDatabaseSchema } from "@/lib/page-databases";
 import { notifyAddedPeople, peopleBelongToProject } from "./page-database-people";
@@ -189,7 +190,6 @@ export type PageErrorKey =
 const MAX_TITLE_LENGTH = 500;
 
 /** An emoji, not a sentence: we limit ourselves rather than validating an alphabet. */
-const MAX_ICON_LENGTH = 16;
 
 /** UUIDs supplied by the optimistic web client; invalid values are ignored. */
 const UUID_RE =
@@ -900,7 +900,7 @@ export async function createPage({
     database_schema: input.database_schema ?? null,
     database_title_name: null,
     property_values: propertyValues,
-    icon: readIcon(input.icon),
+    icon: normalizePageIcon(input.icon, projectId),
     // Born canonical (MIN-688): one schema-valid block with its ID, so every
     // collaborator opening the new page starts from the same document instead
     // of each editor filling the empty body with its own random block.
@@ -2601,7 +2601,7 @@ export async function updatePage({
   const title = readTitle(input.title);
   if (title !== undefined) patch.title = title;
 
-  if ("icon" in input) patch.icon = readIcon(input.icon);
+  if ("icon" in input) patch.icon = normalizePageIcon(input.icon, page.project_id);
 
   // The favorite is shared by the project and has no owner (see the
   // `pages_favorite` migration). Its place among the favorites is a fractional
@@ -3131,10 +3131,4 @@ export async function restorePage(
 function readTitle(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   return value.slice(0, MAX_TITLE_LENGTH);
-}
-
-function readIcon(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const icon = value.trim();
-  return icon ? icon.slice(0, MAX_ICON_LENGTH) : null;
 }

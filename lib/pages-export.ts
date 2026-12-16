@@ -20,6 +20,8 @@
  * the mark of the original document, which itself says what it is.
  */
 
+import { pageIconText } from "@/lib/page-icon";
+
 /** A page as the export sees it: its place in the tree, and its body. */
 export interface ExportInputPage {
   id: string;
@@ -157,7 +159,8 @@ function rewriteSubpageLinks(
     const target = pathOf.get(id);
     if (!target) return whole;
     const page = titleOf.get(id);
-    const label = page ? `${page.icon ? `${page.icon} ` : ""}${page.title || id}` : id;
+    const icon = pageIconText(page?.icon);
+    const label = page ? `${icon ? `${icon} ` : ""}${page.title || id}` : id;
     return `[${escapeLinkLabel(label)}](${encodeLinkPath(relativePath(fromPath, target))})`;
   };
   return markdown

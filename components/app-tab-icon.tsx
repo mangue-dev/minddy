@@ -8,6 +8,8 @@ import { ObjectiveStatusIndicator } from "@/components/issue-indicators";
 import type { ObjectiveStatus } from "@/lib/objective-validation";
 import type { Project } from "@/lib/types";
 import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
+import { PageIconGlyph } from "@/components/page-icon";
+import { pageIconValue } from "@/lib/page-icon";
 
 const icons = { home: Home01Icon, all: BOARD_ICON, tickets: BOARD_ICON, inbox: InboxIcon, routines: ROUTINE_ICON,
   "pull-requests": GitPullRequestIcon, library: FolderLibraryIcon, trash: Delete02Icon, settings: Settings01Icon, billing: CreditCardIcon,
@@ -27,7 +29,9 @@ export function AppTabIcon({ section, project, projectId, objectiveColor: color,
    *  orb like any other screen icon. */
   pageIcon?: string | null;
 }) {
-  const pageGlyph = pageIcon ? <span className="text-sm leading-none" aria-hidden>{pageIcon}</span> : null;
+  const pageGlyph = pageIconValue(pageIcon)
+    ? <span className="text-sm leading-none" aria-hidden><PageIconGlyph icon={pageIcon} /></span>
+    : null;
   const objectiveGlyph = color !== undefined && objectiveStatus
     ? <ObjectiveStatusIndicator status={objectiveStatus} className="size-3.5 shrink-0" />
     : null;
