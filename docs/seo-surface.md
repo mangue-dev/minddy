@@ -12,12 +12,12 @@ Public copy may expand that statement with issues, objectives, cycles, feedback,
 
 - **Open source:** Link to the public repository and identify the license as GNU AGPL v3.0 only. Use the repository, license, self-hosting guide, contribution paths, and public release process as evidence of transparency.
 - **Desktop:** Minddy provides native desktop applications for macOS, Linux, and Windows. macOS and Linux builds are distributed by Minddy; the Windows application is distributed through Microsoft Store. All three are presented on the download hub; there is no per-platform landing page.
-- **Mobile:** Minddy is available on phones and tablets as an installable progressive web app (PWA). It is not a native iOS, iPadOS, or Android application. Prefer “installable PWA,” “web app,” and “Add to Home Screen”; do not use “mobile app” or “native app” for this surface.
+- **Mobile:** On iPhone and iPad, Minddy is an App Store app (iOS 16 or later) that loads the interface of minddy Cloud or of a self-hosted server. On Android, it is an installable progressive web app (PWA), not a Google Play app; describe that surface as a “web app” installed from the browser, never as an Android app.
 - **Cloud and self-hosting:** Minddy Cloud is the managed service. Self-hosted Minddy uses the same public core on infrastructure controlled by the operator. Do not imply that the Cloud subscription changes the public core's license.
 
 ## Indexable route inventory
 
-Each route family below is published in English, French, German, Brazilian Portuguese, Italian, and Spanish. `lib/public-routes.ts` owns canonical paths, locale variants, sitemap inclusion, and modification dates.
+Each route family below is published in English, French, German, Brazilian Portuguese, Italian, and Spanish, except the blog, which is English only (see [Blog](#blog)). `lib/public-routes.ts` owns canonical paths, locale variants, sitemap inclusion, and modification dates.
 
 | Route family | Search intent | Decision |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Each route family below is published in English, French, German, Brazilian Portu
 | Self-hosting | Self-hosted issue tracker; run Minddy on controlled infrastructure | Retain and keep repository, license, and installation paths prominent. The footer links to this guide, not to the installer |
 | Self-hosting installer | Guided local or server setup | Retain as a lower-priority utility page |
 | Downloads | All supported desktop and PWA options | Retain as the single platform hub for macOS, Linux, Windows, and the PWA |
-| Mobile PWA | Install Minddy on phones and tablets | Retain as a dedicated guide with an explicit non-native boundary |
+| Mobile PWA | Install Minddy on phones and tablets | Retain as the Android guide; iPhone and iPad visitors are sent to the App Store |
 | Changelog | Current product and release history | Retain; freshness comes from the release catalog |
 | Linear comparison | Open-source alternative to Linear | Retain and refresh positioning |
 | Notion comparison | Open-source issue-tracking alternative to Notion | Retain and refresh positioning |
@@ -42,6 +42,7 @@ Each route family below is published in English, French, German, Brazilian Portu
 | Linear alternatives without per-seat pricing (list) | Trackers that do not charge per user | Retain; several sourced tools, minddy among them and labeled as ours |
 | Legal, terms, privacy, cookies | Required legal and policy information | Intentionally retain with low sitemap priority |
 | Documentation | How each feature works, for readers and operators | Retain; every published guide is listed in the sitemap in each locale |
+| Blog | Questions developers ask before choosing a tool ("which trackers have a mobile app", "is GitHub Issues enough") | Retain; English only, one URL per article |
 
 The former macOS, Linux, and Windows installation pages are retired. `DESKTOP_GUIDE_REDIRECTS` in `next.config.mjs` sends their localized URLs permanently to the download hub of the same locale.
 
@@ -52,6 +53,23 @@ The tool lists in `lib/tool-lists.ts` answer one buyer question with several pro
 Each comparison in `lib/comparisons.ts` carries its own `reviewedAt` date and one official source per table row. Compare with a product only while it is maintained and its official pages agree with its repository, and state what an open-source competitor's free edition includes rather than calling minddy the open-source option.
 
 Comparison pages link each feature they claim to its published guide (`COMPARISON_FEATURE_GUIDES` in `lib/comparisons.ts`), in HTML and in the Markdown export, so a reader can check a claim against the manual.
+
+## Blog
+
+`/blog` answers questions that no product page can: how to do something, or whether a tool is enough. The registry in `lib/blog.ts` lists each article's slug, title, description and dates; its body is Markdown in `content/blog/<slug>.md`.
+
+- **English only.** These questions are asked in English, and an article is useful only while its facts are current; six hand-kept copies would drift. The blog is therefore not in `PUBLIC_ROUTES`: each article has one URL, its sitemap entry names itself as `en` and `x-default`, and the footer labels the link as English in the other locales.
+- **Answer first.** The first two sentences answer the title's question. Section headings are questions. A comparison is a table with a source per row and the date it was checked, and the page shows the date of the last change of substance (`updatedAt`).
+- **One presentation sentence.** Every article closes with `MINDDY_ONE_LINER`, which `lib/blog.test.ts` keeps identical to the start of the landing's answer to "What is minddy?". Use the same sentence in store listings and directories.
+- **Honest about minddy.** An article names minddy's gaps as plainly as other tools' (for example, no Android store app), and mentions minddy in one section at most.
+
+Add an article only for a question that brings impressions or that assistants are asked, and that the comparison and list pages do not answer already.
+
+### Keep the blog current
+
+- **A finding becomes an article.** When work establishes something other developers would search for (a checked fact about a tool, a pitfall and its fix, a measurement, a method that worked), add or update an article in the same pull request. If that is not possible, open an issue for the article in the current objective, with the finding and its sources. A finding specific to minddy's own code goes into the code or its documentation, not into the blog.
+- **A changed fact changes the article.** When a fact an article states changes, correct it and its `updatedAt` in the same pull request. At each release, re-check the comparison tables and their "Checked on" dates.
+- **An article that is no longer true is corrected or removed**, never left stale.
 
 ## Commercial queries come first
 
@@ -69,12 +87,13 @@ Authentication pages, application routes, tokenized public boards, shared views,
 
 - `lib/public-routes.ts`: route families, localized canonical URLs, sitemap dates, and priorities.
 - `lib/seo.ts`: titles, descriptions, canonical tags, reciprocal hreflang, Open Graph, and X/Twitter metadata.
-- `components/marketing/structured-data.tsx`: organization, website, software, offers, license, repository, and platform data, plus the page entity and breadcrumb trail of every page below the home page and the `TechArticle` of each published guide. Declare only what the visible page says, and reuse the route table's `lastModified` or the guide's `updatedAt` as `dateModified`. `lib/structured-data.ts` holds the pure builders.
+- `components/marketing/structured-data.tsx`: organization, website, software, offers, license, repository, platform data and the official store listings in `sameAs`, plus the page entity and breadcrumb trail of every page below the home page and the `TechArticle` of each published guide. Declare only what the visible page says, and reuse the route table's `lastModified` or the guide's `updatedAt` as `dateModified`. `lib/structured-data.ts` holds the pure builders.
 - `app/sitemap.ts`: all canonical locale variants and reciprocal sitemap alternates.
 - `app/robots.txt/route.ts`: production discovery rules and non-production blocking. Use only directives Googlebot reads (`User-agent`, `Allow`, `Disallow`, `Sitemap`); Search Console reports any other line as an ignored rule, so content signals are stated in a comment.
 - `next.config.mjs`: obsolete localized-slug redirects, public cache coverage, and non-production `X-Robots-Tag`.
 - `lib/public-markdown-delivery.ts` and `proxy.ts`: public `.md` URLs, content negotiation, and alternate links.
 - `app/md/route.ts`: localized Markdown representations and their canonical links, including shared legal content.
+- `lib/blog.ts`, `lib/server/blog.ts`, `app/(marketing)/blog/` and `app/md/blog/route.ts`: the blog's registry, its Markdown bodies, its pages and its Markdown representation.
 
 When adding or consolidating a public route, update these owners together and run the public-route, metadata, and English-prose checks.
 
@@ -95,6 +114,7 @@ Record the data, the decision, and the result on the Minddy issue that tracks th
 Most of what makes a new domain rank, and most of what assistants cite for a product query, is published by third parties: directories of alternatives, curated lists of self-hosted software, reviews, and community threads. On-site changes cannot replace them.
 
 - List minddy only where the listing is free, editorially reviewed or community-maintained, and read by people choosing a tool. Never pay for a link.
-- Describe minddy with the primary description above and the same facts everywhere: license, hosting options, platforms, and the free plan.
+- Describe minddy with the primary description above, or the blog's presentation sentence, and the same facts everywhere: license, hosting options, platforms, and the free plan.
+- `sameAs` lists only the profiles minddy controls (the App Store, Microsoft Store, and, once they exist, a Wikidata item and an X account), never a directory listing.
 - Keep the repository's description and topics aligned with that description; the repository is itself a search result for open-source queries.
 - Register the site with Bing Webmaster Tools as well as Search Console. Bing's index also feeds other search engines and assistants.

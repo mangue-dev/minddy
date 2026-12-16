@@ -7,6 +7,7 @@ import { documentationPath } from "@/lib/documentation-core.mjs";
 import { locales } from "@/i18n/config";
 import { changelogVersionPath } from "@/lib/changelog-routes";
 import { getDeploymentEdition } from "@/lib/env";
+import { BLOG_ARTICLES, BLOG_LAST_MODIFIED, BLOG_ROOT, blogArticlePath } from "@/lib/blog";
 
 /**
  * Sitemap for every explicit public locale URL (MIN-88). `/login` and
@@ -65,5 +66,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return locales.map(locale => ({ url: `${SITE_URL}${changelogVersionPath(version, locale)}`,
       lastModified: publishedAt, changeFrequency: "yearly" as const, priority: 0.5, alternates: { languages } }));
   });
-  return [...publicPages, ...articles, ...(selfHosted ? [] : versions)];
+  // The blog is English only (MIN-1177): each URL is its own default.
+  const blog = [
+    { url: `${SITE_URL}${BLOG_ROOT}`, lastModified: BLOG_LAST_MODIFIED, priority: 0.6 },
+    ...BLOG_ARTICLES.map((article) => ({
+      url: `${SITE_URL}${blogArticlePath(article.slug)}`, lastModified: article.updatedAt, priority: 0.6,
+    })),
+  ].map((entry) => ({
+    ...entry, changeFrequency: "monthly" as const,
+    alternates: { languages: { en: entry.url, "x-default": entry.url } },
+  }));
+  return [...publicPages, ...articles, ...(selfHosted ? [] : [...versions, ...blog])];
 }

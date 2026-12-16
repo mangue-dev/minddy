@@ -200,6 +200,8 @@ describe("CDN cache headers on application hosts", () => {
         ...PUBLIC_ROUTE_PATHS,
         ...Object.values(documentationRoots).map(root => `${root}/:article`),
         ...CHANGELOG_ROOTS.map(root => `${root}/:version(\\d+\\.\\d+\\.\\d+)`),
+        "/blog",
+        "/blog/:slug",
       ].sort(),
     );
     for (const entry of entries) {

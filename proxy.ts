@@ -9,6 +9,7 @@ import { documentationPath, resolveDocumentationPath } from "@/lib/documentation
 import { documentationMarkdownPath, prefersDocumentationMarkdown, resolveDocumentationDelivery } from "@/lib/documentation-delivery";
 import { publicMarkdownPath, resolvePublicMarkdownDelivery } from "@/lib/public-markdown-delivery";
 import { selfHostedPublicRedirect } from "@/lib/self-hosted-public-routes";
+import { BLOG_PATHS } from "@/lib/blog";
 import { getDeploymentEdition } from "@/lib/env";
 import { resolveChangelogVersionPath, type ChangelogVersionMatch } from "@/lib/changelog-routes";
 import { detectFromAcceptLanguage } from "@/lib/accept-language";
@@ -453,6 +454,23 @@ async function routeRequest(request: NextRequest) {
       return NextResponse.redirect(new URL("/home", process.env.MINDDY_PUBLIC_APP_URL || request.url), 307);
     }
     return serveChangelogVersion(request, changelogVersion, versionPath, versionPath !== pathname);
+  }
+
+  // The blog (MIN-1177) is English and session-free: it is served as an
+  // English public page whatever the visitor's locale preference, and like
+  // the marketing pages it is never shown inside the mobile app.
+  const blogPath = pathname.endsWith(".md") ? pathname.slice(0, -3) : pathname;
+  if (BLOG_PATHS.has(blogPath)) {
+    if (isMobileAppUserAgent(request.headers.get("user-agent"))) {
+      return NextResponse.redirect(new URL("/home", process.env.MINDDY_PUBLIC_APP_URL || request.url), 307);
+    }
+    // Its text version, like every public page's (`app/md/blog/route.ts`).
+    if (blogPath !== pathname || prefersDocumentationMarkdown(request.headers.get("accept"))) {
+      return NextResponse.rewrite(rewriteTo(request, "/md/blog"), withRequestHeaders(request));
+    }
+    const response = serveLocalizedPublicRoute(request, blogPath);
+    response.headers.append("Link", `<${blogPath}.md>; rel="alternate"; type="text/markdown"`);
+    return response;
   }
 
   // The mobile app never shows the marketing site (MIN-907): its reader has

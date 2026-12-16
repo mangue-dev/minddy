@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { locales } from "@/i18n/config";
 import { PUBLIC_ROUTES, routeByKey } from "@/lib/public-routes";
+import { BLOG_PATHS } from "@/lib/blog";
 import de from "@/messages/de.json";
 import en from "@/messages/en.json";
 import es from "@/messages/es.json";
@@ -78,17 +79,28 @@ describe("public SEO surface", () => {
 
   it("lists every locale variant once with reciprocal sitemap alternates", async () => {
     vi.stubEnv("MINDDY_EDITION", "cloud");
-    const entries = await sitemap();
+    const all = await sitemap();
+    const isBlog = (url: string) => BLOG_PATHS.has(new URL(url).pathname);
+    const entries = all.filter(({ url }) => !isBlog(url));
     const releases = (await getChangelogIndex()).length;
     expect(releases).toBeGreaterThan(0);
     expect(entries).toHaveLength((PUBLIC_ROUTES.length + getPublishedDocumentation("en").length + releases) * locales.length);
-    expect(new Set(entries.map(({ url }) => url)).size).toBe(entries.length);
+    expect(new Set(all.map(({ url }) => url)).size).toBe(all.length);
 
     for (const entry of entries) {
       const languages = entry.alternates?.languages;
       expect(languages).toBeDefined();
       expect(Object.keys(languages ?? {})).toHaveLength(locales.length + 1);
       expect(languages?.["x-default"]).toBeDefined();
+    }
+  });
+
+  it("lists the English-only blog once per URL, with itself as x-default (MIN-1177)", async () => {
+    vi.stubEnv("MINDDY_EDITION", "cloud");
+    const blog = (await sitemap()).filter(({ url }) => BLOG_PATHS.has(new URL(url).pathname));
+    expect(blog.map(({ url }) => new URL(url).pathname).sort()).toEqual([...BLOG_PATHS].sort());
+    for (const entry of blog) {
+      expect(entry.alternates?.languages).toEqual({ en: entry.url, "x-default": entry.url });
     }
   });
 

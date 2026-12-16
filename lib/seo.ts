@@ -185,3 +185,44 @@ export async function publicPageMetadata({
     },
   };
 }
+
+/**
+ * Metadata of a blog page (MIN-1177). The blog is English only: its one URL is
+ * canonical, and its `hreflang` group names that URL alone, as English and as
+ * the default, so no localized page is offered as its translation.
+ */
+export function blogPageMetadata({
+  title,
+  description,
+  path,
+  dates,
+}: {
+  title: string;
+  description: string;
+  path: string;
+  /** An article's dates; absent on the index. */
+  dates?: { publishedAt: string; updatedAt: string };
+}): Metadata {
+  const image = ogImageUrl("home", "en");
+  return {
+    title,
+    description,
+    alternates: { canonical: path, languages: { en: path, "x-default": path } },
+    openGraph: {
+      type: dates ? "article" : "website",
+      siteName: "minddy",
+      locale: OG_LOCALE.en,
+      url: path,
+      title,
+      description,
+      images: [{ url: image, width: 1200, height: 630, alt: title }],
+      ...(dates ? { publishedTime: dates.publishedAt, modifiedTime: dates.updatedAt } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
+  };
+}

@@ -1,4 +1,4 @@
-import { APP_STORE_URL } from "@/lib/desktop/install-prompt";
+import { APP_STORE_URL, MICROSOFT_STORE_URL } from "@/lib/desktop/install-prompt";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BILLING_PLANS } from "@/lib/billing-plans";
 import { CONTACT_EMAIL, MCP_ENDPOINT, SITE_URL } from "@/lib/site";
@@ -17,6 +17,7 @@ import type { DocumentationArticle } from "@/lib/documentation";
 import { documentationOgImageUrl, ogImageUrl } from "@/lib/seo";
 import { changelogVersionPath } from "@/lib/changelog-routes";
 import type { ChangelogIndexEntry, ChangelogReleaseSummary } from "@/lib/changelog-types";
+import { BLOG_ARTICLES, BLOG_DESCRIPTION, BLOG_ROOT, BLOG_TITLE, blogArticlePath, type BlogArticle } from "@/lib/blog";
 
 /**
  * Structured data from the public site (schema.org, JSON-LD).
@@ -161,7 +162,7 @@ export async function StructuredData({
     softwareRequirements:
       "Current web browser; iOS 16 or later for the App Store app; installable progressive web app on Android",
     downloadUrl,
-    sameAs: [APP_STORE_URL],
+    sameAs: [APP_STORE_URL, MICROSOFT_STORE_URL],
     codeRepository: MINDDY_REPOSITORY_URL,
     license: MINDDY_LICENSE_URL,
     isAccessibleForFree: true,
@@ -592,5 +593,58 @@ export async function DocumentationStructuredData({ article }: { article: Docume
     ]),
   ];
 
+  return <JsonLd graph={graph} />;
+}
+
+/**
+ * The blog's index (MIN-1177): a `Blog` whose posts are the articles, newest
+ * first, under the home page. The blog is English only.
+ */
+export async function BlogIndexStructuredData() {
+  const pageUrl = `${SITE_URL}${BLOG_ROOT}`;
+  const graph = [
+    organizationNode(),
+    {
+      "@type": "Blog",
+      "@id": `${pageUrl}#blog`,
+      url: pageUrl,
+      name: BLOG_TITLE,
+      description: BLOG_DESCRIPTION,
+      inLanguage: LANG_TAG.en,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      blogPost: BLOG_ARTICLES.map((article) => ({ "@id": `${SITE_URL}${blogArticlePath(article.slug)}#article` })),
+    },
+    breadcrumbList(pageUrl, [homeCrumb("en"), { name: BLOG_TITLE, url: pageUrl }]),
+  ];
+  return <JsonLd graph={graph} />;
+}
+
+/** One article of the blog, as a `BlogPosting` with its own dates. */
+export async function BlogArticleStructuredData({ article }: { article: BlogArticle }) {
+  const pageUrl = `${SITE_URL}${blogArticlePath(article.slug)}`;
+  const graph = [
+    organizationNode(),
+    {
+      "@type": "BlogPosting",
+      "@id": `${pageUrl}#article`,
+      url: pageUrl,
+      mainEntityOfPage: pageUrl,
+      headline: article.title,
+      description: article.description,
+      inLanguage: LANG_TAG.en,
+      datePublished: article.publishedAt,
+      dateModified: article.updatedAt,
+      image: ogImageUrl("home", "en"),
+      isPartOf: { "@id": `${SITE_URL}${BLOG_ROOT}#blog` },
+      author: { "@id": `${SITE_URL}/#organization` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+    breadcrumbList(pageUrl, [
+      homeCrumb("en"),
+      { name: BLOG_TITLE, url: `${SITE_URL}${BLOG_ROOT}` },
+      { name: article.title, url: pageUrl },
+    ]),
+  ];
   return <JsonLd graph={graph} />;
 }
