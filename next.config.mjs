@@ -371,6 +371,8 @@ export const ATTACHMENT_PREVIEW_CSP = [
 export const PRIVATE_API_NO_STORE_EXEMPT_PREFIXES = [
   "avatars",
   "changelog",
+  // A redirect to a public GitHub bot avatar, cached privately by the route.
+  "forge-avatars",
   "self-hosting/email-templates",
 ];
 
