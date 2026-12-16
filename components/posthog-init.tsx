@@ -7,7 +7,12 @@ import {
   markAnalyticsReady,
   setAnalyticsClient,
 } from "@/lib/analytics";
-import { CONSENT_CHANGED_EVENT, COOKIE_CONSENT_KEY, readConsent } from "@/lib/cookie-consent";
+import {
+  CONSENT_CHANGED_EVENT,
+  COOKIE_CONSENT_KEY,
+  mirrorAnalyticsRefusal,
+  readConsent,
+} from "@/lib/cookie-consent";
 import { analyticsConsentConfig, applyAnalyticsConsent } from "@/lib/analytics-consent";
 import { useRuntimeConfig } from "@/lib/runtime-config-provider";
 import { afterFirstContentIdle, firstContentIsWatched, whenIdle } from "@/lib/first-content";
@@ -27,6 +32,9 @@ const FALLBACK_DELAY_MS = 600;
 export function PostHogInit() {
   const { posthog } = useRuntimeConfig();
   useEffect(() => {
+    // A refusal saved before the cookie existed reaches the server from the
+    // next load on (MIN-1189), analytics configured in this browser or not.
+    mirrorAnalyticsRefusal(readConsent());
     // Release pending callbacks when analytics is disabled; they find no client.
     const key = posthog.key;
     const host = posthog.host;
@@ -102,7 +110,10 @@ export function PostHogInit() {
       if (initialized) applyConsent();
     };
     const onStorage = (event: StorageEvent) => {
-      if (event.key === COOKIE_CONSENT_KEY || event.key === null) onConsentChanged();
+      if (event.key === COOKIE_CONSENT_KEY || event.key === null) {
+        mirrorAnalyticsRefusal(readConsent());
+        onConsentChanged();
+      }
     };
     window.addEventListener(CONSENT_CHANGED_EVENT, onConsentChanged);
     window.addEventListener("storage", onStorage);

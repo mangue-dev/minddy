@@ -21,7 +21,7 @@ const { findPullRequestForIssue, resolveLinkedRepository, forge, readIssueEvents
   readIssueEvents: vi.fn(),
 }));
 
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => database() }));
 vi.mock("@/lib/server/auth-users", async (original) => ({
   ...await original<typeof import("@/lib/server/auth-users")>(),

@@ -42,7 +42,36 @@ export function writeConsent(consent: CookieConsent): void {
     // Honor the choice for this page even when durable preference storage fails.
     volatileConsent = consent;
   }
+  mirrorAnalyticsRefusal(consent);
   window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
+}
+
+/* ─── The refusal, readable by the server ───────────────────────────── */
+
+/**
+ * A refusal, mirrored in a strictly necessary cookie (MIN-1189).
+ *
+ * The server sends its own events for the writes it handles. Those of a
+ * person in the app (`source: web`) must stop when this device declined
+ * analytics, but the choice lives in localStorage, which requests do not
+ * carry. This cookie records the refusal, and only the refusal: an accepted
+ * or undecided device has none. It holds no identifier, and
+ * `lib/server/posthog.ts` reads it to drop `web` events.
+ */
+export const ANALYTICS_DECLINED_COOKIE = "minddy-analytics-declined";
+
+/** Sets the cookie for a refusal and removes it otherwise; writes only on a change. */
+export function mirrorAnalyticsRefusal(consent: CookieConsent | null): void {
+  if (typeof document === "undefined") return;
+  const present = document.cookie
+    .split("; ")
+    .some((part) => part === `${ANALYTICS_DECLINED_COOKIE}=1`);
+  const declined = consent === "declined";
+  if (present === declined) return;
+  const secure = location.protocol === "https:" ? "; secure" : "";
+  document.cookie = declined
+    ? `${ANALYTICS_DECLINED_COOKIE}=1; path=/; max-age=31536000; samesite=lax${secure}`
+    : `${ANALYTICS_DECLINED_COOKIE}=; path=/; max-age=0; samesite=lax${secure}`;
 }
 
 /* ─── The copy that SURVIVES the device ─────────────────────────────── */

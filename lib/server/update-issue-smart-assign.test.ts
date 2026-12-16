@@ -89,7 +89,7 @@ vi.mock("@/lib/server/notifications", () => ({ insertNotifications: async () => 
 vi.mock("@/lib/server/stat-events", () => ({ insertStatEvents: async () => {} }));
 vi.mock("@/lib/server/description-mentions", () => ({ notifyDescriptionMentions: async () => {} }));
 vi.mock("@/lib/server/page-links", () => ({ queuePageLinks: () => {} }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: () => {} }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: () => {} }));
 vi.mock("@/lib/server/smart-assign", () => ({
   // The real rule, without the module's server dependencies.
   isSmartAssignEligibleStatus: (status: unknown) =>

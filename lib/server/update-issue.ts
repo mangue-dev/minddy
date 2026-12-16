@@ -68,7 +68,7 @@ import {
 } from "@/lib/server/tenancy";
 import { captureServerEvent } from "./posthog";
 import { memberRoleFromRow } from "@/lib/project-roles";
-import { resolveIssueSource } from "./create-issue";
+import { resolveWriteSource } from "./analytics-source";
 import type { RepoProviderId } from "@/lib/repo-providers";
 
 /**
@@ -962,7 +962,7 @@ export async function updateIssueFields({
     distinctId: actorId,
     event: "issue_updated_server",
     properties: {
-      source: resolveIssueSource({
+      source: resolveWriteSource({
         viaAssistant,
         mcpKeyId,
         forge: forgeSync,

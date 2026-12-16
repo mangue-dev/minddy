@@ -15,7 +15,7 @@ vi.mock("@/lib/server/agent/pull-requests", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/agent/pull-requests")>()),
   listPullRequestsForIssues,
 }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
 vi.mock("@/lib/server/issue-event-store", () => ({
   readIssueEvents: vi.fn(async () => ({ data: [], error: null })),

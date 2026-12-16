@@ -103,7 +103,7 @@ vi.mock("@/lib/server/mfa", () => ({
   issueRecoveryCodes: (...args: unknown[]) => issueRecoveryCodes(...(args as [])),
   getMfaStatus: (...args: unknown[]) => getMfaStatus(...(args as [])),
 }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: () => {} }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: () => {} }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));

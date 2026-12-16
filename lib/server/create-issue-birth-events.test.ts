@@ -127,7 +127,7 @@ vi.mock("@/lib/server/stat-events", () => ({ insertStatEvents: async () => {} })
 vi.mock("@/lib/server/description-mentions", () => ({
   notifyDescriptionMentions: async () => {},
 }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: () => {} }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: () => {} }));
 // Webhooks go into their own `after()` — off topic here.
 vi.mock("@/lib/server/webhooks", () => ({ dispatchWebhooksForEvents: () => {} }));
 

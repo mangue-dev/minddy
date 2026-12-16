@@ -7,7 +7,7 @@ const { addIssueRelation, findIssueRelation, removeIssueRelation } = vi.hoisted(
   addIssueRelation: vi.fn(), findIssueRelation: vi.fn(), removeIssueRelation: vi.fn(),
 }));
 vi.mock("@/lib/server/issue-relations", () => ({ addIssueRelation, findIssueRelation, removeIssueRelation }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("./tool-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./tool-helpers")>();
   const { withIssueScopeMocks } = await import("@/test/mcp-issue-scope-mocks");

@@ -10,12 +10,21 @@ import type { ToolExtra, ToolResult } from "./tool-helpers";
 
 const h = vi.hoisted(() => ({
   capture: vi.fn(),
+  builds: [] as Promise<unknown>[],
+  agent: vi.fn(),
   readInbox: vi.fn(),
   buildInbox: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: h.capture }));
+// The event is built after the response; the tests wait for the builds.
+vi.mock("@/lib/server/posthog", () => ({
+  captureServerEvent: vi.fn(),
+  captureServerEventAfter: (build: () => Promise<unknown>) => {
+    h.builds.push(build().then((event) => h.capture(event)));
+  },
+}));
+vi.mock("@/lib/server/api-key-usage", () => ({ analyticsAgentForKey: h.agent }));
 vi.mock("@/lib/server/inbox", () => ({ readInboxNotifications: h.readInbox }));
 vi.mock("@/lib/inbox-tool", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/inbox-tool")>(),
@@ -36,17 +45,20 @@ registerMinddyTools({
 const signedIn = { http: { authInfo: { extra: { userId: "user-1" } } } } as unknown as ToolExtra;
 const listInbox = (args: Record<string, unknown>, extra: ToolExtra) =>
   handlers.get("minddy_list_inbox")!(args, extra);
+const built = () => Promise.all(h.builds.splice(0));
 
 beforeEach(() => {
   vi.clearAllMocks();
   h.readInbox.mockResolvedValue({ notifications: [], error: null });
   h.buildInbox.mockReturnValue({ notifications: [] });
+  h.agent.mockResolvedValue("claude");
 });
 
 describe("MCP tool edge", () => {
   it("records one event per successful call, for the signed-in user", async () => {
     const result = await listInbox({}, signedIn);
     expect(result.isError).not.toBe(true);
+    await built();
     expect(h.capture).toHaveBeenCalledTimes(1);
     expect(h.capture).toHaveBeenCalledWith({
       distinctId: "user-1",
@@ -55,13 +67,29 @@ describe("MCP tool edge", () => {
         tool_name: "minddy_list_inbox",
         outcome: "ok",
         duration_bucket: "under_1s",
+        source: "mcp",
+        agent: "other",
       },
     });
+    expect(h.agent).not.toHaveBeenCalled();
+  });
+
+  it("names the agent behind the key and the project the call names (MIN-1189)", async () => {
+    const withKey = { http: { authInfo: { extra: { userId: "user-1", keyId: "key-1" } } } } as unknown as ToolExtra;
+    const projectId = "0b5d9a4e-2f1c-4c8e-9a3b-7d6e5f4a3b2c";
+    await listInbox({ project_id: projectId, title: "Never sent" }, withKey);
+    await built();
+    expect(h.agent).toHaveBeenCalledWith("key-1");
+    const event = h.capture.mock.calls[0][0];
+    expect(event.properties).toMatchObject({ source: "mcp", agent: "claude", project_id: projectId });
+    expect(event.groups).toEqual({ project: projectId });
+    expect(JSON.stringify(event)).not.toContain("Never sent");
   });
 
   it("records a refused call as an error from an anonymous caller", async () => {
     const result = await listInbox({}, {} as ToolExtra);
     expect(result.isError).toBe(true);
+    await built();
     expect(h.capture).toHaveBeenCalledTimes(1);
     expect(h.capture.mock.calls[0][0]).toMatchObject({
       distinctId: "mcp:anonymous",
@@ -72,6 +100,7 @@ describe("MCP tool edge", () => {
   it("records a thrown handler as an exception and rethrows it", async () => {
     h.readInbox.mockRejectedValue(new Error("boom"));
     await expect(listInbox({}, signedIn)).rejects.toThrow("boom");
+    await built();
     expect(h.capture).toHaveBeenCalledTimes(1);
     expect(h.capture.mock.calls[0][0]).toMatchObject({ properties: { outcome: "exception" } });
   });

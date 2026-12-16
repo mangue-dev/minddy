@@ -1,6 +1,7 @@
 import { mentionedIds } from "@/lib/mention-link";
 import { scheduleRoutineEvents } from "@/lib/server/routine-hooks";
 import { afterOrNow } from "@/lib/server/after-safe";
+import { captureCommentCreated } from "@/lib/server/product-analytics";
 import { issueStore } from "@/lib/server/issue-store";
 import { objectiveStore } from "@/lib/server/objective-store";
 import { commentStore } from "@/lib/server/comment-store";
@@ -275,6 +276,14 @@ export async function addCommentToIssue({
   });
 
   scheduleRoutineEvents();
+  captureCommentCreated({
+    actorId, viaAssistant, mcpKeyId,
+    target: "issue",
+    projectId: issue.project_id as string,
+    isReply: parentId != null,
+    mentionCount: mentioned.length,
+    attachmentCount: attachmentRows.length,
+  });
 
   return { ok: true, comment: { ...data, attachments: attachmentRows }, ...(attachmentError ? { attachmentError } : {}) };
 }
@@ -442,6 +451,14 @@ export async function addCommentToObjective({
     })),
   ];
   await insertNotifications(service, rows);
+  captureCommentCreated({
+    actorId, viaAssistant, mcpKeyId,
+    target: "objective",
+    projectId: objective.project_id as string,
+    isReply: parentId != null,
+    mentionCount: mentioned.length,
+    attachmentCount: attachmentRows.length,
+  });
 
   return { ok: true, comment: { ...data, attachments: attachmentRows } };
 }

@@ -12,7 +12,7 @@ vi.mock("@/lib/server/embeddings", () => ({ embedText: vi.fn(async () => null), 
 vi.mock("./review", () => ({ isFeedbackReviewEnabled: async () => true, reviewFeedbackPost: vi.fn() }));
 vi.mock("./notify", () => ({ notifyFeedbackTransition: vi.fn() }));
 vi.mock("./events", () => ({ emitFeedbackCreated: vi.fn(), emitFeedbackFieldChanges: state.events, emitFeedbackPromoted: vi.fn() }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("@/lib/server/feedback-post-store", () => ({
   feedbackPostStore: (client: { from: (name: string) => unknown }) => client.from("feedback_posts"),
   encodeFeedbackPost: async (row: unknown) => row, decodeFeedbackPost: async (row: unknown) => row,

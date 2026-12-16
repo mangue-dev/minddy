@@ -42,6 +42,7 @@ import { ensureIssueLimit } from "@/lib/server/entitlements";
 import { isPlanLimitError } from "@/lib/server/plan-limit-error";
 import { objectiveInProject, userCanBeAssigned } from "@/lib/server/tenancy";
 import { captureServerEvent } from "./posthog";
+import { resolveWriteSource } from "./analytics-source";
 
 /**
  * Shared issue-creation core: builds the row from an untrusted input payload,
@@ -91,27 +92,6 @@ export interface RemoteIssueRef {
   repoId: string;
   number: number;
   url: string | null;
-}
-
-/**
- * Where does this ticket come from? Derived from provenance markers that callers
- * already asked (`viaAssistant`, `mcpKeyId`, `integrationId`) — no new ones
- * parameter to wire into the dozen routes that create tickets.
- */
-export function resolveIssueSource(params: {
-  viaAssistant?: boolean;
-  mcpKeyId?: string | null;
-  integrationId?: string | null;
-  /** Provider behind the writing when it comes from the synchronization of a linked repository. */
-  forge?: string | null;
-  actorId?: string | null;
-}): string {
-  if (params.forge) return "forge";
-  if (params.integrationId) return "integration";
-  if (params.viaAssistant) return "numo";
-  if (params.mcpKeyId) return "mcp";
-  if (!params.actorId) return "system";
-  return "web";
 }
 
 // Length terminals (MIN-118). The heart truncates in silence — same philosophy
@@ -791,16 +771,16 @@ export async function createIssueForProject({
     });
   }
 
-  // Server Analytics (MIN-78). It is the counting that GIVES AUTHORITY: it does not
-  // depends neither on cookie consent nor on a browser — but a good part
-  // minddy tickets arise from an MCP agent, Numo or an integration,
-  // where there is no one in front of a screen. `source` is the dimension that
-  // allows you to answer “who really creates the tickets?” ".
+  // Server analytics (MIN-78): it does not depend on a browser, and a good
+  // part of minddy's issues come from an MCP agent, Numo or an integration,
+  // with no one in front of a screen. `source` answers "who really creates
+  // the issues?". A `web` write is dropped when the device declined
+  // analytics (MIN-1189, lib/server/posthog.ts).
   captureServerEvent({
     distinctId: actorId ?? `integration:${integrationId ?? "unknown"}`,
     event: "issue_created_server",
     properties: {
-      source: resolveIssueSource({
+      source: resolveWriteSource({
         viaAssistant,
         mcpKeyId,
         integrationId,

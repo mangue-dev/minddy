@@ -114,6 +114,7 @@ vi.mock("@/lib/server/stripe", async () => {
   };
 });
 vi.mock("@/lib/server/posthog", () => ({
+  captureServerEventAfter: () => {},
   captureServerEvent: () => {},
   identifyServerUser: () => {},
 }));

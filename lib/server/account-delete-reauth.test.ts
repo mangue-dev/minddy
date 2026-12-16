@@ -89,7 +89,7 @@ vi.mock("@/lib/server/account-deletion", () => ({
     return { ok: true };
   },
 }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: () => {} }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: () => {} }));
 vi.mock("next-intl/server", () => ({
   getTranslations: async () => (key: string) => key,
 }));

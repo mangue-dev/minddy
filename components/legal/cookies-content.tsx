@@ -60,6 +60,12 @@ export async function CookiesContent({ locale }: { locale: Locale }) {
                 purpose: t("essentialCookie4Purpose"),
                 duration: t("essentialCookie4Duration"),
               },
+              // MIN-1189: a refusal of analytics, for the server's own events.
+              {
+                name: t("essentialCookie5Name"),
+                purpose: t("essentialCookie5Purpose"),
+                duration: t("essentialCookie5Duration"),
+              },
             ]}
           />
 

@@ -22,7 +22,7 @@ continues anonymous collection. Minddy clears that mode before opting out and
 also checks the saved choice in `before_send`. Local banner events and cross-tab
 storage changes apply without reloading. A refusal during SDK download takes
 effect before initial pageviews or queued application events can be captured.
-Technical server events retain their separate existing behavior.
+Server events follow their own rules, described under [Server events](#server-events).
 
 Account identity and person/group context stay in memory until acceptance.
 Only current context is retained; signing out clears it. Anonymous hash visits
@@ -30,6 +30,46 @@ are not retroactively stitched to the accepted account. SDK configuration,
 cookie/storage restrictions, blockers, changing browsers/devices and the hash
 lifetime still affect visitor counts. A visitor count is not a count of known
 people, and historical inflated identities cannot be repaired by this rollout.
+
+## Server events
+
+The server sends its own closed catalog, `SERVER_ANALYTICS_EVENT_NAMES` in
+`lib/analytics-events.ts`, through `lib/server/posthog.ts`. These events do not
+depend on the browser: they cover writes from MCP clients, Numo, the public API,
+webhooks and scheduled jobs, and still count when a person uses a blocker. They
+set no cookie and carry metadata only (enums,
+counters, booleans, record ids), never a title, a body, a file name or a key
+name. The distinct id is the Supabase user id, the id the browser identifies
+with after acceptance, so a retention query can mix both kinds.
+
+Product writes carry a `source` property, resolved by
+`lib/server/analytics-source.ts`: `web` (the app, including the desktop and
+mobile shells), `mcp`, `numo`, `integration` (`/api/v1`), `forge` or `system`.
+
+A `web` write is not sent when the device declined analytics. The browser
+mirrors a refusal in the strictly necessary cookie `minddy-analytics-declined`
+(`mirrorAnalyticsRefusal` in `lib/cookie-consent.ts`, on every load and on each
+choice), and `captureServerEvent` reads it after the response and drops the
+event. An accepted or undecided device has no such cookie. Writes from the
+other sources have no browser to ask and keep counting, as the privacy policy
+states. Account events such as `user_signed_up` are outside this rule.
+
+| Event | Sent when |
+| --- | --- |
+| `issue_created_server`, `issue_updated_server` | An issue is created or changed |
+| `project_created_server` | A project is created |
+| `comment_created_server` | A comment is posted on an issue, an objective or a page (`target`) |
+| `page_created_server` | A page or database is created |
+| `mcp_tool_called` | An MCP tool runs, with `agent` (`claude`, `codex`, `cursor`… or `other`) and the `project_id` the call names |
+| `api_key_used` | A key behind an MCP client is used for the first time in a UTC day |
+
+`api_key_used` reads the key's previous `last_used_at` from the token check it
+already makes, so the other calls of the day cost nothing. Its `uuid` is derived
+from the key and the day, so two requests racing on the first use still count
+once. Requests never wait on analytics: events are buffered and flushed after
+the response, and `captureServerEventAfter` defers the reads some properties
+need (the agent behind a key) until then. Without a PostHog key, nothing is
+read or sent.
 
 ## Acquisition source
 

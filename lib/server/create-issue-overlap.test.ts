@@ -67,7 +67,7 @@ vi.mock("@/lib/server/smart-assign", () => ({
   applySmartAssign: async () => null,
 }));
 vi.mock("@/lib/server/issue-ai-pass", () => ({ scheduleIssueAiPass: () => {} }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: () => {} }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: () => {} }));
 
 function table(name: string) {
   let inserted: Record<string, unknown> | null = null;

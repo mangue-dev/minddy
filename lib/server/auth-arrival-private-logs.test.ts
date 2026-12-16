@@ -16,7 +16,7 @@ vi.mock("./avatar-seeds", () => ({
   claimPendingAvatar: async () => { if (fixture.avatarFails) throw new Error("PRIVATE_AVATAR_UPLOAD_TOKEN_SENTINEL"); },
   claimAvatarSeed: async () => {}, clearAvatarUploadToken: async () => {},
 }));
-vi.mock("./posthog", () => ({ captureServerEvent: vi.fn(), identifyServerUser: vi.fn() }));
+vi.mock("./posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn(), identifyServerUser: vi.fn() }));
 const { completeAuthArrival, claimInvitations, claimAvatarChoice } = await import("./auth-arrival");
 const { claimPendingInvitationsLate } = await import("./members");
 const user: User = { id: "synthetic-user", aud: "authenticated", created_at: "2026-01-01", email: "synthetic@fixture.invalid", email_confirmed_at: "2026-01-01", user_metadata: { avatar_upload_token: "opaque-token" }, app_metadata: {} };

@@ -19,7 +19,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/server/api-auth", () => ({
   getAuthedUser: async () => ({ ok: true, user: { id: user } }),
 }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: () => undefined }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: () => undefined }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
 vi.mock("@/lib/server/account-export", () => ({ buildAccountExport }));
 vi.mock("@/lib/server/account-import", () => ({

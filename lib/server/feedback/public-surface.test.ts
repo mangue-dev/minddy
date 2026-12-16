@@ -202,7 +202,7 @@ vi.mock("@/lib/supabase-service", () => ({
   }),
 }));
 
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: () => {} }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: () => {} }));
 
 vi.mock("@/lib/server/feedback/otp-email", () => ({
   sendOtpEmail: async (params: { to: string; code: string; locale: string }) => {

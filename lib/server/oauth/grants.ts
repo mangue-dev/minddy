@@ -15,6 +15,7 @@ import { decodeOAuthClientContent, type StoredOAuthClient } from
 import { decodeApiKeyContent, encodeApiKeyContent,
   shouldProtectApiKeys, type StoredApiKey } from "@/lib/server/api-key-content";
 import { mapClientNameToAgent } from "@/lib/mcp-agents";
+import { recordApiKeyUse } from "@/lib/server/api-key-usage";
 import { afterOrNow } from "@/lib/server/after-safe";
 
 /**
@@ -348,14 +349,22 @@ export async function verifyOAuthAccessToken(
   const now = new Date().toISOString();
   const { data } = await service
     .from("oauth_grants")
-    .select("id, user_id, api_key_id, access_token_expires_at, api_keys!inner(revoked_at)")
+    .select("id, user_id, api_key_id, access_token_expires_at, api_keys!inner(revoked_at, last_used_at)")
     .eq("access_token_hash", sha256Hex(token))
     .is("revoked_at", null)
     .maybeSingle();
   if (!data) return null;
   if (!data.access_token_expires_at || data.access_token_expires_at <= now) return null;
-  const actorKey = data.api_keys as unknown as { revoked_at: string | null };
+  const actorKey = data.api_keys as unknown as { revoked_at: string | null; last_used_at: string | null };
   if (actorKey?.revoked_at) return null;
+  // The key's first use of the day becomes an analytics event (MIN-1189),
+  // read from the row this query already joins.
+  recordApiKeyUse({
+    userId: data.user_id as string,
+    keyId: data.api_key_id as string,
+    previousUse: actorKey?.last_used_at ?? null,
+    now,
+  });
 
   // Keep activity bookkeeping attached to the invocation after the response.
   // One RPC updates both timestamps without caching the authorization decision.
