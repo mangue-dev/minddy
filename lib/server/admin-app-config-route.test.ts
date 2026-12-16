@@ -102,6 +102,28 @@ describe("PATCH /api/admin/app-config — decision model", () => {
     expect(clearAppConfigValue).not.toHaveBeenCalled();
   });
 
+  it("names the test decision's cause and the provider's words, and writes nothing (MIN-1192)", async () => {
+    validateDecisionModelChoice.mockResolvedValue({
+      ok: false,
+      status: 422,
+      code: "compatibility_check_failed",
+      reason: "http",
+      httpStatus: 401,
+      detail: "User not found.",
+    });
+    const response = await patch({ key: "jev_model", value: "google/gemini-decision-2" });
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toEqual({
+      code: "compatibility_check_failed",
+      reason: "http",
+      httpStatus: 401,
+      detail: "User not found.",
+      error: "Model failed the decision compatibility check: the provider refused the test decision (HTTP 401): User not found.",
+    });
+    expect(setAppConfigValue).not.toHaveBeenCalled();
+    expect(clearAppConfigValue).not.toHaveBeenCalled();
+  });
+
   it("clears back to the default without probing anything", async () => {
     const response = await patch({ key: "jev_model", value: "" });
     expect(response.status).toBe(200);
