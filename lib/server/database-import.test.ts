@@ -165,3 +165,31 @@ it("carries each kind of page icon into the imported pages (MIN-1153)", async ()
   expect(icon("Missing")).toBeNull();
   expect(icon("Unknown")).toBeNull();
 });
+
+it("keeps links to pages the archive brings and drops the others", async () => {
+  const related = "49991390-0000-4000-8000-0000000000a1";
+  const outside = "49991390-0000-4000-8000-0000000000a2";
+  const [alphaId, betaId] = ["49991390-0000-4000-8000-0000000000b1", "49991390-0000-4000-8000-0000000000b2"];
+  const page = (id: string, parent: string | null, title: string, values: Record<string, unknown>) => ({
+    id, parent_id: parent, title, icon: null, markdown: "",
+    database_schema: parent ? null : [{ id: related, name: "Related", type: "pages" }],
+    database_title_name: parent ? null : "Name",
+    property_values: values, position: title,
+  });
+  const bytes = zipSync({
+    "minddy-database.json": strToU8(JSON.stringify({
+      format: "minddy-database", version: 1, files: [], people: [],
+      pages: [
+        page("db", null, "Database", {}),
+        page(alphaId, "db", "Alpha", { [related]: [betaId, outside] }),
+        page(betaId, "db", "Beta", { [related]: [outside] }),
+      ],
+    })),
+  });
+  await importDatabase({ ...args, bytes, sourceId: "db" });
+  const pages = h.rpc.mock.calls[0][1].p_pages as ImportPage[];
+  const beta = pages.find((imported) => imported.title === "Beta")!;
+  const alpha = pages.find((imported) => imported.title === "Alpha")!;
+  expect(alpha.property_values?.[related]).toEqual([beta.id]);
+  expect(beta.property_values?.[related]).toBeNull();
+});

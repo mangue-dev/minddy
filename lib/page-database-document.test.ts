@@ -54,6 +54,26 @@ describe("database document projection", () => {
     expect(serialized).not.toContain("Private title");
     expect(entry.property_values?.owner).toEqual(["user"]);
   });
+  it("names only the linked pages the document itself shows", () => {
+    const linked: DatabaseDocumentPage = {
+      ...database,
+      database_schema: [{ id: "related", name: "Related", type: "pages" }],
+    };
+    const projected = JSON.stringify(pageDatabaseDocument(
+      linked,
+      [
+        linked,
+        { ...entry, property_values: { related: ["sibling", "secret"] } },
+        { ...entry, id: "sibling", title: "Retro", property_values: { related: ["secret"] } },
+      ],
+      new Map([["secret", "Not a page title"]]),
+    ));
+    expect(projected).toContain("Related: Retro");
+    expect(projected).not.toContain("Secret");
+    expect(projected).not.toContain("Not a page title");
+    // An entry whose only links are hidden shows no line for them.
+    expect(projected.match(/Related:/g)).toHaveLength(1);
+  });
   it("keeps private child titles out of a publication without children", () => {
     expect(pageDatabaseDocument(database, [database], new Map())).toEqual({
       type: "doc",

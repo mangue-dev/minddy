@@ -141,7 +141,7 @@ describe("callDecisionModel", () => {
 
     routingAnswer.mockClear();
     fetchAiProviderMock.mockResolvedValue(respond({ answers: { priority: { choice: "unknown" } }, usage: { cost: 0.00002 } }));
-    await expect(callDecisionModel(SPEC, { ...CTX, routingAnswer })).resolves.toEqual({ ok: false, reason: "invalid_response" });
+    await expect(callDecisionModel(SPEC, { ...CTX, routingAnswer })).resolves.toMatchObject({ ok: false, reason: "invalid_response" });
     expect(routingAnswer).not.toHaveBeenCalled();
     expect(recordAiUsageMock).toHaveBeenLastCalledWith(expect.objectContaining({ cost: 0.00002, routingAnswer: null }));
   });
@@ -152,6 +152,7 @@ describe("callDecisionModel", () => {
       ok: false,
       reason: "http",
       status: 404,
+      detail: "not found",
     });
     expect(recordAiUsageMock).not.toHaveBeenCalled();
   });
@@ -165,12 +166,52 @@ describe("callDecisionModel", () => {
     await expect(callDecisionModel(SPEC, CTX)).resolves.toEqual({ ok: false, reason: "network" });
   });
 
+  it("reads a model slower than the budget as a timeout, though the fetch calls it unreachable (MIN-1192)", async () => {
+    // The SSRF-safe fetch rethrows an abort before the response starts as
+    // its own "unreachable" error: only the deadline tells the two apart.
+    fetchAiProviderMock.mockImplementationOnce((_provider: string, _url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => {
+          reject(Object.assign(new Error("unreachable"), { name: "SafeFetchError" }));
+        });
+      })
+    );
+    await expect(callDecisionModel(SPEC, CTX, { timeoutMs: 20 })).resolves.toEqual({
+      ok: false,
+      reason: "timeout",
+    });
+  });
+
   it("reads a non-JSON success body as an invalid response, not a network failure", async () => {
     fetchAiProviderMock.mockResolvedValue(new Response("<html>gateway</html>", { status: 200 }));
     await expect(callDecisionModel(SPEC, CTX)).resolves.toEqual({
       ok: false,
       reason: "invalid_response",
+      detail: "response is not JSON",
     });
+  });
+
+  it("names the question an unreadable answer failed on, never its content (MIN-1192)", async () => {
+    fetchAiProviderMock.mockResolvedValue(respond({ answers: { other: 1 }, usage: {} }));
+    await expect(callDecisionModel(SPEC, CTX)).resolves.toEqual({
+      ok: false,
+      reason: "invalid_response",
+      detail: "question priority: missing or invalid choice answer",
+    });
+  });
+
+  it("keeps the upstream provider's raw error after OpenRouter's message, on one capped line", async () => {
+    fetchAiProviderMock.mockResolvedValue(
+      respond({ error: { message: "Provider returned error", metadata: { raw: "Invalid\n  state" } } }, 400)
+    );
+    await expect(callDecisionModel(SPEC, CTX)).resolves.toMatchObject({
+      detail: "Provider returned error: Invalid state",
+    });
+    fetchAiProviderMock.mockResolvedValue(respond({ error: { message: "x".repeat(500) } }, 400));
+    const long = await callDecisionModel(SPEC, CTX);
+    expect(long.ok ? "" : long.detail).toHaveLength(200);
+    fetchAiProviderMock.mockResolvedValue(new Response("<html>bad gateway</html>", { status: 502 }));
+    await expect(callDecisionModel(SPEC, CTX)).resolves.toEqual({ ok: false, reason: "http", status: 502 });
   });
 
   it("logs failures with a constant format string, the model id only as a value", async () => {
@@ -190,7 +231,7 @@ describe("callDecisionModel", () => {
     fetchAiProviderMock.mockResolvedValue(
       respond({ model: "x/decider", answers: { priority: { choice: "urgent" } }, usage: {} })
     );
-    await expect(callDecisionModel(SPEC, CTX)).resolves.toEqual({
+    await expect(callDecisionModel(SPEC, CTX)).resolves.toMatchObject({
       ok: false,
       reason: "invalid_response",
     });
@@ -304,6 +345,7 @@ describe("probeDecisionModel", () => {
       ok: false,
       reason: "http",
       status: 400,
+      detail: "state must be",
     });
   });
 });
@@ -313,7 +355,12 @@ describe("managed keys (MIN-761)", () => {
     resolvePlatformApiKeyMock.mockResolvedValue({ apiKey: "account-key", managedKeyOwner: "user-1" });
     fetchAiProviderMock.mockResolvedValue(respond({ error: { message: "Key limit exceeded" } }, 402));
 
-    await expect(callDecisionModel(SPEC, CTX)).resolves.toEqual({ ok: false, reason: "http", status: 402 });
+    await expect(callDecisionModel(SPEC, CTX)).resolves.toEqual({
+      ok: false,
+      reason: "http",
+      status: 402,
+      detail: "Key limit exceeded",
+    });
     expect(resolvePlatformApiKeyMock).toHaveBeenCalledWith("user-1");
     const [, , init] = fetchAiProviderMock.mock.calls[0] as [string, string, RequestInit];
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer account-key");

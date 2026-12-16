@@ -60,6 +60,12 @@ export async function importPages(context: ImportContext): Promise<void> {
       if (property.type === "people" && Array.isArray(page.property_values[property.id])) {
         page.property_values[property.id] = (page.property_values[property.id] as string[]).map(id => id === sourceUserId ? userId : id);
       }
+      // Linked pages follow their pages to their new ids; a link to a page the
+      // transfer does not bring is dropped (MIN-1186).
+      if (property.type === "pages" && Array.isArray(page.property_values[property.id])) {
+        const linked = (page.property_values[property.id] as string[]).flatMap(id => pageIds.get(id) ?? []);
+        page.property_values[property.id] = linked.length ? linked : null;
+      }
     }
   }
   await upsertRows(service, "pages", await Promise.all(pageRows.map(row => encodePage(row, { service }))));

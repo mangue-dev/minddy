@@ -80,6 +80,8 @@ import { useDescriptionMentions } from "@/lib/use-mention-sources";
 import { PageDatabaseView } from "./page-database-view";
 import { DatabaseSetupBanner } from "./database-setup-banner";
 import { PageDatabaseProperties } from "./page-database-properties";
+import { DatabaseMentions, type DatabaseTextMentions } from "./database-mentions-context";
+import { MentionLinksProvider } from "@/components/mention-links";
 import { PageEditor } from "@/components/pages/page-editor";
 import { AppContentHeader } from "@/components/app-content-header";
 import { usePageUploads } from "@/components/pages/page-uploads";
@@ -389,6 +391,16 @@ function PageSurface({
     }),
     [mentionSources]
   );
+  // The database's text cells read the same sources through a handle that
+  // never changes, so loading them renders no cell again (MIN-1187).
+  const latestMentions = useRef(mentionSources);
+  useEffect(() => {
+    latestMentions.current = mentionSources;
+  }, [mentionSources]);
+  const databaseMentions = useMemo<DatabaseTextMentions>(() => ({
+    items: () => latestMentions.current.options,
+    onQuery: () => latestMentions.current.onQuery?.(),
+  }), []);
 
   // Display an accepted, scoped body immediately. Mount validation still
   // acquires the fresh write basis unless explicit preparation supplied it.
@@ -1284,10 +1296,21 @@ function PageSurface({
           />
           {page.parent_id && byId.get(page.parent_id)?.database_schema != null && (
             <fieldset disabled={!canWrite} className="contents">
-              <PageDatabaseProperties projectId={projectId} page={summary ?? page} database={byId.get(page.parent_id)!} />
+              {/* Linked pages open from their pills (MIN-1186). */}
+              <DatabaseMentions.Provider value={databaseMentions}>
+                <MentionLinksProvider value={mentionSources.links ?? null}>
+                  <PageDatabaseProperties projectId={projectId} page={summary ?? page} database={byId.get(page.parent_id)!} />
+                </MentionLinksProvider>
+              </DatabaseMentions.Provider>
             </fieldset>
           )}
-          {page.database_schema != null ? <PageDatabaseView projectId={projectId} database={summary ?? page} compact={panel} onOpen={openDatabaseEntry} /> : <div ref={bodyRef} className="mt-6">
+          {page.database_schema != null ? (
+            <DatabaseMentions.Provider value={databaseMentions}>
+              <MentionLinksProvider value={mentionSources.links ?? null}>
+                <PageDatabaseView projectId={projectId} database={summary ?? page} compact={panel} onOpen={openDatabaseEntry} />
+              </MentionLinksProvider>
+            </DatabaseMentions.Provider>
+          ) : <div ref={bodyRef} className="mt-6">
             {/* What “assign a task” means when it comes off a page
                 rather than the notebook: the prompt names the page, and the navigation
                 waits for what is pending to be written (MIN-274). */}

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext } from "react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MessageKey } from "@/lib/i18n-keys";
 import {
@@ -18,6 +19,7 @@ import {
 } from "@/lib/instance-ai-providers";
 import type { ModelConfigFileError } from "@/lib/ai-model-config-file";
 import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
+import { DECISION_MODEL_TIMEOUT_MS } from "@/lib/decision-engine";
 
 export type ConfigValues = Record<string, string | null>;
 
@@ -27,7 +29,12 @@ export type AdminKey = MessageKey<"Admin">;
 
 /** A refused save; `code` names a refusal the dashboard can localize. */
 export class ConfigSaveError extends Error {
-  constructor(message: string, readonly code: string | null) {
+  constructor(
+    message: string,
+    readonly code: string | null,
+    /** A failed test decision (MIN-1192): its cause, HTTP status and the provider's own words. */
+    readonly check: { reason?: string; httpStatus?: number; detail?: string } = {},
+  ) {
     super(message);
   }
 }
@@ -40,10 +47,14 @@ export async function patchConfig(key: string, value: string): Promise<void> {
     body: JSON.stringify({ key, value }),
   });
   const body = (await res.json().catch(() => null)) as
-    | { error?: string; code?: string }
+    | { error?: string; code?: string; reason?: string; httpStatus?: number; detail?: string }
     | null;
   if (!res.ok) {
-    throw new ConfigSaveError(body?.error ?? `HTTP ${res.status}`, body?.code ?? null);
+    throw new ConfigSaveError(body?.error ?? `HTTP ${res.status}`, body?.code ?? null, {
+      ...(typeof body?.reason === "string" ? { reason: body.reason } : {}),
+      ...(typeof body?.httpStatus === "number" ? { httpStatus: body.httpStatus } : {}),
+      ...(typeof body?.detail === "string" ? { detail: body.detail } : {}),
+    });
   }
 }
 
@@ -57,6 +68,70 @@ export const DECISION_MODEL_ERROR_KEYS: Record<string, AdminKey> = {
   // A model of another provider than the role's (MIN-852).
   provider_mismatch: "decisionModelErrors.provider_mismatch",
 };
+
+/** A refusal as the dashboard shows it: a localized message and, when there is one, the provider's own words. */
+export interface ConfigSaveErrorMessage {
+  key: AdminKey | null;
+  values?: { seconds: number };
+  /** The server's text, when no key localizes the refusal. */
+  fallback: string;
+  description?: string;
+}
+
+/**
+ * Which part of the test decision failed (MIN-1192): a refused key, spent
+ * credits, another refusal, an unreadable answer, a slow model, an
+ * unreachable OpenRouter or no key at all. A refusal without a cause keeps
+ * the general message.
+ */
+export function configSaveErrorMessage(error: unknown): ConfigSaveErrorMessage {
+  const fallback = error instanceof Error ? error.message : String(error);
+  if (!(error instanceof ConfigSaveError) || !error.code) return { key: null, fallback };
+  const { reason, httpStatus, detail } = error.check;
+  const description = detail ? { description: detail } : {};
+  if (error.code === "compatibility_check_failed") {
+    switch (reason) {
+      case "no_key":
+        return { key: "decisionModelErrors.check_no_key", fallback };
+      case "http":
+        if (httpStatus === 401 || httpStatus === 403) {
+          return { key: "decisionModelErrors.check_key_refused", fallback, ...description };
+        }
+        if (httpStatus === 402 || httpStatus === 429) {
+          return { key: "decisionModelErrors.check_limit_reached", fallback, ...description };
+        }
+        // An administrator reads the status when the provider said nothing else.
+        return {
+          key: "decisionModelErrors.check_refused",
+          fallback,
+          ...(detail ? description : httpStatus ? { description: `HTTP ${httpStatus}` } : {}),
+        };
+      case "invalid_response":
+        return { key: "decisionModelErrors.check_invalid_response", fallback, ...description };
+      case "timeout":
+        return {
+          key: "decisionModelErrors.check_timeout",
+          values: { seconds: DECISION_MODEL_TIMEOUT_MS / 1000 },
+          fallback,
+        };
+      case "network":
+        return { key: "decisionModelErrors.check_network", fallback };
+    }
+  }
+  return { key: DECISION_MODEL_ERROR_KEYS[error.code] ?? null, fallback, ...description };
+}
+
+/** Shows a refused save as an error toast, the provider's own words underneath. */
+export function useConfigSaveErrorToast(): (error: unknown) => void {
+  const t = useTranslations("Admin");
+  return useCallback((error: unknown) => {
+    const message = configSaveErrorMessage(error);
+    toast.error(
+      message.key ? t(message.key, message.values) : message.fallback,
+      message.description ? { description: message.description } : undefined,
+    );
+  }, [t]);
+}
 
 /**
  * Where a role's model runs on a self-hosted instance (MIN-852), read the

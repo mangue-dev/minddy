@@ -5,6 +5,7 @@ import {
   dropBareHandles,
   homeBriefCoverage,
   homeBriefDigest,
+  homeBriefReadableRoutineIds,
   homeBriefRecordClosed,
   homeBriefRecordRefs,
   homeBriefRecordStates,
@@ -266,5 +267,74 @@ describe("the records the word cites (MIN-1092)", () => {
     expect(system).toContain("that state is the truth");
     expect(system).toContain("in what you bring up as much as in how you write");
     expect(system).toContain("issues without a plan");
+  });
+});
+
+describe("the routines the word cites (MIN-1156)", () => {
+  const ROUTINE = "77777777-7777-4777-8777-777777777777";
+  const LOST = "88888888-8888-4888-8888-888888888888";
+
+  it("tracks a cited routine by its latest run, and reports it unverified when the run did not load", () => {
+    const refs = homeBriefRecordRefs(`[@](mention:routine/${ROUTINE}) failed, see [@](mention:routine/${LOST}).`);
+    expect(refs).toEqual([{ type: "routine", id: ROUTINE }, { type: "routine", id: LOST }]);
+    const resolved = [
+      { type: "routine", id: ROUTINE, label: "Weekly PostHog errors" },
+      { type: "routine", id: LOST, label: null },
+    ];
+    expect(homeBriefReadableRoutineIds(refs, resolved)).toEqual([ROUTINE]);
+    const runs = new Map([[ROUTINE, { status: "completed", day: "2026-12-07" }]]);
+    expect(homeBriefRecordStates(refs, resolved, runs)).toEqual([
+      { type: "routine", id: ROUTINE, state: "completed", day: "2026-12-07" },
+      { type: "routine", id: LOST, state: null },
+    ]);
+    expect(homeBriefRecordStates(refs, resolved, null)[0]).toEqual(
+      { type: "routine", id: ROUTINE, state: "unverified", day: null });
+  });
+
+  it("counts a routine whose latest run completed as no longer waiting, a failed or unchecked one as waiting", () => {
+    expect(homeBriefRecordClosed({ type: "routine", id: ROUTINE, state: "completed", day: "2026-12-07" })).toBe(true);
+    expect(homeBriefRecordClosed({ type: "routine", id: ROUTINE, state: "failed", day: "2026-12-07" })).toBe(false);
+    expect(homeBriefRecordClosed({ type: "routine", id: ROUTINE, state: "unverified" })).toBe(false);
+  });
+
+  it("makes the word outdated once a cited routine runs again, even with the same outcome", () => {
+    const entries = [{ id: "a", state: "open" as const }];
+    const failed = { type: "routine" as const, id: ROUTINE, state: "failed", day: "2026-12-01" };
+    const brief = { journal_entry_ids: ["a"], journal_digest: homeBriefDigest(entries, null, [failed]) };
+    const states = [{ id: "a", closed_at: null, seen_at: null }];
+    const now = Date.parse("2026-12-08T12:00:00.000Z");
+    expect(homeBriefCoverage(brief, states, now, 600_000, null, [failed])).toBe("current");
+    expect(homeBriefCoverage(brief, states, now, 600_000, null,
+      [{ ...failed, day: "2026-12-07" }])).toBe("outdated");
+    expect(homeBriefCoverage(brief, states, now, 600_000, null,
+      [{ ...failed, state: "completed", day: "2026-12-07" }])).toBe("outdated");
+    expect(homeBriefCoverage(brief, states, now, 600_000, null,
+      [{ ...failed, state: "unverified", day: null }])).toBe("outdated");
+  });
+
+  it("says when a routine's latest run came after the entry, or could not be checked", () => {
+    const message = buildHomeBriefUserMessage({ name: null, memories: [], entries: [
+      entry({ text: `[@](mention:routine/${ROUTINE}) is still failing; no issue was created.`,
+        writtenOn: "2026-12-05",
+        records: [{ type: "routine", id: ROUTINE, state: "completed", day: "2026-12-07" }] }),
+      entry({ id: "e2", text: `[@](mention:routine/${LOST}) failed.`, writtenOn: "2026-12-05",
+        records: [{ type: "routine", id: LOST, state: "unverified", day: null }] }),
+      entry({ id: "e3", text: `[@](mention:routine/${ROUTINE}) failed today.`, writtenOn: "2026-12-07",
+        records: [{ type: "routine", id: ROUTINE, state: "failed", day: "2026-12-07" }] }),
+      entry({ id: "e4", text: `[@](mention:routine/${ROUTINE}) is new.`, writtenOn: "2026-12-07",
+        records: [{ type: "routine", id: ROUTINE, state: "none", day: null }] }),
+    ] });
+    expect(message).toContain(
+      `Now: [@](mention:routine/${ROUTINE}) latest run completed on 2026-12-07, after this entry was written.`);
+    expect(message).toContain(`Now: [@](mention:routine/${LOST}) latest run could not be checked.`);
+    expect(message).toContain(`Now: [@](mention:routine/${ROUTINE}) latest run failed on 2026-12-07.`);
+    expect(message).toContain(`Now: [@](mention:routine/${ROUTINE}) has not run yet.`);
+  });
+
+  it("tells the model a settled routine failure is history and an unchecked one is not current", () => {
+    const prompt = buildHomeBriefSystemPrompt({ locale: "en", greetings: [] });
+    expect(prompt).toContain("Never say the routine is failing");
+    expect(prompt).toContain("never repeat what that run produced or did not produce");
+    expect(prompt).toContain("\"could not be checked\", nothing confirms the entry");
   });
 });

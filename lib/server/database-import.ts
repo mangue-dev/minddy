@@ -276,6 +276,13 @@ export async function importDatabase(args: {
           ),
         ];
       }
+      // A linked page keeps its link when the archive brings that page along;
+      // any other names a page of somewhere else, which the import drops
+      // rather than point at a page the importer may not read (MIN-1186).
+      if (property.type === "pages" && Array.isArray(value)) {
+        const linked = value.flatMap((pageId) => pageIds.get(pageId) ?? []);
+        values[id] = linked.length ? linked : null;
+      }
     }
     pages.push({
       ...page,

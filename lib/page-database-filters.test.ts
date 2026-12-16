@@ -21,6 +21,7 @@ const PEOPLE = "10000000-0000-4000-8000-000000000005";
 const DATE = "10000000-0000-4000-8000-000000000006";
 const CREATED = "10000000-0000-4000-8000-000000000007";
 const CHECK = "10000000-0000-4000-8000-000000000008";
+const PAGES = "10000000-0000-4000-8000-000000000009";
 const OPEN = "20000000-0000-4000-8000-000000000001";
 const OPENED = "20000000-0000-4000-8000-000000000002";
 const CLOSED = "20000000-0000-4000-8000-000000000003";
@@ -42,6 +43,7 @@ const schema: DatabaseProperty[] = [
   { id: DATE, name: "Due", type: "date" },
   { id: CREATED, name: "Created", type: "created_at" },
   { id: CHECK, name: "Done", type: "checkbox" },
+  { id: PAGES, name: "Related", type: "pages" },
 ];
 
 const entry = (values: DatabaseValues, created_at = "2026-09-06T12:00:00Z") =>
@@ -59,6 +61,7 @@ describe("operators per property type", () => {
     expect(databaseFilterOperators("select")).toEqual(["eq", "neq", "empty", "not_empty"]);
     expect(databaseFilterOperators("multi_select")).toEqual(["contains", "not_contains", "empty", "not_empty"]);
     expect(databaseFilterOperators("people")).toEqual(["contains", "not_contains", "empty", "not_empty"]);
+    expect(databaseFilterOperators("pages")).toEqual(["contains", "not_contains", "empty", "not_empty"]);
     expect(databaseFilterOperators("date")).toEqual(["eq", "within", "not_within", "gt", "lt", "empty", "not_empty"]);
     expect(databaseFilterOperators("created_at")).toEqual(["eq", "within", "not_within", "gt", "lt", "empty", "not_empty"]);
     expect(databaseFilterOperators("checkbox")).toEqual(["eq"]);
@@ -76,6 +79,12 @@ describe("matchesDatabaseFilter", () => {
     expect(keeps(one(TEXT, "neq", "acme"), acme)).toBe(true);
     expect(keeps(one(TEXT, "empty"), { [TEXT]: "" })).toBe(true);
     expect(keeps(one(TEXT, "not_empty"), acme)).toBe(true);
+  });
+
+  it("reads the text around a mention, never its address (MIN-1187)", () => {
+    const noted = { [TEXT]: "Ask [@](mention:page/11111111-1111-4111-8111-111111111111) first" };
+    expect(keeps(one(TEXT, "contains", "first"), noted)).toBe(true);
+    expect(keeps(one(TEXT, "contains", "mention:page"), noted)).toBe(false);
   });
 
   it("compares numbers, with a dot or a comma", () => {
@@ -105,6 +114,14 @@ describe("matchesDatabaseFilter", () => {
     expect(keeps(one(PEOPLE, "contains", ALICE), { [PEOPLE]: [ALICE, BOB] })).toBe(true);
     expect(keeps(one(PEOPLE, "not_contains", ALICE), { [PEOPLE]: [BOB] })).toBe(true);
     expect(keeps(one(PEOPLE, "not_empty"), { [PEOPLE]: [] })).toBe(false);
+  });
+
+  it("looks for a page among linked pages", () => {
+    expect(keeps(one(PAGES, "contains", OPEN), { [PAGES]: [CLOSED, OPEN] })).toBe(true);
+    expect(keeps(one(PAGES, "contains", OPEN), { [PAGES]: [CLOSED] })).toBe(false);
+    expect(keeps(one(PAGES, "not_contains", OPEN), {})).toBe(true);
+    expect(keeps(one(PAGES, "empty"), { [PAGES]: null })).toBe(true);
+    expect(keeps(one(PAGES, "not_empty"), { [PAGES]: [OPEN] })).toBe(true);
   });
 
   it("compares dates by calendar day", () => {

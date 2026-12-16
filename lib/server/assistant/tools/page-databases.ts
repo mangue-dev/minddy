@@ -32,7 +32,7 @@ export const PAGE_DATABASES_NUMO_TOOLS = [
                 type: "object",
                 properties: {
                   name: { type: "string", description: "Column name, unique in this database." },
-                  type: { type: "string", enum: ["text", "number", "select", "multi_select", "date", "checkbox", "people", "created_at", "updated_at", "created_by", "updated_by"], description: "select for a status or a category (one choice), multi_select for tags, date for any date (it may recur), number for amounts, percentages and scores, checkbox for yes/no, people for project members, text otherwise. Four read-only columns fill themselves from each row: created_at (creation date), updated_at (last edit), created_by and updated_by (who created and last edited it)." },
+                  type: { type: "string", enum: ["text", "number", "select", "multi_select", "date", "checkbox", "people", "pages", "created_at", "updated_at", "created_by", "updated_by"], description: "select for a status or a category (one choice), multi_select for tags, date for any date (it may recur), number for amounts, percentages and scores, checkbox for yes/no, people for project members, pages for links to other pages (several per row, from any project you can read), text otherwise. Four read-only columns fill themselves from each row: created_at (creation date), updated_at (last edit), created_by and updated_by (who created and last edited it)." },
                   number_format: { type: ["string", "null"], enum: [...DATABASE_NUMBER_FORMATS, null], description: "For a number column: percent shows 25 as 25 %, currency shows an amount in the column's currency, number or null shows the figure as typed. null for other types." },
                   currency: { type: ["string", "null"], description: "For number_format currency: the ISO 4217 code, e.g. EUR, USD or GBP. null otherwise." },
                   options: { type: ["array", "null"], items: { type: "string" }, description: "For select and multi_select: the choice names, e.g. [\"Applied\", \"Interview\", \"Offer\", \"Rejected\"]. null for other types." },
@@ -48,7 +48,7 @@ export const PAGE_DATABASES_NUMO_TOOLS = [
                 type: "object",
                 properties: {
                   title: { type: "string", description: "The row's title (its title column value)." },
-                  values: { type: "object", additionalProperties: true, description: "Cell values keyed by property NAME: text and date (YYYY-MM-DD) as strings, number as a number, select as one option name, multi_select as a list of option names, checkbox as a boolean, people as member ids. A date that recurs is written R/YYYY-MM-DD/P1W (P1D daily, P1W weekly, P1M monthly, P1Y yearly); a larger number repeats every N units, 1 to 99 (P3M every 3 months, P2W every other week). Leave the read-only columns out." },
+                  values: { type: "object", additionalProperties: true, description: "Cell values keyed by property NAME: text and date (YYYY-MM-DD) as strings, number as a number, select as one option name, multi_select as a list of option names, checkbox as a boolean, people as member ids, pages as page ids. A date that recurs is written R/YYYY-MM-DD/P1W (P1D daily, P1W weekly, P1M monthly, P1Y yearly); a larger number repeats every N units, 1 to 99 (P3M every 3 months, P2W every other week). Leave the read-only columns out." },
                 },
                 required: ["title", "values"],
               },

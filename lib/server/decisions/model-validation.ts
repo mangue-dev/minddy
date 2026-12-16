@@ -35,6 +35,10 @@ export type DecisionModelValidation =
       code: DecisionModelValidationCode;
       /** The probe's failure, for `compatibility_check_failed`. */
       reason?: DecisionModelFailure;
+      /** The provider's HTTP status, for a `http` failure. */
+      httpStatus?: number;
+      /** The provider's or the parser's own words (MIN-1192). */
+      detail?: string;
     };
 
 export async function validateDecisionModelChoice(
@@ -49,7 +53,14 @@ export async function validateDecisionModelChoice(
   }
   const probe = await probeDecisionModel(model, newRunId());
   if (!probe.ok) {
-    return { ok: false, status: 422, code: "compatibility_check_failed", reason: probe.reason };
+    return {
+      ok: false,
+      status: 422,
+      code: "compatibility_check_failed",
+      reason: probe.reason,
+      ...(probe.status ? { httpStatus: probe.status } : {}),
+      ...(probe.detail ? { detail: probe.detail } : {}),
+    };
   }
   return { ok: true };
 }
