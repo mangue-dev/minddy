@@ -117,7 +117,6 @@ export function DatabaseOptionsDialog({
       className="sm:max-w-lg"
       contentProps={{ onInteractOutside: keepOverlayOpenForPopper }}
       submitLabel={tCommon("save")}
-      cancelLabel={tCommon("cancel")}
       submitting={pending}
       submitDisabled={!dirty || duplicate || names.some((name) => !name)}
       onSubmit={() => {
@@ -350,7 +349,6 @@ function DatabaseColumnDialog({
             onInteractOutside: keepOverlayOpenForPopper,
           }}
           submitLabel={property ? tCommon("save") : t("addProperty")}
-          cancelLabel={tCommon("cancel")}
           submitting={busy}
           submitDisabled={
             !name.trim() ||

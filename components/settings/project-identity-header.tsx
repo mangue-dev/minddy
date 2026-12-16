@@ -221,7 +221,6 @@ export function ProjectIdentityHeader({
         submitLabel={tProjects("iconImportButton")}
         submitDisabled={!siteUrl.trim()}
         submitting={icon.importing}
-        cancelLabel={tCommon("cancel")}
       >
         <Field>
           <FieldLabel htmlFor="project-icon-site">{t("importSiteIconLabel")}</FieldLabel>

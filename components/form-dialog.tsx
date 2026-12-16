@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps, FormEvent, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DictateButton } from "@/components/ai-elements/dictate-button";
@@ -11,9 +12,11 @@ import type { AppIcon } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
 /**
- * The base of small modal forms: same native closure (cross,
- * Escape, outside click), same action bar and, when relevant,
- * same microphone connected to the field controlled by the caller.
+ * The base of small modal forms: same closure (the Cancel action, Escape,
+ * outside click), same action bar and, when relevant, same microphone
+ * connected to the field controlled by the caller. The head always carries an
+ * icon, which hides the close cross (DESIGN.md, "Dialog anatomy"), so the
+ * action bar always offers Cancel.
  *
  * The big composers (ticket, objective, feedback) keep their fields rich
  * and their orchestration Numo; they can reuse `FormDialogActions` as soon as
@@ -49,6 +52,7 @@ export function FormDialog({
   onSubmit: () => void | Promise<void>;
   submitLabel: string;
   submitDisabled?: boolean;
+  /** Renames the way out; it reads "Cancel" without it. */
   cancelLabel?: ReactNode;
   onCancel?: () => void;
   submitting?: boolean;
@@ -132,6 +136,7 @@ export function FormDialogActions({
   };
   className?: string;
 }) {
+  const tCommon = useTranslations("Common");
   return (
     <DialogFooter className={cn("mt-3", className)}>
       {dictation ? (
@@ -150,11 +155,10 @@ export function FormDialogActions({
           />
         </div>
       ) : null}
-      {cancelLabel ? (
-        <Button type="button" variant="ghost" disabled={submitting} onClick={onCancel}>
-          {cancelLabel}
-        </Button>
-      ) : null}
+      {/* Always rendered: without the cross, it is the dialog's visible way out. */}
+      <Button type="button" variant="ghost" disabled={submitting} onClick={onCancel}>
+        {cancelLabel ?? tCommon("cancel")}
+      </Button>
       <SendShortcutTooltip scope="form" label={submitLabel}>
         <Button type="submit" disabled={submitDisabled || submitting}>
           {submitIcon}
