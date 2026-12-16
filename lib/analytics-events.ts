@@ -158,7 +158,9 @@ export interface AnalyticsEventProps {
       | "objective"
       | "sub_issue"
       /** Promotion of a return: the form opens already completed by him. */
-      | "feedback";
+      | "feedback"
+      /** The getting-started tour's tickets step (MIN-1188). */
+      | "onboarding";
     has_description: boolean;
     has_categories: boolean;
     has_assignee: boolean;

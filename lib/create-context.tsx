@@ -46,6 +46,7 @@ import {
   preloadSurface,
 } from "@/lib/lazy-app-surfaces";
 import type { IssueStatus } from "@/lib/issue-constants";
+import type { AnalyticsPropsFor } from "@/lib/analytics-events";
 import type { CreateObjectiveInput, Objective } from "@/lib/types";
 
 // Deferred, like the assistant panel: keeps the create dialogs (markdown editor,
@@ -73,6 +74,8 @@ interface OpenIssueOptions {
   dictate?: boolean;
   /** Reopens this saved draft of `projectId` in the form (drafts tray, MIN-753). */
   draftId?: string;
+  /** Where the dialog was opened from, for the `issue_created` event. */
+  source?: AnalyticsPropsFor<"issue_created">["source"];
 }
 
 interface OpenObjectiveOptions {
@@ -165,6 +168,8 @@ export function CreateProvider({ children }: { children: ReactNode }) {
   // The draft the next opening restores — reset at every opening too, so a
   // later `C` opens a blank form.
   const [issueDraftId, setIssueDraftId] = useState<string | null>(null);
+  // Reset at every opening as well: only the tour's openings count as "onboarding".
+  const [issueSource, setIssueSource] = useState<AnalyticsPropsFor<"issue_created">["source"]>("dialog");
   const [objectiveDraftId, setObjectiveDraftId] = useState<string | null>(null);
   const [issuePresets, setIssuePresets] = useState<{
     status?: IssueStatus;
@@ -284,6 +289,7 @@ export function CreateProvider({ children }: { children: ReactNode }) {
       });
       setIssueDictate(opts?.dictate === true);
       setIssueDraftId(opts?.draftId ?? null);
+      setIssueSource(opts?.source ?? "dialog");
       setIssueMounted(true);
       setIssueOpen(true);
     },
@@ -423,6 +429,7 @@ export function CreateProvider({ children }: { children: ReactNode }) {
           } : null}
           autoDictate={issueDictate}
           initialDraftId={issueDraftId}
+          analyticsSource={issueSource}
         />
       ) : null}
       {objectiveTarget && objectiveMounted ? (

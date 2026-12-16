@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -29,7 +29,8 @@ import { McpConnectPanel } from "@/components/settings/mcp-connect-panel";
 import { useAssistantPanelActions } from "@/lib/assistant-panel-context";
 import { useAuth } from "@/lib/auth-context";
 import { useCreate } from "@/lib/create-context";
-import { tourDestination, tourProjectId, type OnboardingStepId } from "@/lib/onboarding";
+import { opensFirstIssue, tourDestination, tourProjectId, type OnboardingStepId } from "@/lib/onboarding";
+import { onProjectCreated } from "@/lib/project-created";
 import { ProjectMembers } from "@/components/project-members";
 import { capabilitiesForProject } from "@/lib/use-project-capabilities";
 import { useProjects } from "@/lib/projects-context";
@@ -164,6 +165,23 @@ export function OnboardingScreen() {
       setTimeout(resolve, 5000);
     });
   };
+
+  /*
+   * A project created from the tour opens the new-issue dialog on it right
+   * away (MIN-1188): the first issue is where most new accounts stopped, and
+   * the tickets step would only have offered the same dialog one tap later.
+   * Closing the dialog leaves the person on the tickets step. Read through a
+   * ref so the listener is registered once.
+   */
+  const firstIssue = useRef({ steps: onboarding.steps, openCreateIssue });
+  useLayoutEffect(() => {
+    firstIssue.current = { steps: onboarding.steps, openCreateIssue };
+  }, [onboarding.steps, openCreateIssue]);
+  useEffect(() => onProjectCreated(({ projectId, seeded }) => {
+    if (!opensFirstIssue(firstIssue.current.steps, seeded)) return;
+    setViewing(null);
+    firstIssue.current.openCreateIssue({ projectId, source: "onboarding" });
+  }), []);
 
   const goBack = () => {
     if (stepIndex <= 0) {
@@ -314,7 +332,7 @@ export function OnboardingScreen() {
             ? primary(t("projectCta"), openCreateProject)
             : (
               <>
-                {primary(t("ticketsCreateCta"), () => openCreateIssue())}
+                {primary(t("ticketsCreateCta"), () => openCreateIssue({ source: "onboarding" }))}
                 {canImport && secondary(t("ticketsImportCta"), () => setImportOpen(true))}
               </>
             ))}
