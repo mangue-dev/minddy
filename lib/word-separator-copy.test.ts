@@ -43,6 +43,7 @@ const PLAIN_TEXT_OUTPUTS: Record<string, { glyphs: number; why: string }> = {
   "lib/instance-variables.ts": { glyphs: 8, why: "masked secret" },
   "lib/server/env-secrets.ts": { glyphs: 1, why: "list marker in a CLI error" },
   "lib/server/assistant/markdown-pdf.ts": { glyphs: 2, why: "list marker in a generated PDF" },
+  "lib/server/link-card-meta.ts": { glyphs: 2, why: "HTML entities of a fetched page, decoded" },
   "lib/server/assistant/prompt.ts": { glyphs: 1, why: "model prompt" },
   "lib/server/agent/review-signature.ts": { glyphs: 6, why: "signature posted on the forge, one per locale" },
 };
