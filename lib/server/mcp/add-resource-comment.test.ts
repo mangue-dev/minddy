@@ -10,7 +10,7 @@ import type { ToolExtra, ToolResult } from "./tool-helpers";
 
 const comment = vi.hoisted(() => ({ row: null as Record<string, unknown> | null }));
 
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
 vi.mock("@/lib/server/comment-store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/comment-store")>()),

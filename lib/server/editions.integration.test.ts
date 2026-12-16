@@ -69,6 +69,7 @@ vi.mock("@/lib/server/managed-ai-key", () => ({
   reconcileUserAiKey: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/server/posthog", () => ({
+  captureServerEventAfter: () => {},
   captureServerEvent: vi.fn(),
   identifyServerUser: vi.fn(),
 }));

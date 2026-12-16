@@ -19,7 +19,7 @@ vi.mock("@/lib/server/set-issue-categories", () => ({ setIssueCategories }));
 const { isDoneByCodeWork } = vi.hoisted(() => ({ isDoneByCodeWork: vi.fn() }));
 vi.mock("@/lib/server/agent/issue-status-sync", () => ({ isDoneByCodeWork }));
 vi.mock("@/lib/server/issue-relations", () => ({ addIssueRelation, findIssueRelation, removeIssueRelation }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
 const { getProjectFeedbackPost, updateFeedbackPostFields } = vi.hoisted(() => ({
   getProjectFeedbackPost: vi.fn(),

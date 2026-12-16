@@ -22,6 +22,7 @@ import { normalizeLanguage } from "@/lib/feedback/languages";
 import { randomUUID } from "node:crypto";
 import { decodeProject, encodeProject } from "@/lib/server/project-content";
 import { withViewerRoles } from "@/lib/server/project-access";
+import { captureServerEvent } from "@/lib/server/posthog";
 
 // Length bounds (MIN-118) — same caps as updateProjectSettings:
 // beyond that we truncate. Color is a short token, never text.
@@ -192,6 +193,20 @@ export async function POST(request: NextRequest) {
     names: Object.fromEntries(
       DEFAULT_CATEGORIES.map((category) => [category.key, tCategories(category.key)])
     ),
+  });
+
+  // Server analytics (MIN-1189): counted whatever the browser's consent, like
+  // the issues of the project. Metadata only, never the name.
+  captureServerEvent({
+    distinctId: auth.user.id,
+    event: "project_created_server",
+    properties: {
+      source: "web",
+      project_id: data.id as string,
+      smart_assign_enabled: smartAssignEnabled,
+      has_color: color !== null,
+    },
+    groups: { project: data.id as string },
   });
 
   return NextResponse.json({

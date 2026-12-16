@@ -150,7 +150,7 @@ vi.mock("@/lib/server/description-mentions", () => ({
   notifyDescriptionMentions: async () => {},
 }));
 vi.mock("@/lib/server/page-links", () => ({ queuePageLinks: () => {} }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: () => {} }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: () => {} }));
 vi.mock("@/lib/server/smart-assign", () => ({
   isSmartAssignEligibleStatus: () => false,
   applySmartAssign: async () => null,

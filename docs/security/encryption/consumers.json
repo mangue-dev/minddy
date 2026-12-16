@@ -3,91 +3,91 @@
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 135,
+    "line": 136,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_capability_assignments",
-    "line": 140,
+    "line": 141,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 200,
+    "line": 203,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "upsert_user_ai_key_protected",
-    "line": 218,
+    "line": 221,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "upsert_user_ai_key",
-    "line": 241,
+    "line": 244,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_capability_assignments",
-    "line": 267,
+    "line": 270,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "delete_user_ai_key",
-    "line": 290,
+    "line": 293,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 347,
+    "line": 350,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "set_user_ai_capability_assignment",
-    "line": 365,
+    "line": 368,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 386,
+    "line": 389,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "update_user_ai_key_preferences_protected",
-    "line": 452,
+    "line": 455,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "rpc",
     "resource": "update_user_ai_key_preferences",
-    "line": 465,
+    "line": 468,
     "storage": false
   },
   {
     "file": "app/api/account/ai-keys/route.ts",
     "operation": "from",
     "resource": "user_ai_capability_assignments",
-    "line": 495,
+    "line": 498,
     "storage": false
   },
   {
@@ -619,14 +619,14 @@
     "file": "app/api/me/summary/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 156,
+    "line": 171,
     "storage": false
   },
   {
     "file": "app/api/me/summary/route.ts",
     "operation": "from",
     "resource": "issue_relations",
-    "line": 275,
+    "line": 327,
     "storage": false
   },
   {
@@ -857,14 +857,14 @@
     "file": "app/api/projects/route.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 37,
+    "line": 38,
     "storage": false
   },
   {
     "file": "app/api/projects/route.ts",
     "operation": "rpc",
     "resource": "create_project_guarded",
-    "line": 152,
+    "line": 153,
     "storage": false
   },
   {
@@ -1844,7 +1844,7 @@
     "file": "lib/server/add-comment.ts",
     "operation": "from",
     "resource": "feedback_posts",
-    "line": 502,
+    "line": 519,
     "storage": false
   },
   {
@@ -2411,35 +2411,35 @@
     "file": "lib/server/ai-routes.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 78,
+    "line": 89,
     "storage": false
   },
   {
     "file": "lib/server/ai-routes.ts",
     "operation": "from",
     "resource": "user_ai_usage_routes",
-    "line": 85,
+    "line": 96,
     "storage": false
   },
   {
     "file": "lib/server/ai-routes.ts",
     "operation": "from",
     "resource": "user_ai_usage_routes",
-    "line": 166,
+    "line": 179,
     "storage": false
   },
   {
     "file": "lib/server/ai-routes.ts",
     "operation": "from",
     "resource": "user_ai_usage_routes",
-    "line": 174,
+    "line": 187,
     "storage": false
   },
   {
     "file": "lib/server/ai-routes.ts",
     "operation": "from",
     "resource": "user_ai_usage_routes",
-    "line": 194,
+    "line": 207,
     "storage": false
   },
   {
@@ -2489,6 +2489,13 @@
     "operation": "from",
     "resource": "api_key_content_scope",
     "line": 25,
+    "storage": false
+  },
+  {
+    "file": "lib/server/api-key-usage.ts",
+    "operation": "from",
+    "resource": "api_keys",
+    "line": 55,
     "storage": false
   },
   {
@@ -2845,21 +2852,21 @@
     "file": "lib/server/assistant/tools/helpers.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 174,
+    "line": 176,
     "storage": false
   },
   {
     "file": "lib/server/assistant/tools/helpers.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 179,
+    "line": 181,
     "storage": false
   },
   {
     "file": "lib/server/assistant/tools/helpers.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 197,
+    "line": 199,
     "storage": false
   },
   {
@@ -3510,42 +3517,42 @@
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 292,
+    "line": 272,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 476,
+    "line": 456,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issues",
-    "line": 498,
+    "line": 478,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "categories",
-    "line": 556,
+    "line": 536,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "from",
     "resource": "issue_categories",
-    "line": 580,
+    "line": 560,
     "storage": false
   },
   {
     "file": "lib/server/create-issue.ts",
     "operation": "rpc",
     "resource": "next_issue_number",
-    "line": 866,
+    "line": 846,
     "storage": false
   },
   {
@@ -3734,28 +3741,28 @@
     "file": "lib/server/decisions/engine.ts",
     "operation": "from",
     "resource": "user_ai_decision_preferences",
-    "line": 76,
+    "line": 78,
     "storage": false
   },
   {
     "file": "lib/server/decisions/engine.ts",
     "operation": "from",
     "resource": "user_ai_decision_preferences",
-    "line": 102,
+    "line": 104,
     "storage": false
   },
   {
     "file": "lib/server/decisions/engine.ts",
     "operation": "from",
     "resource": "user_ai_keys",
-    "line": 120,
+    "line": 122,
     "storage": false
   },
   {
     "file": "lib/server/decisions/engine.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 211,
+    "line": 233,
     "storage": false
   },
   {
@@ -7710,42 +7717,42 @@
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 114,
+    "line": 122,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 120,
+    "line": 128,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 151,
+    "line": 159,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 174,
+    "line": 182,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "from",
     "resource": "project_invite_links",
-    "line": 204,
+    "line": 212,
     "storage": false
   },
   {
     "file": "lib/server/invite-link.ts",
     "operation": "rpc",
     "resource": "join_project_by_invite_link",
-    "line": 243,
+    "line": 251,
     "storage": false
   },
   {
@@ -8312,35 +8319,35 @@
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 851,
+    "line": 853,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 1310,
+    "line": 1330,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "projects",
-    "line": 1320,
+    "line": 1340,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "rpc",
     "resource": "objective_issue_tally",
-    "line": 2038,
+    "line": 2058,
     "storage": false
   },
   {
     "file": "lib/server/mcp/tools.ts",
     "operation": "from",
     "resource": "attachments",
-    "line": 3445,
+    "line": 3465,
     "storage": false
   },
   {
@@ -8361,98 +8368,98 @@
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_members",
-    "line": 208,
+    "line": 212,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "create_project_invitation_encrypted_role_guarded",
-    "line": 243,
+    "line": 247,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "create_project_invitation_role_guarded",
-    "line": 257,
+    "line": 261,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 359,
+    "line": 363,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 419,
+    "line": 423,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "remove_project_member_guarded",
-    "line": 516,
+    "line": 520,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 564,
+    "line": 568,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 682,
+    "line": 686,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 721,
+    "line": 725,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "update_project_member_role_guarded",
-    "line": 796,
+    "line": 800,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "update_project_invitation_role_guarded",
-    "line": 837,
+    "line": 841,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "rpc",
     "resource": "transfer_project_ownership_guarded",
-    "line": 874,
+    "line": 878,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 926,
+    "line": 930,
     "storage": false
   },
   {
     "file": "lib/server/members.ts",
     "operation": "from",
     "resource": "project_invitations",
-    "line": 968,
+    "line": 972,
     "storage": false
   },
   {
@@ -10006,105 +10013,105 @@
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 85,
+    "line": 86,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 101,
+    "line": 102,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 121,
+    "line": 122,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_clients",
-    "line": 137,
+    "line": 138,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 154,
+    "line": 155,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 210,
+    "line": 211,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 229,
+    "line": 230,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 267,
+    "line": 268,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 302,
+    "line": 303,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 349,
+    "line": 350,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "rpc",
     "resource": "touch_oauth_grant_activity",
-    "line": 363,
+    "line": 372,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 375,
+    "line": 384,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 405,
+    "line": 414,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "api_keys",
-    "line": 410,
+    "line": 419,
     "storage": false
   },
   {
     "file": "lib/server/oauth/grants.ts",
     "operation": "from",
     "resource": "oauth_grants",
-    "line": 429,
+    "line": 438,
     "storage": false
   },
   {
@@ -10258,14 +10265,14 @@
     "file": "lib/server/page-comments.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 118,
+    "line": 119,
     "storage": false
   },
   {
     "file": "lib/server/page-comments.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 278,
+    "line": 290,
     "storage": false
   },
   {
@@ -10622,126 +10629,126 @@
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 330,
+    "line": 331,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 391,
+    "line": 392,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 617,
+    "line": 618,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 675,
+    "line": 676,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 915,
+    "line": 916,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 1001,
+    "line": 1014,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 1058,
+    "line": 1071,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 1173,
+    "line": 1186,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "page_collaboration_heads",
-    "line": 1857,
+    "line": 1870,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "page_collaboration_heads",
-    "line": 1879,
+    "line": 1892,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "page_collaboration_heads",
-    "line": 2036,
+    "line": 2049,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "page_collaboration_heads",
-    "line": 2277,
+    "line": 2290,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2724,
+    "line": 2737,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2912,
+    "line": 2925,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2923,
+    "line": 2936,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "from",
     "resource": "pages",
-    "line": 2957,
+    "line": 2970,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "rpc",
     "resource": "discard_blank_page_guarded",
-    "line": 3005,
+    "line": 3018,
     "storage": false
   },
   {
     "file": "lib/server/pages.ts",
     "operation": "rpc",
     "resource": "restore_page_guarded",
-    "line": 3065,
+    "line": 3078,
     "storage": false
   },
   {

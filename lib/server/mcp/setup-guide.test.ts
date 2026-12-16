@@ -12,7 +12,7 @@ import { MCP_FULL_USAGE_GUIDE } from "./instructions";
 import { registerMinddyTools } from "./tools";
 import type { ToolExtra, ToolResult } from "./tool-helpers";
 
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
 
 type Handler = (args: Record<string, unknown>, extra: ToolExtra) => Promise<ToolResult>;

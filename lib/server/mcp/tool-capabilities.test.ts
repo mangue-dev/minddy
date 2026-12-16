@@ -20,7 +20,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("@/lib/server/project-access", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/server/project-access")>()),
   getProjectAccess: h.access,

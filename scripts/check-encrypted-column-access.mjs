@@ -77,7 +77,7 @@ const RULES = [
     resources: ["api_keys"],
     access: /\.\s*from\s*\(\s*["'`]api_keys["'`]\s*\)/,
     allowed: ["lib/server/oauth/grants.ts",
-      "lib/server/api-key-actors.ts", "lib/server/account-export.ts",
+      "lib/server/api-key-actors.ts", "lib/server/api-key-usage.ts", "lib/server/account-export.ts",
       "lib/server/inbox.ts", "lib/server/notifications.ts",
       "lib/server/smart-fill.ts", "app/api/oauth/token/route.ts"],
   },

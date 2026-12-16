@@ -21,6 +21,7 @@ import { NextRequest } from "next/server";
 
 const captureServerEvent = vi.fn();
 vi.mock("@/lib/server/posthog", () => ({
+  captureServerEventAfter: () => {},
   captureServerEvent: (...args: unknown[]) => captureServerEvent(...args),
 }));
 

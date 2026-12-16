@@ -24,7 +24,7 @@ vi.mock("@/lib/server/issue-store", async (importOriginal) => {
   return { ...(await importOriginal<typeof import("@/lib/server/issue-store")>()), issueStore: () => query };
 });
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("./tool-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./tool-helpers")>();
   const { withIssueScopeMocks } = await import("@/test/mcp-issue-scope-mocks");

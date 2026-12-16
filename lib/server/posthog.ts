@@ -12,6 +12,7 @@ import {
   sanitizeAnalyticsProps,
 } from "@/lib/analytics-sanitize";
 import { shouldSendServerAnalytics } from "@/lib/analytics-localhost";
+import { afterOrNow } from "@/lib/server/after-safe";
 
 /**
  * PostHog events emitted by the SERVER (MIN-78).
@@ -107,6 +108,42 @@ export interface ServerEvent {
   properties?: Record<string, unknown>;
   /** Attaches the event to a project (same type of group as on the client side). */
   groups?: Record<string, string>;
+  /**
+   * A stable id: PostHog keeps one event per id, distinct id and day, so a
+   * fact recorded twice (two requests racing) still counts once.
+   */
+  uuid?: string;
+  timestamp?: Date;
+}
+
+/** Hands a sanitized catalog event to the buffered client; null when nothing was queued. */
+function enqueueServerEvent({
+  distinctId,
+  event,
+  properties,
+  groups,
+  uuid,
+  timestamp,
+}: ServerEvent): PostHog | null {
+  const safeEvent = sanitizeAnalyticsEventName(event);
+  if (!ALLOWED_SERVER_ANALYTICS_EVENTS.has(safeEvent as ServerAnalyticsEventName)) return null;
+  const posthog = getServerPostHog();
+  if (!posthog) return null;
+  const safeProperties = sanitizeServerProperties(properties);
+  const safeGroups = sanitizeAnalyticsProps(groups);
+  posthog.capture({
+    distinctId,
+    event: safeEvent,
+    properties: safeProperties,
+    groups: Object.fromEntries(
+      Object.entries(safeGroups).filter((entry): entry is [string, string] =>
+        typeof entry[1] === "string"
+      ),
+    ),
+    ...(uuid ? { uuid } : {}),
+    ...(timestamp ? { timestamp } : {}),
+  });
+  return posthog;
 }
 
 /**
@@ -122,29 +159,10 @@ export interface ServerEvent {
  * user request to fail. To be called from a request context (route handler /
  * server action) — this is always the case here.
  */
-export function captureServerEvent({
-  distinctId,
-  event,
-  properties,
-  groups,
-}: ServerEvent): void {
-  const safeEvent = sanitizeAnalyticsEventName(event);
-  if (!ALLOWED_SERVER_ANALYTICS_EVENTS.has(safeEvent as ServerAnalyticsEventName)) return;
-  const safeProperties = sanitizeServerProperties(properties);
-  const safeGroups = sanitizeAnalyticsProps(groups);
-  const posthog = getServerPostHog();
-  if (!posthog) return;
+export function captureServerEvent(event: ServerEvent): void {
   try {
-    posthog.capture({
-      distinctId,
-      event: safeEvent,
-      properties: safeProperties,
-      groups: Object.fromEntries(
-        Object.entries(safeGroups).filter((entry): entry is [string, string] =>
-          typeof entry[1] === "string"
-        ),
-      ),
-    });
+    const posthog = enqueueServerEvent(event);
+    if (!posthog) return;
     after(async () => {
       try {
         await posthog.flush();
@@ -155,6 +173,22 @@ export function captureServerEvent({
   } catch {
     // `after()` out of request context, or client in error: we ignore.
   }
+}
+
+/**
+ * Builds and captures a server event after the response (MIN-1189), for an
+ * event whose properties need a read the request must not wait for, such as
+ * the agent behind an MCP key. Without a PostHog client, `build` never runs,
+ * so an instance without analytics pays no extra read.
+ */
+export function captureServerEventAfter(build: () => Promise<ServerEvent | null>): void {
+  if (!getServerPostHog()) return;
+  afterOrNow(async () => {
+    const event = await build();
+    if (!event) return;
+    const posthog = enqueueServerEvent(event);
+    if (posthog) await posthog.flush().catch(() => undefined);
+  });
 }
 
 /**

@@ -90,6 +90,7 @@ import type { JSONContent } from "@tiptap/core";
 import { decodePage, decodePageProjection, encodePage, pageContentValues } from "./page-content";
 import { isContentEncryptionEnabled } from "./encryption/content-config";
 import { hasDataRootKey } from "./encryption/local-key-wrapper";
+import { capturePageCreated } from "./product-analytics";
 
 /**
  * PAGES of a project (MIN-266) — the server core, shared by routes
@@ -949,6 +950,18 @@ export async function createPage({
     });
   }
   scheduleRoutineEvents();
+  // A share-link guest has no account to count against. An agent write
+  // without an MCP key is Numo's.
+  if (!guest) {
+    capturePageCreated({
+      actorId,
+      mcpKeyId,
+      viaAssistant: kind === "agent" && !mcpKeyId,
+      projectId,
+      isDatabase: input.database_schema != null,
+      isSubpage: parentId !== null,
+    });
+  }
   return { ok: true, page };
 }
 

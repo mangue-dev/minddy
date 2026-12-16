@@ -134,4 +134,42 @@ describe("server PostHog", () => {
       properties: { plan: "cloud" },
     });
   });
+
+  it("builds a deferred event only when a client exists, and flushes it (MIN-1189)", async () => {
+    vi.stubEnv("POSTHOG_HOST", "");
+    const off = await import("./posthog");
+    const build = vi.fn();
+    off.captureServerEventAfter(build);
+    expect(build).not.toHaveBeenCalled();
+
+    vi.resetModules();
+    vi.stubEnv("POSTHOG_HOST", "https://analytics.example.test");
+    const { captureServerEventAfter } = await import("./posthog");
+    captureServerEventAfter(async () => ({
+      distinctId: "user-1",
+      event: "api_key_used",
+      properties: { agent: "claude", note: { text: "must not leave" } },
+      uuid: "5a8d3a32-35a5-5c1f-9c2e-3f0b1f4c2d10",
+    }));
+    await vi.waitFor(() => expect(posthogMock.flush).toHaveBeenCalled());
+    expect(posthogMock.capture).toHaveBeenCalledWith({
+      distinctId: "user-1",
+      event: "api_key_used",
+      properties: { agent: "claude" },
+      groups: {},
+      uuid: "5a8d3a32-35a5-5c1f-9c2e-3f0b1f4c2d10",
+    });
+  });
+
+  it("drops a deferred event whose build gives up or fails", async () => {
+    const { captureServerEventAfter } = await import("./posthog");
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    captureServerEventAfter(async () => null);
+    captureServerEventAfter(async () => {
+      throw new Error("read failed");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(posthogMock.capture).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
 });

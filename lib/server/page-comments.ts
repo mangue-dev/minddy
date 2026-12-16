@@ -15,6 +15,7 @@ import {
   type NotificationRow,
 } from "@/lib/server/notifications";
 import { notificationActorSource } from "@/lib/notification-actor";
+import { captureCommentCreated } from "@/lib/server/product-analytics";
 import { normalizeQuote } from "@/lib/page-comments";
 
 /**
@@ -251,6 +252,17 @@ export async function addPageComment({
     })),
   ];
   await insertNotifications(service, rows);
+  // A share-link guest has no account to count against.
+  if (!guest) {
+    captureCommentCreated({
+      actorId, viaAssistant, mcpKeyId,
+      target: "page",
+      projectId,
+      isReply: parentId != null,
+      mentionCount: mentionSet.size,
+      attachmentCount: 0,
+    });
+  }
 
   return { ok: true, comment: data as Record<string, unknown> };
 }

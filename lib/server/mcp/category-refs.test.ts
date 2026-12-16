@@ -68,7 +68,7 @@ vi.mock("@/lib/server/update-issue", async (importOriginal) => ({
   updateIssueFields,
 }));
 vi.mock("@/lib/server/agent/issue-status-sync", () => ({ isDoneByCodeWork: vi.fn(async () => false) }));
-vi.mock("@/lib/server/posthog", () => ({ captureServerEvent: vi.fn() }));
+vi.mock("@/lib/server/posthog", () => ({ captureServerEventAfter: () => {}, captureServerEvent: vi.fn() }));
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => ({}) }));
 vi.mock("./tool-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./tool-helpers")>();

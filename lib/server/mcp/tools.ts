@@ -251,7 +251,9 @@ import { MCP_IMAGES_IN_MARKDOWN, MCP_MENTIONS_IN_MARKDOWN } from "./instructions
 import { registerPageTools } from "@/lib/server/mcp/page-tools";
 import { registerTrashTools } from "@/lib/server/mcp/trash-tools";
 import { agentSetupGuide } from "@/lib/server/mcp/setup-guide";
-import { captureServerEvent } from "@/lib/server/posthog";
+import { captureServerEventAfter } from "@/lib/server/posthog";
+import { analyticsAgentForKey } from "@/lib/server/api-key-usage";
+import { isUuid } from "@/lib/app-urls";
 import { durationBucket } from "@/lib/analytics-sanitize";
 import { isKnownTimezone, ROUTINE_FREQUENCIES } from "@/lib/routine-schedule";
 import { readInboxNotifications } from "@/lib/server/inbox";
@@ -1148,6 +1150,13 @@ interface DiscoveryToolConfig {
   [key: string]: unknown;
 }
 
+/** The project a tool call names, when its `project_id` argument is a UUID. */
+export function toolProjectId(input: unknown): string | null {
+  if (!input || typeof input !== "object") return null;
+  const value = (input as Record<string, unknown>).project_id;
+  return typeof value === "string" && isUuid(value) ? value : null;
+}
+
 /**
  * Wraps `registerTool` so every minddy tool gets the same edge, whatever
  * module registers it:
@@ -1199,7 +1208,10 @@ function withMinddyToolEdge(
 
     return register(name, announced, async (...args: unknown[]) => {
       const [input, ...rest] = args;
-      const userId = getUserId((args[args.length - 1] ?? {}) as ToolExtra);
+      const extra = (args[args.length - 1] ?? {}) as ToolExtra;
+      const userId = getUserId(extra);
+      const rawKeyId = extra.http?.authInfo?.extra?.keyId;
+      const keyId = typeof rawKeyId === "string" ? rawKeyId : null;
       const startedAt = Date.now();
       let outcome = "ok";
       try {
@@ -1220,15 +1232,23 @@ function withMinddyToolEdge(
         outcome = "exception";
         throw err;
       } finally {
-        captureServerEvent({
+        const durationMs = Date.now() - startedAt;
+        // The agent is read after the response (MIN-1189): the call never
+        // waits on analytics, and the project id is the only argument kept.
+        const projectId = toolProjectId(input);
+        captureServerEventAfter(async () => ({
           distinctId: userId ?? "mcp:anonymous",
           event: "mcp_tool_called",
           properties: {
             tool_name: name,
             outcome,
-            duration_bucket: durationBucket(Date.now() - startedAt),
+            duration_bucket: durationBucket(durationMs),
+            source: "mcp",
+            agent: keyId ? (await analyticsAgentForKey(keyId)) ?? "other" : "other",
+            ...(projectId ? { project_id: projectId } : {}),
           },
-        });
+          ...(projectId ? { groups: { project: projectId } } : {}),
+        }));
       }
     });
   };
