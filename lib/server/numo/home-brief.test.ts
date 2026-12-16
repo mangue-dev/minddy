@@ -3,6 +3,7 @@ import type { NumoJournalEntry } from "./journal-content";
 
 const ISSUE = "44444444-4444-4444-8444-444444444444";
 const HIDDEN = "77777777-7777-4777-8777-777777777777";
+const ROUTINE = "99999999-9999-4999-8999-999999999999";
 
 const mocks = vi.hoisted(() => ({
   metadata: {} as Record<string, unknown>,
@@ -19,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   memories: [] as Array<{ id: string; project_id: string | null; content: string }>,
   accessible: new Set<string>(),
   hidden: new Set<string>(),
+  routineRuns: new Map() as Map<string, { status: string; day: string | null }> | null,
+  routineLatestRuns: vi.fn(),
 }));
 
 vi.mock("@/lib/supabase-service", () => ({
@@ -54,7 +57,9 @@ vi.mock("@/lib/server/mention-access", () => ({
   resolvedMentionsForReader: async (_user: string, refs: Array<{ type: string; id: string }>) =>
     refs.map((ref) => ref.type === "issue" && ref.id === ISSUE
       ? { ...ref, label: "MIN-42", issueStatus: mocks.issueStatus }
-      : { ...ref, label: null }),
+      : ref.type === "routine" && ref.id === ROUTINE
+        ? { ...ref, label: "Weekly Supabase review" }
+        : { ...ref, label: null }),
   UNAVAILABLE_MENTION_LABEL: "unavailable",
 }));
 vi.mock("@/lib/server/issue-store", () => ({
@@ -74,6 +79,13 @@ vi.mock("@/lib/server/feedback/forced-tool-call", () => ({
   forcedToolCall: (...args: unknown[]) => {
     mocks.forcedToolCall(...args);
     return Promise.resolve(mocks.answer);
+  },
+}));
+// The latest run of each cited routine (MIN-1156), or null when it did not load.
+vi.mock("./routine-latest-runs", () => ({
+  routineLatestRuns: (...args: unknown[]) => {
+    mocks.routineLatestRuns(...args);
+    return Promise.resolve(mocks.routineRuns);
   },
 }));
 vi.mock("@/lib/server/after-safe", () => ({ afterOrNow: (work: () => unknown) => void work() }));
@@ -107,6 +119,49 @@ describe("rewriteHomeBrief", () => {
     mocks.hidden = new Set();
     mocks.forcedToolCall.mockClear();
     mocks.writeHomeBrief.mockReset();
+    mocks.routineRuns = new Map();
+    mocks.routineLatestRuns.mockClear();
+  });
+
+  describe("routines the journal cites (MIN-1156)", () => {
+    const failedEarlier = (overrides: Partial<NumoJournalEntry> = {}) => entry({
+      id: "routine-1",
+      content: `[@](mention:routine/${ROUTINE}) is still failing, no issue created: switch its model or run it again?`,
+      created_at: "2026-12-05T08:00:00.000Z",
+      ...overrides,
+    });
+    const LATER = new Date("2026-12-08T10:00:00.000Z");
+
+    it("drops a seen failure that a later run settled, without a model call", async () => {
+      mocks.open = [failedEarlier({ seen_at: "2026-12-05T09:00:00.000Z" })];
+      mocks.routineRuns = new Map([[ROUTINE, { status: "completed", day: "2026-12-07" }]]);
+      expect(await rewriteHomeBrief("user-1", undefined, LATER)).toBe("empty");
+      expect(mocks.forcedToolCall).not.toHaveBeenCalled();
+      expect(mocks.routineLatestRuns).toHaveBeenCalledWith(expect.anything(), [ROUTINE]);
+    });
+
+    it("gives an unseen failure the run that came after it, the one that created issues", async () => {
+      mocks.open = [failedEarlier()];
+      mocks.routineRuns = new Map([[ROUTINE, { status: "completed", day: "2026-12-07" }]]);
+      mocks.answer = { text: "Rien ne vous attend.", suggestions: [] };
+      expect(await rewriteHomeBrief("user-1", undefined, LATER)).toBe("written");
+      const [, system, message] = mocks.forcedToolCall.mock.calls[0];
+      expect(message).toContain(
+        `Now: [@](mention:routine/${ROUTINE}) latest run completed on 2026-12-07, after this entry was written.`);
+      expect(system).toContain("Never say the routine is failing");
+    });
+
+    it("marks the routine unverified when its runs do not load, and stores that in the digest", async () => {
+      mocks.open = [failedEarlier()];
+      mocks.routineRuns = null;
+      mocks.answer = { text: `[@](mention:routine/${ROUTINE}) n'a pas pu être vérifiée.`, suggestions: [] };
+      expect(await rewriteHomeBrief("user-1", undefined, LATER)).toBe("written");
+      expect(mocks.forcedToolCall.mock.calls[0][2]).toContain(
+        `Now: [@](mention:routine/${ROUTINE}) latest run could not be checked.`);
+      expect(mocks.writeHomeBrief.mock.calls[0][2].journalDigest).toBe(homeBriefDigest(
+        [{ id: "routine-1", state: "open" }], null,
+        [{ type: "routine", id: ROUTINE, state: "unverified", day: null }]));
+    });
   });
 
   it("covers the open entries and the settled ones the user has not seen", async () => {

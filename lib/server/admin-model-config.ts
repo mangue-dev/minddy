@@ -27,7 +27,12 @@ import {
 } from "@/lib/ai-model-config-file";
 import { isReasoningLevel, REASONING_LEVELS } from "@/lib/agent-reasoning";
 import { providerSupportsModelKey } from "@/lib/model-catalog-capability";
-import { DECISION_ENGINES, isDecisionEngine } from "@/lib/decision-engine";
+import {
+  DECISION_ENGINES,
+  DECISION_MODEL_TIMEOUT_MS,
+  isDecisionEngine,
+  type DecisionModelFailure,
+} from "@/lib/decision-engine";
 import { validateDecisionModelChoice } from "@/lib/server/decisions/model-validation";
 import { validateCatalogCapabilityChoice } from "@/lib/server/model-capability-validation";
 
@@ -44,6 +49,30 @@ const DECISION_MODEL_ERRORS = {
   compatibility_check_failed: "Model failed the decision compatibility check",
 } as const;
 
+/**
+ * Why a candidate failed the test decision (MIN-1192), for the callers that
+ * read `error` (Numo's admin tools, an imported file): the dashboard
+ * localizes the same refusal from `reason`.
+ */
+const DECISION_CHECK_FAILURES: Record<DecisionModelFailure, string> = {
+  no_key: "no OpenRouter key could run the test decision",
+  http: "the provider refused the test decision",
+  timeout: `the model did not answer within ${DECISION_MODEL_TIMEOUT_MS / 1000} seconds`,
+  network: "OpenRouter could not be reached",
+  invalid_response: "the model's answer could not be read",
+};
+
+export function decisionCheckError(check: {
+  reason?: DecisionModelFailure;
+  httpStatus?: number;
+  detail?: string;
+}): string {
+  if (!check.reason) return DECISION_MODEL_ERRORS.compatibility_check_failed;
+  const status = check.httpStatus ? ` (HTTP ${check.httpStatus})` : "";
+  const detail = check.detail ? `: ${check.detail}` : "";
+  return `${DECISION_MODEL_ERRORS.compatibility_check_failed}: ${DECISION_CHECK_FAILURES[check.reason]}${status}${detail}`;
+}
+
 /** Roomy bound — the longest legitimate value is the recommended-models JSON list. */
 const MAX_VALUE_LENGTH = 10_000;
 
@@ -53,6 +82,9 @@ export type AiConfigRefusal = {
   error: string;
   code?: string;
   reason?: string;
+  /** A failed decision-model check: the provider's HTTP status and its own words. */
+  httpStatus?: number;
+  detail?: string;
 };
 
 export type AiConfigCheck = { ok: true; value: string } | AiConfigRefusal;
@@ -169,9 +201,13 @@ export async function checkAiConfigValue(
       return {
         ok: false,
         status: check.status,
-        error: DECISION_MODEL_ERRORS[check.code],
+        error: check.code === "compatibility_check_failed"
+          ? decisionCheckError(check)
+          : DECISION_MODEL_ERRORS[check.code],
         code: check.code,
         ...(check.reason ? { reason: check.reason } : {}),
+        ...(check.httpStatus ? { httpStatus: check.httpStatus } : {}),
+        ...(check.detail ? { detail: check.detail } : {}),
       };
     }
   }

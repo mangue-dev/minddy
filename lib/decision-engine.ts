@@ -27,6 +27,25 @@ export const DECISION_ENGINE_CONFIG_KEY = "decision_engine";
 
 export const DEFAULT_DECISION_ENGINE: DecisionEngine = "model";
 
+/** Someone may be waiting in front of their screen: Jev's announced latency
+ * is 70–500 ms, the ceiling absorbs a cold start without ever resembling a
+ * retry window. The same budget applies to every decision model, and the
+ * compatibility check refuses a model that cannot answer within it. */
+export const DECISION_MODEL_TIMEOUT_MS = 5_000;
+
+/** Why a decision-model call produced no usable answers. */
+export type DecisionModelFailure =
+  /** No OpenRouter key can carry the call (no BYOK, managed AI off). */
+  | "no_key"
+  /** The endpoint answered an error status (unknown model, refused body…). */
+  | "http"
+  /** No answer within `DECISION_MODEL_TIMEOUT_MS`. */
+  | "timeout"
+  /** The request never completed (DNS, TLS, reset). */
+  | "network"
+  /** An answer came back but failed the spec's strict validation. */
+  | "invalid_response";
+
 export function isDecisionEngine(value: unknown): value is DecisionEngine {
   return typeof value === "string" && (DECISION_ENGINES as readonly string[]).includes(value);
 }

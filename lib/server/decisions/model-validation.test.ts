@@ -66,6 +66,23 @@ describe("validateDecisionModelChoice", () => {
     });
   });
 
+  it("passes the provider's status and words on to the administrator (MIN-1192)", async () => {
+    probeDecisionModelMock.mockResolvedValue({
+      ok: false,
+      reason: "http",
+      status: 400,
+      detail: "Provider returned error: state must be a conversation",
+    });
+    await expect(validateDecisionModelChoice("liquid/d1")).resolves.toEqual({
+      ok: false,
+      status: 422,
+      code: "compatibility_check_failed",
+      reason: "http",
+      httpStatus: 400,
+      detail: "Provider returned error: state must be a conversation",
+    });
+  });
+
   it("accepts a catalog decision model that answers the probe", async () => {
     await expect(validateDecisionModelChoice("liquid/d1")).resolves.toEqual({ ok: true });
     expect(probeDecisionModelMock).toHaveBeenCalledWith("liquid/d1", "run-probe");
