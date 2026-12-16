@@ -1031,7 +1031,9 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const sortOptions = [
     { value: "position", label: t("manualOrder"), icon: sortIcon(DragDropVerticalIcon) },
     { value: "title", label: database.database_title_name ?? t("name"), icon: sortIcon(TypeIcon) },
-    ...schema.map((p) => ({ value: p.id, label: p.name, icon: sortIcon(PROPERTY_ICONS[p.type]) })),
+    // Linked pages have no order to sort by: each reader names them apart.
+    ...schema.filter((p) => p.type !== "pages")
+      .map((p) => ({ value: p.id, label: p.name, icon: sortIcon(PROPERTY_ICONS[p.type]) })),
   ];
   // The two directions read as what they do to this column's values.
   const [ascendingKey, descendingKey] = sortDirectionKeys(
