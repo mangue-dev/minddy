@@ -35,55 +35,91 @@ export const HOME_BRIEF_MEMORY_BUDGET = 3_000;
 
 export const HOME_BRIEF_TOOL = "write_home_word";
 
-/** The records whose state the word tracks (MIN-1092): what changes under it fastest. */
-export type HomeBriefRecordType = "issue" | "pull_request";
+/**
+ * The records whose state the word tracks (MIN-1092): what changes under it
+ * fastest. Routines since MIN-1156: an entry about a failed run must not
+ * outlive the runs that succeeded after it.
+ */
+export type HomeBriefRecordType = "issue" | "pull_request" | "routine";
 
 /**
- * An issue or pull request a text cites, with its state now: an issue's
- * status, a pull request's state, or `null` when the reader may no longer
- * open it (deleted, access lost). `hasPlan` is known for issues the rewrite
- * read in full, never on Home's check.
+ * A record a text cites, with its state now: an issue's status, a pull
+ * request's state, a routine's latest run (`RoutineLatestRun` status, or
+ * `unverified` when it could not be read), or `null` when the reader may no
+ * longer open it (deleted, access lost). `day` is the UTC day of a routine's
+ * latest run. `hasPlan` is known for issues the rewrite read in full, never
+ * on Home's check.
  */
 export interface HomeBriefRecord {
   type: HomeBriefRecordType;
   id: string;
   state: string | null;
+  day?: string | null;
   hasPlan?: boolean;
+}
+
+/** A routine's latest run, as `routineLatestRuns` reads it. */
+export interface HomeBriefRoutineRun {
+  status: string;
+  day: string | null;
 }
 
 /** States after which a record no longer waits for anyone. */
 const CLOSED_RECORD_STATES: Record<HomeBriefRecordType, ReadonlySet<string>> = {
   issue: new Set(["done", "canceled", "duplicate"]),
   pull_request: new Set(["merged", "closed"]),
+  // A routine whose latest run completed has nothing left to decide about it.
+  routine: new Set(["completed"]),
 };
+
+const TRACKED_RECORD_TYPES: ReadonlySet<string> = new Set<HomeBriefRecordType>(["issue", "pull_request", "routine"]);
 
 /** Whether a record is closed now, or gone for this reader. */
 export function homeBriefRecordClosed(record: HomeBriefRecord): boolean {
   return record.state === null || CLOSED_RECORD_STATES[record.type].has(record.state);
 }
 
-/** The issues and pull requests a text cites, once each, in order. */
+/** The issues, pull requests and routines a text cites, once each, in order. */
 export function homeBriefRecordRefs(text: string): Array<{ type: HomeBriefRecordType; id: string }> {
   const refs = new Map<string, { type: HomeBriefRecordType; id: string }>();
   for (const link of mentionLinks(text)) {
-    if (link.type !== "issue" && link.type !== "pull_request") continue;
-    refs.set(`${link.type}:${link.id}`, { type: link.type, id: link.id });
+    if (!TRACKED_RECORD_TYPES.has(link.type)) continue;
+    const type = link.type as HomeBriefRecordType;
+    refs.set(`${type}:${link.id}`, { type, id: link.id });
   }
   return [...refs.values()];
 }
 
+/** The routines among these refs the reader may open: the ones whose latest run to read. */
+export function homeBriefReadableRoutineIds(
+  refs: ReadonlyArray<{ type: HomeBriefRecordType; id: string }>,
+  resolved: ReadonlyArray<{ type: string; id: string; label: string | null }>,
+): string[] {
+  const readable = new Set(resolved.flatMap((mention) =>
+    mention.type === "routine" && mention.label != null ? [mention.id] : []));
+  return refs.flatMap((ref) => ref.type === "routine" && readable.has(ref.id) ? [ref.id] : []);
+}
+
 /**
  * The state of each ref, from the mentions resolved for the reader
- * (`resolvedMentionsForReader`): what both the rewrite and Home's check read,
- * so they agree on the digest.
+ * (`resolvedMentionsForReader`) and, for routines, their latest runs
+ * (`routineLatestRuns`, `null` when that read failed): what both the rewrite
+ * and Home's check read, so they agree on the digest. A routine the reader
+ * may open whose run is unknown is `unverified`.
  */
 export function homeBriefRecordStates(
   refs: ReadonlyArray<{ type: HomeBriefRecordType; id: string }>,
   resolved: ReadonlyArray<{ type: string; id: string; label: string | null; issueStatus?: string; prState?: string }>,
+  routineRuns: ReadonlyMap<string, HomeBriefRoutineRun> | null = null,
 ): HomeBriefRecord[] {
   const byKey = new Map(resolved.map((mention) => [`${mention.type}:${mention.id}`, mention]));
   return refs.map(({ type, id }) => {
     const mention = byKey.get(`${type}:${id}`);
+    if (type === "routine") {
+      if (mention?.label == null) return { type, id, state: null };
+      const run = routineRuns?.get(id);
+      return run ? { type, id, state: run.status, day: run.day } : { type, id, state: "unverified", day: null };
+    }
     const state = mention?.label == null ? null
       : (type === "issue" ? mention.issueStatus : mention.prState) ?? null;
     return { type, id, state };
@@ -101,8 +137,10 @@ export interface HomeBriefEntry {
   project: string | null;
   text: string;
   closedReason: string | null;
-  /** The issues and pull requests the entry cites, as they are now. */
+  /** The issues, pull requests and routines the entry cites, as they are now. */
   records?: HomeBriefRecord[];
+  /** The UTC day the entry was written, to tell a routine run that came after it. */
+  writtenOn?: string;
 }
 
 export interface HomeBriefMemory {
@@ -166,7 +204,9 @@ export function homeBriefDigest(entries: ReadonlyArray<Pick<HomeBriefEntry, "id"
   const parts = entries.map((entry) => `${entry.id}:${entry.state}`);
   if (usageKey) parts.push(`usage:${usageKey}`);
   for (const record of records) {
-    parts.push(`record:${record.type}:${record.id}:${record.state ?? "unavailable"}`);
+    // A routine's run day: a new run with the same outcome is news too.
+    const day = record.day ? `@${record.day}` : "";
+    parts.push(`record:${record.type}:${record.id}:${record.state ?? "unavailable"}${day}`);
   }
   return createHash("sha256").update([...new Set(parts)].sort().join("\n")).digest("hex");
 }
@@ -214,6 +254,7 @@ Where it shows: right below the app's greeting (for example ${examples || "\"Goo
 - One to three short sentences, ${HOME_BRIEF_TARGET_LENGTH} characters at most: read at a glance, acted on at once. When there is more, keep what matters most; the rest stays readable in Numo's conversation.
 - The word stays on the page for hours, sometimes until the next day: write only what will still be true then. Never report a state that changes within minutes or hours, such as checks still running or how many have passed so far, a build, deploy or merge underway, or something that just happened and is about to end. When an entry gives such a state, keep only the lasting fact (a pull request waits for review, checks failed on it) or leave the entry out. No "just now", "currently", "in progress" or "so far".
 - An entry says what was true when Numo wrote it. Its "now" line gives the current state of each issue and pull request it cites, and that state is the truth: never repeat a state the entry gave that "now" contradicts. An entry about something that waited on an issue or a pull request that is now done, canceled, a duplicate, merged, closed or no longer available no longer waits: leave it out, unless it reports a change Numo made itself that the user has not seen.
+- For a routine, the "now" line gives its latest run and the day it ran. A failure, a missing result or a decision the entry reports is about the run the entry saw: when the latest run completed, or came "after this entry was written", that report is history. Never say the routine is failing, never repeat what that run produced or did not produce (issues created, none created), and never ask the user to decide about it. When the latest run "could not be checked", nothing confirms the entry: leave out its claims about the routine rather than present them as current.
 - Never tell the user what they already know. An entry marked "seen" is known: mention it again only if it still waits for them, in a few words.
 - A settled entry the user has not seen: mention it only when how it was settled is worth knowing (Numo did it, someone answered). Something that waited for the user and simply no longer does is left out.
 - When an entry carries a result Numo produced for the user (a summary, research, figures), give its substance here: the key facts and numbers. Never say a result is ready or waits for the user, and never send them to a conversation, a page or anywhere else to read it: this text is what they read.
@@ -252,10 +293,26 @@ const ISSUE_STATUS_TEXT: Record<string, string> = {
   in_review: "in review", done: "done", canceled: "canceled", duplicate: "a duplicate",
 };
 
+const ROUTINE_RUN_TEXT: Record<string, string> = {
+  completed: "latest run completed", failed: "latest run failed", canceled: "latest run canceled",
+  running: "latest run still going", queued: "latest run waiting to start",
+};
+
+/** A routine's latest run as the "now" line reads it (MIN-1156). */
+function routineNow(record: HomeBriefRecord, writtenOn?: string): string {
+  if (record.state === "none") return "has not run yet";
+  if (record.state === "unverified") return "latest run could not be checked";
+  const text = ROUTINE_RUN_TEXT[record.state ?? ""] ?? `latest run ${record.state}`;
+  if (!record.day) return text;
+  const after = writtenOn && record.day > writtenOn ? ", after this entry was written" : "";
+  return `${text} on ${record.day}${after}`;
+}
+
 /** One cited record as the "now" line reads it: `[@](mention:issue/…) done, with a plan`. */
-function recordNow(record: HomeBriefRecord): string {
+function recordNow(record: HomeBriefRecord, writtenOn?: string): string {
   const mention = mentionMarkdown(record.type, record.id);
   if (record.state === null) return `${mention} no longer available`;
+  if (record.type === "routine") return `${mention} ${routineNow(record, writtenOn)}`;
   const state = record.type === "issue" ? ISSUE_STATUS_TEXT[record.state] ?? record.state : record.state;
   const plan = record.type === "issue" && record.hasPlan !== undefined
     ? record.hasPlan ? ", with a plan" : ", no plan" : "";
@@ -269,7 +326,7 @@ export function buildHomeBriefUserMessage(input: Pick<HomeBriefInput, "name" | "
       .filter(Boolean).join(", ");
     const reason = entry.closedReason ? ` (settled because: ${entry.closedReason})` : "";
     const now = entry.records?.length
-      ? `\n  Now: ${entry.records.map(recordNow).join("; ")}.`
+      ? `\n  Now: ${entry.records.map((record) => recordNow(record, entry.writtenOn)).join("; ")}.`
       : "";
     return `- (${facts}) ${entry.text}${reason}${now}`;
   };
