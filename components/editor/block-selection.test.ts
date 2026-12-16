@@ -87,6 +87,9 @@ function drag(target: Editor, anchor: number, head: number, pressOn?: Element, c
 }
 
 const LIST = "<p>Intro</p><ul><li><p>One</p></li><li><p>Two</p></li></ul><p>Outro</p>";
+const TASKS =
+  '<p>Intro</p><ul data-type="taskList"><li data-type="taskItem"><p>One</p></li>' +
+  '<li data-type="taskItem"><p>Two</p><ul data-type="taskList"><li data-type="taskItem"><p>Sub</p></li></ul></li></ul>';
 
 describe("mouse", () => {
   it("keeps a drag inside one block a text selection", () => {
@@ -143,6 +146,35 @@ describe("mouse", () => {
     expect(blocks?.ranges.map((range) => range.$from.nodeAfter?.type.name)).toEqual(["paragraph", "horizontalRule"]);
     // Back over the block it started in, the text selection is text again.
     expect(blockSelectionForDrag(e.state.doc, e.state.selection, { fromMargin: false, pointer: 0 })).toBeNull();
+  });
+
+  it("keeps a click on a gap of a list a caret in the line beside it", () => {
+    const e = mount(TASKS);
+    const list = posOf(e, "taskList");
+    const item = posOf(e, "taskItem", 1);
+    const line = posOf(e, "paragraph", 2);
+    // The browser puts the caret in the nearest line; the pointer reads as
+    // the list (above its first item, between two items) or as the item
+    // (between a task and its subtasks).
+    textSelect(e, line + 2, line + 2);
+    for (const pointer of [list, item]) {
+      expect(blockSelectionForDrag(e.state.doc, e.state.selection, { fromMargin: false, pointer })).toBeNull();
+    }
+    // The press itself, on the list element between two of its items.
+    drag(e, line + 2, line + 2, e.view.dom.querySelector("ul") ?? undefined);
+    expect(e.state.selection).toBeInstanceOf(TextSelection);
+    expect(e.view.dom.classList.contains(BLOCK_SELECTION_ROOT_CLASS)).toBe(false);
+  });
+
+  it("still selects blocks when the pointer leaves the list for another block", () => {
+    const e = mount(TASKS);
+    const line = posOf(e, "paragraph", 2);
+    textSelect(e, line + 2, line + 2);
+    const blocks = blockSelectionForDrag(e.state.doc, e.state.selection, {
+      fromMargin: false,
+      pointer: posOf(e, "paragraph", 0),
+    });
+    expect(blocks?.ranges.map((range) => range.$from.nodeAfter?.type.name)).toEqual(["paragraph", "taskList"]);
   });
 
   it("selects the block under a drag that starts in the margin beside the text", () => {
