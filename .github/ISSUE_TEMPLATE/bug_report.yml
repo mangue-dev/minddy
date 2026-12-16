@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please check existing issues before continuing. For a vulnerability, do not use this form: follow the [security policy](https://github.com/mangue-dev/minddy-issues/security/policy).
+        Please check existing issues before continuing. For a vulnerability, do not use this form: follow the [security policy](https://github.com/mangue-dev/minddy/security/policy).
 
   - type: checkboxes
     id: prerequisites

@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Community questions and support
-    url: https://github.com/mangue-dev/minddy-issues/discussions
+    url: https://github.com/mangue-dev/minddy/discussions
     about: Ask for help installing, configuring or using minddy.
   - name: Report a vulnerability
-    url: https://github.com/mangue-dev/minddy-issues/security/policy
+    url: https://github.com/mangue-dev/minddy/security/policy
     about: Read the private procedure; do not post any sensitive details in an issue.
   - name: Managed-service support and sales inquiries
-    url: https://github.com/mangue-dev/minddy-issues/blob/main/SUPPORT.md#offre-commerciale
+    url: https://github.com/mangue-dev/minddy/blob/main/SUPPORT.md#commercial-services
     about: Billing, hosted account, SLA, migration, training and services.

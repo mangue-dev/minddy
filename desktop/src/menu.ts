@@ -1,5 +1,6 @@
 import { Menu, app, type BrowserWindow } from "electron";
 
+import { MINDDY_REPOSITORY_URL } from "@/lib/brand-constants";
 import { DESKTOP_STABLE_ORIGIN } from "@/lib/desktop/config";
 import { hideWindow } from "./hide-window";
 import { openDesktopExternal } from "./open-external";
@@ -164,6 +165,16 @@ export function buildAppMenu(
           // which has nothing to do with the server the window is on.
           label: "minddy.app",
           click: () => void openDesktopExternal(DESKTOP_STABLE_ORIGIN),
+        },
+        {
+          label: "Documentation",
+          click: () => void openDesktopExternal(`${DESKTOP_STABLE_ORIGIN}/docs`),
+        },
+        // The public repository's issue chooser, which also leads to support
+        // and to the private vulnerability-reporting procedure (MIN-470).
+        {
+          label: "Report an Issue…",
+          click: () => void openDesktopExternal(`${MINDDY_REPOSITORY_URL}/issues/new/choose`),
         },
       ],
     },
