@@ -253,6 +253,19 @@ describe("previewMentionTarget", () => {
     expect(h.resolved).toEqual([]);
   });
 
+  it("lists a linked-pages cell as ids, each named later for its reader", async () => {
+    h.visible.add(PAGE);
+    const linked = Array.from({ length: 12 }, (_, index) => `linked-${index}`);
+    const [database, ...rows] = h.tables.pages!;
+    h.tables.pages = [
+      { ...database, database_schema: [{ id: "related", name: "Related", type: "pages" }] },
+      ...rows.map((row) => ({ ...row, property_values: { related: linked } })),
+    ];
+    const preview = await previewMentionTarget("reader", { type: "page", id: PAGE }, null, service);
+    if (preview?.type !== "page") throw new Error("expected a page");
+    expect(preview.database?.rows[0].cells).toEqual([{ kind: "pages", ids: linked.slice(0, 10) }]);
+  });
+
   it("gives nothing of a page its reader may not open", async () => {
     expect(await previewMentionTarget("reader", { type: "page", id: PAGE }, null, service)).toBeNull();
     expect(h.reads).toEqual([]);

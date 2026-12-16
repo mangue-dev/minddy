@@ -8,6 +8,7 @@ import { Book02Icon, DatabaseIcon, File02Icon, Layers01Icon } from "@hugeicons/c
 import { Checkbox } from "@/components/ui/checkbox";
 import { AppIcon } from "@/components/icon";
 import { OptionBadge } from "@/components/pages/database-select-cell";
+import { TypedMentionText } from "@/components/typed-mention-chip";
 import { PROPERTY_ICONS } from "@/components/pages/database-property-icons";
 import type { DatabasePropertyType } from "@/lib/page-databases";
 import { cn } from "@/lib/utils";
@@ -258,7 +259,7 @@ function PagePreviewCard({ preview }: { preview: Extract<MentionPreview, { type:
 
 /** Column widths of the real table (components/pages/page-database-view.tsx). */
 const DATABASE_COLUMN_WIDTHS: Record<DatabasePropertyType, number> = {
-  text: 240, number: 160, select: 192, multi_select: 240, created_at: 200, updated_at: 200, created_by: 192, updated_by: 192, date: 176, people: 192, checkbox: 128,
+  text: 240, number: 160, select: 192, multi_select: 240, created_at: 200, updated_at: 200, created_by: 192, updated_by: 192, date: 176, people: 192, pages: 240, checkbox: 128,
 };
 const DATABASE_TITLE_WIDTH = 240;
 
@@ -321,6 +322,15 @@ function DatabaseRows({ database }: { database: NonNullable<Extract<MentionPrevi
                         <OptionBadge key={item} option={{ id: String(item), ...option }} single={cell.single} />
                       )) : cell.kind === "checkbox" ? (
                         <Checkbox checked={cell.checked} tabIndex={-1} aria-hidden className="pointer-events-none" />
+                      ) : cell.kind === "pages" ? (
+                        <span className="min-w-0 truncate">
+                          {cell.ids.map((id, item) => (
+                            <span key={id}>
+                              {item > 0 && ", "}
+                              <TypedMentionText type="page" id={id} />
+                            </span>
+                          ))}
+                        </span>
                       ) : cell.kind === "date" ? (
                         format.dateTime(new Date(cell.value.length === 10 ? `${cell.value}T00:00:00Z` : cell.value),
                           { dateStyle: "medium", ...(cell.value.length === 10 ? { timeZone: "UTC" } : {}) })

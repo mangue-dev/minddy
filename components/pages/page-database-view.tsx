@@ -1011,6 +1011,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
           updated_by: 192,
           date: 176,
           people: 192,
+          pages: 240,
           checkbox: 128,
         })[property.type]),
     ),
@@ -1023,7 +1024,7 @@ export const PageDatabaseView = memo(function PageDatabaseView({
   const selectWidth = mobile ? 0 : 32;
   const chromeWidth = gutterWidth + selectWidth + 56;
   const filterEditor = (
-    <DatabaseFilterEditor schema={schema} filter={filters} members={members} onChange={setFilters} />
+    <DatabaseFilterEditor projectId={projectId} schema={schema} filter={filters} members={members} onChange={setFilters} />
   );
   const sortIcon = (icon: Parameters<typeof AppIcon>[0]["icon"]) =>
     <AppIcon icon={icon} className="size-4 shrink-0 text-muted-foreground" />;

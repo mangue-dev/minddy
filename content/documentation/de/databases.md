@@ -17,10 +17,10 @@
   ],
   "visibility": "public",
   "status": "published",
-  "revision": 28,
-  "sourceRevision": 26,
+  "revision": 29,
+  "sourceRevision": 27,
   "owner": "@mangue-dev",
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-16",
   "compatibility": {
     "version": "0.50.0 (MIN-1096 release review)",
     "editions": [
@@ -33,6 +33,8 @@
       "desktop"
     ],
     "evidence": [
+      "components/pages/database-pages-cell.tsx",
+      "lib/server/page-database-pages.ts",
       "content/knowledge/pages.md",
       "components/pages/database-setup-banner.tsx",
       "components/pages/database-property-dialogs.tsx",
@@ -76,10 +78,10 @@
     ]
   },
   "review": {
-    "revision": 28,
-    "fact": "agent:claude-code (relative date filters: translation of the English revision; facts as reviewed in en); agent:claude-code (MIN-1088: recurring dates with a step of several units through Custom, the typed date field linked to the issues article, and agents writing such a step, checked against lib/page-databases.ts, components/pages/page-database-properties.tsx, components/date-time-picker.tsx, lib/server/database-tool-schema.ts, lib/server/mcp/page-tools.ts and messages/de.json; figure database-date-time-preview (database-date-time.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1065 second follow-up: corrects the earlier statement that a guest always reads a database; a guest on a Can edit link editing values, entries and columns, the guest named as last editor, the read-only table kept for Can read and Can comment links and for Readers, and no bulk selection for guests, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/de.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share… label checked against messages/de.json; a guest always reading a database and the strict read-only table for anyone without write access (cells that do not open, no New button, no column settings, sort, filter and search kept, entries opened in the side panel first) written from the ticket's change description and the canWrite guards of components/pages/page-database-view.tsx; not exercised in a browser for this review; no figure affected); agent:claude-code (MIN-1065: a published database always shares its entries and stays read-only for a guest with edit access, checked against components/pages/page-publish-dialog.tsx, components/pages/page-database-view.tsx, lib/server/view-shares.ts and docs/security/project-roles.md section 8; labels checked against messages/de.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no figure shows a published database, existing figures kept; no screenshot recaptured); agent:claude-code (MIN-990 changes mirrored from en revision 20; labels checked against messages/de.json; agent review, not human acceptance); agent:claude-code (MIN-1012 changes mirrored from en revision 21; agent review, not human acceptance); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (view dropdown sentence mirrored from en revision 23; labels checked against messages/de.json; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
-    "language": "agent:claude-code (de relative date filter passage, translated from the English revision in the locale's register and glossary, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 second follow-up passages on guests editing a database and the mention menu, translated from the English revision, in the locale's register and glossary, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 follow-up passages on the sharing labels and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 paragraph on publishing a database and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the MIN-1012 views sentences, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the view dropdown sentence; self-reviewed; agent review, not human acceptance)",
-    "date": "2026-12-11"
+    "revision": 29,
+    "fact": "agent:claude-code (MIN-1186: the Linked pages column type, up to 100 pages per cell from any project the writer can open, the pill per linked page and its Unavailable form, linking limited to pages the writer can open, publications and exports naming only included pages, the Linked pages filter conditions, archive import keeping links to imported pages and conversions clearing the values, checked against lib/page-databases.ts, lib/page-database-filters.ts, lib/page-database-document.ts, lib/server/page-database-pages.ts, lib/server/database-import.ts, lib/server/page-database-conversion-protected.ts, components/pages/database-pages-cell.tsx and messages/en.json, with their unit tests; not exercised in a browser; figure database-property-types (database-property-types.webp) predates the new type and needs a recapture, its alt text kept to match the current image); agent:claude-code (relative date filters: translation of the English revision; facts as reviewed in en); agent:claude-code (MIN-1088: recurring dates with a step of several units through Custom, the typed date field linked to the issues article, and agents writing such a step, checked against lib/page-databases.ts, components/pages/page-database-properties.tsx, components/date-time-picker.tsx, lib/server/database-tool-schema.ts, lib/server/mcp/page-tools.ts and messages/de.json; figure database-date-time-preview (database-date-time.png) recaptured with the typed field on a local candidate against the preview database, its alt text updated); agent:claude-code (MIN-1065 second follow-up: corrects the earlier statement that a guest always reads a database; a guest on a Can edit link editing values, entries and columns, the guest named as last editor, the read-only table kept for Can read and Can comment links and for Readers, and no bulk selection for guests, rewritten from the implementing agent's change description, which reports the behavior as exercised in a browser on the preview environment; not exercised by this reviewer; labels checked against messages/de.json; no figure affected); agent:claude-code (MIN-1065 follow-up: the Share… label checked against messages/de.json; a guest always reading a database and the strict read-only table for anyone without write access (cells that do not open, no New button, no column settings, sort, filter and search kept, entries opened in the side panel first) written from the ticket's change description and the canWrite guards of components/pages/page-database-view.tsx; not exercised in a browser for this review; no figure affected); agent:claude-code (MIN-1065: a published database always shares its entries and stays read-only for a guest with edit access, checked against components/pages/page-publish-dialog.tsx, components/pages/page-database-view.tsx, lib/server/view-shares.ts and docs/security/project-roles.md section 8; labels checked against messages/de.json; the behavior was reported as verified in a browser by the implementer and was not exercised again for this review; no figure shows a published database, existing figures kept; no screenshot recaptured); agent:claude-code (MIN-990 changes mirrored from en revision 20; labels checked against messages/de.json; agent review, not human acceptance); agent:claude-code (MIN-1012 changes mirrored from en revision 21; agent review, not human acceptance); agent:claude-code (MIN-673: summary lengthened for the page description from facts stated in the article sections; body unchanged; no screenshot in scope); agent:claude-code (0.40.0 release review, MIN-970: source audit against the v0.30.1..0.40.0 delta: commit subjects and targeted commit bodies, quoted labels checked against messages/en.json; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (view dropdown sentence mirrored from en revision 23; labels checked against messages/de.json; no figure affected; agent review, not human acceptance); agent:claude-code (0.45.0 release review, MIN-1061: source audit against the v0.40.0..0.45.0 delta: commit subjects and bodies, and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.45.1 release review, MIN-1074: source audit against the v0.45.0..0.45.1 delta: commit subjects and bodies, catalog changes (three new messages, no existing label changed) and the documentation changes made by the pull requests in that delta; no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures); agent:claude-code (0.50.0 release review, MIN-1096: source audit against the v0.45.1..0.50.0 delta: commit subjects and bodies, the documentation changes made by the pull requests in that delta, and every catalog label changed since v0.45.1 checked against the labels the manual quotes (none stale); no correction needed; translations not reread; no screenshot recaptured; no browser walkthrough of the procedures)",
+    "language": "agent:claude-code (de MIN-1186 passages on linked pages, written from the English source with the catalog label and the locale's mention-pill wording; self-reviewed; agent review, not human acceptance); agent:claude-code (de relative date filter passage, translated from the English revision in the locale's register and glossary, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1088 recurrence step and typed date passages, translated from the English revision, in the locale's register and glossary, with catalog UI labels and examples checked against the parser; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 second follow-up passages on guests editing a database and the mention menu, translated from the English revision, in the locale's register and glossary, with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 follow-up passages on the sharing labels and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-1065 paragraph on publishing a database and guests, translated from the English revision with catalog UI labels, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the changed passages with catalog UI labels; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the MIN-1012 views sentences, in the locale's register and glossary; self-reviewed; agent review, not human acceptance); agent:claude-code (de MIN-673 summary translated from the English revision with the locale glossary and register; self-reviewed; agent review, not human acceptance); agent:claude-code (de translation of the view dropdown sentence; self-reviewed; agent review, not human acceptance)",
+    "date": "2026-12-16"
   },
   "related": [
     "pages"
@@ -103,7 +105,7 @@
       "src": "/documentation/de/database-setup-cards.webp",
       "alt": "Komponentenvorschau der Karten zur Einrichtung einer neuen Datenbank mit Numo oder zum Import einer vorhandenen Datenbank.",
       "caption": "Vorschläge für eine neue Datenbank mit Demonstrationsdaten. Wähle Numo oder Import, oder schließe die Karten, um manuell fortzufahren.",
-      "revision": 28,
+      "revision": 29,
       "reviewed": true,
       "capturedAt": "2026-10-11",
       "viewport": [
@@ -120,7 +122,7 @@
       "src": "/documentation/de/database-property-types.webp",
       "alt": "Auswahl des Spaltentyps mit Suchfeld sowie Text, Zahl, Auswahl, Datum, Personen, Kontrollkästchen und den vier schreibgeschützten Typen.",
       "caption": "Wähle einen Typ, der zu den gespeicherten Werten passt.",
-      "revision": 28,
+      "revision": 29,
       "reviewed": true,
       "capturedAt": "2026-11-14",
       "viewport": [
@@ -137,7 +139,7 @@
       "src": "/documentation/de/database-entry.webp",
       "alt": "Demoeintrag mit Beschreibung, Dauer 2.5, aktiviertem Kontrollkästchen und leerer Auswahl.",
       "caption": "Öffne einen Eintrag, um den vollständigen Text zu lesen und typisierte Werte zu bearbeiten.",
-      "revision": 28,
+      "revision": 29,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -153,7 +155,7 @@
       "src": "/documentation/de/database-conversion-warning.webp",
       "alt": "Umwandlungswarnung: Der Wechsel von Text zu Zahl leert eine inkompatible Zelle; Abbrechen und Bestätigen sind verfügbar.",
       "caption": "Prüfe die tatsächliche Zahl inkompatibler Zellen vor der Bestätigung. Abbrechen erhält die bisherigen Werte.",
-      "revision": 28,
+      "revision": 29,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -169,7 +171,7 @@
       "src": "/documentation/de/database-import-review.webp",
       "alt": "Importprüfung einer lokalen CSV-Datei: zwei Eintragsseiten und zwei Eigenschaftsspalten mit der Importschaltfläche.",
       "caption": "Prüfe die eingelesenen Einträge und die Spaltenzahl vor dem Import in die leere Datenbank.",
-      "revision": 28,
+      "revision": 29,
       "reviewed": true,
       "capturedAt": "2026-10-08",
       "viewport": [
@@ -185,7 +187,7 @@
       "src": "/documentation/de/database-options.webp",
       "alt": "Komponentenvorschau von Optionen bearbeiten mit deutschen Statusoptionen, Ziehgriffen, Papierkörben und einer Erklärung zum Löschen.",
       "caption": "Bearbeite Namen, Farben und Reihenfolge der Optionen gemeinsam. Ziehe einen Griff, um die Reihenfolge zu ändern; der Papierkorb entfernt eine Option aus dem Entwurf; Speichern übernimmt die Änderungen. Mit Demonstrationsdaten.",
-      "revision": 28,
+      "revision": 29,
       "reviewed": true,
       "capturedAt": "2026-11-14",
       "viewport": [
@@ -202,7 +204,7 @@
       "src": "/documentation/de/database-date-time.webp",
       "alt": "Komponentenvorschau der Datumsauswahl, mit dem Feld zum Eingeben eines Datums über dem ausgewählten 24. Juli 2026, aktivierter Uhrzeit und Zeit auf 02:00 AM.",
       "caption": "Aktiviere „Uhrzeit hinzufügen“, um eine Uhrzeit einzugeben. Diese Komponentenvorschau verwendet Demonstrationsdaten und die Zeitzone des Geräts.",
-      "revision": 28,
+      "revision": 29,
       "reviewed": true,
       "capturedAt": "2026-12-08",
       "viewport": [
@@ -231,7 +233,7 @@ Der Einrichtungsbereich einer neuen Datenbank bietet zwei Karten: **Mit Numo ers
 
 Öffne als Eigentümer oder Mitglied des Projekts den Seitenbereich, verwende + und wähle eine Datenbank. Eine neue Datenbank hat den Namen ihrer Einträge und keine optionalen Spalten. Ihr Hinweis „Neue Datenbank“ bietet die Einrichtung mit Numo oder den Import einer vorhandenen Datenbank. Manuelle Einrichtung bleibt ohne KI verfügbar. **Mit Numo erstellen** öffnet eine vorbereitete Anfrage mit dieser Datenbank als Seitenkontext, nachdem ihre Erstellung abgeschlossen ist. Prüfe und sende diese Anfrage, um die benötigte Struktur anzufordern; allein das Öffnen des Gesprächs schließt die Einrichtung nicht ab. Tatsächliche KI-Arbeit braucht einen eingerichteten Anbieter sowie verfügbares Kontingent oder einen kompatiblen persönlichen Schlüssel. Prüfe das entstandene Schema und die Einträge, bevor du dich darauf verlässt.
 
-Öffne „Spalten“ und wähle „Spalte hinzufügen“ oder verwende die +-Spalte am rechten Tabellenrand. Benenne die Spalte und wähle Text, Zahl, Auswahl, Mehrfachauswahl, Datum, Personen, Kontrollkästchen, Erstellt am, Zuletzt bearbeitet, Erstellt von oder Zuletzt bearbeitet von. Finde den Typ über die durchsuchbare Auswahl. Speichere, füge einen Eintrag hinzu und prüfe, ob die Spalte in Tabelle und Eintragsseite erscheint.
+Öffne „Spalten“ und wähle „Spalte hinzufügen“ oder verwende die +-Spalte am rechten Tabellenrand. Benenne die Spalte und wähle Text, Zahl, Auswahl, Mehrfachauswahl, Datum, Personen, Verknüpfte Seiten, Kontrollkästchen, Erstellt am, Zuletzt bearbeitet, Erstellt von oder Zuletzt bearbeitet von. Finde den Typ über die durchsuchbare Auswahl. Speichere, füge einen Eintrag hinzu und prüfe, ob die Spalte in Tabelle und Eintragsseite erscheint.
 
 
 ![Komponentenvorschau der Karten zur Einrichtung einer neuen Datenbank mit Numo oder zum Import einer vorhandenen Datenbank.](/documentation/de/database-setup-cards.webp)
@@ -246,6 +248,8 @@ Vier Spaltentypen füllen sich aus jedem Eintrag selbst und lassen sich nicht be
 
 Personen wählt Projektmitglieder statt beliebiger Konto-E-Mail-Adressen aus. Neu erwähnte Mitglieder können Benachrichtigungen erhalten. Ein Datenbankeintrag ist außerdem eine vollständige Seite mit normalen Inhalten, Kommentaren und Anhängen.
 
+Verknüpfte Seiten verbindet einen Eintrag mit anderen minddy-Seiten, aus diesem Projekt oder aus jedem anderen Projekt, das du öffnen kannst, bis zu 100 pro Zelle. Klicke auf die Zelle, suche nach Seiten und hake die an, die du verknüpfen willst. Jede verknüpfte Seite erscheint als Erwähnungs-Chip mit ihrem aktuellen Titel, und ein Klick auf den Chip öffnet die Seite. Du kannst nur Seiten verknüpfen, die du öffnen kannst; wer eine verknüpfte Seite nicht öffnen kann, sieht sie als **Nicht verfügbar**. Eine veröffentlichte oder exportierte Datenbank nennt nur die verknüpften Seiten, die sie enthält.
+
 Erweiterte Formeln sind nicht verfügbar. Wähle eine Texteigenschaft oder ein verknüpftes Dokument, wenn die Daten nicht in einen unterstützten Typ passen. Beschreibe keine nicht unterstützte Formel als funktionierende Spalte.
 
 
@@ -259,7 +263,7 @@ Klicke eine Tabellenzelle oder die Eigenschaft über dem Inhalt einer Eintragsse
 
 Während jemand anderes eine Zelle bearbeitet, in der Tabelle oder in den Eigenschaften eines Eintrags, zeigt die Zelle einen Rahmen in der Farbe dieser Person mit ihrem Namen an der Ecke; es ist dieselbe Farbe wie die ihres Cursors im Text einer Seite. Der Gast eines Freigabelinks erscheint als „Name (Gast)“. Der Rahmen verschwindet, sobald die Person die Zelle verlässt, und nur wer die Datenbank bearbeiten darf, zeigt einen Rahmen, Leser nie. Zellwerte, neue und entfernte Einträge und Spaltenänderungen anderer erscheinen ohne Neuladen der Seite: bei Projektmitgliedern sofort, beim Gast eines Freigabelinks innerhalb von ein, zwei Sekunden.
 
-Verwende eine Auswahl-Zelle für eine Option oder Mehrfachauswahl für mehrere. Suche bestehende Optionen oder erstelle eine neue im Menü. Öffne „Optionen bearbeiten“ in einer Zelle oder im Menü des Spaltenkopfs einer Auswahl- oder Mehrfachauswahl-Spalte (klicke auf den Spaltennamen), um Namen oder Farben zu ändern, und speichere gemeinsam oder brich ab. Datum, Personen und Kontrollkästchen verwenden passende Steuerelemente; Erstellt am, Zuletzt bearbeitet, Erstellt von und Zuletzt bearbeitet von bleiben schreibgeschützt.
+Verwende eine Auswahl-Zelle für eine Option oder Mehrfachauswahl für mehrere. Suche bestehende Optionen oder erstelle eine neue im Menü. Öffne „Optionen bearbeiten“ in einer Zelle oder im Menü des Spaltenkopfs einer Auswahl- oder Mehrfachauswahl-Spalte (klicke auf den Spaltennamen), um Namen oder Farben zu ändern, und speichere gemeinsam oder brich ab. Datum, Personen, Verknüpfte Seiten und Kontrollkästchen verwenden passende Steuerelemente; Erstellt am, Zuletzt bearbeitet, Erstellt von und Zuletzt bearbeitet von bleiben schreibgeschützt.
 
 Neue Optionen erhalten eine zufällige Palettenfarbe, die in der Spalte noch nicht verwendet wird. Das gilt sowohl beim Erstellen in einer Zelle als auch im Optionsdialog. Sobald alle zehn Farben verwendet werden, können sie sich wiederholen. Du kannst die Farbe weiterhin selbst wählen.
 
@@ -297,7 +301,7 @@ Eine Datenbank zeigt ihre Einträge in Ansichten, die über der Tabelle aufgelis
 
 Ziehe den rechten Rand einer Spaltenüberschrift, um die Breite der Spalte festzulegen; mit einem Doppelklick auf diesen Rand kehrst du zur Standardbreite zurück. Bewege den Mauszeiger unter einer Zahl-Spalte über den unteren Rand der Tabelle und wähle **Berechnen**, um **Summe**, **Durchschnitt**, **Minimum**, **Maximum** oder **Anzahl** der Einträge anzuzeigen, die die Ansicht behält. Breiten und Berechnungen werden mit der Ansicht gespeichert, wie ihre Sortierung und ihre Filter.
 
-Öffne **Filtern**, um mit **Filter hinzufügen** eine Liste von Bedingungen aufzubauen; **Diesen Filter entfernen** löscht eine davon. Jede Bedingung wählt eine Spalte, eine Bedingung und einen Wert, und die Bedingungen hängen vom Spaltentyp ab. Text bietet enthält, enthält nicht, ist, ist nicht, ist leer und ist nicht leer. Zahl bietet ist, ist nicht, größer als, kleiner als, ist leer und ist nicht leer. Auswahl bietet ist, ist nicht, ist leer und ist nicht leer. Mehrfachauswahl und Personen bieten enthält, enthält nicht, ist leer und ist nicht leer. Datum, Erstellt am und Zuletzt bearbeitet bieten ist am, liegt im Zeitraum, liegt nicht im Zeitraum, ist nach, ist vor, ist leer und ist nicht leer. Bei liegt im Zeitraum oder liegt nicht im Zeitraum wählst du Diese Woche, Dieser Monat oder Dieses Jahr: Die Ansicht folgt dem Kalender, und die Woche beginnt an dem Tag, den du unter **Erster Tag der Woche** in deinen [Kontoeinstellungen](/docs/accounts#preferences) festgelegt hast. Liegt nicht im Zeitraum behält auch Einträge ohne Datum. Erstellt von und Zuletzt bearbeitet von bieten ist und ist nicht, mit einem Projektmitglied. Kontrollkästchen entspricht **Aktiviert** oder **Deaktiviert**. Eine Bedingung ohne Wert filtert noch nicht. Ab zwei Bedingungen wählst du **Alle Filter**, um die Einträge zu behalten, die jede Bedingung erfüllen, oder **Mindestens ein Filter** für die, die mindestens eine erfüllen. Eine Ansicht enthält bis zu 10 Bedingungen; eine früher mit einem einzelnen Filter gespeicherte Ansicht behält ihn.
+Öffne **Filtern**, um mit **Filter hinzufügen** eine Liste von Bedingungen aufzubauen; **Diesen Filter entfernen** löscht eine davon. Jede Bedingung wählt eine Spalte, eine Bedingung und einen Wert, und die Bedingungen hängen vom Spaltentyp ab. Text bietet enthält, enthält nicht, ist, ist nicht, ist leer und ist nicht leer. Zahl bietet ist, ist nicht, größer als, kleiner als, ist leer und ist nicht leer. Auswahl bietet ist, ist nicht, ist leer und ist nicht leer. Mehrfachauswahl, Personen und Verknüpfte Seiten bieten enthält, enthält nicht, ist leer und ist nicht leer. Datum, Erstellt am und Zuletzt bearbeitet bieten ist am, liegt im Zeitraum, liegt nicht im Zeitraum, ist nach, ist vor, ist leer und ist nicht leer. Bei liegt im Zeitraum oder liegt nicht im Zeitraum wählst du Diese Woche, Dieser Monat oder Dieses Jahr: Die Ansicht folgt dem Kalender, und die Woche beginnt an dem Tag, den du unter **Erster Tag der Woche** in deinen [Kontoeinstellungen](/docs/accounts#preferences) festgelegt hast. Liegt nicht im Zeitraum behält auch Einträge ohne Datum. Erstellt von und Zuletzt bearbeitet von bieten ist und ist nicht, mit einem Projektmitglied. Kontrollkästchen entspricht **Aktiviert** oder **Deaktiviert**. Eine Bedingung ohne Wert filtert noch nicht. Ab zwei Bedingungen wählst du **Alle Filter**, um die Einträge zu behalten, die jede Bedingung erfüllen, oder **Mindestens ein Filter** für die, die mindestens eine erfüllen. Eine Ansicht enthält bis zu 10 Bedingungen; eine früher mit einem einzelnen Filter gespeicherte Ansicht behält ihn.
 
 Ansichten aktualisieren sich live: Eine Ansicht, die ein Teammitglied oder Numo erstellt oder ändert, erscheint ohne Neuladen der Seite. Solange eine Datenbank keine gespeicherte Ansicht hat, klicke mit der rechten Maustaste auf ihre Standardansicht und wähle **Ansicht umbenennen**: Das Umbenennen speichert sie als benannte Ansicht mit den aktuellen Einstellungen, und **Ansicht löschen** bleibt nicht verfügbar.
 
@@ -324,7 +328,7 @@ Eine ausgeblendete Spalte ändert nur die Anzeigeeinstellungen; ihre Werte bleib
 
 ### Den Eigenschaftstyp umwandeln {#convert-column}
 
-Wähle für eine benutzerdefinierte Eigenschaft Spalte bearbeiten und anschließend den neuen Typ. Beim Speichern wandelt der Dialog die vorhandenen Werte um. Sind manche Werte nicht kompatibel, nennt die Warnung die Anzahl der Zellen, deren Inhalt gelöscht wird. Fahre nur fort, wenn dieser Verlust für dich akzeptabel ist. Mit Abbrechen behältst du den bisherigen Typ und alle Werte.
+Wähle für eine benutzerdefinierte Eigenschaft Spalte bearbeiten und anschließend den neuen Typ. Beim Speichern wandelt der Dialog die vorhandenen Werte um. Sind manche Werte nicht kompatibel, nennt die Warnung die Anzahl der Zellen, deren Inhalt gelöscht wird. Fahre nur fort, wenn dieser Verlust für dich akzeptabel ist. Mit Abbrechen behältst du den bisherigen Typ und alle Werte. Verknüpfte Seiten lässt sich in keinen anderen Typ umwandeln und aus keinem anderen Typ erzeugen: Die Umwandlung löscht alle Werte der Spalte.
 
 Der Wechsel zu Erstellt am, Zuletzt bearbeitet, Erstellt von oder Zuletzt bearbeitet von ersetzt vorhandene Werte durch das, was minddy für jeden Eintrag aufzeichnet, und warnt vorher. Prüfe nach der Umwandlung einige repräsentative Einträge, insbesondere Zahlen, Auswahlwerte und Datumsangaben, die anders interpretiert werden könnten.
 
@@ -341,7 +345,7 @@ Prüfe vor dem Bestätigen die vorgeschlagenen Spaltennamen und Typen sowie die 
 
 ### Was erhalten bleibt und was du prüfen solltest {#database-import-result}
 
-Der Import übernimmt die Inhalte der Einträge, verschachtelte Dokumente und lokale Dateien, die im Archiv enthalten sind. Ein minddy-Archiv erhält außerdem das genaue Schema und die Optionsfarben und ordnet interne Seiten- und Dateilinks neu zu. Personen können Mitgliedern des Zielprojekts zugeordnet werden. Ein Notion-Export enthält weder das ursprüngliche Schema noch Optionsfarben oder Formeldefinitionen. Diese Angaben lassen sich deshalb nicht aus dem Export wiederherstellen.
+Der Import übernimmt die Inhalte der Einträge, verschachtelte Dokumente und lokale Dateien, die im Archiv enthalten sind. Ein minddy-Archiv erhält außerdem das genaue Schema und die Optionsfarben und ordnet interne Seiten- und Dateilinks neu zu. Eine Spalte Verknüpfte Seiten behält die Verknüpfungen zu Seiten, die das Archiv mitbringt, und entfernt die übrigen. Personen können Mitgliedern des Zielprojekts zugeordnet werden. Ein Notion-Export enthält weder das ursprüngliche Schema noch Optionsfarben oder Formeldefinitionen. Diese Angaben lassen sich deshalb nicht aus dem Export wiederherstellen.
 
 Die Grenzen für Archive liegen bei 20 MB komprimiert, 50 MB entpackt, 1.000 Seiten und 100 Anhängen. Für jeden Anhang gilt weiterhin die Grenze von 10 MB für Seitendateien. Der Schreibvorgang der Datenbank ist transaktional. Ein erneuter Versuch derselben laufenden Importaktion im geöffneten Dialog behält ihre Anfragekennung. Eine bereits abgeschlossene Aktion wird dadurch ohne doppelte Zeilen zurückgegeben. Das Laden einer anderen Datei oder das erneute Öffnen eines neuen Dialogs kann eine neue Aktion erzeugen. Prüfe nach einem unklaren Netzwerkergebnis das Ziel vor einem Neustart; eine bereits gefüllte Datenbank erfüllt die Voraussetzung eines leeren Ziels nicht mehr.
 

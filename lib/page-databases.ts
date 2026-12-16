@@ -19,6 +19,7 @@ export const DATABASE_PROPERTY_TYPES = [
   "multi_select",
   "date",
   "people",
+  "pages",
   "checkbox",
   "created_at",
   "updated_at",
@@ -71,6 +72,8 @@ export type DatabaseValue = string | string[] | number | boolean | null;
 export const MAX_DATABASE_OPTIONS = 100;
 export type DatabaseValues = Record<string, DatabaseValue>;
 export const MAX_DATABASE_PROPERTIES = 30;
+/** The most people, or linked pages, one cell holds. */
+export const MAX_DATABASE_PAGE_LINKS = 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isDatabaseSchema(value: unknown): value is DatabaseProperty[] {
@@ -155,9 +158,11 @@ export function isDatabaseValue(
     case "date":
       return parseDatabaseDate(value) !== null;
     case "people":
+    // Pages of any project the writer reads (MIN-1186), by id.
+    case "pages":
       return (
         Array.isArray(value) &&
-        value.length <= 100 &&
+        value.length <= MAX_DATABASE_PAGE_LINKS &&
         value.every((id) => typeof id === "string" && UUID.test(id)) &&
         new Set(value).size === value.length
       );
@@ -257,6 +262,10 @@ export function databaseValueText(
       return property.options?.find((option) => option.id === id)?.name ?? id;
     return names.get(id) ?? id;
   };
+  // A linked page is named only when the caller may show its title: the
+  // others are left out rather than shown as an id (MIN-1186).
+  if (property?.type === "pages")
+    return Array.isArray(value) ? value.flatMap((id) => names.get(id) ?? []).join(", ") : "";
   if (Array.isArray(value)) return value.map(name).join(", ");
   if (typeof value === "number") return String(value);
   if (typeof value === "boolean") return value ? "1" : "0";

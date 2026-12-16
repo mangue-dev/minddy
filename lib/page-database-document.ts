@@ -24,6 +24,10 @@ export function pageDatabaseDocument(
     type: "paragraph",
     content: text ? [{ type: "text", text }] : [],
   });
+  // A linked page is named only when it is part of what this document shows:
+  // a published or exported database never reveals another page's title
+  // (MIN-1186). `databaseValueText` leaves the others out.
+  const pageTitles = new Map(visiblePages.map((visible) => [visible.id, visible.title || "Untitled"]));
   const values = (entry: DatabaseDocumentPage, schema: DatabaseProperty[]) =>
     schema.flatMap((property) => {
       const value = databasePropertyValue(entry, property);
@@ -38,7 +42,8 @@ export function pageDatabaseDocument(
           ? value
             ? "☑"
             : "☐"
-          : databaseValueText(value, names, property);
+          : databaseValueText(value, property.type === "pages" ? pageTitles : names, property);
+      if (!text) return [];
       return [paragraph(`${property.name}: ${text}`)];
     });
   if (page.database_schema != null) {

@@ -104,7 +104,9 @@ export type DatabasePreviewCell =
   | { kind: "text"; text: string }
   | { kind: "options"; options: Array<{ name: string; color: string }>; single: boolean }
   | { kind: "checkbox"; checked: boolean }
-  | { kind: "date"; value: string };
+  | { kind: "date"; value: string }
+  /** Linked pages, by id: the card names each for its own reader (MIN-1186). */
+  | { kind: "pages"; ids: string[] };
 
 /** A database card shows the first rows, under a fade. */
 export const DATABASE_PREVIEW_ROWS = 4;

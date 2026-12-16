@@ -80,6 +80,7 @@ import { useDescriptionMentions } from "@/lib/use-mention-sources";
 import { PageDatabaseView } from "./page-database-view";
 import { DatabaseSetupBanner } from "./database-setup-banner";
 import { PageDatabaseProperties } from "./page-database-properties";
+import { MentionLinksProvider } from "@/components/mention-links";
 import { PageEditor } from "@/components/pages/page-editor";
 import { AppContentHeader } from "@/components/app-content-header";
 import { usePageUploads } from "@/components/pages/page-uploads";
@@ -1282,10 +1283,17 @@ function PageSurface({
           />
           {page.parent_id && byId.get(page.parent_id)?.database_schema != null && (
             <fieldset disabled={!canWrite} className="contents">
-              <PageDatabaseProperties projectId={projectId} page={summary ?? page} database={byId.get(page.parent_id)!} />
+              {/* Linked pages open from their pills (MIN-1186). */}
+              <MentionLinksProvider value={mentionSources.links ?? null}>
+                <PageDatabaseProperties projectId={projectId} page={summary ?? page} database={byId.get(page.parent_id)!} />
+              </MentionLinksProvider>
             </fieldset>
           )}
-          {page.database_schema != null ? <PageDatabaseView projectId={projectId} database={summary ?? page} compact={panel} onOpen={openDatabaseEntry} /> : <div ref={bodyRef} className="mt-6">
+          {page.database_schema != null ? (
+            <MentionLinksProvider value={mentionSources.links ?? null}>
+              <PageDatabaseView projectId={projectId} database={summary ?? page} compact={panel} onOpen={openDatabaseEntry} />
+            </MentionLinksProvider>
+          ) : <div ref={bodyRef} className="mt-6">
             {/* What “assign a task” means when it comes off a page
                 rather than the notebook: the prompt names the page, and the navigation
                 waits for what is pending to be written (MIN-274). */}
