@@ -29,6 +29,7 @@ import {
   HOME_BRIEF_TOOL,
   homeBriefDigest,
   homeBriefParameters,
+  homeBriefReadableRoutineIds,
   homeBriefRecordClosed,
   homeBriefRecordRefs,
   homeBriefRecordStates,
@@ -47,6 +48,7 @@ import {
   type NumoJournalEntry,
 } from "./journal-content";
 import { listNumoMemories } from "./memory-content";
+import { routineLatestRuns } from "./routine-latest-runs";
 
 /**
  * Numo's word on the home page (MIN-930): rewritten in the background after a
@@ -106,14 +108,18 @@ const recordKey = (ref: RecordRef) => `${ref.type}:${ref.id}`;
 
 /**
  * The state of each record `refs` names, as this reader may see it, reading
- * only those `known` does not hold yet; read ones are added to `known`.
+ * only those `known` does not hold yet; read ones are added to `known`. A
+ * routine's state is its latest run (MIN-1156), read for the routines the
+ * reader may open.
  */
 async function recordStates(userId: string, refs: readonly RecordRef[], service: SupabaseClient,
   known: Map<string, HomeBriefRecord>): Promise<HomeBriefRecord[]> {
   const missing = refs.filter((ref) => !known.has(recordKey(ref)));
   if (missing.length) {
     const resolved = await resolvedMentionsForReader(userId, missing, service);
-    for (const record of homeBriefRecordStates(missing, resolved)) known.set(recordKey(record), record);
+    const routineIds = homeBriefReadableRoutineIds(missing, resolved);
+    const runs = routineIds.length ? await routineLatestRuns(service, routineIds) : null;
+    for (const record of homeBriefRecordStates(missing, resolved, runs)) known.set(recordKey(record), record);
   }
   return refs.map((ref) => known.get(recordKey(ref))!);
 }
@@ -200,7 +206,7 @@ export async function rewriteHomeBrief(userId: string,
         project: entry.project_id ? mentionMarkdown("project", entry.project_id) : null,
         text: entry.content,
         closedReason: entry.closed_reason,
-        ...(records.length ? { records } : {}),
+        ...(records.length ? { records, writtenOn: entry.created_at.slice(0, 10) } : {}),
         conversationId: entry.source_conversation_id,
         createdAt: entry.created_at,
       };

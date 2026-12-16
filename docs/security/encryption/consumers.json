@@ -2901,7 +2901,7 @@
     "file": "lib/server/assistant/tools/saved-views.ts",
     "operation": "from",
     "resource": "integrations",
-    "line": 167,
+    "line": 168,
     "storage": false
   },
   {
@@ -9163,6 +9163,20 @@
     "storage": false
   },
   {
+    "file": "lib/server/numo/routine-latest-runs.ts",
+    "operation": "from",
+    "resource": "numo_routine_occurrences",
+    "line": 41,
+    "storage": false
+  },
+  {
+    "file": "lib/server/numo/routine-latest-runs.ts",
+    "operation": "from",
+    "resource": "numo_assistant_turns",
+    "line": 53,
+    "storage": false
+  },
+  {
     "file": "lib/server/numo/start-intent.ts",
     "operation": "from",
     "resource": "conversations",
@@ -12827,49 +12841,49 @@
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 294,
+    "line": 300,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 347,
+    "line": 353,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 375,
+    "line": 381,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 424,
+    "line": 432,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 433,
+    "line": 444,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 460,
+    "line": 469,
     "storage": false
   },
   {
     "file": "lib/server/views.ts",
     "operation": "from",
     "resource": "views",
-    "line": 481,
+    "line": 490,
     "storage": false
   },
   {
