@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Start with the problem to solve. An exploratory discussion can be opened in [GitHub Discussions](https://github.com/mangue-dev/minddy-issues/discussions).
+        Start with the problem to solve. An exploratory discussion can be opened in [GitHub Discussions](https://github.com/mangue-dev/minddy/discussions).
 
   - type: checkboxes
     id: prerequisites
