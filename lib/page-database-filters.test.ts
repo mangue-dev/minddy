@@ -78,6 +78,12 @@ describe("matchesDatabaseFilter", () => {
     expect(keeps(one(TEXT, "not_empty"), acme)).toBe(true);
   });
 
+  it("reads the text around a mention, never its address (MIN-1187)", () => {
+    const noted = { [TEXT]: "Ask [@](mention:page/11111111-1111-4111-8111-111111111111) first" };
+    expect(keeps(one(TEXT, "contains", "first"), noted)).toBe(true);
+    expect(keeps(one(TEXT, "contains", "mention:page"), noted)).toBe(false);
+  });
+
   it("compares numbers, with a dot or a comma", () => {
     expect(keeps(one(NUMBER, "eq", "1,5"), { [NUMBER]: 1.5 })).toBe(true);
     expect(keeps(one(NUMBER, "neq", "1.5"), { [NUMBER]: 1.5 })).toBe(false);

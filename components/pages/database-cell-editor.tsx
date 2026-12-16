@@ -1,7 +1,7 @@
 "use client";
 
 import { OVERLAY_COLLISION_PADDING } from "@/components/ui/menu-surface";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { isDatabaseNumberDraft, type DatabaseValue } from "@/lib/page-databases";
@@ -13,6 +13,38 @@ import { MobileSheetContent } from "@/components/ui/mobile-sheet";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { isImeComposing } from "@/lib/keyboard/ime";
+import type { MentionOption } from "@/components/mention-suggest";
+import { useMentionLinks } from "@/components/mention-links";
+import { DatabaseCellText } from "./database-cell-text";
+import { useDatabaseMentions } from "./database-mentions-context";
+import {
+  DATABASE_TEXT_MAX_LENGTH,
+  databaseTextDraft,
+  databaseTextOverhead,
+  databaseTextStored,
+  hasDatabaseMention,
+  type DatabaseMentionToken,
+} from "@/lib/database-text-mentions";
+import { findActiveMentionQuery, filterMentionItems } from "@/lib/mention-menu";
+import { groupBySection, mentionSection } from "@/lib/suggestion-menu";
+import { isMentionLinkType, mentionMarkdown, type MentionLink } from "@/lib/mention-link";
+import { knownMentionLabel, shownMentionLabel } from "@/lib/mention-resolution";
+
+// The "@" list loads with the first "@" typed in a cell, not with the table.
+const MentionSuggestions = lazy(() =>
+  import("@/components/mention-suggest").then((module) => ({ default: module.MentionSuggestions })));
+
+/** The "@" query being typed: where its "@" stands, what follows it. */
+interface CellMentionQuery {
+  start: number;
+  end: number;
+  query: string;
+}
+
+/** The menu's options in the order its keyboard walks them. */
+function cellMentionOptions(items: readonly MentionOption[], query: string): MentionOption[] {
+  return groupBySection(filterMentionItems(items, query), mentionSection).ordered;
+}
 
 /** A floating editor occupies the cell's visual position without resizing its
     row. On a phone it is a bottom sheet instead: a field over a 48 px cell is
@@ -57,6 +89,95 @@ export function DatabaseCellEditor({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState(false);
+  // Mentions (MIN-1187): text cells only, when the page offers its sources.
+  const mentionSources = useDatabaseMentions();
+  const links = useMentionLinks();
+  const mentions = numeric ? null : mentionSources;
+  const tokens = useRef<DatabaseMentionToken[]>([]);
+  const queried = useRef(false);
+  const caret = useRef<number | null>(null);
+  const [menu, setMenu] = useState<CellMentionQuery | null>(null);
+  const [menuBelow, setMenuBelow] = useState(true);
+  const [activeMention, setActiveMention] = useState(0);
+  const mentionOptions = useMemo(
+    () => (menu && mentions ? cellMentionOptions(mentions.items(), menu.query) : []),
+    [menu, mentions],
+  );
+  /** A stored mention's label in the draft: the one its pill shows. */
+  const draftLabel = (link: MentionLink): string => {
+    const label = links?.label?.(link.type, link.id, link.meta)
+      ?? knownMentionLabel(link.type, link.id, link.meta)
+      ?? shownMentionLabel(link.type, link.id);
+    if (label === null) return tCommon("mentionUnavailable");
+    return label || link.label || "…";
+  };
+  /** Reads the "@" query before the caret after each change. */
+  const readMenu = (text: string, at: number | null) => {
+    const found = mentions && at !== null ? findActiveMentionQuery(text.slice(0, at)) : null;
+    if (!found) {
+      setMenu(null);
+      return;
+    }
+    if (!queried.current) {
+      queried.current = true;
+      mentions?.onQuery?.();
+    }
+    setMenu((current) => {
+      if (current?.query !== found.query) setActiveMention(0);
+      return found;
+    });
+  };
+  /** Writes the chosen target in place of its "@" query. */
+  const pickMention = (option: MentionOption) => {
+    if (!menu) return;
+    const text = `@${option.label}`;
+    const next = `${draft.slice(0, menu.start)}${text} ${draft.slice(menu.end)}`;
+    // Numo and a forge login are no links: they stay the text they read.
+    const token = isMentionLinkType(option.type)
+      ? { text, markdown: mentionMarkdown(option.type, option.id, "", option.meta) } : null;
+    const nextTokens = token ? [...tokens.current, token] : tokens.current;
+    setMenu(null);
+    if (databaseTextStored(next, nextTokens).length > DATABASE_TEXT_MAX_LENGTH) return;
+    tokens.current = nextTokens;
+    caret.current = menu.start + text.length + 1;
+    setDraft(next);
+  };
+  /** The menu's keys; `true` when one was used. */
+  const menuKey = (event: KeyboardEvent<HTMLTextAreaElement>): boolean => {
+    // A query nothing matches lists nothing: the keys keep their meaning.
+    if (!menu || mentionOptions.length === 0) return false;
+    const count = mentionOptions.length + 1;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveMention((index) => (index + (event.key === "ArrowDown" ? 1 : count - 1)) % count);
+      return true;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      setMenu(null);
+      return true;
+    }
+    if ((event.key === "Enter" && !event.shiftKey) || event.key === "Tab") {
+      if (activeMention >= mentionOptions.length) {
+        if (event.key === "Tab") return false;
+        event.preventDefault();
+        setMenu(null);
+        return true;
+      }
+      event.preventDefault();
+      pickMention(mentionOptions[activeMention]);
+      return true;
+    }
+    return false;
+  };
+  // The caret goes after an inserted mention once its text is on screen.
+  useLayoutEffect(() => {
+    if (caret.current === null || !input.current) return;
+    input.current.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [draft]);
+  const maxLength = numeric ? 320 : DATABASE_TEXT_MAX_LENGTH - databaseTextOverhead(draft, tokens.current);
   const [geometry, setGeometry] = useState({
     left: 0,
     top: 0,
@@ -95,6 +216,8 @@ export function DatabaseCellEditor({
         Math.min(480, Math.max(42, bottomEdge - topEdge)),
       );
       field.style.height = `${editorHeight}px`;
+      const fieldTop = Math.max(topEdge, Math.min(anchor.top - 1, bottomEdge - editorHeight));
+      setMenuBelow(bottomEdge - (fieldTop + editorHeight) > 248 || fieldTop - topEdge < 248);
       setGeometry({
         // Dialogs position the portal locally, including drawers with will-change: transform.
         left:
@@ -135,7 +258,7 @@ export function DatabaseCellEditor({
   const commit = (restoreFocus = false) => {
     if (closing.current) return;
     // A number cell stores the result of what was typed: "14 + 2" saves 16.
-    const next = numeric ? evaluateDatabaseNumber(draft) : draft || null;
+    const next = numeric ? evaluateDatabaseNumber(draft) : databaseTextStored(draft, tokens.current) || null;
     if (next === undefined) {
       setError(true);
       input.current?.setCustomValidity(t("numberRequired"));
@@ -145,33 +268,56 @@ export function DatabaseCellEditor({
     }
     closing.current = true;
     setOpen(false);
+    setMenu(null);
     if (restoreFocus) trigger.current?.focus();
     // A typed unit counts even when the figure is unchanged: "12" retyped
     // as "12 €" turns the column into a currency.
     if (next !== expected.current || (numeric && next !== null && detectDatabaseNumberFormat(draft)))
       void save(next, expected.current, draft);
   };
+  const start = () => {
+    closing.current = false;
+    expected.current = value;
+    const opened = typeof value === "string" && !numeric
+      ? databaseTextDraft(value, draftLabel)
+      : { draft: value == null ? "" : String(value), tokens: [] };
+    tokens.current = opened.tokens;
+    setDraft(opened.draft);
+    setMenu(null);
+    setError(false);
+    setOpen(true);
+  };
   return (
     <>
-      <button
-        ref={trigger}
-        type="button"
-        aria-label={label}
-        className={className}
-        onClick={() => {
-          closing.current = false;
-          expected.current = value;
-          setDraft(value == null ? "" : String(value));
-          setError(false);
-          setOpen(true);
-        }}
-      >
-        {value == null || value === "" ? (
-          <span className="text-muted-foreground">{empty}</span>
-        ) : (
-          <span className="min-w-0 truncate">{display ?? String(value)}</span>
-        )}
-      </button>
+      {typeof value === "string" && hasDatabaseMention(value) ? (
+        // A pill inside a button would be a link inside a button: the cell's
+        // button lies under its text instead, and each pill takes its own
+        // clicks above it (MIN-1187).
+        <span className={`${className} relative`}>
+          <button
+            ref={trigger}
+            type="button"
+            aria-label={label}
+            className="absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            onClick={start}
+          />
+          <DatabaseCellText value={value} className="pointer-events-none relative min-w-0 truncate" />
+        </span>
+      ) : (
+        <button
+          ref={trigger}
+          type="button"
+          aria-label={label}
+          className={className}
+          onClick={start}
+        >
+          {value == null || value === "" ? (
+            <span className="text-muted-foreground">{empty}</span>
+          ) : (
+            <span className="min-w-0 truncate">{display ?? String(value)}</span>
+          )}
+        </button>
+      )}
       {mobile && (
         <Sheet open={open} onOpenChange={(next) => { if (!next) { closing.current = true; setOpen(false); } }}>
           <MobileSheetContent side="bottom" aria-describedby={undefined} className="gap-3 p-4 px-[var(--mobile-sheet-inline)] pt-12">
@@ -191,7 +337,7 @@ export function DatabaseCellEditor({
                 // A number cell takes a calculation: the full keyboard has its operators.
                 inputMode="text"
                 rows={numeric ? 1 : 3}
-                maxLength={numeric ? 320 : 2000}
+                maxLength={maxLength}
                 value={draft}
                 className="min-h-12 text-base"
                 onChange={(event) => {
@@ -200,9 +346,25 @@ export function DatabaseCellEditor({
                     setDraft(next);
                     setError(false);
                     event.target.setCustomValidity("");
+                    readMenu(next, event.target.selectionEnd);
                   }
                 }}
+                onKeyDown={(event) => {
+                  if (!isImeComposing(event)) menuKey(event);
+                }}
               />
+              {menu && mentionOptions.length > 0 && (
+                <Suspense fallback={null}>
+                  <MentionSuggestions
+                    options={mentionOptions}
+                    activeIndex={activeMention}
+                    onPick={pickMention}
+                    onHover={setActiveMention}
+                    onClose={() => setMenu(null)}
+                    className="static mb-0 w-full"
+                  />
+                </Suspense>
+              )}
               {error && <p role="alert" className="text-sm text-destructive">{t("numberRequired")}</p>}
               <Button type="submit" className="h-11 w-full">{tCommon("save")}</Button>
             </form>
@@ -211,6 +373,7 @@ export function DatabaseCellEditor({
       )}
       {open && !mobile &&
         createPortal(
+          <>
           <textarea
             ref={arrow.ref}
             aria-label={label}
@@ -224,7 +387,7 @@ export function DatabaseCellEditor({
                 ? "absolute"
                 : "fixed",
             }}
-            maxLength={numeric ? 320 : 2000}
+            maxLength={maxLength}
             value={draft}
             onChange={(event) => {
               // The arrow rule must not rewrite a number draft.
@@ -233,11 +396,13 @@ export function DatabaseCellEditor({
                 setDraft(next);
                 setError(false);
                 event.target.setCustomValidity("");
+                readMenu(next, event.target.selectionEnd);
               }
             }}
             onBlur={() => void commit()}
             onKeyDown={(event) => {
               if (isImeComposing(event)) return;
+              if (menuKey(event)) return;
               if (event.key === "Escape") {
                 event.preventDefault();
                 event.stopPropagation();
@@ -252,7 +417,30 @@ export function DatabaseCellEditor({
                 void commit(true);
               }
             }}
-          />,
+          />
+          {menu && mentionOptions.length > 0 && (
+            <Suspense fallback={null}>
+              <MentionSuggestions
+                options={mentionOptions}
+                activeIndex={activeMention}
+                onPick={pickMention}
+                onHover={setActiveMention}
+                onClose={() => {
+                  setMenu(null);
+                  input.current?.focus();
+                }}
+                className="bottom-auto z-[101] mb-0"
+                // Under the field, or over it when the screen ends first.
+                style={{
+                  position: trigger.current?.closest("[role=dialog]") ? "absolute" : "fixed",
+                  left: geometry.left,
+                  top: menuBelow ? geometry.top + geometry.height + 4 : geometry.top - 4,
+                  transform: menuBelow ? undefined : "translateY(-100%)",
+                }}
+              />
+            </Suspense>
+          )}
+          </>,
           trigger.current?.closest<HTMLElement>("[role=dialog]") ??
             document.body,
         )}
