@@ -65,6 +65,12 @@ Comparison pages link each feature they claim to its published guide (`COMPARISO
 
 Add an article only for a question that brings impressions or that assistants are asked, and that the comparison and list pages do not answer already.
 
+### Keep the blog current
+
+- **A finding becomes an article.** When work establishes something other developers would search for (a checked fact about a tool, a pitfall and its fix, a measurement, a method that worked), add or update an article in the same pull request. If that is not possible, open an issue for the article in the current objective, with the finding and its sources. A finding specific to minddy's own code goes into the code or its documentation, not into the blog.
+- **A changed fact changes the article.** When a fact an article states changes, correct it and its `updatedAt` in the same pull request. At each release, re-check the comparison tables and their "Checked on" dates.
+- **An article that is no longer true is corrected or removed**, never left stale.
+
 ## Commercial queries come first
 
 A page targets the query of someone choosing a tool before the query of someone learning a topic: "open-source Linear alternative", "self-hosted issue tracker" and "MCP issue tracker" rather than "what is an issue tracker". Each such query belongs to one existing route, named in its metadata title; improve that page before adding another, and add a page only for a query no route can answer. A comparison with another product needs the same sourced table and balanced verdict as the existing ones.
