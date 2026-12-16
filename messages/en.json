@@ -5261,6 +5261,13 @@
       "catalog_unavailable": "The decision model catalog is unavailable. The current model was kept.",
       "not_a_decision_model": "This model is not a decision model. The current model was kept.",
       "compatibility_check_failed": "This model failed the test decision (refused, invalid or slower than 5 seconds). The current model was kept.",
+      "check_no_key": "No OpenRouter key could run the test decision. The current model was kept.",
+      "check_key_refused": "OpenRouter refused the key used for the test decision. The current model was kept.",
+      "check_limit_reached": "OpenRouter refused the test decision: the key is out of credits or rate-limited. The current model was kept.",
+      "check_refused": "OpenRouter refused the test decision for this model. The current model was kept.",
+      "check_invalid_response": "This model answered the test decision in a format minddy can't read. The current model was kept.",
+      "check_timeout": "This model took longer than {seconds} seconds to answer the test decision. The current model was kept.",
+      "check_network": "OpenRouter could not be reached for the test decision. The current model was kept.",
       "capability_mismatch": "This model does not fit this field (for example a chat model in an embeddings field). The current model was kept.",
       "provider_mismatch": "This model belongs to another provider than the one this role runs on. The current model was kept."
     },
