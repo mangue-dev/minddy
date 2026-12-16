@@ -190,3 +190,13 @@ export function tourDestination(
   if (!id) return "/home";
   return projectPath(projects.find((project) => project.id === id) ?? id);
 }
+
+/**
+ * Whether a project created during the tour opens the new-issue dialog on it
+ * (MIN-1188): only while the tickets step is still to do, and not when the
+ * project starts from an import, which brings its own issues.
+ */
+export function opensFirstIssue(steps: readonly OnboardingStep[], seeded: boolean): boolean {
+  if (seeded) return false;
+  return steps.some((step) => step.id === "tickets" && !step.completed);
+}

@@ -40,6 +40,7 @@ import {
   type ProjectWizardStep,
 } from "@/lib/project-draft";
 import { putSeedHandoff } from "@/lib/project-seed-handoff";
+import { announceProjectCreated } from "@/lib/project-created";
 import { MAX_IMPORT_CSV_BYTES } from "@/lib/import/types";
 import { getRepoProvider } from "@/lib/repo-providers";
 import { GitConnectWizard } from "@/components/git/git-connect-wizard";
@@ -539,9 +540,11 @@ export function CreateProjectWizard({
     // no more draft to offer to keep.
     closeWizard();
 
+    const importFile = seed?.kind === "import" ? csvFile : null;
+    announceProjectCreated({ projectId: created.id, seeded: importFile !== null });
     // A CSV import continues on the new project's board.
-    if (seed?.kind === "import" && csvFile) {
-      putSeedHandoff({ kind: "import", file: csvFile });
+    if (importFile) {
+      putSeedHandoff({ kind: "import", file: importFile });
       router.push(`${projectPath(created)}?setup=import`);
     } else {
       router.push(projectPath(created));
