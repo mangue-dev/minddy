@@ -109,7 +109,6 @@ function UploadPanel({
             id={`${pageId}-icon-site`}
             value={site}
             inputMode="url"
-            placeholder="example.com"
             disabled={busy}
             onChange={(event) => setSite(event.target.value)}
             onKeyDown={(event) => {
