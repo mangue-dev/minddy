@@ -1,6 +1,6 @@
 "use client";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Download04Icon as ArrowDownToLine, LoaderCircleIcon, Refresh01Icon, ShoppingBag01Icon } from "@hugeicons/core-free-icons";
+import { Download01Icon as ArrowDownToLine, LoaderCircleIcon, Refresh01Icon, ShoppingBag01Icon } from "@hugeicons/core-free-icons";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";

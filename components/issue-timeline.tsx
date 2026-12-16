@@ -479,6 +479,15 @@ function EventRow({
         <AutomationAvatar />
       ) : viaNumo ? (
         <NumoAvatar />
+      ) : forgeActor?.login ? (
+        // The person or bot who acted on the forge, as on the PR's own page;
+        // the forge's mark only stands in when the webhook named no one.
+        <UserAvatar
+          url={githubAuthorAvatarUrl(forgeActor.provider, forgeActor.login)}
+          seed={forgeActor.login}
+          shape={isForgeBotLogin(forgeActor.login) ? "rounded" : "circle"}
+          className="size-5 shrink-0"
+        />
       ) : forgeActor ? (
         <ForgeAvatar provider={forgeActor.provider} />
       ) : viaMcp ? (

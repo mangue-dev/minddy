@@ -177,6 +177,18 @@ export interface Forge {
     repoFullName: string;
     branch: string;
   }): Promise<string | null>;
+  /** How many commits the tip of the base branch has that the PR head does
+      not: 0 when the branch is up to date. Read apart from the merge verdict,
+      which a required review or a repository rule hides it behind. GitHub
+      compares `base...headSha`; GitLab counts the MR's diverged commits.
+      null when the forge does not say. */
+  getPullRequestBehindBy(opts: {
+    token: string;
+    repoFullName: string;
+    number: number;
+    base: string;
+    headSha: string;
+  }): Promise<number | null>;
   /** One commit by its full or abbreviated SHA, or null when the repository
       has none (MIN-1069): what a manual commit link reads. */
   getCommit(opts: {
@@ -577,6 +589,7 @@ export const FORGE_METHOD_ACCESS = {
   listPullRequestCommits: "read",
   compareCommits: "read",
   getBranchHeadSha: "read",
+  getPullRequestBehindBy: "read",
   getCommit: "read",
   listCommitPullRequestNumbers: "read",
   listPullRequestCommitExtras: "read",
@@ -647,6 +660,7 @@ const githubForge: Forge = {
   listPullRequestCommits: github.listPullRequestCommits,
   compareCommits: github.compareCommits,
   getBranchHeadSha: github.getBranchHeadSha,
+  getPullRequestBehindBy: github.getPullRequestBehindBy,
   getCommit: github.getCommit,
   listCommitPullRequestNumbers: github.listCommitPullRequestNumbers,
   listPullRequestCommitExtras: github.listPullRequestCommitExtras,
@@ -757,6 +771,7 @@ const gitlabForge: Forge = {
   listPullRequestCommits: gitlab.listMergeRequestCommits,
   compareCommits: gitlab.compareCommits,
   getBranchHeadSha: gitlab.getBranchHeadSha,
+  getPullRequestBehindBy: gitlab.getMergeRequestBehindBy,
   getCommit: gitlab.getCommit,
   listCommitPullRequestNumbers: gitlab.listCommitPullRequestNumbers,
   listPullRequestCommitExtras: gitlab.listMergeRequestCommitExtras,

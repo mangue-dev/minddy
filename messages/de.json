@@ -4741,7 +4741,7 @@
     "timelineReviewDismissed": "hat ein Review verworfen",
     "timelineReviewRequested": "hat ein Review von {login} angefordert",
     "timelineReviewRequestRemoved": "hat die Review-Anfrage für {login} entfernt",
-    "timelineCommitted": "{count, plural, one {hat # Commit gepusht} other {hat # Commits gepusht}}",
+    "timelineCommitted": "{authors, plural, one {hat} other {haben}} {count, plural, one {# Commit} other {# Commits}} gepusht",
     "timelineDeployed": "hat diesen Pull Request bereitgestellt",
     "timelineDeploymentEnvironmentChanged": "hat die Bereitstellungsumgebung geändert",
     "timelineForcePushed": "hat einen Force-Push auf den Branch ausgeführt",

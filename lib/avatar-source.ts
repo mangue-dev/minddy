@@ -31,6 +31,8 @@ export function uploadedAvatarUrl(source: string | null | undefined): string | n
 /** External avatars and local upload previews must use image-fetching schemes. */
 export function avatarImageUrl(value: string | null | undefined): string | null {
   if (!value) return null;
+  const botAvatar = githubBotAvatarPath(value);
+  if (botAvatar) return botAvatar;
   try {
     const url = new URL(value);
     if (url.protocol === "https:" || url.protocol === "http:") return url.href;
@@ -44,20 +46,46 @@ export function avatarImageUrl(value: string | null | undefined): string | null 
   return null;
 }
 
+/** GitHub's own username rules: alphanumerics and single inner hyphens. */
+const GITHUB_LOGIN = "[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}";
+const GITHUB_USER_LOGIN_RE = new RegExp(`^${GITHUB_LOGIN}$`);
+const GITHUB_BOT_LOGIN_RE = new RegExp(`^${GITHUB_LOGIN}\\[bot\\]$`);
+/** Same-origin route that redirects to a GitHub App bot's avatar. */
+const GITHUB_BOT_AVATAR_ROUTE = "/api/forge-avatars/github/";
+
+/** A GitHub App bot login (`vercel[bot]`), checked against GitHub's rules. */
+export function isGithubBotLogin(login: string | null | undefined): login is string {
+  return !!login && GITHUB_BOT_LOGIN_RE.test(login);
+}
+
 /**
- * Portrait of a GitHub author, from their login alone. GitHub serves every
- * account's avatar at `github.com/<login>.png`; the login is checked against
- * GitHub's own username rules so mirrored text never becomes an arbitrary URL.
- * Bot accounts (`name[bot]`) and GitLab authors have no such route: null lets
- * the caller fall back to a generated portrait.
+ * Portrait of a GitHub author, from their login alone. GitHub serves a
+ * person's avatar at `github.com/<login>.png`; an App bot's avatar hangs off
+ * its App id instead, so a bot login points at the same-origin route that
+ * looks it up (app/api/forge-avatars/github/[login]). The login is checked
+ * against GitHub's own username rules so mirrored text never becomes an
+ * arbitrary URL. GitLab authors have no such route: null lets the caller fall
+ * back to a generated portrait.
  */
 export function githubAuthorAvatarUrl(
   provider: "github" | "gitlab" | null | undefined,
   login: string | null | undefined,
 ): string | null {
   if ((provider ?? "github") !== "github" || !login) return null;
-  if (!/^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/.test(login)) return null;
+  if (isGithubBotLogin(login)) return `${GITHUB_BOT_AVATAR_ROUTE}${encodeURIComponent(login)}`;
+  if (!GITHUB_USER_LOGIN_RE.test(login)) return null;
   return `https://github.com/${login}.png?size=80`;
+}
+
+/** The bot avatar route, when `value` is exactly one (see above). */
+function githubBotAvatarPath(value: string): string | null {
+  if (!value.startsWith(GITHUB_BOT_AVATAR_ROUTE)) return null;
+  const encoded = value.slice(GITHUB_BOT_AVATAR_ROUTE.length);
+  try {
+    return isGithubBotLogin(decodeURIComponent(encoded)) ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

@@ -45,9 +45,19 @@ describe("GitHub author avatars", () => {
     expect(githubAuthorAvatarUrl(undefined, "octocat")).toBe("https://github.com/octocat.png?size=80");
   });
 
+  it("points a GitHub App bot at the same-origin route that looks its avatar up", () => {
+    const url = githubAuthorAvatarUrl("github", "dependabot[bot]");
+    expect(url).toBe("/api/forge-avatars/github/dependabot%5Bbot%5D");
+    // The avatar renderer accepts exactly that route, and no other relative path.
+    expect(avatarImageUrl(url)).toBe(url);
+    expect(avatarImageUrl("/api/forge-avatars/github/..%2Fevil")).toBeNull();
+    expect(avatarImageUrl("/api/other/route")).toBeNull();
+  });
+
   it.each([
     ["gitlab", "octocat"],
-    ["github", "dependabot[bot]"],
+    ["gitlab", "dependabot[bot]"],
+    ["github", "[bot]"],
     ["github", "../evil"],
     ["github", "-dash"],
     ["github", null],

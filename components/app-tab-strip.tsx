@@ -286,7 +286,15 @@ export function AppTabStrip({ onNewTab, onNewTabWarm }: { onNewTab: () => void; 
       count = Math.max(count, 1);
       visible = described.slice(0, count);
       hidden = described.slice(count);
-      regularWidth = REGULAR_MIN_W;
+      // The tabs that stay share the room the next one could not take, so the
+      // row reaches the "more tabs" menu at the strip's end rather than
+      // stopping short of it at their floor width.
+      const regular = visible.filter((d) => !d.tab.pinned).length;
+      const pinnedTotal = visible.reduce((sum, d) => sum + (d.tab.pinned ? pinnedWidth(d.view.composite) : 0), 0);
+      regularWidth = regular
+        ? Math.min(REGULAR_MAX_W, Math.max(REGULAR_MIN_W,
+            Math.floor((railBudget - pinnedTotal - (visible.length - 1) * TAB_GAP) / regular)))
+        : REGULAR_MIN_W;
     }
   }
   const visibleKey = visible.map(({ tab }) => tab.id).join(" ");

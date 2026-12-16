@@ -320,7 +320,7 @@ function CommitRow({
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="shrink-0">
-                  {tPr("committedAt", { time: format.relativeTime(at, now) })}
+                  {tPr("committedAt", { authors: Math.max(1, authors.length), time: format.relativeTime(at, now) })}
                 </span>
               </TooltipTrigger>
               <TooltipContent side="bottom">

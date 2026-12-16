@@ -795,6 +795,26 @@ export async function listPullRequests(opts: {
 }
 
 /**
+ * Commits the target branch has that the MR's source branch lacks: GitLab's
+ * `diverged_commits_count`, which the MR endpoint only computes on request.
+ * It counts between the live tips of both branches, so `base` and `headSha`
+ * are not needed to address it; GitLab caches the count per pair of tips.
+ */
+export async function getMergeRequestBehindBy(opts: {
+  token: string;
+  repoFullName: string;
+  number: number;
+}): Promise<number | null> {
+  const mr = await glJson<{ diverged_commits_count?: number | null }>(
+    `${GITLAB_API_BASE}/projects/${projectPath(opts.repoFullName)}/merge_requests/${opts.number}` +
+      "?include_diverged_commits_count=true",
+    opts.token,
+  );
+  const behind = mr.diverged_commits_count;
+  return typeof behind === "number" && Number.isInteger(behind) && behind >= 0 ? behind : null;
+}
+
+/**
  * SHA of the BASE of the diff served by GitLab for this MR: `diff_refs.base_sha`.
  *
  * The trap mirror documented in `pr.ts` (getMergeBaseSha), reversed: GitHub

@@ -10,6 +10,7 @@ import {
 import type { ExtraProps } from "react-markdown";
 import { cn } from "@/lib/utils";
 import { isPlainNavigationClick } from "@/components/editor-node-link";
+import { LinkPreviewHover } from "@/components/link-preview-card";
 import { pageLinkTarget } from "@/lib/page-link";
 import { useOptionalPagePanelActions } from "@/lib/page-panel-context";
 import {
@@ -87,23 +88,26 @@ export function MarkdownLink({
     ? ({ "--markdown-link-icon": `url(${JSON.stringify(iconUrl)})` } as CSSProperties)
     : undefined;
 
+  // An external site shows its preview while the link is hovered.
   return (
-    <a
-      href={href}
-      className={cn(MARKDOWN_LINK_CLASS, className)}
-      // An email address carries the mail icon (app/globals.css).
-      data-link-kind={emailLinkAddress(href) ? "email" : undefined}
-      style={{ ...style, ...iconStyle }}
-      onClick={(event) => {
-        onClick?.(event);
-        if (event.defaultPrevented || !pagePanel || !isPlainNavigationClick(event)) return;
-        const page = pageLinkTarget(href, window.location.origin);
-        if (!page) return;
-        event.preventDefault();
-        pagePanel.openPage(page.projectId, page.pageId);
-      }}
-      {...props}
-    />
+    <LinkPreviewHover href={href}>
+      <a
+        href={href}
+        className={cn(MARKDOWN_LINK_CLASS, className)}
+        // An email address carries the mail icon (app/globals.css).
+        data-link-kind={emailLinkAddress(href) ? "email" : undefined}
+        style={{ ...style, ...iconStyle }}
+        onClick={(event) => {
+          onClick?.(event);
+          if (event.defaultPrevented || !pagePanel || !isPlainNavigationClick(event)) return;
+          const page = pageLinkTarget(href, window.location.origin);
+          if (!page) return;
+          event.preventDefault();
+          pagePanel.openPage(page.projectId, page.pageId);
+        }}
+        {...props}
+      />
+    </LinkPreviewHover>
   );
 }
 

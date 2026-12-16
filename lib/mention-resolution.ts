@@ -32,6 +32,8 @@ type Entry = {
   seed?: string;
   /** An issue's status, for its glyph before any issue list has loaded (MIN-1006). */
   issueStatus?: IssueStatus;
+  /** An issue's title, whose start its pill shows after the identifier. */
+  issueTitle?: string;
   /** An issue's, objective's or page's project, for the link of its pill. */
   projectId?: string;
   at: number;
@@ -65,6 +67,7 @@ export interface ResolvedMentionAnswer {
   status?: unknown; service?: unknown; icon?: unknown; database?: unknown; prState?: unknown;
   seed?: unknown;
   issueStatus?: unknown;
+  issueTitle?: unknown;
   projectId?: unknown;
 }
 
@@ -79,6 +82,7 @@ function entryOf(mention: ResolvedMentionAnswer, at: number): Entry {
     ...(isPullRequestState(mention.prState) ? { prState: mention.prState } : {}),
     ...(typeof mention.seed === "string" ? { seed: mention.seed } : {}),
     ...(isIssueStatus(mention.issueStatus) ? { issueStatus: mention.issueStatus } : {}),
+    ...(typeof mention.issueTitle === "string" && mention.issueTitle ? { issueTitle: mention.issueTitle } : {}),
     ...(typeof mention.projectId === "string" ? { projectId: mention.projectId } : {}),
     at,
   };
@@ -225,7 +229,7 @@ export function mentionsSettled(): Promise<void> {
 export function useResolvedMentionDetails(
   type: MentionLinkType | null,
   id: string | null,
-): Pick<Entry, "status" | "service" | "page" | "prState" | "seed" | "issueStatus"> | undefined {
+): Pick<Entry, "status" | "service" | "page" | "prState" | "seed" | "issueStatus" | "issueTitle"> | undefined {
   const current = useSyncExternalStore(subscribe, () => version, () => -1);
   if (!type || !id || current === -1) return undefined;
   return cache.get(keyOf(type, id));

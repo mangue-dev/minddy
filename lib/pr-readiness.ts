@@ -155,6 +155,14 @@ export interface ReadinessInput {
   reviewThreads: ReviewThreadState[] | null;
   canWrite: boolean;
   mergeFlowActive?: boolean;
+  /**
+   * Commits the base branch tip has that the head does not, read apart from
+   * the merge verdict (GitHub's comparison, GitLab's diverged count). A forge
+   * that refuses the merge for another reason (a required review, a
+   * repository rule) does not say whether the branch is current; this count
+   * does. `null` or absent: not read, or the read failed.
+   */
+  branchBehindBy?: number | null;
 }
 
 const PRIMARY_STATE: Record<ReadinessBlockerKind, PullRequestReadinessState> = {
@@ -548,14 +556,23 @@ export function reducePullRequestReadiness(
       });
     }
   }
-  if (
-    input.policy?.branchMustBeUpToDate &&
-    input.mergeabilityReason === "clean"
-  ) {
+  // A head that contains the base tip is current whatever else blocks the
+  // merge. A forge verdict of conflicts or an outdated branch wins over the
+  // count, which may have been read a moment apart from it. Without a count,
+  // a clean verdict under a policy that requires an up-to-date branch still
+  // proves it current.
+  const branchCurrent =
+    input.mergeabilityReason !== "conflicts" &&
+    input.mergeabilityReason !== "branch_out_of_date" &&
+    (input.branchBehindBy != null
+      ? input.branchBehindBy === 0
+      : input.policy?.branchMustBeUpToDate === true &&
+        input.mergeabilityReason === "clean");
+  if (branchCurrent) {
     pass({
       id: "branch-current",
       kind: "branch",
-      required: true,
+      required: input.policy?.branchMustBeUpToDate === true,
       source: "repository",
     });
   }

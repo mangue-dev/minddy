@@ -169,12 +169,14 @@ export function PrHunk({
       : startLine != null && startLine < line
         ? t("lineAnchorRange", { start: startLine, end: line })
         : t("lineAnchor", { line });
+  // The compact badge (h-5, like other inline badges): at the default h-7 it
+  // was as tall as the header row and left it no vertical padding.
   const statusBadge = resolved ? (
     <Badge
       variant="secondary"
       data-testid="pr-hunk-resolved"
       data-diff-nonselectable
-      className="mr-2.5 shrink-0 cursor-default select-none border-emerald-600/25 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
+      className="mr-2.5 h-5 shrink-0 cursor-default select-none border-emerald-600/25 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400"
     >
       {t("resolvedComment")}
     </Badge>
@@ -186,7 +188,7 @@ export function PrHunk({
           data-testid="pr-hunk-outdated"
           data-diff-nonselectable
           tabIndex={0}
-          className="mr-2.5 shrink-0 cursor-default select-none border-amber-500/50 bg-amber-500/10 text-amber-700 outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-amber-300"
+          className="mr-2.5 h-5 shrink-0 cursor-default select-none border-amber-500/50 bg-amber-500/10 text-amber-700 outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-amber-300"
         >
           {t("outdatedComment")}
         </Badge>

@@ -5,7 +5,7 @@ import {
   Settings01Icon,
   Target01Icon,
 } from "@hugeicons/core-free-icons";
-import { AppIcon } from "@/components/icon";
+import type { AppIcon } from "@/components/icon";
 import { BOARD_ICON, ROUTINE_ICON } from "@/components/feature-icons";
 import type { ProjectTabKind } from "@/components/project-context-actions";
 import { projectPath, type ProjectTab } from "@/lib/app-urls";
@@ -24,11 +24,6 @@ export const projectNavKey = (projectId: string) => `${PROJECT_NAV_KEY_PREFIX}${
 export function projectIdFromNavKey(key: string): string | null {
   return key.startsWith(PROJECT_NAV_KEY_PREFIX) ? key.slice(PROJECT_NAV_KEY_PREFIX.length) : null;
 }
-
-const TriageNavIcon = ({ className }: { className?: string }) => (
-  <AppIcon icon={CircleDotDashedIcon} className={className} strokeWidth={2.25} />
-);
-TriageNavIcon.displayName = "TriageNavIcon";
 
 export type ProjectNavTab = "tickets" | ProjectTab;
 type ProjectNavLabelKey = Exclude<ProjectNavTab, "settings"> | "projectSettings";
@@ -62,7 +57,7 @@ export const PROJECT_NAV_TABS: readonly ProjectNavTabSpec[] = [
   // P (project): B is the all-project board, from a project too.
   { key: "tickets", labelKey: "tickets", icon: BOARD_ICON, shortcut: "P", contextTab: "tickets" },
   { key: "objectives", labelKey: "objectives", icon: Target01Icon, shortcut: "O", contextTab: "objectives" },
-  { key: "triage", labelKey: "triage", icon: TriageNavIcon, shortcut: "T",
+  { key: "triage", labelKey: "triage", icon: CircleDotDashedIcon, shortcut: "T",
     badge: { half: "triage", labelKey: "triageBadge" } },
   { key: "feedback", labelKey: "feedback", icon: MessageMultiple01Icon, shortcut: "F", contextTab: "feedback",
     badge: { half: "feedback", labelKey: "feedbackBadge" } },

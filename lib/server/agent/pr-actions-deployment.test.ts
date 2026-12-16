@@ -105,6 +105,71 @@ describe("pull request detail and deployment reads", () => {
     expect(getRepositoryMergePolicy).toHaveBeenCalledOnce();
   });
 
+  it("reads how far the branch is behind apart from the merge verdict", async () => {
+    let releasePr!: (value: unknown) => void;
+    const getPullRequestBehindBy = vi.fn(async () => 0);
+    const scope = {
+      pr: { state: "open", base_branch: "main", head_sha: "stored-head" },
+      target: { provider: "github" },
+      call: { token: "token", repoFullName: "acme/app", number: 42 },
+      actor: async () => ({ kind: "unavailable", reason: "notConfigured", login: null }),
+      forge: {
+        identity,
+        getPullRequest: () => new Promise((resolve) => { releasePr = resolve; }),
+        listPullRequestFiles: async () => ({ files: [], truncated: false }),
+        listReviews: async () => null,
+        listReviewThreads: async () => null,
+        getRepositoryMergePolicy: async () => ({ available: true, methods: ["squash"], requiredCheckNames: [], checksMustPass: false }),
+        listChecks: async () => ({ checks: [], state: "success" }),
+        getPullRequestBehindBy,
+      },
+    } as unknown as PrScope;
+    const result = prDetailResponse(scope);
+    // Started from the stored refs, like the policy and the checks.
+    await vi.waitFor(() => {
+      expect(getPullRequestBehindBy).toHaveBeenCalledWith(
+        expect.objectContaining({ base: "main", headSha: "stored-head", number: 42 }),
+      );
+    });
+    // A required review hides the branch state behind GitHub's `blocked`.
+    releasePr({ state: "open", base: "main", headSha: "stored-head", mergeabilityReason: "approval_required" });
+    const body = await (await result).json();
+    expect(getPullRequestBehindBy).toHaveBeenCalledOnce();
+    expect(body.readiness.passed).toContainEqual(expect.objectContaining({ kind: "branch" }));
+  });
+
+  it("reads the branch again from a moved head, and survives a failed read", async () => {
+    const getPullRequestBehindBy = vi.fn(async ({ headSha }: { headSha: string }) => {
+      if (headSha === "new-head") throw new Error("compare failed");
+      return 0;
+    });
+    const scope = {
+      pr: { state: "open", base_branch: "main", head_sha: "old-head" },
+      target: { provider: "github" },
+      call: { token: "token", repoFullName: "acme/app", number: 42 },
+      actor: async () => ({ kind: "unavailable", reason: "notConfigured", login: null }),
+      forge: {
+        identity,
+        getPullRequest: async () => ({ state: "open", base: "main", headSha: "new-head", mergeabilityReason: "policy" }),
+        listPullRequestFiles: async () => ({ files: [], truncated: false }),
+        listReviews: async () => null,
+        listReviewThreads: async () => null,
+        getRepositoryMergePolicy: async () => ({ available: true, methods: ["squash"], requiredCheckNames: [], checksMustPass: false }),
+        listChecks: async () => ({ checks: [], state: "success" }),
+        getPullRequestBehindBy,
+      },
+    } as unknown as PrScope;
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await prDetailResponse(scope);
+    errors.mockRestore();
+    expect(response.status).toBe(200);
+    expect(getPullRequestBehindBy.mock.calls.map(([opts]) => opts.headSha)).toEqual(["old-head", "new-head"]);
+    // The count of the old head is not reused; without a count the branch
+    // is not claimed current.
+    const body = await response.json();
+    expect(body.readiness.passed).not.toContainEqual(expect.objectContaining({ kind: "branch" }));
+  });
+
   it("resolves the deployment from the live forge head", async () => {
     const getPullRequestDeployment = vi
       .fn()

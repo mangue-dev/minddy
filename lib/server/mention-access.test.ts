@@ -39,7 +39,15 @@ function query(table: string) {
 const service = { from: query } as never;
 
 vi.mock("@/lib/supabase-service", () => ({ getServiceClient: () => service }));
-vi.mock("@/lib/server/issue-store", () => ({ issueStore: () => query("issues") }));
+vi.mock("@/lib/server/issue-store", () => ({
+  issueStore: () => query("issues"),
+  // The decoded titles, read only for the issues and projects asked about.
+  loadIssueTitles: async (_client: unknown, ids: string[], projects: string[]) => new Map(
+    (h.tables.issues ?? [])
+      .filter((row) => ids.includes(String(row.id)) && projects.includes(String(row.project_id)))
+      .map((row) => [String(row.id), String(row.title)]),
+  ),
+}));
 vi.mock("@/lib/server/objective-store", () => ({ objectiveStore: () => query("objectives") }));
 vi.mock("@/lib/server/page-content", () => ({ decodePageProjection: async (row: unknown) => row }));
 vi.mock("@/lib/server/attachment-content", () => ({
@@ -85,13 +93,13 @@ vi.mock("@/lib/server/mcp-client", () => ({
     userId === "reader" && id === MCP_MINE ? { id, name: "Linear" } : null,
 }));
 
-const { markdownForReader, readResultForReader, resolveMentionTargets } = await import("./mention-access");
+const { markdownForReader, readResultForReader, resolveMentionTargets, resolvedMentionsForReader } = await import("./mention-access");
 
 beforeEach(() => {
   h.tables = {
     issues: [
-      { id: ISSUE_OK, project_id: ALLOWED, number: 42, status: "in_review", deleted_at: null },
-      { id: ISSUE_HIDDEN, project_id: HIDDEN, number: 7, status: "todo", deleted_at: null },
+      { id: ISSUE_OK, project_id: ALLOWED, number: 42, status: "in_review", deleted_at: null, title: "Fix the login" },
+      { id: ISSUE_HIDDEN, project_id: HIDDEN, number: 7, status: "todo", deleted_at: null, title: "Secret plan" },
     ],
     projects: [
       { id: ALLOWED, key: "MIN", name: "Minddy", deleted_at: null, owner_id: OWNER },
@@ -190,6 +198,17 @@ describe("resolving mention targets", () => {
       { type: "issue", id: ISSUE_HIDDEN },
     ], undefined, undefined, undefined, undefined, undefined, undefined, statuses as never);
     expect(Object.fromEntries(statuses)).toEqual({ [`issue:${ISSUE_OK}`]: "in_review" });
+  });
+
+  it("gives the title of an issue the reader can open for its pill, never a hidden one's", async () => {
+    const resolved = await resolvedMentionsForReader("reader", [
+      { type: "issue", id: ISSUE_OK },
+      { type: "issue", id: ISSUE_HIDDEN },
+    ]);
+    expect(resolved.map(({ label, issueTitle }) => ({ label, issueTitle }))).toEqual([
+      { label: "MIN-42", issueTitle: "Fix the login" },
+      { label: null, issueTitle: undefined },
+    ]);
   });
 
   it("names the project of each issue, objective and page the reader can open, and of no hidden one", async () => {

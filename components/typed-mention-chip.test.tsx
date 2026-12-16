@@ -13,10 +13,11 @@ vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key, useLo
 vi.mock("@/lib/pr-endpoint-context", () => ({ usePrEndpoint: () => null }));
 vi.mock("@/components/mention-chip", () => ({
   NUMO_MENTION_ID: "__numo__",
-  MentionChip: ({ type, label, hoverCard, icon, database, prState }: {
-    type: string; label: string; hoverCard?: unknown; icon?: string | null; database?: boolean;
+  MentionChip: ({ type, label, title, hoverCard, icon, database, prState }: {
+    type: string; label: string; title?: string | null; hoverCard?: unknown; icon?: string | null; database?: boolean;
     prState?: string | null;
   }) => createElement("span", {
+    "data-title": title ?? undefined,
     "data-pr-state": prState ?? undefined,
     "data-chip": type,
     "data-hover-card": hoverCard ? JSON.stringify(hoverCard) : undefined,
@@ -60,6 +61,16 @@ it("shows the current label from the sources on screen", async () => {
   await render(`Fix [@MIN-1](mention:issue/${ISSUE})`, links({ [`issue:${ISSUE}`]: "MIN-42" }));
   expect(host.querySelector("[data-chip=issue]")?.textContent).toBe("MIN-42");
   expect(host.textContent).not.toContain("MIN-1");
+});
+
+it("gives an issue pill the title the sources hold, after its identifier", async () => {
+  await render(`Fix [@MIN-1](mention:issue/${ISSUE})`, {
+    ...links({ [`issue:${ISSUE}`]: "MIN-42" }),
+    issueTitle: (id) => (id === ISSUE ? "Fix the login redirect" : null),
+  });
+  const chip = host.querySelector<HTMLElement>("[data-chip=issue]");
+  expect(chip?.textContent).toBe("MIN-42");
+  expect(chip?.dataset.title).toBe("Fix the login redirect");
 });
 
 it("offers the hover card of a target the reader sees, read in the surface's project (MIN-879)", async () => {

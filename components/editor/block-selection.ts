@@ -317,11 +317,23 @@ export interface DragGesture {
   pointer?: number | null;
 }
 
+/** Whether the block starting at `outer` holds the one starting at `inner`. */
+function holdsBlock(doc: PMNode, outer: number, inner: number): boolean {
+  const node = doc.nodeAt(outer);
+  return !!node && outer < inner && inner < outer + node.nodeSize;
+}
+
 /**
  * What a mouse selection becomes when the button is released: the blocks it
  * reached when its two ends are in different blocks — or the pointer is over
  * another block — or when it started in the margin beside the text; `null`
  * for a selection inside one block.
+ *
+ * A container of the block the selection started in is not another block.
+ * The pointer reads as the list, or as the item, on the thin gaps between
+ * the lines of a list: above its first item, between two items, between a
+ * task and its subtasks. A click there puts the caret in the nearest line,
+ * and must stay a click instead of selecting the whole list.
  */
 export function blockSelectionForDrag(
   doc: PMNode,
@@ -332,7 +344,9 @@ export function blockSelectionForDrag(
   const anchor = blockAt(doc, selection.anchor);
   if (anchor === null) return null;
   const pointer = gesture.pointer ?? null;
-  if (pointer !== null && pointer !== anchor) return BlockSelection.create(doc, anchor, pointer);
+  if (pointer !== null && pointer !== anchor && !holdsBlock(doc, pointer, anchor)) {
+    return BlockSelection.create(doc, anchor, pointer);
+  }
   const head = blockAt(doc, selection.head);
   if (head === null || selection.empty) return null;
   if (anchor === head && !gesture.fromMargin) return null;

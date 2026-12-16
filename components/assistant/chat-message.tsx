@@ -416,6 +416,7 @@ function UserText({
                     : undefined)
                 }
                 tooltip={mention.type === "issue" ? links?.issueTitle?.(mention.id) ?? null : null}
+                title={mention.type === "issue" ? links?.issueTitle?.(mention.id) ?? null : null}
                 hoverCard={{ project: links?.projectId ?? null }}
                 href={links?.href(mention.type, mention.id) ?? null}
                 onNavigate={() => links?.navigate(mention.type, mention.id)}

@@ -33,6 +33,12 @@ export async function readPullRequestReadiness(
    * the live PR disagrees (MIN-889).
    */
   stored?: { base: string | null; headSha: string | null },
+  options?: {
+    /** Read how far the head is behind its base, which the branch row of the
+        PR on screen shows. The merge action and batches leave it out: the
+        count never changes whether a merge is allowed. */
+    branchFreshness?: boolean;
+  },
 ): Promise<PullRequestReadinessResult> {
   batch?.beforeRead();
   const { forge, call } = scope;
@@ -90,11 +96,38 @@ export async function readPullRequestReadiness(
     const [mergePolicy, read] = await Promise.all([policy, checks]);
     return { mergePolicy, ...read };
   };
-  const [reviews, reviewThreads, viewer, { mergePolicy, checks, checksError }] = await Promise.all([
+  // Best effort: a failed comparison leaves the branch row as the merge
+  // verdict alone describes it. Like the policy and checks, the read starts
+  // from the stored refs and is made again when the live PR disagrees. A PR
+  // already merged or closed has no branch row to fill.
+  const readBehindBy = async (refs: { base: string | null; headSha: string | null }) => {
+    if (!refs.base || !refs.headSha) return null;
+    try {
+      return await forge.getPullRequestBehindBy({ ...call, base: refs.base, headSha: refs.headSha });
+    } catch {
+      console.error("[pr-readiness] branch_freshness_unavailable");
+      return null;
+    }
+  };
+  const branchBehindBy = async (): Promise<number | null> => {
+    if (!options?.branchFreshness || batch) return null;
+    const guess = stored?.base && stored.headSha && (scope.pr.state === "open" || scope.pr.state === "draft")
+      ? { base: stored.base, headSha: stored.headSha }
+      : null;
+    const early = guess ? readBehindBy(guess) : null;
+    const pr = await live;
+    if (pr.state === "closed" || pr.merged) return null;
+    const refs = { base: pr.base ?? null, headSha: pr.headSha ?? null };
+    return early && guess && refs.base === guess.base && refs.headSha === guess.headSha
+      ? early
+      : readBehindBy(refs);
+  };
+  const [reviews, reviewThreads, viewer, { mergePolicy, checks, checksError }, behindBy] = await Promise.all([
     forge.listReviews(call).catch((error) => { batch?.onError(error); return null; }),
     forge.listReviewThreads(call).catch((error) => { batch?.onError(error); return null; }),
     resolveViewer(scope),
     policyAndChecks(),
+    branchBehindBy(),
   ]);
   const pr = await live;
 
@@ -119,6 +152,7 @@ export async function readPullRequestReadiness(
     reviewThreads,
     canWrite: viewer.capability === "write",
     mergeFlowActive: pr.mergeFlowActive,
+    branchBehindBy: behindBy,
   });
   const viewerLogin = viewer.login?.toLocaleLowerCase("en-US");
   const reviewRequested =
