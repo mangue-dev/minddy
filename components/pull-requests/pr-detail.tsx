@@ -2143,7 +2143,6 @@ export function PrDetail({
         submitDisabled={reviewSubmitDisabled}
         submitting={submitting}
         submitIcon={submitting ? <Spinner /> : null}
-        cancelLabel={tCommon("cancel")}
         onCancel={() => {
           setReviewDialogOpen(false);
           setReviewVerdict(null);

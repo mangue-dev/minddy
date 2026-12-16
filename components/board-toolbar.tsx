@@ -573,7 +573,6 @@ function ViewNameDialog({
       className="sm:max-w-sm"
       formProps={submitShortcut}
       submitLabel={submitLabel ?? tc("save")}
-      cancelLabel={tc("cancel")}
       submitDisabled={!name.trim()}
       submitting={busy}
       onSubmit={async () => {
