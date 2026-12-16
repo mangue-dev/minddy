@@ -65,7 +65,7 @@
       "caption": "L’ajout à ce cycle a attribué le ticket au propriétaire du cycle tout en conservant l’état backlog.",
       "revision": 10,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-16",
       "viewport": [
         1314,
         1046

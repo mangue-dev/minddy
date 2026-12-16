@@ -65,7 +65,7 @@
       "caption": "Al añadirla se asignó al titular del ciclo y se conservó su estado de backlog.",
       "revision": 11,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-16",
       "viewport": [
         1314,
         1046

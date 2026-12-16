@@ -65,7 +65,7 @@
       "caption": "Das Hinzufügen hat das Ticket dem Zyklusinhaber zugewiesen und seinen Backlog-Status beibehalten.",
       "revision": 10,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-16",
       "viewport": [
         1314,
         1046

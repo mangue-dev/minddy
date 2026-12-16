@@ -65,7 +65,7 @@
       "caption": "L’aggiunta ha assegnato il ticket al titolare del ciclo e mantenuto lo stato backlog.",
       "revision": 11,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-16",
       "viewport": [
         1314,
         1046

@@ -65,7 +65,7 @@
       "caption": "A inclusão atribuiu o ticket ao titular do ciclo e preservou o status backlog.",
       "revision": 10,
       "reviewed": true,
-      "capturedAt": "2026-11-17",
+      "capturedAt": "2026-12-16",
       "viewport": [
         1314,
         1046
